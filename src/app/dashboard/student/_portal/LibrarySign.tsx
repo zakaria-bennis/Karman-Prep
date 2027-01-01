@@ -31,8 +31,14 @@ export function NextUp({
       <button type="button" className={styles.skill} onClick={onOpen}>
         <b>{next.name}</b>
         <small>
-          {next.planned ? "From your study plan" : next.fresh ? "Not started" : "Needs practice"},{" "}
-          <span className={styles.min}>{setMinutes(next.skillId)} min</span>
+          {go.begun
+            ? `${go.begun.answered} of ${go.begun.total} done`
+            : next.planned
+              ? "From your study plan"
+              : next.fresh
+                ? "Not started"
+                : "Needs practice"}
+          , <span className={styles.min}>{setMinutes(next.skillId)} min</span>
         </small>
       </button>
       <button

@@ -173,4 +173,82 @@ for (const [name, width, height, touch] of [
       await expect(page.getByText(/Your first name is too long/)).toBeVisible();
       await expect(first).toHaveValue(long);
     });
+
+    test("Back closes the offer and stays on the page under it", async ({ page }) => {
+      await open(page, "library");
+      await open(page, "progress");
+      await page
+        .getByRole("button", { name: /Upgrade|free trial/i })
+        .first()
+        .click();
+      const offer = page.getByRole("dialog");
+      await expect(offer).toBeVisible();
+      await page.goBack();
+      await expect(offer).toHaveCount(0);
+      await expect(page).toHaveURL(/page=progress/);
+    });
+
+    test("a test date that did not save says so on the screen, beside the list", async ({
+      page,
+    }) => {
+      await open(page, "account&folder=sat");
+      const day = page.getByRole("checkbox", { name: /20\d\d/ }).first();
+      await expect(day).toBeEnabled();
+      await page.route("**/dashboard/student**", (route) =>
+        route.request().method() === "POST" ? route.abort() : route.fallback()
+      );
+      await day.click();
+      await expect(page.getByText(/That didn.t work/).first()).toBeInViewport({ ratio: 1 });
+      await expect(day).not.toBeChecked();
+    });
+
+    if (name === "phone") {
+      test("Back closes a mistake's Preview, and turns More back", async ({ page }) => {
+        await open(page, "library");
+        await open(page, "mistakes");
+        await page
+          .getByRole("button", { name: /^Preview,/ })
+          .first()
+          .tap();
+        const preview = page.getByRole("group", { name: /^Preview of/ });
+        await expect(preview).toBeVisible();
+        await page.goBack();
+        await expect(preview).toHaveCount(0);
+        await expect(page).toHaveURL(/page=mistakes/);
+
+        const nav = page.getByRole("navigation", { name: "Portal" });
+        const more = nav.getByRole("button", { name: "More" });
+        await more.tap();
+        await expect(more).toHaveAttribute("aria-expanded", "true");
+        await page.goBack();
+        await expect(more).toHaveAttribute("aria-expanded", "false");
+        await expect(page).toHaveURL(/page=mistakes/);
+        // a page behind More is one step: Back comes to the page it was opened from, with its own picture lit
+        await more.tap();
+        await nav.getByRole("button", { name: "Rewards" }).tap();
+        await expect(page).toHaveURL(/page=rewards/);
+        await page.goBack();
+        await expect(page).toHaveURL(/page=mistakes/);
+        await expect(more).toHaveAttribute("aria-expanded", "false");
+        await page.goBack();
+        await expect(page).toHaveURL(/page=library/);
+      });
+
+      test("on the smallest phone a lesson's answers can be read and pressed", async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await open(page, "library&skill=rw-inferences-conclusions");
+        await page.getByRole("button", { name: /Inside the/ }).click();
+        const answer = page.getByRole("dialog").getByRole("button", { name: /It follows/ });
+        await expect(answer).toBeInViewport({ ratio: 1 });
+        await expect
+          .poll(() =>
+            answer.evaluate((el) => {
+              const at = el.getBoundingClientRect();
+              const low = document.elementFromPoint(at.x + at.width / 2, at.bottom - 6);
+              return !!low && el.contains(low);
+            })
+          )
+          .toBe(true);
+      });
+    }
   });

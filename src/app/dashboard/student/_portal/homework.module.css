@@ -258,7 +258,9 @@
   min-height: 84px;
   padding: 12px 16px 12px 20px;
   border-radius: 20px;
+  /* clip: what is only hidden can still be scrolled, and the card came back with its name pushed out of it */
   overflow: hidden;
+  overflow: clip;
   flex: 1 1 0;
   /* laid on no thicker than a piece of homework, so it does not shout: orange into dark */
   background: linear-gradient(
@@ -917,6 +919,11 @@
 
 /* the narrowest phones: the ten dots keep clear of the button */
 @media (max-width: 359px) {
+  /* the name keeps its words whole: the check has no room of its own until it is drawn */
+  .work[data-state="todo"]:not([data-small]) > .sign {
+    display: none;
+  }
+
   .daily {
     gap: 10px;
     padding: 12px 12px 12px 14px;

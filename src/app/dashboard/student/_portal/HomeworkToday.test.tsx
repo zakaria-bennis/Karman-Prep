@@ -636,6 +636,8 @@ describe("Today", () => {
     const d = data as ReturnType<typeof student>;
     d.access.questionsLeft = 0;
     d.today.challengeDone = d.homework.challengeDone = true;
+    // a lesson is open on every plan, so it would still be left
+    d.homework.work = d.homework.work.filter((w) => w.task?.type !== "lesson");
     show();
     expect(screen.queryByLabelText(/left today/)).toBeNull();
     expect(screen.getByText(/All done/)).toBeTruthy();

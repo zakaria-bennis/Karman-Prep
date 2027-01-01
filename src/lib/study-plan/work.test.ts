@@ -117,6 +117,8 @@ describe("the plan on the page", () => {
 
   it("locks work still to do on Free, never what is done", () => {
     expect(workOfTask(task(), TODAY, TODAY, true).task?.locked).toBe(true);
+    // a lesson is open to everyone in the Library: Today said Unlock beside it (2027-01-01)
+    expect(workOfTask(task({ type: "lesson" }), TODAY, TODAY, true).task?.locked).toBe(false);
     expect(workOfTask(task({ done: true }), TODAY, TODAY, true).task?.locked).toBe(false);
   });
 

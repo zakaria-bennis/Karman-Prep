@@ -15,6 +15,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import lib from "./library.module.css";
 import { MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
 import DidntLoad from "./DidntLoad";
+import { BackCloses } from "./play/backCloses";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import log from "./mistakeLog.module.css";
 import styles from "./mistakeLogRows.module.css";
@@ -66,6 +67,7 @@ export function MistakeRows({
     row: HTMLElement;
     again?: boolean;
     byFocus?: boolean;
+    byTap?: boolean;
   } | null>(null);
   // the way from the button into the panel crosses a sliver of the row: it stays open that long
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -75,9 +77,9 @@ export function MistakeRows({
     leaving.current = setTimeout(() => setPeek(null), 140);
   };
   useEffect(() => () => clearTimeout(leaving.current), []);
-  const show = (q: Listed, button: HTMLElement, byFocus = false) => {
+  const show = (q: Listed, button: HTMLElement, by: { byFocus?: true; byTap?: boolean } = {}) => {
     stay();
-    setPeek({ q, row: button.closest("li")!, byFocus });
+    setPeek({ q, row: button.closest("li")!, ...by });
   };
   const retry = (at: NonNullable<typeof peek>) => {
     stay();
@@ -124,7 +126,8 @@ export function MistakeRows({
                   onPointerEnter={(e) => e.pointerType === "mouse" && show(q, e.currentTarget)}
                   onPointerLeave={(e) => e.pointerType === "mouse" && leave()}
                   onFocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) show(q, e.currentTarget, true);
+                    if (e.currentTarget.matches(":focus-visible"))
+                      show(q, e.currentTarget, { byFocus: true });
                   }}
                   onBlur={leave}
                   onClick={(e) => {
@@ -133,7 +136,7 @@ export function MistakeRows({
                     if (peek?.q.id === q.id && failed(q)) retry(peek);
                     // the first press after a key brought the focus here (which opened it) leaves it open
                     else if (!mouse && peek?.q.id === q.id && !peek.byFocus) setPeek(null);
-                    else show(q, e.currentTarget);
+                    else show(q, e.currentTarget, { byTap: !mouse });
                   }}
                 >
                   Preview
@@ -156,6 +159,8 @@ export function MistakeRows({
             setPeek(null);
           }}
         >
+          {/* tapped open, it covers the list: the phone's Back closes it */}
+          {peek.byTap && <BackCloses onBack={() => setPeek(null)} />}
           {peeked ? (
             <PreviewBody q={peeked} />
           ) : (

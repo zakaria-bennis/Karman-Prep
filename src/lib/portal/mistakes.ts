@@ -483,13 +483,16 @@ function drawSittings(
       });
     }
     if (!asked.length) continue;
+    // when it was worked on, not when it was made: one is made ready as the page opens, so a Daily 10 done in the
+    // evening said "3:12 AM" (found 2027-01-01)
+    const first = s.answers.map((a) => a.answered_at).sort()[0] ?? s.startedAt;
     const name = s.mode === "skill" ? s.name || s.setOn || asked[0].skill : s.name || MODES[s.mode];
     out.push({
       id: s.id,
-      day: dayOf(s.startedAt),
+      day: dayOf(first),
       mode: s.mode,
       name,
-      at: minutesOf(s.startedAt, zone),
+      at: minutesOf(first, zone),
       began: s.startedAt,
       score: s.score,
       ...(s.seed ? { seed: s.seed } : {}),

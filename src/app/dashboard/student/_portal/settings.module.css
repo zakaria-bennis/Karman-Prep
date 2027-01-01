@@ -56,6 +56,19 @@
   min-width: 0;
 }
 
+/* a choice that did not save: in view wherever the folder is scrolled to */
+.unsaved {
+  position: sticky;
+  z-index: 3;
+  top: 12px;
+}
+
+@media (max-width: 1023px) {
+  .unsaved {
+    top: 76px;
+  }
+}
+
 /* ---- the student ---- */
 .me {
   display: grid;
@@ -685,6 +698,8 @@
    any sky in both modes (2026-12-16: a pale strip over the sunset was unreadable). Inside a card it
    is a soft tray. It is always drawn: the entrance only moves it, never hides it. */
 .say {
+  /* scrolled to (Say), it stands clear of the phone's bar and the heading */
+  scroll-margin: 90px 0 112px;
   display: flex;
   align-items: flex-start;
   gap: 8px;

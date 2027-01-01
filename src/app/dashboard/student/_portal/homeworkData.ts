@@ -253,6 +253,13 @@ export const emptyWeek = (done: { dailyDone: boolean; challengeDone: boolean }):
   examOpensOn: null,
 });
 
+/** A class's own time, which is Central, says so on a clock that reads something else: "7:00 PM" stood beside a count
+ *  that ran to 8:00 PM in New York (found 2027-01-01). */
+function classTime(time: string, at: number): string {
+  const here = new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return here === time ? time : `${time} CT`;
+}
+
 /** A real student's week, Sunday to Saturday, from the work and classes the server read. */
 export function realWeek(
   week: number,
@@ -282,7 +289,7 @@ export function realWeek(
       from,
       class: lesson?.minutes
         ? new Date(lesson.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-        : lesson?.time,
+        : lesson && classTime(lesson.time, lesson.at),
       classAt: lesson?.at,
       classJoin: lesson?.joinUrl ?? null,
       session: lesson?.minutes,

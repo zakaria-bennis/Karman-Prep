@@ -10,6 +10,7 @@ vi.mock("@/lib/portal/sat-dates-actions", () => ({
   actionSaveSatDates: server.save,
 }));
 const data = vi.hoisted(() => ({ satDates: ["2031-03-08", "2031-05-03"] }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./portalData", () => ({ usePortalData: () => data }));
 
 import { SatDates } from "./SettingsSatDates";
@@ -77,4 +78,34 @@ it("a date that is not on College Board's list can be ticked again after it is t
   await waitFor(() => expect(box(/March 20/)).toBeChecked());
   fireEvent.click(box(/March 20/));
   await waitFor(() => expect(box(/March 20/)).not.toBeChecked());
+});
+
+it("dates that did not load are never drawn as not chosen, and come with Try again", async () => {
+  server.read.mockResolvedValueOnce({ ok: false, error: "no" });
+  render(<SatDates />);
+  // while they are on their way a tick would save over them
+  for (const day of screen.getAllByRole("checkbox")) expect(day).toBeDisabled();
+  await screen.findByText(/didn't load/);
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  server.read.mockResolvedValue({
+    ok: true,
+    chosen: ["2031-05-03"],
+    next: "2031-05-03",
+    pro: null,
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(box(/May 3/)).toBeChecked());
+  expect(box(/May 3/)).toBeEnabled();
+});
+
+it("a date that did not save says so where it can be read", async () => {
+  const seen = vi.fn();
+  Element.prototype.scrollIntoView = seen;
+  server.read.mockResolvedValue({ ok: true, chosen: [], next: null, pro: null });
+  render(<SatDates />);
+  await waitFor(() => expect(box(/May 3/)).toBeEnabled());
+  server.save.mockResolvedValue({ ok: false, error: "That didn't work. Try again." });
+  fireEvent.click(box(/May 3/));
+  expect(await screen.findByRole("alert")).toHaveTextContent("didn't work");
+  expect(seen).toHaveBeenCalled();
 });

@@ -65,6 +65,17 @@ describe.each(["America/Chicago", "America/New_York", "America/Los_Angeles", "As
       expect([day.date.getDate(), day.class, day.session]).toEqual([23, "11:30 PM", 60]);
     });
 
+    it("Homework: a class's Central time says so only on a clock that reads something else", () => {
+      const today = dayStart("2026-12-22");
+      const at = Date.parse("2026-12-23T01:00:00Z"); // 7:00 PM Central
+      const day = realWeek(0, { work: [], classes: [{ from: 0, time: "7:00 PM", at }] }, today);
+      const here = new Date(at).toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+      expect(day.find((d) => d.class)!.class).toBe(here === "7:00 PM" ? "7:00 PM" : "7:00 PM CT");
+    });
+
     it("Schedule: the design page's sessions keep their hour across the change, and its SAT its day", () => {
       const today = dayStart("2027-03-12"); // a Friday; the clocks change on Sunday
       const account = standIn("private-20", today.getTime(), {}, today);

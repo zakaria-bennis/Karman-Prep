@@ -49,13 +49,14 @@ it("says Upgrade and opens the offer once the free questions are used up", () =>
   expect(play).not.toHaveBeenCalled();
 });
 
-it("says Start while there are some, and for a set half done that can be finished", () => {
+it("says Start while there are some, and Keep going for a set half done, with how far it is", () => {
   draw(12);
   fireEvent.click(screen.getByRole("button", { name: `Start ${next.name}` }));
   expect(play).toHaveBeenCalledOnce();
   cleanup();
   draw(0, { [`set:${next.skillId}`]: { answered: 3, total: 8, finishes: true } });
-  fireEvent.click(screen.getByRole("button", { name: `Start ${next.name}` }));
+  expect(screen.getByText(/3 of 8 done/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: `Keep going with ${next.name}` }));
   expect(play).toHaveBeenCalledTimes(2);
   expect(askUpgrade).not.toHaveBeenCalled();
 });

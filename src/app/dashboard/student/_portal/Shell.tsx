@@ -79,6 +79,8 @@ import { setEquipped } from "./equipped";
 import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
 import { useSureMove } from "./useSureMove";
+import { MoreBack } from "./MoreBack";
+import { MARK } from "./play/backCloses";
 import type { FaceKind } from "./characters";
 import { useKeepFocus } from "./keepFocus";
 import type { StudentClaim } from "@/lib/parent/invites";
@@ -318,7 +320,9 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     for (const k of ["page", "folder", "said", "welcome", ...PLACE_KEYS])
       url.searchParams.delete(k);
     for (const [k, v] of new URLSearchParams(here)) url.searchParams.set(k, v);
-    window.history.pushState({ kpFrom: was.is }, "", url);
+    // opened from the phone's More, whose own step is under it: that step becomes the page's
+    const over = window.history.state?.[MARK] ? "replaceState" : "pushState";
+    window.history[over]({ kpFrom: was.is }, "", url);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
   }, [here]);
   /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
@@ -462,6 +466,8 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
         who={who}
         planName={real ? PLAN_NAMES[real.planId] : PLANS[plan].name}
       />
+
+      {railNow === false && <MoreBack turned={turned} page={page} away={away} onTurn={setTurned} />}
 
       <AccountMenu
         open={menu && rail}

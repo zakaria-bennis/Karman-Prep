@@ -115,4 +115,16 @@ describe("the Mistake Log", () => {
     // the skill its question is filed under had no set of its own
     expect(lastSetOn(SKILLS72[0].name, sittings)).toBeNull();
   });
+
+  it("says when a quiz was worked on, not when it was made ready", async () => {
+    const days: string[] = [];
+    const [sitting] = await loadSittings(
+      fakeDb(asSnapshot()) as never,
+      "user_invented",
+      (at) => (days.push(at), 0)
+    );
+    // made at 4:00 AM Central, its first answer a minute after
+    expect(sitting).toMatchObject({ at: 4 * 60 + 1, began: "2026-12-02T10:00:00Z" });
+    expect(days).toContain("2026-12-02T10:01:00Z");
+  });
 });

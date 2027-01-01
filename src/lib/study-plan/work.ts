@@ -110,8 +110,8 @@ export function workOfTask(
       ...(task.aim ? { aim: task.aim } : {}),
       ...(task.skills ? { skills: task.skills } : {}),
       id: task.id,
-      // the flashcards are open to every plan in the Library, so the plan never locks them
-      locked: locked && !task.done && task.type !== "cards",
+      // the flashcards and the lessons are open to every plan in the Library, so the plan never locks them
+      locked: locked && !task.done && task.type !== "cards" && task.type !== "lesson",
     },
   };
 }

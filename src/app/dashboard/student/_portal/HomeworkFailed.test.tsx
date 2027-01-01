@@ -170,12 +170,12 @@ describe("Free's questions", () => {
     draw();
     return screen.getByTestId("ticker").textContent;
   };
-  it("says on Today how many are left, and nothing once none are", () => {
+  it("says on Today how many are left, and that they are used once none are", () => {
     expect(free(43)).toContain("43 free questions left");
     cleanup();
     expect(free(1)).toContain("1 free question left");
     cleanup();
-    expect(free(0)).not.toContain("free question");
+    expect(free(0)).toContain("Your free questions are used");
   });
 });
 

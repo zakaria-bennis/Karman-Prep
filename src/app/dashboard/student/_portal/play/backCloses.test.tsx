@@ -144,3 +144,36 @@ it("a step left behind does not pass for the quiz's own under what is opened in 
   await back();
   expect(onBack).toHaveBeenCalledTimes(1);
 });
+
+it("what lies over another closes alone, and the one under it still has its step", async () => {
+  const under = vi.fn();
+  const over = vi.fn();
+  render(<Quiz onBack={under} />);
+  const top = render(<Quiz onBack={() => (over(), top.unmount())} />);
+  await settle();
+  await back();
+  expect(over).toHaveBeenCalledTimes(1);
+  expect(under).not.toHaveBeenCalled();
+  expect(onIt()).toBe(true);
+  await back();
+  expect(under).toHaveBeenCalledTimes(1);
+  expect(at()).toBe(`?page=library${page}`);
+});
+
+it("closed by its own button over another, it takes nothing from it", async () => {
+  const under = vi.fn();
+  render(<Quiz onBack={under} />);
+  const top = render(<Quiz onBack={() => {}} />);
+  top.unmount();
+  await settle();
+  expect(onIt()).toBe(true);
+  await back();
+  expect(under).toHaveBeenCalledTimes(1);
+});
+
+it("the page stays where it is scrolled to while it is up, and finds its place again after", async () => {
+  const quiz = render(<Quiz onBack={() => quiz.unmount()} />);
+  expect(window.history.scrollRestoration).toBe("manual");
+  await back();
+  expect(window.history.scrollRestoration).toBe("auto");
+});

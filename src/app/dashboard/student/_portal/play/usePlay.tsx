@@ -21,6 +21,7 @@ import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { PlayWait, PlayWaitBack } from "../LazyWait";
+import { forgetDailyMix } from "./dailyMix";
 import { forgetWarm } from "./warm";
 import { useFreshPage } from "../useFreshPage";
 
@@ -165,8 +166,12 @@ export function usePlay(
   const kind = now?.request.kind ?? "demo";
   const shut = (finished: boolean, at?: Begun, blank?: boolean) => {
     release();
-    // what was made ready was for the student as they were before this
-    if (finished) forgetWarm();
+    // what was made ready was for the student as they were before this: also when it is left part way, since one
+    // brought back after a refresh was read by the page under it, and Start then opened it an answer short
+    if (finished || at?.answered) {
+      forgetWarm();
+      forgetDailyMix();
+    }
     setNow(null);
     // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
     // already, in the question it asks before it lets them go.

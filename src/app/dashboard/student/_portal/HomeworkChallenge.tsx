@@ -14,6 +14,7 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
+import { BackCloses } from "./play/backCloses";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
@@ -231,6 +232,7 @@ export function ChallengeFlight({
       aria-modal="true"
       aria-label="Today's challenge question"
     >
+      {asks && !going && <BackCloses onBack={() => leave(false)} />}
       <div className={styles.card} data-card>
         <HeroFlight />
         {asks && (

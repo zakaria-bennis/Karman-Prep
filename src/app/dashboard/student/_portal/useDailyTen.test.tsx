@@ -45,6 +45,6 @@ it.each([
   unmount();
   data = student({ daily: { answered: 4, total: 10 } });
   render(<Page />);
-  fireEvent.click(screen.getByRole("button", { name: "Start Daily 10" }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Start|Keep going with) Daily 10$/ }));
   expect(play).toHaveBeenCalledOnce();
 });

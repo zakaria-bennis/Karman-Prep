@@ -424,6 +424,8 @@ export default function Homework({
             ...(day.from === 0 && room
               ? [`${room} free ${room === 1 ? "question" : "questions"} left`]
               : []),
+            // none left: what is listed is less, and why was said nowhere on the page
+            ...(day.from === 0 && out ? ["Your free questions are used"] : []),
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
             ...(missed ? [`${missed} missed this week`] : []),
             ...classLine,

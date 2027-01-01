@@ -88,8 +88,14 @@ export default function Settings({
 
   const Pane = shown ? PANES[shown] : null;
   // a choice that did not save is said, never left looking saved (beside the list, or on a phone's
-  // open folder, which has no list)
-  const unsavedSay = unsaved && <Say tone="problem">That didn&rsquo;t work. Try again.</Say>;
+  // open folder, which has no list). It stays in view: the choice can be a screen further down
+  const unsavedSay = unsaved && (
+    <div className={styles.unsaved}>
+      <Say tone="problem" rests>
+        That didn&rsquo;t save. Try again.
+      </Say>
+    </div>
+  );
   const list = (
     <div className={styles.side} {...panel(!open)}>
       <section className={`${lib.glass} ${styles.me}`} aria-label="You">

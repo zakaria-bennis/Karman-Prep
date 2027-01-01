@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { actionSatDates, actionSaveSatDates } from "@/lib/portal/sat-dates-actions";
+import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import { Group, Say } from "./settingsControls";
 import { dayName, designSatDates, satChecklist, setSetting, useSettings } from "./settingsStore";
@@ -26,6 +27,9 @@ export function SatDates() {
   // how Pro follows the dates: the one move that is theirs, or how long it stays open and who can keep it going
   const [pro, setPro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The dates they chose before: until those are here nothing is drawn as not chosen, and a tick would save over them. */
+  const [read, setRead] = useState<"waits" | "failed" | "here">(real ? "waits" : "here");
+  const [reads, setReads] = useState(0);
   /** The dates as last ticked, while a save is under way: a tick made meanwhile is saved right after it. */
   const wanted = useRef<string[] | null>(null);
   /** The last date that was next, also while none is ticked: a later one than this is the move. */
@@ -41,21 +45,24 @@ export function SatDates() {
   useEffect(() => {
     if (!real) return;
     let live = true;
+    // a list already here stays when a later read fails
+    const unread = (was: typeof read) => (was === "here" ? was : "failed");
     actionSatDates({})
       .then((r) => {
         if (!live) return;
-        if (!r.ok) return setSaid({ tone: "problem", text: r.error });
+        if (!r.ok) return setRead(unread);
+        setRead("here");
         setChosen(r.chosen);
         setPro(r.pro);
         ruled(r);
         held.current = r.next ?? held.current;
         setSetting("testDate", r.next);
       })
-      .catch(() => live && setSaid({ tone: "problem", text: "Your dates didn't load." }));
+      .catch(() => live && setRead(unread));
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, reads]);
 
   // a date of their own that College Board's list has not (a school's test day) keeps its row once it is taken off
   const had = useRef(new Set<string>());
@@ -109,9 +116,21 @@ export function SatDates() {
     }
   };
 
+  if (read === "failed")
+    return (
+      <Group title="Test dates">
+        <DidntLoad
+          inline
+          onRetry={() => {
+            setRead("waits");
+            setReads((n) => n + 1);
+          }}
+        />
+      </Group>
+    );
   return (
     <Group title="Test dates">
-      <div className={own.list} aria-busy={busy || undefined}>
+      <div className={own.list} aria-busy={busy || read === "waits" || undefined}>
         {list.dates.map((day) => {
           const on = list.ticked.has(day);
           return (
@@ -119,7 +138,7 @@ export function SatDates() {
               <input
                 type="checkbox"
                 checked={on}
-                disabled={list.fixed.has(day)}
+                disabled={list.fixed.has(day) || read === "waits"}
                 onChange={() => tap(day)}
               />
               <span>{dayName(day)}</span>
