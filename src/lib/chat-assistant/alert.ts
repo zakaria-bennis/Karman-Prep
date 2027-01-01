@@ -57,15 +57,19 @@ export async function alertUrgent(student: string, lines: string[]): Promise<voi
   }).catch((error: unknown) => console.error("[chat-assistant] urgent alert was not sent:", error));
 }
 
-/** One email a day about one kind of trouble: while it lasts, every message would send another. */
+/** One email a day about one kind of trouble: while it lasts, every message would send another. One that was not
+ *  sent does not count, so the next time tries again. */
 export async function tellOnceADay(what: string, subject: string, lines: string[]): Promise<void> {
   const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to) return;
   const place = await takeAsk(what, 1).catch(() => null);
   if (place && !place.ok && place.why === "limit") return;
-  await sendCheckedEmail(resend, { from: FROM, to, subject, text: lines.join("\n") }).catch(
-    (error: unknown) => console.error(`[chat] the ${what} alert was not sent:`, error)
-  );
+  try {
+    await sendCheckedEmail(resend, { from: FROM, to, subject, text: lines.join("\n") });
+  } catch (error) {
+    console.error(`[alert] the ${what} email was not sent:`, error);
+    if (place?.ok) await place.giveBack();
+  }
 }
 
 /** A class message is in Karman's chat, but its copy did not reach Slack, where a tutor may read the class. */

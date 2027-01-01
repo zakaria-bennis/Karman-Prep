@@ -55,6 +55,16 @@ describe("the switches", () => {
   });
 });
 
+it("says where today stops, and why it is that high", () => {
+  const { rerender } = render(<AiPage data={sampleAi()} />);
+  expect(screen.getByText("Stops at $50.00")).toBeInTheDocument();
+  expect(
+    screen.getByText(/5,000 students answered a question in the last 7 days.*that is \$50\./)
+  ).toBeInTheDocument();
+  rerender(<AiPage data={sampleAi("new")} />);
+  expect(screen.getByText(/a day never stops below \$20\./)).toBeInTheDocument();
+});
+
 it("shows what each switch is once a later read brings them, after one that failed", () => {
   const { rerender } = render(<AiPage data={sampleAi("failed")} />);
   rerender(<AiPage data={sampleAi()} />);

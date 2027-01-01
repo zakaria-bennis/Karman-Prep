@@ -1,22 +1,23 @@
 // Made-up numbers for /dev/admin-ai.
+import { dayStop } from "@/lib/ai/day-stop";
 import { ALL_OFF, AI_PARTS } from "@/lib/ai/parts";
 import { costOfDays, type AiPage, type SpendRow } from "@/lib/admin/portal/ai";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { dayKey } from "@/lib/student/streak";
 
-const CAP = 20_000_000;
+const stop = (students: number | null) => dayStop({}, students);
 
 export function sampleAi(kind = "usual"): AiPage {
   const now = Date.now();
   const today = dayKey(now);
   if (kind === "failed")
-    return { switches: null, ready: [], cost: null, cap: CAP, spoken: null, answers: null };
+    return { switches: null, ready: [], cost: null, stop: stop(null), spoken: null, answers: null };
   if (kind === "new")
     return {
       switches: ALL_OFF,
       ready: [...AI_PARTS],
       cost: costOfDays([], today),
-      cap: CAP,
+      stop: stop(0),
       spoken: 0,
       answers: [],
     };
@@ -45,7 +46,7 @@ export function sampleAi(kind = "usual"): AiPage {
     },
     ready: AI_PARTS.filter((p) => p !== "voice"),
     cost: costOfDays(spent, today),
-    cap: CAP,
+    stop: stop(5000),
     spoken: 212,
     answers: [
       {

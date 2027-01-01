@@ -68,12 +68,17 @@ The after-hours chat is given a sent question's checked answer and explanation o
 ## Cost
 
 Every call is added to `ai_spend`, one row a day for each part and model (`src/lib/ai/ledger.ts`), the check on chat
-messages and the voice included. At `AI_DAILY_CAP` dollars together (20 when empty) the tutor, the voice, handwriting,
-transcripts, remixes, statuses, homework picks and recaps stop for the day. The check on chat messages, the night chat,
-the question bar, reply drafts and score reports go on.
+messages and the voice included. Together they stop for the day at 1 cent for each student who answered a question in
+the last seven days, never below $20 and never above $100 (founder, 2026-12-31). The three numbers are in
+`src/lib/ai/day-stop.ts`; `AI_DAY_LEAST`, `AI_DAY_STUDENT_CENTS` and `AI_DAY_MOST` change them. The two-minute job counts
+the students once an hour and emails the founder at 80 percent and at the stop (`src/lib/ai/watch-spending.ts`).
+
+At the stop the tutor, the voice, handwriting, transcripts, remixes, statuses, homework picks, recaps and the sorting of
+contact messages rest until midnight Central. The check on chat messages is never asked whether the day has room, so
+nothing the tutor costs can turn it off. The night chat, the question bar, reply drafts and score reports go on too.
 
 Each company is counted at its own prices (`src/lib/ai/spend.ts`), toward the one daily stop. A typed question costs
-about 0.6 cents on Sonnet 5.6 (measured on 27 questions, 2026-12-22), so $20 is at most about 3,300 of them a day. Speech is Cloudflare's: hearing costs $0.0005 a minute and speaking $0.03 for 1,000
+about 0.6 cents on Sonnet 5.6 (measured on 27 questions, 2026-12-22), so the 1 cent is between one and two questions for each active student a day. Speech is Cloudflare's: hearing costs $0.0005 a minute and speaking $0.03 for 1,000
 letters, so roughly 1.5 cents for a spoken turn on top.
 
 ## Limits

@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({}) }));
 import { noteSpend, withinCap } from "./ledger";
 import { AI_JOBS, modelFor } from "./host";
-import { costOf, dailyCap, hearCost, sayCost } from "./spend";
+import { costOf, hearCost, sayCost } from "./spend";
 
 describe("what a call costs", () => {
   it("is each kind of token at its own price, in millionths of a dollar", () => {
@@ -24,22 +24,17 @@ describe("what a call costs", () => {
   it("is counted for the voice by the minute heard and the letter said", () => {
     expect([hearCost(30), sayCost(500)]).toEqual([257, 15_000]);
   });
-  it("stops at $20 a day until AI_DAILY_CAP says otherwise", () => {
-    expect(dailyCap({})).toBe(20_000_000);
-    expect(dailyCap({ AI_DAILY_CAP: "2.5" })).toBe(2_500_000);
-    expect(dailyCap({ AI_DAILY_CAP: "0" })).toBe(0);
-    for (const odd of ["lots", "-1", " "]) expect(dailyCap({ AI_DAILY_CAP: odd })).toBe(20_000_000);
-  });
 });
 
 describe("the day's record", () => {
   const NOW = Date.parse("2026-12-24T18:00:00Z");
   const day = (data: unknown, error: unknown = null) => {
     const eq = vi.fn(async () => ({ data, error }));
-    return { eq, db: () => ({ from: () => ({ select: () => ({ eq }) }) }) as never };
+    const maybeSingle = async () => ({ data: null, error: null });
+    return { eq, db: () => ({ from: () => ({ select: () => ({ eq, maybeSingle }) }) }) as never };
   };
   beforeEach(() => {
-    vi.stubEnv("AI_DAILY_CAP", "1");
+    vi.stubEnv("AI_DAY_LEAST", "1");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => vi.unstubAllEnvs());

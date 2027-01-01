@@ -4,8 +4,10 @@ import "server-only";
  * said look wrong. What could not be read is null, never a zero.
  */
 import { hasKey, AI_PARTS, type AiPart, type Switches } from "@/lib/ai/parts";
+import type { DayStop } from "@/lib/ai/day-stop";
+import { stopToday } from "@/lib/ai/ledger";
 import { BLANK } from "@/lib/ai/spend";
-import { dailyCap, type SpendJob } from "@/lib/ai/spend";
+import type { SpendJob } from "@/lib/ai/spend";
 import { readSwitches } from "@/lib/ai/switches";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { skill72 } from "@/lib/skills/ids72";
@@ -66,7 +68,8 @@ export type AiPage = {
   /** The parts whose key is on the server. */
   ready: AiPart[];
   cost: AiCost | null;
-  cap: number;
+  /** Where today stops, and why it is that high. */
+  stop: DayStop;
   /** Spoken questions. Each is heard and answered aloud, so it is two calls in the record of costs. */
   spoken: number | null;
   answers: DoubtedAnswer[] | null;
@@ -76,7 +79,7 @@ export async function loadAi(now = Date.now()): Promise<AiPage> {
   const db = adb();
   const today = dayKey(now);
   const since = addDayKey(today, 1 - AI_DAYS);
-  const [switches, spent, spoken, answers] = await Promise.all([
+  const [switches, spent, spoken, answers, stop] = await Promise.all([
     readSwitches(),
     db
       .from("ai_spend")
@@ -89,12 +92,13 @@ export async function loadAi(now = Date.now()): Promise<AiPage> {
       console.error("[admin/ai] doubted answers could not be read:", e.message);
       return null;
     }),
+    stopToday(),
   ]);
   return {
     switches,
     ready: AI_PARTS.filter((p) => hasKey(process.env, p)),
     cost: spent.error ? null : costOfDays((spent.data ?? []) as SpendRow[], today),
-    cap: dailyCap(process.env),
+    stop,
     spoken,
     answers,
   };

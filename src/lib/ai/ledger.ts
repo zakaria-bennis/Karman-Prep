@@ -8,7 +8,32 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { untypedAdmin } from "@/lib/school/db";
 import { dayKey } from "@/lib/student/streak";
-import { BLANK, costOf, dailyCap, type SpendJob, type Tokens } from "./spend";
+import { dayStop, type DayStop } from "./day-stop";
+import { BLANK, costOf, type SpendJob, type Tokens } from "./spend";
+
+/** What today has cost so far, in millionths of a dollar. Throws when it cannot be read. */
+export async function spentToday(
+  db: () => SupabaseClient = untypedAdmin,
+  now = Date.now()
+): Promise<number> {
+  const { data, error } = await db().from("ai_spend").select("micros").eq("day", dayKey(now));
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { micros: number }[]).reduce((n, r) => n + Number(r.micros), 0);
+}
+
+/** Where today stops, by the last count of active students. It reads one small row and counts nobody, and with
+ *  no count to be read the stop is the lowest. Never throws. */
+export async function stopToday(db: () => SupabaseClient = untypedAdmin): Promise<DayStop> {
+  let students: number | null = null;
+  try {
+    const { data, error } = await db().from("ai_active_students").select("students").maybeSingle();
+    if (error) throw new Error(error.message);
+    students = (data as { students: number | null } | null)?.students ?? null;
+  } catch (error) {
+    console.error("[ai] the active students could not be read:", (error as Error).message);
+  }
+  return dayStop(process.env, students);
+}
 
 /** Whether today still has room. A record that cannot be read is no room: an AI with no cap could run up
  *  the bill. */
@@ -17,11 +42,9 @@ export async function withinCap(
   now = Date.now()
 ): Promise<boolean> {
   try {
-    const { data, error } = await db().from("ai_spend").select("micros").eq("day", dayKey(now));
-    if (error) throw new Error(error.message);
-    const spent = ((data ?? []) as { micros: number }[]).reduce((n, r) => n + Number(r.micros), 0);
-    if (spent < dailyCap(process.env)) return true;
-    console.error("[ai] the day's spending cap is reached");
+    const [spent, stop] = await Promise.all([spentToday(db, now), stopToday(db)]);
+    if (spent < stop.micros) return true;
+    console.error("[ai] the day's stop on spending is reached");
   } catch (error) {
     console.error("[ai] the day's spending could not be read:", (error as Error).message);
   }
