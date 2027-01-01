@@ -48,6 +48,14 @@ export async function person(
     .select("id")
     .single();
   if (error) throw new Error(`test person: ${error.message}`);
+  // past the portal's welcome card
+  if (role === "student")
+    await db
+      .from("student_settings")
+      .upsert(
+        { user_id: data.id, welcomed_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
   return { clerkId, id: data.id };
 }
 

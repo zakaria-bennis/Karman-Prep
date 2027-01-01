@@ -36,7 +36,7 @@ const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
 
 /** Whose Stripe customer an earlier plan was billed to. */
 const payer = vi.hoisted(() => ({ is: true }));
-const seats = vi.hoisted(() => ({ closeOpenSeats: vi.fn(async () => {}) }));
+const seats = vi.hoisted(() => ({ closeOpenSeats: vi.fn(async () => false) }));
 vi.mock("@/lib/checkout/cohort-twice", () => seats);
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
 vi.mock("./client", () => client);
@@ -547,6 +547,16 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
     expect(seats.closeOpenSeats.mock.invocationCallOrder[0]).toBeLessThan(
       client.createCheckoutSession.mock.invocationCallOrder[0]
     );
+  });
+
+  it("opens no second seat payment while the first is on its way", async () => {
+    vi.setSystemTime(new Date("2027-02-01T12:00:00Z"));
+    db.seat = klass();
+    seats.closeOpenSeats.mockResolvedValueOnce(true);
+    expect(await buy()).toMatchObject({
+      ok: false,
+      redirect: "/dashboard/student?page=account&folder=plan&said=seat-on-its-way",
+    });
   });
 
   it("its installments start on its own first day, not another class's", async () => {

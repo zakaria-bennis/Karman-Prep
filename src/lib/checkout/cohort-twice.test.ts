@@ -69,12 +69,27 @@ beforeEach(() => {
 
 it("closes only this student's own open seat payments", async () => {
   s.open = [
-    { id: "a", metadata: { planId: "cohort", userId: "kid" } },
-    { id: "b", metadata: { planId: "cohort", userId: "other" } },
-    { id: "c", metadata: { planId: "private-10", userId: "kid" } },
+    { id: "a", status: "open", metadata: { planId: "cohort", userId: "kid" } },
+    { id: "b", status: "open", metadata: { planId: "cohort", userId: "other" } },
+    { id: "c", status: "open", metadata: { planId: "private-10", userId: "kid" } },
   ];
-  await closeOpenSeats("cus_1", "kid");
+  expect(await closeOpenSeats("cus_1", "kid")).toBe(false);
   expect(s.closed).toEqual(["a"]);
+});
+
+it("knows a seat paid for whose message has not arrived, and not one given, refunded or old", async () => {
+  const paid = (over = {}) => ({
+    ...{ id: "cs_one", status: "complete", payment_status: "paid", created: Date.now() / 1000 },
+    metadata: { planId: "cohort", userId: "kid" },
+    ...over,
+  });
+  s.open = [paid()];
+  expect(await closeOpenSeats("cus_1", "kid")).toBe(true);
+  s.grants = [grant("one", "00", { revoked_at: "2027-02-02T12:00:00Z" })];
+  expect(await closeOpenSeats("cus_1", "kid")).toBe(false);
+  s.grants = [];
+  s.open = [paid({ created: Date.now() / 1000 - 4 * 86_400 })];
+  expect(await closeOpenSeats("cus_1", "kid")).toBe(false);
 });
 
 describe("a seat another payment holds", () => {

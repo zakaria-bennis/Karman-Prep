@@ -18,22 +18,35 @@ const PAID_ONLY = {} as const;
 /** Two payments this close together may each have found no seat yet. */
 const SAME_MOMENT_MS = 60_000;
 
-/** Closes the seat payments this student still has open. Never throws: a sale is never stopped here. */
-export async function closeOpenSeats(customerId: string, userId: string): Promise<void> {
+/** Stripe sends a message again for three days: a payment older than that is not one still on its way. */
+const ON_ITS_WAY_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Before a new seat payment opens: closes the ones this student still has open. True when one of them was paid
+ *  and Stripe's message about it has not arrived yet, so the seat does not show: no new payment then. Never
+ *  throws: a sale is never stopped by a failed read. */
+export async function closeOpenSeats(customerId: string, userId: string): Promise<boolean> {
   try {
-    const { data } = await stripe.checkout.sessions.list({
-      customer: customerId,
-      status: "open",
-      limit: 100,
-    });
+    const { data } = await stripe.checkout.sessions.list({ customer: customerId, limit: 100 });
+    const seats = data.filter(
+      (s) => s.metadata?.planId === "cohort" && s.metadata.userId === userId
+    );
     await Promise.all(
-      data
-        .filter((s) => s.metadata?.planId === "cohort" && s.metadata.userId === userId)
+      seats
+        .filter((s) => s.status === "open")
         // paid, or already run out, in the meantime: nothing to close
         .map((s) => stripe.checkout.sessions.expire(s.id).catch(() => null))
     );
+    const since = Date.now() - ON_ITS_WAY_MS;
+    const paid = seats.filter(
+      (s) => s.status === "complete" && s.payment_status !== "unpaid" && s.created * 1000 > since
+    );
+    if (!paid.length) return false;
+    // one that gave its seat and was then refunded is over: the student may buy again
+    const given = new Set((await seatGrants(userId)).map((g) => g.source_ref));
+    return paid.some((s) => !given.has(s.id));
   } catch (e) {
     console.error("[cohort-twice] open seat payments not read", e instanceof Error ? e.message : e);
+    return false;
   }
 }
 

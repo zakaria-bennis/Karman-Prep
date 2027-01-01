@@ -44,6 +44,8 @@ export const CHECKOUT_NOTICES = {
   "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here.`,
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
+  /** A Cohort seat paid for a moment ago, before Stripe's message about it arrived (cohort-twice.ts). */
+  "seat-on-its-way": `Your Cohort payment went through, so don't pay again. Your seat shows here soon. If it doesn't by tomorrow, email ${CONTACT.billing}.`,
   /** Checkout broke on the way to payment (checkout/start: a throw, Stripe's 5xx, or no email on the
    *  account). The portal's own words, already said when Stripe's billing page will not open
    *  (SettingsPlan.tsx); the public Billing page says its own "plan trouble" line for the same code. */

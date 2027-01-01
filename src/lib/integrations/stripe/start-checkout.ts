@@ -367,7 +367,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
   if (already?.url) return { ok: true, url: already.url };
   // one seat, one page to pay on (checkout/cohort-twice.ts)
-  if (plan === "cohort") await closeOpenSeats(customerId, userId);
+  if (plan === "cohort" && (await closeOpenSeats(customerId, userId)))
+    return refuse("seat-on-its-way", studentBack);
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
   // read says nothing rather than stop the payment (the plan still ends once it is paid). A seat that
   // opens later says the day instead, and that the plan stays on until then
