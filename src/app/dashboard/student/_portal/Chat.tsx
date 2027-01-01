@@ -143,6 +143,7 @@ export default function Chat({
   begins = true,
   onChoose,
   peer = "Classmate",
+  names,
   noteOn,
   above = null,
   beside = null,
@@ -160,6 +161,8 @@ export default function Chat({
   onChoose?: () => void;
   /** Who the other person in a private chat is: a tutor's are their students. */
   peer?: "Classmate" | "Student";
+  /** People called otherwise than the chat names them, by clerk id: two of a tutor's students with one short name. */
+  names?: ReadonlyMap<string, string>;
   /** What to say over the private chat with this person (clerk id). */
   noteOn?: (clerkId: string) => ReactNode;
   /** Over the list: the tutor portal's parents. */
@@ -167,7 +170,13 @@ export default function Chat({
   /** A chat that is not one of these, open in their place: a parent's. `close` shows these again. */
   beside?: { name: string; pane: ReactNode; close: () => void } | null;
 }) {
-  const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
+  const { threads: all, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
+  const threads = names?.size
+    ? all.map((t) => {
+        const name = t.peerId && names.get(t.peerId);
+        return name ? { ...t, name } : t;
+      })
+    : all;
   // a Private student may have a class as well, with its chat and its tutor: then there is a list
   const twoTutors = threads.filter((t) => t.kind === "tutor").length > 1;
   const alone = one && !twoTutors && !threads.some((t) => t.kind === "class");
@@ -213,7 +222,7 @@ export default function Chat({
     if (!known) return;
     unsent.account(account);
     unsent.keep();
-  }, [known, account, threads]);
+  }, [known, account, all]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
@@ -421,7 +430,7 @@ export default function Chat({
                       >
                         <Face who={id} size={32} />
                         <span className={styles.words}>
-                          <b>{personOf(id)?.name ?? id}</b>
+                          <b>{names?.get(id) ?? personOf(id)?.name ?? id}</b>
                         </span>
                       </button>
                     </li>

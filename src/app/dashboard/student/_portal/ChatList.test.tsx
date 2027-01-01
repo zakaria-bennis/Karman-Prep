@@ -3,7 +3,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Chat from "./Chat";
-import { chat, store, type Msg, type Thread } from "./chatStore";
+import { chat, meet, store, type Msg, type Thread } from "./chatStore";
 
 const portal = vi.hoisted(() => ({ now: {} as Record<string, unknown> }));
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
@@ -48,6 +48,31 @@ it.each([
   portal.now = data;
   await open(threads);
   expect(!!screen.queryByText(NOT_READY)).toBe(said);
+});
+
+it("tells two people with one short name apart by the names the page was given", async () => {
+  const names = new Map([
+    ["a", "Maya Chen"],
+    ["b", "Maya Cole"],
+    ["c", "Maya Cruz"],
+  ]);
+  meet("a", "Maya C.");
+  meet("b", "Maya C.");
+  render(<Chat rail={false} alone={false} onTrail={() => {}} names={names} />);
+  const written = {
+    ...thread("tutor"),
+    id: "dm-c",
+    kind: "dm" as const,
+    name: "Maya C.",
+    peerId: "c",
+  };
+  await act(async () =>
+    store.set({ ...store.get(), live: true, peers: ["a", "b"], threads: [written] })
+  );
+  expect(screen.getByRole("button", { name: /Maya Cruz/ })).toBeInTheDocument();
+  await act(async () => screen.getByRole("button", { name: "New chat" }).click());
+  for (const name of [/Maya Chen/, /Maya Cole/])
+    expect(screen.getByRole("button", { name })).toBeInTheDocument();
 });
 
 it("asks nobody to write where only the tutor may", async () => {

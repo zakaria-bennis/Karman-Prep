@@ -96,6 +96,24 @@ it("a student on a Private plan who has a class too can reach both", async () =>
   expect(screen.queryByRole("region", { name: "Chats" })).toBeNull();
 });
 
+it.each([
+  ["America/Los_Angeles", "7:00 AM"],
+  ["America/New_York", "10:00 AM"],
+])("a tutor is back at the hour it is for the reader, in %s", async (zone, hour) => {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  vi.useFakeTimers({ now: new Date("2027-01-01T07:42:00Z") });
+  try {
+    const pane = await open([dana], "Dana");
+    expect(pane.getByText(/^Your tutor is back at/)).toHaveTextContent(
+      `Your tutor is back at ${hour}. The assistant answers until then.`
+    );
+  } finally {
+    vi.useRealTimers();
+    process.env.TZ = before;
+  }
+});
+
 it("with one tutor it stays Your tutor", async () => {
   const pane = await open([dana], "Dana");
   expect(pane.getByText("Your tutor")).toBeInTheDocument();

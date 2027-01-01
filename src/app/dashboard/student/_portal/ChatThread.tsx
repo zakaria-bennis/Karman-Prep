@@ -24,6 +24,7 @@ import { unsent } from "./chatUnsent";
 import { useChatKeys } from "./useChatKeys";
 import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
+import { tutorBack } from "@/lib/chat/hours";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
 import { CONTACT } from "@/lib/marketing/offer";
 import { pausedLine } from "@/lib/chat/standing-words";
@@ -130,6 +131,12 @@ function Photo({ src, onLoad }: { src: string; onLoad: () => void }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" onLoad={onLoad} onError={() => setBroken(src)} />;
 }
+
+/** When the tutor is back, on the reader's own clock, as the times of the messages are. */
+const backAt = () => {
+  const d = tutorBack();
+  return timeOfDay(d.getHours() * 60 + d.getMinutes());
+};
 
 export default function ChatThread({
   thread,
@@ -517,7 +524,7 @@ export default function ChatThread({
         <footer>
           {thread.kind === "tutor" && afterHours && (
             <p className={styles.hours}>
-              Your tutor is back at 9 AM. The assistant answers until then.
+              Your tutor is back at {backAt()}. The assistant answers until then.
             </p>
           )}
           {quoted && (
