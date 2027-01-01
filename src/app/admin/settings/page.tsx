@@ -13,6 +13,7 @@ import { loadJobs, type JobState } from "@/lib/observability/jobs";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
 import { launchSetup } from "@/lib/admin/launch-setup";
 import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
+import { First } from "../_portal/First";
 import { AdminYou, FailedEmails, GradedRelease, ViewAs } from "./SettingsControls";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -54,7 +55,7 @@ export default async function SettingsPage() {
     CRON_SECRET: process.env.CRON_SECRET,
     SITE_PASSWORD: process.env.SITE_PASSWORD,
   });
-  const [graded, ready, waiting, testers, failedEmails, failedHooks, switchRow, jobs] =
+  const [graded, ready, waiting, testers, emailsRead, hooksRead, switchRow, jobs] =
     await Promise.all([
       gradedShown(),
       gradedReadyCount().catch(() => null),
@@ -66,30 +67,20 @@ export default async function SettingsPage() {
           .order("updated_at", { ascending: false })
           .limit(50)
       ),
-      rows<GivenUp>(
-        adb()
-          .from("failed_emails")
-          .select(GIVEN_UP)
-          .not("given_up_at", "is", null)
-          .is("succeeded_at", null)
-          .order("given_up_at", { ascending: false })
-          .limit(20)
-      ),
-      rows<{
-        id: string;
-        source: string;
-        event_type: string;
-        error_message: string | null;
-        received_at: string;
-      }>(
-        adb()
-          .from("webhook_events")
-          .select("id, source, event_type, error_message, received_at")
-          .not("error_message", "is", null)
-          .eq("processed", false)
-          .order("received_at", { ascending: false })
-          .limit(20)
-      ),
+      adb()
+        .from("failed_emails")
+        .select(GIVEN_UP, { count: "exact" })
+        .not("given_up_at", "is", null)
+        .is("succeeded_at", null)
+        .order("given_up_at", { ascending: false })
+        .limit(20),
+      adb()
+        .from("webhook_events")
+        .select("id, source, event_type, error_message, received_at", { count: "exact" })
+        .not("error_message", "is", null)
+        .eq("processed", false)
+        .order("received_at", { ascending: false })
+        .limit(20),
       adb()
         .from("admin_switches")
         .select("updated_at")
@@ -100,6 +91,17 @@ export default async function SettingsPage() {
         return null;
       }),
     ]);
+  // the twenty newest are listed; the figures say how many there are, or a dash when unread
+  const failedEmails = (emailsRead.data ?? []) as unknown as GivenUp[];
+  const failedHooks = (hooksRead.data ?? []) as Array<{
+    id: string;
+    source: string;
+    event_type: string;
+    error_message: string | null;
+    received_at: string;
+  }>;
+  const emailsFailed = emailsRead.error ? null : (emailsRead.count ?? 0);
+  const hooksFailed = hooksRead.error ? null : (hooksRead.count ?? 0);
   const troubled = (jobs ?? []).filter((j) => j.state === "failed" || j.state === "late").length;
   const names = new Map<string, string>();
   if (testers.length)
@@ -200,9 +202,9 @@ export default async function SettingsPage() {
         title="Health"
         id="health"
         action={
-          failedEmails.length + failedHooks.length > 0 ? (
+          emailsFailed || hooksFailed ? (
             <Chip tone="bad">Needs you</Chip>
-          ) : (
+          ) : emailsFailed === null || hooksFailed === null ? null : (
             <Chip tone="good">On track</Chip>
           )
         }
@@ -210,13 +212,13 @@ export default async function SettingsPage() {
         <Figures n={3}>
           <Figure
             label="Emails that failed"
-            value={show(failedEmails.length)}
-            tone={failedEmails.length ? "bad" : "good"}
+            value={show(emailsFailed)}
+            tone={emailsFailed === null ? undefined : emailsFailed ? "bad" : "good"}
           />
           <Figure
             label="Webhooks that failed"
-            value={show(failedHooks.length)}
-            tone={failedHooks.length ? "bad" : "good"}
+            value={show(hooksFailed)}
+            tone={hooksFailed === null ? undefined : hooksFailed ? "bad" : "good"}
           />
           <Figure
             label="Chat flags"
@@ -233,6 +235,7 @@ export default async function SettingsPage() {
             at: when(e.given_up_at, now),
           }))}
         />
+        {!!emailsFailed && <First n={failedEmails.length} of={emailsFailed} />}
         {failedHooks.length > 0 && (
           <Rows label="Webhooks that failed">
             {failedHooks.map((h) => (
@@ -250,6 +253,7 @@ export default async function SettingsPage() {
             ))}
           </Rows>
         )}
+        {!!hooksFailed && <First n={failedHooks.length} of={hooksFailed} />}
       </Pane>
 
       <Pane

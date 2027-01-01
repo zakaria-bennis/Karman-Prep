@@ -178,6 +178,9 @@ export default function AdminPortal({
       data-admin-root=""
     >
       <KeptModeScript />
+      <a className={fr.skip} href="#admin-page">
+        Skip to content
+      </a>
       {/* no EarlyTaps here: the menu is links, and most of the rest approves, sends or refunds at once */}
       <PortalPlace />
       <motion.nav
@@ -346,7 +349,7 @@ export default function AdminPortal({
         )}
       </AnimatePresence>
 
-      <main className={`${shell.main} ${fr.main}`}>
+      <main id="admin-page" tabIndex={-1} className={`${shell.main} ${fr.main}`}>
         <div className={fr.top}>
           {up ? (
             // a tool says its own name on the page, so its bar says only where it leads

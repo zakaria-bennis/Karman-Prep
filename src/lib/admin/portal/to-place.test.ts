@@ -18,6 +18,7 @@ function table(name: string) {
     eq: (c: string, v: unknown) => (where.push((r) => r[c] === v), q),
     in: (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q),
     is: (c: string, v: unknown) => (where.push((r) => (r[c] ?? null) === v), q),
+    range: () => q,
     then: (done: (v: unknown) => unknown) =>
       done(
         m.failing === name

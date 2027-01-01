@@ -1,0 +1,64 @@
+// Words the admin must be able to read whole, on a laptop, an iPad and a phone (the schools and admin
+// sweep, 2027-01-01): a person's email address, the name of a workshop, and the page's name in the
+// browser tab. Read only, as the seeded admin.
+import { expect, test, type Locator } from "@playwright/test";
+
+const SIZES = [
+  ["laptop", { viewport: { width: 1440, height: 900 } }],
+  ["iPad", { viewport: { width: 820, height: 1180 }, hasTouch: true }],
+  ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+  ["small phone", { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }],
+] as const;
+
+/** A route's first compile under `next dev`. */
+const FIRST = { timeout: 75_000 };
+
+/** How many lines the words take, and whether any are cut off. */
+function measure(words: Locator) {
+  return words.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+    return { lines: tops.size, cut: el.scrollWidth > el.clientWidth + 1 };
+  });
+}
+
+for (const [size, use] of SIZES) {
+  test.describe(`admin words fit, ${size}`, () => {
+    test.use(use);
+
+    test("an email address is never cut in the middle", async ({ page }) => {
+      await page.goto("/admin/people?q=dev-seed-mid%40karman.local");
+      const row = page.getByRole("link", { name: /dev-seed-mid@karman\.local/ });
+      await expect(row).toBeVisible(FIRST);
+      await row.click();
+      const email = page
+        .getByRole("definition")
+        .filter({ hasText: "dev-seed-mid@karman.local" })
+        .first();
+      await expect(email).toBeVisible(FIRST);
+      expect(await measure(email)).toEqual({ lines: 1, cut: false });
+    });
+
+    test("a workshop's name is shown whole", async ({ page }) => {
+      await page.goto("/admin/workshops");
+      const rows = page.getByRole("button", { name: /No teacher|No recording|Recorded|Ready/ });
+      await expect(rows.first()).toBeVisible(FIRST);
+      const cut = await rows.evaluateAll((all) =>
+        all.flatMap((row) =>
+          [...row.querySelectorAll("*")]
+            .filter((el) => el.children.length === 0 && el.textContent?.trim())
+            .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
+            .filter((el) => getComputedStyle(el).overflowX !== "visible")
+            .map((el) => el.textContent)
+        )
+      );
+      expect(cut).toEqual([]);
+    });
+
+    test("the browser tab names the page once", async ({ page }) => {
+      await page.goto("/admin/emails");
+      await expect(page).toHaveTitle("Emails | Karman admin", FIRST);
+    });
+  });
+}

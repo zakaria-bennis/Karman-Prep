@@ -22,7 +22,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     adb().from("question_skills72").select("skill_id").eq("question_id", id).maybeSingle(),
     adb()
       .from("quiz_questions")
-      .select("origin, is_live, pool, difficulty_level, archived_at")
+      .select("origin, is_live, pool, difficulty_level, archived_at, servable")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -35,6 +35,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     pool: string;
     difficulty_level: number | null;
     archived_at: string | null;
+    servable: boolean;
   };
   const skillId = (tag.data as { skill_id?: string } | null)?.skill_id ?? null;
   return (
@@ -55,11 +56,13 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         r.origin === "generated" ? "Generated" : "Real",
         r.archived_at
           ? "Archived"
-          : r.is_live
-            ? r.pool === "practice"
-              ? "Live for practice"
-              : "Held for exams"
-            : "Not live",
+          : r.is_live && !r.servable
+            ? "Does not reach students"
+            : r.is_live
+              ? r.pool === "practice"
+                ? "Live for practice"
+                : "Held for exams"
+              : "Not live",
       ]}
       flags={flags
         .filter((fl) => fl.status === "open")

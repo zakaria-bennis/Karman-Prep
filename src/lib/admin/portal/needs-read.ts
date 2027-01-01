@@ -1,6 +1,8 @@
 import "server-only";
 /* What every list on Today is read with (./needs.ts, ./needs-work.ts). */
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { adb, DAY } from "./db";
+import type { InboxTriage } from "./inbox";
 import type { Fact } from "./needs-types";
 
 export const TZ = "America/Chicago";
@@ -42,14 +44,19 @@ export async function peopleBy(
   keys: string[]
 ): Promise<Map<string, Person>> {
   const all = [...new Set(keys)].filter(Boolean);
-  const out = new Map<string, Person>();
-  for (let i = 0; i < all.length; i += 200)
-    for (const u of await must<Person>(
-      adb()
-        .from("users")
-        .select(PERSON)
-        .in(column, all.slice(i, i + 200))
-    ))
-      out.set(u[column], u);
-  return out;
+  const found = await readByIds(all, (part) =>
+    must<Person>(adb().from("users").select(PERSON).in(column, part))
+  );
+  return new Map(found.map((u) => [u[column], u]));
 }
+
+/** The assistant's reading of every parent conversation. */
+export const readTriage = () =>
+  readAllCounted<InboxTriage>((from, to, count) =>
+    adb()
+      .from("family_message_triage")
+      .select("parent_user_id, student_user_id, state, summary, asking, updated_at", count)
+      .order("parent_user_id")
+      .order("student_user_id")
+      .range(from, to)
+  );

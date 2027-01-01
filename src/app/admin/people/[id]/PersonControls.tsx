@@ -78,7 +78,7 @@ export function PlanControls({
           <div className={ui.seg} role="group" aria-label="Plan">
             {(["practice", "pro"] as const).map((p) => (
               <button key={p} type="button" aria-pressed={plan === p} onClick={() => setPlan(p)}>
-                {p === "pro" ? "Pro" : "Pro, without the extras"}
+                {p === "pro" ? "Pro" : "Pro from a school or tutor"}
               </button>
             ))}
           </div>
@@ -101,6 +101,11 @@ export function PlanControls({
               maxLength={200}
             />
           </label>
+          {comps.length > 0 && (
+            <p className={ui.note}>
+              It takes the place of what you gave before: {comps.map((c) => c.label).join(", ")}.
+            </p>
+          )}
           <button className={ui.btn} data-kind="main" disabled={pending}>
             {pending ? "Saving" : "Give the plan"}
           </button>

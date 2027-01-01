@@ -6,7 +6,7 @@ import "server-only";
  * questions students reported.
  */
 import { SKILLS72, currentSkillId, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -161,26 +161,10 @@ export interface Reported {
   kind: "student" | "generated";
 }
 
-/** Questions students reported (not yet resolved), and generated questions reported in the portal. */
-/** Null when the students' reports could not be read: never shown as none. */
+/** Every question students reported (not yet resolved), and generated questions reported in the portal.
+ *  Null when the students' reports could not be read: never shown as none. */
 export async function loadReports(): Promise<Reported[] | null> {
   const db = adb();
-  const [flags, gen] = await Promise.all([
-    db
-      .from("flagged_questions")
-      .select("id, question_id, flag_note, created_at, student_id")
-      .eq("resolved", false)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    rows<{ question_id: string; reason: string; created_at: string }>(
-      db
-        .from("generated_question_reports")
-        .select("question_id, reason, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100)
-    ),
-  ]);
-  if (flags.error) return null;
   type Flag = {
     id: string;
     question_id: string;
@@ -188,8 +172,26 @@ export async function loadReports(): Promise<Reported[] | null> {
     created_at: string;
     student_id: string | null;
   };
+  const [flags, gen] = await Promise.all([
+    readAllCounted<Flag>((from, to, count) =>
+      db
+        .from("flagged_questions")
+        .select("id, question_id, flag_note, created_at, student_id", count)
+        .eq("resolved", false)
+        .order("id")
+        .range(from, to)
+    ).catch(() => null),
+    readAllCounted<{ question_id: string; reason: string; created_at: string }>((from, to, count) =>
+      db
+        .from("generated_question_reports")
+        .select("question_id, reason, created_at", count)
+        .order("id")
+        .range(from, to)
+    ).catch(() => []),
+  ]);
+  if (!flags) return null;
   return [
-    ...((flags.data ?? []) as Flag[]).map((f) => ({
+    ...flags.map((f) => ({
       id: f.id,
       questionId: f.question_id,
       note: f.flag_note?.trim() || "Something is wrong with this one",

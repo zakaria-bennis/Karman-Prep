@@ -8,10 +8,10 @@ import { dailyCap } from "@/lib/ai/spend";
 import type { SpendJob } from "@/lib/ai/ledger";
 import { readSwitches } from "@/lib/ai/switches";
 import { addDayKey } from "@/lib/dates/calendar-days";
+import { readAllCounted } from "@/lib/db/read-all";
 import { skill72 } from "@/lib/skills/ids72";
 import { dayKey } from "@/lib/student/streak";
 import { adb, count } from "./db";
-import { must } from "./needs-read";
 import type { Need } from "./needs-types";
 
 /** How far back the page looks, today included. */
@@ -107,13 +107,14 @@ export async function doubtedAnswers(): Promise<DoubtedAnswer[]> {
     reply: string;
     created_at: string;
   };
-  const waiting = await must<Row>(
+  const waiting = await readAllCounted<Row>((from, to, count) =>
     adb()
       .from("ai_answer_reports")
-      .select("id, question_id, remix_id, skill_id, asked, reply, created_at")
+      .select("id, question_id, remix_id, skill_id, asked, reply, created_at", count)
       .eq("state", "waiting")
       .order("created_at", { ascending: false })
-      .limit(100)
+      .order("id")
+      .range(from, to)
   );
   return waiting.map((r) => ({
     kind: "answer",

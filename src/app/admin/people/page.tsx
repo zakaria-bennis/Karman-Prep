@@ -5,7 +5,7 @@ import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal/people";
 import SearchBox from "../_portal/SearchBox";
-import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when } from "../_portal/ui";
+import { Avatar, Chip, Empty, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 
 export const metadata: Metadata = { title: "People" };
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function PeoplePage({
               scroll={false}
             >
               {r === "all" ? "Everyone" : `${roleWord(r)}s`}
-              <small>{counts[r] ?? 0}</small>
+              <small>{show(counts[r] ?? 0)}</small>
             </Link>
           ))}
         </nav>

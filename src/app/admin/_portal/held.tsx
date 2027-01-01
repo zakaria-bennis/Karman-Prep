@@ -5,11 +5,10 @@
 // so the row is still there the next time.
 import { useEffect, useRef, useState } from "react";
 import { kit } from "@/components/portal-kit/kit";
+import { DOUBLE_MS } from "./client";
 import { op } from "./opens";
 
 export const HOLD_MS = 7000;
-/** The second half of a double press lands on Undo, which takes the button's place: that one is not meant. */
-export const DOUBLE_MS = 500;
 
 /** `left` says the row is gone already, so what became of it has to be said somewhere else (late.tsx). */
 export function useHeld<T>(save: (v: T, left: boolean) => void) {
@@ -48,8 +47,14 @@ export function Held({ words, onUndo }: { words: string; onUndo: () => void }) {
         type="button"
         className={kit.quiet}
         autoFocus
-        onClick={() => {
-          if (Date.now() - since.current >= DOUBLE_MS) onUndo();
+        onClick={(e) => {
+          if (Date.now() - since.current < DOUBLE_MS) return;
+          // the buttons come back in its place: the keyboard goes on from the first of them
+          const place = e.currentTarget.parentElement?.parentElement;
+          onUndo();
+          requestAnimationFrame(() =>
+            place?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true })
+          );
         }}
       >
         Undo

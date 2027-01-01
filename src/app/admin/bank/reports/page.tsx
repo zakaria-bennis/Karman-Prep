@@ -6,6 +6,8 @@ import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
 import { loadReports } from "@/lib/admin/portal/bank";
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { readByIds } from "@/lib/db/read-all";
+import { First } from "../../_portal/First";
 import { Pane, ui, when } from "../../_portal/ui";
 import BankTabs from "../BankTabs";
 import ReportList from "./ReportList";
@@ -19,14 +21,12 @@ export default async function ReportsPage() {
   const now = Date.now();
   const told = [...new Set((reports ?? []).flatMap((r) => (r.who ? [r.who] : [])))];
   const names = new Map(
-    (told.length
-      ? await rows<{ clerk_id: string } & Parameters<typeof fullName>[0]>(
-          adb()
-            .from("users")
-            .select("clerk_id, first_name, last_name, email")
-            .in("clerk_id", told.slice(0, 200))
+    (
+      await readByIds(told, (some) =>
+        rows<{ clerk_id: string } & Parameters<typeof fullName>[0]>(
+          adb().from("users").select("clerk_id, first_name, last_name, email").in("clerk_id", some)
         )
-      : []
+      )
     ).map((u) => [u.clerk_id, fullName(u)])
   );
   const of = (kind: "student" | "generated") =>
@@ -65,6 +65,7 @@ export default async function ReportsPage() {
                 when: when(f.createdAt, now),
               }))}
             />
+            <First n={flags.flags.length} of={flags.total} />
           </Pane>
         )
       )}

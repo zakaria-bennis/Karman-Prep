@@ -75,6 +75,7 @@ import { addByEmail, bringBack, createClass, setSetupDone } from "../../cohorts/
 import { decideGenerated, undoDecision } from "../../bank/review/actions";
 import { resolveStudentReport } from "../../bank/reports/actions";
 import { snapshotNow } from "../../money/actions";
+import { nameFilter } from "@/lib/admin/find-name";
 import { findEverything } from "../search-actions";
 import { settleNeed, unsettleNeed } from "../../today-actions";
 import { pullRemix, putRemixBack, remixPair } from "../../bank/remixes/actions";
@@ -295,11 +296,7 @@ describe("the command bar", () => {
     const asked: string[] = [];
     or.mockImplementation((text: string) => void asked.push(text));
     await findEverything({ q: "patel ava" });
-    expect(asked).toEqual(
-      ["patel", "ava"].map(
-        (w) => `first_name.ilike.%${w}%,last_name.ilike.%${w}%,email.ilike.%${w}%`
-      )
-    );
+    expect(asked).toEqual(["patel", "ava"].map(nameFilter));
   });
 });
 

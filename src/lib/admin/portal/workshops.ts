@@ -5,7 +5,9 @@ import "server-only";
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
 import { NOT_ERASED } from "@/lib/account/erased";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
+import { tellApart } from "./apart";
 import { adb, DAY, fullName, rows } from "./db";
 import type { WorkshopFacts } from "./workshop-rules";
 
@@ -57,17 +59,31 @@ export async function hostsList(): Promise<Array<{ id: string; name: string }>> 
         .not(...NOT_ERASED)
         .order("first_name")
     ),
-    rows<{ user_id: string }>(db.from("school_members").select("user_id")),
+    readAllCounted<{ user_id: string }>((from, to, count) =>
+      db
+        .from("school_members")
+        .select("user_id", count)
+        .order("school_id")
+        .order("user_id")
+        .range(from, to)
+    ).catch(() => []),
   ]);
   const school = new Set(staff.map((s) => s.user_id));
-  return people
-    .filter((p) => p.role === "admin" || !school.has(p.id))
-    .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin"))
-    .map((p) => ({ id: p.id, name: fullName(p) }));
+  return tellApart(
+    people
+      .filter((p) => p.role === "admin" || !school.has(p.id))
+      .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin"))
+      .map((p) => ({ id: p.id, name: fullName(p), email: p.email })),
+    (p) => p.email
+  ).map(({ id, name }) => ({ id, name }));
 }
 
-/** Null when the calendar could not be read: never shown as "no workshops". */
-export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | null> {
+/** Null when the calendar, or who signed up, could not be read: never shown as "no workshops". Who signed
+ *  up is read only for the ones asked about. */
+export async function loadWorkshops(
+  now = Date.now(),
+  about: (e: EventRow) => boolean = () => true
+): Promise<WorkshopsData | null> {
   const db = adb();
   const nowIso = new Date(now).toISOString();
   const [ahead, past, hosts] = await Promise.all([
@@ -89,17 +105,19 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   ]);
   if (ahead.error || past.error) return null;
   const events = [...(ahead.data ?? []), ...(past.data ?? [])] as EventRow[];
-  const ids = events.map((e) => e.id);
-  const saved = ids.length
-    ? await rows<{ event_id: string; user_id: string; created_at: string }>(
-        db
-          .from("live_event_rsvps")
-          .select("event_id, user_id, created_at")
-          .in("event_id", ids)
-          .order("created_at")
-          .limit(5000)
-      )
-    : [];
+  const saved = await readAllOf<{ event_id: string; user_id: string; created_at: string }>(
+    events.filter(about).map((e) => e.id),
+    (some, from, to, count) =>
+      db
+        .from("live_event_rsvps")
+        .select("event_id, user_id, created_at", count)
+        .in("event_id", some)
+        .order("created_at")
+        .order("event_id")
+        .order("user_id")
+        .range(from, to)
+  ).catch(() => null);
+  if (!saved) return null;
   const known = new Map(hosts.map((h) => [h.id, h.name]));
   const wanted = [
     ...new Set([
@@ -107,14 +125,10 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
       ...events.flatMap((e) => (e.host_user_id ? [e.host_user_id] : [])),
     ]),
   ].filter((id) => !known.has(id));
-  for (let i = 0; i < wanted.length; i += 200)
-    for (const u of await rows<Name>(
-      db
-        .from("users")
-        .select("id, first_name, last_name, email")
-        .in("id", wanted.slice(i, i + 200))
-    ))
-      known.set(u.id, fullName(u));
+  for (const u of await readByIds(wanted, (some) =>
+    rows<Name>(db.from("users").select("id, first_name, last_name, email").in("id", some))
+  ))
+    known.set(u.id, fullName(u));
   const drawn = (e: EventRow): AdminWorkshop => ({
     id: e.id,
     key: e.series_key,
@@ -156,12 +170,17 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
-  const all = await loadWorkshops(now);
+  const notSet = (cancelled: boolean, host: string | null, link: string | null, starts: string) =>
+    !cancelled && (!host || !link) && Date.parse(starts) < now + 14 * DAY;
+  const all = await loadWorkshops(
+    now,
+    (e) =>
+      Date.parse(e.ends_at) > now &&
+      notSet(!!e.cancelled_at, e.host_user_id, e.join_url, e.starts_at)
+  );
   if (!all) throw new Error("the workshops could not be read");
   return {
-    list: all.ahead.filter(
-      (w) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY
-    ),
+    list: all.ahead.filter((w) => notSet(w.cancelled, w.hostId, w.joinUrl, w.startsAt)),
     hosts: all.hosts,
   };
 }

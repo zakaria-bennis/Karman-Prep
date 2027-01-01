@@ -136,7 +136,12 @@ export default function Waiting({
         : []),
     ];
   });
-  const first = rows.slice(0, FIRST);
+  // a kind he opened is shown whole: what it adds makes the first screen longer, and pushes nothing off it
+  const opened = kinds
+    .filter((k) => wide.has(k))
+    .reduce((n, k) => n + Math.max(0, list.filter((x) => x.kind === k).length - SHOWN - 1), 0);
+  const fits = FIRST + opened;
+  const first = rows.slice(0, fits);
   const seen = first.filter((r) => !String(r.key).startsWith("more-")).length;
   return (
     <div className={t.today}>
@@ -170,7 +175,7 @@ export default function Waiting({
           )
         ) : (
           <OpenList label="What needs you">
-            {whole || rows.length <= FIRST + 1 ? (
+            {whole || rows.length <= fits + 1 ? (
               rows
             ) : (
               <>

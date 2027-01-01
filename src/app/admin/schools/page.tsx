@@ -2,8 +2,9 @@
 // and making a school from a request (its admin gets the school's portal).
 import type { Metadata } from "next";
 import { loadSchoolRequests, loadSchoolsOnFile } from "@/lib/admin/school-requests";
-import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { schoolCounts } from "@/lib/admin/portal/school-counts";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import {
   Chip,
   Empty,
@@ -43,18 +44,15 @@ export default async function SchoolsPage({
   const sp = await searchParams;
   const focus = typeof sp.school === "string" ? sp.school : null;
   const now = Date.now();
-  const [requests, schools, seats, classes] = await Promise.all([
+  const [requests, schools, counts] = await Promise.all([
     loadSchoolRequests(),
     loadSchoolsOnFile(),
-    rows<{ school_id: string }>(
-      adb().from("school_seats").select("school_id").is("removed_at", null)
-    ),
-    rows<{ school_id: string }>(adb().from("school_classes").select("school_id")),
+    schoolCounts(),
   ]);
+  if (!counts) return <DidntLoad />;
+  const { seatsOf, classesOf } = counts;
   const open = requests.rows.filter((r) => !r.schoolId);
   const list = schools.rows ?? [];
-  const seatsOf = (id: string) => seats.filter((s) => s.school_id === id).length;
-  const classesOf = (id: string) => classes.filter((c) => c.school_id === id).length;
   const defaultEnd = oneYearOut(new Date(now));
 
   return (
@@ -68,8 +66,8 @@ export default async function SchoolsPage({
             tone={open.length ? "warn" : undefined}
           />
           <Figure label="Schools" value={show(list.length)} />
-          <Figure label="Seats" value={show(seats.length)} note="Students seated" />
-          <Figure label="Classes" value={show(classes.length)} />
+          <Figure label="Seats" value={show(counts.seats)} note="Students seated" />
+          <Figure label="Classes" value={show(counts.classes)} />
         </Figures>
       </Pane>
 

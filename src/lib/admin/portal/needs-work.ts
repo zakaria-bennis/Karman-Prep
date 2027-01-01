@@ -8,6 +8,7 @@ import { troubles } from "@/lib/recordings/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { jobsInTrouble } from "@/lib/observability/jobs";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
 import { adb, DAY, fullName } from "./db";
@@ -23,25 +24,29 @@ const NEW_FOR = 2 * DAY;
 export async function tutors(now: number): Promise<Need[]> {
   const db = adb();
   const [ended, taught] = await Promise.all([
-    must<{ id: string; tutor_id: string; student_id: string; scheduled_end: string }>(
-      db
-        .from("bookings")
-        .select("id, tutor_id, student_id, scheduled_end")
-        .is("cohort_id", null)
-        .is("status_draft", null)
-        .is("recap_sent_at", null)
-        .in("status", ["scheduled", "completed"])
-        .gte("scheduled_end", new Date(now - LOOK_BACK).toISOString())
-        .lt("scheduled_end", new Date(now - NOTE_HOURS * 3_600_000).toISOString())
-        .order("scheduled_end", { ascending: false })
-        .limit(500)
+    readAllCounted<{ id: string; tutor_id: string; student_id: string; scheduled_end: string }>(
+      (from, to, count) =>
+        db
+          .from("bookings")
+          .select("id, tutor_id, student_id, scheduled_end", count)
+          .is("cohort_id", null)
+          .is("status_draft", null)
+          .is("recap_sent_at", null)
+          .in("status", ["scheduled", "completed"])
+          .gte("scheduled_end", new Date(now - LOOK_BACK).toISOString())
+          .lt("scheduled_end", new Date(now - NOTE_HOURS * 3_600_000).toISOString())
+          .order("scheduled_end", { ascending: false })
+          .order("id")
+          .range(from, to)
     ),
-    must<{ tutor_user_id: string; student_user_id: string; started_at: string }>(
-      db
-        .from("tutor_assignments")
-        .select("tutor_user_id, student_user_id, started_at")
-        .is("ended_at", null)
-        .limit(1000)
+    readAllCounted<{ tutor_user_id: string; student_user_id: string; started_at: string }>(
+      (from, to, count) =>
+        db
+          .from("tutor_assignments")
+          .select("tutor_user_id, student_user_id, started_at", count)
+          .is("ended_at", null)
+          .order("id")
+          .range(from, to)
     ),
   ]);
   const outcomes = await outcomesOf(
@@ -55,13 +60,15 @@ export async function tutors(now: number): Promise<Need[]> {
   ]);
   const ready = new Set(
     (
-      await must<{ id: string }>(
-        db
-          .from("users")
-          .select("id")
-          .in("id", [...new Set(taught.map((t) => t.tutor_user_id))])
-          .not("cal_connected_at", "is", null)
-          .not("cal_event_type_id", "is", null)
+      await readByIds([...new Set(taught.map((t) => t.tutor_user_id))], (some) =>
+        must<{ id: string }>(
+          db
+            .from("users")
+            .select("id")
+            .in("id", some)
+            .not("cal_connected_at", "is", null)
+            .not("cal_event_type_id", "is", null)
+        )
       )
     ).map((u) => u.id)
   );
@@ -120,13 +127,13 @@ export async function chats(): Promise<Need[]> {
   };
   const [room, direct] = await Promise.all(
     (["chat_messages", "direct_messages"] as const).map((t) =>
-      must<Held>(
+      readAllCounted<Held>((from, to, count) =>
         db
           .from(t)
-          .select(cols)
+          .select(cols, count)
           .eq("moderation_status", "flagged")
-          .order("created_at", { ascending: false })
-          .limit(100)
+          .order("id")
+          .range(from, to)
       )
     )
   );
@@ -171,29 +178,29 @@ const asWords = (type: string) => {
 export async function broken(): Promise<Need[]> {
   const db = adb();
   const [emails, hooks, jobs] = await Promise.all([
-    must<GivenUp>(
+    readAllCounted<GivenUp>((from, to, count) =>
       db
         .from("failed_emails")
-        .select(GIVEN_UP)
+        .select(GIVEN_UP, count)
         .not("given_up_at", "is", null)
         .is("succeeded_at", null)
-        .order("given_up_at", { ascending: false })
-        .limit(500)
+        .order("id")
+        .range(from, to)
     ),
-    must<{
+    readAllCounted<{
       id: string;
       source: string;
       event_type: string;
       error_message: string | null;
       received_at: string;
-    }>(
+    }>((from, to, count) =>
       db
         .from("webhook_events")
-        .select("id, source, event_type, error_message, received_at")
+        .select("id, source, event_type, error_message, received_at", count)
         .not("error_message", "is", null)
         .eq("processed", false)
-        .order("received_at", { ascending: false })
-        .limit(500)
+        .order("id")
+        .range(from, to)
     ),
     jobsInTrouble(),
   ]);
@@ -283,7 +290,7 @@ export async function newPeople(now: number, seen: string | undefined): Promise<
 
 /** People who sent an application to teach and have no answer yet. One leaves when he decides on it. */
 export async function applications(): Promise<Need[]> {
-  const sent = await must<{
+  const sent = await readAllCounted<{
     id: string;
     name: string;
     email: string;
@@ -291,13 +298,13 @@ export async function applications(): Promise<Need[]> {
     subjects: string | null;
     sat_score: number | null;
     submitted_at: string;
-  }>(
+  }>((from, to, count) =>
     adb()
       .from("tutor_applications")
-      .select("id, name, email, occupation, subjects, sat_score, submitted_at")
+      .select("id, name, email, occupation, subjects, sat_score, submitted_at", count)
       .eq("status", "new")
-      .order("submitted_at", { ascending: false })
-      .limit(100)
+      .order("id")
+      .range(from, to)
   );
   return sent.map((a) => ({
     kind: "apply",

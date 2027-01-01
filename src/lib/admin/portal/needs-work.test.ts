@@ -10,7 +10,7 @@ vi.mock("server-only", () => ({}));
 function table(name: string) {
   const where: ((r: Record<string, unknown>) => boolean)[] = [];
   const q: Record<string, unknown> = {};
-  for (const k of ["select", "order", "limit", "eq"]) q[k] = () => q;
+  for (const k of ["select", "order", "range", "eq"]) q[k] = () => q;
   q.neq = (c: string, v: unknown) => (where.push((r) => r[c] !== v), q);
   q.in = (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q);
   q.then = (done: (v: unknown) => unknown) =>

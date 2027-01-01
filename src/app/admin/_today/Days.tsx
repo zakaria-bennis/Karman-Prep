@@ -14,6 +14,7 @@ import { glass } from "@/components/portal-kit/kit";
 import { addParts, madeOf } from "@/lib/admin/money/made-of";
 import type { AdminDay, DayItem } from "@/lib/admin/portal/days";
 import { useStill } from "@/lib/painting/useStill";
+import { First } from "../_portal/First";
 import { Avatar } from "../_portal/ui";
 import Rolling from "./Rolling";
 import t from "./today.module.css";
@@ -177,9 +178,10 @@ function Day({ day }: { day: AdminDay }) {
       )}
       {day.items.length > LISTED && !all && (
         <button type="button" className={t.more} onClick={() => setAll(true)}>
-          {day.items.length - LISTED} more
+          {count(day.all - LISTED)} more
         </button>
       )}
+      {all && <First n={day.items.length} of={day.all} />}
     </div>
   );
 }

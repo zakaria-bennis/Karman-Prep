@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import MathText from "@/components/learn/MathText";
 import { searchBank, skillLabel } from "@/lib/admin/bank";
+import { sayStem } from "@/lib/admin/say-stem";
 import { adminPage } from "@/lib/admin/portal/guard";
 import {
   TARGET_LEVEL,
@@ -56,7 +57,7 @@ export default async function BankPage({
   const [{ counts, generatedRead }, reports, search] = await Promise.all([
     loadBankCounts(),
     loadReports(),
-    q ? searchBank(q).catch(() => ({ hits: [], more: false })) : Promise.resolve(null),
+    q ? searchBank(q).catch(() => "failed" as const) : Promise.resolve(null),
   ]);
   const practice = counts.reduce((n, c) => n + c.practice, 0);
   const exams = counts.reduce((n, c) => n + c.exams, 0);
@@ -141,37 +142,50 @@ export default async function BankPage({
 
       <Pane title="Find a question">
         <SearchBox placeholder="Words from the question, or its id" label="Search questions" />
-        {search &&
-          (search.hits.length === 0 ? (
+        <div role="status">
+          {search === "failed" ? (
+            <Empty title="The search did not go through">Try again in a moment.</Empty>
+          ) : search?.short ? (
+            <Empty title="Type at least two letters" />
+          ) : search && search.hits.length === 0 ? (
             <Empty title="No question matches">
               Try fewer words, or the first characters of its id.
             </Empty>
-          ) : (
-            <Rows label="Questions found">
-              {search.hits.map((h) => (
-                <Row
-                  key={h.id}
-                  href={`/admin/bank/${h.id}`}
-                  title={
-                    h.stem ? (
-                      <span className={t.stem}>
-                        <MathText text={h.stem} />
-                      </span>
-                    ) : (
-                      "No text"
-                    )
-                  }
-                  detail={[
-                    h.skillId ? (skill72(h.skillId)?.name ?? skillLabel(h.skillId)) : null,
-                    h.level ? `Level ${h.level}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                  end={h.archived ? <Chip>Archived</Chip> : undefined}
-                />
-              ))}
-            </Rows>
-          ))}
+          ) : search ? (
+            <p className={ui.note}>
+              {search.more
+                ? `The first ${search.hits.length}. More words find fewer.`
+                : `${search.hits.length} found`}
+            </p>
+          ) : null}
+        </div>
+        {search && search !== "failed" && search.hits.length > 0 && (
+          <Rows label="Questions found">
+            {search.hits.map((h) => (
+              <Row
+                key={h.id}
+                href={`/admin/bank/${h.id}`}
+                say={h.stem ? sayStem(h.stem) : undefined}
+                title={
+                  h.stem ? (
+                    <span className={t.stem}>
+                      <MathText text={h.stem} />
+                    </span>
+                  ) : (
+                    "No text"
+                  )
+                }
+                detail={[
+                  h.skillId ? (skill72(h.skillId)?.name ?? skillLabel(h.skillId)) : null,
+                  h.level ? `Level ${h.level}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+                end={h.archived ? <Chip>Archived</Chip> : undefined}
+              />
+            ))}
+          </Rows>
+        )}
       </Pane>
 
       <Pane

@@ -2,13 +2,14 @@
 
 // One question in the student's own quiz screen, with a small card for its facts and its flags.
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import ui from "../../_portal/admin.module.css";
 import rv from "../review/review.module.css";
 import { Toast, useAction } from "../../_portal/client";
+import { holdPage } from "../../_portal/hold";
 import { flagQuestion, resolveFlag } from "../actions";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
 
@@ -37,8 +38,24 @@ export default function QuestionPreview({
     root.setAttribute("data-quiz-up", "");
     return () => root.removeAttribute("data-quiz-up");
   }, []);
+  const leave = () => (hasEarlierPage() ? router.back() : router.push("/admin/bank"));
+  const all = useRef<HTMLDivElement>(null);
+  useEffect(() => holdPage(all.current!), []);
+  // the button that was pressed leaves the card, so the keyboard goes to what took its place
+  const flag = useRef<HTMLButtonElement>(null);
+  const what = useRef<HTMLSelectElement>(null);
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    (flagging ? what : flag).current?.focus({ preventScroll: true });
+  }, [flagging, shown]);
+  const setForm = (open: boolean) => {
+    turned.current = true;
+    setFlagging(open);
+  };
   return (
-    <>
+    <div ref={all}>
       <QuizShell
         mode={mode}
         questions={[question]}
@@ -59,8 +76,8 @@ export default function QuestionPreview({
             },
           })
         }
-        onExit={() => (hasEarlierPage() ? router.back() : router.push("/admin/bank"))}
-        onFinish={() => {}}
+        onExit={leave}
+        onFinish={leave}
       />
       <aside className={rv.card} aria-label="About this question" style={{ cursor: "default" }}>
         <div className={rv.where}>
@@ -92,6 +109,7 @@ export default function QuestionPreview({
         {flagging ? (
           <form
             className={ui.stack}
+            onKeyDown={(e) => e.key === "Escape" && setForm(false)}
             onSubmit={(e) => {
               e.preventDefault();
               run(
@@ -101,7 +119,7 @@ export default function QuestionPreview({
                 },
                 (r) => {
                   if (r.ok) {
-                    setFlagging(false);
+                    setForm(false);
                     setNote("");
                   }
                 }
@@ -109,6 +127,7 @@ export default function QuestionPreview({
             }}
           >
             <select
+              ref={what}
               className={ui.select}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -133,24 +152,40 @@ export default function QuestionPreview({
               aria-label="Note"
               maxLength={2000}
             />
-            <button className={ui.btn} data-kind="main" disabled={pending || !reason}>
-              Flag it
-            </button>
+            <span className={ui.actions}>
+              <button className={ui.btn} data-kind="main" disabled={pending || !reason}>
+                Flag it
+              </button>
+              <button
+                type="button"
+                className={ui.btn}
+                data-kind="small"
+                onClick={() => setForm(false)}
+              >
+                Cancel
+              </button>
+            </span>
           </form>
         ) : (
           <div className={rv.small}>
             {!shown[question.id] && (
-              <button type="button" onClick={() => setShown({ [question.id]: review })}>
+              <button
+                type="button"
+                onClick={() => {
+                  turned.current = true;
+                  setShown({ [question.id]: review });
+                }}
+              >
                 Show answer
               </button>
             )}
-            <button type="button" onClick={() => setFlagging(true)}>
+            <button ref={flag} type="button" onClick={() => setForm(true)}>
               Flag for fixing
             </button>
           </div>
         )}
         <Toast said={said} />
       </aside>
-    </>
+    </div>
   );
 }

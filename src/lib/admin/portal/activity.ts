@@ -5,6 +5,7 @@ import "server-only";
  * cannot be read reads as empty, so everything works before the table is on a database.
  */
 import type { AdminUser } from "@/lib/auth/admin-guard";
+import { readAll } from "@/lib/db/read-all";
 import { adb, rows } from "./db";
 
 /** The action of a row he marked done on Today. */
@@ -71,13 +72,14 @@ export async function settledAt(): Promise<Map<string, string>> {
 }
 
 /** What he did since a moment, newest first. */
-export async function didSince(since: string, limit = 500): Promise<Did[]> {
-  return rows<Did>(
+export async function didSince(since: string): Promise<Did[]> {
+  return readAll<Did>((from, to) =>
     adb()
       .from("admin_activity")
       .select("at, action, subject, words")
       .gte("at", since)
       .order("at", { ascending: false })
-      .limit(limit)
-  );
+      .order("id")
+      .range(from, to)
+  ).catch(() => []);
 }

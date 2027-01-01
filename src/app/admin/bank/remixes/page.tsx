@@ -53,7 +53,7 @@ export default async function RemixesPage({
           <Figure label="Not used" value={show(c.failed)} />
         </Figures>
       </Pane>
-      <RemixList list={data.list} first={typeof id === "string" ? id : null} />
+      <RemixList list={data.list} all={data.all} first={typeof id === "string" ? id : null} />
     </div>
   );
 }

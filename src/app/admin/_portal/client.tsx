@@ -4,11 +4,12 @@
 // went, a toast, a confirm-twice button, and a sheet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
+import { holdSheet } from "./hold";
 import ui from "./admin.module.css";
 import ly from "./layers.module.css";
 
@@ -24,7 +25,18 @@ export function useAction() {
     const t = window.setTimeout(() => setSaid(null), 3200);
     return () => window.clearTimeout(t);
   }, [said]);
-  const run = (fn: () => Promise<Result>, after?: (r: Result) => void) =>
+  // a button is switched off while it works, which drops the keyboard to the top of the page: it gets it back
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (pending) return;
+    const was = pressed.current;
+    pressed.current = null;
+    if (was?.isConnected && document.activeElement === document.body)
+      was.focus({ preventScroll: true });
+  }, [pending]);
+  const run = (fn: () => Promise<Result>, after?: (r: Result) => void) => {
+    const on = document.activeElement;
+    pressed.current = on instanceof HTMLElement && on !== document.body ? on : null;
     start(async () => {
       try {
         const r = await fn();
@@ -37,6 +49,7 @@ export function useAction() {
         setSaid({ ok: false, text: "That did not go through. Try again." });
       }
     });
+  };
   return { run, pending, said, clear: () => setSaid(null) };
 }
 
@@ -73,6 +86,10 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
   );
 }
 
+/** The second half of a double press is never an answer: it lands on a question, or an Undo, that took the
+ *  button's place under the finger and was not read yet. */
+export const DOUBLE_MS = 600;
+
 /** A button that asks once more before it acts ("Unlink" then "Sure?"). */
 export function Confirm({
   children,
@@ -85,9 +102,10 @@ export function Confirm({
   sure?: string;
   onConfirm: () => void;
   disabled?: boolean;
-  kind?: "small" | "danger";
+  kind?: "main" | "small" | "danger";
 }) {
   const [asking, setAsking] = useState(false);
+  const since = useRef(0);
   useEffect(() => {
     if (!asking) return;
     const t = window.setTimeout(() => setAsking(false), 4000);
@@ -97,13 +115,17 @@ export function Confirm({
     <button
       type="button"
       className={ui.btn}
-      data-kind={asking ? "danger" : kind}
+      data-kind={asking && kind !== "main" ? "danger" : kind}
       disabled={disabled}
       onClick={() => {
         if (asking) {
+          if (Date.now() - since.current < DOUBLE_MS) return;
           setAsking(false);
           onConfirm();
-        } else setAsking(true);
+        } else {
+          since.current = Date.now();
+          setAsking(true);
+        }
       }}
     >
       {asking ? sure : children}
@@ -111,7 +133,8 @@ export function Confirm({
   );
 }
 
-/** A sheet: rises from the bottom on a phone, a centered piece of glass on desktop. Escape closes. */
+/** A sheet: rises from the bottom on a phone, a centered piece of glass on desktop. Escape closes, and it holds
+ *  the keyboard while it is open. */
 export function Sheet({
   open,
   close,
@@ -125,6 +148,13 @@ export function Sheet({
 }) {
   const still = useStill();
   const root = useRoot();
+  const sheet = useRef<HTMLDivElement>(null);
+  const since = useRef(0);
+  useEffect(() => {
+    if (!open || !root || !sheet.current) return;
+    since.current = Date.now();
+    return holdSheet(sheet.current);
+  }, [open, root]);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -138,13 +168,17 @@ export function Sheet({
         <>
           <motion.div
             className={ly.scrim}
-            onClick={close}
+            data-scrim=""
+            // the second half of the press that opened it lands here, and shut it again
+            onClick={() => Date.now() - since.current >= DOUBLE_MS && close()}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           />
           <motion.div
+            ref={sheet}
             className={ly.sheet}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}

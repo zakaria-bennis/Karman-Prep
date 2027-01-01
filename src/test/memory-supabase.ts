@@ -61,6 +61,12 @@ const EMBEDS: Record<string, Join> = {
     ])
   ),
   "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
+  "question_remixes.question_remix_tries": {
+    table: "question_remix_tries",
+    many: true,
+    local: "id",
+    remote: "remix_id",
+  },
   "users.student_settings": {
     table: "student_settings",
     many: false,

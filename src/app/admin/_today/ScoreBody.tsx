@@ -4,6 +4,7 @@
 import { kit } from "@/components/portal-kit/kit";
 import { Held, useHeld } from "../_portal/held";
 import { saveLate } from "../_portal/late";
+import ui from "../_portal/admin.module.css";
 import { op } from "../_portal/opens";
 import { settleNeed } from "../today-actions";
 import { Facts } from "./Facts";
@@ -29,6 +30,7 @@ export function ScoreBody({ need, onGone }: { need: Of<"score">; onGone: Done })
   return (
     <>
       <Facts facts={need.facts} />
+      {!need.link && <p className={ui.note}>The report itself could not be opened.</p>}
       {held ? (
         <Held words={`Marked ${held}`} onUndo={undo} />
       ) : (

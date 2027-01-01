@@ -6,8 +6,10 @@ import { readMadeUp } from "@/lib/admin/money/made-up";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { termLabel } from "@/lib/integrations/stripe/prices";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
 import { alertKind } from "@/lib/admin/portal/today";
+import { First } from "../_portal/First";
 import {
   Chip,
   Empty,
@@ -35,16 +37,12 @@ type U = {
 
 async function namesByClerk(clerkIds: string[]): Promise<Map<string, U>> {
   const ids = [...new Set(clerkIds)].filter(Boolean);
-  const out = new Map<string, U>();
-  for (let i = 0; i < ids.length; i += 200)
-    for (const u of await rows<U>(
-      adb()
-        .from("users")
-        .select("id, clerk_id, first_name, last_name, email")
-        .in("clerk_id", ids.slice(i, i + 200))
-    ))
-      out.set(u.clerk_id, u);
-  return out;
+  const found = await readByIds(ids, (some) =>
+    rows<U>(
+      adb().from("users").select("id, clerk_id, first_name, last_name, email").in("clerk_id", some)
+    )
+  );
+  return new Map(found.map((u) => [u.clerk_id, u]));
 }
 
 const planWord = (id: string) => PLAN_LABEL[id as keyof typeof PLAN_LABEL] ?? id;
@@ -65,6 +63,9 @@ const ALERT: Record<string, [string, Tone]> = {
   note: ["Note", undefined],
 };
 
+/** As many as a long list holds: the newest payments and alerts, the next renewals. */
+const LISTED = 150;
+
 /** Shown in place of money figures when a read failed, so a failure never reads as $0. */
 export function MoneyNotRead() {
   return (
@@ -79,25 +80,24 @@ export function MoneyNotRead() {
 export async function Ledger({ now }: { now: number }) {
   const input = await loadRevenueOrNull(now);
   if (!input) return <MoneyNotRead />;
-  const charges = ledger(input.subs, input.purchases, now)
+  const paid = ledger(input.subs, input.purchases, now)
     .filter((c) => c.at > now - 180 * DAY)
-    .reverse()
-    .slice(0, 150);
-  const [names, alerts] = await Promise.all([
+    .reverse();
+  const charges = paid.slice(0, LISTED);
+  const [names, told] = await Promise.all([
     namesByClerk(charges.map((c) => c.userId)),
-    rows<{
-      event_type: string;
-      received_at: string;
-      raw_payload: { subject?: string; lines?: string[] } | null;
-    }>(
-      adb()
-        .from("webhook_events")
-        .select("event_type, received_at, raw_payload")
-        .eq("source", "billing-alert")
-        .order("received_at", { ascending: false })
-        .limit(40)
-    ),
+    adb()
+      .from("webhook_events")
+      .select("event_type, received_at, raw_payload", { count: "exact" })
+      .eq("source", "billing-alert")
+      .order("received_at", { ascending: false })
+      .limit(LISTED),
   ]);
+  const alerts = (told.data ?? []) as Array<{
+    event_type: string;
+    received_at: string;
+    raw_payload: { subject?: string; lines?: string[] } | null;
+  }>;
   const refunds = input.refunds.filter((r) => Date.parse(r.issuedAt) > now - 180 * DAY);
   return (
     <div className={ui.cols}>
@@ -122,6 +122,7 @@ export async function Ledger({ now }: { now: number }) {
             })}
           </Rows>
         )}
+        <First n={charges.length} of={paid.length} />
       </Pane>
       <Pane title="Alerts">
         {alerts.length === 0 ? (
@@ -146,6 +147,7 @@ export async function Ledger({ now }: { now: number }) {
             })}
           </Rows>
         )}
+        <First n={alerts.length} of={told.count ?? null} />
       </Pane>
       {refunds.length > 0 && (
         <Fold title="Refunds" hint={show(refunds.length)} wide>
@@ -170,7 +172,7 @@ export async function Due({ now }: { now: number }) {
   if (!input) return <MoneyNotRead />;
   const isMadeUp = await readMadeUp(adb()).catch(() => null);
   if (!isMadeUp) return <MoneyNotRead />;
-  const ending = await rows<{
+  const ending = await readAllCounted<{
     user_id: string;
     plan_id: string | null;
     billing_term: string | null;
@@ -178,22 +180,29 @@ export async function Due({ now }: { now: number }) {
     status: string;
     cancel_at_period_end: boolean | null;
     cancel_at: string | null;
-  }>(
+  }>((from, to, count) =>
     adb()
       .from("subscriptions")
       .select(
-        "user_id, plan_id, billing_term, current_period_end, status, cancel_at_period_end, cancel_at"
+        "user_id, plan_id, billing_term, current_period_end, status, cancel_at_period_end, cancel_at",
+        count
       )
       .in("status", ["active", "past_due", "trialing"])
       .gte("current_period_end", new Date(now).toISOString())
       .lte("current_period_end", new Date(now + 30 * DAY).toISOString())
       .order("current_period_end")
-  );
+      .order("id")
+      .range(from, to)
+  ).catch((e) => {
+    console.error("[admin/money] the renewals could not be read:", e);
+    return null;
+  });
+  if (!ending) return <MoneyNotRead />;
   const subs = ending.filter((s) => chargesAgain(s) && !isMadeUp(s.user_id));
   const installments = installmentsDue(input.purchases, now);
   const late = input.subs.filter((s) => s.status === "past_due");
   const names = await namesByClerk([
-    ...subs.map((s) => s.user_id),
+    ...subs.slice(0, LISTED).map((s) => s.user_id),
     ...installments.map((i) => i.userId),
     ...late.map((s) => s.userId),
   ]);
@@ -247,7 +256,7 @@ export async function Due({ now }: { now: number }) {
           </Empty>
         ) : (
           <Rows label="Renewals" max={8}>
-            {subs.map((s, i) => {
+            {subs.slice(0, LISTED).map((s, i) => {
               const u = person(s.user_id);
               return (
                 <Row
@@ -268,6 +277,7 @@ export async function Due({ now }: { now: number }) {
             })}
           </Rows>
         )}
+        <First n={Math.min(subs.length, LISTED)} of={subs.length} />
       </Pane>
       <Pane title="Installments">
         {installments.length === 0 ? (

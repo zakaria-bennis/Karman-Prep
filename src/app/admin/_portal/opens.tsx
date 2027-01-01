@@ -4,7 +4,7 @@
 // moderation queue. One row is open at a time. Opening slides the rows under it down (their transform,
 // never their size); a settled row draws its check, slips away and the space it held closes behind it,
 // the same move a finished piece of homework makes (homeworkMotion.ts, finish).
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   createContext,
   useCallback,
@@ -85,6 +85,10 @@ export function OpenRow({
   const body = useId();
   const card = useRef<HTMLDivElement>(null);
   const is = open === id;
+  // Once opened, what is inside stays, out of sight while the row is shut: a reply half typed is still
+  // there after another row was looked at.
+  const [been, setBeen] = useState(is);
+  if (is && !been) setBeen(true);
   const leave = useCallback(
     (then: () => void) => {
       const el = card.current;
@@ -138,19 +142,18 @@ export function OpenRow({
             />
           </svg>
         </button>
-        <AnimatePresence initial={false}>
-          {is && (
-            <motion.div
-              id={body}
-              className={op.body}
-              initial={still ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={still ? STILL : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Leaving.Provider value={leave}>{children}</Leaving.Provider>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {been && (
+          <motion.div
+            id={body}
+            className={op.body}
+            style={{ display: is ? undefined : "none" }}
+            initial={still ? false : { opacity: 0, y: -6 }}
+            animate={is || still ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
+            transition={still || !is ? STILL : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Leaving.Provider value={leave}>{children}</Leaving.Provider>
+          </motion.div>
+        )}
       </div>
     </motion.li>
   );

@@ -45,6 +45,8 @@ export default async function ClassesPage({
   const seats = live.reduce((t, c) => t + c.seats, 0);
   const filled = live.reduce((t, c) => t + c.filled, 0);
   const open = live.filter((c) => c.filled < c.seats);
+  // class by class: one with more students than seats takes no open seat away from another
+  const openSeats = open.reduce((t, c) => t + c.seats - c.filled, 0);
   const past = classes.filter((c) => c.ended);
 
   return (
@@ -57,7 +59,7 @@ export default async function ClassesPage({
       >
         <Figures n={4}>
           <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
-          <Figure label="Open seats" value={show(seats - filled)} />
+          <Figure label="Open seats" value={show(openSeats)} />
           <Figure
             label="To place"
             value={show(toPlace?.length)}
@@ -126,7 +128,9 @@ export default async function ClassesPage({
                     <span>
                       {[
                         c.tutor,
-                        c.startsOn ? `starts ${day(c.startsOn)}` : null,
+                        c.startsOn
+                          ? `${Date.parse(c.startsOn) > now ? "starts" : "started"} ${day(c.startsOn)}`
+                          : null,
                         c.total ? `${outOf(c.held, c.total)} classes held` : null,
                       ]
                         .filter(Boolean)

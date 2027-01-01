@@ -4,6 +4,7 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { adb, count } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { adminReports } from "@/lib/score-reports/store";
@@ -26,6 +27,7 @@ import {
   when,
   type Tone,
 } from "../_portal/ui";
+import { First } from "../_portal/First";
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
 import { adminClaims } from "@/lib/pro-guarantee/store";
@@ -58,6 +60,8 @@ const WHY = {
   bad_total: "Placement exam total unreadable",
 } as const;
 
+const reportsCount = () => adb().from("score_reports").select("*", { count: "exact", head: true });
+
 export default async function ClaimsPage({
   searchParams,
 }: {
@@ -67,16 +71,18 @@ export default async function ClaimsPage({
   const sp = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
   const now = Date.now();
-  const [claims, reports, guaranteed, toSet, proClaims] = await Promise.all([
+  const [claims, reports, guaranteed, toSet, proClaims, toCheck, allReports] = await Promise.all([
     listClaimsForAdmin().catch(() => []),
     adminReports().catch(() => []),
     tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
     tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
     adminClaims().catch(() => []),
+    // counted, not taken from the list: it holds the newest ones only
+    count(reportsCount().is("reviewed_at", null)),
+    tab === "reports" ? count(reportsCount()) : null,
   ]);
   const proWaiting = proClaims.filter((c) => c.status === "submitted");
   const waiting = claims.filter((c) => c.status === "submitted");
-  const toCheck = reports.filter((r) => !r.reviewVerdict);
 
   return (
     <div className={ui.stack}>
@@ -90,9 +96,9 @@ export default async function ClaimsPage({
           />
           <Figure
             label="Reports to check"
-            value={show(toCheck.length)}
+            value={show(toCheck)}
             href="/admin/claims?tab=reports"
-            tone={toCheck.length ? "warn" : undefined}
+            tone={toCheck ? "warn" : undefined}
           />
           <Figure
             label="Paid out"
@@ -176,6 +182,7 @@ export default async function ClaimsPage({
                   detail={[
                     r.kind === "before" ? "Starting score" : "Final score",
                     r.total ? String(r.total) : "not read",
+                    r.link ? null : "no report to open",
                     r.flags[0]?.say,
                     day(r.uploadedAt),
                   ]
@@ -197,6 +204,7 @@ export default async function ClaimsPage({
               ))}
             </Rows>
           )}
+          {allReports !== null && <First n={reports.length} of={allReports} />}
         </Pane>
       )}
 

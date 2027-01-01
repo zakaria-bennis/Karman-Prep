@@ -9,7 +9,7 @@ import { outcomesOf } from "@/lib/attendance/read";
 import { shownStatus } from "@/lib/attendance/rules";
 import { hoursLedger, hoursStillPaid } from "@/lib/bookings/rules";
 import { sessionFrom, type BookingRecord } from "@/lib/bookings/state";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { adb, fullName, rows } from "./db";
 import { must, peopleBy, type Person } from "./needs-read";
 
@@ -77,14 +77,16 @@ export interface NoTutorYet {
  *  cannot be read, so a family who waits is never shown as nobody. */
 export async function waitingForTutor(): Promise<NoTutorYet[]> {
   const db = adb();
-  const grants = await must<{ user_id: string; plan_id: string; created_at: string }>(
-    db
-      .from("plan_grants")
-      .select("user_id, plan_id, created_at")
-      .in("plan_id", ["private-10", "private-20"])
-      .is("revoked_at", null)
-      .order("created_at")
-      .limit(1000)
+  const grants = await readAllCounted<{ user_id: string; plan_id: string; created_at: string }>(
+    (from, to, count) =>
+      db
+        .from("plan_grants")
+        .select("user_id, plan_id, created_at", count)
+        .in("plan_id", ["private-10", "private-20"])
+        .is("revoked_at", null)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
   );
   if (!grants.length) return [];
   const keys = [...new Set(grants.map((g) => g.user_id))];
@@ -110,21 +112,26 @@ export async function waitingForTutor(): Promise<NoTutorYet[]> {
   const ids = [...found.keys()];
   if (!ids.length) return [];
   const [assignments, bookings] = await Promise.all([
-    must<{ tutor_user_id: string; student_user_id: string }>(
-      db
-        .from("tutor_assignments")
-        .select("tutor_user_id, student_user_id")
-        .is("ended_at", null)
-        .in("student_user_id", ids)
+    readByIds(ids, (some) =>
+      must<{ tutor_user_id: string; student_user_id: string }>(
+        db
+          .from("tutor_assignments")
+          .select("tutor_user_id, student_user_id")
+          .is("ended_at", null)
+          .in("student_user_id", some)
+      )
     ),
-    must<{ student_id: string; tutor_id: string | null }>(
+    // a student books up to twenty sessions, and more with extra hours
+    readAllOf<{ student_id: string; tutor_id: string | null }>(ids, (some, from, to, count) =>
       db
         .from("bookings")
-        .select("student_id, tutor_id")
+        .select("student_id, tutor_id", count)
         .is("cohort_id", null)
         .neq("status", "cancelled")
         .not("tutor_id", "is", null)
-        .in("student_id", ids)
+        .in("student_id", some)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   return [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings));

@@ -20,12 +20,13 @@ import { cameWords, type Came } from "@/lib/attendance/rules";
 import { waitingAsks } from "@/lib/bookings/move-asks";
 import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { settledAt } from "./activity";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
 import { adb, DAY } from "./db";
-import { inboxOf, type InboxTriage } from "./inbox";
-import { TZ, day, facts, must, text } from "./needs-read";
+import { inboxOf } from "./inbox";
+import { TZ, day, facts, must, readTriage, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
 import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
@@ -46,20 +47,20 @@ const cityTime = (zone: string) => `${(zone.split("/").pop() ?? zone).replace(/_
 
 /** People who asked for a call, about Private or for their school, and have not had one. */
 async function calls(now: number): Promise<Need[]> {
-  const leads = await must<{
+  const leads = await readAllCounted<{
     id: string;
     email: string;
     name: string | null;
     source: string;
     details: Record<string, unknown> | null;
     updated_at: string;
-  }>(
+  }>((from, to, count) =>
     adb()
       .from("marketing_leads")
-      .select("id, email, name, source, details, updated_at")
+      .select("id, email, name, source, details, updated_at", count)
       .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
-      .order("updated_at", { ascending: false })
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   return leads.flatMap((l): Need[] => {
     const d = l.details ?? {};
@@ -113,12 +114,7 @@ async function messages(): Promise<Need[]> {
   const [families, notes, triage] = await Promise.all([
     listFamilies(),
     supportNotes(),
-    must<InboxTriage>(
-      adb()
-        .from("family_message_triage")
-        .select("parent_user_id, student_user_id, state, summary, asking, updated_at")
-        .limit(2000)
-    ),
+    readTriage(),
   ]);
   const last = new Map(families.map((f) => [`${f.parentUserId}:${f.studentUserId}`, f]));
   return inboxOf(families, triage, notes)
@@ -353,20 +349,19 @@ async function workshops(now: number): Promise<Need[]> {
 
 async function questions(): Promise<Need[]> {
   const db = adb();
-  const flags = await must<{
+  const flags = await readAllCounted<{
     id: string;
     question_id: string;
     flag_note: string | null;
     created_at: string;
-  }>(
+  }>((from, to, count) =>
     db
       .from("flagged_questions")
-      .select("id, question_id, flag_note, created_at")
+      .select("id, question_id, flag_note, created_at", count)
       .eq("resolved", false)
-      .order("created_at", { ascending: false })
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
-  if (!flags.length) return [];
   return flags.map((f) => ({
     kind: "question",
     id: `question:${f.id}`,
@@ -381,21 +376,21 @@ async function questions(): Promise<Need[]> {
 /** Remixes a student reported. Each is already out of use; he decides whether it stays out. */
 async function remixes(): Promise<Need[]> {
   const db = adb();
-  const told = await must<{ remix_id: string; problem: string; given_at: string }>(
-    db
-      .from("question_remix_tries")
-      .select("remix_id, problem, given_at")
-      .not("problem", "is", null)
-      .order("given_at", { ascending: false })
-      .limit(200)
+  const told = await readAllCounted<{ remix_id: string; problem: string; given_at: string }>(
+    (from, to, count) =>
+      db
+        .from("question_remix_tries")
+        .select("remix_id, problem, given_at", count)
+        .not("problem", "is", null)
+        .order("given_at", { ascending: false })
+        .order("remix_id")
+        .order("student_id")
+        .range(from, to)
   );
-  if (!told.length) return [];
-  const pulled = await must<{ id: string; question: { question_text?: string } | null }>(
-    db
-      .from("question_remixes")
-      .select("id, question")
-      .eq("status", "pulled")
-      .in("id", [...new Set(told.map((t) => t.remix_id))])
+  const pulled = await readByIds([...new Set(told.map((t) => t.remix_id))], (part) =>
+    must<{ id: string; question: { question_text?: string } | null }>(
+      db.from("question_remixes").select("id, question").eq("status", "pulled").in("id", part)
+    )
   );
   return pulled.flatMap((r): Need[] => {
     const t = told.find((x) => x.remix_id === r.id);

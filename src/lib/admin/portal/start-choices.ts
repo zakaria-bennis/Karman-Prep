@@ -132,25 +132,18 @@ export async function loadStartsToSet(): Promise<StartToSet[] | null> {
         x.student_clerk_id ? { clerk: x.student_clerk_id } : { seat: x.reservation_id ?? "" }
       )
     ),
-    clerks.length
-      ? rows<{
-          id: string;
-          clerk_id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email")
-            .in("clerk_id", clerks)
-        )
-      : Promise.resolve([]),
-    seatIds.length
-      ? rows<{ id: string; student_first_name: string | null }>(
-          db.from("seat_reservations").select("id, student_first_name").in("id", seatIds)
-        )
-      : Promise.resolve([]),
+    some<{
+      id: string;
+      clerk_id: string;
+      first_name: string | null;
+      last_name: string | null;
+      email: string | null;
+    }>(clerks, (part) =>
+      db.from("users").select("id, clerk_id, first_name, last_name, email").in("clerk_id", part)
+    ),
+    some<{ id: string; student_first_name: string | null }>(seatIds, (part) =>
+      db.from("seat_reservations").select("id, student_first_name").in("id", part)
+    ),
   ]);
   return list.map((x, i) => {
     const u = users.find((v) => v.clerk_id === x.student_clerk_id);

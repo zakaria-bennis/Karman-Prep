@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DOUBLE_MS, HOLD_MS, Held, useHeld } from "./held";
+import { DOUBLE_MS } from "./client";
+import { HOLD_MS, Held, useHeld } from "./held";
 
 const save = vi.fn();
 function Verdict() {

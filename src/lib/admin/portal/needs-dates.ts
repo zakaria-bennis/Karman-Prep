@@ -5,6 +5,7 @@ import "server-only";
  */
 import { centralDay } from "@/lib/dates/test-day";
 import { CALL_BACK, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { between } from "@/lib/portal/progress";
 import { SOON_DAYS } from "@/lib/school/ending";
 import { renewalIsSet } from "@/lib/school/terms";
@@ -55,15 +56,23 @@ export async function schoolTimes(now: number): Promise<Need[]> {
   if (!say.length) return [];
   const ids = say.map((s) => s.id);
   const [members, seats] = await Promise.all([
-    must<{ school_id: string; user_id: string }>(
-      db
-        .from("school_members")
-        .select("school_id, user_id")
-        .eq("role", "admin")
-        .in("school_id", ids)
+    readByIds(ids, (some) =>
+      must<{ school_id: string; user_id: string }>(
+        db
+          .from("school_members")
+          .select("school_id, user_id")
+          .eq("role", "admin")
+          .in("school_id", some)
+      )
     ),
-    must<{ school_id: string }>(
-      db.from("school_seats").select("school_id").is("removed_at", null).in("school_id", ids)
+    readAllOf<{ school_id: string }>(ids, (some, from, to, count) =>
+      db
+        .from("school_seats")
+        .select("school_id", count)
+        .is("removed_at", null)
+        .in("school_id", some)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   const who = await peopleBy(
@@ -100,14 +109,19 @@ export async function schoolTimes(now: number): Promise<Need[]> {
 export async function followUps(now: number): Promise<Need[]> {
   const db = adb();
   const today = centralDay(new Date(now));
-  const due = await must<{ id: string; contact_key: string; title: string; due_on: string }>(
+  const due = await readAllCounted<{
+    id: string;
+    contact_key: string;
+    title: string;
+    due_on: string;
+  }>((from, to, count) =>
     db
       .from("crm_tasks")
-      .select("id, contact_key, title, due_on")
+      .select("id, contact_key, title, due_on", count)
       .is("done_at", null)
       .lte("due_on", today)
-      .order("due_on")
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   if (!due.length) return [];
   const keys = [...new Set(due.map((t) => t.contact_key))];
@@ -115,19 +129,19 @@ export async function followUps(now: number): Promise<Need[]> {
   const emails = keys.filter((k) => !k.startsWith("user:"));
   const [byId, byEmail, leads] = await Promise.all([
     peopleBy("id", ids),
-    emails.length
-      ? must<Person>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email, role")
-            .in("email", emails)
-        )
-      : [],
-    emails.length
-      ? must<{ id: string; email: string; name: string | null; source: string }>(
-          db.from("marketing_leads").select("id, email, name, source").in("email", emails)
-        )
-      : [],
+    readByIds(emails, (some) =>
+      must<Person>(
+        db
+          .from("users")
+          .select("id, clerk_id, first_name, last_name, email, role")
+          .in("email", some)
+      )
+    ),
+    readByIds(emails, (some) =>
+      must<{ id: string; email: string; name: string | null; source: string }>(
+        db.from("marketing_leads").select("id, email, name, source").in("email", some)
+      )
+    ),
   ]);
   return due.flatMap((t): Need[] => {
     const asked = leads.filter((l) => l.email === t.contact_key);

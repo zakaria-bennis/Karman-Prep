@@ -111,3 +111,24 @@ it("keeps Undo when it did not go through", async () => {
   await waitFor(() => expect(row()).not.toBeNull());
   expect(m.unsettle).toHaveBeenCalledTimes(2);
 });
+
+it("opens every one of a kind, and keeps the rows that were there", () => {
+  const some = (kind: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...claim,
+      kind: kind as "claim",
+      id: `${kind}:${i}`,
+      title: `${kind} ${i}`,
+    }));
+  render(page([...some("claim", 12), ...some("call", 12), ...some("message", 12)]));
+  const rows = () =>
+    screen
+      .getAllByRole("button")
+      .map((b) => b.textContent ?? "")
+      .filter((w) => /^(\w\d)?(claim|call|message) \d/.test(w));
+  const before = rows();
+  fireEvent.click(screen.getAllByRole("button", { name: /^\d+ more / })[0]);
+  const after = rows();
+  expect(after.filter((w) => w.includes("claim"))).toHaveLength(12);
+  for (const w of before) expect(after).toContain(w);
+});

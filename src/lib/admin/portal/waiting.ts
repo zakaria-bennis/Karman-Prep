@@ -6,6 +6,7 @@ import "server-only";
  */
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { pausedForAdmin } from "@/lib/chat/pause";
+import { readAllCounted } from "@/lib/db/read-all";
 import { jobsInTrouble } from "@/lib/observability/jobs";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { settledAt } from "./activity";
@@ -53,14 +54,13 @@ export interface Waiting {
 
 /** Rows he has not marked done on Today since they happened (admin_activity), or null when unread. */
 async function unsettled(
-  query: PromiseLike<{ data: unknown; error: unknown }>,
+  read: Promise<Array<{ id: string; at: string }>>,
   front: string,
   settled: Promise<ReadonlyMap<string, string>>
 ): Promise<number | null> {
   try {
-    const [{ data, error }, done] = await Promise.all([query, settled]);
-    if (error || !Array.isArray(data)) return null;
-    return (data as Array<{ id: string; at: string }>).filter((r) => {
+    const [all, done] = await Promise.all([read, settled]);
+    return all.filter((r) => {
       const at = done.get(`${front}${r.id}`);
       return !at || Date.parse(r.at) > Date.parse(at);
     }).length;
@@ -74,40 +74,50 @@ async function unsettled(
  *  itself is built the same way in ./inbox.ts. Null when it cannot be read. */
 async function messagesWaiting(): Promise<number | null> {
   const db = adb();
-  const [open, read, notes] = await Promise.all([
-    db
-      .from("family_messages")
-      .select("parent_user_id, student_user_id, created_at")
-      .eq("author_role", "parent")
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .limit(2000),
-    db
-      .from("family_message_triage")
-      .select("parent_user_id, student_user_id, state, updated_at")
-      .limit(2000),
-    // written to a tutor about a payment
-    db
-      .from("tutor_parent_messages")
-      .select("parent_user_id, student_user_id")
-      .not("support_at", "is", null)
-      .is("support_done_at", null)
-      .limit(2000),
-  ]);
-  if (open.error || read.error || notes.error) return null;
   type Key = { parent_user_id: string; student_user_id: string };
+  const all = await Promise.all([
+    readAllCounted<Key & { created_at: string }>((from, to, count) =>
+      db
+        .from("family_messages")
+        .select("parent_user_id, student_user_id, created_at", count)
+        .eq("author_role", "parent")
+        .eq("status", "open")
+        .order("id")
+        .range(from, to)
+    ),
+    readAllCounted<Key & { state: string; updated_at: string }>((from, to, count) =>
+      db
+        .from("family_message_triage")
+        .select("parent_user_id, student_user_id, state, updated_at", count)
+        .order("parent_user_id")
+        .order("student_user_id")
+        .range(from, to)
+    ),
+    // written to a tutor about a payment
+    readAllCounted<Key>((from, to, count) =>
+      db
+        .from("tutor_parent_messages")
+        .select("parent_user_id, student_user_id", count)
+        .not("support_at", "is", null)
+        .is("support_done_at", null)
+        .order("id")
+        .range(from, to)
+    ),
+  ]).catch(() => null);
+  if (!all) return null;
+  const [open, read, notes] = all;
   const key = (r: Key) => `${r.parent_user_id}:${r.student_user_id}`;
   const readAt = new Map<string, string>();
   const waiting = new Set<string>();
-  for (const t of (read.data ?? []) as (Key & { state: string; updated_at: string })[]) {
+  for (const t of read) {
     readAt.set(key(t), t.updated_at);
     if (t.state === "needs_you") waiting.add(key(t));
   }
-  for (const m of (open.data ?? []) as (Key & { created_at: string })[]) {
+  for (const m of open) {
     const at = readAt.get(key(m));
     if (!at || m.created_at > at) waiting.add(key(m));
   }
-  for (const n of (notes.data ?? []) as Key[]) waiting.add(key(n));
+  for (const n of notes) waiting.add(key(n));
   return waiting.size;
 }
 
@@ -165,41 +175,46 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
       db.from("marketing_leads").select("details").eq("source", SCHOOL_CALL_SOURCE).limit(500)
     ),
     unsettled(
-      db
-        .from("marketing_leads")
-        .select("id, at:updated_at")
-        .or("source.eq.private,source.like.cohort-%")
-        .limit(1000),
+      readAllCounted((from, to, count) =>
+        db
+          .from("marketing_leads")
+          .select("id, at:updated_at", count)
+          .or("source.eq.private,source.like.cohort-%")
+          .order("id")
+          .range(from, to)
+      ),
       "call:",
       settled
     ),
     // the same list Classes shows under "To place": paid seats and Cohort plans with no class
     seatsToPlace().then((r) => (r ? r.length : null)),
     unsettled(
-      db
-        .from("failed_emails")
-        .select("id, at:given_up_at")
-        .not("given_up_at", "is", null)
-        .is("succeeded_at", null)
-        .limit(500),
+      readAllCounted((from, to, count) =>
+        db
+          .from("failed_emails")
+          .select("id, at:given_up_at", count)
+          .not("given_up_at", "is", null)
+          .is("succeeded_at", null)
+          .order("id")
+          .range(from, to)
+      ),
       "broken:email-",
       settled
     ),
     unsettled(
-      db
-        .from("webhook_events")
-        .select("id, at:received_at")
-        .not("error_message", "is", null)
-        .eq("processed", false)
-        .limit(500),
+      readAllCounted((from, to, count) =>
+        db
+          .from("webhook_events")
+          .select("id, at:received_at", count)
+          .not("error_message", "is", null)
+          .eq("processed", false)
+          .order("id")
+          .range(from, to)
+      ),
       "broken:hook-",
       settled
     ),
-    unsettled(
-      jobsInTrouble().then((data) => ({ data, error: null })),
-      "broken:job-",
-      settled
-    ),
+    unsettled(jobsInTrouble(), "broken:job-", settled),
     count(
       db
         .from("pro_guarantee_claims")
@@ -208,12 +223,15 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     ),
     // one row a remix: a second student's report of the same one is the same thing to look at
     unsettled(
-      db
-        .from("question_remixes")
-        .select("id, at:created_at, question_remix_tries!inner(problem)")
-        .eq("status", "pulled")
-        .not("question_remix_tries.problem", "is", null)
-        .limit(200),
+      readAllCounted((from, to, count) =>
+        db
+          .from("question_remixes")
+          .select("id, at:created_at, question_remix_tries!inner(problem)", count)
+          .eq("status", "pulled")
+          .not("question_remix_tries.problem", "is", null)
+          .order("id")
+          .range(from, to)
+      ),
       "remix:",
       settled
     ),

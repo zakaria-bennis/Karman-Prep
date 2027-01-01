@@ -21,6 +21,10 @@ export type PlanActionResult = { ok: true; message?: string } | { ok: false; err
 
 class PlanActionError extends Error {}
 
+/** "February 1, 2027", from the day he picked. */
+const lastDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
 const PATH = "/admin/people";
 
 async function run(fn: (admin: AdminUser) => Promise<string>): Promise<PlanActionResult> {
@@ -74,7 +78,7 @@ export async function actionCompPlan(input: unknown): Promise<PlanActionResult> 
     if (userError) throw new PlanActionError(`Couldn't read the user: ${userError.message}`);
     const clerkId = (user as { clerk_id?: string | null } | null)?.clerk_id;
     if (!clerkId)
-      throw new PlanActionError("This user has no sign-in id yet, so a comp can't attach.");
+      throw new PlanActionError("This user has no sign-in id yet, so a plan can't be given yet.");
 
     // One admin row per (admin, user): a second comp from the same admin
     // replaces the first and clears any end, as the unique index expects.
@@ -93,11 +97,11 @@ export async function actionCompPlan(input: unknown): Promise<PlanActionResult> 
     );
     if (error) {
       if (isMissingTable(error)) throw new PlanActionError(COMPS_MISSING_MESSAGE);
-      throw new PlanActionError(`The comp wasn't saved: ${error.message}`);
+      throw new PlanActionError(`The plan wasn't saved: ${error.message}`);
     }
     // plan_grants has no reason column, so the reason goes to the server log.
     console.info("[admin/plans] comp", { admin: admin.userId, userId, planId, expiresAt, reason });
-    return `${PLAN_LABEL[planId]} comped${endsOn ? ` until ${endsOn}` : " with no end date"}.`;
+    return `${PLAN_LABEL[planId]} given${endsOn ? `, through ${lastDay(endsOn)}` : ", with no end date"}.`;
   });
 }
 
@@ -117,9 +121,9 @@ export async function actionEndComp(input: unknown): Promise<PlanActionResult> {
       .select("id");
     if (error) {
       if (isMissingTable(error)) throw new PlanActionError(COMPS_MISSING_MESSAGE);
-      throw new PlanActionError(`The comp wasn't ended: ${error.message}`);
+      throw new PlanActionError(`The plan wasn't ended: ${error.message}`);
     }
-    if (!data || data.length === 0) throw new PlanActionError("That comp has already ended.");
+    if (!data || data.length === 0) throw new PlanActionError("That plan has already ended.");
     return "Comp ended.";
   });
 }

@@ -8,6 +8,30 @@
   font-weight: 500;
 }
 
+.main:focus {
+  outline: none;
+}
+
+/* the keyboard's first stop: past the menu's fourteen */
+.skip {
+  position: fixed;
+  z-index: 200;
+  top: -64px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #14213f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.skip:focus-visible {
+  top: 12px;
+}
+
 /* with the bar at the bottom, the last thing on a page stops a clear gap above the bar */
 @media not ((min-width: 960px) and (hover: hover)) {
   .main {

@@ -244,12 +244,15 @@ export function Row({
   detail,
   end,
   lead,
+  say,
 }: {
   href?: string;
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
   lead?: ReactNode;
+  /** The whole row in words, where its title is drawn math a screen reader would pass over. */
+  say?: string;
 }) {
   const inner = (
     <>
@@ -264,7 +267,7 @@ export function Row({
   return (
     <li>
       {href ? (
-        <Link className={ui.row} href={href}>
+        <Link className={ui.row} href={href} aria-label={say}>
           {inner}
         </Link>
       ) : (
@@ -448,6 +451,10 @@ export const show = (n: number | null | undefined) =>
 
 const TZ = "America/Chicago";
 
+/** A day most of a year away is said with its year: "Mar 29" alone is read as the nearest one. */
+const yearOf = (t: number, now: number): { year?: "numeric" } =>
+  Math.abs(t - now) > 270 * 86_400_000 ? { year: "numeric" } : {};
+
 /** "Today 3:40 PM", "Yesterday", "Nov 24". Server-rendered in the founder's own time zone. */
 export function when(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
@@ -462,11 +469,16 @@ export function when(iso: string | null | undefined, now = Date.now()): string {
   if (day(t) === day(now)) return `Today ${time}`;
   if (day(t) === day(now - 86_400_000)) return `Yesterday ${time}`;
   if (t > now && day(t) === day(now + 86_400_000)) return `Tomorrow ${time}`;
-  return new Date(t).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+  return new Date(t).toLocaleDateString("en-US", {
+    timeZone: TZ,
+    month: "short",
+    day: "numeric",
+    ...yearOf(t, now),
+  });
 }
 
 /** A date with its weekday: "Tue, Jan 5". */
-export function day(iso: string | null | undefined): string {
+export function day(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   return d.toLocaleDateString("en-US", {
@@ -474,5 +486,6 @@ export function day(iso: string | null | undefined): string {
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(d.getTime(), now),
   });
 }

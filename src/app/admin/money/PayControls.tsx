@@ -17,14 +17,14 @@ import {
 
 /** Whether pay waits for his approval. Turning it off lets tutors pay out without him, so it asks
  *  for a second press; turning it back on does not. */
-export function ApprovalSetting({ on }: { on: boolean }) {
+export function ApprovalSetting({ on, ready }: { on: boolean; ready: string | null }) {
   const { run, pending, said } = useAction();
   return (
     <span className={ui.actions}>
       <small>{on ? "Waits for your approval" : "No approval needed"}</small>
       {on ? (
         <Confirm
-          sure="Turn off?"
+          sure={ready ? `Turn off, and let ${ready} go out?` : "Turn off?"}
           disabled={pending}
           onConfirm={() => run(() => setPayApproval({ on: false }))}
         >
@@ -82,19 +82,28 @@ export function RateEditor({ tutorId, rate }: { tutorId: string; rate: number | 
   );
 }
 
-export function ApproveAll({ tutorId, count }: { tutorId: string; count: number }) {
+/** Every ready session of one tutor at once: money the tutor can then send to themselves, so it asks first. */
+export function ApproveAll({
+  tutorId,
+  count,
+  amount,
+}: {
+  tutorId: string;
+  count: number;
+  /** What they come to, in words: "$275". */
+  amount: string;
+}) {
   const { run, pending, said } = useAction();
   return (
     <>
-      <button
-        type="button"
-        className={ui.btn}
-        data-kind="main"
+      <Confirm
+        sure={`Approve ${amount}?`}
         disabled={pending}
-        onClick={() => run(() => approveAllPay({ tutorId }))}
+        kind="main"
+        onConfirm={() => run(() => approveAllPay({ tutorId }))}
       >
         {pending ? "Approving" : count === 1 ? "Approve 1" : `Approve all ${count}`}
-      </button>
+      </Confirm>
       <Toast said={said} />
     </>
   );

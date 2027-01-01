@@ -108,6 +108,8 @@ export function planSearch(raw: string): {
   id: string | null;
   range: IdRange | null;
   text: string | null;
+  /** One letter is in nearly every question: nothing is looked up, and the page asks for more. */
+  short?: true;
 } {
   const q = raw.trim().replace(/\s+/g, " ").slice(0, 200);
   if (!q) return { id: null, range: null, text: null };
@@ -116,7 +118,7 @@ export function planSearch(raw: string): {
   const range =
     /^[0-9a-f-]+$/i.test(q) && /^[0-9a-f]{4,32}$/i.test(hex) ? uuidPrefixRange(hex) : null;
   const text = q.replace(/\*/g, "").length >= 2 ? q : null;
-  return { id: null, range, text };
+  return { id: null, range, text, ...(text || range ? {} : { short: true as const }) };
 }
 
 /** ILIKE pattern for a literal substring. PostgREST reads * as a wildcard, so it is dropped. */
@@ -350,7 +352,7 @@ export async function searchBank(raw: string) {
       archived: str(row, "archived_at") !== null,
     };
   });
-  return { hits, more: rows.size > SEARCH_LIMIT };
+  return { hits, more: rows.size > SEARCH_LIMIT, short: plan.short };
 }
 
 export type SearchHit = Awaited<ReturnType<typeof searchBank>>["hits"][number];

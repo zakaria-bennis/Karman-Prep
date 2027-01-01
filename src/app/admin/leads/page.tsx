@@ -6,12 +6,14 @@ import Link from "next/link";
 import { loadCrm } from "@/lib/admin/crm/load";
 import { sourceLabel } from "@/lib/admin/crm/model";
 import { STAGES, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
-import { adb, rows } from "@/lib/admin/portal/db";
+import { adb } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
+import { readTriage } from "@/lib/admin/portal/needs-read";
 import { plainName } from "@/lib/marketing/lead-rules";
 import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
+import { First } from "../_portal/First";
 import SearchBox from "../_portal/SearchBox";
 import {
   Avatar,
@@ -38,6 +40,20 @@ const TABS = [
   ["seats", "Reservations"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** As many as a long list shows at once. */
+const LISTED = 200;
+type Seat = {
+  id: string;
+  student_first_name: string | null;
+  parent_name: string | null;
+  parent_email: string | null;
+  parent_phone: string | null;
+  start_score: number | null;
+  status: string;
+  payment_option: string | null;
+  created_at: string;
+  paid_at: string | null;
+};
 
 const STAGE_TONE: Record<Stage, Tone> = {
   lead: undefined,
@@ -68,55 +84,34 @@ export default async function LeadsPage({
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const now = Date.now();
 
-  const [crm, triage, families, notes, seats] = await Promise.all([
+  const [crm, triage, families, notes, reserved] = await Promise.all([
     loadCrm({ now: new Date(now) }).catch(() => ({
       contacts: [],
       owners: [],
       missing: [],
       errors: [],
     })),
-    rows<{
-      parent_user_id: string;
-      student_user_id: string;
-      state: string;
-      summary: string | null;
-      asking: string | null;
-      updated_at: string;
-    }>(
-      adb()
-        .from("family_message_triage")
-        .select("parent_user_id, student_user_id, state, summary, asking, updated_at")
-        .order("updated_at", { ascending: false })
-        .limit(100)
-    ),
+    readTriage().catch((e: unknown) => {
+      console.error("[admin] the parent conversations' notes could not be read", e);
+      return [];
+    }),
     listFamilies(),
     supportNotes().catch((e: unknown) => {
       console.error("[admin] payment messages to tutors could not be read", e);
       return [];
     }),
     tab === "seats"
-      ? rows<{
-          id: string;
-          student_first_name: string | null;
-          parent_name: string | null;
-          parent_email: string | null;
-          parent_phone: string | null;
-          start_score: number | null;
-          status: string;
-          payment_option: string | null;
-          created_at: string;
-          paid_at: string | null;
-        }>(
-          adb()
-            .from("seat_reservations")
-            .select(
-              "id, student_first_name, parent_name, parent_email, parent_phone, start_score, status, payment_option, created_at, paid_at"
-            )
-            .order("created_at", { ascending: false })
-            .limit(200)
-        )
-      : Promise.resolve([]),
+      ? adb()
+          .from("seat_reservations")
+          .select(
+            "id, student_first_name, parent_name, parent_email, parent_phone, start_score, status, payment_option, created_at, paid_at",
+            { count: "exact" }
+          )
+          .order("created_at", { ascending: false })
+          .limit(LISTED)
+      : null,
   ]);
+  const seats = (reserved?.data ?? []) as Seat[];
   const contacts = crm.contacts;
   const counts = Object.fromEntries(
     STAGES.map((s) => [s, contacts.filter((c) => c.stage === s).length])
@@ -192,7 +187,7 @@ export default async function LeadsPage({
             </Empty>
           ) : (
             <Rows label="Contacts">
-              {shown.slice(0, 200).map((c) => (
+              {shown.slice(0, LISTED).map((c) => (
                 <Row
                   key={c.id}
                   href={`/admin/crm/${c.id}`}
@@ -218,6 +213,7 @@ export default async function LeadsPage({
               ))}
             </Rows>
           )}
+          <First n={Math.min(shown.length, LISTED)} of={shown.length} />
         </Pane>
       )}
 
@@ -297,6 +293,7 @@ export default async function LeadsPage({
               })}
             </Rows>
           )}
+          <First n={seats.length} of={reserved?.count ?? null} />
         </Pane>
       )}
     </div>

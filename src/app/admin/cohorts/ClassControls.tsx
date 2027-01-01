@@ -3,7 +3,7 @@
 // Classes' small controls: make a class, change or close one, place a paid seat, add or take out a student, mark setup.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Confirm, Sheet, Toast, useAction } from "../_portal/client";
+import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import {
@@ -50,7 +50,13 @@ function ClassFields({
           className={ui.select}
           value={v.tutorId}
           onChange={(e) => set({ tutorId: e.target.value })}
+          required
         >
+          {!v.tutorId && (
+            <option value="" disabled>
+              Pick a tutor
+            </option>
+          )}
           {tutors.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
@@ -100,9 +106,10 @@ export function NewClass({
   const router = useRouter();
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(!!sat);
+  const [problem, setProblem] = useState<string | null>(null);
   const [v, setV] = useState<ClassValues>({
     name: "",
-    tutorId: tutors[0]?.id ?? "",
+    tutorId: "",
     satDate: sat ?? satDates[0] ?? "",
     seats: 6,
   });
@@ -119,6 +126,7 @@ export function NewClass({
             run(
               () => createClass(v),
               (r) => {
+                setProblem(r.ok ? null : r.error);
                 if (r.ok) {
                   setOpen(false);
                   const id = (r as { id?: string }).id;
@@ -134,12 +142,14 @@ export function NewClass({
             tutors={tutors}
             satDates={satDates}
           />
+          {/* said here: the toast is behind this window */}
+          {problem && <p role="alert">{problem}</p>}
           <button className={ui.btn} data-kind="main" disabled={pending}>
             {pending ? "Making it" : "Make the class"}
           </button>
         </form>
       </Sheet>
-      <Toast said={said} />
+      {!open && <Toast said={said} />}
     </>
   );
 }
@@ -154,7 +164,9 @@ export function ChangeClass({
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(now);
-  const done = (r: { ok: boolean }) => {
+  const [problem, setProblem] = useState<string | null>(null);
+  const done = (r: Result) => {
+    setProblem(r.ok ? null : r.error);
     if (r.ok) setOpen(false);
   };
   return (
@@ -165,6 +177,7 @@ export function ChangeClass({
         data-kind="small"
         onClick={() => {
           setV(now);
+          setProblem(null);
           setOpen(true);
         }}
       >
@@ -184,6 +197,7 @@ export function ChangeClass({
             tutors={tutors}
             satDates={satDates}
           />
+          {problem && <p role="alert">{problem}</p>}
           <span className={ui.actions}>
             <button className={ui.btn} data-kind="main" disabled={pending}>
               {pending ? "Saving" : "Save"}
@@ -199,7 +213,7 @@ export function ChangeClass({
           </span>
         </form>
       </Sheet>
-      <Toast said={said} />
+      {!open && <Toast said={said} />}
     </>
   );
 }

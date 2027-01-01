@@ -1,6 +1,7 @@
 // Money, Tutor pay (founder, 2026-12-02): each tutor's rate, and their sessions with where the pay
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
+import Link from "next/link";
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
 import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
 import {
@@ -74,9 +75,16 @@ function SessionRow({ s }: { s: PaySession }) {
 export default async function TutorPay({ now }: { now: number }) {
   const d = await loadTutorPay(now);
   const t = d.totals;
+  // pay waiting on him stands first (load.ts), then pay a tutor can send: approving one does not lose it
+  // among a hundred names
+  const rank = (p: (typeof d.tutors)[number]) => (p.totals.waiting ? 2 : p.totals.approved ? 1 : 0);
+  const tutors = [...d.tutors].sort((a, b) => rank(b) - rank(a));
   return (
     <div className={ui.stack}>
-      <Pane title="Tutor pay" action={<ApprovalSetting on={d.needsApproval} />}>
+      <Pane
+        title="Tutor pay"
+        action={<ApprovalSetting on={d.needsApproval} ready={t.ready ? money(t.ready) : null} />}
+      >
         <Figures n={4}>
           <Figure
             label="Ready"
@@ -98,7 +106,7 @@ export default async function TutorPay({ now }: { now: number }) {
         </Pane>
       ) : (
         <div className={ui.cols}>
-          {d.tutors.map((tutor) => (
+          {tutors.map((tutor) => (
             <Fold
               key={tutor.id}
               title={tutor.name}
@@ -106,18 +114,27 @@ export default async function TutorPay({ now }: { now: number }) {
               hint={
                 tutor.totals.waiting
                   ? `${money(tutor.totals.ready)} ready`
-                  : tutor.rate === null
-                    ? "No rate"
-                    : `${money(tutor.rate)} an hour`
+                  : tutor.totals.approved
+                    ? `${money(tutor.totals.approved)} approved`
+                    : tutor.rate === null
+                      ? "No rate"
+                      : `${money(tutor.rate)} an hour`
               }
             >
               <div className={ui.actions} style={{ justifyContent: "space-between" }}>
                 <span className={ui.actions}>
                   <Avatar name={tutor.name} role="tutor" />
                   <RateEditor tutorId={tutor.id} rate={tutor.rate} />
+                  <Link className={ui.link} href={`/admin/people/${tutor.id}`}>
+                    Open their page
+                  </Link>
                 </span>
                 {tutor.totals.waiting > 0 && (
-                  <ApproveAll tutorId={tutor.id} count={tutor.totals.waiting} />
+                  <ApproveAll
+                    tutorId={tutor.id}
+                    count={tutor.totals.waiting}
+                    amount={money(tutor.totals.ready)}
+                  />
                 )}
               </div>
               {!tutor.bank && (

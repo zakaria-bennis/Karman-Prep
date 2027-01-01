@@ -3,6 +3,7 @@ import "server-only";
  * People: everyone in one list, and one person on one page (plan, payments, progress, guarantee,
  * family, class, sessions, notes). Reads only; the actions are in src/app/admin/people/actions.ts.
  */
+import { foldName, nameWords } from "@/lib/admin/find-name";
 import { NOT_ERASED } from "@/lib/account/erased";
 import {
   PLAN_LABEL,
@@ -23,6 +24,8 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { tellApart } from "./apart";
+import { filledByClass } from "./classes";
 import { adb, fullName, rows, type Row } from "./db";
 import {
   loadOfficialStart,
@@ -148,19 +151,17 @@ export async function listPeople(opts: {
       createdAt: u.created_at,
     };
   });
-  const counts: Record<string, number> = { all: all.length };
-  for (const p of all) {
-    const r = p.role === "affiliate_tutor" ? "tutor" : p.role;
-    counts[r] = (counts[r] ?? 0) + 1;
-  }
-  const words = (opts.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const people = all.filter((p) => {
-    const role = p.role === "affiliate_tutor" ? "tutor" : p.role;
-    if (opts.role && opts.role !== "all" && role !== opts.role) return false;
+  const words = nameWords(opts.q ?? "");
+  const found = all.filter((p) => {
     if (opts.plan && p.planId !== opts.plan) return false;
-    const hay = `${p.name} ${p.email ?? ""}`.toLowerCase();
+    const hay = foldName(`${p.name} ${p.email ?? ""}`);
     return words.every((w) => hay.includes(w));
   });
+  const roleOf = (p: PersonRow) => (p.role === "affiliate_tutor" ? "tutor" : p.role);
+  // each role's number is what pressing it shows: of the people the search found
+  const counts: Record<string, number> = { all: found.length };
+  for (const p of found) counts[roleOf(p)] = (counts[roleOf(p)] ?? 0) + 1;
+  const people = found.filter((p) => !opts.role || opts.role === "all" || roleOf(p) === opts.role);
   return { people, counts };
 }
 
@@ -518,12 +519,16 @@ export async function tutorChoices(): Promise<
       .not(...NOT_ERASED)
       .limit(500)
   );
-  return list
-    .map((u) => ({
+  return tellApart(
+    list.map((u) => ({
       id: String(u.id),
       name: fullName(u),
+      email: typeof u.email === "string" ? u.email : null,
       calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
-    }))
+    })),
+    (u) => u.email
+  )
+    .map(({ id, name, calendar }) => ({ id, name, calendar }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -535,7 +540,7 @@ export async function openClasses(): Promise<
   const db = adb();
   // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
   const today = centralDay();
-  const [classes, members] = await Promise.all([
+  const [classes, filled] = await Promise.all([
     rows<{
       id: string;
       name: string;
@@ -551,7 +556,7 @@ export async function openClasses(): Promise<
         .is("archived_at", null)
         .order("created_at", { ascending: false })
     ),
-    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
+    filledByClass(),
   ]);
   return classes
     .filter((c) => !cohortEnded(c, today))
@@ -559,6 +564,6 @@ export async function openClasses(): Promise<
       id: c.id,
       name: c.name,
       seats: c.max_size ?? 6,
-      filled: members.filter((m) => m.cohort_id === c.id).length,
+      filled: filled.get(c.id) ?? 0,
     }));
 }

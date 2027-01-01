@@ -44,7 +44,7 @@ describe("search planning", () => {
       range: null,
       text: "slope of the line",
     });
-    expect(planSearch("x")).toEqual({ id: null, range: null, text: null });
+    expect(planSearch("x")).toEqual({ id: null, range: null, text: null, short: true });
     expect(planSearch("   ")).toEqual({ id: null, range: null, text: null });
   });
 

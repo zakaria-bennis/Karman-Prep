@@ -10,6 +10,8 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
+import { tellApart } from "./apart";
 import { adb, fullName, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
@@ -67,9 +69,28 @@ type C = {
   created_at: string;
 };
 
+/** How many are in each class now: every membership, a thousand at a time. Empty when unread. */
+export async function filledByClass(): Promise<Map<string, number>> {
+  const members = await readAllCounted<{ cohort_id: string }>((from, to, count) =>
+    adb()
+      .from("cohort_members")
+      .select("cohort_id", count)
+      .is("left_at", null)
+      .order("cohort_id")
+      .order("user_id")
+      .range(from, to)
+  ).catch((e) => {
+    console.error("[admin] who is in each class could not be read:", e);
+    return [];
+  });
+  const filled = new Map<string, number>();
+  for (const m of members) filled.set(m.cohort_id, (filled.get(m.cohort_id) ?? 0) + 1);
+  return filled;
+}
+
 export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
   const db = adb();
-  const [classes, members, sessions] = await Promise.all([
+  const [classes, filled, sessions] = await Promise.all([
     rows<C>(
       db
         .from("cohorts")
@@ -78,23 +99,33 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
         )
         .order("created_at", { ascending: false })
     ),
-    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
-    rows<{ cohort_id: string; scheduled_start: string; status: string }>(
-      db.from("sessions").select("cohort_id, scheduled_start, status").not("cohort_id", "is", null)
-    ),
+    filledByClass(),
+    readAllCounted<{ cohort_id: string; scheduled_start: string; status: string }>(
+      (from, to, count) =>
+        db
+          .from("sessions")
+          .select("cohort_id, scheduled_start, status", count)
+          .not("cohort_id", "is", null)
+          .order("id")
+          .range(from, to)
+    ).catch((e) => {
+      console.error("[admin] the classes' sessions could not be read:", e);
+      return [];
+    }),
   ]);
   const tutorIds = [
     ...new Set(classes.map((c) => c.tutor_user_id).filter((x): x is string => !!x)),
   ];
   const tutors = new Map(
-    (tutorIds.length
-      ? await rows<{
+    (
+      await readByIds(tutorIds, (some) =>
+        rows<{
           id: string;
           first_name: string | null;
           last_name: string | null;
           email: string | null;
-        }>(db.from("users").select("id, first_name, last_name, email").in("id", tutorIds))
-      : []
+        }>(db.from("users").select("id, first_name, last_name, email").in("id", some))
+      )
     ).map((t) => [t.id, fullName(t)])
   );
   return classes.map((c) => {
@@ -106,7 +137,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       archived: !!c.archived_at,
       ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
-      filled: members.filter((m) => m.cohort_id === c.id).length,
+      filled: filled.get(c.id) ?? 0,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
       band: bandInName(c.name),
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
@@ -263,21 +294,23 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
 
 /** Tutors who can teach a class. */
 export async function tutorsList(): Promise<Array<{ id: string; name: string }>> {
-  return (
-    await rows<{
-      id: string;
-      first_name: string | null;
-      last_name: string | null;
-      email: string | null;
-    }>(
-      adb()
-        .from("users")
-        .select("id, first_name, last_name, email")
-        .in("role", ["tutor", "admin"])
-        .not(...NOT_ERASED)
-        .order("first_name")
-    )
-  ).map((t) => ({ id: t.id, name: fullName(t) }));
+  const staff = await rows<{
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+  }>(
+    adb()
+      .from("users")
+      .select("id, first_name, last_name, email")
+      .in("role", ["tutor", "admin"])
+      .not(...NOT_ERASED)
+      .order("first_name")
+  );
+  return tellApart(
+    staff.map((t) => ({ id: t.id, name: fullName(t), email: t.email })),
+    (t) => t.email
+  ).map(({ id, name }) => ({ id, name }));
 }
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */
