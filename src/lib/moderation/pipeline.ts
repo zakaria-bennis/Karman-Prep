@@ -52,6 +52,7 @@
 // review).
 // ============================================================
 
+import { CONTACT } from "@/lib/marketing/offer";
 import { INTEGRITY_REJECTION_MESSAGE, UNCHECKED } from "./unchecked";
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
@@ -63,6 +64,8 @@ import { type ModerationInput, type ModerationOutcome } from "./types";
  *  (explicit profanity, slurs, sexual terms, self-harm signals, PII). */
 const KEYWORD_REJECTION_MESSAGE =
   "This message breaches Karman's terms of use and was not sent. If you believe this is an error, please contact your tutor.";
+/** The same, to a tutor or an admin, who has no tutor to ask. */
+const KEYWORD_REJECTION_STAFF = `This message breaches Karman's terms of use and was not sent. If you believe this is an error, please write to ${CONTACT.support}.`;
 
 /** Layer 2 high-severity hold — message is queued for human review. */
 const AI_HIGH_REJECTION_MESSAGE =
@@ -106,7 +109,8 @@ async function decide(input: ModerationInput): Promise<ModerationOutcome> {
         decision: "rejected",
         layer: "keyword",
         reason: `Blocked: ${hit.matched}`,
-        rejection_message: KEYWORD_REJECTION_MESSAGE,
+        rejection_message:
+          (await input.staff) === true ? KEYWORD_REJECTION_STAFF : KEYWORD_REJECTION_MESSAGE,
       };
     }
   }
