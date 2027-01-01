@@ -32,10 +32,14 @@ async function main() {
   );
   if (write)
     console.log(
-      `${t.written} are whole now. ${t.moved} changed in the same moment: run this once more.`
+      `${t.written} are whole now.${t.moved ? ` ${t.moved} changed in the same moment: run this once more.` : ""}`
     );
   else console.log("Nothing was written.");
   if (t.gone) console.log(`${t.gone} were left: none of their questions is in the bank any more.`);
+  if (t.unread.length)
+    console.log(
+      `${t.unread.length} were left: their cards could not be read. ${t.unread.join(" ")}`
+    );
 }
 
 main().catch((error) => {
