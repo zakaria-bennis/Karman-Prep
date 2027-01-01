@@ -49,6 +49,7 @@ import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import { alertChatDanger, alertSlackMissing } from "@/lib/chat-assistant/alert";
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { accountName } from "@/lib/moderation/names";
+import { NOT_YET_CHECKED } from "@/lib/moderation/later";
 import { moderateMessage } from "@/lib/moderation/pipeline";
 import { postMessage as slackPostMessage, SlackAdapterError } from "@/lib/integrations/slack";
 import { evaluateSendChannelAuth } from "@/lib/chat/can-send";
@@ -357,7 +358,7 @@ async function handle(req: NextRequest) {
     moderation_status: "approved",
     keyword_flagged: false,
     ai_flagged: false,
-    ai_flag_reason: null,
+    ai_flag_reason: outcome.unchecked ? NOT_YET_CHECKED : null,
     rejection_message: null,
     cohort_label: channel.display_name,
     client_msg_id: clientMsgId,

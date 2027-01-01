@@ -11,6 +11,7 @@ import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { steadyLinks } from "@/lib/chat/media";
 import { preparePhoto } from "@/lib/chat/photo";
 import { CHAT_CLOSED, type SharedQuestion } from "@/lib/chat/shared";
+import { WAITING } from "@/lib/moderation/later";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { follow, withLocal } from "./chatCopies";
 import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
@@ -124,7 +125,11 @@ const shown = (m: Common, from: string, read = false): Msg => ({
   ...(from === "me"
     ? m.moderation_status === "rejected"
       ? { state: "blocked" as const, note: m.rejection_message ?? undefined }
-      : { state: read ? ("read" as const) : ("sent" as const) }
+      : {
+          state: read ? ("read" as const) : ("sent" as const),
+          // nobody else has it yet
+          ...(m.moderation_status === "flagged" ? { note: WAITING } : {}),
+        }
     : {}),
 });
 

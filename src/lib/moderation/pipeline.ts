@@ -10,12 +10,13 @@
 //          Categorical safety: sexual/minors, self-harm, violence,
 //          hate, harassment. Multimodal — moderates text AND any
 //          attached image URLs in a single call. 4-second hard
-//          timeout. FAILS CLOSED — outage = rejection.
+//          timeout. With no answer from it, a message waits.
 // Layer 2.5: Karman's own check, by Karman's AI
 //          (src/lib/moderation/karman-classifier.ts). Runs in
 //          parallel with Layer 2 on the words and every picture.
 //          It knows the room (students of 14 to 18) and says what
-//          kind of problem it found. FAILS CLOSED as well.
+//          kind of problem it found. With no answer from it, words
+//          go out on Layers 1 and 2 and are checked again; photos wait.
 // Layer 3: caller's responsibility (write Supabase + post Slack).
 //
 // Combination rule:
@@ -38,12 +39,14 @@
 //                                          second-guess.
 //   · Layer 2 flagged (medium, < 0.5)    → approved_with_flag (delivered
 //        AND Karman clean                  + queued for review).
-//   · Layer 2 errors out                 → REJECT (fail-CLOSED) so a
-//                                          provider outage doesn't open
-//                                          the floodgates. User sees
-//                                          "try again" message.
-//   · Layer 2.5 errors out               → REJECT (fail-CLOSED), the
-//                                          same "try again" message.
+//   · Layer 2.5 gives no answer          → clean words are approved,
+//                                          marked unchecked. A photo waits
+//                                          (founder, 2026-12-31: "Deliver
+//                                          words, hold photos").
+//   · Layer 2 gives no answer            → waits: held, its sender told,
+//                                          and sent by itself once checked
+//                                          (recheck.ts).
+//   · Either of these, in danger         → not sent; where to turn is said.
 //   · Both Layer 2 and 2.5 clean         → approved.
 //
 // Empty message guard: a message with no text AND no images can't
@@ -52,11 +55,11 @@
 // review).
 // ============================================================
 
-import { UNCHECKED } from "./unchecked";
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
 import { DANGER_STOPPED, soundsInDanger } from "./danger";
-import { callOpenAIModeration } from "./providers";
+import { WAITING } from "./later";
+import { callOpenAIModeration, type OpenAIModerationResult } from "./providers";
 import { type ModerationInput, type ModerationOutcome } from "./types";
 
 /** Shown to the student in place of their message when Layer 1 fires
@@ -71,10 +74,6 @@ const AI_HIGH_REJECTION_MESSAGE =
 /** Layer 2.5 judged the message to be passing answers about, not working a question out. */
 const INTEGRITY_REJECTION_MESSAGE =
   "This message was not sent. Chat is for working questions out together, not for passing answers.";
-
-/** Layer 2 errored out — fail-closed. The student should try again
- *  in a few seconds; transient OpenAI hiccups are short-lived. */
-const AI_UNAVAILABLE_MESSAGE = UNCHECKED;
 
 /** For a 14-18 school audience: any OpenAI flag at or above this
  *  category-score threshold rejects, even if the category isn't on
@@ -93,6 +92,15 @@ const inDanger = (input: ModerationInput, outcome: ModerationOutcome): boolean =
 export async function moderateMessage(input: ModerationInput): Promise<ModerationOutcome> {
   const outcome = await decide(input);
   if (!inDanger(input, outcome)) return outcome;
+  // held with nobody to read it, it must not look sent: the student reads where to turn
+  if (outcome.decision === "approved_with_flag" && outcome.reason === WAITING)
+    return {
+      decision: "rejected",
+      layer: "ai",
+      reason: "No check answered",
+      danger: true,
+      rejection_message: DANGER_STOPPED,
+    };
   return outcome.decision === "rejected"
     ? { ...outcome, danger: true, rejection_message: DANGER_STOPPED }
     : { ...outcome, danger: true };
@@ -136,38 +144,22 @@ async function decide(input: ModerationInput): Promise<ModerationOutcome> {
     callKarmanClassifier(input.content ?? "", input.mediaUrls),
   ]);
 
-  // OpenAI Moderation fails CLOSED — provider outage = rejection.
-  if (openaiResult.status === "rejected") {
-    const errMsg =
-      openaiResult.reason instanceof Error
-        ? openaiResult.reason.message
-        : String(openaiResult.reason);
-    console.error(`[moderation] openai error sender=${input.senderId}:`, errMsg);
-    return {
-      decision: "rejected",
-      layer: "ai",
-      reason: `OpenAI moderation unavailable: ${errMsg}`,
-      rejection_message: AI_UNAVAILABLE_MESSAGE,
-    };
-  }
-  const result = openaiResult.value;
-
-  // Karman's check fails CLOSED too: it is the one that looks at pictures with the room in
-  // mind, so a message it could not check is not delivered.
-  if (karmanResult.status === "rejected") {
-    const errMsg =
-      karmanResult.reason instanceof Error
-        ? karmanResult.reason.message
-        : String(karmanResult.reason);
-    console.error(`[moderation] karman check error sender=${input.senderId}:`, errMsg);
-    return {
-      decision: "rejected",
-      layer: "ai",
-      reason: `Karman check unavailable: ${errMsg}`,
-      rejection_message: AI_UNAVAILABLE_MESSAGE,
-    };
-  }
-  const karman: KarmanClassifierResult = karmanResult.value;
+  const noAnswer = (who: string, why: unknown) =>
+    console.error(
+      `[moderation] ${who} error sender=${input.senderId}:`,
+      why instanceof Error ? why.message : String(why)
+    );
+  if (openaiResult.status === "rejected") noAnswer("openai", openaiResult.reason);
+  if (karmanResult.status === "rejected") noAnswer("karman check", karmanResult.reason);
+  // one that gave no answer found nothing, and what the other found still counts
+  const result: OpenAIModerationResult =
+    openaiResult.status === "fulfilled"
+      ? openaiResult.value
+      : { flagged: false, worstCategory: null, worstScore: 0, isHighSeverity: false };
+  const karman: KarmanClassifierResult =
+    karmanResult.status === "fulfilled"
+      ? karmanResult.value
+      : { flagged: false, reason: "no answer" };
 
   // Layer 2.5 (Karman) flag → reject. Karman's school-audience
   // prompt is stricter than OpenAI's safety categories — if it says
@@ -206,6 +198,15 @@ async function decide(input: ModerationInput): Promise<ModerationOutcome> {
       reason: `OpenAI: ${result.worstCategory ?? "unknown"} (${result.worstScore.toFixed(2)})`,
       rejection_message: AI_HIGH_REJECTION_MESSAGE,
     };
+  }
+
+  // Somebody gave no answer, and nothing was found. Words go out on the word list and Layer 2 alone, to be
+  // checked again later; a photo, and words Layer 2 did not answer for or doubts, wait (later.ts, recheck.ts).
+  if (openaiResult.status === "rejected" || karmanResult.status === "rejected") {
+    const wordsAreClean = openaiResult.status === "fulfilled" && !result.flagged && !hasImages;
+    return wordsAreClean
+      ? { decision: "approved", unchecked: true }
+      : { decision: "approved_with_flag", reason: WAITING };
   }
 
   // Layer 2 medium-severity (score < 0.5) and Karman clean → deliver

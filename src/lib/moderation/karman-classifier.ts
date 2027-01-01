@@ -14,8 +14,9 @@
 //   contact   not delivered
 //   conduct   not delivered
 //
-// It FAILS CLOSED. If the AI cannot be reached, times out, or
-// declines to look at the content, the message is not delivered.
+// If the AI declines to look at the content, the message is not
+// delivered. If it cannot be reached or times out, this throws, and
+// pipeline.ts says what then goes out and what waits.
 //
 // Thinking is off, for speed. Its cost counts toward the day, but
 // the day's spending cap never stops it. Tests pass a fake `ask`,

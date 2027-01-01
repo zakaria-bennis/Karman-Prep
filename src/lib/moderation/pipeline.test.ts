@@ -28,6 +28,7 @@ vi.mock("./karman-classifier", () => ({
   callKarmanClassifier: callKarmanClassifierMock,
 }));
 
+import { WAITING } from "./later";
 import { moderateMessage } from "./pipeline";
 
 // Default: Karman is clean unless a specific test overrides it.
@@ -236,16 +237,6 @@ describe("moderateMessage — Layer 2 outcomes", () => {
     const r = await moderateMessage(baseInput({ content: "hi friend" }));
     expect(r.decision).toBe("approved");
   });
-
-  it("fails CLOSED — rejects when OpenAI errors out", async () => {
-    callOpenAIModerationMock.mockRejectedValueOnce(new Error("network down"));
-    const r = await moderateMessage(baseInput({ content: "..." }));
-    expect(r.decision).toBe("rejected");
-    if (r.decision === "rejected") {
-      expect(r.layer).toBe("ai");
-      expect(r.rejection_message).toContain("Please try again");
-    }
-  });
 });
 
 describe("moderateMessage — Karman bullying classifier (Layer 2.5)", () => {
@@ -268,31 +259,6 @@ describe("moderateMessage — Karman bullying classifier (Layer 2.5)", () => {
     if (r.decision === "rejected") {
       expect(r.layer).toBe("karman");
       expect(r.reason).toContain("put-down");
-    }
-  });
-
-  it("fails closed when Karman's check cannot be had, even if OpenAI says clean", async () => {
-    callOpenAIModerationMock.mockResolvedValueOnce({
-      flagged: false,
-      worstCategory: null,
-      worstScore: 0,
-      isHighSeverity: false,
-    });
-    callKarmanClassifierMock.mockRejectedValueOnce(new Error("classifier timeout"));
-    const r = await moderateMessage(baseInput({ content: "study sesh?" }));
-    expect(r.decision).toBe("rejected");
-    if (r.decision === "rejected") expect(r.rejection_message).toMatch(/try again/);
-  });
-
-  it("OpenAI fail-closed takes precedence even if Karman returns a flag", async () => {
-    // OpenAI is the safety floor — if it errors we don't deliver
-    // even when another layer has an opinion.
-    callOpenAIModerationMock.mockRejectedValueOnce(new Error("openai down"));
-    callKarmanClassifierMock.mockResolvedValueOnce({ flagged: false, reason: "clean" });
-    const r = await moderateMessage(baseInput({ content: "..." }));
-    expect(r.decision).toBe("rejected");
-    if (r.decision === "rejected") {
-      expect(r.layer).toBe("ai"); // OpenAI fail-closed wins over Karman
     }
   });
 
@@ -436,5 +402,75 @@ describe("moderateMessage — a tutor or admin sending", () => {
     });
     const r = await moderateMessage(baseInput({ content: "add me", staff: false }));
     expect(r.decision).toBe("rejected");
+  });
+});
+
+// ============================================================
+// No answer from a check (founder, 2026-12-31: "Deliver words, hold photos").
+// ============================================================
+
+describe("moderateMessage — a check that gives no answer", () => {
+  const clean = { flagged: false, isHighSeverity: false, worstCategory: null, worstScore: 0 };
+  const picture = { mediaUrls: ["https://cdn.example.com/a.jpg"] };
+  const waiting = { decision: "approved_with_flag", reason: WAITING };
+  const down = () => Promise.reject(new Error("down"));
+  const ask = (input: Parameters<typeof baseInput>[0]) => moderateMessage(baseInput(input));
+  beforeEach(() => {
+    callOpenAIModerationMock.mockReset().mockResolvedValue(clean);
+    callKarmanClassifierMock.mockReset().mockImplementation(down);
+  });
+
+  it("the AI check down: clean words go out, marked to be checked again", async () => {
+    expect(await ask({ content: "study sesh?" })).toEqual({
+      decision: "approved",
+      unchecked: true,
+    });
+  });
+
+  it("the AI check down: a photo waits, with words or without", async () => {
+    expect(await ask({ content: "", ...picture })).toEqual(waiting);
+    expect(await ask({ content: "is this right?", ...picture })).toEqual(waiting);
+  });
+
+  it("the AI check down: a word on the list is stopped, as ever", async () => {
+    expect(await ask({ content: "fuck this" })).toMatchObject({ layer: "keyword" });
+  });
+
+  it("the AI check down: what the second check finds is stopped, and what it doubts waits", async () => {
+    const found = { flagged: true, isHighSeverity: false, worstCategory: "sexual" };
+    callOpenAIModerationMock.mockResolvedValue({ ...found, worstScore: 0.9 });
+    expect(await ask({ content: "..." })).toMatchObject({ decision: "rejected", layer: "ai" });
+    callOpenAIModerationMock.mockResolvedValue({ ...found, worstScore: 0.3 });
+    expect(await ask({ content: "..." })).toEqual(waiting);
+  });
+
+  it("both down: words wait too", async () => {
+    callOpenAIModerationMock.mockImplementation(down);
+    expect(await ask({ content: "study sesh?" })).toEqual(waiting);
+  });
+
+  it("only the second check down: clean words wait, and what the AI check finds is stopped", async () => {
+    callOpenAIModerationMock.mockImplementation(down);
+    callKarmanClassifierMock.mockResolvedValue({ flagged: false, reason: "fine" });
+    expect(await ask({ content: "hi" })).toEqual(waiting);
+    callKarmanClassifierMock.mockResolvedValue({
+      flagged: true,
+      category: "conduct",
+      reason: "a put-down",
+    });
+    expect(await ask({ content: "hi" })).toMatchObject({ decision: "rejected", layer: "karman" });
+  });
+
+  it("words of danger are told of at once, and never left looking sent", async () => {
+    // the second check finds nothing: they go out, and the team is told
+    expect(await ask({ content: "my dad hits me" })).toEqual({
+      decision: "approved",
+      unchecked: true,
+      danger: true,
+    });
+    callOpenAIModerationMock.mockImplementation(down);
+    const r = await ask({ content: "my dad hits me" });
+    expect(r).toMatchObject({ decision: "rejected", danger: true });
+    expect(r.decision === "rejected" && r.rejection_message).toContain("988");
   });
 });

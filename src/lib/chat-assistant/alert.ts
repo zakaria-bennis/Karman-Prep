@@ -57,22 +57,34 @@ export async function alertUrgent(student: string, lines: string[]): Promise<voi
   }).catch((error: unknown) => console.error("[chat-assistant] urgent alert was not sent:", error));
 }
 
-/** A class message is in Karman's chat, but its copy did not reach Slack, where a tutor may read the class.
- *  One email a day: when Slack is down every message misses it. */
-export async function alertSlackMissing(channel: string | null): Promise<void> {
+/** One email a day about one kind of trouble: while it lasts, every message would send another. */
+export async function tellOnceADay(what: string, subject: string, lines: string[]): Promise<void> {
   const to = process.env.MODERATION_ALERT_EMAIL || process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to) return;
-  const place = await takeAsk("slack-missing", 1).catch(() => null);
+  const place = await takeAsk(what, 1).catch(() => null);
   if (place && !place.ok && place.why === "limit") return;
-  await sendCheckedEmail(resend, {
-    from: FROM,
-    to,
-    subject: "Class messages are not reaching Slack",
-    text: [
-      `A message in ${channel ?? "a class chat"} could not be copied to Slack.`,
-      "",
-      "The class reads it in Karman as usual. Anyone who follows the class only in Slack has not seen it: read the chat in Karman.",
-      "More may be missing today. This email comes once a day, so check that Slack is connected.",
-    ].join("\n"),
-  }).catch((error: unknown) => console.error("[chat] the Slack alert was not sent:", error));
+  await sendCheckedEmail(resend, { from: FROM, to, subject, text: lines.join("\n") }).catch(
+    (error: unknown) => console.error(`[chat] the ${what} alert was not sent:`, error)
+  );
 }
+
+/** A class message is in Karman's chat, but its copy did not reach Slack, where a tutor may read the class. */
+export const alertSlackMissing = (channel: string | null): Promise<void> =>
+  tellOnceADay("slack-missing", "Class messages are not reaching Slack", [
+    `A message in ${channel ?? "a class chat"} could not be copied to Slack.`,
+    "",
+    "The class reads it in Karman as usual. Anyone who follows the class only in Slack has not seen it: read the chat in Karman.",
+    "More may be missing today. This email comes once a day, so check that Slack is connected.",
+  ]);
+
+/** The AI check on chat messages gives no answer (moderation/recheck.ts). */
+export const CHECK_DOWN: Parameters<typeof tellOnceADay> = [
+  "check-down",
+  "The check on chat messages is not answering",
+  [
+    "Chat goes on. Messages in words are delivered when the word list and the second safety check find nothing. Photos wait, and so do words the second check could not read.",
+    "",
+    "Karman tries again every two minutes. Waiting messages then go out by themselves, and a bad one that was delivered is taken down.",
+    "If this lasts, look at the AI page in the admin portal. Held messages are under Moderation, and can be let through by hand.",
+  ],
+];

@@ -24,8 +24,9 @@ type ModerationDecision =
    *  Deliver, but the message enters the human review queue and
    *  `ai_flagged=true` on the row. */
   | { decision: "approved_with_flag"; reason: string }
-  /** Clean — every layer passed. Deliver normally. */
-  | { decision: "approved" };
+  /** Clean — every layer passed. Deliver normally. `unchecked`: words that passed the word list and
+   *  Layer 2 while Karman's check gave no answer. Delivered, and checked again later (recheck.ts). */
+  | { decision: "approved"; unchecked?: true };
 
 /** Inputs a caller (chat send route) gives to moderateMessage. */
 export interface ModerationInput {

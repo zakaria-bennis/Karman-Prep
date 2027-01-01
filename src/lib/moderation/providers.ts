@@ -120,9 +120,8 @@ export async function callOpenAIModeration(
     }
     const json = (await res.json()) as OpenAIModerationResponse;
     const r = json.results?.[0];
-    if (!r) {
-      return { flagged: false, worstCategory: null, worstScore: 0, isHighSeverity: false };
-    }
+    // an answer with no verdict in it is no answer
+    if (!r) throw new Error("openai-moderation: no result");
 
     if (!r.flagged) {
       return { flagged: false, worstCategory: null, worstScore: 0, isHighSeverity: false };
