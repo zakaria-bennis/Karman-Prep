@@ -106,7 +106,10 @@ it("started anew over there: this one closes", async () => {
   render(<RunPlay view={trial()} seed="s" {...h} />);
   answers(409);
   resume.mockResolvedValue({ ok: true, value: trial() });
+  vi.useFakeTimers();
   await pick("q1");
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+  vi.useRealTimers();
   fireEvent.click(screen.getByText("Close"));
   expect(h.onExit).toHaveBeenCalledOnce();
 });
@@ -153,4 +156,18 @@ it("time over without a connection: says how many answers here do not count, the
   expect(h.onFinished).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText("Continue"));
   expect(h.onFinished).toHaveBeenCalledExactlyOnceWith(done);
+});
+
+// Karman refuses an answer once the round is being graded, a moment before it is closed
+it("refused while the other device's round is being graded: never says it was started again", async () => {
+  render(<RunPlay view={trial()} seed="s" {...handlers()} />);
+  answers(409);
+  resume.mockResolvedValueOnce({ ok: true, value: trial() });
+  resume.mockResolvedValue({ ok: true, value: trial({ completedAt: new Date().toISOString() }) });
+  vi.useFakeTimers();
+  await pick("q1");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(1500));
+  vi.useRealTimers();
+  expect(screen.getByRole("alert").textContent).toContain("You submitted this round on another");
 });

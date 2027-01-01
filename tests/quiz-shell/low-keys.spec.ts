@@ -4,6 +4,7 @@ import { devices, expect, test, type Page } from "@playwright/test";
 // down, so a typed answer could not be sent (wave 1, 2027-01-01).
 const { viewport: _, defaultBrowserType: __, ...phone } = devices["iPhone 13"];
 test.use(phone);
+test.skip(({ browserName }) => browserName === "firefox", "Firefox has no mobile emulation");
 
 /** The box stands clear of the top bar and of the keys. */
 const clear = (page: Page) =>

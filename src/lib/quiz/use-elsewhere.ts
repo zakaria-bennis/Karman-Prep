@@ -10,6 +10,10 @@ import { useComeBack } from "./use-come-back";
 
 /** Karman said that the section is over, and could not be asked what became of it: asked again after this. */
 const ASK_AGAIN_MS = 5_000;
+/** An answer is refused as soon as the section is being graded, a moment before it is closed. Still open after
+ *  this many looks, it was set aside. */
+const STILL_OPEN_MS = 1_500;
+const STILL_OPEN_LOOKS = 2;
 /** With another section to come Karman takes late answers without a word, so it is asked, at most this often and
  *  only once another answer was given here. */
 const LOOK_MS = 15_000;
@@ -50,15 +54,19 @@ export function useElsewhere({
   useEffect(() => {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const ask = async (lost: number) => {
+    const ask = async (lost: number, looks = 0) => {
       if (!live || mine.current()) return;
       const r = await actionResumeRun({ runId }).catch(() => null);
       if (!live || mine.current()) return;
       if (!r || (!r.ok && !r.gone)) {
-        timer = setTimeout(() => void ask(lost), ASK_AGAIN_MS);
+        timer = setTimeout(() => void ask(lost, looks), ASK_AGAIN_MS);
         return;
       }
       const moved = r.ok && (!!r.value.completedAt || (r.value.current ?? 0) !== section);
+      if (r.ok && !moved && looks < STILL_OPEN_LOOKS) {
+        timer = setTimeout(() => void ask(lost, looks + 1), STILL_OPEN_MS);
+        return;
+      }
       setSaid({ of, over: { view: moved && r.ok ? r.value : null, lost } });
     };
     answers.whenOver((lost) => void ask(lost));
