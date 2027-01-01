@@ -88,10 +88,11 @@ describe("making a link", () => {
     expect((await createStudentInvite("mom", "Maya", db, now)).ok).toBe(true);
   });
 
-  it("keeps 3 links waiting at most: the oldest stops working", async () => {
+  it("keeps as many links waiting as its limit: the oldest stops working", async () => {
     const first = await invite();
-    for (let i = 0; i < 3; i += 1) {
-      now = new Date(now.getTime() + 25 * 3600_000);
+    for (let i = 0; i < STUDENT_INVITE_LIMITS.open; i += 1) {
+      // within the week a link works, and under the day's limit
+      now = new Date(now.getTime() + 13 * 3600_000);
       await invite();
     }
     expect((await acceptStudentInvite(first, STUDENT, db, now)).outcome).toBe("closed");

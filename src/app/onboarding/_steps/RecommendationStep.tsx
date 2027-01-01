@@ -11,6 +11,7 @@ import CallForm, { type CallMe, type CallWords } from "@/components/site/private
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { LEVEL_CHECK } from "@/components/level-check/ahead";
 import { FINDER, FINDER_PARENT } from "./shared";
+import { useBackCloses } from "./use-back-key";
 
 /** What the pop-ups need, read on the server: every plan and the one the account already has (for
  *  "See every plan"), and the free-call form's words, today, and the account's name. */
@@ -65,6 +66,7 @@ export function RecommendationStep({
     setSheet(null);
     opener.current?.focus();
   };
+  useBackCloses(sheet !== null, shut);
   /** Every plan goes on its own way: checkout, or a seat. */
   const go = (_id: string, href: string) => void onContinue(href);
   const isPrivate = recommendation.planId.startsWith("private");

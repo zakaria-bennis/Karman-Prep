@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cookiesKept } from "@/lib/auth/cookies";
+import { passwordMeetsRules } from "./password-rules";
 import { useCabinFocus } from "./use-cabin-focus";
 import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
@@ -469,7 +470,13 @@ export default function CabinStage({
       if (input && input.getAttribute("aria-describedby") !== "cb-refused")
         input.setAttribute("aria-describedby", "cb-refused");
       const said = field?.querySelector(".cl-formFieldErrorText")?.textContent;
+      // the rules' own sentence can come late, after a better password was put in: the list beside it says that
       if (!field || !said || field.dataset.refused === said) return;
+      if (
+        /must contain/i.test(said) &&
+        passwordMeetsRules(field.querySelector("input")?.value ?? "")
+      )
+        return;
       field.dataset.refused = said;
       setRefused(said);
       requestAnimationFrame(() => field.scrollIntoView?.({ block: "nearest" }));

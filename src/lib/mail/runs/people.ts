@@ -19,6 +19,7 @@ import {
   type Person,
   type Reader,
   type Run,
+  typedNames,
 } from "./kit";
 
 const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
@@ -364,6 +365,14 @@ export const declined: Reader = async ({ db, since }) => {
     ...links_.map((l) => l.parent_user_id),
     ...asked.flatMap((a) => [a.student_user_id, a.claimed_by_user_id!]),
   ]);
+  const typed = await typedNames(
+    db,
+    asked.map((a) => ({
+      parent_user_id: a.claimed_by_user_id!,
+      student_user_id: a.student_user_id,
+    })),
+    who
+  );
   const all = [
     ...links_.map((l) => ({
       about: `link:${l.id}`,
@@ -373,7 +382,10 @@ export const declined: Reader = async ({ db, since }) => {
     ...asked.map((a) => ({
       about: `asked:${a.id}`,
       parent: who.get(a.claimed_by_user_id!),
-      student: who.get(a.student_user_id)?.first_name ?? null,
+      student:
+        who.get(a.student_user_id)?.first_name ??
+        typed.get(`${a.claimed_by_user_id} ${a.student_user_id}`) ??
+        null,
     })),
   ];
   return all.flatMap(({ about, parent, student }) =>

@@ -9,8 +9,9 @@ import { countSince, DAY_MS, MAX_PARENTS_PER_STUDENT } from "./invite-core";
 export const STUDENT_INVITE_LIMITS = {
   /** Links one parent may make in any 24 hours (founder, 2026-12-31; it was 10). */
   perDay: 10,
-  /** Links one parent may have waiting at once; a new one cancels the oldest beyond this. */
-  open: 3,
+  /** Links one parent may have waiting at once; a new one cancels the oldest beyond this. As many as a day allows: at
+   *  three, a parent of two who made each link a second time broke the first child's without a word. */
+  open: 10,
   /** Parents one student may be connected to. */
   maxParents: MAX_PARENTS_PER_STUDENT,
   /** How long a link works. */

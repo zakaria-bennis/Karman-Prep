@@ -2,7 +2,7 @@
 // viewing as someone must not turn THAT person's account into a parent: refused, nothing written.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const s = vi.hoisted(() => ({ viewing: false, became: [] as string[] }));
+const s = vi.hoisted(() => ({ viewing: false, unused: true, became: [] as string[] }));
 vi.mock("next/navigation", () => ({
   redirect: (to: string) => {
     throw new Error(`redirect:${to}`);
@@ -22,9 +22,29 @@ vi.mock("@/lib/parent/account", () => ({
   },
 }));
 
-import { startParentAccountAction } from "./parent-action";
+vi.mock("@/lib/parent/back-to-student", () => ({
+  becomeStudent: async (clerkId: string) => {
+    s.became.push(`student:${clerkId}`);
+    return s.unused;
+  },
+}));
+
+import { startParentAccountAction, startStudentAccountAction } from "./parent-action";
+
+describe("startStudentAccountAction", () => {
+  it("takes the wrong card back, says so when it is too late, and is refused while viewing", async () => {
+    expect(await startStudentAccountAction()).toEqual({ ok: true });
+    s.unused = false;
+    expect(await startStudentAccountAction()).toHaveProperty("error");
+    expect(s.became).toEqual(["student:admin_real", "student:admin_real"]);
+    s.viewing = true;
+    expect(await startStudentAccountAction()).toHaveProperty("error");
+    expect(s.became).toHaveLength(2);
+  });
+});
 
 beforeEach(() => {
+  s.unused = true;
   s.viewing = false;
   s.became = [];
 });

@@ -83,6 +83,11 @@ export async function startReservation(
     const parent = await becomeParent(buyer.clerkId).catch(() => ({ ok: false as const }));
     if (!parent.ok) return { ok: false, error: "role" };
   }
+  // whoever tapped "I'm the parent" first has a parent's account by now: a student's again, while nothing hangs on it
+  else {
+    const { becomeStudent } = await import("@/lib/parent/back-to-student");
+    await becomeStudent(buyer.clerkId).catch((e) => console.error("[reserve] back to student", e));
+  }
   // a student with Private hours to use starts nothing (Reserve says so first; this is a page left open).
   // Nothing is sold here, so hours that cannot be read stop no one yet
   const first =

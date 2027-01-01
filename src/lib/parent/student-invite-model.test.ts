@@ -68,11 +68,13 @@ describe("decideCreate (flooding)", () => {
     expect(decideCreate(old, NOW).ok).toBe(true);
   });
 
-  it("keeps at most 3 links waiting by cancelling the oldest", () => {
+  it("keeps at most its limit of links waiting by cancelling the oldest", () => {
     const waiting = [
       row({ id: "new", createdAt: hoursAgo(1) }),
-      row({ id: "oldest", createdAt: hoursAgo(30) }),
-      row({ id: "mid", createdAt: hoursAgo(5) }),
+      row({ id: "oldest", createdAt: hoursAgo(90) }),
+      ...Array.from({ length: STUDENT_INVITE_LIMITS.open - 2 }, (_, i) =>
+        row({ id: `mid-${i}`, createdAt: hoursAgo(30 + i) })
+      ),
     ];
     const d = decideCreate(waiting, NOW);
     expect(d.ok && d.cancel).toEqual(["oldest"]);

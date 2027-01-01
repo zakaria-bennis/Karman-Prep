@@ -28,6 +28,7 @@ import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { getPlan } from "@/lib/plans";
+import { parentUnused } from "@/lib/parent/back-to-student";
 
 export const metadata: Metadata = {
   ...pageMeta(
@@ -97,7 +98,7 @@ async function Intake({
         .then(async (a) => {
           if (!a.userId) return null;
           const { clerkId } = await resolveEffectiveClerkId(a.userId);
-          const [role, { data: answers }, plan] = await Promise.all([
+          const [role, { data: answers }, plan, unused] = await Promise.all([
             resolveEffectiveRole(clerkId),
             createAdminClient()
               .from("users")
@@ -105,19 +106,24 @@ async function Intake({
               .eq("clerk_id", clerkId)
               .maybeSingle(),
             getPlan(clerkId).catch(() => null),
+            parentUnused(clerkId).catch(() => false),
           ]);
           // a student account that has answered these questions before already said who it is
           return {
             role,
             answered: Boolean(answers?.goal_sat_score || answers?.sat_test_date),
             plan: plan?.planId ?? null,
+            unused,
           };
         })
         .catch(() => null)
     : null;
   const who =
     me?.role === "parent"
-      ? "parent"
+      ? // one that has done nothing as a parent yet may be a student who tapped the wrong card: asked again
+        me.unused
+        ? null
+        : "parent"
       : me?.role === "student" && me.answered
         ? "student"
         : as === "parent" || as === "student"
@@ -149,6 +155,7 @@ async function Intake({
       // back from the flow's own account step (ACCOUNT_SAVED): it says so while it goes on
       saved={saved === "1"}
       who={who}
+      parentAccount={me?.unused}
       call={call}
       others={<OtherWays className="ob-fix ob-others" link="ob-quiet" />}
     />

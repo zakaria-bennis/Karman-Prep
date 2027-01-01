@@ -6,6 +6,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { parentUnused } from "@/lib/parent/back-to-student";
 import { STAFF_ROLES } from "@/lib/checkout/staff-roles";
 import type { Buyer } from "./service";
 
@@ -70,8 +71,11 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     clerkId,
     email,
     who:
+      // a parent's account nothing hangs on yet may be a student who tapped the wrong card: asked again
       role === "parent"
-        ? "parent"
+        ? (await parentUnused(clerkId).catch(() => false))
+          ? null
+          : "parent"
         : role === "student" && data?.onboarding_completed_at
           ? "student"
           : null,

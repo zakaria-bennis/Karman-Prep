@@ -123,6 +123,11 @@ describe("begunOf", () => {
     expect(begunOf([ready], TODAY)).toEqual({});
   });
 
+  it("offers the level check to who never came to the end of the questions, where it is made ready", () => {
+    expect(begunOf([], TODAY, true)).toEqual({ "level-check": { answered: 0, total: 22 } });
+    expect(begunOf([], TODAY)).toEqual({});
+  });
+
   it("finds what was begun on a skill that has ended under the one that carries on for it", () => {
     const begun = { answered: 3, total: 8 };
     expect(

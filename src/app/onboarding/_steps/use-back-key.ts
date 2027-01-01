@@ -45,3 +45,22 @@ export function useBackKey({
     return () => window.removeEventListener("popstate", popped);
   }, []);
 }
+
+/** The browser's Back closes what stands open over the last screen, and the question before stays where it is. */
+export function useBackCloses(open: boolean, close: () => void) {
+  const shut = useRef(close);
+  useEffect(() => {
+    shut.current = close;
+  });
+  useEffect(() => {
+    if (!open) return;
+    // ahead of the flow's own listener (capture), whose entry is put back for the next press
+    const popped = (e: PopStateEvent) => {
+      e.stopImmediatePropagation();
+      window.history.pushState({ [MARK]: true }, "");
+      shut.current();
+    };
+    window.addEventListener("popstate", popped, true);
+    return () => window.removeEventListener("popstate", popped, true);
+  }, [open]);
+}

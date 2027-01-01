@@ -517,6 +517,20 @@
 /* Clerk's notices, in the page's own ink */
 .ks .cb :is(.cl-alert, .cl-alertText) {
   color: var(--words);
+  font-weight: 600;
+}
+/* on the frost of the pills under it: it lay bare over the painting */
+.ks .cb .cl-alert {
+  border: 0;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--pill-edge);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+/* in the middle, as everything else on the code's page */
+.ks .cb .cl-formResendCodeLink {
+  justify-self: center;
+  align-self: center;
 }
 .ks .cb .cl-formFieldInputShowPasswordButton {
   margin-right: 8px;

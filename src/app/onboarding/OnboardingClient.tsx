@@ -68,7 +68,7 @@ import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead"
 import { ReadyStep } from "./_steps/ReadyStep";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
-import { startParentAccountAction } from "./parent-action";
+import { startParentAccountAction, startStudentAccountAction } from "./parent-action";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
@@ -102,6 +102,7 @@ export function monthsOf(dates: string[]): [string, string][] {
 
 export default function OnboardingClient({
   who = null,
+  parentAccount = false,
   satDates,
   signedIn,
   me = null,
@@ -121,19 +122,19 @@ export default function OnboardingClient({
   me?: string | null;
   /** Upcoming SAT dates (YYYY-MM-DD) from the sat_dates table. */
   satDates: string[];
-  /** Who this is, when we already know (a parent account, or a link that says so): the "student or
-   *  parent" question is then never asked. */
+  /** Who this is, when we already know (a parent account, or a link that says so): then never asked. */
   who?: Role | null;
+  /** A parent's account nothing hangs on yet: "I'm the student" makes it a student's again. */
+  parentAccount?: boolean;
   /** The line for a tutor and a school, under the welcome's two cards (OtherWays.tsx). */
   others?: ReactNode;
 }) {
-  useEffect(() => {
-    if (signedIn) track("signup");
-  }, [signedIn]);
+  useEffect(() => void (signedIn && track("signup")), [signedIn]);
 
   const [role, setRole] = useState<Role | null>(who);
-  /** The new account turning into a parent's, while it does. */
+  /** The new account turning into a parent's, while it does; and whether it is one. */
   const becoming = useRef<Promise<void> | null>(null);
+  const isParent = useRef(parentAccount);
   // known from the server, or answered before in this browser: the question is skipped
   const [sure, setSure] = useState(who !== null);
   const W = role === "parent" ? FINDER_PARENT : FINDER;
@@ -196,6 +197,7 @@ export default function OnboardingClient({
           .catch(() => ({ error: RESERVE.errors.server }))
           .then((r) => {
             if ("error" in r) setBad(r.error);
+            else isParent.current = true;
           });
       if (before) {
         setRole(before);
@@ -357,34 +359,34 @@ export default function OnboardingClient({
     while (told.includes(STEPS[to])) to += 1;
     return to;
   };
-  const beParent = (to = step + 1) =>
+  const be = (who: Role, to: number) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(to);
+      await becoming.current;
+      if (who === "student" && !isParent.current) return move(to);
       // a request that never reached the server fails like a refused one, not with the error screen
-      const result = await startParentAccountAction().catch(() => ({
-        error: RESERVE.errors.server,
-      }));
+      const ask = who === "parent" ? startParentAccountAction : startStudentAccountAction;
+      const result = await ask().catch(() => ({ error: RESERVE.errors.server }));
       if ("error" in result) {
         // shown as the wait ends, not a moment before it: a tap in between was lost
         startTransition(() => {
           setBad(result.error);
           setPicking(false);
-          // they are not a parent here: neither card is chosen, and the student's can still be tapped
           setRole(null);
         });
         return;
       }
-      // a parent now: the same questions follow, asked about their student
+      isParent.current = who === "parent";
       move(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
-  const pick = (apply: () => void, parent = false) => {
+  const pick = (apply: () => void, who?: Role) => {
     if (picking || parentBusy) return;
     apply();
     setBad("");
     setPicking(true);
-    window.setTimeout(() => (parent ? beParent() : move(onward())), 200);
+    window.setTimeout(() => (who ? be(who, step + 1) : move(onward())), 200);
   };
   function next() {
     if (!answered[at]) return;
@@ -392,7 +394,7 @@ export default function OnboardingClient({
     // Continue answers with the score on the wheel, even after an earlier "not yet"
     if (at === "score" && noScore) setNoScore(false);
     if (at === "goal" && !okScore(goal, 400)) return;
-    if (at === "role" && role === "parent") return void beParent();
+    if (at === "role" && role) return void be(role, step + 1);
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
     if (step < STEPS.length - 1) move(onward());
@@ -559,7 +561,11 @@ export default function OnboardingClient({
       suppressHydrationWarning
     >
       <span className="lb">
-        {at === "hello" ? W.helloButton : parentBusy ? W.role.parentBusy : W.next}
+        {at === "hello"
+          ? W.helloButton
+          : parentBusy && role === "parent"
+            ? W.role.parentBusy
+            : W.next}
       </span>
     </button>
   );
@@ -634,7 +640,7 @@ export default function OnboardingClient({
                           setPicking(true);
                           const to = STEPS.indexOf("month");
                           // the tap is the answer: the first question follows by itself
-                          window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
+                          window.setTimeout(() => be(r, to), 200);
                         }}
                       >
                         {r === "parent" ? <ParentPicture /> : <StudentPicture />}
@@ -663,7 +669,7 @@ export default function OnboardingClient({
                           role="radio"
                           aria-checked={lit && role === r}
                           key={r}
-                          onClick={() => pick(() => setRole(r), r === "parent")}
+                          onClick={() => pick(() => setRole(r), r)}
                         >
                           {r === "parent" ? <ParentPicture /> : <StudentPicture />}
                           <b>{W.role[r][0]}</b>

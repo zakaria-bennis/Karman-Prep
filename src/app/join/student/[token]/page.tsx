@@ -9,10 +9,12 @@ import { redirect } from "next/navigation";
 import { JoinFrame } from "@/components/portal-kit/JoinFrame";
 import { kit } from "@/components/portal-kit/kit";
 import frame from "@/components/portal-kit/joinFrame.module.css";
+import { ImTheStudent } from "@/components/parent/ImTheStudent";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { afterInvite } from "@/lib/parent/after-invite";
+import { parentUnused } from "@/lib/parent/back-to-student";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
 import { isLinkedFamily } from "@/lib/parent/messages";
 import { signUpForInvite } from "@/lib/parent/invite-resume";
@@ -99,6 +101,7 @@ export default async function JoinStudentPage({
         </div>
       </JoinFrame>
     );
+  const unused = !student && (await parentUnused(clerkId).catch(() => false));
   if (invite.state === "open" && !student)
     return (
       <JoinFrame title="Use your student account">
@@ -107,7 +110,13 @@ export default async function JoinStudentPage({
           This is a parent, tutor or admin account. Sign in with your own student account to connect
           with {invite.parent.firstName}.
         </p>
+        {unused && (
+          <p className={frame.meta}>
+            Did you pick &ldquo;I&rsquo;m a parent&rdquo; by mistake? This account can be yours.
+          </p>
+        )}
         <div className={frame.actions}>
+          {unused && <ImTheStudent next={back} className={kit.go} />}
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>

@@ -213,7 +213,7 @@ export const examDone = (p: {
         ["Math", String(p.math)],
       ],
     },
-    "That's over two hours of focus. Say so before you talk about the number. Next, they go over what they missed.",
+    "A full exam is a long sit. Say so before you talk about the number. Next, they go over what they missed.",
     { button: "See the exam", href: p.url },
   ],
 });
