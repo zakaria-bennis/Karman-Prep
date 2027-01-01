@@ -100,7 +100,7 @@ it("offline nothing is sent, and the word about the last try goes", async () => 
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(sent).not.toHaveBeenCalled();
   expect(document.querySelector<HTMLElement>(".cl-formField")!.dataset.typed).toBe("");
-  expect(screen.getByRole("status")).toHaveTextContent("You’re offline.");
+  expect(screen.getByRole("status")).toHaveTextContent("You’re offline");
 });
 it("what was said of one step is not left on the next, and half a code is marked until it goes on", async () => {
   render(<Cabin />);

@@ -27,6 +27,7 @@ import { callWords } from "@/components/site/private/call-words";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { openPrograms } from "@/lib/reserve/programs";
 import { getPlan } from "@/lib/plans";
 import { parentUnused } from "@/lib/parent/back-to-student";
 
@@ -135,6 +136,7 @@ async function Intake({
   const call = {
     // "See every plan": the Pricing page's plans, and the one a student account already has
     plans: everyPlanData(new Date(now)),
+    cohortSat: openPrograms(new Date(now))[0]?.satDate,
     owned: me?.role === "student" ? me.plan : null,
     title: section(36).headline,
     w: callWords(),

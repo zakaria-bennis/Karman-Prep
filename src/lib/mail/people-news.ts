@@ -62,20 +62,6 @@ export const requestDeclined = (p: { student: string | null; url: string }): Mai
   foot: ASK,
 });
 
-/** To a parent whose own link was answered with no. Whoever opened it answered: a brother or sister may have. */
-export const linkDeclined = (p: { student: string; url: string }): Mail => ({
-  subject: `Your link for ${p.student} was declined`,
-  peek: "That link no longer works.",
-  picture: "river-day",
-  title: `Your link for ${p.student} was declined`,
-  body: [
-    `Someone opened the link you made for ${p.student} on Karman and said no. You aren't connected by it, and the link no longer works.`,
-    `If it wasn't ${p.student} who opened it, or it was a mistake, send ${p.student} a new link from Account.`,
-    { button: "Open Account", href: p.url },
-  ],
-  foot: ASK,
-});
-
 /** An outside tutor or a school took them off its list, and they have no plan of their own. */
 export const seatEnded = (p: {
   by: string;

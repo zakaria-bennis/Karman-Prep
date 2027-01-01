@@ -100,6 +100,9 @@ export default async function JoinStudentPage({
           account there.
         </p>
         <div className={frame.actions}>
+          <Link className={kit.go} href="/portal">
+            Go to your portal
+          </Link>
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
@@ -162,8 +165,7 @@ export default async function JoinStudentPage({
           You can disconnect any time in your account, under Parent, tutor and class.
         </p>
         <p className={frame.meta}>
-          {signedInAs} Each link is for one person. If this one is for your brother or sister, leave
-          it for them: whoever answers first uses it up.
+          {signedInAs} If this one is for your brother or sister, leave it for them.
         </p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
@@ -201,10 +203,8 @@ export default async function JoinStudentPage({
       }
     >
       <p className={frame.meta}>
-        {used
-          ? linked
-            ? "You’re connected already, so you’re all set."
-            : "Each link works once, and somebody said yes or no to this one. To connect, ask your parent to send a new one."
+        {linked
+          ? "Each link works once. If you already connected, you’re all set."
           : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>

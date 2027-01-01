@@ -35,7 +35,8 @@ import "server-only";
  *     to the wrong adult)            the person. A stranger who does press Connect gives the parent
  *                                    sight of the stranger's own account, never anyone else's, and
  *                                    the parent sees who connected and can disconnect.
- *   Reuse after use                  One use: accepting, declining or cancelling closes the invite.
+ *   Reuse after use                  One use: accepting or cancelling closes the invite, and so does
+ *                                    a no from the student it names.
  *                                    The SQL function locks the row, so two tabs racing on one link
  *                                    cannot both connect.
  *   A link that never expires        7 days, checked in the transaction, not only on the page.
@@ -398,7 +399,8 @@ export async function closeRequestsFor(
   }
 }
 
-/** Says no: closes the invite so it can't be used again. Only a student account can. */
+/** Says no. By the one the link was made for, it closes the invite so it can't be used again. Only a student account
+ *  can. */
 export async function declineStudentInvite(
   token: string,
   student: { id: string; role: string | null },
@@ -408,6 +410,17 @@ export async function declineStudentInvite(
   if (student.role !== "student") return false;
   const invite = await findByToken(token, db);
   if (!invite || invite.parentUserId === student.id) return false;
+  // a link made for Lea, and it is not known to be Lea who says no: nobody is told that Lea did, and the link waits
+  // for the one it was made for until it runs out
+  if (invite.label) {
+    const { data: me, error: unread } = await db
+      .from("users")
+      .select("first_name")
+      .eq("id", student.id)
+      .maybeSingle();
+    if (unread) throw unread;
+    if (!sameLabel(invitedName(me?.first_name), invitedName(invite.label))) return false;
+  }
   const { data, error } = await db
     .from("student_invites")
     .update({ declined_at: now.toISOString() })

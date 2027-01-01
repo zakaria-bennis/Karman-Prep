@@ -45,7 +45,7 @@ const FIRST_NAME = /^\p{L}[\p{L}\p{M}'’\u200c\u200d-]*$/u;
 
 /** The first name an open invitation says it is for (founder, 2027-01-01: "Yes, show the first name"). One word, and
  *  only if it is a name: an email address, a link or a note the parent typed there stays on their own list. */
-export function invitedName(label: string | null): string | null {
+export function invitedName(label: string | null | undefined): string | null {
   const first = (label ?? "").normalize("NFC").trim().split(/\s+/)[0];
   if (!FIRST_NAME.test(first)) return null;
   const letters = [...new Intl.Segmenter().segment(first)].map((l) => l.segment);

@@ -47,7 +47,7 @@ const shown = async (view: unknown, family = false) => {
 it("says who the link is for, also to a brother or sister already connected", async () => {
   for (const family of [false, true])
     expect(await shown(open("Lea"), family)).toContain("This link is for Lea.");
-  expect(await shown(open("Lea"))).toMatch(/your brother or sister, leave\s+it for them/);
+  expect(await shown(open("Lea"))).toMatch(/your brother or sister, leave it for them/);
   expect(JSON.stringify(metadata)).not.toContain("Lea");
 });
 

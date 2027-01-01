@@ -166,7 +166,6 @@ it("cancels a request, says who declined, and names each one with the moment it 
     refused: [
       { id: "r1", name: "Ines" },
       { id: "r2", name: null },
-      { id: "r3", name: "Lea", link: true },
     ],
     invites: [sent("a", "Noah", "2026-12-30T16:12:00Z"), sent("b", null, "2026-12-30T20:40:00Z")],
   });
@@ -175,9 +174,6 @@ it("cancels a request, says who declined, and names each one with the moment it 
   expect(screen.getByRole("button", { name: "Remind Theo" })).toBeInTheDocument();
   expect(screen.getByText("Ines declined your request")).toBeInTheDocument();
   expect(screen.getByText("Your student declined your request")).toBeInTheDocument();
-  // a link is answered by whoever opened it: not told as Lea's own no
-  expect(screen.getByText("The link for Lea was declined")).toBeInTheDocument();
-  expect(screen.getByText(/If that wasn't Lea, send a new link/)).toBeInTheDocument();
   expect(screen.getByText("Noah")).toBeInTheDocument();
   const when = screen.getAllByText(/^Request sent (December|January) \d+ at \d+:\d\d [AP]M$/);
   expect(new Set(when.map((e) => e.textContent)).size).toBe(3);

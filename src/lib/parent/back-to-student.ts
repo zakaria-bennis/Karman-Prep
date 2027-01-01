@@ -2,7 +2,8 @@ import "server-only";
 /*
  * The way back from "I'm a parent" (account.ts). A student who tapped it by mistake had a parent account for good: the
  * parent portal, and "Use your student account" on their own parent's invite. An account without a child becomes a
- * student's again, and the links it sent stop working; one with a child, now or before, or a payment stays what it is.
+ * student's again, and the links it sent stop working. One with a child or a payment stays what it is, and so does one
+ * whose child has left but has a plan: whoever pays for it may be this parent.
  */
 import { getPlan } from "@/lib/plans";
 import { untypedAdmin } from "@/lib/school/db";
@@ -21,10 +22,10 @@ export async function parentUnused(clerkId: string): Promise<boolean> {
     db.from("parent_student_links").select("parent_user_id").eq("parent_user_id", me.id).limit(1),
     db
       .from("student_invites")
-      .select("id")
+      .select("accepted_by_user_id")
       .eq("parent_user_id", me.id)
-      .not("accepted_at", "is", null)
-      .limit(1),
+      .not("accepted_by_user_id", "is", null)
+      .limit(20),
     // one only begun on Reserve is a form half filled in
     db
       .from("seat_reservations")
@@ -35,7 +36,18 @@ export async function parentUnused(clerkId: string): Promise<boolean> {
     getPlan(clerkId),
   ]);
   for (const read of [links, sent, seats]) if (read.error) throw read.error;
-  return ![links, sent, seats].some((read) => read.data?.length) && plan.planId === "free";
+  if (links.data?.length || seats.data?.length || plan.planId !== "free") return false;
+  if (!sent.data?.length) return true;
+  const { data: left, error: unread } = await db
+    .from("users")
+    .select("clerk_id")
+    .in(
+      "id",
+      sent.data.map((r) => r.accepted_by_user_id)
+    );
+  if (unread) throw unread;
+  const plans = await Promise.all((left ?? []).map((c) => getPlan(c.clerk_id)));
+  return plans.every((p) => p.planId === "free");
 }
 
 /** True when the account is a student's now, also when it was one already. */

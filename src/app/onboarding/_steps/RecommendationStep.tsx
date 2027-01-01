@@ -17,6 +17,8 @@ import { useBackCloses } from "./use-back-key";
  *  "See every plan"), and the free-call form's words, today, and the account's name. */
 export interface CallSetup {
   plans: PriceProps;
+  /** The SAT that the next cohort on sale ends on, YYYY-MM-DD. */
+  cohortSat?: string;
   owned: string | null;
   title: string;
   w: CallWords;

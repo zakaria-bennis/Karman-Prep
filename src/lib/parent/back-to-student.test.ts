@@ -47,8 +47,8 @@ it("a parent's account that has done nothing yet is a student's again", async ()
     { revoked_at: expect.any(String), student_label: null },
   ]);
 });
-it("one with a child, an invite a child said yes to, a payment or a plan stays a parent's", async () => {
-  for (const table of ["parent_student_links", "student_invites", "seat_reservations"]) {
+it("one with a child, a payment or a plan stays a parent's", async () => {
+  for (const table of ["parent_student_links", "seat_reservations"]) {
     h.tables[table] = [{ id: "x" }];
     expect(await becomeStudent("c1"), table).toBe(false);
     delete h.tables[table];

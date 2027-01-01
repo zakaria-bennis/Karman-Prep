@@ -15,6 +15,7 @@ import { cookiesKept } from "@/lib/auth/cookies";
 import { useCabinFocus } from "./use-cabin-focus";
 import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
+import { useMadeElsewhere } from "./use-made-elsewhere";
 import { useRefused } from "./use-refused";
 import type { CountryCode } from "libphonenumber-js";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
@@ -270,6 +271,8 @@ export default function CabinStage({
   const cut = useCutOff(form);
   const alert = useCabinFocus(form);
   const up = mode === "sign-up";
+  const elsewhere = useMadeElsewhere(form, up);
+  const other = `${up ? "/auth/sign-in" : "/auth/sign-up"}${next ? `?redirect_url=${encodeURIComponent(next)}` : ""}`;
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
 
@@ -526,7 +529,14 @@ export default function CabinStage({
             {refused}
           </p>
           <div className="cb-late" role="status">
-            {cut ? (
+            {elsewhere ? (
+              <>
+                <p>This email has an account. Sign in instead.</p>
+                <a className="cb-again" href={other}>
+                  Sign in
+                </a>
+              </>
+            ) : cut ? (
               <>
                 <p>The connection dropped while your code was being checked. Try again.</p>
                 <button type="button" className="cb-again" onClick={() => location.reload()}>
@@ -581,13 +591,7 @@ export default function CabinStage({
         >
           {up ? "Already have an account?" : "New here?"}{" "}
           {/* switching keeps where the visitor was going: a paid seat's link, an invite, a plan */}
-          <a
-            href={`${up ? "/auth/sign-in" : "/auth/sign-up"}${
-              next ? `?redirect_url=${encodeURIComponent(next)}` : ""
-            }`}
-          >
-            {up ? "Sign in" : "Get started"}
-          </a>
+          <a href={other}>{up ? "Sign in" : "Get started"}</a>
         </p>
         {up ? <AgreeLine className="cb-agree" /> : null}
         {soon && !next && !email ? others : null}

@@ -50,13 +50,9 @@ it("tells the parent whose request was declined, by the name they know, and no o
     since: "2026-12-30T06:00:00Z",
   });
   expect(due.map((d) => [d.to, d.mail.subject])).toEqual([
-    ["mom@example.com", "Your link for Leo was declined"],
+    ["mom@example.com", "Leo declined your request"],
     ["mom@example.com", "Maya declined your request"],
   ]);
-  // the link may have been opened by a brother or sister: it is not told as Leo's own no
-  const text = drawMail(due[0].mail).text;
-  expect(text).toContain("Someone opened the link you made for Leo on Karman and said no.");
-  expect(text).toContain("send Leo a new link from Account");
 });
 
 it("says who took over, and that nothing else changes", () => {

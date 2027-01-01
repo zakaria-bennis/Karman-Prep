@@ -196,7 +196,7 @@ export async function loadParentView(
             // a new link for them was made since
             !invites.some((n) => sameChild(n.label, i.label) && n.createdAt > i.createdAt)
         )
-        .map((i) => ({ id: i.id, name: i.label, link: true })),
+        .map((i) => ({ id: i.id, name: i.label })),
     ],
     day:
       !opened || !opened.view.daily || !day

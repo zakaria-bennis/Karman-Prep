@@ -140,12 +140,12 @@ describe("who a request is for, in the parent's own word (founder, 2026-12-31)",
     expect(tables.parent_invites.map((r) => !!r.revoked_at)).toEqual([true, false]);
   });
 
-  it("a yes after a no takes the name off the no, by the parent's name for them, never a brother's", async () => {
-    const no = await invite("mom", "My oldest");
+  it("a yes after a no takes the name off the no, never a brother's", async () => {
+    const no = await invite("mom", "Maya");
     const leo = await invite("mom", "Leo");
     await declineStudentInvite(no, STUDENT, db, now);
     await declineStudentInvite(leo, OTHER_KID, db, now);
-    await acceptStudentInvite(await invite("mom", "My oldest"), STUDENT, db, now);
+    await acceptStudentInvite(await invite("mom", "Maya"), STUDENT, db, now);
     const said = (await listStudentInvites("mom", db, now)).filter((i) => i.status === "declined");
     expect(said.map((i) => i.label).sort()).toEqual(["Leo", null]);
   });
@@ -155,7 +155,7 @@ describe("who a request is for, in the parent's own word (founder, 2026-12-31)",
     const open = await viewStudentInvite(token, db, now);
     expect(open).toMatchObject({ state: "open", forName: "Mayflower" });
     expect(JSON.stringify(open)).not.toContain("Doe-Smith");
-    await declineStudentInvite(token, STUDENT, db, now);
+    await cancelStudentInvite("mom", String(tables.student_invites[0].id), db, now);
     expect(JSON.stringify(await viewStudentInvite(token, db, now))).not.toContain("Mayflower");
   });
 });
@@ -274,6 +274,15 @@ describe("the student says no, or the parent cancels", () => {
     expect(await declineStudentInvite(token, STUDENT, db, now)).toBe(true);
     expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("closed");
     expect(await declineStudentInvite(token, STUDENT, db, now)).toBe(false);
+  });
+
+  it("a no from a brother, or from somebody with no name, leaves the link to the one it names", async () => {
+    const token = await invite("mom", "Maya Doe");
+    expect(await declineStudentInvite(token, OTHER_KID, db, now)).toBe(false);
+    tables.users.find((u) => u.id === "kid-2")!.first_name = null;
+    expect(await declineStudentInvite(token, OTHER_KID, db, now)).toBe(false);
+    expect((await listStudentInvites("mom", db, now))[0].status).toBe("waiting");
+    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("linked");
   });
 
   it("only a student account can decline", async () => {

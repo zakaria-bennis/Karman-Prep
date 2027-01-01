@@ -337,6 +337,7 @@ export default function OnboardingClient({
           Math.max(1, Math.round((daysUntil(satDate) ?? 0) / 7));
     return recommendPlan({
       weeksToTest,
+      cohortInTime: !call.cohortSat || call.cohortSat <= satDate,
       goalScore: Number(goal),
       baselineScore: noScore ? null : Number(score),
       hoursPerWeek: hours,
@@ -344,7 +345,7 @@ export default function OnboardingClient({
       pace: miss,
       priorPrep: prior,
     });
-  }, [satDate, goal, noScore, score, hours, study, miss, prior]);
+  }, [satDate, goal, noScore, score, hours, study, miss, prior, call.cohortSat]);
 
   const move = (to: number) => {
     track("form_step", {

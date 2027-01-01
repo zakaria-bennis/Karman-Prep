@@ -8,7 +8,7 @@ import { useEffect, useState, type RefObject } from "react";
 const CODE = "[autocomplete='one-time-code']";
 const WRONG = ".cl-formFieldErrorText, .cl-otpCodeFieldErrorText";
 const WAITING = ".cl-spinner, .cl-loading";
-const OFFLINE = "You’re offline. Connect to the internet, then try again.";
+const OFFLINE = "You’re offline";
 const EMAIL = "Enter an email address, like name@example.com.";
 const shown = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && el.getClientRects().length > 0;
