@@ -1,50 +1,36 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 
-/** The school's billing page: what the one button does, by the renewal's state. */
-const m = vi.hoisted(() => ({ status: "canceled", confirm: vi.fn(async (_: string) => true) }));
+/** The school's billing page: until when, and one way to reach us. A school pays by invoice, so no price. */
+const m = vi.hoisted(() => ({ until: "2099-08-31", paid: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/access", () => ({
-  requireSchoolAdmin: async () => ({
-    school: {
-      id: "school_1",
-      billingStatus: m.status,
-      freeUntil: "2026-08-31",
-      stripeSubscriptionId: null,
-    },
-  }),
+  requireSchoolAdmin: async () => ({ school: { id: "school_1", name: "Lakeside High", ...m } }),
 }));
 vi.mock("@/lib/school/roster", () => ({ schoolStudentCount: async () => 12 }));
-vi.mock("@/lib/school/seat-sync", () => ({ syncSeatQuantity: vi.fn() }));
-vi.mock("../../admin-actions", () => ({
-  confirmRenewal: m.confirm,
-  startRenewal: vi.fn(),
-  openBilling: vi.fn(),
-}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch: vi.fn() }) }));
 
 import BillingPage from "./page";
 
-const page = async (renewal?: string) =>
-  renderToStaticMarkup(await BillingPage({ searchParams: Promise.resolve({ renewal }) }));
+const page = async (now: Partial<typeof m> = {}) => {
+  Object.assign(m, { until: "2099-08-31", paid: false }, now);
+  return renderToStaticMarkup(await BillingPage());
+};
 
-it("a school that canceled is offered the renewal again, and coming back from Stripe confirms it", async () => {
-  expect(await page()).toContain("Set up renewal");
-  expect(m.confirm).not.toHaveBeenCalled();
-  await page("cs_test_1");
-  expect(m.confirm).toHaveBeenCalledWith("cs_test_1");
-});
-
-it("a school whose renewal is set opens Stripe instead", async () => {
-  m.status = "active";
-  m.confirm.mockClear();
-  expect(await page("cs_test_1")).toContain("Open billing in Stripe");
-  expect(m.confirm).not.toHaveBeenCalled();
-});
-
-it("a school in its free year is quoted no price: it is agreed with them", async () => {
-  m.status = "free_year";
-  const html = await page();
-  expect(html).not.toMatch(/\$\d|Set up renewal/);
-  expect(html).toContain("12");
-});
+it.each([
+  ["not invoiced yet", {}, "License until"],
+  ["paid", { paid: true }, "Paid until"],
+  ["over", { until: "2026-08-31", paid: true }, "License ended"],
+  ["over, never invoiced", { until: "2026-08-31" }, "days left"],
+])(
+  "a school whose time is %s reads its day, no price, and can write to us",
+  async (_, now, words) => {
+    const html = await page(now);
+    expect(html).toContain(words);
+    expect(html).toContain("12 student accounts are in your classes");
+    expect(html).toContain('href="mailto:billing@karmanprep.com?subject=Lakeside%20High"');
+    expect(html).not.toMatch(/\$\d|Stripe|renewal/);
+    // what a school pays, or does not yet, is between it and us
+    expect(html).not.toMatch(/\bfree\b|no payment/i);
+  }
+);

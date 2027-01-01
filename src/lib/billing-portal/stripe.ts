@@ -1,6 +1,6 @@
 import "server-only";
 /*
- * Stripe customer portal links for families (parent portal) and schools (school portal).
+ * Stripe customer portal links for whoever pays for a student.
  * Overnight builds run Stripe in test mode only. Development seeds carry placeholder
  * customer ids ("cus_dev_..."); outside production those are swapped for a real test-mode
  * customer the first time someone opens billing, so the portal genuinely opens.
@@ -58,7 +58,7 @@ export async function isPayer(
 let cachedConfiguration: string | null = null;
 let cachedNoCancel: string | null = null;
 
-/** The portal configuration a school's link (and any link that keeps "Cancel plan") uses: the
+/** The portal configuration of a link that keeps "Cancel plan": the
  *  account's default, else another active one, never Karman's own no-cancel setup (it would take
  *  the cancel button away; review of PR 406). Made once if none is left. Without one, a live
  *  account with no default configuration refuses the link. */
@@ -116,7 +116,7 @@ export async function noCancelConfiguration(): Promise<string> {
 }
 
 /** A one-time link into Stripe's customer portal that returns to `returnPath`. A family's link
- *  (`cancel: false`) offers no "Cancel plan"; a school's keeps it (its plan has no other page). */
+ *  (`cancel: false`) offers no "Cancel plan"; a payer with no account here keeps it (checkout/parent-pay.ts). */
 export async function customerPortalUrl(
   customerId: string,
   returnPath: string,

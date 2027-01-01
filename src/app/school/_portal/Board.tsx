@@ -33,6 +33,7 @@ export function Board({
   name,
   code,
   host,
+  over,
   square,
   students,
   pieces,
@@ -41,6 +42,8 @@ export function Board({
   name: string;
   code: string;
   host: string;
+  /** The school's time has ended: the code lets nobody in. */
+  over: boolean;
   /** The join link as a QR code: its path and how many squares wide. */
   square: { path: string; size: number } | null;
   students: { seatId: string; name: string }[];
@@ -86,25 +89,29 @@ export function Board({
             )
           ) : (
             <>
-              <div className={b.join}>
-                <div className={b.type}>
-                  <p>{host}/join/class</p>
-                  <p className={b.code} aria-label={`Join code ${code.split("").join(" ")}`}>
-                    {code}
-                  </p>
+              {over ? (
+                <p className={b.count}>This class is closed to new students.</p>
+              ) : (
+                <div className={b.join}>
+                  <div className={b.type}>
+                    <p>{host}/join/class</p>
+                    <p className={b.code} aria-label={`Join code ${code.split("").join(" ")}`}>
+                      {code}
+                    </p>
+                  </div>
+                  {square && (
+                    <svg
+                      className={b.square}
+                      viewBox={`-3 -3 ${square.size + 6} ${square.size + 6}`}
+                      role="img"
+                      aria-label="The same link, to scan with a phone"
+                      shapeRendering="crispEdges"
+                    >
+                      <path d={square.path} />
+                    </svg>
+                  )}
                 </div>
-                {square && (
-                  <svg
-                    className={b.square}
-                    viewBox={`-3 -3 ${square.size + 6} ${square.size + 6}`}
-                    role="img"
-                    aria-label="The same link, to scan with a phone"
-                    shapeRendering="crispEdges"
-                  >
-                    <path d={square.path} />
-                  </svg>
-                )}
-              </div>
+              )}
               <Names word={students.length === 1 ? "student" : "students"} people={students} />
             </>
           )}
@@ -168,10 +175,15 @@ function Work({ piece }: { piece: BoardPiece }) {
   );
 }
 
-const COLUMNS: { state: BoardRow["state"]; title: string }[] = [
-  { state: "waiting", title: "not started" },
-  { state: "going", title: "working" },
-  { state: "done", title: "finished" },
+/** The three columns; who stopped is counted with who has not started. */
+const columns = (rows: readonly BoardRow[]) => [
+  {
+    state: "waiting",
+    title: rows.some((r) => r.state === "stopped") ? "not finished" : "not started",
+    list: rows.filter((r) => r.state === "waiting" || r.state === "stopped"),
+  },
+  { state: "going", title: "working", list: rows.filter((r) => r.state === "going") },
+  { state: "done", title: "finished", list: rows.filter((r) => r.state === "done") },
 ];
 
 function Test({ piece, rows }: { piece: BoardPiece; rows: BoardRow[] }) {
@@ -190,34 +202,31 @@ function Test({ piece, rows }: { piece: BoardPiece; rows: BoardRow[] }) {
       </div>
       <LayoutGroup>
         <div className={b.columns}>
-          {COLUMNS.map((c) => {
-            const list = rows.filter((r) => r.state === c.state);
-            return (
-              <div key={c.state} className={b.column}>
-                <p className={b.count}>
-                  <b>{list.length}</b> {c.title}
-                </p>
-                {/* who has not started is a number: nobody is named for it in front of the class */}
-                <ul>
-                  {(c.state === "waiting" ? [] : list).map((r) => (
-                    <motion.li
-                      key={r.seatId}
-                      layout={!still}
-                      layoutId={still ? undefined : r.seatId}
-                      transition={still ? STILL : POP}
-                    >
-                      {r.name}
-                      {r.state === "going" && r.at && (
-                        <small>
-                          {span(Math.max(0, Math.round((now - Date.parse(r.at)) / 60_000)))}
-                        </small>
-                      )}
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {columns(rows).map((c) => (
+            <div key={c.state} className={b.column}>
+              <p className={b.count}>
+                <b>{c.list.length}</b> {c.title}
+              </p>
+              {/* who has not finished is a number: nobody is named for it in front of the class */}
+              <ul>
+                {(c.state === "waiting" ? [] : c.list).map((r) => (
+                  <motion.li
+                    key={r.seatId}
+                    layout={!still}
+                    layoutId={still ? undefined : r.seatId}
+                    transition={still ? STILL : POP}
+                  >
+                    {r.name}
+                    {r.state === "going" && r.at && (
+                      <small>
+                        {span(Math.max(0, Math.round((now - Date.parse(r.at)) / 60_000)))}
+                      </small>
+                    )}
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </LayoutGroup>
     </>

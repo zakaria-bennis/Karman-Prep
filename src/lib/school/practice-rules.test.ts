@@ -100,4 +100,10 @@ describe("the class before and now", () => {
     expect(missedMost([q(1, 9), q(2, 3), q(3, 5), q(4, 4)]).map((x) => x.no)).toEqual([2, 4, 3]);
     expect(missedMost([q(1, 10), q(2, 9)]).map((x) => x.no)).toEqual([2]);
   });
+  it("puts a question two missed before one missed by the only student who reached it", () => {
+    const q = (no: number, right: number, asked: number) => ({ no, right, asked });
+    expect(missedMost([q(1, 1, 3), q(4, 0, 1), q(5, 0, 1), q(6, 0, 1)]).map((x) => x.no)).toEqual([
+      1, 4, 5,
+    ]);
+  });
 });

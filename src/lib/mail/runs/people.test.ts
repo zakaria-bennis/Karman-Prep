@@ -66,7 +66,7 @@ it("says what a student taken off a class lost, what is left and what to do", ()
     "Lincoln High School has removed you from their class. As a result, you have lost access to your Pro membership. All your progress is still saved under the same account."
   );
   expect(said).toMatch(/50 practice questions in total and one full-length practice test/);
-  expect(said).toMatch(/If this was a mistake, ask your teacher for the class code/);
+  expect(said).toMatch(/contact your school's IT department/);
 });
 
 const run = (tables: Parameters<typeof memorySupabase>[0]) => ({
@@ -142,9 +142,12 @@ it("tells a student who was taken off only when it cost them Pro, and how to com
   // Cal's school had ended and Vera's plan had stopped: both were on Free already
   expect(due.map((d) => d.userId).sort()).toEqual(["ann", "ben", "dee"]);
   const said = (id: string) => drawMail(due.find((d) => d.userId === id)!.mail).text;
-  expect(said("ann")).toContain("ask your teacher for the class code and join again");
-  // the class closed, so its code opens nothing
-  expect(said("ben")).not.toContain("join again");
+  expect(said("ann")).toContain(
+    "If you believe this is a mistake, contact your school's IT department."
+  );
+  // the class closed: nobody took Ben off by mistake
+  expect(said("ben")).not.toContain("mistake");
+  expect(said("ben")).toContain("contact your school's IT department");
   expect(said("dee")).toContain("ask Theo for a new code and join again");
 });
 

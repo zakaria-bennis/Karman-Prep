@@ -3,9 +3,18 @@
  * reached": server actions return this value instead of throwing, because Next hides thrown
  * messages in production. The client shows the upgrade prompt (`UpgradePrompt`) when it sees it.
  */
-import { FREE_PLAN } from "@/lib/marketing/offer";
 
-export const FREE_QUESTIONS_MESSAGE = `You have used the Free plan's ${FREE_PLAN.questionLimit} questions.`;
+/** A limited plan's questions are used. `limit`: how many the student had (QuizAccess.questionLimit), a number of its
+ *  own after a school's time ended. */
+export const usedQuestionsMessage = (limit: number | null) =>
+  limit === null
+    ? "You have used the Free plan's questions."
+    : `You have used the Free plan's ${limit} questions.`;
+/** The limit in such a message; undefined for any other. */
+export function usedLimit(text: string): number | undefined {
+  const found = /^You have used the Free plan's (\d+) questions\.$/.exec(text);
+  return found ? Number(found[1]) : undefined;
+}
 
 /** A core plan's practice set has nothing here, but Pro's pool does: the questions left are level 7,
  *  which is Pro's (founder, 2026-11-29). The client shows the Pro lock instead of an empty set. */
@@ -21,10 +30,10 @@ export class PlanLimitError extends Error {}
 /** A new time trial needs `needed` questions left on a limited plan; with fewer, the student is told how
  *  many they have. */
 export function assertEnoughForTrial(
-  { questionsLeft }: { questionsLeft: number | null },
+  { questionsLeft, questionLimit }: { questionsLeft: number | null; questionLimit: number | null },
   needed: number
 ): void {
-  if (questionsLeft === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+  if (questionsLeft === 0) throw new PlanLimitError(usedQuestionsMessage(questionLimit));
   if (questionsLeft !== null && questionsLeft < needed)
     throw new PlanLimitError(fewQuestionsMessage(questionsLeft, needed));
 }

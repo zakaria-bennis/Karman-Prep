@@ -258,7 +258,6 @@ export function ExamModule({
       document.removeEventListener("visibilitychange", hidden);
     };
     // list reads refs only
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onLeaving]);
   const lastSend = useRef(onLeaving);
   useEffect(() => {
@@ -269,7 +268,7 @@ export function ExamModule({
       // a module being submitted takes its answers along
       if ((dirty.current || inFlight.current) && !sending.current) lastSend.current(list());
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
     []
   );
 

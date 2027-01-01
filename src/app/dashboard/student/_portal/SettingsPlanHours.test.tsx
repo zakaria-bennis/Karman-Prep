@@ -9,7 +9,8 @@ const plan = vi.hoisted(() => ({ actionPlanState: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true }) }));
+const me = vi.hoisted(() => ({ inSchool: false }));
+vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true, ...me }) }));
 vi.mock("@/lib/portal/settings-plan-actions", () => plan);
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
@@ -64,6 +65,19 @@ describe("Private hours on the Plan screen", () => {
     pane();
     await screen.findByText("Delete my account");
     expect(screen.queryByText(PASSED)).not.toBeInTheDocument();
+  });
+
+  it("in a school's class: packages for a Private student, none for the others", async () => {
+    me.inSchool = true;
+    plan.actionPlanState.mockResolvedValue(state({ planId: "private-10", hoursOffered: true }));
+    pane();
+    expect(await screen.findByText("Private hours")).toBeInTheDocument();
+    cleanup();
+    plan.actionPlanState.mockResolvedValue(state({ hoursOffered: true }));
+    pane();
+    await screen.findByText("Delete my account");
+    expect(screen.queryByText("Private hours")).not.toBeInTheDocument();
+    me.inSchool = false;
   });
 
   it("on the Cohort: no packages and no date notice", async () => {
