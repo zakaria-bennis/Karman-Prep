@@ -90,6 +90,7 @@
 }
 .class {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 12px;
   max-height: calc(100dvh - 104px);
@@ -103,7 +104,7 @@
   padding: 0 16px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--ink) 7%, transparent);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
 }
 .find:focus-within {
   box-shadow: inset 0 0 0 2px var(--ink);
@@ -164,6 +165,14 @@
   margin: 0;
   background: var(--bar);
 }
+/* names that go on under a heading fade into it */
+.lists ul + h2::before {
+  content: "";
+  position: absolute;
+  inset: -22px 0 100%;
+  background: linear-gradient(transparent, var(--bar));
+  pointer-events: none;
+}
 .lists h2 button {
   display: flex;
   align-items: center;
@@ -179,7 +188,9 @@
   text-align: left;
   cursor: pointer;
 }
-.lists h2 button:focus-visible {
+/* the list cuts what stands outside it: the ring is inside (the selector outranks the lit look's ring,
+   portal-lit.css) */
+.lists.lists.lists h2 button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -4px;
   border-radius: 12px;
@@ -316,6 +327,12 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+.row b small {
+  display: block;
+  margin-top: 4px;
+  font: 500 13px/1 var(--font-sans);
+  white-space: nowrap;
+}
 
 @media (max-width: 719px) {
   .start {
@@ -367,6 +384,11 @@
   .line * {
     white-space: normal;
   }
+  /* a line breaks between the parts of an equation, never inside one */
+  .line :global(.katex-base),
+  .line :global(.katex-base) * {
+    white-space: nowrap;
+  }
   .bar {
     grid-row: 2;
     grid-column: 2;
@@ -376,6 +398,21 @@
     grid-row: 1 / 3;
     grid-column: 3;
     font-size: 20px;
+  }
+}
+/* a phone held sideways: the names go on down the page, where the headings held in place left them no room */
+@media (max-height: 500px) and (pointer: coarse) {
+  .class {
+    max-height: none;
+  }
+  .lists {
+    overflow: visible;
+  }
+  .lists h2 {
+    position: static;
+  }
+  .lists ul + h2::before {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

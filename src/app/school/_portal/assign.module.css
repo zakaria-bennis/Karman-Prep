@@ -37,6 +37,13 @@
   scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
 }
 
+/* the last row in sight fades where it is cut: there is more below it, and the end has room to clear the fade */
+.list:not(.whole) {
+  padding-bottom: 28px;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+
 /* the eight Domains are few enough to be seen at once */
 .list.whole {
   max-height: none;
@@ -92,13 +99,15 @@
   }
 }
 
+/* three rows and the half of a fourth, which says there are more below */
 .people {
-  max-height: 160px;
+  max-height: 184px;
   margin: 0 -4px;
   padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 30%, transparent) transparent;
 }
 
 /* the next seven days */
@@ -160,29 +169,25 @@
   min-height: 0;
 }
 
+/* a picture of it: nothing there can be started */
+.preview button {
+  display: none;
+}
+
+/* the button waits at the foot of the sheet (Sheet.tsx, foot): the usual assignment is one press */
 .foot {
   display: grid;
   gap: 8px;
+  padding-top: 8px;
 }
 
 .foot > button {
   width: 100%;
 }
 
-/* on a phone the button waits at the foot of the sheet, so the usual assignment is one press */
 @media (max-width: 859px) {
   .choose {
     display: contents;
-  }
-
-  .foot {
-    position: sticky;
-    z-index: 1;
-    bottom: -16px;
-    /* one short of the sheet's sides, so its edge runs on past the button */
-    margin: 0 -19px -16px;
-    padding: 12px 19px calc(12px + env(safe-area-inset-bottom, 0px));
-    background: var(--sheet);
   }
 }
 
@@ -190,6 +195,11 @@
   .two {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 32px;
+  }
+
+  /* under the column it sends */
+  .foot {
+    margin-left: calc(50% + 16px);
   }
 
   .list {
@@ -239,7 +249,7 @@
   height: 28px;
   padding: 3px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  background: var(--field-edge);
   transition: background var(--t-ui) var(--out);
 }
 

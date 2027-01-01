@@ -57,7 +57,7 @@ export function SchoolClass({
   const asked = useSearchParams().get("class") ?? "";
   const [code, setCode] = useState(asked.toUpperCase().slice(0, 12));
   const [name, setName] = useState(NO_ONE);
-  const [nameless] = useState(real && !data.name);
+  const [nameless, setNameless] = useState(real && !data.name);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -71,6 +71,11 @@ export function SchoolClass({
       () => null
     );
     setBusy(false);
+    if (r && !r.ok && r.nameless && !nameless) {
+      // an account with a last name only: the page knew a name, and the first one is still asked for, here
+      setName({ first: "", last: data?.name ?? "" });
+      return setNameless(true);
+    }
     if (!r?.ok) return setProblem(r?.error ?? AGAIN);
     setJoined(r.joined);
     onChange();
@@ -82,7 +87,9 @@ export function SchoolClass({
       ))}
       {joined ? (
         <>
-          <Say tone="done">You joined {joined}. Your Pro plan from the school is on.</Say>
+          <Say tone="done">
+            You joined {joined}. Your school&rsquo;s Pro access is active on your account.
+          </Say>
           <a className={`${kit.go} ${styles.onward}`} href="/dashboard/student?page=homework">
             Go to Homework
           </a>

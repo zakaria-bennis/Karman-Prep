@@ -26,7 +26,6 @@ const m = vi.hoisted(() => ({
     onBankPaymentFailed: vi.fn(),
     onInstallmentInvoice: vi.fn(),
     onRefund: vi.fn(),
-    onSchoolSubscription: vi.fn(async () => false),
   },
   installments: vi.fn(async (_id: string) => false),
   secondPro: vi.fn(async (_clerkId: string, _subscriptionId: string) => {}),
@@ -621,13 +620,6 @@ it("hands a failed bank payment, an installment's invoice and a refund to their 
   await POST(request());
   expect(m.billing.onBankPaymentFailed).toHaveBeenCalledTimes(1);
   expect(m.billing.onInstallmentInvoice.mock.calls.map((c) => c[1])).toEqual([true, false]);
-});
-
-it("leaves a school's renewal to the school rule, without a student subscription row", async () => {
-  m.billing.onSchoolSubscription.mockResolvedValueOnce(true);
-  setEvent("customer.subscription.updated", subscription({ school_id: "school_1" }));
-  expect((await POST(request())).status).toBe(200);
-  expect(m.writes).not.toHaveBeenCalled();
 });
 
 // A reserved seat paid with the deposit. The payment page marks the seat paid the moment the card

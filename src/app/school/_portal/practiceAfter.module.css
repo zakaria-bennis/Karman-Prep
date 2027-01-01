@@ -32,6 +32,11 @@
 .left p {
   font-size: 19px;
 }
+.left small {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+}
 .left b {
   margin-right: 4px;
   font: 750 34px/1 var(--font-heading);
