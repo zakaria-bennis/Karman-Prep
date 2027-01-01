@@ -14,6 +14,7 @@ import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
 import { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS, within } from "@/lib/quiz/hand-in";
 import { givenAfter, useClockWatch, useSetBack } from "@/lib/quiz/server-clock";
+import { useComeBack } from "@/lib/quiz/use-come-back";
 import { useLeaveGuard } from "@/components/quiz-flows/use-leave-guard";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { clearMarks, keepMark, keptMarks, marksSaved } from "@/lib/quiz/kept-marks";
@@ -44,8 +45,6 @@ const ANSWER_GOES_AFTER_MS = 1_000;
 const SAVE_GIVES_UP_MS = 8_000;
 /** The longest Exit waits for the last save before leaving. */
 const EXIT_WAITS_MS = 3_000;
-/** Coming back to the page reads the exam again, at most this often. */
-const LOOK_AGAIN_MS = 3_000;
 /** The longest it is asked whether a module whose answer was lost is in. */
 const ASK_GIVES_UP_MS = 8_000;
 
@@ -302,25 +301,11 @@ export function ExamModule({
 
   // Two devices in one exam: what the other one answered is fetched as the student comes back to this one, and as
   // "Check your work" opens, so no question is shown as empty that is not.
-  const looked = useRef(0);
-  const look = useRef(async () => {});
-  useEffect(() => {
-    look.current = async () => {
-      if (sending.current || Date.now() - looked.current < LOOK_AGAIN_MS) return;
-      looked.current = Date.now();
-      // handed in over there: a save is refused, and that says so to the student
-      if (!(await onLook().catch(() => true)) && !sending.current) void save();
-    };
+  const look = useComeBack(async () => {
+    if (sending.current) return;
+    // handed in over there: a save is refused, and that says so to the student
+    if (!(await onLook().catch(() => true)) && !sending.current) void save();
   });
-  useEffect(() => {
-    const back = () => !document.hidden && void look.current();
-    window.addEventListener("focus", back);
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      window.removeEventListener("focus", back);
-      document.removeEventListener("visibilitychange", back);
-    };
-  }, []);
 
   /** The last save, and one retry. */
   async function lastSave(): Promise<boolean> {
@@ -460,7 +445,7 @@ export function ExamModule({
           }
         }}
         answers={answers}
-        onCheck={() => void look.current()}
+        onCheck={look}
         onFinish={(reason) => void finish(reason)}
         submitting={submitting}
         onExit={guard.ask}

@@ -132,7 +132,7 @@ test("the shortcuts, opened from More, give the keyboard back to More", async ({
   await more.click();
   await page.getByRole("button", { name: "Keyboard shortcuts" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
 });

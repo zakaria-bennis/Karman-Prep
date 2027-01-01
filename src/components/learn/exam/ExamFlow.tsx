@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamSave, actionExamStart, type ExamActionResult } from "@/app/learn/exam-actions";
 import type { ExamAnswerInput, SittingView, StartInfo } from "@/lib/exams/service";
+import { lateWords } from "@/lib/quiz/late-words";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
 import { prefersStill } from "@/lib/painting/motion";
@@ -233,9 +234,7 @@ export function ExamFlow({
         <section className={`${s.pane} ${s.narrow} ${s.center}`}>
           <p className={s.lead} role="alert">
             You submitted {elsewhere.title} on another page or device.
-            {elsewhere.lost === 1 && " 1 answer on this device came after that and does not count."}
-            {elsewhere.lost > 1 &&
-              ` ${elsewhere.lost} answers on this device came after that and do not count.`}
+            {lateWords(elsewhere.lost)}
             {view.stage === "module" && " The clock of the next module is running."}
           </p>
           {/* read again: this page may have stood here for minutes, with the exam's clock running */}

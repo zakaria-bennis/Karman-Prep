@@ -4,7 +4,10 @@
 // grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lateWords } from "@/lib/quiz/late-words";
 import { hasLimit } from "@/lib/quiz/near-limit";
+import { useElsewhere } from "@/lib/quiz/use-elsewhere";
+import play from "./play.module.css";
 import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
@@ -495,6 +498,25 @@ function TimedPlay({
     };
   };
 
+  const {
+    over: elsewhere,
+    merged,
+    look,
+  } = useElsewhere({
+    runId: view.id,
+    section: view.current ?? 0,
+    answers,
+    handingIn: () => busy.current || over.current,
+  });
+  const goOn = () => {
+    clearWorkspaces(attemptKey);
+    answers.forget();
+    const now = elsewhere?.view;
+    if (!now) return onExit();
+    if (now.completedAt) onFinished(now);
+    else onFinishing(now);
+  };
+
   /** Hands the round in. One that did not get through leaves the student in it with every answer, to send
    *  again; once the time is up it is sent again by itself. */
   async function finish(timeUp: boolean) {
@@ -544,7 +566,8 @@ function TimedPlay({
     }
   }
 
-  return (
+  const set = section.seconds === null;
+  const quiz = (
     <QuizShell
       mode={
         section.seconds === null
@@ -570,6 +593,8 @@ function TimedPlay({
         setIndex(next);
       }}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
+      answers={merged}
+      onCheck={look}
       onFinish={(why) => void finish(why === "time")}
       submitting={sending}
       feedback={<QuizAlert text={missed ? NOT_SENT : null} />}
@@ -583,5 +608,29 @@ function TimedPlay({
         actionReportProblem({ questionId: id, nodeId: view.kind, note })
       }
     />
+  );
+  return (
+    <>
+      <div inert={!!elsewhere || undefined} style={{ display: "contents" }}>
+        {quiz}
+      </div>
+      {elsewhere && (
+        <>
+          <div className={play.veil} aria-hidden="true" />
+          <div className={`${play.wait} ${play.said}`} role="alert">
+            <p>
+              {elsewhere.view
+                ? `You submitted this ${set ? "set" : "round"} on another page or device.${lateWords(elsewhere.lost)}`
+                : `You started this again on another page or device, so this one is closed.`}
+            </p>
+            <div className={play.row}>
+              <button type="button" className={play.go} onClick={goOn} autoFocus>
+                {elsewhere.view ? "Continue" : "Close"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }

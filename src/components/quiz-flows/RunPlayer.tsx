@@ -9,6 +9,8 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import { handIn, sendAnswer, type HandedIn } from "@/lib/quiz/hand-in";
+import { lateWords } from "@/lib/quiz/late-words";
+import { useElsewhere } from "@/lib/quiz/use-elsewhere";
 import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
 import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
@@ -490,6 +492,17 @@ function TimedRun({
   // time is up and it did not get through: said while it is sent again
   const [missed, setMissed] = useState(false);
 
+  const {
+    over: elsewhere,
+    merged,
+    look,
+  } = useElsewhere({
+    runId: run.id,
+    section: sectionIndex,
+    answers,
+    handingIn: () => pending || over.current === section.key,
+  });
+
   function finish(timeUp: boolean) {
     if (pending && !timeUp) return;
     // by the clock on screen, which goes on through a reload and does not run during the break
@@ -518,6 +531,28 @@ function TimedRun({
     });
   }
 
+  if (elsewhere)
+    return (
+      <FlowFrame user={user} title={run.title}>
+        <Message
+          title={elsewhere.view ? `${section.title} is done` : "This one is closed"}
+          text={
+            elsewhere.view
+              ? `You submitted ${section.title} on another page or device.${lateWords(elsewhere.lost)}`
+              : "You started this again on another page or device."
+          }
+          action={{
+            label: elsewhere.view ? "Continue" : "Close",
+            onClick: () => {
+              if (!elsewhere.view) return router.push(exitHref);
+              clearWorkspaces(attemptKey);
+              answers.forget();
+              setRun(elsewhere.view);
+            },
+          }}
+        />
+      </FlowFrame>
+    );
   if (onBreak)
     return (
       <FlowFrame user={user} title={run.title} over={asking}>
@@ -551,6 +586,8 @@ function TimedRun({
       shuffleSeed={shuffleSeed}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
+      answers={merged}
+      onCheck={look}
       onFinish={(why) => finish(why === "time")}
       onExit={guarded ? guard.ask : () => router.push(exitHref)}
       asking={guarded ? asking : undefined}

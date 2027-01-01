@@ -168,11 +168,42 @@ describe("a timed section's answers", () => {
   });
 });
 
+describe("the same section on another device", () => {
+  it("handed in there: says how many answers were refused, once, and sends no more", async () => {
+    const send = vi.fn(async (_: SentAnswer[]) => "over" as const);
+    const { kept } = start({ send });
+    const told = vi.fn();
+    kept.whenOver(told);
+    kept.pick("q1", "A");
+    kept.pick("q2", "B");
+    await flush();
+    expect(told).toHaveBeenCalledExactlyOnceWith(2);
+    kept.pick("q3", "C");
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("the later of the two answers is shown and handed in", async () => {
+    const { kept } = start();
+    kept.pick("q1", "A");
+    kept.pick("q2", "B");
+    await flush();
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    const now = kept.take({
+      q1: { answer: "C", at: at(5_000) },
+      q2: { answer: "D", at: at(-5_000) },
+      q3: { answer: "A", at: at(1_000) },
+    });
+    expect(now).toEqual({ q1: "C", q2: "B", q3: "A" });
+    expect(kept.answers()).toEqual(now);
+  });
+});
+
 describe("what the server says to an answer sent", () => {
   afterEach(() => vi.unstubAllGlobals());
   it.each([
     [200, true],
-    [409, true], // the section is over: never sent again
+    [409, "over"], // handed in on another device, or set aside: never sent again
     [401, false],
     [408, false],
     [429, false], // too busy is not a refusal
