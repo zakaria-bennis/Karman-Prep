@@ -35,8 +35,8 @@ const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), {
 });
 
 /** Fetches the player's code ahead of the first Start. Safe to call more than once. */
-export function preloadPlay() {
-  load().then(
+export function preloadPlay(): Promise<unknown> {
+  return load().then(
     (m) => (ready = m.PlayLayer),
     () => {
       // fetched again on the first Start

@@ -602,3 +602,15 @@
     transform: none;
   }
 }
+
+/* the narrowest phones: "1 every 2 weeks" stopped at the card's very edge */
+@media (max-width: 359px) {
+  .pass .buy {
+    gap: 0 8px;
+  }
+
+  .rewards .pass .price {
+    padding: 0 10px;
+    gap: 5px;
+  }
+}
