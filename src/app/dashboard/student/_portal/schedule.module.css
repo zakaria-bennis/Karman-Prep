@@ -563,6 +563,7 @@
 /* ---- the pane: booking, or a past session ---- */
 .pane {
   grid-area: pane;
+  scroll-margin-top: 12px;
   padding: 16px;
   min-width: 0;
 }

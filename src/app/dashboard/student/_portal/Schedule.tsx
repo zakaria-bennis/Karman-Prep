@@ -234,13 +234,31 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   useEffect(() => {
     if (root.current) arrive(root.current);
   }, [waiting]);
-  // the pane is brought into view when it changes to something asked for (on a phone it is below)
+  // the pane is brought into view when it changes to something asked for (on a phone it is below, under the
+  // menu), with the keyboard on its name, which says what it is now; left, the keyboard is back where it was
   const paneEl = useRef<HTMLElement>(null);
+  const from = useRef<Element | null>(null);
   const show = (next: Pane) => {
+    from.current = document.activeElement;
     setPane(next);
-    window.requestAnimationFrame(() =>
-      paneEl.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
-    );
+    window.requestAnimationFrame(() => {
+      const el = paneEl.current;
+      const name = el?.querySelector("h2");
+      if (!el || !name) return;
+      name.tabIndex = -1;
+      name.style.outline = "none";
+      name.focus({ preventScroll: true });
+      const { top } = name.getBoundingClientRect();
+      const seen = top >= 0 && top < window.innerHeight / 2;
+      el.scrollIntoView({ block: seen ? "nearest" : "start", behavior: "smooth" });
+    });
+  };
+  const leavePane = () => {
+    setPane({ kind: "book" });
+    const back = from.current;
+    window.requestAnimationFrame(() => {
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
+    });
   };
   useEffect(() => {
     if (fresh.length === 0) return;
@@ -336,7 +354,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           <Past
             key={viewed.id}
             session={viewed}
-            onDone={() => setPane({ kind: "book" })}
+            onDone={leavePane}
             onHomework={() => onGo("homework")}
           />
         ) : (
@@ -347,7 +365,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
             moving={moving}
             full={full}
             onBooked={() => setCheer((n) => n + 1)}
-            onMoved={() => setPane({ kind: "book" })}
+            onMoved={leavePane}
             onBuy={() => setPaying(true)}
             onChat={() => onGo("chat")}
           />
