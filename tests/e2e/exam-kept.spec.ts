@@ -12,7 +12,7 @@ const SCREENS = [
   { name: "phone", width: 390, height: 844, touch: true },
 ];
 
-/** The exam saves every fifteen seconds: room for two saves and a slow answer. */
+/** An answer goes three seconds after it was given, and every fifteen after that: room for a slow line. */
 const SAVED = { timeout: 45_000 };
 
 const studentOn = (screen: string) => `e2e_exam_kept_${screen}`;

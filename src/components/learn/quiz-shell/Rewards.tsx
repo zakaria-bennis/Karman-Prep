@@ -56,6 +56,7 @@ export function ProgressDots({
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
   };
+  const current = index ?? states.indexOf("current");
   const dots = states.map((s, i) => {
     const reached = s === "correct" || s === "wrong" || s === "current";
     const putRight = !!rescued?.has(i);
@@ -68,8 +69,9 @@ export function ProgressDots({
         data-state={s}
         data-rescued={putRight || undefined}
         className={styles.dot}
-        aria-label={`Go to question ${i + 1}${putRight ? ", put right" : ""}`}
-        aria-current={s === "current" ? "step" : undefined}
+        // the color says it to the eye; the picker's squares say the same words (Navigator.tsx)
+        aria-label={`Go to question ${i + 1}${s === "correct" || s === "wrong" ? `, ${s}` : ""}${putRight ? ", put right" : ""}`}
+        aria-current={i === current ? "step" : undefined}
         disabled={!reached || !onGo}
         onPointerDown={press}
         onPointerUp={release}
@@ -106,7 +108,6 @@ export function ProgressDots({
       </motion.button>
     );
   });
-  const current = index ?? states.indexOf("current");
   return (
     <div
       className={styles.dots}
