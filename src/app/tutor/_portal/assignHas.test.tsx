@@ -29,12 +29,12 @@ const student = (first: string, had: string[]) => ({
   weak: [A, B, C, D].map((s) => ({ id: s.id, name: s.name, students: null })),
   open: had.map((id) => ({ id: `h-${id}`, title: "Set", dueOn: null, skillId: id })),
 });
-const show = (picked: string[]) =>
+const show = (picked: string[], start = "u-Ada") =>
   render(
     <Assign
       title="Assign"
       source={{ clerkIds: ["c-Ada", "c-Ben"] }}
-      start="u-Ada"
+      start={start}
       picked={picked}
     />
   );
@@ -74,8 +74,8 @@ it("can still be given to several when one of them has it", async () => {
 });
 
 it("says at the skill that is pressed fourth that three is the most", async () => {
-  show([B.id, C.id, D.id]);
-  fireEvent.click(await screen.findByRole("checkbox", { name: "Ben Test" }));
+  show([B.id, C.id, D.id], "u-Ben");
+  await screen.findByRole("heading", { name: "Ben Test" });
   fireEvent.click(skill(A));
   expect(skill(A)).toHaveAttribute("aria-pressed", "false");
   const row = within(skill(A).closest("li")!);
