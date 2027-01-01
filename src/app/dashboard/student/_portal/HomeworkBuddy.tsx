@@ -15,7 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
-import { CLASS, type HomeworkDay } from "./homeworkData";
+import { CLASS, beginsAt, doorShuts, endsAt, type HomeworkDay } from "./homeworkData";
 import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
@@ -187,7 +187,6 @@ export function Buddy({
   );
 }
 
-const when = (day: HomeworkDay) => day.classAt ?? new Date(day.date).setHours(CLASS.hour, 0, 0, 0);
 const countdown = (ms: number) => {
   const t = cut(ms);
   return t.days > 0
@@ -204,9 +203,9 @@ const safeLink = (url: string | null | undefined): string | null => {
   }
 };
 
-/** Whether the class's door is open: from a little before it begins until it ends. */
+/** Whether the class's door is open: from a little before it begins until it is over. */
 const doorOpen = (day: HomeworkDay, now: number) =>
-  now >= when(day) - CLASS.early * MIN && now < when(day) + (day.session ?? CLASS.minutes) * MIN;
+  now >= beginsAt(day) - CLASS.early * MIN && now < doorShuts(day);
 
 function Board() {
   return (
@@ -299,7 +298,11 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
     >
       <Board />
       <span>
-        <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
+        <small>
+          {!live
+            ? `Next ${word}`
+            : `${day.session ? "Session" : "Class"} ${now < beginsAt(day) ? "starts soon" : now < endsAt(day) ? "is live" : "may still be on"}`}
+        </small>
         <b>
           {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
           <span>{day.class}</span>
@@ -314,7 +317,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
                 ? `Opens ${CLASS.early} min before`
                 : live
                   ? "Join now"
-                  : countdown(when(day) - CLASS.early * MIN - now)}
+                  : `Opens in ${countdown(beginsAt(day) - CLASS.early * MIN - now)}`}
         </em>
       </span>
       {/* the arrow says that a press leads somewhere, which it does once the door is open */}

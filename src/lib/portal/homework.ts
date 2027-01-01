@@ -43,6 +43,8 @@ export interface RealHomework {
     /** A session one to one, booked or an outside tutor's own, drawn on the student's own clock: how long
      *  it is. A class has none. */
     minutes?: number;
+    /** When it ends. */
+    ends?: number;
   }[];
   dailyDone: boolean;
   challengeDone: boolean;
@@ -218,6 +220,7 @@ export const sessionsOf = (
     at: Date.parse(s.start),
     joinUrl: s.join,
     minutes: minutesOf(s),
+    ends: Date.parse(s.end),
   }));
 
 /** What Homework reads for itself. Never rejects: a part that fails is told in `failed`. Started as soon
@@ -291,6 +294,7 @@ export function homeworkOf(
       time: timeFormat.format(new Date(b.start)),
       at: Date.parse(b.start),
       joinUrl: b.joinUrl ?? null,
+      ends: Date.parse(b.end),
       // a Private student's hour is a session, never a class
       ...(b.kind === "private" ? { minutes: minutesOf(b) } : {}),
     }))

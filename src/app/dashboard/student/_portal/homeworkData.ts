@@ -77,7 +77,7 @@ export type Work = {
   };
 };
 /** One live class or session of a day. */
-type Lesson = Pick<HomeworkDay, "class" | "classAt" | "classJoin" | "session">;
+type Lesson = Pick<HomeworkDay, "class" | "classAt" | "classEnds" | "classJoin" | "session">;
 export type HomeworkDay = {
   date: Date;
   /** Days from today: 0 today, less than 0 past. */
@@ -86,6 +86,7 @@ export type HomeworkDay = {
   class?: string;
   /** A real class: when it begins (the made-up ones begin at CLASS.hour). */
   classAt?: number;
+  classEnds?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
   /** It is a session one to one, not a class: how long it is, in minutes. */
@@ -103,16 +104,19 @@ export const lessonsOf = (day: HomeworkDay): HomeworkDay[] =>
 export const lessonLines = (day: HomeworkDay) =>
   lessonsOf(day).map((l) => `${l.session ? "Session" : "Class"} at ${l.class}`);
 
-/** The next class or session from now that is not over. */
+/** When a class or session begins and ends. Its real end: every class counted as 90 minutes, and an hour's class said
+ *  "Join now" half an hour after it was over (found 2027-01-01). */
+export const beginsAt = (l: HomeworkDay) =>
+  l.classAt ?? new Date(l.date).setHours(CLASS.hour, 0, 0, 0);
+export const endsAt = (l: HomeworkDay) =>
+  l.classEnds ?? beginsAt(l) + (l.session ?? CLASS.minutes) * 60_000;
+/** A class can run over, so its way back in stays a little. A session's is on Schedule, which knows when its tutor
+ *  ended it. */
+export const doorShuts = (l: HomeworkDay) => endsAt(l) + (l.session ? 0 : CLASS.late * 60_000);
+
+/** The next class or session from now whose door has not shut. */
 export const nextLesson = (days: readonly HomeworkDay[], now: number) =>
-  days
-    .flatMap(lessonsOf)
-    .find(
-      (l) =>
-        (l.classAt
-          ? l.classAt + (l.session ?? CLASS.minutes) * 60_000
-          : new Date(l.date).setHours(20, 30, 0, 0)) > now
-    );
+  days.flatMap(lessonsOf).find((l) => doorShuts(l) > now);
 
 /** How many pieces a week's days gone by left missed, of those that could be opened (the design page's always could). */
 export const missedOf = (days: readonly HomeworkDay[], real: boolean) =>
@@ -156,9 +160,9 @@ const MATH = [
   "Circle equations",
 ];
 
-/** The live class: when it begins, how long it runs (mine), and how early its door opens: the
+/** The live class: when it begins, how long it runs (mine), how early its door opens and how long past its end it stays open: the
  *  countdown ends five minutes before the class, at 6:55 for a class at 7 (founder, 2026-11-16). */
-export const CLASS = { hour: 19, minutes: 90, early: 5 };
+export const CLASS = { hour: 19, minutes: 90, early: 5, late: 15 };
 
 /** One week's days, Sunday to Saturday. `week` 0 is this week (the one holding `today`, from
  *  midnight), -1 the one before. */
@@ -294,6 +298,7 @@ export function realWeek(
       at: number;
       joinUrl?: string | null;
       minutes?: number;
+      ends?: number;
     }[];
   },
   /** Today, from midnight (useToday). */
@@ -313,6 +318,7 @@ export function realWeek(
             ? new Date(c.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
             : classTime(c.time, c.at),
           classAt: c.at,
+          classEnds: c.ends,
           classJoin: c.joinUrl ?? null,
           session: c.minutes,
         })

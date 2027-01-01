@@ -72,3 +72,22 @@ it("a second session on one day is next once the first is over", () => {
     "Session at 4:00 PM",
   ]);
 });
+
+it("a class goes by its own end: soon, live, maybe still on for a little, then gone", () => {
+  const MIN = 60_000;
+  const klass = { ...day(0), session: undefined, classEnds: at + 60 * MIN } as HomeworkDay;
+  const says = (minute: number) => {
+    clock.now = at + minute * MIN;
+    const text = render(<ClassButton day={klass} />).container.querySelector("small")?.textContent;
+    cleanup();
+    return text;
+  };
+  expect([-10, -3, 20, 65].map(says)).toEqual([
+    "Next class",
+    "Class starts soon",
+    "Class is live",
+    "Class may still be on",
+  ]);
+  const next = (minute: number) => nextLesson([klass], at + minute * MIN);
+  expect([next(74), next(76)]).toEqual([klass, undefined]);
+});
