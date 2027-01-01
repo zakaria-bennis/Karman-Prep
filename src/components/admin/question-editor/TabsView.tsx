@@ -52,6 +52,8 @@ export function TabsView({
           return (
             <button
               key={q.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => onActiveChange(q.id)}
               className={cn(
                 "flex min-w-[3.25rem] items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-bold tabular-nums transition-colors",

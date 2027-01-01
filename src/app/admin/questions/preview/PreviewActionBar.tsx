@@ -8,8 +8,8 @@
 //   LEFT — per-question actions: Approve · Flag · Reject
 //     · Approve clears any flag (idempotent if already ok)
 //     · Flag opens an inline note prompt, then sets needs_review
-//     · Reject sends to the soft-delete bin (recoverable from
-//       /admin/questions/rejected); opens an inline reason prompt
+//     · Reject opens an inline reason prompt, then sends to the Rejected
+//       bin, or to the archive when students have answered it
 //
 //   RIGHT — toggle chips for the side panel:
 //       Desmos tips · Hints · Explanations · PDF · Grader votes
@@ -19,11 +19,12 @@
 //     (handled by the parent, not this component).
 // ============================================================
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Flag,
   Trash2,
+  Undo2,
   Loader2,
   Lightbulb,
   Compass,
@@ -36,12 +37,46 @@ import { cn } from "@/lib/utils";
 
 export type PanelKey = "desmos" | "hints" | "explanations" | "pdf" | "crop" | "expanded" | "grader";
 
+/** What a press did, in words. */
+export interface Said {
+  kind: "ok" | "err";
+  text: string;
+}
+
+/** Said where the button is, and out loud: the line is always there, so a screen reader hears it change. */
+export function SaidHere({ said }: { said: Said | null }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  // the button that was pressed may have gone with its question or its box: the keyboard stays here
+  useEffect(() => {
+    if (said && document.activeElement === document.body)
+      line.current?.focus({ preventScroll: true });
+  }, [said]);
+  return (
+    <p
+      ref={line}
+      tabIndex={-1}
+      aria-live="polite"
+      data-said={said?.kind}
+      className={cn(
+        "text-sm font-semibold",
+        said && "py-1.5",
+        said?.kind === "err" ? "text-[color:var(--late)]" : "text-[color:var(--good)]"
+      )}
+    >
+      {said?.text}
+    </p>
+  );
+}
+
 interface Props {
   pending: { approve: boolean; flag: boolean; reject: boolean };
   openPanels: Set<PanelKey>;
   onApprove: () => void;
   onFlag: (note: string) => void;
   onReject: (reason: string) => void;
+  /** Only for an archived question: it comes back instead of being rejected again. */
+  onBringBack?: () => void;
+  said: Said | null;
   onTogglePanel: (key: PanelKey) => void;
   showSourceAssetPanels: boolean;
 }
@@ -62,6 +97,8 @@ export function PreviewActionBar({
   onApprove,
   onFlag,
   onReject,
+  onBringBack,
+  said,
   onTogglePanel,
   showSourceAssetPanels,
 }: Props) {
@@ -135,6 +172,8 @@ export function PreviewActionBar({
         </div>
       )}
 
+      <SaidHere said={said} />
+
       {/* ── Action row ──────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2">
         {/* Left cluster: per-question actions */}
@@ -174,26 +213,37 @@ export function PreviewActionBar({
             )}
             Flag
           </button>
-          <button
-            onClick={() => {
-              setFlagMode(false);
-              setRejectMode(true);
-            }}
-            disabled={anyBusy}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",
-              rejectMode
-                ? "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-[color-mix(in_srgb,var(--late)_15%,transparent)] text-[color:var(--late)]"
-                : "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-transparent text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_10%,transparent)]"
-            )}
-          >
-            {pending.reject ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="h-3.5 w-3.5" />
-            )}
-            Reject
-          </button>
+          {onBringBack ? (
+            <button
+              onClick={onBringBack}
+              disabled={anyBusy}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              Bring back
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setFlagMode(false);
+                setRejectMode(true);
+              }}
+              disabled={anyBusy}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",
+                rejectMode
+                  ? "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-[color-mix(in_srgb,var(--late)_15%,transparent)] text-[color:var(--late)]"
+                  : "border-[color-mix(in_srgb,var(--late)_40%,transparent)] bg-transparent text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_10%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_10%,transparent)]"
+              )}
+            >
+              {pending.reject ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+              Reject
+            </button>
+          )}
         </div>
 
         {/* Right cluster: side-panel toggle chips */}

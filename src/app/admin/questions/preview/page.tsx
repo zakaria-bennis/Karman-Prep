@@ -96,7 +96,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
               ) : filtered ? (
                 " match these filters"
               ) : (
-                " in the bank"
+                ", flagged ones too, without the archived"
               )}
               {includeArchived && !archivedOnly && (
                 <>
@@ -104,7 +104,6 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
                   <span className="text-[color:var(--warn)]">including archived</span>
                 </>
               )}
-              {" · use prev/next to step through; approve / flag / reject from the bottom toolbar."}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

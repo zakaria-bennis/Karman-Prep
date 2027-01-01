@@ -17,9 +17,15 @@
 // (Desmos-style live preview). Saving commits via actionEditChart.
 // ============================================================
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import ui from "@/app/admin/_portal/admin.module.css";
+import { Sheet } from "@/app/admin/_portal/client";
+import { holdSheet } from "@/app/admin/_portal/hold";
+import { op } from "@/app/admin/_portal/opens";
+import { kit } from "@/components/portal-kit/kit";
 import { WbPill } from "@/components/admin/workbench";
 import ChartFigure from "@/components/learn/ChartFigure";
 import MathText from "@/components/learn/MathText";
@@ -28,6 +34,19 @@ import ChartFigureEditor from "@/components/admin/ChartFigureEditor";
 import { actionApproveChart, actionEditChart, actionRejectChart } from "@/app/admin/chart-actions";
 import type { ChartReviewRow } from "@/lib/supabase/queries/quiz/charts";
 import type { ChartFigure as ChartFigureType } from "@/types/chart";
+
+type Asking = { act: "approve" | "save" | "reject"; row: ChartReviewRow };
+const NOW =
+  "Every student who gets this question sees it from now on, in place of the original picture.";
+const QUESTION = {
+  approve: { title: "Show this drawing to students?", note: NOW, yes: "Show it" },
+  save: { title: "Save and show it to students?", note: NOW, yes: "Save and show it" },
+  reject: {
+    title: "Take this drawing away?",
+    note: "Students see the original picture again.",
+    yes: "Take it away",
+  },
+} as const;
 
 interface Props {
   rows: ChartReviewRow[];
@@ -43,120 +62,107 @@ export default function ChartReviewClient({ rows }: Props) {
     message: string;
   } | null>(null);
 
-  function approve(row: ChartReviewRow) {
-    if (!confirm("Show this drawn chart to students? It takes the place of the original picture."))
-      return;
-    setBusyId(row.question_id);
-    setFeedback(null);
-    startTransition(async () => {
-      try {
-        await actionApproveChart({ questionId: row.question_id });
-        setFeedback({
-          kind: "success",
-          message: `Approved chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
-        });
-        router.refresh();
-      } catch (err) {
-        console.error(err);
-        setFeedback({
-          kind: "error",
-          message: "That did not go through. Try again.",
-        });
-      } finally {
-        setBusyId(null);
-      }
-    });
-  }
+  // what changes the picture students see is asked first, in the portal's own sheet. The words stay while it
+  // slides away.
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [sure, setSure] = useState(false);
+  const answered = useRef(false);
+  const ask = (what: Asking) => {
+    answered.current = false;
+    setAsking(what);
+    setSure(true);
+  };
+  const notNow = useCallback(() => setSure(false), []);
 
-  function reject(row: ChartReviewRow) {
-    if (
-      !confirm(
-        `Reject the AI's chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}? Students keep seeing the original picture.`
-      )
-    )
-      return;
+  function go({ act, row }: Asking) {
+    if (answered.current) return;
+    answered.current = true;
+    setSure(false);
     setBusyId(row.question_id);
     setFeedback(null);
+    const where = `${row.source_pdf ?? "a file"}, page ${row.source_page ?? "?"}`;
     startTransition(async () => {
       try {
-        await actionRejectChart({ questionId: row.question_id });
+        if (act === "save")
+          await actionEditChart({ questionId: row.question_id, chartData: row.chart_data });
+        else if (act === "approve") await actionApproveChart({ questionId: row.question_id });
+        else await actionRejectChart({ questionId: row.question_id });
         setFeedback({
           kind: "success",
-          message: `Rejected chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
-        });
-        router.refresh();
-      } catch (err) {
-        console.error(err);
-        setFeedback({
-          kind: "error",
-          message: "That did not go through. Try again.",
-        });
-      } finally {
-        setBusyId(null);
-      }
-    });
-  }
-
-  function saveEdit(row: ChartReviewRow, edited: ChartFigureType) {
-    setBusyId(row.question_id);
-    setFeedback(null);
-    startTransition(async () => {
-      try {
-        await actionEditChart({ questionId: row.question_id, chartData: edited });
-        setFeedback({
-          kind: "success",
-          message: `Saved edited chart for ${row.source_pdf ?? "a file"} page ${row.source_page ?? "?"}.`,
+          message:
+            act === "reject"
+              ? `Rejected. Students see the original picture. ${where}.`
+              : `Students see the new drawing now. ${where}.`,
         });
         setEditing(null);
         router.refresh();
       } catch (err) {
         console.error(err);
-        setFeedback({
-          kind: "error",
-          message: "That did not go through. Try again.",
-        });
+        setFeedback({ kind: "error", message: "That did not go through. Try again." });
       } finally {
         setBusyId(null);
       }
     });
   }
 
+  // one that waits is on no student's screen, so turning it down changes nothing for them: no question
+  const reject = (row: ChartReviewRow) => {
+    answered.current = false;
+    if (row.is_live) ask({ act: "reject", row });
+    else go({ act: "reject", row });
+  };
+
   return (
     <>
-      {feedback && (
-        <div
-          className="wb-alert"
-          data-tone={feedback.kind === "success" ? "ok" : undefined}
-          role={feedback.kind === "error" ? "alert" : "status"}
-          style={{ display: "flex", gap: 8, alignItems: "center" }}
-        >
-          <span style={{ flex: 1 }}>{feedback.message}</span>
-          <button type="button" className="wb-btn" onClick={() => setFeedback(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
+      <p
+        className={feedback ? "wb-alert" : undefined}
+        data-tone={feedback?.kind === "success" ? "ok" : undefined}
+        role="status"
+      >
+        {feedback?.message}
+      </p>
 
       {rows.map((row) => (
         <ReviewCard
           key={row.question_id}
           row={row}
           busy={busyId === row.question_id}
-          onApprove={() => approve(row)}
+          onApprove={() => ask({ act: "approve", row })}
           onReject={() => reject(row)}
           onEdit={() => setEditing(row)}
         />
       ))}
 
-      {/* Edit modal */}
-      {editing && (
+      {/* out of the way while it asks; "Not now" brings it back with what he drew */}
+      {editing && !sure && (
         <EditModal
           row={editing}
           busy={busyId === editing.question_id}
-          onSave={(edited) => saveEdit(editing, edited)}
+          failed={feedback?.kind === "error"}
+          onSave={(edited) => {
+            const row = { ...editing, chart_data: edited };
+            setEditing(row);
+            ask({ act: "save", row });
+          }}
           onCancel={() => setEditing(null)}
         />
       )}
+
+      <Sheet open={sure} close={notNow} title={asking ? QUESTION[asking.act].title : ""}>
+        {asking && (
+          <>
+            <p className={ui.note}>{QUESTION[asking.act].note}</p>
+            <div className={op.buttons}>
+              <button type="button" className={kit.go} onClick={() => go(asking)}>
+                {QUESTION[asking.act].yes}
+              </button>
+              <button type="button" className={kit.quiet} onClick={notNow}>
+                Not now
+              </button>
+            </div>
+          </>
+        )}
+      </Sheet>
     </>
   );
 }
@@ -198,9 +204,9 @@ function ReviewCard({
         <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
           <ConfidencePill confidence={conf} />
           {row.is_live ? (
-            <WbPill tone="ok">Live to students</WbPill>
+            <WbPill tone="ok">Students see this drawing</WbPill>
           ) : (
-            <WbPill tone="warn">Pending: screenshot still showing</WbPill>
+            <WbPill tone="warn">Waiting. Students see the picture</WbPill>
           )}
         </span>
       </div>
@@ -224,7 +230,7 @@ function ReviewCard({
               maxHeightClass="max-h-72"
             />
           ) : (
-            <div className="wb-empty">No image_url on this question</div>
+            <div className="wb-empty">No picture on this question</div>
           )}
         </figure>
         <figure style={{ margin: 0, minWidth: 0 }}>
@@ -236,7 +242,7 @@ function ReviewCard({
       </div>
 
       {row.chart_data.extractor_note && (
-        <p className="wb-note">Extractor note: {row.chart_data.extractor_note}</p>
+        <p className="wb-note">The AI&rsquo;s note: {row.chart_data.extractor_note}</p>
       )}
 
       {/* Action bar */}
@@ -246,7 +252,7 @@ function ReviewCard({
         </button>
         {!row.is_live && (
           <button type="button" className="wb-btn" onClick={onApprove} disabled={busy}>
-            {busy ? "Approving…" : "Approve"}
+            {busy ? "Saving" : "Approve"}
           </button>
         )}
         <button
@@ -277,16 +283,24 @@ function ConfidencePill({ confidence }: { confidence: number }) {
 function EditModal({
   row,
   busy,
+  failed,
   onSave,
   onCancel,
 }: {
   row: ChartReviewRow;
   busy: boolean;
+  failed: boolean;
   onSave: (edited: ChartFigureType) => void;
   onCancel: () => void;
 }) {
-  return (
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => (box.current ? holdSheet(box.current) : undefined), []);
+  // on the portal's root: the page's glass would hold "fixed" to itself, not to the screen
+  return createPortal(
     <div
+      ref={box}
+      tabIndex={-1}
+      onKeyDown={(e) => e.key === "Escape" && !busy && onCancel()}
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-6"
       style={{ background: "color-mix(in srgb, var(--sunk, #000) 70%, transparent)" }}
       onClick={onCancel}
@@ -321,6 +335,11 @@ function EditModal({
             Close
           </button>
         </header>
+        {failed && (
+          <p className="wb-alert" role="alert">
+            That did not go through. Try again.
+          </p>
+        )}
         <ChartFigureEditor
           initial={row.chart_data}
           subject={row.subject}
@@ -329,6 +348,7 @@ function EditModal({
           saving={busy}
         />
       </div>
-    </div>
+    </div>,
+    document.querySelector("[data-admin-root]") ?? document.body
   );
 }

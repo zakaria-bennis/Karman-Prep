@@ -220,24 +220,16 @@ export function AddQuestionForm({
             <button
               type="button"
               onClick={() => setAnswerFormat("multiple_choice")}
-              className={cn(
-                "px-4 py-1.5 text-xs font-semibold",
-                answerFormat === "multiple_choice"
-                  ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={answerFormat === "multiple_choice" ? "page" : undefined}
             >
               Multiple choice
             </button>
             <button
               type="button"
               onClick={() => setAnswerFormat("numeric_entry")}
-              className={cn(
-                "border-l border-[color:var(--line)] px-4 py-1.5 text-xs font-semibold",
-                answerFormat === "numeric_entry"
-                  ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={answerFormat === "numeric_entry" ? "page" : undefined}
             >
               Numeric entry
             </button>
@@ -247,7 +239,7 @@ export function AddQuestionForm({
 
       <Field
         label="Question text"
-        helper="Supports LaTeX — wrap inline math in $ … $, block in $$ … $$. Paste a screenshot (Cmd+V) to attach an image."
+        helper="Put math between two $ signs. Paste a screenshot to add a picture."
       >
         <textarea
           required
@@ -495,22 +487,14 @@ export function AddQuestionForm({
         </p>
       )}
       <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
-        >
+        <button type="button" onClick={onCancel} className="wb-btn">
           Cancel
         </button>
         <button
           type="submit"
           disabled={!valid || submitting}
-          className={cn(
-            "rounded-lg bg-[color:var(--accent)] px-5 py-2 text-sm font-bold text-[color:var(--accent-ink)]",
-            !valid || submitting
-              ? "cursor-not-allowed opacity-50"
-              : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
-          )}
+          className="wb-btn"
+          data-variant="primary"
         >
           {submitting ? "Adding…" : "Add question"}
         </button>

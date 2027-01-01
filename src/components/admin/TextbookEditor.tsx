@@ -169,13 +169,8 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
           <button
             onClick={handleSave}
             disabled={saved || pending}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold",
-              saved
-                ? "cursor-default bg-[color-mix(in_srgb,var(--good)_20%,transparent)] text-[color:var(--good)]"
-                : "bg-[color:var(--accent)] text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]",
-              pending && "cursor-wait opacity-60"
-            )}
+            className="wb-btn"
+            data-variant={saved ? undefined : "primary"}
           >
             <Save className="h-3.5 w-3.5" />
             {pending ? "Saving…" : saved ? "Saved" : "Save"}

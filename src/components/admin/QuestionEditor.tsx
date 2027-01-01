@@ -58,7 +58,9 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   );
 
   function handleReorder(next: QuizQuestionWithChoices[]) {
+    const before = questions;
     setQuestions(next);
+    setFailed(false);
     startTransition(async () => {
       try {
         await actionReorderQuestions(
@@ -67,8 +69,24 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
         );
       } catch (err) {
         console.error(err);
+        setQuestions(before);
+        setMoved("");
+        setFailed(true);
       }
     });
+  }
+
+  // the arrows: the way to change the order without dragging. React keeps the keyboard on the arrow while its card
+  // moves (the cards are keyed by question), and the new place is said.
+  const [moved, setMoved] = useState("");
+  function move(id: string, by: 1 | -1) {
+    const from = questions.findIndex((q) => q.id === id);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= questions.length) return;
+    const next = [...questions];
+    [next[from], next[to]] = [next[to], next[from]];
+    setMoved(`Question ${from + 1} is now number ${to + 1} of ${questions.length}.`);
+    handleReorder(next);
   }
 
   async function handleDifficultyChange(qid: string, d: QuizDifficulty) {
@@ -118,43 +136,42 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
             {questions.length} question{questions.length !== 1 ? "s" : ""}
           </h2>
           <p className="mt-0.5 text-xs text-[color:var(--mute)]">
-            Target: ~100 per node.{" "}
-            {viewMode === "list"
-              ? "Drag the handle to reorder."
-              : "Click a tab to view its details."}
+            The goal is 100.{" "}
+            {viewMode === "tabs"
+              ? "Pick a number to open its question."
+              : filter === "all"
+                ? "To change the order, drag one or press its arrows."
+                : "Show all of them to change the order."}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {/* View mode toggle */}
-          <div className="inline-flex overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] text-xs">
+          <div className="wb-tabs" role="group" aria-label="How to show them">
             <button
+              type="button"
               onClick={() => setViewMode("list")}
-              className={cn(
-                "px-3 py-1.5 font-semibold",
-                viewMode === "list"
-                  ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={viewMode === "list" ? "page" : undefined}
             >
               List
             </button>
             <button
+              type="button"
               onClick={() => setViewMode("tabs")}
-              className={cn(
-                "border-l border-[color:var(--line)] px-3 py-1.5 font-semibold",
-                viewMode === "tabs"
-                  ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={viewMode === "tabs" ? "page" : undefined}
             >
-              Tabs
+              One at a time
             </button>
           </div>
           <button
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-3 py-1.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
+            type="button"
+            className="wb-btn"
+            data-variant={showAddForm ? undefined : "primary"}
           >
-            <Plus className="h-3.5 w-3.5" /> {showAddForm ? "Cancel" : "New question"}
+            {!showAddForm && <Plus className="h-3.5 w-3.5" />}
+            {showAddForm ? "Cancel" : "New question"}
           </button>
         </div>
       </div>
@@ -201,7 +218,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
 
       {questions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[color:var(--line)] p-10 text-center text-sm text-[color:var(--mute)]">
-          No questions yet. Add one above or use Bulk Import tab.
+          No questions yet. Add one above or import a file.
         </div>
       ) : viewMode === "tabs" ? (
         <TabsView
@@ -219,26 +236,38 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
           }}
         />
       ) : filter === "all" ? (
-        <Reorder.Group axis="y" values={questions} onReorder={handleReorder} className="space-y-3">
-          {questions.map((q, i) => (
-            <Reorder.Item key={q.id} value={q} className="list-none">
-              <QuestionCard
-                question={q}
-                questionNumber={i + 1}
-                nodeId={nodeId}
-                onDifficultyChange={(d) => handleDifficultyChange(q.id, d)}
-                onDelete={() => handleDelete(q.id)}
-                onImageChanged={(url, path) => {
-                  setQuestions((qs) =>
-                    qs.map((x) =>
-                      x.id === q.id ? { ...x, image_url: url, image_storage_path: path } : x
-                    )
-                  );
-                }}
-              />
-            </Reorder.Item>
-          ))}
-        </Reorder.Group>
+        <div>
+          <p className="sr-only" role="status">
+            {moved}
+          </p>
+          <Reorder.Group
+            axis="y"
+            values={questions}
+            onReorder={handleReorder}
+            className="space-y-3"
+          >
+            {questions.map((q, i) => (
+              <Reorder.Item key={q.id} value={q} className="list-none">
+                <QuestionCard
+                  question={q}
+                  questionNumber={i + 1}
+                  nodeId={nodeId}
+                  onMove={(by) => move(q.id, by)}
+                  last={questions.length}
+                  onDifficultyChange={(d) => handleDifficultyChange(q.id, d)}
+                  onDelete={() => handleDelete(q.id)}
+                  onImageChanged={(url, path) => {
+                    setQuestions((qs) =>
+                      qs.map((x) =>
+                        x.id === q.id ? { ...x, image_url: url, image_storage_path: path } : x
+                      )
+                    );
+                  }}
+                />
+              </Reorder.Item>
+            ))}
+          </Reorder.Group>
+        </div>
       ) : (
         <div className="space-y-3">
           {filteredQuestions.length === 0 ? (
@@ -295,6 +324,8 @@ function FilterChip({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         "rounded-full border px-2.5 py-1 font-semibold capitalize transition-colors",

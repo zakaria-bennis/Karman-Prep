@@ -76,12 +76,12 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
                 New ones show here when a file with charts is read.
               </>
             ) : (
-              <b>Empty for the current filter.</b>
+              <b>Nothing on this page.</b>
             )
           ) : (
             <>
               <b>No live charts yet.</b>
-              High-confidence extractions land here once they are promoted.
+              The ones you approve show here.
             </>
           )}
         </div>

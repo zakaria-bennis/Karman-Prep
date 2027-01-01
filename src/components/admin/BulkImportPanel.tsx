@@ -257,12 +257,8 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
             <button
               onClick={handleConfirm}
               disabled={importing}
-              className={cn(
-                "rounded-lg bg-[color:var(--accent)] px-4 py-1.5 text-sm font-bold text-[color:var(--accent-ink)]",
-                importing
-                  ? "cursor-not-allowed opacity-50"
-                  : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
-              )}
+              className="wb-btn"
+              data-variant="primary"
             >
               {importing ? "Importing…" : `Import ${preview.length} questions`}
             </button>

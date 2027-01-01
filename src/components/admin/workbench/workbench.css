@@ -187,6 +187,21 @@
   border-color: var(--wb-bad);
   color: var(--wb-bad);
 }
+/* inside the portal: its shell takes the border, the ground and the color off every button in it, at more weight
+   than one class, so a main button showed as plain words, and as white words on pale yellow under a mouse */
+.wb button.wb-btn {
+  border: 1px solid var(--wb-line);
+  color: var(--wb-ink);
+}
+.wb button.wb-btn[data-variant="primary"] {
+  border-color: var(--wb-accent);
+  background: var(--wb-accent);
+  color: var(--wb-accent-ink);
+}
+.wb button.wb-btn[data-variant="danger"] {
+  border-color: var(--wb-bad);
+  color: var(--wb-bad);
+}
 .wb-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;

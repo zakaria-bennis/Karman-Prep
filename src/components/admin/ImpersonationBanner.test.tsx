@@ -67,6 +67,14 @@ describe("ImpersonationBanner", () => {
     expect(screen.getByRole("button", { name: /Exit impersonation/i })).toBeVisible();
   });
 
+  it("can be pressed around its small circle, more so on a touch screen", () => {
+    render(<ImpersonationBanner role="parent" />);
+    const exit = screen.getByRole("button", { name: /Exit impersonation/i });
+    // 16 pixels and 4 on each side; 16 and 14 on each side
+    expect(exit).toHaveClass("relative", "before:absolute", "before:-inset-1");
+    expect(exit).toHaveClass("[@media(pointer:coarse)]:before:-inset-3.5");
+  });
+
   it("does not crash on a very long userName (regression guard)", () => {
     const longName = "A".repeat(120);
     render(<ImpersonationBanner role="student" userName={longName} />);

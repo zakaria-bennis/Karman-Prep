@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+// A drawing goes to students only after a yes in the portal's sheet, whether it is approved or edited.
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ChartReviewRow } from "@/lib/supabase/queries/quiz/charts";
+
+const a = vi.hoisted(() => ({
+  actionApproveChart: vi.fn(),
+  actionEditChart: vi.fn(),
+  actionRejectChart: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/app/admin/chart-actions", () => a);
+vi.mock("@/components/learn/ChartFigure", () => ({ default: () => null }));
+vi.mock("@/components/learn/FigureFrame", () => ({ default: () => null }));
+vi.mock("@/components/admin/ChartFigureEditor", () => ({
+  default: (p: { initial: { title?: string }; onSave: (c: unknown) => void }) => (
+    <>
+      <p>editing {p.initial.title}</p>
+      <button onClick={() => p.onSave({ ...p.initial, title: "mine" })}>Save chart</button>
+    </>
+  ),
+}));
+import ChartReviewClient from "./ChartReviewClient";
+
+const row = (is_live: boolean) =>
+  ({
+    question_id: "q1",
+    source_pdf: "made-up.pdf",
+    source_page: 2,
+    subject: "math",
+    domain: null,
+    question_text: "A question",
+    image_url: null,
+    chart_data: { kind: "bar_chart", title: "first", confidence: 0.9, series: [] },
+    is_live,
+    inspect_href: "/x",
+  }) as unknown as ChartReviewRow;
+
+beforeEach(() => {
+  for (const f of Object.values(a)) f.mockReset().mockResolvedValue(undefined);
+  vi.spyOn(window, "confirm").mockClear().mockReturnValue(true);
+});
+afterEach(cleanup);
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+it("asks before a drawing reaches students, once, and says so", async () => {
+  render(<ChartReviewClient rows={[row(false)]} />);
+  press("Approve");
+  const sheet = await screen.findByRole("dialog", { name: "Show this drawing to students?" });
+  expect(a.actionApproveChart).not.toHaveBeenCalled();
+  const yes = within(sheet).getByRole("button", { name: "Show it" });
+  fireEvent.click(yes);
+  fireEvent.click(yes);
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Students see the new drawing now.")
+  );
+  expect(a.actionApproveChart).toHaveBeenCalledTimes(1);
+  expect(window.confirm).not.toHaveBeenCalled();
+});
+
+it("does not ask about turning down one no student sees", async () => {
+  render(<ChartReviewClient rows={[row(false)]} />);
+  press("Reject");
+  await waitFor(() => expect(a.actionRejectChart).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("asks before it takes away one they do see", async () => {
+  render(<ChartReviewClient rows={[row(true)]} />);
+  press("Reject");
+  expect(await screen.findByRole("dialog", { name: "Take this drawing away?" })).toBeTruthy();
+  expect(a.actionRejectChart).not.toHaveBeenCalled();
+});
+
+it("asks before a saved edit goes out, and keeps the edit on Not now", async () => {
+  render(<ChartReviewClient rows={[row(false)]} />);
+  press("Edit");
+  press("Save chart");
+  const sheet = await screen.findByRole("dialog", { name: "Save and show it to students?" });
+  expect(a.actionEditChart).not.toHaveBeenCalled();
+  fireEvent.click(within(sheet).getByRole("button", { name: "Not now" }));
+  expect(await screen.findByText("editing mine")).toBeTruthy();
+});

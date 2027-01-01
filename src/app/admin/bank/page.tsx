@@ -98,9 +98,9 @@ export default async function BankPage({
       >
         <Figures n={4}>
           <Figure
-            label="For practice"
+            label="Real questions"
             value={show(practice)}
-            note={`${show(exams)} held for exams`}
+            note={`For practice. ${show(exams)} more held for exams`}
           />
           <Figure
             label="Skills at 210"
@@ -119,7 +119,7 @@ export default async function BankPage({
         <Facts
           items={[
             {
-              label: "Generated",
+              label: "Generated, apart from the real ones",
               value: generatedRead
                 ? `${show(generated)}, ${show(reviewed)} read`
                 : `Counts did not load, ${show(reviewed)} read`,

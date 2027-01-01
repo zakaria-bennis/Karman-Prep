@@ -91,7 +91,11 @@ describe("rejecting", () => {
   const three = ["q1", "q2", "q3"].map((id) => ({ id })) as QuizQuestionWithChoices[];
 
   it("asks in the portal's own sheet, does it once, says so and goes on to the next question", async () => {
-    a.rejectImported.mockResolvedValue({ ok: true, done: ["q2"] });
+    a.rejectImported.mockResolvedValue({
+      ok: true,
+      done: ["q2"],
+      say: "Rejected. You can put it back from Rejected.",
+    });
     render(<ReviewClient activeTab="flagged" {...props} questions={three} />);
     const line = screen.getByRole("status");
     fireEvent.click(screen.getAllByText("reject one")[1]);
@@ -108,15 +112,17 @@ describe("rejecting", () => {
   });
 
   it("says how many went when some did not, and keeps the rest", async () => {
-    a.rejectImported.mockResolvedValue({ ok: true, done: ["q1", "q3"] });
+    a.rejectImported.mockResolvedValue({
+      ok: true,
+      done: ["q1", "q3"],
+      say: "2 rejected. 1 did not go through.",
+    });
     render(<ReviewClient activeTab="flagged" {...props} questions={three} />);
     fireEvent.click(screen.getByLabelText(/Select all/));
     fireEvent.click(screen.getByRole("button", { name: "Reject 3 selected" }));
     fireEvent.click(await sureOf(3));
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "2 of 3 rejected. The rest are still here."
-      )
+      expect(screen.getByRole("status")).toHaveTextContent("2 rejected. 1 did not go through.")
     );
     expect(screen.getByText("open q2")).toBeTruthy();
   });

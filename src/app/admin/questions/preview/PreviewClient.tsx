@@ -22,25 +22,22 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
 import { hasProcessedSourceLineage } from "@/lib/source-lineage/helpers";
 import { OrphanWarningBanner } from "@/components/admin/source-lineage/OrphanWarningBanner";
 import {
   actionApproveQuestion,
   actionFlagQuestion,
-  actionSoftRejectQuestion,
   actionBulkApproveQuestions,
-  actionBulkSoftRejectQuestions,
   actionGetChangedFieldsSet,
 } from "@/app/admin/actions";
+import { bringBack, rejectPreviewed } from "./actions";
 import { actionUpdatePreviewQuestion } from "@/app/admin/inspector-edit-actions";
 import { QuestionPreview, type PreviewEditProps } from "./QuestionPreview";
 import { DeviceFrame, type DeviceWidth } from "./DeviceFrame";
 import { PreviewSidebar } from "./PreviewSidebar";
 import { PreviewToolbar } from "./PreviewToolbar";
-import { PreviewActionBar, type PanelKey } from "./PreviewActionBar";
+import { PreviewActionBar, type PanelKey, type Said } from "./PreviewActionBar";
 import { PreviewSidePanel } from "./PreviewSidePanel";
 import { useKeyboardShortcuts, type Shortcut } from "./useKeyboardShortcuts";
 import { KeyboardCheatSheet } from "./KeyboardCheatSheet";
@@ -93,9 +90,8 @@ export default function PreviewClient({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState({ approve: false, flag: false, reject: false });
   const [bulkPending, setBulkPending] = useState({ approving: false, rejecting: false });
-  const [banner, setBanner] = useState<
-    { kind: "ok"; text: string } | { kind: "err"; text: string } | null
-  >(null);
+  // what the last press did, said beside the button that was pressed: under the question, or in the list
+  const [banner, setBanner] = useState<(Said & { from?: "list" }) | null>(null);
   // Cheat-sheet overlay state. Triggered by `?` or the help
   // button in the top toolbar; dismissed by Escape or click-out.
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
@@ -293,20 +289,14 @@ export default function PreviewClient({
     setPending((p) => ({ ...p, reject: true }));
     setBanner(null);
     try {
-      const r = await actionSoftRejectQuestion(current.id, reason || undefined);
-      if (r.rejected) {
+      const r = await rejectPreviewed({ ids: [current.id], reason: reason || undefined });
+      if (r.done.length) {
         // Move to the next question before refreshing, so the admin
         // doesn't see the rejected row flash back in.
-        const nextId = initial[currentIndex + 1]?.id ?? initial[currentIndex - 1]?.id ?? null;
-        setActiveId(nextId);
-        setBanner({
-          kind: "ok",
-          text: "Rejected. You can bring it back from Rejected questions.",
-        });
+        setActiveId(initial[currentIndex + 1]?.id ?? initial[currentIndex - 1]?.id ?? null);
         refresh();
-      } else {
-        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
+      setBanner({ kind: r.done.length ? "ok" : "err", text: r.say });
     } catch (err) {
       console.error(err);
       setBanner({
@@ -315,6 +305,23 @@ export default function PreviewClient({
       });
     } finally {
       setPending((p) => ({ ...p, reject: false }));
+    }
+  }
+
+  async function handleBringBack() {
+    if (!current) return;
+    if (!confirm("Bring this question back? Students can get it again.")) return;
+    setPending((p) => ({ ...p, approve: true }));
+    setBanner(null);
+    try {
+      await bringBack({ id: current.id });
+      setBanner({ kind: "ok", text: "Back in the bank." });
+      refresh();
+    } catch (err) {
+      console.error(err);
+      setBanner({ kind: "err", text: "That did not go through. Try again." });
+    } finally {
+      setPending((p) => ({ ...p, approve: false }));
     }
   }
 
@@ -327,14 +334,16 @@ export default function PreviewClient({
     try {
       const r = await actionBulkApproveQuestions(ids);
       setBanner({
+        from: "list",
         kind: r.errored === 0 ? "ok" : "err",
-        text: `Approved ${r.approved}${r.errored > 0 ? ` · ${r.errored} errored` : ""}`,
+        text: `${r.approved} approved.${r.errored > 0 ? ` ${r.errored} did not go through. Try again.` : ""}`,
       });
       clearSelection();
       refresh();
     } catch (err) {
       console.error(err);
       setBanner({
+        from: "list",
         kind: "err",
         text: "That did not go through. Try again.",
       });
@@ -349,23 +358,21 @@ export default function PreviewClient({
     if (
       !confirm(
         `Reject ${ids.length} question${ids.length === 1 ? "" : "s"}?\n\n` +
-          `You can bring them back from Rejected questions.`
+          `The ones students have answered are archived instead.`
       )
     )
       return;
     setBulkPending((p) => ({ ...p, rejecting: true }));
     setBanner(null);
     try {
-      const r = await actionBulkSoftRejectQuestions(ids);
-      setBanner({
-        kind: r.errored === 0 ? "ok" : "err",
-        text: `Rejected ${r.rejected}${r.errored > 0 ? ` · ${r.errored} errored` : ""}`,
-      });
+      const r = await rejectPreviewed({ ids });
+      setBanner({ from: "list", kind: r.done.length === ids.length ? "ok" : "err", text: r.say });
       clearSelection();
       refresh();
     } catch (err) {
       console.error(err);
       setBanner({
+        from: "list",
         kind: "err",
         text: "That did not go through. Try again.",
       });
@@ -566,26 +573,6 @@ export default function PreviewClient({
         }}
       />
 
-      {banner && (
-        <div
-          className={cn(
-            "flex items-start gap-2 border-b px-4 py-1.5 text-xs",
-            banner.kind === "ok"
-              ? "border-[color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color-mix(in_srgb,var(--good)_6%,transparent)] text-[color:var(--good)]"
-              : "border-[color-mix(in_srgb,var(--late)_30%,transparent)] bg-[color-mix(in_srgb,var(--late)_6%,transparent)] text-[color:var(--late)]"
-          )}
-        >
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <div className="flex-1">{banner.text}</div>
-          <button
-            onClick={() => setBanner(null)}
-            className="text-xs opacity-70 hover:opacity-100 active:opacity-100"
-          >
-            dismiss
-          </button>
-        </div>
-      )}
-
       <PreviewWorkspace
         navigationRef={workspaceNavigation}
         questions={(returnToQuestion) => (
@@ -603,6 +590,7 @@ export default function PreviewClient({
             onClearSelection={clearSelection}
             onBulkApprove={handleBulkApprove}
             onBulkReject={handleBulkReject}
+            said={banner?.from === "list" ? banner : null}
           />
         )}
         inspection={
@@ -647,6 +635,8 @@ export default function PreviewClient({
         onApprove={handleApprove}
         onFlag={handleFlag}
         onReject={handleReject}
+        onBringBack={current?.archived_at ? handleBringBack : undefined}
+        said={banner && banner.from !== "list" ? banner : null}
         onTogglePanel={togglePanel}
         showSourceAssetPanels={hasSourceLineagePanels}
       />

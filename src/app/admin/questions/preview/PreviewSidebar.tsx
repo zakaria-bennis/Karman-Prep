@@ -20,6 +20,7 @@ import { AlertTriangle, ImageIcon, Loader2, CheckCheck, Trash2 } from "lucide-re
 import { cn } from "@/lib/utils";
 import MathText from "@/components/learn/MathText";
 import { hasOrphanCropsOnPage } from "@/lib/source-lineage/helpers";
+import { SaidHere, type Said } from "./PreviewActionBar";
 import type { PreviewQuestionWithLineage } from "./types";
 
 interface Props {
@@ -33,6 +34,8 @@ interface Props {
   onClearSelection: () => void;
   onBulkApprove: () => void;
   onBulkReject: () => void;
+  /** What the last press on several did. */
+  said: Said | null;
 }
 
 export function PreviewSidebar({
@@ -46,6 +49,7 @@ export function PreviewSidebar({
   onClearSelection,
   onBulkApprove,
   onBulkReject,
+  said,
 }: Props) {
   const allSelected = useMemo(
     () => questions.length > 0 && questions.every((q) => selectedIds.has(q.id)),
@@ -106,6 +110,10 @@ export function PreviewSidebar({
             ))}
           </ul>
         )}
+      </div>
+
+      <div className={said ? "px-3" : undefined}>
+        <SaidHere said={said} />
       </div>
 
       {/* ── Bulk action bar (only when something selected) ── */}

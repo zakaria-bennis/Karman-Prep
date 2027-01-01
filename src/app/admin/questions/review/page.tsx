@@ -97,7 +97,8 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
     >
       <WbStats
         items={[
-          { label: "In the bank", value: counts.bank },
+          // live for practice, and in no lesson of the map: archived, flagged and lesson questions are not in it
+          { label: "Live, in no lesson", value: counts.bank },
           { label: "Flagged", value: counts.flagged },
           // the three kinds of flag, which add up to Flagged: most were held by the import, with no kind given
           {

@@ -13,6 +13,8 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -47,6 +49,8 @@ export function QuestionCard({
   onDifficultyChange,
   onDelete,
   onImageChanged,
+  onMove,
+  last,
   dragDisabled,
   forceExpanded,
 }: {
@@ -56,6 +60,10 @@ export function QuestionCard({
   onDifficultyChange: (d: QuizDifficulty) => void;
   onDelete: () => void;
   onImageChanged: (url: string | null, path: string | null) => void;
+  /** One place up (-1) or down (1). Only where the whole list shows in its order. */
+  onMove?: (by: 1 | -1) => void;
+  /** The number of the last question. */
+  last?: number;
   dragDisabled?: boolean;
   forceExpanded?: boolean;
 }) {
@@ -111,7 +119,7 @@ export function QuestionCard({
             </span>
             {isNumeric && (
               <span className="rounded-full border border-[color-mix(in_srgb,var(--info)_30%,transparent)] bg-[color-mix(in_srgb,var(--info)_10%,transparent)] px-2 py-0.5 font-semibold text-[color:var(--info)]">
-                numeric
+                typed answer
               </span>
             )}
             <span className="text-[color:var(--mute)]">
@@ -133,7 +141,24 @@ export function QuestionCard({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {onMove &&
+            ([-1, 1] as const).map((by) => (
+              <button
+                key={by}
+                type="button"
+                data-move={by}
+                data-of={question.id}
+                // at an end it stays in reach, so the keyboard is not thrown off the last move
+                aria-disabled={questionNumber === (by < 0 ? 1 : last) || undefined}
+                aria-label={`Move question ${questionNumber} ${by < 0 ? "up" : "down"}`}
+                onClick={() => onMove(by)}
+                className="rounded p-1.5 text-[color:var(--ink)] aria-disabled:opacity-40"
+              >
+                {by < 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+              </button>
+            ))}
           <select
+            aria-label={`Level of question ${questionNumber}`}
             value={level}
             onChange={(e) => {
               const lv = Number(e.target.value) as QuizDifficultyLevel;
@@ -161,6 +186,9 @@ export function QuestionCard({
           </select>
           {!forceExpanded && (
             <button
+              type="button"
+              aria-expanded={expanded}
+              aria-label={`Details of question ${questionNumber}`}
               onClick={() => setExpanded((v) => !v)}
               className="rounded p-1.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
             >
@@ -168,9 +196,10 @@ export function QuestionCard({
             </button>
           )}
           <button
+            type="button"
             onClick={onDelete}
             className="rounded p-1.5 text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
-            aria-label="Delete"
+            aria-label={`Delete question ${questionNumber}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -263,7 +292,7 @@ export function QuestionCard({
           {question.desmos_strategy && (
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">
-                Desmos strategy:
+                Calculator tip:
               </span>
               <p className="mt-1 whitespace-pre-wrap text-[color:var(--ink)]">
                 {question.desmos_strategy}

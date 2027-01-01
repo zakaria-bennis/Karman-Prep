@@ -180,13 +180,7 @@ export default function ReviewClient({
     try {
       const r = await rejectImported({ ids });
       if (!r.ok) return setFailed(true);
-      const n = r.done.length;
-      leave(
-        r.done,
-        n < ids.length
-          ? `${n} of ${ids.length} rejected. The rest are still here. Try them again.`
-          : `${n === 1 ? "Rejected" : `${n} rejected`}. You can put ${n === 1 ? "it" : "them"} back from Rejected.`
-      );
+      leave(r.done, r.say);
     } catch (err) {
       console.error(err);
       setFailed(true);
@@ -300,7 +294,7 @@ export default function ReviewClient({
           <TabButton
             active={activeTab === "bank"}
             onClick={() => setTab("bank")}
-            label="Bank"
+            label="In no lesson"
             count={counts.bank}
           />
         </div>
@@ -487,7 +481,8 @@ export default function ReviewClient({
       >
         <p className={ui.note}>
           {asking.length === 1 ? "It leaves the bank." : "They leave the bank."} You can put{" "}
-          {asking.length === 1 ? "it" : "them"} back from Rejected.
+          {asking.length === 1 ? "it" : "them"} back from Rejected. One that students have answered
+          is archived instead.
         </p>
         <div className={op.buttons}>
           <button type="button" className={kit.go} onClick={() => void reject()}>

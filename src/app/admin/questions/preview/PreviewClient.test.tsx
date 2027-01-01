@@ -7,6 +7,7 @@ import type { PreviewQuestionWithLineage } from "./types";
 const actions = vi.hoisted(() => ({
   approve: vi.fn(),
   reject: vi.fn(),
+  back: vi.fn(),
   changes: vi.fn().mockResolvedValue([]),
 }));
 const push = vi.hoisted(() => vi.fn());
@@ -14,11 +15,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }
 vi.mock("@/app/admin/actions", () => ({
   actionApproveQuestion: actions.approve,
   actionFlagQuestion: vi.fn(),
-  actionSoftRejectQuestion: actions.reject,
   actionBulkApproveQuestions: vi.fn(),
-  actionBulkSoftRejectQuestions: vi.fn(),
   actionGetChangedFieldsSet: actions.changes,
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("./actions", () => ({ rejectPreviewed: actions.reject, bringBack: actions.back }));
 vi.mock("@/app/admin/inspector-edit-actions", () => ({ actionUpdatePreviewQuestion: vi.fn() }));
 vi.mock("./QuestionPreview", () => ({
   QuestionPreview: ({ q }: { q: PreviewQuestionWithLineage }) => <h1>{q.question_text}</h1>,
@@ -172,5 +173,51 @@ describe("full preview selected-question navigation", () => {
     expect(push).toHaveBeenLastCalledWith("/admin/questions/preview");
     rerender(<Page rows={rows.slice(0, 2)} total={3} pages={2} />);
     expect(screen.getByRole("heading", { name: "Question fixture 2" })).toBeTruthy();
+  });
+});
+
+describe("what a press did is said beside it", () => {
+  const say = "Archived. Students have answered it, so it can’t be deleted.";
+
+  it.each([
+    [{ done: ["q-1"], say }, "Question fixture 2"],
+    [{ done: [], say: "It stays. It is in a practice exam." }, "Question fixture 1"],
+  ])("says what became of a rejected question, under it", async (answer, next) => {
+    actions.reject.mockReset().mockResolvedValue(answer);
+    const user = userEvent.setup();
+    render(<Page rows={rows} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    await user.click(screen.getByRole("button", { name: "Reject" }));
+    await user.type(screen.getByLabelText("Rejection reason"), "Two right answers{Enter}");
+    const line = await screen.findByText(answer.say);
+    expect(actions.reject).toHaveBeenCalledWith({ ids: ["q-1"], reason: "Two right answers" });
+    expect(line).toHaveAttribute("aria-live", "polite");
+    // the same bar as the button, and the keyboard is there
+    expect(line.parentElement!.contains(screen.getByRole("button", { name: "Reject" }))).toBe(true);
+    expect(document.activeElement).toBe(line);
+    expect(screen.getByRole("heading", { name: next })).toBeTruthy();
+  });
+
+  it("says a failure there too", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    actions.reject.mockReset().mockRejectedValue(new Error("down"));
+    render(<Page rows={rows} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    fireEvent.keyDown(window, { key: "d" });
+    expect(await screen.findByText("That did not go through. Try again.")).toHaveAttribute(
+      "data-said",
+      "err"
+    );
+  });
+
+  it("brings an archived question back instead of rejecting it again", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    actions.back.mockReset().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<Page rows={[{ ...rows[0], archived_at: "2027-01-01T00:00:00Z" }]} />);
+    await user.click(await screen.findByRole("button", { name: "Bring back" }));
+    expect(actions.back).toHaveBeenCalledWith({ id: "q-1" });
+    expect(await screen.findByText("Back in the bank.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
   });
 });

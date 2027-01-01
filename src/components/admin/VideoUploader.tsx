@@ -214,7 +214,8 @@ export default function VideoUploader({
           <button
             onClick={handleSaveUrl}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)] disabled:opacity-60"
+            className="wb-btn"
+            data-variant="primary"
           >
             {pending ? "Saving…" : "Save URL"}
           </button>

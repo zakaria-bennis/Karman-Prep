@@ -105,6 +105,7 @@ const ONE: Array<[RegExp, string]> = [
   [/^\/admin\/cohorts\/[^/]+$/, "Class"],
   [/^\/admin\/bank\/(?!review$|reports$|remixes$)[^/]+$/, "Question"],
   [/^\/admin\/applications\/[^/]+$/, "Application"],
+  [/^\/admin\/curriculum\/[^/]+$/, "Lesson"],
 ];
 
 /** Pages opened from another page that is not itself on the menu. */
@@ -116,6 +117,7 @@ const UNDER: Array<[RegExp, { label: string; href: string }]> = [
   ],
   [/^\/admin\/questions\/preview\/rapid$/, { label: "Preview", href: "/admin/questions/preview" }],
   [/^\/admin\/questions\/rejected$/, { label: "Review", href: "/admin/questions/review" }],
+  [/^\/admin\/curriculum\/[^/]+$/, { label: "Curriculum", href: "/admin/curriculum" }],
   [/^\/admin\/pdf-pipeline\/jobs\/[^/]+$/, { label: "Imports", href: "/admin/pdf-pipeline/jobs" }],
 ];
 

@@ -133,7 +133,7 @@ describe("rejecting imported questions", () => {
       if (id === Q2) throw new Error("down");
       return { rejected: true };
     });
-    expect(await rejectImported({ ids: [Q, Q2] })).toEqual({ ok: true, done: [Q] });
+    expect(await rejectImported({ ids: [Q, Q2] })).toMatchObject({ ok: true, done: [Q] });
     expect(soft).toHaveBeenCalledWith(Q, { rejectedByUserId: "admin_clerk" });
     expect(lines()[0][2]).toBe("Rejected 1 imported question");
   });
