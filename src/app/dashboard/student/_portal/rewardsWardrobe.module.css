@@ -231,8 +231,9 @@
   }
 }
 
-/* a phone: the character on top, small, and the things under it in a pane that scrolls inside */
-@media (max-width: 959px) {
+/* a phone, and a tablet on its side: the character on top, small, and the things under it in a pane that scrolls
+   inside */
+@media (max-width: 959px), (hover: none) {
   .fitting {
     order: -1;
     gap: 8px;
