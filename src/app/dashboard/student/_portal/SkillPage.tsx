@@ -114,7 +114,8 @@ function useSkillFacts(name: string) {
   const failed = soon === "failed";
   const sittings = failed ? [] : (soon?.sittings ?? []);
   const mistakes = failed ? undefined : soon?.mistakes;
-  const mine = lastSetOn(name, sittings);
+  const half = real.begun?.[`set:${SKILLS72.find((s) => s.name === name)?.id}`]?.answered;
+  const mine = lastSetOn(name, sittings, half);
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && isOnSkill(w.name, name)
   );

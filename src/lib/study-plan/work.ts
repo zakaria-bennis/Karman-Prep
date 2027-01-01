@@ -127,8 +127,11 @@ export const withBegun = (work: readonly RealWork[], begun: BegunMap): RealWork[
         ? { ...w, mistakes: { ...mistakes, finishes: true as const } }
         : w;
     if (w.from !== 0 || (task?.type !== "set" && task?.type !== "review")) return w;
-    const finishes = begun[`${task.type}:${skill72(task.skillId)?.id ?? "log"}`]?.finishes;
-    return finishes ? { ...w, task: { ...task, locked: false, finishes } } : w;
+    // begun, it is never locked here while the Library goes on with it
+    const half = begun[`${task.type}:${skill72(task.skillId)?.id ?? "log"}`];
+    return half
+      ? { ...w, task: { ...task, locked: false, ...(half.finishes ? { finishes: true } : {}) } }
+      : w;
   });
 
 /** The days still to come, through next week's Saturday, as they stand if each day gets done. They are

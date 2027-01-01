@@ -103,8 +103,9 @@ for (const [name, width, height, touch] of [
 ] as const)
   test.describe(name, () => {
     test.use({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+    let who = "";
     test.beforeEach(async ({ page }) => {
-      const who = await aStudent();
+      who = await aStudent();
       await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
         route.continue({ headers: { ...route.request().headers(), "x-dev-as": who } })
       );
@@ -158,6 +159,60 @@ for (const [name, width, height, touch] of [
           })
         )
         .toBe(true);
+    });
+
+    test("a mistake set is handed in whole: with questions empty it says how many, and goes on", async ({
+      page,
+    }) => {
+      // one of its four is answered, so the log offers to go on with it
+      const [run] = await write("quiz_runs", {
+        student_id: who,
+        kind: "practice-set",
+        scope: "review:log",
+        run_key: `${who}-review`,
+        form: {
+          title: "Mistake set",
+          grading: "end",
+          play: { mode: "review", practiceSet: false },
+          sections: [
+            {
+              key: "main",
+              title: "Mistake set",
+              subject: "math",
+              seconds: null,
+              questionIds: FIXTURES,
+            },
+          ],
+        },
+        snapshots: FIXTURES.map(asKept),
+        started_at: new Date().toISOString(),
+      });
+      await write("quiz_run_picks", {
+        run_id: run.id,
+        question_id: FIXTURES[0],
+        answer: "B",
+        answered_at: new Date().toISOString(),
+      });
+      await open(page, "mistakes");
+      await page
+        .getByRole("button", { name: /^Keep going/ })
+        .first()
+        .click();
+      const submit = page.getByRole("button", { name: "Submit set" });
+      const on = page.getByRole("button", { name: /^(Next|Review)$/ });
+      // to "Check your work", with three still empty
+      await expect(on).toBeVisible();
+      while (!(await submit.isVisible())) await on.or(submit).click();
+      await submit.click();
+      const left = page.getByText("3 questions are left. Answer them all to hand this in.");
+      await expect(left).toBeInViewport({ ratio: 1 });
+      for (const n of [2, 3, 4]) {
+        await page.getByRole("button", { name: `Question ${n}, unanswered` }).click();
+        await page.getByRole("button", { name: /Letter B/ }).click();
+        while (!(await submit.isVisible())) await on.or(submit).click();
+      }
+      await submit.click();
+      await expect(page.getByText(/4 of 4|4\/4/).first()).toBeVisible();
     });
 
     test("a name that is too long is said, not cut", async ({ page }) => {

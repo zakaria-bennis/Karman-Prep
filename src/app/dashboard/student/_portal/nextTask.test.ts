@@ -39,6 +39,9 @@ it("leaves out what cannot be started: locked, done, or asking for questions Fre
   expect(names({ out: true, work: withBegun(waits, begun) })).toContain("Percentages");
   const free = { "set:m-percentages": { answered: 3, total: 8 } };
   expect(names({ out: true, work: withBegun(plan, free) })).not.toContain("Percentages");
+  // with questions left, one begun is open on Today as it is in the Library, also where the plan waits for Pro
+  expect(names({ work: waits })).not.toContain("Percentages");
+  expect(names({ work: withBegun(waits, free) })).toContain("Percentages");
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
   expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);

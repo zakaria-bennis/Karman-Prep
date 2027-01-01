@@ -199,11 +199,22 @@ export type RealAnswer = Omit<
 > & { skill: string };
 
 /** The newest set on a skill, with its answers. A set says itself which skill it was started for, whatever its
- *  questions are filed under; an older one is known by the questions that are filed under the skill. */
-export function lastSetOn(skill: string, sittings: readonly RealSitting[]): RealSitting | null {
+ *  questions are filed under; an older one is known by the questions that are filed under the skill. `begun`: how many
+ *  are answered in the one still going on, which is no last set yet. */
+export function lastSetOn(
+  skill: string,
+  sittings: readonly RealSitting[],
+  begun = 0
+): RealSitting | null {
   for (const s of sittings) {
     if (s.mode !== "skill") continue;
-    if (s.setOn === skill) return s;
+    if (s.setOn === skill) {
+      // only the newest can be the one going on
+      const going = begun > 0 && s.asked.length <= begun;
+      begun = 0;
+      if (going) continue;
+      return s;
+    }
     const asked = s.setOn ? [] : s.asked.filter((q) => q.skill === skill);
     if (asked.length) return { ...s, asked };
   }
