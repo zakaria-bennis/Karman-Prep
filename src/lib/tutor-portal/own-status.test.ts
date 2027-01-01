@@ -1,7 +1,12 @@
 // An outside tutor's status is written only for a student who is theirs now.
 import { beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ teaches: true, claim: vi.fn(async () => true), write: vi.fn() }));
+const m = vi.hoisted(() => ({
+  teaches: true,
+  claim: vi.fn(async () => true),
+  write: vi.fn(),
+  turn: "yes",
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase } = await import("@/test/memory-supabase");
@@ -24,6 +29,7 @@ vi.mock("./code-status", () => ({
   homeworkFor: () => ({ picks: [] }),
 }));
 vi.mock("./student", () => ({ loadStudentView: async () => ({ plan: [] }) }));
+vi.mock("./status-turns", () => ({ draftTurn: async () => m.turn }));
 vi.mock("./status-ai", () => ({ writeStatus: m.write }));
 import { writeOwnStatus } from "./own-status";
 import type { TutorCaller } from "./access";
@@ -42,6 +48,14 @@ it("is written for their own student", async () => {
 
 it("is not written, and its one turn is not used, once the student has left", async () => {
   m.teaches = false;
+  expect(await writeOwnStatus(tutor, "s1")).toBeNull();
+  expect(m.claim).not.toHaveBeenCalled();
+  expect(m.write).not.toHaveBeenCalled();
+});
+
+it("waits for tomorrow, its one turn not used, once the day's AI drafts are", async () => {
+  m.teaches = true;
+  m.turn = "limit";
   expect(await writeOwnStatus(tutor, "s1")).toBeNull();
   expect(m.claim).not.toHaveBeenCalled();
   expect(m.write).not.toHaveBeenCalled();

@@ -13,7 +13,7 @@ export function NoTranscript({ why }: { why: Why }) {
         <b>{says}</b>{" "}
         {why === "soon"
           ? "When it comes, the status says what you taught."
-          : why === "unwritten"
+          : why === "unwritten" || why === "limit"
             ? "Read this one closely before you send it."
             : "So this leaves out what you taught. Add a line if you like."}
       </p>

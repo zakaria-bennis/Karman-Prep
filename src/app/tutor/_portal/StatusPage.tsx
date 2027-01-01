@@ -132,7 +132,12 @@ export default function StatusPage({
           if (d.alreadySent) setSent(d.sentTo ?? ["portal"]);
           setMissed(d.missed ?? []);
           setUnsure(d.missed === null);
-          if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
+          if (fresh)
+            return d.edited
+              ? "kept"
+              : d.notes && !(d.polished && d.fromTranscript)
+                ? "failed"
+                : "written";
           setVia(
             new Set<Channel>([
               "portal",

@@ -37,7 +37,6 @@ import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, tutorById, type TutorCaller } from "./access";
-import { askModel } from "./ai";
 import { formerView } from "./former-view";
 import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homework-rec";
 import { linkReady, zoomOpenTo } from "./links";
@@ -67,7 +66,8 @@ import {
 import { dueFor } from "./tasks";
 import { parentsOf, startOfNext, wentTo } from "./status-reads";
 import { loadStudentView } from "./student";
-import { transcriptGlance, withoutTimes } from "./transcript";
+import { draftTurn, modelChoice } from "./status-turns";
+import { transcriptGlance } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -138,8 +138,9 @@ export async function buildStatusDraft(
   booking: Booking,
   reviewed: number,
   /** `fresh`: write it again. `kept`: what is kept now stands, whoever wrote it. `again`: one the AI could
-   *  not write is tried again. `viewing`: an admin only looks, so nothing is fetched, written by the AI or saved. */
-  opts: { fresh?: boolean; kept?: boolean; again?: boolean; viewing?: boolean } = {}
+   *  not write is tried again. `viewing`: an admin only looks, so nothing is fetched, written by the AI or saved.
+   *  `limit`: the tutor's AI drafts for today are used. */
+  opts: Partial<Record<"fresh" | "kept" | "again" | "viewing" | "limit", boolean>> = {}
 ): Promise<StatusDraft | null> {
   const d = db();
   // a session that ended on the tutor's connected Zoom: fetch its transcript first
@@ -210,6 +211,15 @@ export async function buildStatusDraft(
           (stored.fromTranscript && (stored.polished || !opts.again)))));
   const reuse = stands ? stored : null;
   const own = reuse?.by === "tutor";
+  // the AI writes once the session has begun, so many times a day for each tutor; the hourly job's are not counted
+  const begun = Date.parse(booking.start) <= Date.now();
+  const turn =
+    reuse || sent || opts.viewing || !begun
+      ? null
+      : opts.again
+        ? "yes"
+        : await draftTurn(caller.clerkId);
+  const limit = opts.limit || turn === "limit";
 
   // what was taught comes from the transcript alone (founder, 2026-12-30): what was read in it, else the skills
   // it names. With none, nothing is said of it: never the plan, and never what was ticked in session mode,
@@ -236,7 +246,7 @@ export async function buildStatusDraft(
     : choosePicks(
         candidates,
         overdue,
-        sent || opts.viewing ? null : await modelChoice(candidates, first, transcript)
+        turn === "yes" ? await modelChoice(candidates, first, transcript) : null
       );
   const next = await startOfNext(d, bookingId, { ...booking, tutorId: caller.userId }, view.next);
   // the day the tutor's own words give stands while it is ahead, so the homework is set for the day they say
@@ -273,19 +283,21 @@ export async function buildStatusDraft(
         ? withDue(reuse.text, due)
         : withNextSteps(reuse.text, input)
       : undefined;
-  const written = reuse || sent || opts.viewing ? null : await writeStatus(input, transcript);
+  const written = turn === "yes" ? await writeStatus(input, transcript) : null;
   // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
   if (
     !reuse &&
     !written &&
     stored &&
-    (stored.by === "tutor" || (stored.polished && stored.fromTranscript))
+    (stored.by === "tutor" || (stored.polished && (stored.fromTranscript || turn !== "yes")))
   )
     return buildStatusDraft(caller, bookingId, booking, reviewed, {
       kept: true,
       viewing: opts.viewing,
+      limit,
     });
-  if (!reuse && !sent && !opts.viewing) {
+  // one the AI had no turn at is not kept: it is written when it has
+  if (turn === "yes") {
     const fresh: Kept = {
       subject: draft.subject,
       text: written?.text ?? draft.text,
@@ -341,7 +353,11 @@ export async function buildStatusDraft(
     familyZone: family && zones.length < 2 ? family : null,
     due,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
-    why: transcript ? null : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
+    why: limit
+      ? "limit"
+      : transcript
+        ? null
+        : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
     zoom: !!mine?.zoom_connected_at,
     fireflies: !!mine?.fireflies_key_enc,
     fromTranscript: reuse ? reuse.fromTranscript : !!transcript,
@@ -417,40 +433,6 @@ export async function draftForBooking(tutorUserId: string, bookingId: string): P
     { again: true }
   );
   return !!draft;
-}
-
-/** With a key: the model picks among the real candidates, by number only; anything else is
- *  ignored (./homework-rec.ts choosePicks). Null with no key or fewer than two candidates. */
-async function modelChoice(
-  candidates: readonly Pick[],
-  first: string,
-  transcript: string | null
-): Promise<number[] | null> {
-  // only with a transcript to read: without one the rules' order stands, and nothing is spent
-  if (candidates.length < 2 || !transcript) return null;
-  const out = await askModel({
-    job: "homework",
-    maxTokens: 2000,
-    effort: "low",
-    timeoutMs: 25_000,
-    system: [
-      `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
-      "Choose only from the numbered list. Prefer what was taught and is still being missed.",
-      'Answer with JSON only, like {"picks":[0,2]}.',
-    ].join(" "),
-    user: [
-      candidates.map((c, i) => `${i}. ${c.skill}: ${c.why}`).join("\n"),
-      `\nThe end of the session's transcript:\n${withoutTimes(transcript).slice(-20_000)}`,
-    ].join("\n"),
-  });
-  try {
-    const picks = (
-      JSON.parse(out?.match(/\{[\s\S]*\}/)?.[0] ?? "null") as { picks?: unknown } | null
-    )?.picks;
-    return Array.isArray(picks) ? picks.filter((n): n is number => typeof n === "number") : null;
-  } catch {
-    return null;
-  }
 }
 
 /** The status again, to the one parent its email did not reach. */

@@ -11,6 +11,7 @@ import { codeStatusInput, homeworkFor } from "./code-status";
 import { claimOwnStatus, keepOwnStatus, ownSessionById, ownTranscript } from "./own-sessions";
 import { skillsNamed } from "./status";
 import { writeStatus } from "./status-ai";
+import { draftTurn } from "./status-turns";
 import { loadStudentView } from "./student";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -36,7 +37,7 @@ export async function writeOwnStatus(
   const clerkId = (data as { clerk_id: string | null } | null)?.clerk_id;
   // written only while the student is on the tutor's code and the plan is on
   if (!clerkId || !(await mayTeach(tutor, clerkId))) return null;
-  if (!(await claimOwnStatus(sessionId))) return null;
+  if ((await draftTurn(tutor.clerkId)) !== "yes" || !(await claimOwnStatus(sessionId))) return null;
   let text: string | null = null;
   try {
     const view = await loadStudentView(tutor, clerkId);

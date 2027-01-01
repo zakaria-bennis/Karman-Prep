@@ -5,9 +5,9 @@ import { zoomSettings, type ZoomFacts, type ZoomSetting } from "./zoom-setup";
 
 /** What stands between a tutor's Zoom and its transcripts. */
 export type ZoomGap = "off" | "connect" | "lost" | ZoomSetting;
-/** The same, or: it has not come yet, there is none for this session, or it came and no status was written
- *  from it. */
-export type NoTranscript = ZoomGap | "soon" | "none" | "unwritten";
+/** The same, or: it has not come yet, there is none for this session, it came and no status was written
+ *  from it, or the tutor's AI drafts for today are used. */
+export type NoTranscript = ZoomGap | "soon" | "none" | "unwritten" | "limit";
 
 /** Zoom takes a while after a session to write its transcript; after this one is not expected. */
 const LATE_MS = 6 * 3_600_000;
@@ -44,4 +44,5 @@ export const NO_TRANSCRIPT: Record<NoTranscript, { says: string; fix: string | n
   soon: { says: "Zoom hasn't sent the transcript yet. It can take an hour or two.", fix: null },
   none: { says: "Zoom has no recording of this session.", fix: null },
   unwritten: { says: "The transcript is here, but the AI couldn't write from it.", fix: null },
+  limit: { says: "That's all the AI drafts for today.", fix: null },
 };

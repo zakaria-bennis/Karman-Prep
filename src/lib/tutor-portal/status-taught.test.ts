@@ -66,6 +66,7 @@ const draft = async (covered: boolean, transcript?: string) => {
 describe("what the parents are told was taught", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(end) + 12 * 3_600_000 });
     h.write.mockResolvedValue(null);
   });
 
