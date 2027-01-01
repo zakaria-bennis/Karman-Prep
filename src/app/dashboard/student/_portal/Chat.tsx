@@ -265,6 +265,18 @@ export default function Chat({
     tried &&
     (portal?.plan === "cohort" || portal?.inClass) &&
     !threads.some((t) => t.kind === "class");
+  // a chat opened from the list takes the focus with it: to its box, or on a touch screen, where that would bring
+  // the keyboard up, to the chat itself
+  const pane = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const [presses, setPresses] = useState(0);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const open = pane.current?.querySelector("section");
+    const keyboard = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+    ((keyboard && open?.querySelector("textarea")) || open)?.focus({ preventScroll: true });
+  }, [presses, beside?.name]);
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
   if (signedIn && failed && !beside)
@@ -314,7 +326,11 @@ export default function Chat({
       data-open={onPhone ? "" : undefined}
     >
       {!alone && !onPhone && (
-        <section className={`${lib.glass} ${styles.list}`} aria-label="Chats">
+        <section
+          className={`${lib.glass} ${styles.list}`}
+          aria-label="Chats"
+          onClickCapture={() => (pressed.current = true)}
+        >
           {above}
           <ul>
             {threads.map((t) => (
@@ -325,6 +341,7 @@ export default function Chat({
                 presence={presence}
                 onOpen={() => {
                   setOpenId(t.id);
+                  setPresses((n) => n + 1);
                   setStarting(false);
                   leave?.();
                 }}
@@ -357,6 +374,7 @@ export default function Chat({
                         className={styles.item}
                         onClick={() => {
                           setOpenId(chat.open(id));
+                          setPresses((n) => n + 1);
                           setStarting(false);
                         }}
                       >
@@ -387,9 +405,13 @@ export default function Chat({
           </div>
         </div>
       )}
-      {beside && <div className={`${lib.glass} ${styles.pane}`}>{beside.pane}</div>}
+      {beside && (
+        <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
+          {beside.pane}
+        </div>
+      )}
       {shown && (
-        <div className={`${lib.glass} ${styles.pane}`}>
+        <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
           <ChatThread
             key={shown.id}
             thread={shown}

@@ -484,6 +484,12 @@
   animation: rise var(--t-enter) var(--out) both;
 }
 
+/* where the top of the chat would cut it off */
+.picker[data-under] {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
 .line[data-mine] .picker {
   right: 0;
   left: auto;

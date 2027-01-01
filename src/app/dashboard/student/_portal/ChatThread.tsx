@@ -21,6 +21,7 @@ import {
 import styles from "./chat.module.css";
 import { FullWords } from "./ChatFull";
 import { unsent } from "./chatUnsent";
+import { useChatKeys } from "./useChatKeys";
 import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
@@ -214,6 +215,14 @@ export default function ChatThread({
       thread.msgs.filter((m) => Object.keys(m.reactions).length > 0).length,
     ].join(" "),
   });
+  const keys = useChatKeys(flow, {
+    ids: thread.msgs.map((m) => m.id),
+    picked,
+    more,
+    onClose: () => setPicked(null),
+  });
+  /** What a reaction just did, for one who can't see it. */
+  const [heard, setHeard] = useState("");
   // what was unread is read once the chat is open
   useEffect(() => {
     if (thread.unread) chat.read(thread.id);
@@ -229,7 +238,7 @@ export default function ChatThread({
   };
 
   return (
-    <section className={styles.thread} aria-label={thread.name}>
+    <section className={styles.thread} aria-label={thread.name} tabIndex={-1}>
       <header>
         {thread.kind === "news" ? (
           <span className={styles.horn} aria-hidden="true">
@@ -271,7 +280,15 @@ export default function ChatThread({
       </header>
       {note}
 
-      <div className={styles.flow} ref={flow} onScroll={onScroll} onClick={() => setPicked(null)}>
+      <div
+        className={styles.flow}
+        ref={flow}
+        role="group"
+        aria-label="Messages"
+        onScroll={onScroll}
+        onClick={() => setPicked(null)}
+        onKeyDown={keys.onKeyDown}
+      >
         {reading && (
           <p className={styles.note} role="status">
             Loading
@@ -320,9 +337,12 @@ export default function ChatThread({
                   data-state={m.state}
                   aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
                   aria-expanded={shut ? undefined : picked === m.id}
+                  tabIndex={keys.stop === m.id ? 0 : -1}
+                  onFocus={() => keys.stand(m.id)}
                   onClick={(e) => {
                     e.stopPropagation();
                     setMore(false);
+                    setHeard("");
                     setPicked(picked === m.id ? null : m.id);
                   }}
                 >
@@ -330,7 +350,7 @@ export default function ChatThread({
                     <span
                       className={styles.opens}
                       role="button"
-                      tabIndex={0}
+                      tabIndex={keys.stop === m.id ? 0 : -1}
                       aria-label={`Open the question: ${m.question.skill}`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -355,6 +375,7 @@ export default function ChatThread({
                 {picked === m.id && !shut && (
                   <div
                     className={styles.picker}
+                    data-picker
                     data-all={more || undefined}
                     role="group"
                     aria-label="React or reply"
@@ -368,8 +389,10 @@ export default function ChatThread({
                         aria-label={said(how)}
                         aria-pressed={m.reactions.me === how}
                         onPointerEnter={(e) => stirEmoji(e.currentTarget)}
-                        onClick={() => {
+                        onClick={(e) => {
                           chat.react(thread.id, m.id, how);
+                          setHeard(`${said(how)} ${m.reactions.me === how ? "removed" : "added"}`);
+                          keys.back(e.currentTarget);
                           setPicked(null);
                           setMore(false);
                         }}
@@ -397,6 +420,7 @@ export default function ChatThread({
                           e.stopPropagation();
                           setReplyTo(m.id);
                           setPicked(null);
+                          field.current?.focus();
                         }}
                       >
                         Reply
@@ -579,6 +603,9 @@ export default function ChatThread({
         />
       )}
       {viewing && <QuestionView q={viewing} onLeave={() => setViewing(null)} />}
+      <span className="sr-only" aria-live="polite">
+        {heard}
+      </span>
     </section>
   );
 }

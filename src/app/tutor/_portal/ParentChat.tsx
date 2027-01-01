@@ -142,7 +142,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   };
 
   return (
-    <section className={chat.thread} aria-label={family.parent}>
+    <section className={chat.thread} aria-label={family.parent} tabIndex={-1}>
       <header>
         <Face name={family.parent} />
         <p>
