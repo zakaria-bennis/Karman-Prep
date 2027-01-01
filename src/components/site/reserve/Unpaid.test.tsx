@@ -11,7 +11,7 @@ it("says so once, after a payment that was stopped", () => {
   render(<Unpaid />);
   expect(screen.queryByText("Nothing was charged.")).toBeNull();
   cleanup();
-  keepRefused();
+  keepRefused("$95");
   render(<Unpaid />);
   expect(screen.getByText("Nothing was charged.")).toBeTruthy();
 });

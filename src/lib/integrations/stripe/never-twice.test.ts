@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const COHORT = "44444444-4444-4444-8444-444444444444";
 const m = vi.hoisted(() => ({
+  pays: true,
   subs: [] as Record<string, unknown>[],
   closeOpenSeats: vi.fn(async () => false),
   createCheckoutSession: vi.fn(async () => ({ url: "https://checkout.stripe.com/x" })),
@@ -15,7 +16,7 @@ vi.mock("./client", () => ({
   getCheckoutPrice: async () => ({ id: "price_1" }),
   getOrCreateCustomer: async () => ({ id: "cus_1" }),
 }));
-vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => true }));
+vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => m.pays }));
 vi.mock("@/lib/checkout/one-checkout", () => ({ openCheckout: async () => null }));
 vi.mock("@clerk/nextjs/server", () => ({
   currentUser: async () => ({ primaryEmailAddress: { emailAddress: "mari@example.com" } }),
@@ -91,4 +92,10 @@ it("Pro bought again goes to the plan screen, which says why", async () => {
     ok: false,
     redirect: "/dashboard/student?page=account&folder=plan&said=own-pro",
   });
+  // paid by a parent, only they can change it: the student is told whom to ask
+  m.pays = false;
+  expect(await startCheckout("user_1", { plan: "pro", term: "month" })).toMatchObject({
+    redirect: "/dashboard/student?page=account&folder=plan&said=parent-pays",
+  });
+  m.pays = true;
 });

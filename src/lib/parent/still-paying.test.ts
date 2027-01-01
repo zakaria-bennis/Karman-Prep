@@ -1,14 +1,21 @@
 // A parent who pays for a student they are no longer connected to still finds the plan (2027-01-01: the card went on
 // being charged and no screen showed it), and nobody finds a plan they don't pay for.
 import { expect, it, vi } from "vitest";
-import { PRO_TERMS } from "@/lib/marketing/offer";
+import { PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 const search = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: { customers: { search } } }));
-import { customersOf, stillPaying } from "./still-paying";
+const stripeSub = vi.hoisted(() => ({ metadata: {} as Record<string, string> }));
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: {
+    customers: { search },
+    subscriptions: { retrieve: async () => stripeSub },
+    invoices: { createPreview: async () => ({ amount_due: 15000 }) },
+  },
+}));
+import { customersOf, nextPaymentOf, stillPaying } from "./still-paying";
 
 const plan = (id: string, user_id: string, stripe_customer_id: string, more = {}) => ({
   ...{ id, user_id, stripe_customer_id, plan_id: "pro", status: "active" },
@@ -98,4 +105,11 @@ it("says the next payment with its amount, also for 12 months still in their fre
     ["year", false, price("year"), sub.current_period_end],
     ["canceled", true, null, sub.current_period_end],
   ]);
+});
+
+it("names the price of the new length when a change waits for the next payment", async () => {
+  stripeSub.metadata = { term: "quarter", next_term: "month" };
+  expect(await nextPaymentOf("sub_1", 199)).toBe(formatPrice(PRO_TERMS[0].price));
+  stripeSub.metadata = { term: "quarter" };
+  expect(await nextPaymentOf("sub_1", 199)).toBe("$150");
 });

@@ -41,7 +41,7 @@ export async function customersOf(viewer: Viewer): Promise<string[]> {
 }
 
 /** The next payment, at the new length's price when a change of length waits for it. */
-const nextPaymentOf = async (id: string, price: number) => {
+export const nextPaymentOf = async (id: string, price: number) => {
   const { stripe } = await import("@/lib/integrations/stripe/client");
   const { nextTermOf } = await import("@/lib/portal/next-term");
   const sub = await stripe.subscriptions.retrieve(id).catch(() => null);

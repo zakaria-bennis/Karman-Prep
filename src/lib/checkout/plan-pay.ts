@@ -71,6 +71,8 @@ export type PlanPayment =
       clientSecret: string;
       /** The checkout behind the one-tap buttons, or "" when it could not be made. */
       tapSecret: string;
+      /** The checkout behind the one-tap buttons, null when there are none. */
+      tapId: string | null;
       spec: StripePriceSpec;
       /** The buyer's email and mobile number as Stripe holds them, shown on the page. */
       email: string;
@@ -162,7 +164,9 @@ export async function stillPayable(
   userId: string,
   sessionId: string,
   purchases: number,
-  told: string | null
+  told: string | null,
+  /** The page's other checkout: the one-tap buttons have their own, beside the list of ways. */
+  other: string | null = null
 ): Promise<boolean> {
   const found = await mine(userId, sessionId);
   if (!found || found.session.status !== "open") return false;
@@ -170,8 +174,19 @@ export async function stillPayable(
   if (student !== userId && !(await stillConnected(userId, student))) return false;
   const { ends } = await saidBefore(student, found.spec, await payerSays(student, userId));
   if (ends && ends !== told) return false;
-  if (found.session.mode !== "payment") return true;
-  return (await hoursJustAdded(student)).length <= purchases;
+  if (found.session.mode === "payment" && (await hoursJustAdded(student)).length > purchases)
+    return false;
+  return !other || (await closeOther(userId, other));
+}
+
+/** Closes the page's other checkout before this one is paid: a card here and a one-tap button on another device in the
+ *  same second were two payments (2027-01-01). False when that one is already paid. Both pressed at once may close
+ *  each other: then nothing is charged, and both pages load again. */
+async function closeOther(userId: string, sessionId: string): Promise<boolean> {
+  const status = async () => (await mine(userId, sessionId))?.session.status;
+  if ((await status()) === "open")
+    await stripe.checkout.sessions.expire(sessionId).catch(() => null);
+  return (await status()) === "expired";
 }
 
 /** Whether the parent paying is still connected to the student. Throws when it cannot be read. */
@@ -542,6 +557,7 @@ export async function planPayment(
         : {}),
       clientSecret: session.client_secret,
       tapSecret: tap?.client_secret ?? "",
+      tapId: tap?.client_secret ? tap.id : null,
       spec,
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",

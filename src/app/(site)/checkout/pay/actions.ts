@@ -8,18 +8,22 @@ import { confirmPlanPaid, stillPayable } from "@/lib/checkout/plan-pay";
 const sessionSchema = z.string().regex(/^cs_[A-Za-z0-9_]{10,200}$/);
 
 /** Asked as Pay is pressed (stillPayable). `purchases`: how many were counted when the page was made; `told`: what
- *  the page says that paying does to a plan the student has. */
+ *  the page says that paying does to a plan the student has; `way`: which of its two checkouts is being paid. */
 export async function planPayable(
-  session: string,
+  ids: { list: string; tap: string | null },
   purchases: number,
-  told: string | null
+  told: string | null,
+  way: "list" | "tap"
 ): Promise<boolean> {
-  const id = sessionSchema.safeParse(session);
+  const asked = z.object({ list: sessionSchema, tap: sessionSchema.nullable() }).safeParse(ids);
   const count = z.number().int().min(0).safeParse(purchases);
   const line = z.string().max(600).nullable().safeParse(told);
   const { userId } = await safeAuth();
-  if (!id.success || !count.success || !line.success || !userId) return false;
-  return stillPayable(userId, id.data, count.data, line.data);
+  const tap = way === "tap";
+  if (!asked.success || (tap && !asked.data.tap) || !count.success || !line.success || !userId)
+    return false;
+  const { list, tap: one } = asked.data;
+  return stillPayable(userId, tap ? one! : list, count.data, line.data, tap ? list : one);
 }
 
 /** The moment Stripe says the payment is made: the account holds the plan now, so the portal it opens

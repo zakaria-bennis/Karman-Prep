@@ -6,7 +6,7 @@ const db = vi.hoisted(() => ({
 }));
 const client = vi.hoisted(() => ({
   stripe: {
-    checkout: { sessions: { retrieve: vi.fn() } },
+    checkout: { sessions: { retrieve: vi.fn(), expire: vi.fn(async () => ({})) } },
     customers: { update: vi.fn(async () => ({})) },
     subscriptions: { update: vi.fn() },
   },
@@ -693,6 +693,26 @@ describe("two people buying hours for one student", () => {
     );
     expect(await stillPayable("user_1", ID, 1, null)).toBe(false);
     twice.added.mockResolvedValue([]);
+  });
+  it("paying one way closes the page's other way first, and never beside one already paid", async () => {
+    const TAP = "cs_test_tap1234567";
+    const statuses: Record<string, string> = { [ID]: "open", [TAP]: "open" };
+    const { retrieve, expire } = client.stripe.checkout.sessions;
+    retrieve.mockImplementation(async (id: string) =>
+      session({ id, status: statuses[id], mode: "payment", metadata: pack().metadata })
+    );
+    expire.mockImplementation((async (id: string) => {
+      if (statuses[id] !== "open") throw new Error("made up");
+      statuses[id] = "expired";
+    }) as never);
+    // the card here, a one-tap button on the other device: whichever is asked first closes the other
+    expect(await stillPayable("user_1", ID, 0, null, TAP)).toBe(true);
+    expect(await stillPayable("user_1", TAP, 0, null, ID)).toBe(false);
+    expect(statuses).toEqual({ [ID]: "open", [TAP]: "expired" });
+    // the other one went through a moment before
+    statuses[TAP] = "complete";
+    expect(await stillPayable("user_1", ID, 0, null, TAP)).toBe(false);
+    retrieve.mockReset();
   });
   it("so does one left open while the parent disconnected, and it opens no more", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(

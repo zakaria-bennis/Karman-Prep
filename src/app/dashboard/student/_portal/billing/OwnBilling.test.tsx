@@ -87,6 +87,20 @@ describe("own billing page", () => {
     expect(document.activeElement).toContainElement(said);
   });
 
+  it("Keep my plan, on a page left open while another tab canceled, shows that it still ends", async () => {
+    m.details.mockResolvedValueOnce({ ok: true, view: VIEW });
+    m.details.mockResolvedValueOnce({
+      ok: true,
+      view: { ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
+    expect(await screen.findByText("Plan ends")).toBeInTheDocument();
+    // and there it can really be kept
+    expect(screen.getByRole("button", { name: "Keep my plan" })).toBeInTheDocument();
+  });
+
   it("names the student to the parent who pays, on the plan and before a cancel", async () => {
     render(<OwnBilling real child="c1" name="Layla" dark={false} fallback={null} />);
     expect(await screen.findByText("Pro for Layla")).toBeTruthy();

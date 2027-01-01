@@ -52,7 +52,7 @@ export interface PayStageProps {
   }>;
   /** Asked as a payment is pressed: false when this page may no longer take it (Private hours bought, or
    *  the seat paid, in another tab). The page then loads again, and says why. */
-  payable?: () => Promise<boolean>;
+  payable?: (way: "list" | "tap") => Promise<boolean>;
   /** Under the page until it is paid. */
   below?: ReactNode;
   /** The checkout behind the list of ways to pay. */
@@ -188,10 +188,10 @@ export default function PayStage(p: PayStageProps) {
 
   /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
    *  came charges nothing and says so. */
-  const mayPay = async (): Promise<boolean> => {
+  const mayPay = async (way: "list" | "tap"): Promise<boolean> => {
     if (!p.payable) return true;
     const open = await Promise.race([
-      p.payable().catch(() => null),
+      p.payable(way).catch(() => null),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), SLOW)),
     ]);
     if (open) return true;
@@ -206,8 +206,11 @@ export default function PayStage(p: PayStageProps) {
 
   /** A payment that did not go through. Pressed on two pages at once, only one is taken: this one then loads again and
    *  says it is paid, never a dead "Pay" button. Any other reason is said at the button. */
-  const notPaid = async (error: { message?: string; code?: string | null }) => {
-    const gone = async () => (await p.payable?.().catch(() => null)) === false;
+  const notPaid = async (
+    error: { message?: string; code?: string | null },
+    way: "list" | "tap"
+  ) => {
+    const gone = async () => (await p.payable?.(way).catch(() => null)) === false;
     const declined = error.code === "paymentFailed";
     if (await gone()) return reopen();
     // the other page's payment is written a moment after it is taken
@@ -312,12 +315,12 @@ export default function PayStage(p: PayStageProps) {
           setBusy(true);
           setBad("");
           track("form_step", { form: p.flow, step: "pay-page", kind: "choice", value: "one-tap" });
-          if (!(await mayPay())) return event.paymentFailed({ reason: "fail" });
+          if (!(await mayPay("tap"))) return event.paymentFailed({ reason: "fail" });
           const result = await tap.actions.confirm({
             expressCheckoutConfirmEvent: event,
             redirect: "if_required",
           });
-          if (result.type === "error") return notPaid(result.error);
+          if (result.type === "error") return notPaid(result.error, "tap");
           await finish(result.session);
         });
         if (express.current) one.mount(express.current);
@@ -409,11 +412,11 @@ export default function PayStage(p: PayStageProps) {
     }
     setBusy(true);
     setBad("");
-    if (!(await mayPay())) return;
+    if (!(await mayPay("list"))) return;
     const result = await go.confirm({ redirect: "if_required", phoneNumber: dialPhone(phone) });
     // a way that leaves the site (a pay-later plan, a wallet) comes back to this page, which then
     // shows "paid"; a card is settled right here
-    if (result.type === "error") return notPaid(result.error);
+    if (result.type === "error") return notPaid(result.error, "list");
     await finish(result.session);
   }
 

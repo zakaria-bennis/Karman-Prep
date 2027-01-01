@@ -155,7 +155,12 @@ export default async function PlanPayPage({
           <PayStage
             flow="plan"
             settle={planPaid}
-            payable={planPayable.bind(null, s, pay.purchases ?? 0, pay.ends)}
+            payable={planPayable.bind(
+              null,
+              { list: s, tap: pay.tapId },
+              pay.purchases ?? 0,
+              pay.ends
+            )}
             clientSecret={pay.clientSecret}
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
