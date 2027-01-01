@@ -62,6 +62,8 @@ export async function actionPeople(
         .eq("student_user_id", who.student.id)
         .is("removed_at", null),
     ]);
+    // not read is not "in no class"
+    if (seats.error) throw new Error(seats.error.message);
     const classes = ((seats.data ?? []) as SeatRow[]).flatMap((row) => {
       const cls = one(row.class);
       const school = one(cls?.school ?? null);
@@ -90,7 +92,11 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
   // a teacher is never shown an email in place of a name
   if (!who.student.firstName?.trim()) {
     if (!parsed.data.name)
-      return { ok: false, error: "Type your name first, so your teacher knows who you are." };
+      return {
+        ok: false,
+        nameless: true,
+        error: "Type your name first, so your teacher knows who you are.",
+      };
     const named = await actionSaveName(parsed.data.name);
     if (!named.ok) return named;
   }

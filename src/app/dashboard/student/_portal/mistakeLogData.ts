@@ -130,7 +130,14 @@ const SAMPLES: Record<string, Sample> = {
   },
 };
 
-export type Asked = {
+/** What a question says, and which choice the student gave, counted from 0. The student's own page is sent its
+ *  answers without them and asks for those it draws (pastQuestions.ts): in full they were 90% of the page. */
+export type Words = { picked: number; sample: Sample };
+
+/** The most a page asks for in one read. */
+export const WORDS_AT_ONCE = 40;
+
+export type Listed = Partial<Words> & {
   id: string;
   /** The bank's question, for a real answer: bookmarks and flags are saved against it. */
   questionId?: string;
@@ -151,15 +158,15 @@ export type Asked = {
   /** A miss a review can bring back: whether it was answered right since. Nothing on any other answer. */
   fixed?: boolean;
   seconds: number;
-  /** The choice the student gave, counted from 0. */
-  picked: number;
-  sample: Sample;
   bookmarked: boolean;
   /** Flagged for the tutor (Cohort and Private students). A flagged question is bookmarked too. */
   flagged: boolean;
   /** A full-length exam's question. Everyone sits the same exams, so it is never sent in Chat. */
   exam?: true;
 };
+/** An answer with its question's own words. */
+export type Asked = Listed & Words;
+export const isWhole = (q: Listed): q is Asked => q.sample !== undefined;
 
 export type Session = {
   id: string;
@@ -167,7 +174,7 @@ export type Session = {
   mode: Mode;
   /** A skill set is named for its skill; everything else for its kind. */
   name: string;
-  asked: Asked[];
+  asked: Listed[];
   right: number;
   seconds: number;
   /** When it was begun, in minutes after midnight (a stand-in until sessions are logged). */
@@ -184,10 +191,12 @@ export type Session = {
 export type RealSitting = Omit<Session, "asked" | "right" | "seconds"> & {
   /** The exact moment it was begun: the log holds it back until everything after it is in (earlierSittings.ts). */
   began?: string;
-  asked: (Omit<Asked, "found" | "session" | "sessionName" | "day" | "mode" | "number" | "seed"> & {
-    skill: string;
-  })[];
+  asked: RealAnswer[];
 };
+export type RealAnswer = Omit<
+  Listed,
+  "found" | "session" | "sessionName" | "day" | "mode" | "number" | "seed"
+> & { skill: string };
 
 /** The newest set on a skill, with its answers. A set says itself which skill it was started for, whatever its
  *  questions are filed under; an older one is known by the questions that are filed under the skill. */
@@ -225,7 +234,7 @@ export function fromReal(
   return sittings.map((s) => {
     // an answer whose skill this page's list does not hold (a page open since before the list changed)
     // is left out, never filed under some other skill
-    const asked = s.asked.flatMap(({ skill, ...q }, i): Asked[] => {
+    const asked = s.asked.flatMap(({ skill, ...q }, i): Listed[] => {
       const place = byName.get(skill);
       return place
         ? [
@@ -397,7 +406,7 @@ export function sittingsOf(student: Student, logs: DayLog[]): Session[] {
 export type Sift = { modes: Mode[]; domains: string[] };
 export const NO_SIFT: Sift = { modes: [], domains: [] };
 export const sifted = (sift: Sift) => sift.modes.length + sift.domains.length > 0;
-export const fits = (q: Asked, sift: Sift) =>
+export const fits = (q: Listed, sift: Sift) =>
   (!sift.modes.length || sift.modes.includes(q.mode)) &&
   (!sift.domains.length || sift.domains.includes(q.found.domain));
 
@@ -424,7 +433,7 @@ export const MODES_MANY: Record<Mode, string> = {
 };
 
 /** Every question that was missed, once, at its newest miss. `asked` newest first. */
-export function missesOf(asked: readonly Asked[]): Asked[] {
+export function missesOf(asked: readonly Listed[]): Listed[] {
   const seen = new Set<string>();
   return asked.filter((q) => {
     const id = q.questionId ?? q.id;
@@ -434,14 +443,22 @@ export function missesOf(asked: readonly Asked[]): Asked[] {
 }
 
 /** The questions still to put right among `asked` (newest first), each once, newest miss first. */
-export function toFix(asked: readonly Asked[]): { left: string[]; fixed: number } {
+export function toFix(asked: readonly Listed[]): { left: string[]; fixed: number } {
   const misses = missesOf(asked);
   const left = misses.filter((q) => !q.fixed).map((q) => q.questionId ?? q.id);
   return { left, fixed: misses.length - left.length };
 }
 
+/** A mark is the question's, not the answer's: one asked twice carries it in both places. */
+export const markKey = (q: Listed) => q.questionId ?? q.id;
+/** Each question once, as it was last asked (the list is newest first). */
+export function onceEach(asked: readonly Listed[]): Listed[] {
+  const seen = new Set<string>();
+  return asked.filter((q) => !seen.has(markKey(q)) && !!seen.add(markKey(q)));
+}
+
 /** The questions missed more than once among `asked`. */
-export function missedTwice(asked: readonly Asked[]): Set<string> {
+export function missedTwice(asked: readonly Listed[]): Set<string> {
   const once = new Set<string>();
   const twice = new Set<string>();
   for (const q of asked) {

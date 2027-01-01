@@ -11,6 +11,7 @@ import { questionText } from "@/lib/chat/shared";
 import { jobsInTrouble } from "@/lib/observability/jobs";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
 import { adb, DAY, fullName } from "./db";
+import { GIVEN_UP, whoAndWhat, type GivenUp } from "./failed-emails";
 import { LOOK_BACK, day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -155,12 +156,6 @@ export async function chats(): Promise<Need[]> {
   return [...room.map(item("chat")), ...direct.map(item("dm"))];
 }
 
-const EMAIL_WORDS: Record<string, string> = {
-  booking_confirmation: "a booking",
-  booking_cancellation: "a canceled session",
-  booking_reschedule: "a moved session",
-};
-
 /** Who a webhook is from, as he knows them. */
 const SENDER: Record<string, string> = {
   cal: "The booking calendar",
@@ -176,19 +171,10 @@ const asWords = (type: string) => {
 export async function broken(): Promise<Need[]> {
   const db = adb();
   const [emails, hooks, jobs] = await Promise.all([
-    must<{
-      id: string;
-      kind: string;
-      last_error: string | null;
-      given_up_at: string;
-      to: string | null;
-      subject: string | null;
-    }>(
+    must<GivenUp>(
       db
         .from("failed_emails")
-        .select(
-          "id, kind, last_error, given_up_at, to:payload->>to, subject:payload->mail->>subject"
-        )
+        .select(GIVEN_UP)
         .not("given_up_at", "is", null)
         .is("succeeded_at", null)
         .order("given_up_at", { ascending: false })
@@ -226,8 +212,8 @@ export async function broken(): Promise<Need[]> {
       kind: "broken" as const,
       id: `broken:email-${e.id}`,
       title: "An email was not sent",
-      detail:
-        e.kind === "mail" ? `To ${e.to}: ${e.subject}` : `About ${EMAIL_WORDS[e.kind] ?? e.kind}`,
+      detail: whoAndWhat(e),
+      emailId: e.id,
       at: e.given_up_at,
       late: true,
       said: e.last_error ?? "No reason was kept.",

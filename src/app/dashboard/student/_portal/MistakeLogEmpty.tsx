@@ -33,6 +33,7 @@ export function LogEmpty({
   sifted,
   next,
   last,
+  older,
   onSpan,
   onEverything,
   onLast,
@@ -45,6 +46,8 @@ export function LogEmpty({
   next?: Span;
   /** The newest sitting. */
   last?: Session;
+  /** Earlier work in this time is not here yet: "Show earlier" is right below, and may hold some. */
+  older?: boolean;
   onSpan: (span: Span) => void;
   /** Drops the subject and the activity. */
   onEverything: () => void;
@@ -59,7 +62,7 @@ export function LogEmpty({
   return (
     <div className={styles.none}>
       <h2>
-        No {WHAT[shown]} {WHEN[span]}
+        No {WHAT[shown]} {older ? "in your latest work" : WHEN[span]}
       </h2>
       {next
         ? button(SEE[next], () => onSpan(next))

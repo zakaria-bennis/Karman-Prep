@@ -11,7 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { accountRow, signedInStudent } from "./account";
 import { createAdminClient } from "@/lib/supabase/server";
-import { readAccount } from "@/lib/auth/account-read";
+import { ACCOUNT_RETRY_MS, readAccount } from "@/lib/auth/account-read";
 import { lastSchoolDay } from "@/lib/school/ending";
 import { whoGives } from "@/lib/school/offers";
 import { proFromTutor } from "@/lib/plans/plan-data";
@@ -140,10 +140,18 @@ export async function studentContextFor(
   // Everything that needs only the Clerk id starts at once; what needs the account's own id starts the
   // moment the account row is in (speed pass, 2026-12-03: these were three waits in a row).
   // The most generous of the student's own subscription, purchases, school seat and tutor code.
-  const planRead = getPlan(clerkId, requestPlanSource()).catch((error: unknown) => {
-    console.error("[student] plan lookup failed:", error instanceof Error ? error.message : error);
-    return null;
-  });
+  const readPlan = () => getPlan(clerkId, requestPlanSource());
+  const planRead = readPlan()
+    // once more after a moment, as the account is read: one dropped connection showed a paying student Free,
+    // with their plan's work locked (a failed read is not kept: request-source.ts)
+    .catch(() => new Promise((done) => setTimeout(done, ACCOUNT_RETRY_MS)).then(readPlan))
+    .catch((error: unknown) => {
+      console.error(
+        "[student] plan lookup failed:",
+        error instanceof Error ? error.message : error
+      );
+      return null;
+    });
   const taughtRead = taughtRows(clerkId);
   taughtRead.catch(() => undefined);
   const shared = await accountRow(clerkId);

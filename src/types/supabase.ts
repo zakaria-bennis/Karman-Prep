@@ -4108,6 +4108,10 @@ export type Database = {
         Args: { p_user: string; p_check?: boolean };
         Returns: undefined;
       };
+      erase_staff: {
+        Args: { p_user: string; p_check?: boolean };
+        Returns: undefined;
+      };
       start_quiz_attempt_atomic: {
         Args: { p_student_id: string; p_node_id: string };
         Returns: Database["public"]["Tables"]["quiz_attempts"]["Row"];

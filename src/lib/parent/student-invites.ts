@@ -315,7 +315,8 @@ export async function acceptStudentInvite(
 }
 
 /** The two are connected: every other request this parent has open for the same student closes, by the name the
- *  parent gave it or by the student's own; one for a brother or sister stays. Never throws: they are connected
+ *  parent gave it or by the student's own, and one they said no to before loses its name, so Account stops showing
+ *  it; one for a brother or sister stays. Never throws: they are connected
  *  already. */
 export async function closeRequestsFor(
   { parentUserId, studentUserId }: { parentUserId: string; studentUserId: string },
@@ -332,7 +333,6 @@ export async function closeRequestsFor(
         .select("id, student_label")
         .eq("parent_user_id", parentUserId)
         .is("accepted_at", null)
-        .is("declined_at", null)
         .is("revoked_at", null),
       db.from("users").select("first_name").eq("id", studentUserId).maybeSingle(),
     ]);
@@ -349,6 +349,9 @@ export async function closeRequestsFor(
             .in("id", same)
             .is("accepted_at", null)
             .is("declined_at", null)
+        : null,
+      same.length
+        ? db.from("student_invites").update({ student_label: null }).in("id", same)
         : null,
       // the label did its work: nothing about the student stays on the parent's old request
       accepted

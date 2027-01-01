@@ -3,9 +3,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/checkout/pay-link-action", () => ({ payLinkAction: vi.fn() }));
-vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
+vi.mock("@/components/plans/plan-fonts", () => ({
+  fraunces: { variable: "" },
+  youngSerif: { variable: "" },
+}));
 vi.mock("@/components/site/hanken-font", () => ({ hanken: { variable: "" } }));
-vi.mock("@/components/site/home/fonts", () => ({ youngSerif: { variable: "" } }));
 import TrialOffer from "./TrialOffer";
 import { TRIAL_WORDS } from "./words";
 

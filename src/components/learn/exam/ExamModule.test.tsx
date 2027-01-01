@@ -84,7 +84,8 @@ const show = (
   onSave: (a: { questionId: string; answer: string | null }[]) => Promise<void>,
   onSubmit = vi.fn(),
   onClockMoved = vi.fn(async () => undefined),
-  onAsk = vi.fn(async () => false)
+  onAsk = vi.fn(async () => false),
+  onLeaving = vi.fn()
 ) =>
   render(
     <ExamModule
@@ -92,6 +93,7 @@ const show = (
       module={view}
       serverNow={new Date().toISOString()}
       onSave={onSave}
+      onLeaving={onLeaving}
       onSubmit={onSubmit}
       onAsk={onAsk}
       onClockMoved={onClockMoved}
@@ -252,6 +254,7 @@ describe("the exam's autosave", () => {
       sittingId: SITTING,
       serverNow: new Date().toISOString(),
       onSave,
+      onLeaving: vi.fn(),
       onSubmit,
       onAsk: async () => false,
       onClockMoved: async () => undefined,
@@ -301,6 +304,7 @@ describe("a reload when another device was used (reliability A9)", () => {
           } as never
         }
         onSave={onSave}
+        onLeaving={vi.fn()}
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn()}
@@ -336,6 +340,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         serverNow={new Date(NOW + 120_000).toISOString()}
         module={view}
         onSave={onSave}
+        onLeaving={vi.fn()}
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn()}
@@ -520,6 +525,7 @@ describe("the device's clock set during a module", () => {
         }
         serverNow={new Date(start).toISOString()}
         onSave={onSave}
+        onLeaving={vi.fn()}
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
@@ -563,6 +569,7 @@ describe("a bookmark and a reload", () => {
         module={{ ...(view as object), saved } as never}
         serverNow={new Date().toISOString()}
         onSave={onSave}
+        onLeaving={vi.fn()}
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
@@ -605,5 +612,69 @@ describe("a bookmark and a reload", () => {
     open();
     await flush();
     expect(marks()).toBe("0");
+  });
+});
+
+describe("the page goes away before the timer has saved", () => {
+  const leaving = () => {
+    const onLeaving = vi.fn();
+    const shown = show(
+      vi.fn().mockResolvedValue(undefined),
+      undefined,
+      undefined,
+      undefined,
+      onLeaving
+    );
+    return { onLeaving, shown };
+  };
+  const sentB = [expect.objectContaining({ questionId: QID, answer: "B" })];
+
+  it("closed or put in the background: the answers go at once", () => {
+    const { onLeaving } = leaving();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(onLeaving).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("pick"));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(onLeaving).toHaveBeenLastCalledWith(sentB);
+  });
+
+  it("left by Back: the same, and nothing once all is saved", async () => {
+    const first = leaving();
+    fireEvent.click(screen.getByText("pick"));
+    first.shown.unmount();
+    expect(first.onLeaving).toHaveBeenCalledExactlyOnceWith(sentB);
+    const second = leaving();
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    second.shown.unmount();
+    expect(second.onLeaving).not.toHaveBeenCalled();
+  });
+
+  it("closed or left while a save is on its way: the answers go again, since that save may go with it", async () => {
+    const onLeaving = vi.fn();
+    const shown = show(
+      vi.fn(() => new Promise<void>(() => {})),
+      undefined,
+      undefined,
+      undefined,
+      onLeaving
+    );
+    fireEvent.click(screen.getByText("pick"));
+    await tick();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(onLeaving).toHaveBeenLastCalledWith(sentB);
+    shown.unmount();
+    expect(onLeaving).toHaveBeenCalledTimes(2);
+  });
+
+  it("a module that is in sends nothing more", async () => {
+    const onLeaving = vi.fn();
+    const shown = show(vi.fn(), undefined, undefined, undefined, onLeaving);
+    fireEvent.click(screen.getByText("pick"));
+    fireEvent.click(screen.getByText("submit"));
+    await flush();
+    window.dispatchEvent(new Event("pagehide"));
+    shown.unmount();
+    expect(onLeaving).not.toHaveBeenCalled();
   });
 });

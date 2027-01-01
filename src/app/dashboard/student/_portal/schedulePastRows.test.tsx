@@ -7,7 +7,10 @@ vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn(async ()
 vi.mock("./SchedulePay", () => ({ default: () => null }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({}));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), from: vi.fn(), set: vi.fn() } }));
 vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
 vi.mock("./homeworkMotion", async (load) => ({ ...(await load<object>()), calm: () => true }));

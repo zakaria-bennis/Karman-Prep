@@ -15,6 +15,7 @@ const MINE = "11111111-1111-4111-8111-111111111111";
 const THEIRS = "22222222-2222-4222-8222-222222222222";
 const CLOSED = "66666666-6666-4666-8666-666666666666";
 const OTHER_USER = "33333333-3333-4333-8333-333333333333";
+const PRESS = "77777777-7777-4777-8777-777777777777";
 const ME = "44444444-4444-4444-8444-444444444444";
 
 const state = { role: "teacher" as "teacher" | "admin", readOnly: false };
@@ -45,6 +46,7 @@ vi.mock("@/lib/school/access", () => ({
   closedClasses: vi.fn(async () => [{ ...myClass, id: CLOSED, closedAt: "2026-06-01T00:00:00Z" }]),
 }));
 
+const HAND = { classId: MINE, teacherUserId: OTHER_USER, from: null };
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
 const writes: { table: string; op: string }[] = [];
 /** What the last insert held. */
@@ -127,7 +129,7 @@ vi.mock("@/lib/school/member-news", () => told);
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: vi.fn() }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query, rpc }) }));
 vi.mock("@/lib/school/email", () => ({
-  sendNudgeEmail: vi.fn(async () => false),
+  sendNudges: vi.fn(async (to: string[]) => to.map(() => false)),
   sendInviteEmail: vi.fn(async () => false),
 }));
 vi.mock("@/lib/school/teachers", async (actual) => ({
@@ -166,13 +168,14 @@ beforeEach(() => {
   failingWrites.clear();
 });
 
-const NOT_FOUND = { ok: false, message: "That class was not found." };
+const NOT_FOUND = { ok: false, message: "That class is not one of yours." };
 // a due date the action accepts on any day the tests run: a fixed date lapses once it passes
 const SOON = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
 
 describe("a teacher's class actions refuse other classes", () => {
   it("assign", async () => {
     const r = await actions.assignWork({
+      press: PRESS,
       classIds: [THEIRS],
       kind: "full_length_test",
       targetId: null,
@@ -188,9 +191,9 @@ describe("a teacher's class actions refuse other classes", () => {
     expect(writes).toEqual([]);
   });
   it("nudge", async () => {
-    expect(await actions.nudgeStudents({ classId: THEIRS, seatIds: [OTHER_USER] })).toEqual(
-      NOT_FOUND
-    );
+    expect(
+      await actions.nudgeStudents({ to: [{ classId: THEIRS, seatIds: [OTHER_USER] }] })
+    ).toEqual(NOT_FOUND);
     expect(writes).toEqual([]);
   });
   it("remove a student seated in another class", async () => {
@@ -202,7 +205,7 @@ describe("a teacher's class actions refuse other classes", () => {
     };
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: false,
-      message: "That student was not found.",
+      message: "This student is not in one of your classes now. Reload the page.",
     });
     expect(writes).toEqual([]);
   });
@@ -213,17 +216,16 @@ describe("a teacher's class actions refuse other classes", () => {
       title: "x",
       due_on: "2026-12-01",
     };
-    expect(await actions.cancelAssignment({ assignmentId: OTHER_USER })).toEqual({
-      ok: false,
-      message: "That assignment was not found.",
-    });
+    const message = "That homework was taken off, or it is not one of yours.";
+    const off = await actions.cancelAssignment({ assignmentId: OTHER_USER });
+    expect(off).toEqual({ ok: false, message });
     expect(writes).toEqual([]);
   });
 });
 
 describe("bad input is refused before any write", () => {
   it("a skill that is not on the list, a missing Domain, a date out of range", async () => {
-    const base = { classIds: [MINE], dueOn: SOON };
+    const base = { press: PRESS, classIds: [MINE], dueOn: SOON };
     expect(
       (await actions.assignWork({ ...base, kind: "skill_practice", targetId: "nope" })).ok
     ).toBe(false);
@@ -259,6 +261,7 @@ describe("bad input is refused before any write", () => {
   });
   it("assigns to my own class", async () => {
     const r = await actions.assignWork({
+      press: PRESS,
       classIds: [MINE],
       kind: "skill_practice",
       targetId: "m-linear-functions",
@@ -271,6 +274,7 @@ describe("bad input is refused before any write", () => {
     const id = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, "0")}`;
     const to = (n: number) =>
       actions.assignWork({
+        press: PRESS,
         classIds: Array.from({ length: n }, (_, i) => id(i)),
         kind: "skill_practice",
         targetId: "m-linear-functions",
@@ -286,6 +290,7 @@ describe("bad input is refused before any write", () => {
 describe("the same questions for the class, or each student's own", () => {
   const work = (over: object = {}) =>
     actions.assignWork({
+      press: PRESS,
       classIds: [MINE],
       kind: "skill_practice",
       targetId: "m-linear-functions",
@@ -325,6 +330,7 @@ describe("homework for some of a class", () => {
   const SEAT = "66666666-6666-4666-8666-666666666666";
   const few = (over: object = {}) =>
     actions.assignWork({
+      press: PRESS,
       classIds: [MINE],
       kind: "skill_practice",
       targetId: "m-linear-functions",
@@ -337,7 +343,7 @@ describe("homework for some of a class", () => {
     lists.school_seats = [{ id: SEAT, student_user_id: OTHER_USER }];
     const r = await few();
     expect(r.ok).toBe(true);
-    expect(r.message).toMatch(/^Sent to 1 student, due /);
+    expect(r.message).toMatch(/^Linear functions sent to 1 student, due /);
     expect(writes).toEqual([{ table: "school_assignments", op: "insert" }]);
   });
 
@@ -374,7 +380,7 @@ describe("admin actions refuse teachers", () => {
     expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(ONLY);
     expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(ONLY);
     expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(ONLY);
-    expect(await admin.handClass({ classId: MINE, teacherUserId: ME })).toEqual(ONLY);
+    expect(await admin.handClass(HAND)).toEqual(ONLY);
     expect(writes).toEqual([]);
   });
 });
@@ -401,6 +407,7 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
     expect(await actions.changeDue({ assignmentId: OTHER_USER, dueOn: soon })).toEqual(REFUSED);
     expect(
       await actions.assignWork({
+        press: PRESS,
         classIds: [MINE],
         kind: "skill_practice",
         targetId: "m-linear-functions",
@@ -409,21 +416,26 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
     ).toEqual(REFUSED);
     expect(await actions.cancelAssignment({ assignmentId: OTHER_USER })).toEqual(REFUSED);
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual(REFUSED);
-    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual(REFUSED);
+    expect(await actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] })).toEqual(
+      REFUSED
+    );
     if (role === "admin") {
       expect(await admin.inviteMember({ email: "a@b.org", role: "teacher" })).toEqual(REFUSED);
       expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(REFUSED);
       expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(REFUSED);
       expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(REFUSED);
-      expect(await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER })).toEqual(REFUSED);
+      expect(await admin.handClass(HAND)).toEqual(REFUSED);
     }
     expect(writes).toEqual([]);
   });
 });
 
+const NONE = async (to: readonly string[]) => to.map(() => false);
+
 describe("a nudge is its email", () => {
   const seat = (id: string, name: string) => ({
     id,
+    class_id: MINE,
     student_user_id: id,
     student: { first_name: name, email: `${name.toLowerCase()}@school.test` },
   });
@@ -431,7 +443,9 @@ describe("a nudge is its email", () => {
 
   it("gives every claim back when no email went out", async () => {
     lists.school_seats = TWO;
-    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    const result = await actions.nudgeStudents({
+      to: [{ classId: MINE, seatIds: [OTHER_USER, ME] }],
+    });
     expect(result).toEqual({
       ok: false,
       message: "The nudge could not be sent. Try again in a little while.",
@@ -441,9 +455,11 @@ describe("a nudge is its email", () => {
 
   it("counts only the students it reached, and gives back the claim of one it did not", async () => {
     lists.school_seats = TWO;
-    const { sendNudgeEmail } = await import("@/lib/school/email");
-    vi.mocked(sendNudgeEmail).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    const { sendNudges } = await import("@/lib/school/email");
+    vi.mocked(sendNudges).mockResolvedValueOnce([true, false]);
+    const result = await actions.nudgeStudents({
+      to: [{ classId: MINE, seatIds: [OTHER_USER, ME] }],
+    });
     expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 could not be reached." });
     expect(writes).toEqual([{ table: "school_nudges", op: "delete" }]);
   });
@@ -452,7 +468,10 @@ describe("a nudge is its email", () => {
 describe("closing a class, held by the database", () => {
   it("closes an empty class of mine, through the guarded function only", async () => {
     const r = await actions.archiveClass({ classId: MINE });
-    expect(r).toEqual({ ok: true, message: "Period 3 is closed." });
+    expect(r).toEqual({
+      ok: true,
+      message: "Period 3 is closed. You can open it again at the end of Classes.",
+    });
     expect(close.calls).toEqual([{ p_school_id: "school-1", p_class_id: MINE, p_actor_id: ME }]);
     expect(writes).toEqual([]);
   });
@@ -471,7 +490,8 @@ describe("closing a class, held by the database", () => {
     });
     close.error = null;
     close.left = null;
-    expect(await actions.archiveClass({ classId: MINE })).toEqual(NOT_FOUND);
+    const gone = await actions.archiveClass({ classId: MINE });
+    expect(gone).toEqual({ ok: false, message: "That class is closed already." });
   });
 
   it("never asks the database to close another teacher's class", async () => {
@@ -483,6 +503,7 @@ describe("closing a class, held by the database", () => {
 describe("one nudge a day, held by the database", () => {
   const seat = (id: string, name: string) => ({
     id,
+    class_id: MINE,
     student_user_id: id,
     student: { first_name: name, email: `${name.toLowerCase()}@school.test` },
   });
@@ -490,67 +511,73 @@ describe("one nudge a day, held by the database", () => {
   it("emails only the students the database claimed", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai"), seat(ME, "Kit")];
     claim.only = [ME];
-    const { sendNudgeEmail } = await import("@/lib/school/email");
-    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
-    const result = await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER, ME] });
+    const { sendNudges } = await import("@/lib/school/email");
+    vi.mocked(sendNudges).mockClear().mockResolvedValue([true]);
+    const result = await actions.nudgeStudents({
+      to: [{ classId: MINE, seatIds: [OTHER_USER, ME] }],
+    });
     expect(result).toEqual({ ok: true, message: "Nudged 1 student. 1 already had one today." });
-    expect(vi.mocked(sendNudgeEmail).mock.calls.map((c) => c[0])).toEqual(["kit@school.test"]);
+    expect(vi.mocked(sendNudges).mock.calls.map((c) => c[0])).toEqual([["kit@school.test"]]);
     expect(writes).toEqual([]);
-    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
+    vi.mocked(sendNudges).mockReset().mockImplementation(NONE);
   });
 
   it("sends nothing when everyone was nudged in the last 20 hours", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
     claim.only = [];
-    const { sendNudgeEmail } = await import("@/lib/school/email");
-    vi.mocked(sendNudgeEmail).mockClear();
-    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
-      ok: true,
-      message: "Already nudged today. You can send one a day.",
-    });
-    expect(sendNudgeEmail).not.toHaveBeenCalled();
+    const { sendNudges } = await import("@/lib/school/email");
+    vi.mocked(sendNudges).mockClear();
+    expect(await actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] })).toEqual(
+      {
+        ok: true,
+        message: "Already nudged today. You can send one a day.",
+      }
+    );
+    expect(vi.mocked(sendNudges).mock.calls.flatMap((c) => c[0])).toEqual([]);
   });
 
   it("refuses, and emails nobody, when the claim cannot be made", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
     claim.error = { message: "down" };
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { sendNudgeEmail } = await import("@/lib/school/email");
-    vi.mocked(sendNudgeEmail).mockClear();
-    expect(await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] })).toEqual({
-      ok: false,
-      message: "We couldn't send the nudge. Try again.",
-    });
-    expect(sendNudgeEmail).not.toHaveBeenCalled();
+    const { sendNudges } = await import("@/lib/school/email");
+    vi.mocked(sendNudges).mockClear();
+    expect(await actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] })).toEqual(
+      {
+        ok: false,
+        message: "We couldn't send the nudge. Try again.",
+      }
+    );
+    expect(vi.mocked(sendNudges).mock.calls.flatMap((c) => c[0])).toEqual([]);
     expect(writes).toEqual([]);
   });
 
   it("two presses at once email the child once", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
-    const { sendNudgeEmail } = await import("@/lib/school/email");
-    vi.mocked(sendNudgeEmail).mockClear().mockResolvedValue(true);
+    const { sendNudges } = await import("@/lib/school/email");
+    vi.mocked(sendNudges).mockClear().mockResolvedValue([true]);
     const [one, two] = await Promise.all([
-      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
-      actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] }),
+      actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] }),
+      actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] }),
     ]);
-    expect(sendNudgeEmail).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(sendNudges).mock.calls.flatMap((c) => c[0])).toEqual(["kai@school.test"]);
     expect([one.message, two.message].sort()).toEqual([
       "Already nudged today. You can send one a day.",
       "Nudged 1 student.",
     ]);
-    vi.mocked(sendNudgeEmail).mockReset().mockResolvedValue(false);
+    vi.mocked(sendNudges).mockReset().mockImplementation(NONE);
   });
 
   it("asks in one sorted order, each student once, so two requests never deadlock", async () => {
     const ids = [OTHER_USER, ME].sort();
     lists.school_seats = [seat(ids[1], "Zed"), seat(ids[0], "Ada"), seat(ids[1], "Zed")];
-    await actions.nudgeStudents({ classId: MINE, seatIds: [ids[1], ids[0]] });
+    await actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [ids[1], ids[0]] }] });
     expect(claim.calls.map((c) => c.p_student_ids)).toEqual([ids]);
   });
 
   it("asks the database for each student once, by their user id", async () => {
     lists.school_seats = [seat(OTHER_USER, "Kai")];
-    await actions.nudgeStudents({ classId: MINE, seatIds: [OTHER_USER] });
+    await actions.nudgeStudents({ to: [{ classId: MINE, seatIds: [OTHER_USER] }] });
     expect(claim.calls.map((c) => c.p_student_ids)).toEqual([[OTHER_USER]]);
   });
 });
@@ -584,10 +611,10 @@ describe("a closed class", () => {
   it("opens again when it is theirs, and no other does", async () => {
     expect(await actions.reopenClass({ classId: CLOSED })).toEqual({
       ok: true,
-      message: "Period 3 is open again.",
+      message: expect.stringContaining("Period 3 is open again with 3 students."),
     });
     expect(steps[0].args).toEqual({ p_school_id: "school-1", p_class_id: CLOSED });
-    expect(await actions.reopenClass({ classId: THEIRS })).toEqual(NOT_FOUND);
+    expect((await actions.reopenClass({ classId: THEIRS })).message).toMatch(/not one of yours/);
     expect(steps).toHaveLength(1);
   });
 });
@@ -596,7 +623,7 @@ describe("homework's due date", () => {
   const change = (dueOn: string) => actions.changeDue({ assignmentId: OTHER_USER, dueOn });
   it("moves within the coming year, for a class of theirs", async () => {
     rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: SOON };
-    expect((await change(SOON)).ok).toBe(true);
+    expect((await change(SOON)).message).toMatch(/^x is now due [A-Z][a-z]+ \d+\.$|, \d{4}\.$/);
     expect(writes).toEqual([{ table: "school_assignments", op: "update" }]);
     expect((await change("2020-01-01")).ok).toBe(false);
     rows.school_assignments = { id: OTHER_USER, class_id: THEIRS, title: "x", due_on: SOON };
@@ -652,7 +679,7 @@ describe("removing a student", () => {
     };
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
-      message: "Kai left Period 3.",
+      message: expect.stringMatching(/^Kai is out of Period 3\. The class's new code is \w{6}\.$/),
     });
     expect(steps).toEqual([
       {
@@ -660,12 +687,13 @@ describe("removing a student", () => {
         args: { p_school_id: "school-1", p_seat_id: OTHER_USER, p_actor_id: ME },
       },
     ]);
+    // its code changes with them, and only when they are out
+    expect(writes).toEqual([{ table: "school_classes", op: "update" }]);
+    writes.length = 0;
     stuck = true;
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
-      ok: false,
-      message: "We couldn't remove them. Try again.",
-    });
+    const not = { ok: false, message: "We couldn't remove them. Try again." };
+    expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual(not);
     expect(writes).toEqual([]);
   });
 });

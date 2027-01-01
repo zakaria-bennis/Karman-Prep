@@ -2,7 +2,7 @@
 // Free that day, and only Billing said so.
 import type { SchoolContext } from "@/lib/school/access";
 import { SOON_DAYS } from "@/lib/school/ending";
-import { formatLongDate, timeLeft } from "@/lib/school/terms";
+import { formatLongDate, timeIsOver, timeLeft } from "@/lib/school/terms";
 import { today } from "./dates";
 import { Way } from "./Way";
 import s from "./school.module.css";
@@ -11,8 +11,7 @@ export function SchoolTime({ ctx, now }: { ctx: SchoolContext; now: Date }) {
   const { days } = timeLeft(ctx.school.until, today(now));
   if (days > SOON_DAYS) return null;
   const day = formatLongDate(ctx.school.until);
-  // the last day itself is still theirs
-  const over = ctx.school.until.slice(0, 10) < today(now);
+  const over = timeIsOver(ctx.school.until, today(now));
   return (
     <p className={s.time} role="status">
       {`Your school's Karman license ${over ? "ended" : "ends"} ${day}.`}{" "}

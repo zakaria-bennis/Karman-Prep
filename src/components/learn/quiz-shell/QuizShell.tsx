@@ -47,7 +47,7 @@ import { LevelUpCard } from "./LevelUpCard";
 import { useQuizLayout, useUnmeasured } from "./use-quiz-layout";
 import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
-import { useShortcuts } from "./use-shortcuts";
+import { useShortcuts, type ShortcutHandlers } from "./use-shortcuts";
 import { KEYS_SLOT_ID } from "./NumericEntry";
 import { useAnswerRecord } from "./use-answer-record";
 import { useSecondChance } from "./use-second-chance";
@@ -118,7 +118,7 @@ export function QuizShell(props: QuizShellProps) {
           : [],
     [q, shuffled]
   );
-  const noteRecord = useAnswerRecord({
+  const { noteRecord, sendOpen } = useAnswerRecord({
     attemptKey,
     mode: mode.grading,
     enabled: !props.loading && mode.grading !== "locked",
@@ -254,19 +254,25 @@ export function QuizShell(props: QuizShellProps) {
     closeCalculator: () => setCalcOpen(false),
   });
   const last = index + 1 >= total;
+  /** Hands the section in, with the time on the question still open. */
+  const finish = (reason?: "time") => {
+    if (mode.grading === "end") sendOpen();
+    if (reason) props.onFinish?.(reason);
+    else props.onFinish?.();
+  };
   const goNext = () => {
     if (!last) {
       speedStart("next_question");
       return go(index + 1);
     }
     if (mode.grading === "end") return setChecking(true);
-    props.onFinish?.();
+    finish();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
   const exit = () =>
     mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
-  useShortcuts({
+  const keys: ShortcutHandlers = {
     pick: (letter) => {
       if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
       if (!q.answer_choices.some((c) => c.letter === letter)) return false;
@@ -313,7 +319,16 @@ export function QuizShell(props: QuizShellProps) {
       if (nextSize) s.setTextSize(nextSize);
     },
     help: () => setDialog((d) => (d === "shortcuts" ? null : "shortcuts")),
-  });
+  };
+  // a window over the question, or a section on its way: the keys never change what is behind it
+  const { help, reference } = keys;
+  useShortcuts(
+    props.asking || props.submitting
+      ? {}
+      : dialog
+        ? { help, reference: dialog === "reference" ? reference : undefined }
+        : keys
+  );
 
   if (props.loading || !q) return <ShellSkeleton layout={layout} />;
   const ws = s.ws;
@@ -386,7 +401,7 @@ export function QuizShell(props: QuizShellProps) {
       answer={answer}
       holding={holding}
       last={isLastQuestion(index, total, props.endless)}
-      onSubmitSection={() => props.onFinish?.()}
+      onSubmitSection={() => finish()}
       onSubmit={(picked) => submit(q.id, picked)}
       onNext={goNext}
     />
@@ -465,7 +480,7 @@ export function QuizShell(props: QuizShellProps) {
                         startedAtMs={startedAt}
                         heldAt={props.clockHeldAt}
                         accommodation={props.accommodation}
-                        onExpire={() => props.onFinish?.("time")}
+                        onExpire={() => finish("time")}
                       />
                     )
                   }

@@ -22,6 +22,7 @@ import { formatPhone } from "@/lib/marketing/lead-rules";
 import { formatLongDate, type Standing } from "@/lib/school/terms";
 import { ManageSchool, SettleRequest } from "./ManageSchool";
 import { NewSchool } from "./NewSchool";
+import { ScrollHere } from "./ScrollHere";
 import { nextLastDay, sameLastDay } from "./schemas";
 
 export const metadata: Metadata = { title: "Schools | Karman admin" };
@@ -146,7 +147,12 @@ export default async function SchoolsPage({
                     .join(", ")}
                   end={
                     <>
-                      {focus === s.id && <Chip tone="good">New</Chip>}
+                      {/* opened from the search */}
+                      {focus === s.id && (
+                        <ScrollHere>
+                          <Chip tone="good">Found</Chip>
+                        </ScrollHere>
+                      )}
                       <Chip tone={tone}>{word}</Chip>
                       <ManageSchool
                         school={s}

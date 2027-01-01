@@ -52,31 +52,45 @@ export async function listFlaggedDirectMessages(
 // Moderation actions (approve / reject from /admin/moderation)
 // ─────────────────────────────────────────────────────────────
 
-/** Updates a chat_message row to 'approved' state after a human
- *  review. Also stamps the human_review_* audit fields. The Slack
- *  post is performed by the caller (it needs the channel context);
- *  the resulting slack_message_ts is passed here. */
+/** Updates a held chat_message row to 'approved' state after a human
+ *  review. Also stamps the human_review_* audit fields. Null when it
+ *  is not held any more: of two presses only one gets the row. The
+ *  Slack post is performed by the caller after this (it needs the
+ *  channel context), and saved with updateChatMessageSlackTs. */
 export async function approveChatMessage(args: {
   messageId: string;
   adminUuid: string;
-  slackMessageTs: string;
-}): Promise<ChatMessageRow> {
+}): Promise<ChatMessageRow | null> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("chat_messages")
     .update({
       moderation_status: "approved",
-      slack_message_ts: args.slackMessageTs,
       human_reviewed: true,
       human_review_action: "approved",
       human_reviewed_by: args.adminUuid,
       human_reviewed_at: new Date().toISOString(),
     })
     .eq("id", args.messageId)
-    .select("*")
-    .single();
+    .eq("moderation_status", "flagged")
+    .select("*");
   if (error) throw error;
-  return data as ChatMessageRow;
+  return (data as ChatMessageRow[] | null)?.[0] ?? null;
+}
+
+/** An approved message the class chat did not take is held again. */
+export async function holdChatMessageAgain(messageId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("chat_messages")
+    .update({
+      moderation_status: "flagged",
+      human_reviewed: false,
+      human_review_action: null,
+      human_reviewed_by: null,
+      human_reviewed_at: null,
+    })
+    .eq("id", messageId);
+  if (error) throw error;
 }
 
 export async function rejectChatMessage(args: {

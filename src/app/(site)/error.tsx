@@ -1,14 +1,12 @@
 "use client";
 
-// A marketing page that failed to draw: the site's frame stays, with one sentence, a way to try again and
-// the way home. Nothing about the failure itself is shown to the visitor.
-import { useRouter } from "next/navigation";
-import { startTransition, useEffect } from "react";
-import SitePage from "@/components/site/SitePage";
-import { litFonts } from "@/components/site/home/fonts";
-import { TextLink } from "@/components/site/parts";
-import { ROUTES } from "@/components/site/routes";
-import { SITE } from "@/lib/marketing/site-copy";
+// A marketing page that failed to draw (components/site/FailedPage.tsx). Next.js sends this file with every page of the
+// site, and the screen is a whole page of its own: its frame, its footer and all of the site's words. So it is fetched
+// only when a page has failed (2026-12-31). If that fails too, the app's own error screen (app/error.tsx) shows.
+import dynamic from "next/dynamic";
+import { useEffect } from "react";
+
+const FailedPage = dynamic(() => import("@/components/site/FailedPage"));
 
 export default function SiteError({
   error,
@@ -17,33 +15,8 @@ export default function SiteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const router = useRouter();
   useEffect(() => {
     console.error("[site] page failed:", error.digest ?? error.message);
   }, [error]);
-  return (
-    <SitePage kind="lit" className={`${litFonts} relit rl-lost`}>
-      <section className="lost">
-        <div className="lost-in">
-          <h1>{SITE["error title"]}</h1>
-          <p className="lede">{SITE["error text"]}</p>
-          <div className="lost-links">
-            <button
-              type="button"
-              className="btn"
-              onClick={() =>
-                startTransition(() => {
-                  router.refresh();
-                  reset();
-                })
-              }
-            >
-              <span className="lb">{SITE["error retry"]}</span>
-            </button>
-            <TextLink label={SITE["not found home"]} href={ROUTES.home} />
-          </div>
-        </div>
-      </section>
-    </SitePage>
-  );
+  return <FailedPage reset={reset} />;
 }

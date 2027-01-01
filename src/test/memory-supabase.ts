@@ -50,6 +50,7 @@ const OF_USER: Record<string, string> = {
   tutor_assignments: "student_user_id",
   tutor_homework: "student_user_id",
   school_seats: "student_user_id",
+  parent_student_links: "student_user_id",
 };
 const oneOf = (table: string, local: string): Join => ({ table, many: false, local, remote: "id" });
 const EMBEDS: Record<string, Join> = {
@@ -68,15 +69,12 @@ const EMBEDS: Record<string, Join> = {
   },
   "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "tutor_homework.users": { table: "users", many: false, local: "student_user_id", remote: "id" },
-  "tutor_assignments.users": {
-    table: "users",
-    many: false,
-    local: "student_user_id",
-    remote: "id",
-  },
+  "tutor_assignments.users": oneOf("users", "student_user_id"),
+  "parent_student_links.users": oneOf("users", "parent_user_id"),
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
+  "class_attendance.sessions": oneOf("sessions", "session_id"),
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
@@ -84,14 +82,10 @@ const EMBEDS: Record<string, Join> = {
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_assignments.school_classes": oneOf("school_classes", "class_id"),
   "school_seats.school_classes": oneOf("school_classes", "class_id"),
+  "school_seats.schools": oneOf("schools", "school_id"),
   "school_classes.users": oneOf("users", "teacher_user_id"),
   "school_classes.schools": oneOf("schools", "school_id"),
-  "tutor_affiliate_redemptions.tutor_affiliates": {
-    table: "tutor_affiliates",
-    many: false,
-    local: "affiliate_id",
-    remote: "id",
-  },
+  "tutor_affiliate_redemptions.tutor_affiliates": oneOf("tutor_affiliates", "affiliate_id"),
   "pro_guarantees.pro_guarantee_claims": {
     table: "pro_guarantee_claims",
     many: true,
@@ -289,6 +283,8 @@ function passing(op: string, value: unknown): (v: unknown) => boolean {
       return (v) => v !== value;
     case "in":
       return (v) => (value as unknown[]).includes(v);
+    case "contains":
+      return some((v) => (value as unknown[]).every((x) => (v as unknown[]).includes(x)));
     case "gte":
       return some((v) => compare(v, value) >= 0);
     case "gt":
@@ -392,7 +388,11 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     /** The embed a filter's column is in ("quiz_runs.student_id"), or "" for the row itself. */
     const embedOf = (column: string) => {
       const dot = column.indexOf(".");
-      const name = dot > 0 && !column.includes("->") ? column.slice(0, dot) : "";
+      const said = dot > 0 && !column.includes("->") ? column.slice(0, dot) : "";
+      const name =
+        splitTop(columns)
+          .map(embedIn)
+          .find((e) => e?.name === said)?.table ?? said;
       return EMBEDS[`${table}.${name}`] ? name : "";
     };
     const read = (row: Row, column: string): unknown => {
@@ -400,7 +400,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       if (name) {
         const join = joinOf(table, name);
         const other = rows(join.table).find((r) => r[join.remote] === row[join.local]);
-        return other ? other[column.slice(name.length + 1)] : undefined;
+        return other ? other[column.slice(column.indexOf(".") + 1)] : undefined;
       }
       return column === "student_id" ? ownerOf(table, row) : valueAt(row, column);
     };
@@ -563,11 +563,9 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       lt: (c: string, v: unknown) => keep(c, cond(c, "lt", v)),
       is: (c: string, v: unknown) => keep(c, cond(c, "is", v)),
       like: (c: string, v: unknown) => keep(c, cond(c, "like", v)),
+      contains: (c: string, v: unknown[]) => keep(c, cond(c, "contains", v)),
       filter: (c: string, op: string, v: unknown) => keep(c, cond(c, op, v)),
-      not(c: string, op: string, v: unknown) {
-        const passes = cond(c, op, v);
-        return keep(c, (at) => !passes(at));
-      },
+      not: (c: string, op: string, v: unknown) => keep(c, (at) => !cond(c, op, v)(at)),
       /** "a.eq.x,and(b.eq.y,c.eq.z)": any of them. */
       or(text: string) {
         const one = (part: string): Filter => {

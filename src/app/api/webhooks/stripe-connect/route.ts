@@ -41,6 +41,7 @@ import {
   decideRetryOutcome,
   MAX_PROCESSING_ATTEMPTS,
 } from "@/lib/integrations/stripe/connect-retry";
+import { tellPayoutFailed } from "@/lib/tutor-pay/payout-told";
 import type { Json } from "@/types/supabase";
 
 export const runtime = "nodejs";
@@ -241,24 +242,47 @@ async function handleAccountUpdated(event: Stripe.Event, supabase: Supabase) {
 // ──────────────────────────────────────────────────────────
 // payout.paid → mark payout_requests as paid
 // ──────────────────────────────────────────────────────────
-async function handlePayoutPaid(event: Stripe.Event, supabase: Supabase) {
-  const payout = event.data.object as Stripe.Payout;
-  const { data: req, error: reqErr } = await supabase
+/** The request a payout is for, by the id kept with it. A payout Stripe never clearly answered for
+ *  (payout-actions.ts) has none kept: its request is the failed one the payout itself names. */
+async function requestOf(payout: Stripe.Payout, supabase: Supabase) {
+  const cols =
+    "id, status, notes, stripe_payout_id, tutor_user_id, session_ids, total_amount, net_amount";
+  const { data, error } = await supabase
     .from("payout_requests")
-    .select("id, status, session_ids")
+    .select(cols)
     .eq("stripe_payout_id", payout.id)
     .maybeSingle();
-  if (reqErr) throw new Error(`payout_requests select failed: ${reqErr.message}`);
+  if (error) throw new Error(`payout_requests select failed: ${error.message}`);
+  const named = payout.metadata?.request_id;
+  if (data || !named) return data;
+  const { data: unclear, error: unclearErr } = await supabase
+    .from("payout_requests")
+    .select(cols)
+    .eq("id", named)
+    .eq("status", "failed")
+    .is("stripe_payout_id", null)
+    .maybeSingle();
+  if (unclearErr) throw new Error(`payout_requests select failed: ${unclearErr.message}`);
+  return unclear;
+}
+
+/** How a request's notes begin once Stripe has said its payout failed. */
+const BOUNCED = "payout failed:";
+
+async function handlePayoutPaid(event: Stripe.Event, supabase: Supabase) {
+  const payout = event.data.object as Stripe.Payout;
+  const req = await requestOf(payout, supabase);
   if (!req) return; // unknown payout — log via webhook_events but no action
   // Stripe can call a payout paid and later failed, never the other way: a paid event that arrives
   // after the failed one is the older news
-  if (req.status === "failed") return;
+  if (req.status === "failed" && req.stripe_payout_id) return;
 
   if (req.status !== "paid") {
     const { error: updErr } = await supabase
       .from("payout_requests")
       .update({
         status: "paid",
+        stripe_payout_id: payout.id,
         paid_at: new Date().toISOString(),
       })
       .eq("id", req.id);
@@ -285,20 +309,18 @@ async function handlePayoutPaid(event: Stripe.Event, supabase: Supabase) {
 // ──────────────────────────────────────────────────────────
 async function handlePayoutFailed(event: Stripe.Event, supabase: Supabase) {
   const payout = event.data.object as Stripe.Payout;
-  const { data: req, error: reqErr } = await supabase
-    .from("payout_requests")
-    .select("id, tutor_user_id, session_ids, total_amount, net_amount")
-    .eq("stripe_payout_id", payout.id)
-    .maybeSingle();
-  if (reqErr) throw new Error(`payout_requests select failed: ${reqErr.message}`);
+  const req = await requestOf(payout, supabase);
   if (!req) return;
+  // Stripe can send the same news twice: one the founder has settled since is not opened again
+  if (req.status === "paid" && req.notes?.startsWith(BOUNCED)) return;
 
   const failureReason = payout.failure_message || payout.failure_code || "unknown";
   const { error: updErr } = await supabase
     .from("payout_requests")
     .update({
       status: "failed",
-      notes: `payout failed: ${failureReason}`,
+      stripe_payout_id: payout.id,
+      notes: `${BOUNCED} ${failureReason}`,
     })
     .eq("id", req.id);
   if (updErr) throw new Error(`payout_requests update failed: ${updErr.message}`);
@@ -312,30 +334,23 @@ async function handlePayoutFailed(event: Stripe.Event, supabase: Supabase) {
     if (sessErr) throw new Error(`sessions update failed: ${sessErr.message}`);
   }
 
-  // Notify admin — best-effort. If this throws, the outer retry
-  // loop reruns the whole handler; the payout_requests update is
-  // idempotent so reruns are safe.
-  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL;
-  if (adminEmail) {
-    try {
-      await resend.emails.send({
-        from: FROM,
-        to: adminEmail,
-        subject: `[KarmanPrep] Tutor payout failed — ${req.id}`,
-        html: `<p>A tutor payout failed at Stripe.</p>
-<ul>
-  <li><strong>Request id:</strong> ${req.id}</li>
-  <li><strong>Stripe payout id:</strong> ${payout.id}</li>
-  <li><strong>Tutor user_id:</strong> ${req.tutor_user_id}</li>
-  <li><strong>Net amount:</strong> $${Number(req.net_amount ?? req.total_amount).toFixed(2)}</li>
-  <li><strong>Failure reason:</strong> ${failureReason}</li>
-</ul>
-<p>The money is in the tutor's connected Stripe balance — they need to update their bank/card and retry, or you can contact Stripe support.</p>`,
-      });
-    } catch (err) {
-      console.warn("[stripe-connect] admin notify failed:", err);
-    }
-  }
+  const { data: tutor, error: tutorErr } = await supabase
+    .from("users")
+    .select("first_name, last_name, email, stripe_connect_account_id")
+    .eq("id", req.tutor_user_id)
+    .maybeSingle();
+  if (tutorErr) throw new Error(`tutor select failed: ${tutorErr.message}`);
+  const gross = Number(req.total_amount);
+  // once per request, however often Stripe says it: an email, and a line on Today until it is settled
+  await tellPayoutFailed({
+    requestId: req.id,
+    tutor:
+      [tutor?.first_name, tutor?.last_name].filter(Boolean).join(" ") || tutor?.email || "a tutor",
+    account: tutor?.stripe_connect_account_id ?? event.account ?? "the tutor's account",
+    gross,
+    net: Number(req.net_amount ?? gross),
+    why: failureReason,
+  });
 }
 
 // ──────────────────────────────────────────────────────────

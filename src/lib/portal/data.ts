@@ -58,9 +58,8 @@ export interface PortalData {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid. */
   proOverdue?: true;
-  /** Their Pro comes from an outside tutor's code: their parent has the parent portal, and nothing is sold to either, but
-   *  for the locked workshop's sheet
-   *  (school/offers.ts). */
+  /** Their Pro comes from an outside tutor's code: their parent has the parent portal, and nothing is sold to either, in
+   *  Settings, Guarantee too, but for the locked workshop's sheet (school/offers.ts). */
   proFromTutor?: true;
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;

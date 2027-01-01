@@ -18,11 +18,13 @@ import {
   findChatChannelById,
   findChatMessageById,
   findDirectMessageById,
+  holdChatMessageAgain,
   listActionsForUser,
   listRecentFlaggedFromSender,
   recordModerationAction,
   rejectChatMessage,
   rejectDirectMessage,
+  updateChatMessageSlackTs,
 } from "@/lib/supabase/queries/chat";
 import { messageInput, pauseInput, senderInput, warnInput } from "./schemas";
 
@@ -73,20 +75,23 @@ export async function letThrough(input: unknown): Promise<ModerationResult> {
         console.error("[admin/moderation] its picture could not be opened:", err);
         throw new Refused("Its picture could not be opened. Try again in a minute.");
       });
+      // taken before it is sent: a second press, or another tab, finds it decided and sends nothing
+      if (!(await approveChatMessage({ messageId: row.id, adminUuid: admin.userId })))
+        throw new Refused("This one was decided already.");
       const sent = await postMessage({
         channelId: channel.slack_channel_id,
         displayName: row.display_name_override ?? "Karman",
         content: row.content ?? "",
         imageUrls,
-      }).catch((err) => {
+      }).catch(async (err) => {
         console.error("[admin/moderation] could not deliver:", err);
+        await holdChatMessageAgain(row.id);
         throw new Refused("The class chat did not take it. Try again in a minute.");
       });
-      await approveChatMessage({
-        messageId: row.id,
-        adminUuid: admin.userId,
-        slackMessageTs: sent.ts,
-      });
+      // it is delivered either way
+      await updateChatMessageSlackTs(row.id, sent.ts).catch((err) =>
+        console.error("[admin/moderation] its Slack time was not saved:", err)
+      );
     } else await approveDirectMessage({ messageId: row.id, adminUuid: admin.userId });
     await recordModerationAction({
       adminUuid: admin.userId,

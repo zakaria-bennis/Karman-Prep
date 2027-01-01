@@ -8,7 +8,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { takeAsk } from "@/lib/question-ask/limit";
-import { VIEWING_AS, requireSchoolContext, type SchoolContext } from "@/lib/school/access";
+import {
+  VIEWING_AS,
+  requireSchoolContext,
+  visibleClasses,
+  type SchoolContext,
+} from "@/lib/school/access";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 import { sendInviteEmail } from "@/lib/school/email";
@@ -16,6 +21,7 @@ import { inviteEnds, saveInvite } from "@/lib/school/invites";
 import { tellHanded, tellRemoved, tellRole } from "@/lib/school/member-news";
 import { isMember, takeOffSchool } from "@/lib/school/teachers";
 import type { Result } from "./actions";
+import { classGone } from "./class-gone";
 
 const uuid = z.string().uuid();
 const fail = (message: string): Result => ({ ok: false, message });
@@ -75,7 +81,14 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     return fail("We couldn't save the invite. Try again.");
   }
   // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
-  return sendInvite(ctx, email, saved);
+  const r = await sendInvite(ctx, email, saved);
+  // one they had already may change its role, or keep a wider one than was asked for now
+  return saved.again
+    ? {
+        ...r,
+        message: `${email} already had an invite. It is for ${saved.role === "admin" ? "an administrator" : "a teacher"}. ${r.message}`,
+      }
+    : r;
 }
 
 /** Who an email about a change says made it. */
@@ -143,6 +156,33 @@ export async function revokeInvite(input: { inviteId: string }): Promise<Result>
   return { ok: true, message: "Invite canceled." };
 }
 
+/**
+ * Two administrators who take each other's place away in the same moment would leave the school with none.
+ * Whoever finishes last sees it, and keeps their own place. False when it came to that, or when `gone`, who was
+ * just taken off as one, is one again the same way: what was asked for may not stand, so nobody is written to
+ * and the list is looked at again.
+ */
+async function keepAnAdmin(ctx: SchoolContext, gone: string | null): Promise<boolean> {
+  const db = untypedAdmin();
+  const { data, error } = await db
+    .from("school_members")
+    .select("user_id")
+    .eq("school_id", ctx.school.id)
+    .eq("role", "admin");
+  if (error) return true;
+  if (data.length) return !data.some((x) => x.user_id === gone);
+  const { error: unkept } = await db
+    .from("school_members")
+    .upsert(
+      { school_id: ctx.school.id, user_id: ctx.viewer.userId, role: "admin" },
+      { onConflict: "school_id,user_id" }
+    );
+  if (unkept) console.error("[school] no administrator left:", unkept.message);
+  return false;
+}
+
+const MEANWHILE = "Someone changed the roles at the same moment. Look at the list again.";
+
 export async function removeMember(input: { userId: string }): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
@@ -150,11 +190,18 @@ export async function removeMember(input: { userId: string }): Promise<Result> {
   if (!id.success) return fail("That person was not found.");
   if (id.data === ctx.viewer.userId) return fail("You cannot remove your own access.");
   if (!(await isMember(ctx.school.id, id.data))) return fail("That person was not found.");
+  const left = (await visibleClasses(ctx)).filter((c) => c.teacherUserId === id.data).length;
   if (!(await takeOffSchool(ctx.school.id, id.data)))
     return fail("Their access could not be removed. Try again.");
+  if (!(await keepAnAdmin(ctx, id.data))) {
+    refresh();
+    return fail(MEANWHILE);
+  }
   await tellRemoved(id.data, { from: nameOf(ctx), school: ctx.school });
   refresh();
-  return { ok: true, message: "Access removed. Their classes need a new teacher." };
+  const need =
+    left === 1 ? " Their class needs a new teacher." : " Their classes need a new teacher.";
+  return { ok: true, message: `Access removed.${left ? need : ""}` };
 }
 
 const roleSchema = z.object({ userId: uuid, role: z.enum(["teacher", "admin"]) }).strict();
@@ -173,6 +220,11 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
     .eq("user_id", parsed.data.userId)
     .select("user_id");
   if (error || !data?.length) return fail("That person was not found.");
+  const { userId, role } = parsed.data;
+  if (!(await keepAnAdmin(ctx, role === "teacher" ? userId : null))) {
+    refresh();
+    return fail(MEANWHILE);
+  }
   await tellRole(parsed.data.userId, {
     from: nameOf(ctx),
     school: ctx.school,
@@ -186,25 +238,50 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
   };
 }
 
-const handSchema = z.object({ classId: uuid, teacherUserId: uuid.nullable() }).strict();
+const handSchema = z
+  .object({
+    classId: uuid,
+    teacherUserId: uuid.nullable(),
+    /** Who had it on the page this was pressed on. */
+    from: uuid.nullable(),
+  })
+  .strict();
 
-/** Gives a class to one of the school's teachers (or to nobody). */
+/** Gives a class to one of the school's teachers (or to nobody). Not from a page that is old: whoever was given it
+ *  since keeps it. */
 export async function handClass(input: z.input<typeof handSchema>): Promise<Result> {
   const ctx = await adminContext();
   if (typeof ctx === "string") return fail(ctx);
   const parsed = handSchema.safeParse(input);
   if (!parsed.success) return fail("Pick a teacher.");
-  const { classId, teacherUserId } = parsed.data;
+  const { classId, teacherUserId, from } = parsed.data;
   if (teacherUserId && !(await isMember(ctx.school.id, teacherUserId)))
     return fail("That teacher is not part of your school.");
-  const { data, error } = await untypedAdmin()
+  const given = untypedAdmin()
     .from("school_classes")
     .update({ teacher_user_id: teacherUserId })
     .eq("id", classId)
     .eq("school_id", ctx.school.id)
-    .is("archived_at", null)
-    .select("name");
-  if (error || !data?.length) return fail("That class was not found.");
+    .is("archived_at", null);
+  const { data, error } = await (
+    from ? given.eq("teacher_user_id", from) : given.is("teacher_user_id", null)
+  ).select("name");
+  if (error) return fail("The teacher could not be changed. Try again.");
+  const done: Result = {
+    ok: true,
+    message: teacherUserId ? "The class has a new teacher." : "The class no longer has a teacher.",
+  };
+  if (!data?.length) {
+    const now = (await visibleClasses(ctx)).find((c) => c.id === classId);
+    if (!now) return classGone(ctx, classId);
+    // pressed twice, or by two people who picked the same one
+    if (now.teacherUserId === teacherUserId) return done;
+    return fail(
+      now.teacherUserId
+        ? `This class already has a teacher: ${now.teacherName ?? "someone else"}. Reload the page.`
+        : "This class no longer has a teacher. Reload the page."
+    );
+  }
   // an admin who takes the class themselves knows
   if (teacherUserId && teacherUserId !== ctx.viewer.userId)
     await tellHanded(teacherUserId, {
@@ -214,10 +291,7 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
       fresh: false,
     });
   refresh();
-  return {
-    ok: true,
-    message: teacherUserId ? "The class has a new teacher." : "The class no longer has a teacher.",
-  };
+  return done;
 }
 
 const aboutSchema = z

@@ -56,7 +56,10 @@ export function Item({
   const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
   // no Start, so it can never be played through as if it were done (PR 309 review)
-  const real = usePortalData() !== null;
+  const portal = usePortalData();
+  const real = portal !== null;
+  // one in a school's class is sold nothing, so the button says what it is (lockedWord.ts)
+  const inSchool = portal?.inSchool === true;
   const task = work.task;
   // a day still to come on the study plan is a forecast: nothing to press yet
   const planned = task && !onStart;
@@ -127,15 +130,15 @@ export function Item({
         {waits && !small && work.state !== "done" && work.state !== "closed" && (
           <span className={styles.waits}>{planned ? "Coming up" : "Not open yet"}</span>
         )}
-        {/* on Free, after the plan's first days: the trial opens the rest */}
+        {/* on Free, after the plan's first days: the trial opens the rest, and a school's student reads why */}
         {open && !small && task?.locked && (
           <button
             type="button"
             className={`${kit.quiet} ${styles.begin}`}
-            aria-label={`Unlock ${work.name}`}
+            aria-label={inSchool ? `${work.name} is locked` : `Unlock ${work.name}`}
             onClick={() => openTrialOffer("lock")}
           >
-            Unlock
+            {inSchool ? "Locked" : "Unlock"}
           </button>
         )}
         {open && !small && out && !task?.locked && <OutOfQuestions name={work.name} />}

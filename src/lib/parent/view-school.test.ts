@@ -12,7 +12,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/offers", () => ({ hiddenFromParents: m.hidden }));
 vi.mock("@/lib/checkout/cohort-now", () => ({ holdsCohortCached: vi.fn(async () => false) }));
 vi.mock("@/lib/checkout/package-rules", () => ({ packageSaleEndsFor: vi.fn(async () => null) }));
-vi.mock("@/lib/student/context", () => ({ studentContextFor: async () => ({ userId: "maya" }) }));
+vi.mock("@/lib/student/context", () => ({
+  studentContextFor: async () => ({ userId: "maya", plan: { id: m.plan } }),
+}));
 vi.mock("@/lib/student/keep-pro-open", () => ({ dateAskWithHours: async () => null }));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
 vi.mock("@/lib/plans/class-seat", async (real) => ({

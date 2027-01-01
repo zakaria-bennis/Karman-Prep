@@ -1,10 +1,10 @@
 /*
  * Homework: everything the classes have out, soonest first, and what is past beside it. It reports
- * back by itself (no grading): a set, a Domain quiz or a test counts once the student finishes it.
+ * back by itself (no grading): a set, a quiz on an area or a test counts once the student finishes it.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { requireSchoolContext } from "@/lib/school/access";
+import { closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { pastPractices } from "@/lib/school/practice";
 import { centralDay } from "@/lib/student/homework-model";
 import { Empty, Panel } from "@/components/portal-kit/kit";
@@ -58,22 +58,24 @@ export default async function HomeworkPage({
     })),
   ].sort((x, y) => y.day.localeCompare(x.day));
 
-  if (!read.classes.length)
+  if (!read.classes.length) {
+    const closed = (await closedClasses(ctx)).length > 0;
     return (
       <div className={s.page}>
         <Head title="Homework" />
         <Panel label="Homework" className={s.hollow}>
           <Empty
-            title="No classes yet"
+            title={closed ? "No open classes" : "No classes yet"}
             action={<NewClass label="New class" teachers={await teachersFor(ctx)} />}
           >
-            Homework goes to a class.
+            {closed ? "Make a new one, or open one again in Classes." : "Homework goes to a class."}
           </Empty>
         </Panel>
       </div>
     );
+  }
   return (
-    <AssignRoom kit={assignKit(read, now)}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
         <Head
           title="Homework"
@@ -92,7 +94,7 @@ export default async function HomeworkPage({
               </div>
             ) : (
               <Empty title="Nothing out" action={<AssignButton />}>
-                A skill, a Domain quiz or a test. It lands on each student&apos;s Homework.
+                A skill, a quiz on an area or a test. It lands on each student&apos;s Homework.
               </Empty>
             )}
           </Panel>

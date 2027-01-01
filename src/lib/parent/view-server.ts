@@ -102,6 +102,18 @@ export async function loadParentView(
     new Set(kids),
     "who gives them Karman"
   );
+  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
+  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
+  // with; unsure means no offer, as checkout would. Asked beside the reads below, not after them
+  const hoursRead = Promise.all(
+    ctx.children.map(async (c) => {
+      const [cohort, ends] = await Promise.all([
+        holdsCohortCached(c.clerkId).catch(() => true),
+        packageSaleEndsFor(c.clerkId).catch(() => undefined),
+      ]);
+      return hoursOffer(cohort, ends, now);
+    })
+  );
   const [opened, seats, dailyTime, zone, alerts, stopped, invites, waiting, refused, day] =
     await Promise.all([
       child ? loadChild(ctx, child, now, hiding) : null,
@@ -135,22 +147,13 @@ export async function loadParentView(
         : null,
     ]);
   const childView = opened?.view ?? null;
-  // which children may be offered Private hours: not on the Cohort now (cohort-now.ts, kept a minute
-  // per child), and their SAT date still ahead (sale-window.ts). The same checks checkout refuses
-  // with; unsure means no offer, as checkout would
   const hidden = await hiding;
-  const hours = await Promise.all(
-    ctx.children.map(async (c) => {
-      const [cohort, ends] = await Promise.all([
-        holdsCohortCached(c.clerkId).catch(() => true),
-        packageSaleEndsFor(c.clerkId).catch(() => undefined),
-      ]);
-      const offer = hoursOffer(cohort, ends, now);
-      // a family with Private hours of their own still tops them up, as the student does (SettingsPlan.tsx)
-      if (!hidden.has(c.id) || (c.id === childView?.id && childView.private)) return offer;
-      return offer === "open" ? ("asked" as const) : ("closed" as const);
-    })
-  );
+  const hours = (await hoursRead).map((offer, i) => {
+    const c = ctx.children[i];
+    // a family with Private hours of their own still tops them up, as the student does (SettingsPlan.tsx)
+    if (!hidden.has(c.id) || (c.id === childView?.id && childView.private)) return offer;
+    return offer === "open" ? ("asked" as const) : ("closed" as const);
+  });
   return {
     parent: { firstName: ctx.viewer.firstName, email: ctx.viewer.email, isAdmin: ctx.isAdmin },
     children: ctx.children.map((c, i) => ({
@@ -188,6 +191,8 @@ export async function loadParentView(
         .filter(
           (i) =>
             i.status === "declined" &&
+            // no name: they connected later (student-invites.ts, closeRequestsFor)
+            !!i.label &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
             !ctx.children.some((c) => sameLabel(c.firstName, i.label))
         )
@@ -223,6 +228,18 @@ async function loadChild(
   if (!studentCtx) return null;
   const failed = new Set<ChildPart>();
   const lost = (part: ChildPart) => () => failed.add(part);
+  const planId = studentCtx.plan.id;
+  const guaranteed = isPromisePlan(planId);
+  // asked beside the reads below, not after them (the billing asks Stripe)
+  const officialRead = guaranteed
+    ? quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
+    : NO_START;
+  const billingRead = quiet(
+    billingOf(db, child, planId, ctx.viewer),
+    { status: null, renewing: false, canManage: false, payments: [] },
+    "billing",
+    lost("billing")
+  );
   const [
     data,
     sessions,
@@ -237,7 +254,8 @@ async function loadChild(
     ask,
     paused,
   ] = await Promise.all([
-    loadPortalData(studentCtx),
+    // no past question: the parent is shown a day's counts, never an answer
+    loadPortalData(studentCtx, undefined, { sittings: "none" }),
     quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
     quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
     ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
@@ -273,10 +291,8 @@ async function loadChild(
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
   if (data.proGuarantee?.workUnread) failed.add("guarantee");
-  const official = isPromisePlan(data.planId as PlanId)
-    ? await quiet(loadOfficialStart(db, child.clerkId), UNKNOWN_START, "official start")
-    : NO_START;
-  const start = isPromisePlan(data.planId as PlanId)
+  const official = await officialRead;
+  const start = guaranteed
     ? official.unknown
       ? ("unknown" as const)
       : official.start
@@ -285,8 +301,6 @@ async function loadChild(
           ? ("review" as const)
           : ("none" as const)
     : null;
-  const planId = data.planId as PlanId;
-  const guaranteed = isPromisePlan(planId);
   const nowMs = now.getTime();
 
   // the day the student's own pages count to: a parent and their child see the same list
@@ -344,12 +358,7 @@ async function loadChild(
       })
     : null;
 
-  const billing = await quiet(
-    billingOf(db, child, planId, ctx.viewer),
-    { status: null, renewing: false, canManage: false, payments: [] },
-    "billing",
-    lost("billing")
-  );
+  const billing = await billingRead;
   const hidden = (await hiding).has(child.id);
   const token = payToken(child.id, process.env.CRON_SECRET);
   const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;

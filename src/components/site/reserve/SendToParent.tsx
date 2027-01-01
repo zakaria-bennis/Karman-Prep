@@ -8,16 +8,15 @@ import { RESERVE } from "@/lib/marketing/reserve-copy";
 const W = RESERVE.toParent;
 
 export default function SendToParent({ seat, email }: { seat: string; email: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "sent" | "failed">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "many" | "failed">("idle");
   const send = async () => {
     if (state === "busy") return;
     setState("busy");
-    const ok = await sendToParent({ reservationId: seat }).catch(() => false);
-    setState(ok ? "sent" : "failed");
+    setState(await sendToParent({ reservationId: seat }).catch(() => "failed" as const));
   };
   return (
     <div className="rs-to-parent">
-      {state === "sent" ? null : (
+      {state === "sent" || state === "many" ? null : (
         <button
           type="button"
           className="btn"
@@ -29,7 +28,11 @@ export default function SendToParent({ seat, email }: { seat: string; email: str
         </button>
       )}
       <p className="rs-note" role="status">
-        {state === "sent" ? W.sent.replace("{email}", email) : state === "failed" ? W.failed : null}
+        {state === "sent"
+          ? W.sent.replace("{email}", email)
+          : state === "many" || state === "failed"
+            ? W[state]
+            : null}
       </p>
     </div>
   );

@@ -129,6 +129,16 @@ describe("who a request is for, in the parent's own word (founder, 2026-12-31)",
     expect(tables.parent_invites.map((r) => !!r.revoked_at)).toEqual([true, false]);
   });
 
+  it("a yes after a no takes the name off the no, by the parent's name for them, never a brother's", async () => {
+    const no = await invite("mom", "My oldest");
+    const leo = await invite("mom", "Leo");
+    await declineStudentInvite(no, STUDENT, db, now);
+    await declineStudentInvite(leo, OTHER_KID, db, now);
+    await acceptStudentInvite(await invite("mom", "My oldest"), STUDENT, db, now);
+    const said = (await listStudentInvites("mom", db, now)).filter((i) => i.status === "declined");
+    expect(said.map((i) => i.label).sort()).toEqual(["Leo", null]);
+  });
+
   it("is never shown to whoever opens the link", async () => {
     const token = await invite("mom", "Mayflower");
     expect(JSON.stringify(await viewStudentInvite(token, db, now))).not.toContain("Mayflower");

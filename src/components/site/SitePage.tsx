@@ -309,9 +309,12 @@ export default function SitePage({
           {visit ? (
             <>
               <script dangerouslySetInnerHTML={{ __html: arriveBoot(visit) }} />
+              {/* a megabyte: on a phone it comes after the form's own scripts (SiteValley.tsx asks for it) */}
               <link
                 rel="preload"
                 as="fetch"
+                media="(min-width: 768px)"
+                data-cabin=""
                 href={`/valley/village/${FILE_OF[visit]}.bin`}
                 crossOrigin=""
               />

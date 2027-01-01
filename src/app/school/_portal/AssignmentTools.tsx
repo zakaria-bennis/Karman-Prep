@@ -3,11 +3,13 @@
 // teacher has said so twice.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dayWords } from "@/lib/school/piece";
 import { cancelAssignment, changeDue } from "../actions";
 import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { GO } from "./btn";
 import Sheet from "./Sheet";
+import { useTell } from "./Told";
 import h from "./homework.module.css";
 import s from "./school.module.css";
 
@@ -16,17 +18,22 @@ export function AssignmentTools({
   title,
   dueOn,
   today,
+  lastDay,
 }: {
   assignmentId: string;
   title: string;
   /** YYYY-MM-DD */
   dueOn: string;
   today: string;
+  /** The school's last day. */
+  lastDay: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(dueOn);
   const act = useAct();
+  const tell = useTell();
+  const gone = !!due && due < today;
   const ask = () => {
     act.clear();
     setDue(dueOn);
@@ -44,7 +51,11 @@ export function AssignmentTools({
             e.preventDefault();
             act.run(
               () => changeDue({ assignmentId, dueOn: due }),
-              (r) => r.ok && setOpen(false)
+              (r) => {
+                if (!r.ok) return;
+                setOpen(false);
+                tell(r.message);
+              }
             );
           }}
         >
@@ -60,14 +71,19 @@ export function AssignmentTools({
               onChange={(e) => setDue(e.target.value)}
             />
           </label>
+          {due > lastDay && lastDay >= today && (
+            <p className={s.says} role="status">
+              That is after your school&apos;s last day, {dayWords(lastDay, today)}.
+            </p>
+          )}
           <Problem of={act} />
           <button
             type="submit"
             className={GO}
-            disabled={!due || due === dueOn}
+            disabled={!due || gone || due === dueOn}
             aria-busy={act.pending || undefined}
           >
-            Save
+            {gone ? "Pick a later day" : "Save"}
           </button>
         </form>
       </Sheet>

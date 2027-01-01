@@ -7,6 +7,7 @@ import "server-only";
 import { enqueueFailedEmail } from "@/lib/integrations/resend/email-queue";
 import { untypedAdmin } from "@/lib/school/db";
 import type { Mail } from "./mail";
+import { ownNewsOver } from "./own-over";
 import { sendMail } from "./send";
 
 interface Waiting {
@@ -16,6 +17,7 @@ interface Waiting {
   to: string;
   mail: Mail;
   stop?: string;
+  replyTo?: string;
 }
 
 /** Said the evening it happens, or not at all: hours later they are wrong. */
@@ -25,10 +27,12 @@ const SOON: ReadonlySet<string> = new Set([
   "tutor/week-ahead",
 ]);
 const SOON_MS = 3 * 3_600_000;
+/** They name somebody whose record has just been deleted: tried once, and never kept to try again. */
+const NOT_KEPT: ReadonlySet<string> = new Set(["parent/account-deleted", "tutor/account-deleted"]);
 
 /** Sends it, once for its key. The key is claimed before it is sent, so two at once cannot both write. True when it
  *  went out now. One the provider refuses keeps its key and waits; throws when the log refuses, or when it cannot
- *  wait either. */
+ *  wait either (NOT_KEPT never does). */
 export async function sendOnce(w: Waiting & { userId: string | null }): Promise<boolean> {
   const { userId, ...wait } = w;
   const db = untypedAdmin();
@@ -37,11 +41,11 @@ export async function sendOnce(w: Waiting & { userId: string | null }): Promise<
   if (error) throw new Error(`mail log: ${error.message}`);
   let sent = false;
   try {
-    sent = await sendMail(w.to, w.mail, { stop: w.stop });
+    sent = await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo });
     return sent;
   } catch (e) {
     console.error(`[mail] ${w.id} was refused`, e);
-    if (!(await tryLater(wait, e))) throw e;
+    if (NOT_KEPT.has(w.id) || !(await tryLater(wait, e))) throw e;
     return false;
   } finally {
     await db
@@ -67,12 +71,32 @@ async function tryLater(w: Waiting, error: unknown): Promise<boolean> {
   }
 }
 
-/** One more try, from the queue. Throws when it did not go. */
-export async function sendAgain(payload: Record<string, unknown>, since: string): Promise<void> {
+/** Whether the one with this key is in the queue. A read that fails says no, so nothing is promised that may not be. */
+export async function isWaiting(key: string): Promise<boolean> {
+  const { data, error } = await untypedAdmin()
+    .from("failed_emails")
+    .select("id")
+    .eq("dedupe_key", `mail:${key}`)
+    .is("succeeded_at", null)
+    .limit(1);
+  return !error && !!data?.length;
+}
+
+/** One more try, from the queue. Throws when it did not go. False when it is no longer so, and was let go. */
+export async function sendAgain(payload: Record<string, unknown>, since: string): Promise<boolean> {
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
-  if (!(await sendMail(w.to, w.mail, { stop: w.stop, once: w.key })))
+  const db = untypedAdmin();
+  const old = await ownNewsOver(db, w.key);
+  // its key is free again, so the next run writes what is true now
+  if (old === "rewrite") {
+    const { error } = await db.from("mail_log").delete().eq("key", w.key);
+    if (error) throw new Error(`mail log: ${error.message}`);
+  }
+  if (old) return false;
+  if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");
-  await untypedAdmin().from("mail_log").update({ status: "sent" }).eq("key", w.key);
+  await db.from("mail_log").update({ status: "sent" }).eq("key", w.key);
+  return true;
 }

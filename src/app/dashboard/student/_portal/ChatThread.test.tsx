@@ -3,6 +3,7 @@
 // (pressed through on 2026-12-23). And what a tutor's chat says and offers.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/portal/sittings-actions", () => ({}));
 import ChatThread from "./ChatThread";
 import { chat, meet, type Msg, type Thread } from "./chatStore";
 
@@ -149,5 +150,54 @@ describe("a tutor among students (founder, 2026-12-28)", () => {
     });
     expect(caps(el.querySelector("header + div")!)).toBe(1);
     expect(screen.getAllByText("Tutor")).toHaveLength(1);
+  });
+});
+
+describe("a message that didn't send", () => {
+  const lost: Msg = {
+    id: "m1",
+    from: "me",
+    at: Date.now(),
+    text: "Hi",
+    reactions: {},
+    state: "blocked",
+    note: "That didn't send. Try again in a minute.",
+    again: true,
+  };
+  const draw = (msg: Msg, over: Partial<Thread> = {}, paused = false) =>
+    render(
+      <ChatThread
+        thread={{ ...thread, ...over, msgs: [msg] }}
+        presence="online"
+        paused={paused}
+        live
+        ready
+        peer="Classmate"
+      />
+    );
+  const button = () => screen.queryByRole("button", { name: "Send again" });
+
+  it.each([
+    ["one to one", {}],
+    ["the class chat", { id: "class", kind: "class" as const, channelId: "room" }],
+  ])("offers to send it again: %s", (_, over) => {
+    const again = vi.spyOn(chat, "again").mockImplementation(() => undefined);
+    draw(lost, over);
+    fireEvent.click(button()!);
+    expect(again).toHaveBeenCalledWith({ ...thread, ...over }.id, "m1");
+  });
+
+  it("offers nothing while it is on its way, for one the check stopped, or where nothing can be sent", () => {
+    draw({ ...lost, state: "sending", note: undefined, again: undefined });
+    expect(button()).toBeNull();
+    cleanup();
+    draw({ ...lost, again: undefined });
+    expect(button()).toBeNull();
+    cleanup();
+    draw(lost, { closed: true });
+    expect(button()).toBeNull();
+    cleanup();
+    draw(lost, {}, true);
+    expect(button()).toBeNull();
   });
 });

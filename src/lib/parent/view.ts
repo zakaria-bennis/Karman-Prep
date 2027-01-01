@@ -184,7 +184,7 @@ export interface ParentView {
     label: string | null;
   }[];
   waiting: { id: string; studentFirstName: string; sentAt: string }[];
-  /** Students who said no lately, by the name the parent knows; null on an old link, which had none. */
+  /** Students who said no lately, by the name the parent knows. */
   refused: { id: string; name: string | null }[];
   /** The open child's daily report, when the Day page is asked for and the plan has one. "failed" when it
    *  could not be read. */

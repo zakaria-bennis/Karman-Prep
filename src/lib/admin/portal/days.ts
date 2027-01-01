@@ -43,8 +43,9 @@ export interface AdminDay {
 }
 
 const TZ = "America/Chicago";
-export const dayOf = (at: string | number) =>
-  new Date(at).toLocaleDateString("en-CA", { timeZone: TZ });
+// made once: making one is what takes the time, and Today asks for the day of thousands of things
+const inCentral = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
+export const dayOf = (at: string | number) => inCentral.format(new Date(at));
 
 type Person = {
   id: string;
@@ -201,11 +202,18 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     ),
   ];
 
+  const byDay = new Map<string, DayItem[]>();
+  for (const x of items) {
+    const key = dayOf(x.at);
+    const mine = byDay.get(key);
+    if (mine) mine.push(x);
+    else byDay.set(key, [x]);
+  }
   // by noon of each day, so a clock change never gives one day twice
   const noon = Date.parse(`${dayOf(now)}T18:00:00Z`);
   return Array.from({ length: DAYS_BACK }, (_, i) => {
     const key = dayOf(noon - (DAYS_BACK - 1 - i) * DAY);
-    const mine = items.filter((x) => dayOf(x.at) === key);
+    const mine = byDay.get(key) ?? [];
     return {
       key,
       money: revenue ? mine.reduce((t, x) => t + (x.worth ?? 0), 0) : null,

@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
   } as Record<string, unknown> | null,
   unread: null as { message: string } | null,
   seat: { data: "seated" as unknown, error: null as { message: string } | null },
+  had: [] as { id: string }[],
   calls: [] as { name: string; args: unknown }[],
 }));
 vi.mock("./db", () => ({
@@ -21,6 +22,8 @@ vi.mock("./db", () => ({
       const q: Record<string, unknown> = {};
       q.select = () => q;
       q.eq = () => q;
+      q.is = () => q;
+      q.limit = async () => ({ data: db.had, error: null });
       q.maybeSingle = async () =>
         db.unread ? { data: null, error: db.unread } : { data: db.cls, error: null };
       return q;
@@ -42,6 +45,7 @@ beforeEach(() => {
   db.unread = null;
   db.seat = { data: "seated", error: null };
   db.calls.length = 0;
+  db.had = [];
 });
 
 describe("joining a class", () => {
@@ -58,6 +62,15 @@ describe("joining a class", () => {
     ]);
   });
 
+  it("says so to one who already sits there, and still sees to their Pro", async () => {
+    db.had = [{ id: "seat" }];
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "You're already in Period 3 at Lakeview.",
+    });
+    expect(db.calls).toHaveLength(1);
+  });
+
   it("a class that could not be read is not a wrong code", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
     db.unread = { message: "fetch failed" };
@@ -72,7 +85,7 @@ describe("joining a class", () => {
     db.seat = { data: "closed", error: null };
     expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
       ok: false,
-      error: "No class has that code. Check it with your teacher.",
+      error: "This class is closed. Check with your teacher.",
     });
   });
 
@@ -96,7 +109,11 @@ describe("joining a class", () => {
 
   it("an archived class, or another kind of account, never reaches the database", async () => {
     db.cls = { ...db.cls, archived_at: "2026-12-01T00:00:00Z" };
-    expect((await joinSchoolClass(STUDENT, "LKV3PQ")).ok).toBe(false);
+    // it says so, and names neither the class nor the school
+    expect(await joinSchoolClass(STUDENT, "LKV3PQ")).toEqual({
+      ok: false,
+      error: "This class is closed. Check with your teacher.",
+    });
     expect((await joinSchoolClass({ ...STUDENT, role: "parent" }, "LKV3PQ")).ok).toBe(false);
     expect(db.calls).toEqual([]);
   });

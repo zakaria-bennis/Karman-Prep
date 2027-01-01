@@ -197,6 +197,40 @@ export function usePress() {
   return { busy, problem, press, setProblem };
 }
 
+/** Switches that show at once and are saved one after another: a press made while another saves waits its
+ *  turn. One that was refused goes back to what is saved. `at[id]` is undefined until it is pressed or
+ *  given in `start`. */
+export function useSwitches<V>(start: Readonly<Record<string, V | undefined>>) {
+  const [at, setAt] = useState(start);
+  const [problem, setProblem] = useState<string | null>(null);
+  const saved = useRef(start);
+  const line = useRef(Promise.resolve());
+  const waiting = useRef(0);
+  const turn = (
+    id: string,
+    next: V,
+    save: () => Promise<{ ok: true } | { ok: false; error: string }>
+  ) => {
+    setAt((s) => ({ ...s, [id]: next }));
+    setProblem(null);
+    const send = async () => {
+      const r = await save().catch(() => null);
+      waiting.current -= 1;
+      if (r?.ok) {
+        saved.current = { ...saved.current, [id]: next };
+        return;
+      }
+      const back = saved.current[id];
+      // pressed again since: that press has the last word
+      setAt((s) => (s[id] === next ? { ...s, [id]: back } : s));
+      setProblem(r?.error ?? "That did not go through. Try again.");
+    };
+    line.current = waiting.current ? line.current.then(send) : send();
+    waiting.current += 1;
+  };
+  return { at, problem, turn };
+}
+
 /** A calendar page: the weekday over the day of the month, in Central. */
 export function DayTile({ iso, dim }: { iso: string; dim?: boolean }) {
   const part = (o: Intl.DateTimeFormatOptions) =>

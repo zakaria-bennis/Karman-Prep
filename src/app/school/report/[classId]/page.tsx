@@ -13,16 +13,25 @@ import { count, outOf, pct } from "@/components/portal-kit/format";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { classForMember, closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { classMap } from "@/lib/school/insights";
+import { plainTitle } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
 import { classLevel } from "../../_portal/classLevel";
+import { classTitle } from "../../_portal/classTitle";
 import { ago, short, today } from "../../_portal/dates";
 import { isUuid } from "../../_portal/uuid";
 import r from "../../_portal/report.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
 
-export const metadata: Metadata = { title: "Class report" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ classId: string }>;
+}): Promise<Metadata> {
+  const name = await classTitle(params);
+  return { title: name ? `${name} report` : "Class report" };
+}
 export const dynamic = "force-dynamic";
 
 export default async function ReportPage({ params }: { params: Promise<{ classId: string }> }) {
@@ -71,7 +80,9 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           <p>{end ? `Closed ${formatLongDate(today(new Date(end)))}` : formatLongDate(day)}</p>
         </header>
 
-        {!end && (
+        {n === 0 && <p>{end ? "No students were in this class." : "No students yet."}</p>}
+
+        {!end && n > 0 && (
           <section className={r.glance} aria-label="This week">
             <div>
               <b>{count(n)}</b>
@@ -96,7 +107,7 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           </section>
         )}
 
-        {!end && (
+        {!end && n > 0 && (
           <section>
             <h2>The class on the {SKILLS72.length} skills</h2>
             <div className={r.map} style={{ marginTop: 10 }}>
@@ -128,77 +139,77 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
           </section>
         )}
 
-        <section>
-          <h2>Students</h2>
-          <div className={r.scroll}>
-            <table className={r.table}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  {!end && (
-                    <>
-                      <th>Last practiced</th>
-                      <th>This week</th>
-                      <th>Right</th>
-                      <th>Skills at Silver or above</th>
-                    </>
-                  )}
-                  <th>Homework finished</th>
-                  <th>Last full-length</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((p) => {
-                  const strong = p.domains.reduce(
-                    (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
-                    0
-                  );
-                  const last = [...p.exams]
-                    .reverse()
-                    .find((e) => inTime(e.completedAt) && e.total !== null);
-                  return (
-                    <tr key={p.seatId}>
-                      <td>{p.name}</td>
-                      {!end && (
-                        <>
-                          <td>{ago(p.lastPracticedAt, now)}</td>
-                          <td>{count(p.week.answered)}</td>
-                          <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
-                          <td>{outOf(strong, SKILLS72.length)}</td>
-                        </>
-                      )}
-                      <td>
-                        {outOf(
-                          Object.values(p.done).filter(inTime).length,
-                          Object.keys(p.done).length
+        {n > 0 && (
+          <section>
+            <h2>Students</h2>
+            <div className={r.scroll}>
+              <table className={r.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    {!end && (
+                      <>
+                        <th scope="col">Last practiced</th>
+                        <th scope="col">This week</th>
+                        <th scope="col">Right</th>
+                        <th scope="col">Skills at Silver or above</th>
+                      </>
+                    )}
+                    <th scope="col">Homework finished</th>
+                    <th scope="col">Last full-length</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {students.map((p) => {
+                    const strong = p.domains.reduce(
+                      (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
+                      0
+                    );
+                    const last = p.scored.filter((e) => inTime(e.at)).at(-1);
+                    return (
+                      <tr key={p.seatId}>
+                        <th scope="row">{p.name}</th>
+                        {!end && (
+                          <>
+                            <td>{ago(p.lastPracticedAt, now)}</td>
+                            <td>{count(p.week.answered)}</td>
+                            <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
+                            <td>{outOf(strong, SKILLS72.length)}</td>
+                          </>
                         )}
-                      </td>
-                      <td>{last?.total ?? ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                        <td>
+                          {outOf(
+                            Object.values(p.done).filter(inTime).length,
+                            Object.keys(p.done).length
+                          )}
+                        </td>
+                        <td>{last?.total ?? ""}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
-        {assignments.length > 0 && (
+        {n > 0 && assignments.length > 0 && (
           <section>
             <h2>Homework</h2>
             <div className={r.scroll}>
               <table className={r.table}>
                 <thead>
                   <tr>
-                    <th>Work</th>
-                    <th>Due</th>
-                    <th>Finished</th>
+                    <th scope="col">Work</th>
+                    <th scope="col">Due</th>
+                    <th scope="col">Finished</th>
                   </tr>
                 </thead>
                 <tbody>
                   {assignments.map((a) => (
                     <tr key={a.id}>
-                      <td>{a.title}</td>
-                      <td>{short(a.due_on)}</td>
+                      <th scope="row">{plainTitle(a.title)}</th>
+                      <td>{short(a.due_on, day)}</td>
                       <td>{outOf(a.done, a.of)}</td>
                     </tr>
                   ))}

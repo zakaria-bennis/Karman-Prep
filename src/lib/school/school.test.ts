@@ -8,6 +8,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 const {
   SCHOOL_EXAM_LIMIT,
   beforeTheyJoined,
+  countsFor,
   completionFor,
   finishedExams,
   finishedRuns,
@@ -197,6 +198,18 @@ describe("work a class shares", () => {
     const own = { ...shared, question_ids: null };
     expect(completionFor(own, done("set72:m-linear-functions"))).toBe("2026-12-02T10:00:00Z");
     expect(completionFor(own, done("class:a1"))).toBeNull();
+  });
+
+  it("counts a student it was set to, not one moved here who did the same for another class", () => {
+    const moved = "2026-12-20T15:00:00Z";
+    const did = "2026-12-05T10:00:00Z";
+    const own = { ...shared, question_ids: null };
+    expect(countsFor(own, [{ joined_at: moved }], did)).toBe(false);
+    expect(countsFor(own, [{ joined_at: moved }], null)).toBe(false);
+    // the class's own questions: only a student who was given them can have done them
+    expect(countsFor(shared, [{ joined_at: moved }], did)).toBe(true);
+    // still out when they came
+    expect(countsFor(own, [{ joined_at: "2026-12-09T15:00:00Z" }], null)).toBe(true);
   });
 
   it("was never a new student's when it was due before they joined (Central days)", () => {

@@ -9,7 +9,8 @@
  *   fewer pictures a second: the mist, the cloud shadows and the snow carry on.
  * - At the foot of a page the camera comes down to a half-frozen lake where Karman's name stands (lake/;
  *   founder, 2026-12-24). The page keeps an empty place for it (`room`), and the last screen of scrolling is the
- *   way down. The lake is made ready only when the visitor nears it.
+ *   way down. The lake is made ready while the visitor reads, or as soon as they near it: it is drawn once out of
+ *   sight, and finds how sharp it may be, so nothing is left to do when the word comes up (2026-12-31).
  * - A guided form (the sign-up questions, the reserve welcome) flies the route itself, one answer at a time
  *   (`fly`; founder, 2026-12-19), and rests between answers.
  * - The sign-in and sign-up pages come down to our cabin (`visit`, village/; founder, 2026-12-28): from the home
@@ -84,12 +85,20 @@ const PHONE_MOVING: Pace = {
   slowMs: 4.5,
   fastMs: 2.5,
 };
+/** Over the lake every picture counts, and each has the lake, its reflection and the letters in it: it must be drawn within
+ *  one picture of the screen, or the word comes up in steps. */
+const LAKE = {
+  phone: { start: 600_000, max: 900_000, min: 260_000, slowMs: 11, fastMs: 5 },
+  desk: { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 13, fastMs: 7 },
+};
 /** The canvas over the footer's lake takes every dot of the screen, up to this many, so the letters are crisp there; the
  *  valley behind them keeps its own pixels (scene.ts, size). */
 const PHONE_FULL = 2_200_000;
 const DESK_FULL = 9_000_000;
-/** The camera is this far down when it does: before the word comes up. */
-const FULL_FROM = 0.4;
+/** It does from this many screens before the end, and until the visitor is this many away again: a new size holds one
+ *  picture up, so it is over long before the word comes up. */
+const FULL_FROM = 1.5;
+const FULL_UNTIL = 2;
 /** The camera's spring: how hard the scroll pulls it, and how much it resists. */
 const PULL = 30;
 const DRAG = 11;
@@ -99,10 +108,11 @@ const STILL_TIME = 40;
 const LAKE_AT = 0.9;
 /** The way down takes this much of a screen of scrolling. */
 const WAY_DOWN = 0.95;
-/** The word is up while less than this much of a screen is left. */
-const WORD_UP = 0.38;
-/** The lake is made ready when the visitor is this many screens from the end. */
+/** The lake is made ready when the visitor is this many screens from the end, or has not scrolled for this long. */
 const LAKE_AHEAD = 2.5;
+const LAKE_QUIET_MS = 1500;
+/** The most tries to find how sharp the lake may be. */
+const TRIES = 7;
 
 export class Flight {
   private scene: ValleyScene | null = null;
@@ -110,8 +120,8 @@ export class Flight {
   private raf = 0;
   private last = 0;
   private touched = 0;
-  /** When the page last scrolled. */
-  private scrolled = -Infinity;
+  /** When the page last scrolled. (It has just opened: as good as a scroll.) */
+  private scrolled = performance.now();
   /** Seconds, for everything that drifts. It stands still while the picture is held, so nothing leaps after. */
   private time = performance.now() / 1000;
   private ready = false;
@@ -120,7 +130,7 @@ export class Flight {
   private p = -1;
   private night = 0;
   private turn: { from: number; to: number; at: number } | null = null;
-  private sharp = new Sharpness(PHONE, DESK, PHONE_MOVING);
+  private sharp = new Sharpness(PHONE, DESK, PHONE_MOVING, LAKE);
   /** How fast the camera is going along the valley. */
   private speed = 0;
   private lean: [number, number] = [0, 0];
@@ -133,6 +143,8 @@ export class Flight {
   private asked = false;
   /** The lake is there to be drawn. */
   private lake = false;
+  /** The canvas has the screen's own dots. */
+  private full = false;
   /** How many pixels the valley was last drawn with. */
   private picked = "";
   private shown = { p: -1, night: -1, down: 0, left: 0 };
@@ -223,9 +235,10 @@ export class Flight {
       pixels = this.sharp.budget,
       down = 0
     ) => {
-      this.sharp.budget = pixels;
       this.frozen = p !== null;
-      if (p !== null) this.draw(p, night, time, 0, down);
+      this.sharp.over = this.full = p !== null && this.lake && down > 0;
+      this.sharp.budget = pixels;
+      if (p !== null) this.draw(p, night, time, 0, down, true);
       else this.wake();
     };
     /* the same, on the way to our cabin: `t` seconds after setting out */
@@ -305,14 +318,14 @@ export class Flight {
    *  canvas changed size, which clears it). */
   private resting(): boolean {
     if (!this.ready || !behind("page")) return false;
-    const [cw, ch] = this.dots(this.down);
+    const [cw, ch] = this.dots();
     return this.canvas.width === cw && this.canvas.height === ch;
   }
 
   /** The canvas's own size in pixels: the valley's, or over the lake the screen's. */
-  private dots(down: number): [number, number] {
+  private dots(): [number, number] {
     const picture = this.sharp.target(this.canvas);
-    if (!this.lake || down < FULL_FROM || this.sharp.soft) return picture;
+    if (!this.full || this.sharp.soft) return picture;
     const { clientWidth: w, clientHeight: h } = this.canvas;
     const most = this.sharp.small ? PHONE_FULL : DESK_FULL;
     const scale = Math.min(devicePixelRatio || 1, Math.sqrt(most / (w * h)));
@@ -328,13 +341,13 @@ export class Flight {
     return rests && this.ready && this.sharp.small && w === clientWidth && h === clientHeight;
   }
 
-  private size(down: number) {
+  private size() {
     if (!this.scene || !this.canvas.clientWidth || !this.canvas.clientHeight) return;
     /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
     if (this.ready && zoomed()) return;
     this.drawnFor = [this.canvas.clientWidth, this.canvas.clientHeight];
     const picture = this.sharp.target(this.canvas);
-    const dots = this.dots(down);
+    const dots = this.dots();
     const picked = [...picture, ...dots].join();
     if (this.picked !== picked || this.canvas.width !== dots[0] || this.canvas.height !== dots[1]) {
       this.picked = picked;
@@ -342,30 +355,33 @@ export class Flight {
     }
   }
 
-  /** What is left of the page below, in screens, and how far down to the lake that is. */
-  private end(): { left: number; goal: number } {
+  /** What is left of the page below, in screens, how far down to the lake that is, and how much of a screen the way
+   *  down takes. */
+  private end(): { left: number; goal: number; way: number } {
     const h = innerHeight;
     const max = document.documentElement.scrollHeight - h;
-    if (!this.o.room || max <= 0) return { left: 0, goal: 0 };
+    if (!this.o.room || max <= 0) return { left: 0, goal: 0, way: WAY_DOWN };
     const left = Math.max(0, max - scrollY);
     /* a page that hardly scrolls still begins at the top of the way down */
-    return { left: left / h, goal: Math.max(0, 1 - left / Math.min(WAY_DOWN * h, max)) };
+    const way = Math.min(WAY_DOWN, max / h);
+    return { left: left / h, goal: Math.max(0, 1 - left / h / way), way };
   }
 
   /** The lake's moment, when the camera is on its way down to it. */
-  private foot(down: number, time: number, dt: number): Foot | undefined {
+  private foot(down: number, time: number, dt: number, still: boolean): Foot | undefined {
     const { room } = this.o;
     if (!room || down <= 0) return undefined;
     const { clientWidth: w, clientHeight: h } = this.canvas;
-    const { left } = this.end();
+    const { left, way } = this.end();
     const bottom = room.getBoundingClientRect().bottom;
     return {
       down,
       left: (left * innerHeight) / h,
+      behind: ((1 - down) * way * innerHeight) / h,
       word: (bottom - left * innerHeight) / h,
       time,
       dt,
-      up: !dt || left < WORD_UP,
+      still,
       pointer: this.point && {
         x: (this.point[0] / w) * 2 - 1,
         y: 1 - (this.point[1] / h) * 2,
@@ -374,29 +390,58 @@ export class Flight {
     };
   }
 
-  /** Makes the lake ready once the visitor is near it. */
+  /** Makes the lake ready while the visitor reads, or once they are near it. */
   private ask(left: number) {
     const { scene } = this;
-    if (this.asked || !scene || !this.ready || !this.o.room || left > LAKE_AHEAD) return;
+    if (this.asked || !scene || !this.ready || !this.o.room) return;
+    if (left > LAKE_AHEAD && performance.now() - this.scrolled < LAKE_QUIET_MS) return;
     this.asked = true;
     const { signal } = this.stop;
     const at = this.o.rest ?? LAKE_AT;
     scene
       .addLake(at, () => signal.aborted)
+      .then((drawn) => drawn && this.rehearse(at))
       .catch(() => false)
       .then((drawn) => {
         if (signal.aborted) return;
-        this.lake = drawn;
+        this.lake = scene.lakeReady = drawn;
         this.o.onLake?.(drawn);
         this.shown.left = -1;
         this.wake();
       });
   }
 
-  private draw(p: number, night: number, time: number, dt = 0, down = this.down) {
+  /** Draws the lake out of sight until it has everything it needs and draws quickly enough: each try is one short hold-up,
+   *  so none falls into a scroll. False when the visitor has gone. */
+  private async rehearse(p: number): Promise<boolean> {
+    const { signal } = this.stop;
+    for (let n = 0; n < TRIES; n++) {
+      do await new Promise((go) => setTimeout(go, 60));
+      while (!signal.aborted && performance.now() - this.scrolled < SCROLL_MS);
+      const { scene } = this;
+      if (signal.aborted || !scene) return false;
+      /* the picture taken back while it was made ready: it is drawn again from the start later */
+      if (this.lost || document.hidden || zoomed() || this.frozen) continue;
+      this.lake = this.full = this.sharp.over = true;
+      const picture = () => {
+        this.size();
+        const foot = this.foot(1, this.time, 0, true);
+        scene.rehearse({ time: this.time, p, day: 1 - this.night, lean: this.lean, foot });
+      };
+      /* the first has every picture and shape to hand to the graphics card: only the next ones tell how quick it is */
+      if (!n) picture();
+      const found = !!n && this.sharp.fit(picture);
+      this.lake = this.full = this.sharp.over = false;
+      if (this.shown.p >= 0) this.draw(this.shown.p, this.night, this.time);
+      if (found) break;
+    }
+    return true;
+  }
+
+  private draw(p: number, night: number, time: number, dt = 0, down = this.down, still = false) {
     if (!this.scene || this.lost) return;
-    this.size(down);
-    const foot = this.foot(down, time, dt);
+    this.size();
+    const foot = this.foot(down, time, dt, still);
     const visit = this.trip?.now(this.canvas.width / this.canvas.height, !dt);
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot, visit });
     /* lost while it was still loading, or a shader refused: an unpainted canvas is black, never shown */
@@ -511,6 +556,10 @@ export class Flight {
     if (this.o.visit) return this.visiting(now, still, this.o.visit.fly);
     const { left, goal: down } = this.end();
     this.ask(left);
+    /* the lake is in the picture, or will be with the next ones */
+    const over = down > 0 || this.down > 0;
+    this.sharp.over = this.lake && over;
+    this.full = this.lake && (over || left < (this.full ? FULL_UNTIL : FULL_FROM));
     const max = document.documentElement.scrollHeight - innerHeight;
     /* a place the page chose (a resting page, or a guided form's step) wins over the scroll */
     const rest = this.o.rest ?? this.flown ?? undefined;
@@ -530,12 +579,12 @@ export class Flight {
         this.down = foot;
         /* the first picture, or only the light has changed: at once */
         if (this.shown.p < 0 || (stop === this.shown.p && foot === this.shown.down)) {
-          this.draw(stop, want, STILL_TIME);
+          this.draw(stop, want, STILL_TIME, 0, foot, true);
         } else {
           this.fading = true;
           this.canvas.setAttribute("data-swap", "");
           setTimeout(() => {
-            this.draw(stop, want, STILL_TIME);
+            this.draw(stop, want, STILL_TIME, 0, foot, true);
             this.canvas.removeAttribute("data-swap");
             this.fading = false;
             this.wake();
@@ -543,7 +592,7 @@ export class Flight {
         }
       } else if (!this.fading && foot && left !== this.shown.left) {
         /* the word goes with the page, as the links do */
-        this.draw(stop, want, STILL_TIME);
+        this.draw(stop, want, STILL_TIME, 0, foot, true);
       }
       this.p = stop;
       this.speed = 0;
@@ -578,6 +627,8 @@ export class Flight {
       }
       this.glide(goal, down, dt);
       this.light(now);
+      /* over the lake a picture is only timed while nothing goes anywhere */
+      this.sharp.hold = this.sharp.over && (scrolling || travels || !!this.scene.rising);
       this.sharp.draw(
         () => this.draw(this.p, this.night, this.time, dt),
         () => this.scene?.finish()

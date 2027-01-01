@@ -1,4 +1,4 @@
-// Which connections each kind of tutor is shown, and which say Coming soon.
+// Which connections each kind of tutor is shown: what can't be connected yet is left out.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ calendar: null as unknown }));
@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => void vi.unstubAllEnvs());
 
 it("before the Zoom app is published, only Karman's own people can connect Zoom", async () => {
-  expect(await seen(outside)).toEqual(["zoom soon", "google soon", "microsoft soon", "apple off"]);
+  expect(await seen(outside)).toEqual(["apple off"]);
   expect(await seen(staff)).toEqual(["zoom off", "apple off"]);
   expect(await seen(admin)).toEqual(["zoom off"]);
 });
@@ -46,7 +46,7 @@ it("offers each once it can be used", async () => {
   vi.stubEnv("GOOGLE_CALENDAR_CLIENT_ID", "id");
   vi.stubEnv("GOOGLE_CALENDAR_CLIENT_SECRET", "secret");
   m.calendar = { offered: ["google"], linked: null };
-  expect(await seen(outside)).toEqual(["zoom off", "google off", "microsoft soon", "apple off"]);
+  expect(await seen(outside)).toEqual(["zoom off", "google off", "apple off"]);
   m.calendar = {
     offered: ["google"],
     linked: { provider: "google", account: "p@example.com", state: "on", checkedAt: null },
@@ -56,5 +56,5 @@ it("offers each once it can be used", async () => {
 
 it("without Zoom's keys, nobody can", async () => {
   vi.stubEnv("ZOOM_OAUTH_CLIENT_ID", "");
-  expect((await seen(staff))[0]).toBe("zoom soon");
+  expect((await seen(staff))[0]).toBe("apple off");
 });

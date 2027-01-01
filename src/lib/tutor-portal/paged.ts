@@ -10,6 +10,8 @@
 //              tutor's own clock, not London's.
 // Pure, so it is unit-tested (paged.test.ts).
 
+import { dayFormat } from "@/lib/daily-ten/day-format";
+
 export const PAGE = 1000;
 
 export async function allPages<T>(
@@ -64,13 +66,19 @@ export function chunks<T>(items: readonly T[], size = 100): T[][] {
 
 export function dayIn(zone: string, ms: number): string {
   try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(ms));
+    return dayFormat(zone).format(new Date(ms));
   } catch {
     return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+/** A read the page can do without: a failed one counts as empty. The students, classes and sessions
+ *  are `needed`, so the page says it didn't load. */
+export async function rows<T>(q: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> {
+  try {
+    const { data, error } = await q;
+    return error || !data ? [] : (data as T[]);
+  } catch {
+    return [];
   }
 }

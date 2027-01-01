@@ -5,6 +5,7 @@ import "server-only";
  * (adminPage). The rules are in ./rules.ts.
  */
 import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
 import { payNeedsApproval } from "./setting";
 
@@ -75,7 +76,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .eq("role", "tutor")
         .order("first_name")
     ),
-    rows<SessionRow>(
+    readAll<SessionRow>((f, t) =>
       db
         .from("sessions")
         .select(
@@ -86,30 +87,31 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .lte("scheduled_start", new Date(now).toISOString())
         .neq("status", "cancelled")
         .order("scheduled_start", { ascending: false })
-        .limit(2000)
-    ),
+        .order("id")
+        .range(f, t)
+    ).catch(() => [] as SessionRow[]),
   ]);
 
   const privateIds = sessions.filter((s) => !s.cohort_id).map((s) => s.id);
   const cohortIds = [...new Set(sessions.map((s) => s.cohort_id).filter((c): c is string => !!c))];
   const [bookings, cohorts] = await Promise.all([
-    privateIds.length
-      ? rows<{
-          session_id: string;
-          student: {
-            first_name: string | null;
-            last_name: string | null;
-            email: string | null;
-          } | null;
-        }>(
-          db
-            .from("bookings")
-            .select(
-              "session_id, student:users!bookings_student_id_fkey(first_name, last_name, email)"
-            )
-            .in("session_id", privateIds)
-        )
-      : Promise.resolve([]),
+    readByIds(privateIds, (part) =>
+      rows<{
+        session_id: string;
+        student: {
+          first_name: string | null;
+          last_name: string | null;
+          email: string | null;
+        } | null;
+      }>(
+        db
+          .from("bookings")
+          .select(
+            "session_id, student:users!bookings_student_id_fkey(first_name, last_name, email)"
+          )
+          .in("session_id", part)
+      )
+    ),
     cohortIds.length
       ? rows<{ id: string; name: string }>(
           db.from("cohorts").select("id, name").in("id", cohortIds)
