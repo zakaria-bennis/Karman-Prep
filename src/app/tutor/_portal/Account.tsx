@@ -13,6 +13,7 @@ import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsC
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
 import { You } from "@/components/portal-kit/You";
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { AccountLinks } from "./AccountLinks";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
@@ -122,7 +123,7 @@ export default function Account({
               <Face name={data.name} size={48} />
             </span>
             <b>{data.name}</b>
-            <small>{staff ? "Karman tutor" : "Tutor plan"}</small>
+            <small>{staff ? "Karman tutor" : TUTOR_AFFILIATE_PLAN.name}</small>
           </section>
           <Group>
             <Row name={dark ? "Dark" : "Light"}>

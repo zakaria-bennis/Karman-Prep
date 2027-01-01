@@ -17,7 +17,7 @@ export type Got = Record<string, string[]>;
 export type Given = { given: number; got: Got; left: Left[] };
 
 /** An outside tutor whose plan has lapsed keeps the students and cannot assign. */
-export const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
+export const PLAN_ENDED = "Your Tutor affiliate plan isn't active, so homework can't be set.";
 
 type Work = { examForm?: number; mistakes?: string };
 

@@ -37,6 +37,7 @@ import { useBarWidth } from "@/app/dashboard/student/_portal/useBar";
 import { cellCss, formsFor, lensAt, type NavForm } from "@/components/portal-kit/navForms";
 import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMotion";
 import { kitRoot } from "@/components/portal-kit/kit";
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { useStill } from "@/lib/painting/useStill";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Mark, type TutorPage } from "./marks";
@@ -365,7 +366,7 @@ function Shell({ data }: { data: TutorData }) {
           </span>
           <span className={styles.word}>
             {data.name}
-            <small>{data.kind === "staff" ? "Karman tutor" : "Tutor plan"}</small>
+            <small>{data.kind === "staff" ? "Karman tutor" : TUTOR_AFFILIATE_PLAN.name}</small>
           </span>
         </button>
       </motion.nav>

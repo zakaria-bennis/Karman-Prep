@@ -157,7 +157,7 @@ describe("Assign all", () => {
     vi.mocked(assignable).mockResolvedValueOnce([]);
     expect(await press("c-ada")).toEqual({
       ok: false,
-      error: "Your tutor plan isn't active, so homework can't be set.",
+      error: "Your Tutor affiliate plan isn't active, so homework can't be set.",
     });
   });
 });

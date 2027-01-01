@@ -102,7 +102,7 @@ describe("Today with the plan off", () => {
     tutor.seats = OFF;
     const go = vi.fn();
     render(<Today onGo={go} />);
-    expect(await screen.findByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(await screen.findByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByText("Nothing waiting")).toBeNull();
     expect(screen.queryByText("No students yet")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
@@ -147,7 +147,7 @@ describe("Add a session", () => {
   it("with the plan off, says so before anything is filled in", () => {
     tutor.seats = OFF;
     const { go, close } = open();
-    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByLabelText("Day")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add session" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));

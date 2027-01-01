@@ -66,7 +66,7 @@ describe("Code for an affiliate tutor with no plan", () => {
   it("offers the tutor plan's checkout, the same link as /for-tutors", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
     render(<Code onGo={() => {}} />);
-    expect(screen.getByRole("link", { name: "Start the tutor plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Start the Tutor affiliate plan" })).toHaveAttribute(
       "href",
       "/checkout/start?plan=tutor-affiliate"
     );
@@ -84,8 +84,10 @@ describe("Code for an affiliate tutor with no plan", () => {
       unread: true,
     };
     render(<Code onGo={() => {}} />);
-    expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
-    expect(screen.queryByText("No tutor plan yet.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Start the Tutor affiliate plan" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No Tutor affiliate plan yet.")).not.toBeInTheDocument();
     expect(
       screen.getByText("This didn't load. Check the connection and try again.")
     ).toBeInTheDocument();
@@ -95,7 +97,9 @@ describe("Code for an affiliate tutor with no plan", () => {
     tutor.seats = { code: null, used: 0, limit: 40, active: false, status: null, renews: null };
     tutor.readOnly = true;
     render(<Code onGo={() => {}} />);
-    expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Start the Tutor affiliate plan" })
+    ).not.toBeInTheDocument();
     tutor.readOnly = false;
   });
 
@@ -110,6 +114,8 @@ describe("Code for an affiliate tutor with no plan", () => {
     };
     render(<Code onGo={() => {}} />);
     expect(screen.getByRole("button", { name: "Billing" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Start the tutor plan" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Start the Tutor affiliate plan" })
+    ).not.toBeInTheDocument();
   });
 });

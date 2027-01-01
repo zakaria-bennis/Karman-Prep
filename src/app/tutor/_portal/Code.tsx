@@ -42,7 +42,7 @@ const NO_SHEET = 500;
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
 function planLine({ status, active, renews, ends }: AffiliateSeats): string {
-  if (!status) return "No tutor plan yet.";
+  if (!status) return "No Tutor affiliate plan yet.";
   if (status === "paused")
     return "Your plan and your students' Pro are paused, because a payment is disputed at the bank.";
   const until = renews ? dayIn(renews) : null;
@@ -153,7 +153,9 @@ export default function Code({ onGo }: { onGo: Go }) {
               )}
             </>
           ) : (
-            <p className={c.line}>Your code appears here once the tutor plan is active.</p>
+            <p className={c.line}>
+              Your code appears here once the Tutor affiliate plan is active.
+            </p>
           )}
           {error && ask === null && <Say tone="problem">{error}</Say>}
           <div className={c.seats}>
@@ -181,7 +183,7 @@ export default function Code({ onGo }: { onGo: Go }) {
             (!seats.status || OVER.has(seats.status) ? (
               // no plan yet, or one that ended: the plan's own checkout, the same link as /for-tutors
               <a className={kit.go} href={START}>
-                Start the tutor plan
+                Start the Tutor affiliate plan
               </a>
             ) : (
               <button

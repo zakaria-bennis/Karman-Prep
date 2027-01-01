@@ -100,7 +100,7 @@ export async function openBillingPortalAction(): Promise<
     const clerkId = await requireTutorClerkId();
     const customer = await tutorStripeCustomerId(clerkId);
     if (!customer)
-      return { ok: false, error: "There's no tutor plan billing on this account yet." };
+      return { ok: false, error: "There's no Tutor affiliate billing on this account yet." };
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const session = await stripe.billingPortal.sessions.create({
       customer,

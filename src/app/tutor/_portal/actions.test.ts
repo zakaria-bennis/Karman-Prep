@@ -255,7 +255,7 @@ describe("refusals", () => {
       return said.map((r) => (r.ok ? "done" : r.error));
     };
     rights(true);
-    expect(new Set(await all())).toEqual(new Set(["Your tutor plan isn't active."]));
+    expect(new Set(await all())).toEqual(new Set(["Your Tutor affiliate plan isn't active."]));
     rights(false);
     expect(new Set(await all())).toEqual(new Set(["This student isn't one of yours."]));
     nothingWritten();

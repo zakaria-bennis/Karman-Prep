@@ -66,7 +66,7 @@ describe("an outside tutor with no running plan", () => {
   ])("%s says it is the plan, and leads to Code", async (_, page) => {
     const go = vi.fn();
     render(page(go));
-    expect(await screen.findByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(await screen.findByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByText(NOT_YOURS)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
     expect(go).toHaveBeenCalledWith({ page: "code" });
@@ -79,7 +79,7 @@ describe("an outside tutor with no running plan", () => {
     for (const students of [h.tutor.students, []]) {
       h.tutor.students = students;
       render(page());
-      expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+      expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
       expect(screen.queryByText(/No (statuses|students) yet/)).toBeNull();
       expect(screen.queryByRole("button", { name: /Add a session|Share your code/ })).toBeNull();
       cleanup();
@@ -101,7 +101,7 @@ describe("an outside tutor with no running plan", () => {
 describe("Students with the plan off", () => {
   it("says it is the plan, and lists the names with nothing of their work", () => {
     render(<Students onGo={() => {}} />);
-    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.getByText("Ken Walker")).toBeInTheDocument();
     for (const word of [/question/, /homework/i, "No date", "Not started", "Predicted"])
       expect(screen.queryByText(word)).toBeNull();
@@ -109,7 +109,7 @@ describe("Students with the plan off", () => {
   it("with nobody on the code, doesn't ask to share a code that is off", () => {
     h.tutor.students = [];
     render(<Students onGo={() => {}} />);
-    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share your code" })).toBeNull();
   });
 });
@@ -145,7 +145,7 @@ describe("the way back on Code", () => {
   it.each(["canceled", "incomplete_expired"])("a plan that is %s starts again", (status) => {
     h.tutor.seats = { ...seats, status };
     render(<Code onGo={() => {}} />);
-    expect(screen.getByRole("link", { name: "Start the tutor plan" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Start the Tutor affiliate plan" })).toHaveAttribute(
       "href",
       "/checkout/start?plan=tutor-affiliate"
     );
@@ -160,6 +160,6 @@ describe("the way back on Code", () => {
     h.tutor.seats = { ...seats, status };
     render(<Code onGo={() => {}} />);
     expect(screen.getByRole("button", { name })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Start the tutor plan" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Start the Tutor affiliate plan" })).toBeNull();
   });
 });

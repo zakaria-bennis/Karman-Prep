@@ -393,7 +393,7 @@ export async function regenerateAffiliateCode(
 ): Promise<string> {
   const tutor = await deps.store.userByClerkId(input.tutorClerkId);
   const affiliate = tutor ? await deps.store.affiliateByTutor(tutor.id) : null;
-  if (!affiliate) throw new AffiliateRefusal("You don't have the tutor plan yet.");
+  if (!affiliate) throw new AffiliateRefusal("You don't have the Tutor affiliate plan yet.");
   if (!affiliateCapabilities(await accessFor(deps, affiliate)).has("regenerate_code")) {
     throw new AffiliateRefusal("Your plan is not active, so the code can't change.");
   }

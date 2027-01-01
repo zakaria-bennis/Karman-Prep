@@ -4,7 +4,7 @@ import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import { mayTeach, tutorWriter, userIdOf, type TutorCaller } from "./access";
 
-const PLAN_OFF = "Your tutor plan isn't active.";
+const PLAN_OFF = "Your Tutor affiliate plan isn't active.";
 
 /** Why this tutor may not see or act for this student, or null when they may (access.ts, mayTeach). An outside
  *  tutor whose plan has lapsed is told so: the student is still theirs. */

@@ -167,7 +167,7 @@ describe("homework for several students", () => {
     vi.mocked(assignable).mockResolvedValue([]);
     expect(await ask()).toEqual({
       ok: false,
-      error: "Your tutor plan isn't active, so homework can't be set.",
+      error: "Your Tutor affiliate plan isn't active, so homework can't be set.",
     });
     expect(homework()).toHaveLength(0);
   });

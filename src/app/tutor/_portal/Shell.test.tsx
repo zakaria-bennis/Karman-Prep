@@ -38,6 +38,7 @@ vi.mock("./Assign", () => ({
 vi.mock("./settings-actions", () => ({ actionTour: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/app/dashboard/student/_portal/More", () => ({ AccountMenu: () => null }));
 
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import TutorPortal from "./Shell";
@@ -101,6 +102,12 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.clearAllMocks();
+});
+
+it("names the plan by its own name", () => {
+  render(<TutorPortal data={data} />);
+  expect(screen.getAllByText(TUTOR_AFFILIATE_PLAN.name).length).toBeGreaterThan(0);
+  expect(screen.queryByText("Tutor plan")).toBeNull();
 });
 
 it("the second tap neither closes the box nor presses what came up in it", () => {

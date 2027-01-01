@@ -219,7 +219,10 @@ describe("moving", () => {
     m.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
     expect((await move()).ok).toBe(false);
     m.writer.mockResolvedValue(caller);
-    for (const why of ["This student isn't on your code.", "Your tutor plan isn't active."]) {
+    for (const why of [
+      "This student isn't on your code.",
+      "Your Tutor affiliate plan isn't active.",
+    ]) {
       m.student.mockResolvedValue(why);
       expect(await move()).toEqual({ ok: false, error: why });
     }
