@@ -110,13 +110,11 @@ function Parents({ round }: { round: number }) {
   );
 }
 
-/** Free, and Pro from a school or a tutor, have no parent portal (founder, 2026-12-05): the invite shows locked, and
+/** Free, and Pro from a school, have no parent portal (parent/plan-rule.ts): the invite shows locked, and
  *  Upgrade opens the sheet with Pro. The server refuses an invite on these plans too. */
 function ParentLocked() {
   const data = usePortalData();
   const seat = data?.cohortOpens;
-  // Pro from a school or a tutor is Pro without the parent portal: "Comes with Pro" read as a mistake there
-  const given = data?.planId === "practice";
   return (
     <Group title="Invite a parent">
       <Row
@@ -126,13 +124,11 @@ function ParentLocked() {
             ? OVERDUE.bar
             : seat
               ? seatWaitsLine(seat)
-              : given
-                ? data?.inSchool
+              : data?.inSchool
+                ? data.planId === "practice"
                   ? "Not included in your school's license"
-                  : "Not in the Pro your tutor gives you"
-                : data?.inSchool
-                  ? "Not included in the Free plan"
-                  : "Comes with Pro, Cohort and Private"
+                  : "Not included in the Free plan"
+                : "Comes with Pro, Cohort and Private"
         }
       >
         {data?.proOverdue ? (
@@ -495,7 +491,10 @@ export function People({ plan }: { plan?: Plan }) {
   const data = usePortalData();
   const real = data !== null;
   // the signed-in student's plan; on the design page, its plan switch
-  const parents = planHasParentPortal(data?.planId ?? (plan === "private" ? "private-10" : plan));
+  const parents = planHasParentPortal(
+    data?.planId ?? (plan === "private" ? "private-10" : plan),
+    data?.proFromTutor
+  );
   const freshPage = useFreshPage();
   const [state, setState] = useState<PeopleState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

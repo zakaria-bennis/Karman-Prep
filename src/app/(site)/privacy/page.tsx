@@ -74,6 +74,7 @@ const SECTIONS = [
         subtitle: "Automatically collected data",
         items: [
           "Browser type, operating system and device size (phone, tablet or desktop)",
+          "The time zone of your device, kept with your account so that emails and study days come at the right local time.",
           "Your IP address, used to deliver pages, keep the service secure and tell which cookie rules apply where you are. Our usage records never store it.",
           "Website visits: the pages opened, time on each page, each step of our sign-up questions, the site that sent you and campaign tags. When you have an account, your visits and steps such as starting a first test or a payment are linked to it. We keep this in our own database." +
             (named ? "" : " No outside analytics or advertising company receives it."),
@@ -239,7 +240,7 @@ export default function PrivacyPage() {
         title="Privacy Policy"
         intro={
           <p>
-            Updated December 2026. Questions:{" "}
+            Updated January 2027. Questions:{" "}
             <a href="mailto:privacy@karmanprep.com">privacy@karmanprep.com</a>
           </p>
         }

@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { dropSecondTap } from "../secondTap";
 
-export type TrialOfferFrom = "bar" | "lock" | "tour" | "first-visit";
+export type TrialOfferFrom = "bar" | "lock" | "tour" | "first-visit" | "workshops";
 
 let open: TrialOfferFrom | null = null;
 const heard = new Set<() => void>();

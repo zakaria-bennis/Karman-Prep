@@ -15,6 +15,7 @@ import type { ExamResult } from "@/lib/exams/result";
 import type { LessonRow } from "@/lib/lessons/progress";
 import { LESSON_COLUMNS } from "@/lib/lessons/progress";
 import { NOTE_COLUMNS, notesSince, type NoteRow } from "@/lib/student-memory/store";
+import { PAST_ZONES } from "@/lib/student/zones";
 import { EXAM_ENDED } from "@/lib/student/kept-days";
 import { loadPracticeRows } from "@/lib/student/skill-levels-server";
 import {
@@ -80,6 +81,8 @@ export type ExamSitting = {
 export type AccountRows = {
   goal_sat_score: number | null;
   time_zone?: string | null;
+  /** The time zones they were in before (student/zones.ts). */
+  student_settings?: { past: unknown } | { past: unknown }[] | null;
   diagnostic_results: { taken_at: string; score_range_low: number; score_range_high: number }[];
   lesson_progress: LessonRow[];
   study_plans: { started_on: string; focus: Focus | null } | null;
@@ -88,7 +91,7 @@ export type AccountRows = {
   tutor_own_sessions: OwnSessionRow[];
 };
 const ACCOUNT = [
-  "goal_sat_score, time_zone",
+  `goal_sat_score, time_zone, student_settings(past:prefs->${PAST_ZONES})`,
   "diagnostic_results(taken_at, score_range_low, score_range_high)",
   `lesson_progress(${LESSON_COLUMNS})`,
   "study_plans(started_on, focus)",
