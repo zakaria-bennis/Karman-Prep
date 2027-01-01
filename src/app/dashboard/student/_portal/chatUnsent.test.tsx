@@ -159,6 +159,38 @@ describe("a chat whose place another person has taken", () => {
     expect(first!.msgs).toEqual([]);
     expect(own!.msgs.map((m) => m.text)).toEqual(["Only for Sam"]);
   });
+
+  it.each([
+    [
+      "a class, once its tutor has a second",
+      { id: "class", kind: "class", peerId: undefined, channelId: "c1" },
+      "class-c1",
+      { ...thread([]), id: "class-c2", kind: "class", peerId: undefined, channelId: "c2" },
+    ],
+    [
+      "a tutor, once their chat is an ordinary one",
+      { id: "tutor", kind: "tutor", with: "sam", peerId: "sam" },
+      "dm-sam",
+      thread([]),
+    ],
+  ] as [string, Partial<Thread>, string, Thread][])(
+    "and it goes along when its place is gone: %s",
+    async (_, was, id, other) => {
+      const mine = lost("Kept");
+      const { store, unsent } = await load("a@x.co", [mine], was);
+      await act(async () => unsent.keep());
+      await act(async () => {
+        store.set({ threads: [other, { ...thread([]), ...was, id }] });
+        unsent.keep();
+      });
+      const [first, own] = store.get().threads;
+      expect(first!.msgs).toEqual([]);
+      expect(own!.msgs.map((m) => m.text)).toEqual(["Kept"]);
+      // once only, however often it is kept
+      await act(async () => unsent.keep());
+      expect(store.get().threads[1]!.msgs).toHaveLength(1);
+    }
+  );
 });
 
 it("a message still on its way is there after a reload, to send again", async () => {

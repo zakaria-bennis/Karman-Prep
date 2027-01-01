@@ -62,20 +62,18 @@ const read = (): { who: string; chats: Chats; typed?: Typed } | null => {
   }
 };
 
-/** Another person's chat, or another class's, has come to stand in a place (a student bought a class, or changed
- *  it): what was not sent there goes with the one it was meant for, and is never in the new one's chat. */
+/** A chat has left its place: another person's or class's stands there now (a student bought a class, or changed it),
+ *  or the place is gone (a tutor was given a second class). What was not sent goes with the one it was meant for, and
+ *  is never in another's chat. */
 function moved() {
-  for (const t of store.get().threads) {
-    const was = places.get(t.id);
-    if (!was || was.key === openKey(t)) continue;
-    places.delete(t.id);
+  for (const [id, was] of places) {
+    const now = store.get().threads.find((t) => t.id === id);
+    if (now && openKey(now) === was.key) continue;
+    places.delete(id);
     if (!was.ids.length) continue;
     waiting[was.key] = [...(waiting[was.key] ?? []), ...was.kept];
-    if (t.msgs.some((m) => was.ids.includes(m.id)))
-      store.change(t.id, (now) => ({
-        ...now,
-        msgs: now.msgs.filter((m) => !was.ids.includes(m.id)),
-      }));
+    if (now?.msgs.some((m) => was.ids.includes(m.id)))
+      store.change(id, (t) => ({ ...t, msgs: t.msgs.filter((m) => !was.ids.includes(m.id)) }));
   }
   for (const t of store.get().threads) if (t.loaded) unsent.back(t);
 }
