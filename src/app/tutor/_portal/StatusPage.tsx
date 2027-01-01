@@ -133,6 +133,8 @@ export default function StatusPage({
   const words = useRef("");
   words.current = text;
   const gone = useRef(false);
+  /** Words on their way out: nothing takes their place meanwhile. */
+  const going = useRef(false);
 
   /** `fresh`: written again. `keep`: only the transcript is new, and the words here stay. The page stays in use meanwhile, so what the tutor types or sends before the
    *  answer comes is never taken from them, and a write that fails leaves the page as it was. */
@@ -150,7 +152,7 @@ export default function StatusPage({
       const kept = onTheirWay.get(bookingId);
       return (kept ? kept.then(ask) : ask())
         .then((r): Rewritten => {
-          if (mine !== newest.current || gone.current) return "kept";
+          if (mine !== newest.current || gone.current || going.current) return "kept";
           if (!r.ok) return failed(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
@@ -298,10 +300,12 @@ export default function StatusPage({
     setSaid(null);
     const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
     // one press, one answer: the homework is set with the status, or neither goes
+    going.current = true;
     const r = await actionSendStatus({
       ...{ bookingId, subject, text, via: to, next: draft.next },
       ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
     }).catch(() => null);
+    going.current = false;
     setBusy(false);
     if (!r?.ok) {
       // the next session was another one: the page goes on with the one there is, and the next press sends
@@ -453,7 +457,7 @@ export default function StatusPage({
           aria-label="Status"
           onChange={(e) => setText(e.target.value)}
           maxLength={3800}
-          readOnly={readOnly || !!sent}
+          readOnly={readOnly || busy || !!sent}
         />
         {!sent && <Full of={text} most={3800} />}
         {!sent && (

@@ -577,6 +577,20 @@ describe("a status being written again while the tutor works", () => {
     await waitFor(() => expect(box()).toHaveValue("New."));
   });
 
+  it("leaves the words as they go out while Send works, and they can be changed again when it didn't go", async () => {
+    const land = await rewriting();
+    let answer = (_: object) => {};
+    calls.send.mockReturnValue(new Promise((r) => (answer = r)));
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
+    await waitFor(() => expect(box()).toHaveAttribute("readonly"));
+    land();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(box()).toHaveValue(DRAFT.text);
+    answer({ ok: false, error: "That didn't send. Try again." });
+    await screen.findByText("That didn't send. Try again.");
+    expect(box()).not.toHaveAttribute("readonly");
+  });
+
   it("can be sent at once, and what was sent stays on the screen", async () => {
     const land = await rewriting();
     fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
