@@ -126,23 +126,13 @@ Checked in a browser: on 16 website pages, in every screenful, the button was pr
 left moving except the countdown and the text cursor, and everything ran again when it was taken back. The student
 portal's pages and the quiz were checked the same way. Tests press it at several moments of each kind, mid-blink too.
 
-### For the LANDSCAPE session: Karman in the lake
+### With the landscape
 
-The Karman the founder saw frozen mid-blink at the foot of the website is part of the landscape, so it is **not fixed
-here**. In `src/lib/valley/lake/lake.ts`, `pointer()` begins with `if (!dt) return;`, which leaves his eyes shut and his
-head turned. In place of that line:
-
-```ts
-if (!dt) {
-  /* held still: eyes open, looking ahead */
-  this.word.fox.rotation.set(0, 0, 0);
-  this.word.blink(false);
-  return;
-}
-```
-
-The scene must draw once more after the switch is pressed. The switch fires `karman:motion` on `document`, as before,
-and now also when the device's setting changes. Check `fox.rotation`'s own resting values before using zeros.
+The Karman in the lake at the foot of the website belongs to the landscape. He is repaired on `claude/landscape-real`:
+he finishes his blink, and rests with his eyes open. Joined with this branch and built on January 1, by
+a hand-moved clock: the switch was pressed in the very picture in which his eyes were shut, with the button, with the
+device's setting and from another tab. Each time his eyes were open within 0.3 seconds, the page and the landscape came
+to rest together and did not change by one dot after, and both moved again when it was taken back.
 
 ## 4. Portals, quiz and calculator: not changed, for a later decision (`portals-later/`)
 
@@ -165,18 +155,35 @@ The ones that only show a choice, in the quiz and calculator, are where yellow o
 
 ## 5. Joining with the other branches
 
-Tried without changing them. Everything else joins by itself.
+Tried on January 1 without changing them. Branches not named here join by themselves, or clash with `main` already for
+reasons of their own.
 
-| Branch | Clash | What to keep |
+One rule settles most: **keep their change, and ask the one switch.** That is `prefersStill()` or `glide()` from
+`src/lib/painting/motion.ts`, in place of a question to the device. `motion-asked.test.ts` fails where one is left.
+
+| Branch | File | What to keep |
 | --- | --- | --- |
-| `claude/wave1-website` | `styles/home.css`, a focus ring | this branch's color |
-| `claude/wave1-website` | `ShellBehaviour.tsx`, two blocks at the same spot | both: this branch's `alive` block, then its `__kpAwake` lines |
+| `claude/landscape-real` | `home/Flock.tsx` | theirs, without its own `still`; import `prefersStill as still` |
+| `claude/landscape-real`, `claude/footer-smooth` | `home/WayFire.tsx` | theirs, with `prefersStill()` for `still()`, and without `ks`, `calm`, `still` |
+| `claude/wave1-website` | `styles/home.css` | this branch's ring color |
+| `claude/wave1-website` | `ShellBehaviour.tsx` | both: this branch's `alive` block, then their `__kpAwake` lines |
+| `claude/wave1-website` | `lib/gallery/boot.ts` | this branch's question, their `dataset.walking` |
+| `claude/wave1-website` | `ScoreWheel.tsx`, `ReplayConsentBanner.tsx` | theirs, with `glide()` and `prefersStill()` |
 | `claude/wave1-student` | `HeroKarman.tsx` | `!here \|\| still \|\| slowLine()`, and import both |
-| `claude/wave1-quiz` | `ExamEnding.tsx` | this branch's `onStill` part with that branch's `[target, play]` |
+| `claude/wave1-quiz` | `ExamEnding.tsx` | this branch's `onStill` part with their `[target, play]` |
 | `claude/wave1-quiz` | `QuizAlert.tsx`, imports only | both |
-| `claude/affiliate-parents` | none | |
+| `claude/wave1-tutors` | `Schedule.tsx`, `StatusPage.tsx` | theirs, with `glide()` |
+| `claude/wave1-tutors` | `ScheduleBits.tsx` | both: their `opened`, this branch's `still` |
+| `claude/museum-figures-2` | `Gallery.tsx`, `lib/gallery/boot.ts` and its test | theirs, with `prefersStill()` and `PREFERS_STILL_JS` inside |
+| `claude/private-calls` | `SlotPicker.tsx`, imports | theirs, with `glide` |
+| `claude/gaps-promises` | `guarantee.css`, `scenes.tsx` | their words, this branch's colors and times |
 
-Color and the moving picture alone clash only on that one focus ring.
+`claude/wave1-quiz` also has a test that replaces `motion.ts` with `prefersStill` alone: it needs `onStill` too.
+`claude/wave1-tutors` adds `SentStatus.tsx`, which asks the device alone: use `glide()`.
+
+`claude/launch-levels`, an old branch, clashes in `ShellBehaviour.tsx`: keep both.
+
+Color and the moving picture alone clash only on that one focus ring and in `claude/gaps-promises`.
 
 Taken alone onto `main`: the color and Reduce motion commits go on as they are. The moving picture's commit, without the
 color one, clashes in `deal/guarantee/scenes.tsx`, where both touch the same drawing: take its `--at` times and keep the
