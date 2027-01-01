@@ -6,6 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isClassBooking } from "./class-rules";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -16,6 +17,7 @@ type Booking = {
   scheduled_start: string;
   scheduled_end: string;
   duration_minutes: number | null;
+  plan_tier: string;
 };
 
 /** Makes the pay of every missed Private session among these bookings. One that has its pay already is left
@@ -25,12 +27,12 @@ export async function payMissed(bookingIds: readonly string[]): Promise<void> {
   const d = db();
   const { data, error } = await d
     .from("bookings")
-    .select("id, tutor_id, session_id, scheduled_start, scheduled_end, duration_minutes")
+    .select("id, tutor_id, session_id, scheduled_start, scheduled_end, duration_minutes, plan_tier")
     .in("id", bookingIds)
     .is("cohort_id", null)
     .eq("status", "no_show");
   if (error) throw error;
-  for (const b of (data ?? []) as Booking[]) await payOne(d, b);
+  for (const b of (data ?? []) as Booking[]) if (!isClassBooking(b)) await payOne(d, b);
 }
 
 async function payOne(d: SupabaseClient, b: Booking): Promise<void> {

@@ -16,6 +16,7 @@ const booking = (o = {}) => ({
   tutor_id: "t1",
   session_id: null,
   cohort_id: null,
+  plan_tier: "private",
   status: "no_show",
   scheduled_start: "2027-01-05T20:00:00Z",
   scheduled_end: "2027-01-05T21:30:00Z",
@@ -59,6 +60,15 @@ describe("a Private session the student missed", () => {
       }),
     ]);
   });
+
+  it.each(["small_group", "group"])(
+    "never pays a class kept as a booking (%s)",
+    async (plan_tier) => {
+      has([booking({ plan_tier })]);
+      await payMissed(["b1"]);
+      expect(await read()).toEqual([]);
+    }
+  );
 
   it("uses the pay record it has, and leaves one already on its way alone", async () => {
     has([booking({ session_id: "s1" })], [session()]);

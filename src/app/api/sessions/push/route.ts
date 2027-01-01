@@ -182,10 +182,12 @@ export async function POST(req: NextRequest) {
   for (const studentId of memberIds) {
     if (!studentsById.has(studentId)) continue;
     try {
-      const row = await insertBooking({
+      const booking = {
         student_id: studentId,
         tutor_id: c.tutor_user_id,
         plan_tier: c.tier,
+        // a class, so nothing takes it for a Private session: it has no status, and makes no pay of its own
+        cohort_id: c.id,
         cal_booking_uid: null, // admin-pushed, no Cal record
         cal_event_type_id: null,
         zoom_meeting_id: zoomMeetingId,
@@ -193,7 +195,8 @@ export async function POST(req: NextRequest) {
         zoom_start_url: body.zoomStartUrl ?? null,
         scheduled_start: body.sessionStart,
         scheduled_end: body.sessionEnd,
-      });
+      };
+      const row = await insertBooking(booking);
       inserted.push(row);
     } catch (err) {
       console.error(`[sessions/push] insert failed for student=${studentId}:`, err);

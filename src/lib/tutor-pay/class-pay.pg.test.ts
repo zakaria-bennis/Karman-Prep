@@ -25,6 +25,7 @@ end $$;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 create table public.users (id uuid primary key default gen_random_uuid(), name text, role text,
   hourly_rate numeric(8, 2));
+create table public.bookings (id serial primary key, session_id int, cohort_id int, plan_tier text);
 create table public.sessions (id serial primary key, cohort_id int, scheduled_start timestamptz not null,
   payout_status varchar(20) not null default 'not_eligible');
 create table public.tutor_pay_settings (id boolean primary key, needs_approval boolean);
@@ -83,6 +84,25 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("class pay on Postgres", () => {
     expect(up).toContain("set lock_timeout = '5s'");
     expect(up.indexOf("set lock_timeout = '5s'")).toBeLessThan(up.indexOf("alter table"));
     expect(sql(`${up}\nshow lock_timeout;`)).toBe("0");
+  });
+
+  it("refuses pay for a class kept as a student's own booking, and not for a Private session", () => {
+    const name = "20270101122000_class_booking_no_pay";
+    for (let i = 0; i < 2; i++) sql(file(`migrations/${name}.sql`));
+    const pay = (booking: string) =>
+      sql(`begin; delete from public.bookings;
+        update public.sessions set payout_status = 'not_eligible' where id = 4;
+        insert into public.bookings (session_id, cohort_id, plan_tier) values (4, ${booking});
+        update public.sessions set payout_status = 'pending' where id = 4; commit;`);
+    for (const of of ["null, 'small_group'", "null, 'group'", "1, 'private'"])
+      expect(() => pay(of), of).toThrow(/a class booking makes no pay/);
+    pay("null, 'private'");
+    // what follows is not stopped
+    sql(
+      "update public.bookings set plan_tier = 'group'; update public.sessions set payout_status = 'paid' where id = 4;"
+    );
+    sql(file(`rollbacks/${name}.down.sql`));
+    pay("null, 'small_group'");
   });
 
   it("is undone", () => {

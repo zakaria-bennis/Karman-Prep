@@ -99,3 +99,22 @@ it("a session an admin adds: everyone has it on record, and the link is emailed 
     "placed@example.invalid",
   ]);
 });
+
+it("puts a class on each student's calendar as the class it is, and makes no pay for it", async () => {
+  const req = new Request("http://x/api/sessions/push", {
+    method: "POST",
+    body: JSON.stringify({
+      cohortId: CLASS,
+      sessionStart: "2026-12-29T18:00:00Z",
+      sessionEnd: "2026-12-29T19:00:00Z",
+      zoomJoinUrl: "https://zoom.example/j/1",
+    }),
+  });
+  expect((await push(req as never)).status).toBe(200);
+  expect(tables.bookings).toHaveLength(3);
+  for (const b of tables.bookings)
+    expect(b).toMatchObject({ cohort_id: CLASS, plan_tier: "small_group" });
+  // the class's own record is as it was, and there is no other
+  expect(tables.sessions).toHaveLength(1);
+  expect(tables.sessions[0].payout_status).toBeUndefined();
+});

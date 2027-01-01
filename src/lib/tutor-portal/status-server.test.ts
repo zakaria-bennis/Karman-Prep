@@ -10,6 +10,7 @@ const db = vi.hoisted(() => ({
   sent: false,
   session: "sess-1" as string | null,
   cohort: null as string | null,
+  tier: "private",
   /** What the pay of its record answers: a row when it had none. */
   unpaid: true,
   claim: true,
@@ -39,6 +40,7 @@ vi.mock("@/lib/supabase/server", () => ({
                 session_id: db.session,
                 status: db.status,
                 cohort_id: db.cohort,
+                plan_tier: db.tier,
               }
             : table === "users"
               ? { hourly_rate: 50 }
@@ -127,6 +129,7 @@ beforeEach(() => {
   db.guards = [];
   db.eqs = [];
   db.cohort = null;
+  db.tier = "private";
   db.unpaid = true;
   db.status = "completed";
   zoom.outcome = undefined;
@@ -135,8 +138,13 @@ beforeEach(() => {
 });
 
 describe("sendStatus", () => {
-  it("refuses a class before anything goes out", async () => {
-    db.cohort = "c1";
+  it.each([
+    ["by its class", "c1", "private"],
+    // a class put on each student's calendar as their own booking names no class
+    ["by its kind", null, "small_group"],
+    ["by its kind, a large one", null, "group"],
+  ])("refuses a class before anything goes out: %s", async (_, cohort, tier) => {
+    Object.assign(db, { cohort, tier });
     const r = await sendStatus(caller, "b1", booking, status, ["email"]);
     expect(r).toEqual({ ok: false, error: "A class has no status." });
     expect(db.updates).toEqual([]);

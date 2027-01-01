@@ -3,6 +3,10 @@
 // was held when nobody was in it: Zoom's record is kept for Private sessions only. ./classes.ts makes the pay; the admin's page and the tutor's page
 // say why there is none.
 
+/** A class can be on each student's calendar as their own booking (api/sessions/push): it makes no pay of its own. */
+export const isClassBooking = (b: { cohort_id?: string | null; plan_tier: string }) =>
+  !!b.cohort_id || b.plan_tier === "small_group" || b.plan_tier === "group";
+
 export interface ClassFacts {
   /** The sessions row's own. */
   status: string;

@@ -28,6 +28,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dayKeyIn } from "@/lib/daily-ten/day";
+import { isClassBooking } from "@/lib/tutor-pay/class-rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { livedZone, zoneFor } from "@/lib/mail/session-at";
@@ -454,7 +455,7 @@ export async function sendStatus(
   const d = db();
   const { data: state } = await d
     .from("bookings")
-    .select("recap_email_sent, session_id, status, tutor_id, cohort_id")
+    .select("recap_email_sent, session_id, status, tutor_id, cohort_id, plan_tier")
     .eq("id", bookingId)
     .maybeSingle();
   const st = state as {
@@ -463,10 +464,10 @@ export async function sendStatus(
     status: string | null;
     tutor_id: string | null;
     cohort_id: string | null;
+    plan_tier: string;
   } | null;
   if (!st) return { ok: false, error: "That session wasn't found." };
-  // a class is paid by its attendance (lib/tutor-pay/classes.ts)
-  if (st.cohort_id) return { ok: false, error: "A class has no status." };
+  if (isClassBooking(st)) return { ok: false, error: "A class has no status." };
   if (st.recap_email_sent) return { ok: false, error: "This session's status already went out." };
   // a status makes the session payable: only for one that took place and has its pay record
   const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
