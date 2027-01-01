@@ -195,7 +195,7 @@ export function withHomework(
   skills: readonly string[],
   due: string | null = null
 ): string {
-  return text.replace(HOMEWORK, () => homeworkSentence(first, skills, due));
+  return withReview(text.replace(HOMEWORK, () => homeworkSentence(first, skills, due)));
 }
 
 const SECTION = new Map(SKILLS72.map((s) => [s.name, s.section]));
@@ -269,10 +269,15 @@ const DUE =
 export function dueIn(text: string, today: string): string | null {
   const said = DUE.exec(HOMEWORK.exec(text)?.[0] ?? "");
   if (!said) return null;
-  const now = Date.parse(`${today}T12:00:00Z`);
-  const year = Number(today.slice(0, 4));
+  return nearest(said[1], said[2], today);
+}
+
+/** "January", "8": that day, the one nearest to this. */
+function nearest(month: string, day: string, to: string): string | null {
+  const now = Date.parse(`${to}T12:00:00Z`);
+  const year = Number(to.slice(0, 4));
   const days = [year - 1, year, year + 1]
-    .map((y) => Date.parse(`${said[1]} ${said[2]}, ${y} 12:00:00 UTC`))
+    .map((y) => Date.parse(`${month} ${day}, ${y} 12:00:00 UTC`))
     .filter((at) => !Number.isNaN(at))
     .sort((a, b) => Math.abs(a - now) - Math.abs(b - now));
   return days.length ? new Date(days[0]).toISOString().slice(0, 10) : null;
@@ -280,7 +285,66 @@ export function dueIn(text: string, today: string): string | null {
 
 /** The status with only the day its homework is due changed. */
 export function withDue(text: string, due: string): string {
-  return text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
+  const now = text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
+  return now === text ? text : withReview(now);
+}
+
+/** When the next session is, as we write it. What a tutor put after the hours is theirs. */
+const NEXT =
+  /( ?)The next session is scheduled for [A-Z][a-z]+, ([A-Z][a-z]+) (\d{1,2})(, from [\d:]+(?: [AP]M)? to [\d:]+ [AP]M(?: (?:GMT[+-][\d:]+|[A-Z]{2,5}))?)?([^\n]*?(?:\.(?=\s|$)|(?=\n|$)))( ?)/;
+
+export const saysNext = (text: string): boolean => NEXT.test(text);
+
+/** The day the status says the next session is, as `dueIn` reads the homework's. */
+function nextIn(text: string, today: string): string | null {
+  const said = NEXT.exec(text);
+  return said && nearest(said[2], said[3], today);
+}
+
+/** "go over any missed questions from the homework" only when the status sets some, due by the next session it names. */
+function withReview(text: string): string {
+  const work = HOMEWORK.exec(text)?.[0];
+  if (!work) return text;
+  const next = nextIn(text, "2026-07-01");
+  const due = next && dueIn(text, next);
+  const ready = !work.includes("keep up with the study plan") && !(next && due && due > next);
+  return text.replace(
+    /(In our next session, we will go over any missed questions)(?: from the homework)?(?=\.| and continue with )/,
+    (_, go: string) => `${go}${ready ? " from the homework" : ""}`
+  );
+}
+
+/** The day of the next session the status names, by the tutor's clock: late in the evening it can be another day than
+ *  the family's. */
+function dayOfNext(text: string, of: { zone: string; tutorZone: string; today: string }) {
+  const day = nextIn(text, of.today);
+  const said = / from (\d+)(?::(\d+))?(?: ([AP]M))? to [\d:]+ ([AP]M)/.exec(
+    NEXT.exec(text)?.[4] ?? ""
+  );
+  if (!day || !said) return day;
+  const hour = (Number(said[1]) % 12) + ((said[3] ?? said[4]) === "PM" ? 12 : 0);
+  const asUtc = Date.parse(`${day}T00:00:00Z`) + (hour * 60 + Number(said[2] ?? 0)) * 60_000;
+  const clockIn = (at: number, zone: string) =>
+    new Date(at).toLocaleString("sv-SE", { timeZone: zone }).replace(" ", "T");
+  const ahead = Date.parse(`${clockIn(asUtc, of.zone)}Z`) - asUtc;
+  return clockIn(asUtc - ahead, of.tutorZone).slice(0, 10);
+}
+
+type Zoned = Pick<StatusInput, "zone" | "zoneNamed">;
+
+/** The status with the next session as it is now, and homework that was due on the day of the old one due by the new
+ *  one (`then`). Everything else in it stays. `tutorZone`: whose clock the due day is by. */
+export function asNextStands(
+  text: string,
+  next: StatusInput["next"],
+  of: Zoned & { due: string; then: string; today: string; tutorZone: string }
+): { text: string; due: string } {
+  const now = text.replace(NEXT, (_, before, _m, _d, hours, rest, after) =>
+    next ? `${before}${nextSentence(next, of, !!hours)}${rest}${after}` : before && after ? " " : ""
+  );
+  if (now === text) return { text, due: of.due };
+  const due = dayOfNext(text, of) === of.due ? of.then : of.due;
+  return { text: withReview(withDue(now, due)), due };
 }
 
 /** When the session was, and how long. */
@@ -320,6 +384,10 @@ function outlook(i: StatusInput): string {
   return out.join(" ");
 }
 
+/** "The next session is scheduled for Friday, January 8, from 7 to 8 PM", without its period. */
+const nextSentence = (next: NonNullable<StatusInput["next"]>, i: Zoned, hours = true) =>
+  `The next session is scheduled for ${dayWords(next.start, i.zone)}${hours ? `, ${fromTo(next.start, next.end, i.zone, i.zoneNamed)}` : ""}`;
+
 function nextSteps(i: StatusInput): string {
   const out = [homeworkSentence(i.first, i.homework, i.due)];
   const open = i.facts.open.filter((o) => !i.homework.includes(o));
@@ -329,11 +397,8 @@ function nextSteps(i: StatusInput): string {
   out.push(
     `In our next session, we will go over any missed questions from the homework${then ? ` and continue with ${skillTitle(then)}` : ""}.`
   );
-  if (i.next)
-    out.push(
-      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, ${fromTo(i.next.start, i.next.end, i.zone, i.zoneNamed)}.`
-    );
-  return out.join(" ");
+  if (i.next) out.push(`${nextSentence(i.next, i)}.`);
+  return withReview(out.join(" "));
 }
 
 /** The parts of a status that frame the summary, so that a rewritten one keeps them word for word. */
