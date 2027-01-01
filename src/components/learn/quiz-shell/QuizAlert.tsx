@@ -1,6 +1,6 @@
 // What went wrong while a quiz was sent, said the same way by every quiz: under the question, and under
 // the squares of "Check your work", where a section is submitted.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const NOT_SENT = "We could not reach Karman. Check your connection and try again.";
 
@@ -12,12 +12,22 @@ export const ANSWERED_ELSEWHERE =
  *  appears, and again each time the same send fails (`tries`). */
 export function QuizAlert({ text, tries }: { text: string | null; tries?: number }) {
   const box = useRef<HTMLParagraphElement>(null);
+  const said = text === null ? null : `${tries ?? 0} ${text}`;
+  // the connection came back after this was said: "check your connection" is no longer true
+  const [healed, setHealed] = useState<string | null>(null);
   useEffect(() => {
     if (!text) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     box.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-  }, [text, tries]);
-  return text ? (
+    if (text !== NOT_SENT) return;
+    const back = () => setHealed(said);
+    window.addEventListener("online", back);
+    return () => {
+      window.removeEventListener("online", back);
+      setHealed(null);
+    };
+  }, [text, tries, said]);
+  return text && healed !== said ? (
     <p
       ref={box}
       role="alert"
