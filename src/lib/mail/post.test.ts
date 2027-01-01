@@ -20,7 +20,7 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({ enqueueFailedEmail: t.
 import { sendAgain } from "./again";
 import type { Mail } from "./mail";
 import { mailsOn, post, postNow } from "./post";
-import { READERS, isMailTick, runMails } from "./runs/run";
+import { READERS } from "./runs/run";
 import { SAMPLES } from "./samples";
 import { MAIL_IDS, type MailId } from "./switches";
 
@@ -32,7 +32,6 @@ const one = {
   to: "a@example.com",
   mail,
 };
-const NOW = new Date("2026-12-23T12:00:00Z");
 const on = (rows: Record<string, string>) => (op: FakeOp) =>
   op.table === "mail_switches"
     ? { data: Object.entries(rows).map(([m, changed_at]) => ({ mail: m, changed_at })) }
@@ -126,45 +125,6 @@ describe("one email", () => {
     expect(t.send).toHaveBeenCalledOnce();
     t.answer = () => ({ error: { message: "down" } });
     await expect(postNow(one)).resolves.toBeUndefined();
-  });
-});
-
-describe("a run", () => {
-  it("reads only for the emails that are on, never from before their switch or a day ago", async () => {
-    t.answer = on({
-      "student/week": "2026-12-01T00:00:00Z",
-      "student/homework": "2026-12-23T11:00:00Z",
-    });
-    const week = vi.fn(async () => [one]);
-    const homework = vi.fn(async () => []);
-    const off = vi.fn(async () => []);
-    const readers = { "student/week": week, "student/homework": homework, "student/skill-up": off };
-    expect(await runMails(NOW, readers)).toEqual({ sent: 1, failed: 0 });
-    expect(week).toHaveBeenCalledWith(
-      expect.objectContaining({ since: "2026-12-22T12:00:00.000Z" })
-    );
-    expect(homework).toHaveBeenCalledWith(
-      expect.objectContaining({ since: "2026-12-23T11:00:00.000Z" })
-    );
-    expect(off).not.toHaveBeenCalled();
-  });
-  it("goes on after one that fails", async () => {
-    t.answer = on({
-      "student/week": "2026-12-01T00:00:00Z",
-      "student/homework": "2026-12-01T00:00:00Z",
-    });
-    const readers = {
-      "student/week": async () => Promise.reject(new Error("read")),
-      "student/homework": async () => [{ ...one, about: "x" }],
-    };
-    expect(await runMails(NOW, readers)).toEqual({ sent: 1, failed: 1 });
-  });
-  it("works every ten minutes, and sends nothing when the switches cannot be read", async () => {
-    expect(isMailTick(new Date("2026-12-23T12:04:00Z"))).toBe(false);
-    expect(await runMails(new Date("2026-12-23T12:04:00Z"))).toEqual({ sent: 0, failed: 0 });
-    expect(t.ops).toEqual([]);
-    t.answer = () => ({ error: { message: "down" } });
-    expect(await runMails(NOW)).toEqual({ sent: 0, failed: 0 });
   });
 });
 

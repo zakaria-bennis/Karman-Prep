@@ -5,6 +5,7 @@ import { dayKeyIn, safeTimeZone } from "@/lib/daily-ten/day";
 import { localMinutes } from "@/lib/parent/daily-email-schedule";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import type { Mail } from "../mail";
 import type { Post } from "../post";
 
 export interface Run {
@@ -13,9 +14,13 @@ export interface Run {
   /** ISO. Nothing older is written about: when the switch was turned on, or a day ago, whichever is later. */
   since: string;
 }
-/** Everyone one email is due to now. What was sent before may come again: post() drops it. */
+/** Everyone one email is due to now. What was sent before may come again: the run drops it. */
 export type Due = Omit<Post, "id">;
 export type Reader = (run: Run) => Promise<Due[]>;
+/** The same, for an email that takes reads of its own to write: written only for someone who has not had it. Null is
+ *  nothing to say. */
+export type DueLater = Omit<Post, "id" | "mail"> & { write: () => Promise<Mail | null> };
+export type LateReader = (run: Run) => Promise<DueLater[]>;
 
 export interface Person {
   id: string;
@@ -63,28 +68,56 @@ export async function pages<T>(
 export const slices = <T>(all: readonly T[], n = 150): T[][] =>
   Array.from({ length: Math.ceil(all.length / n) }, (_, i) => all.slice(i * n, (i + 1) * n));
 
+/** Does this for each one, a few at a time. */
+export async function atOnce<T>(
+  all: readonly T[],
+  most: number,
+  work: (one: T) => Promise<void>
+): Promise<void> {
+  const left = all.values();
+  await Promise.all(
+    Array.from({ length: Math.min(most, all.length) }, async () => {
+      for (const one of left) await work(one);
+    })
+  );
+}
+
+/** Every row about any of these ids, however many: a hundred ids to a read, as an address only holds so many.
+ *  The read must have a fixed order. */
+export async function rowsOf<T>(
+  ids: readonly string[],
+  read: (part: string[], from: number, to: number) => Parameters<typeof rows>[0]
+): Promise<T[]> {
+  const parts = slices([...new Set(ids)], 100);
+  const got: T[][] = parts.map(() => []);
+  await atOnce([...parts.entries()], 5, async ([i, part]) => {
+    got[i] = await pages<T>((from, to) => read(part, from, to));
+  });
+  return got.flat();
+}
+
 export async function people(
   db: UntypedAdmin,
   ids: readonly string[],
   by: "id" | "clerk_id" = "id"
 ): Promise<Map<string, Person>> {
-  const out = new Map<string, Person>();
-  for (const part of slices([...new Set(ids)]))
-    for (const p of await rows<Person>(db.from("users").select(PERSON).in(by, part)))
-      out.set(p[by], p);
-  return out;
+  const all = await rowsOf<Person>(ids, (part, from, to) =>
+    db.from("users").select(PERSON).in(by, part).order("id").range(from, to)
+  );
+  return new Map(all.map((p) => [p[by], p]));
 }
 
-export const newPeople = (db: UntypedAdmin, role: string, from: string, to: string) =>
-  rows<Person>(
+export const newPeople = (db: UntypedAdmin, role: string, after: string, before: string) =>
+  pages<Person>((from, to) =>
     db
       .from("users")
       .select(PERSON)
       .eq("role", role)
       .not(...NOT_ERASED)
-      .gte("created_at", from)
-      .lt("created_at", to)
-      .limit(500)
+      .gte("created_at", after)
+      .lt("created_at", before)
+      .order("id")
+      .range(from, to)
   );
 
 /** Each student's connected parents. */
@@ -92,16 +125,17 @@ export async function parentsOf(
   db: UntypedAdmin,
   studentIds: readonly string[]
 ): Promise<Map<string, Person[]>> {
-  const links: { parent_user_id: string; student_user_id: string }[] = [];
-  for (const part of slices([...new Set(studentIds)]))
-    links.push(
-      ...(await rows<(typeof links)[number]>(
-        db
-          .from("parent_student_links")
-          .select("parent_user_id, student_user_id")
-          .in("student_user_id", part)
-      ))
-    );
+  const links = await rowsOf<{ parent_user_id: string; student_user_id: string }>(
+    studentIds,
+    (part, from, to) =>
+      db
+        .from("parent_student_links")
+        .select("parent_user_id, student_user_id")
+        .in("student_user_id", part)
+        .order("parent_user_id")
+        .order("student_user_id")
+        .range(from, to)
+  );
   const who = await people(
     db,
     links.map((l) => l.parent_user_id)

@@ -11,9 +11,10 @@ import {
   between,
   links,
   nameOf,
+  pages,
   parentsOf,
   people,
-  rows,
+  rowsOf,
   today,
   type Due,
   type Reader,
@@ -25,18 +26,20 @@ const UNREAD_HOURS = 3;
 
 /** For the readers with this role, in their own daytime. */
 async function waiting(run: Run, role: "student" | "tutor"): Promise<Due[]> {
-  const left = await rows<{ sender_id: string; recipient_id: string; created_at: string }>(
-    run.db
-      .from("direct_messages")
-      .select("sender_id, recipient_id, created_at")
-      .is("read_at", null)
-      .eq("moderation_status", "approved")
-      // the assistant answers someone who is there
-      .eq("from_assistant", false)
-      .gte("created_at", run.since)
-      .lte("created_at", ago(run.now, UNREAD_HOURS * HOUR))
-      .order("created_at", { ascending: false })
-      .limit(1000)
+  const left = await pages<{ sender_id: string; recipient_id: string; created_at: string }>(
+    (from, to) =>
+      run.db
+        .from("direct_messages")
+        .select("sender_id, recipient_id, created_at")
+        .is("read_at", null)
+        .eq("moderation_status", "approved")
+        // the assistant answers someone who is there
+        .eq("from_assistant", false)
+        .gte("created_at", run.since)
+        .lte("created_at", ago(run.now, UNREAD_HOURS * HOUR))
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to)
   );
   const who = await people(
     run.db,
@@ -76,7 +79,7 @@ export const tutorChat: Reader = (run) => waiting(run, "tutor");
 /** A parent's answers, from their student's tutor and from Karman support, by the same rule. */
 export const parentChat: Reader = async (run) => {
   const left = <T>(table: string, author: string, columns: string) =>
-    rows<T>(
+    pages<T>((from, to) =>
       run.db
         .from(table)
         .select(columns)
@@ -87,7 +90,8 @@ export const parentChat: Reader = async (run) => {
         .gte("created_at", run.since)
         .lte("created_at", ago(run.now, UNREAD_HOURS * HOUR))
         .order("created_at", { ascending: false })
-        .limit(1000)
+        .order("id")
+        .range(from, to)
     );
   type Line = { parent_user_id: string; student_user_id: string; created_at: string };
   const [fromTutor, fromSupport] = await Promise.all([
@@ -136,14 +140,14 @@ export const parentChat: Reader = async (run) => {
 };
 
 export const announced: Reader = async ({ db, since }) => {
-  const posted = await rows<{
+  const posted = await pages<{
     id: string;
     channel_id: string;
     sender_id: string;
     content: string | null;
     created_at: string;
     channel: { cohort_id: string } | null;
-  }>(
+  }>((from, to) =>
     db
       .from("chat_messages")
       .select("id, channel_id, sender_id, content, created_at, channel:chat_channels (cohort_id)")
@@ -151,24 +155,33 @@ export const announced: Reader = async ({ db, since }) => {
       .eq("moderation_status", "approved")
       .gte("created_at", since)
       .order("created_at")
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   const cohorts = [...new Set(posted.flatMap((m) => m.channel?.cohort_id ?? []))];
   if (!cohorts.length) return [];
   const [members, reads] = await Promise.all([
-    rows<{ cohort_id: string; user_id: string }>(
+    rowsOf<{ cohort_id: string; user_id: string }>(cohorts, (part, from, to) =>
       db
         .from("cohort_members")
         .select("cohort_id, user_id")
-        .in("cohort_id", cohorts)
+        .in("cohort_id", part)
         .is("left_at", null)
+        .order("cohort_id")
+        .order("user_id")
+        .range(from, to)
     ),
-    rows<{ user_id: string; channel_id: string; read_at: string }>(
-      db
-        .from("chat_channel_reads")
-        .select("user_id, channel_id, read_at")
-        .in("channel_id", [...new Set(posted.map((m) => m.channel_id))])
-        .eq("scope", "announcements")
+    rowsOf<{ user_id: string; channel_id: string; read_at: string }>(
+      [...new Set(posted.map((m) => m.channel_id))],
+      (part, from, to) =>
+        db
+          .from("chat_channel_reads")
+          .select("user_id, channel_id, read_at")
+          .in("channel_id", part)
+          .eq("scope", "announcements")
+          .order("user_id")
+          .order("channel_id")
+          .range(from, to)
     ),
   ]);
   const who = await people(db, [

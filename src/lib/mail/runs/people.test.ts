@@ -106,7 +106,7 @@ it("tells a student who was taken off only when it cost them Pro, and how to com
     created_at: "2026-06-01T00:00:00Z",
     trial_end: null,
   });
-  const due = await seatEnds(
+  const all = await seatEnds(
     run({
       users: [
         ...["ann", "ben", "cal", "dee", "eve"].map((id) => person(id, id, "student")),
@@ -138,6 +138,9 @@ it("tells a student who was taken off only when it cost them Pro, and how to com
       tutor_affiliate_redemptions: [code("4", "dee", "g1"), code("5", "eve", "g2")],
       subscriptions: [plan("theo", null), plan("vera", "2026-10-01T00:00:00Z")],
     })
+  );
+  const due = (await Promise.all(all.map(async (d) => ({ ...d, mail: await d.write() })))).flatMap(
+    ({ mail, ...d }) => (mail ? [{ ...d, mail }] : [])
   );
   // Cal's school had ended and Vera's plan had stopped: both were on Free already
   expect(due.map((d) => d.userId).sort()).toEqual(["ann", "ben", "dee"]);

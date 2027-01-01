@@ -345,7 +345,7 @@ export const parentOwnMissed = ownMissed("parent");
 const absent =
   (to: "student" | "parent"): Reader =>
   async ({ db, since }) => {
-    const got = await rows<{
+    const got = await pages<{
       booking: {
         id: string;
         student_id: string;
@@ -353,7 +353,7 @@ const absent =
         scheduled_start: string;
         scheduled_end: string;
       } | null;
-    }>(
+    }>((from, to) =>
       db
         .from("session_attendance")
         .select(
@@ -363,7 +363,8 @@ const absent =
         .gte("decided_at", since)
         .is("booking.cohort_id", null)
         .neq("booking.status", "cancelled")
-        .limit(200)
+        .order("booking_id")
+        .range(from, to)
     );
     const all = got.flatMap((r) => (r.booking ? [r.booking] : []));
     const [who, parents] = await Promise.all([
@@ -408,7 +409,7 @@ const CLASS_NEWS_MS = 2 * DAY;
 
 /** A class the tutor marked them absent from, once the marks have settled and the class is over. */
 export const missedClass: Reader = async ({ db, now, since }) => {
-  const marks = await rows<{
+  const marks = await pages<{
     student_user_id: string;
     session: {
       id: string;
@@ -417,7 +418,7 @@ export const missedClass: Reader = async ({ db, now, since }) => {
       cohort_id: string | null;
       tutor: { first_name: string | null } | null;
     } | null;
-  }>(
+  }>((from, to) =>
     db
       .from("class_attendance")
       .select(
@@ -430,7 +431,9 @@ export const missedClass: Reader = async ({ db, now, since }) => {
       .gte("session.scheduled_end", ago(now, CLASS_NEWS_MS))
       .not("session.cohort_id", "is", null)
       .neq("session.status", "cancelled")
-      .limit(500)
+      .order("session_id")
+      .order("student_user_id")
+      .range(from, to)
   );
   const who = await people(
     db,

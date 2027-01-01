@@ -37,6 +37,10 @@ export interface Post {
   replyTo?: string;
 }
 
+/** What it goes once for. */
+export const keyOf = (p: Pick<Post, "id" | "about" | "userId" | "to">) =>
+  `${p.id}:${p.about}:${p.userId ?? p.to?.toLowerCase()}`;
+
 /** Sends one whose switch the caller has read. True when it went out now. One the provider refuses keeps its key
  *  and waits to be tried again (again.ts); throws when the log refuses, or when it cannot wait either. */
 export async function post(p: Post): Promise<boolean> {
@@ -45,14 +49,13 @@ export async function post(p: Post): Promise<boolean> {
   if (canStop) {
     if (isStopped(await stoppedBy(p.userId!), p.id)) return false;
   }
-  const key = `${p.id}:${p.about}:${p.userId ?? p.to.toLowerCase()}`;
   const stop =
     canStop && process.env.CRON_SECRET
       ? stopLink(appUrl(), "updates", p.userId!, process.env.CRON_SECRET)
       : undefined;
   return sendOnce({
     id: p.id,
-    key,
+    key: keyOf(p),
     userId: p.userId,
     to: p.to,
     mail: p.mail,
@@ -76,7 +79,7 @@ export async function markSaid(p: Pick<Post, "id" | "about"> & { userId: string 
     .from("mail_log")
     .upsert(
       {
-        key: `${p.id}:${p.about}:${p.userId}`,
+        key: keyOf({ ...p, to: null }),
         mail: p.id,
         user_id: p.userId,
         status: "failed",
