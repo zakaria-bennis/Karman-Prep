@@ -37,8 +37,8 @@ export default function StartGuide({ enabled }: { enabled: boolean }) {
     if (offer) markStartDone("trial");
   }, [offer]);
 
-  // a student who has had a plan before has no free days to try
-  const steps = W.steps.filter((s) => s.key !== "trial" || !real?.hadPlan);
+  // a student who has had a plan before has no free days to try, and one in a school's class is sold nothing
+  const steps = W.steps.filter((s) => s.key !== "trial" || (!real?.hadPlan && !real?.inSchool));
   const done = (k: StartStep) => state.done.includes(k);
   const next = steps.find((s) => !done(s.key))?.key ?? null;
   const count = steps.filter((s) => done(s.key)).length;

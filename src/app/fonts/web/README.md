@@ -15,3 +15,7 @@ packages. All are open-licence (SIL Open Font License).
 - anton: Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 - fraunces: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)
 - fredoka: Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia-zz/Fredoka-One)
+
+`fraunces-latin-600-italic.woff2` holds one weight, 600, the only one drawn (the plans' names, in plan-cards.css and
+guaranteeAds.module.css): 23 KB, where the file with every weight was 46. Cut with fonttools
+(`fonttools varLib.instancer <file> wght=600`). Another weight needs the whole file back.

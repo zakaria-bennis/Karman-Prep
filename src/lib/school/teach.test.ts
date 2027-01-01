@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
+import { weekOf } from "./insights";
 import {
   isQuiet,
   lessonBar,
@@ -38,15 +39,24 @@ describe("the skill to teach", () => {
       name: "Linear functions",
       miss: 8,
     });
-    expect(lessonFor([...many(7, misses), ...many(17, fine)], NOW)).toEqual({ state: "calm" });
+    // others practiced more than that one skill: enough to say that no lesson fits
+    const wide = [...fine, ...answers(SLOPE, "TTTT", 3)];
+    expect(lessonFor([...many(7, misses), ...many(17, wide)], NOW)).toEqual({ state: "calm" });
+  });
+
+  it("does not call a week calm when the class has met one skill and some miss it", () => {
+    const class_ = [...many(3, answers(LINEAR, "FFFT", 1)), ...many(2, answers(LINEAR, "TTTF", 1))];
+    expect(lessonFor([...class_, ...many(5, [])], NOW)).toEqual({ state: "early", practiced: 5 });
   });
 
   it("counts a miss as the portal does: four tries in two weeks, under half right", () => {
-    for (const own of [
-      answers(LINEAR, "FFF", 2), // three tries
-      answers(LINEAR, "TTFF", 2), // half right
-    ])
-      expect(lessonFor(many(6, own), NOW)).toEqual({ state: "calm" });
+    // half right
+    expect(lessonFor(many(6, answers(LINEAR, "TTFF", 2)), NOW)).toEqual({ state: "calm" });
+    // three tries each say nothing yet: not that no lesson fits
+    expect(lessonFor(many(6, answers(LINEAR, "FFF", 2)), NOW)).toEqual({
+      state: "early",
+      practiced: 6,
+    });
     // older than two weeks: nobody practiced as far as this week can tell
     expect(lessonFor(many(6, answers(LINEAR, "FFFF", 15)), NOW)).toEqual({
       state: "early",
@@ -75,17 +85,20 @@ describe("the skill to teach", () => {
 });
 
 describe("a shared mistake", () => {
-  const picks = (...n: number[]) => n.map((picked) => ({ picked }));
+  const picks = (...n: number[]) => n.map((picked) => ({ picked, given: "ABCD"[picked] ?? "" }));
   it("is one wrong answer that three picked, and half of those who missed it", () => {
-    expect(sharedMistake(picks(2, 2, 2, 0, 1))).toEqual({ picked: 2, count: 3 });
-    expect(sharedMistake(picks(2, 2, 2, 0, 1, 3))).toEqual({ picked: 2, count: 3 });
+    expect(sharedMistake(picks(2, 2, 2, 0, 1))).toEqual({ picked: 2, given: "C", count: 3 });
+    expect(sharedMistake(picks(2, 2, 2, 0, 1, 3))).toEqual({ picked: 2, given: "C", count: 3 });
     expect(sharedMistake(picks(2, 2, 2, 0, 1, 3, 3))).toBeNull();
     expect(sharedMistake(picks(2, 2))).toBeNull();
     expect(sharedMistake([])).toBeNull();
   });
 
-  it("is never read out of typed answers or blanks", () => {
-    expect(sharedMistake(picks(-1, -1, -1, -1))).toBeNull();
+  it("counts a typed answer as it was typed, and never a blank", () => {
+    const typed = (...given: string[]) => given.map((g) => ({ picked: -1, given: g }));
+    expect(sharedMistake(typed("7", "7 ", "7", "9"))).toEqual({ picked: -1, given: "7", count: 3 });
+    expect(sharedMistake(typed("1", "2", "3", "4"))).toBeNull();
+    expect(sharedMistake(typed("", "", "", ""))).toBeNull();
   });
 });
 
@@ -108,10 +121,19 @@ describe("a student who is slipping", () => {
 describe("a quiet student", () => {
   it("has not practiced for a week, and did not just join", () => {
     const joinedAt = daysAgo(40);
-    expect(isQuiet({ lastPracticedAt: daysAgo(8), joinedAt }, NOW)).toBe(true);
-    expect(isQuiet({ lastPracticedAt: daysAgo(2), joinedAt }, NOW)).toBe(false);
-    expect(isQuiet({ lastPracticedAt: null, joinedAt }, NOW)).toBe(true);
-    expect(isQuiet({ lastPracticedAt: null, joinedAt: daysAgo(1) }, NOW)).toBe(false);
+    const quiet = (own: PracticeAnswer[], joined = joinedAt) =>
+      isQuiet({ week: weekOf(own, NOW), sinceAt: joined }, NOW);
+    expect(quiet(answers(LINEAR, "T", 8))).toBe(true);
+    expect(quiet(answers(LINEAR, "T", 2))).toBe(false);
+    expect(quiet([])).toBe(true);
+    expect(quiet([], daysAgo(1))).toBe(false);
+  });
+  it("is one the class pages do not count as practicing this week", () => {
+    // the evening seven days ago: under 168 hours, and not one of the seven days that end today
+    const own = answers(LINEAR, "T", 6.8);
+    const week = weekOf(own, NOW);
+    expect(week.answered).toBe(0);
+    expect(isQuiet({ week, sinceAt: daysAgo(40) }, NOW)).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@
  * doing is the class's own page.
  */
 import type { Metadata } from "next";
-import { requireSchoolContext } from "@/lib/school/access";
+import { closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { questionFromHomework } from "@/lib/school/lesson-question";
 import type { ClassView, SchoolRead } from "@/lib/school/roster";
 import { target72 } from "@/lib/school/skills72";
@@ -14,12 +14,21 @@ import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AssignRoom } from "../_portal/AssignRoom";
 import { JoinCard } from "../_portal/ClassTools";
 import { HomeworkOut, NeedsYou, type NeedRow, type QuietGroup } from "../_portal/NeedsYou";
+import { OpenZoom } from "../_portal/OpenZoom";
 import { SchoolTime } from "../_portal/SchoolTime";
 import { NewClass } from "../_portal/NewClass";
 import { Teach, type TeachClass } from "../_portal/Teach";
 import { Head } from "../_portal/bits";
 import { agoIn, today } from "../_portal/dates";
-import { assignKit, canNudge, joinLink, loadMine, pieceOf } from "../_portal/load";
+import {
+  assignKit,
+  canNudge,
+  isOver,
+  joinLink,
+  loadMine,
+  pieceOf,
+  teachersFor,
+} from "../_portal/load";
 import s from "../_portal/school.module.css";
 import t from "../_portal/today.module.css";
 
@@ -37,25 +46,39 @@ export default async function TodayPage() {
   const read = await loadMine(ctx, now);
   const views = read.classes.filter((v) => v.students.length);
 
-  if (!read.classes.length)
+  if (!read.classes.length) {
+    const closed = (await closedClasses(ctx)).length > 0;
     return (
       <div className={s.page}>
         <Head title="Today" />
+        <SchoolTime ctx={ctx} now={now} />
         <Panel label="Classes" className={s.hollow}>
-          <Empty title="Make your first class" action={<NewClass label="New class" />}>
-            It gets a code. Students type it and they&apos;re in.
+          <Empty
+            title={closed ? "No open classes" : "Make your first class"}
+            action={<NewClass label="New class" teachers={await teachersFor(ctx)} />}
+          >
+            {closed
+              ? "Make a new one, or open one again in Classes."
+              : "It gets a code. Students type it and they're in."}
           </Empty>
         </Panel>
       </div>
     );
+  }
 
   if (!views.length) {
     const { cls } = read.classes[0];
     return (
       <div className={s.page}>
         <Head title="Today" />
+        <SchoolTime ctx={ctx} now={now} />
         <Panel title={cls.name} className={s.hollow}>
-          <JoinCard classId={cls.id} code={cls.joinCode} link={joinLink(cls.joinCode)} />
+          <JoinCard
+            classId={cls.id}
+            code={cls.joinCode}
+            link={joinLink(cls.joinCode)}
+            over={isOver(ctx, now)}
+          />
         </Panel>
       </div>
     );
@@ -65,9 +88,9 @@ export default async function TodayPage() {
   const many = views.length > 1;
   const work = outNow(views, now);
   return (
-    <AssignRoom kit={assignKit(read, now)}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
-        <Head title="Today" />
+        <Head title="Today" actions={<OpenZoom classes={read.classes.map((v) => v.cls)} soon />} />
         <SchoolTime ctx={ctx} now={now} />
         <div className={t.today}>
           <Teach classes={lessons} first={neediest(lessons)} />

@@ -4,7 +4,7 @@
  * worked it out, and its answer was thrown away; then again from "Keep going", and from a page whose count was old).
  */
 import { loadQuizAccess } from "@/lib/assembler/plan-gate";
-import { FREE_QUESTIONS_MESSAGE } from "@/lib/assembler/plan-limit";
+import { usedQuestionsMessage } from "@/lib/assembler/plan-limit";
 import type { RunView } from "@/lib/assembler/run-types";
 
 /** What to say in place of the run's open question, when the plan has none left for it. */
@@ -14,5 +14,5 @@ export async function usedUpIn(clerkId: string, view: RunView): Promise<string |
   if (!Object.keys(view.reviews).length) return undefined;
   // not read: the next answer is refused, as before
   const access = await loadQuizAccess(clerkId).catch(() => null);
-  return access?.questionsLeft === 0 ? FREE_QUESTIONS_MESSAGE : undefined;
+  return access?.questionsLeft === 0 ? usedQuestionsMessage(access.questionLimit) : undefined;
 }

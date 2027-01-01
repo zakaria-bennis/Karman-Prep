@@ -53,9 +53,10 @@ export interface HomeworkResult {
   reviewHref: string | null;
 }
 
-/** Work that opens over the page, by what Start plays: a Domain quiz, or a section's time trial. */
+/** Work that opens over the page, by what Start plays: a Domain quiz, a skill's set, or a section's time trial. */
 export type HomeworkOpens =
   | { kind: "domain"; domainId: string; name: string; section: Section72 }
+  | { kind: "set"; skillId: string; name: string; section: Section72 }
   | { kind: "trial"; section: Section72 };
 
 export interface StudentHomeworkItem {
@@ -81,7 +82,7 @@ export interface StudentHomeworkItem {
   mistakes?: string;
   /** Work a teacher gave the whole class, by the assignment's id: it opens over the page too. */
   classWork?: { id: string; skillId?: string };
-  /** A Domain quiz or a time trial still to do: it opens over the page, never by a link. */
+  /** A Domain quiz, a skill's set or a time trial still to do: it opens over the page, never by a link. */
   opens?: HomeworkOpens;
 }
 

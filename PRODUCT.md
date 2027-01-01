@@ -30,7 +30,7 @@ family buys (founder, 2026-12-20: $99 a month, $199 every 3 months, or $399 for
 12 months, one payment that does not renew; the 3-month term is the one chosen
 by default), a 9-week live Cohort ($995,
 at most six students, by score band), Private 10 ($1,495) and Private 20
-($2,495), Schools ($8 per student a year, first year free) and a Tutor
+($2,495), Schools ($8 per student a year, by invoice) and a Tutor
 affiliate plan ($199 a month for up to 40 students). The Cohort and both
 Private packages carry the guarantee, and Pro carries a smaller one of its own
 (founder, 2026-12-19; `PRO_GUARANTEE` in `offer.ts`: an official SAT score report
