@@ -5,6 +5,7 @@
 // A long list has a search over it; whoever is ticked stays ticked while it is used.
 import { useState } from "react";
 import type { AssignStudent } from "@/lib/tutor-portal/assign-view";
+import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
 import { Initials, Tick } from "./AssignParts";
 import { SEARCH_FROM } from "./Bits";
 import a from "./assign.module.css";
@@ -37,8 +38,8 @@ export function AssignWho({
   onNext: () => void;
 }) {
   const [find, setFind] = useState("");
-  const words = find.trim().toLowerCase();
-  const found = students.filter((s) => s.name.toLowerCase().includes(words));
+  const words = plainName(find);
+  const found = students.filter((s) => nameHas(s.name, words));
   const several = !group && students.length > 1;
   const every = picked.length === students.length;
   const one = picked.length === 1 ? students.find((s) => s.id === picked[0]) : undefined;

@@ -7,6 +7,7 @@
 // unassigned. What is chosen comes from the study plan and the last session (lib/tutor-portal/homework-offers.ts).
 import { useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
 import { names } from "@/lib/tutor-portal/findings";
 import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import { LIST_MAX } from "@/app/api/tutor/homework/most";
@@ -159,9 +160,9 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const reading = none.some((l) => l.wait === "reading");
   const unread = none.some((l) => l.wait === "unread");
   const all = [...none, ...lines.filter((l) => !l.none)];
-  const words = find.trim().toLowerCase();
+  const words = plainName(find);
   const shown = words
-    ? all.filter((l) => l.student.name.toLowerCase().includes(words))
+    ? all.filter((l) => nameHas(l.student.name, words))
     : everyone || !none.length
       ? all
       : none;

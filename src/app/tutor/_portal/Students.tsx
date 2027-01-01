@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Mark } from "./Away";
 import { Chev, Empty, Head, SEARCH_FROM, Seg } from "./Bits";
@@ -111,11 +112,11 @@ export default function Students({ onGo }: { onGo: Go }) {
     if (x.cohortId && !soon.has(x.cohortId) && Date.parse(x.end) > Date.parse(data.now))
       soon.set(x.cohortId, x.start);
   const slipping = data.students.filter((x) => x.slip).length;
-  const words = find.trim().toLowerCase();
+  const words = plainName(find);
   const show = (list: RosterStudent[]) =>
     list
       .filter((x) => only === "all" || x.slip !== null)
-      .filter((x) => x.name.toLowerCase().includes(words))
+      .filter((x) => nameHas(x.name, words))
       .sort(byNeed);
   const groups = [
     {

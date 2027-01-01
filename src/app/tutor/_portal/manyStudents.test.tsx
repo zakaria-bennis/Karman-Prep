@@ -106,6 +106,17 @@ describe("Students", () => {
     expect(screen.getByRole("status")).toHaveTextContent("No student by that name.");
   });
 
+  it("finds a name whatever its accents and apostrophe", () => {
+    data.current.students = students.map((x, i) => (i ? x : { ...x, name: "Zoë O’Brien" }));
+    render(<Students onGo={() => {}} />);
+    const box = screen.getByRole("searchbox", { name: "Find a student" });
+    for (const value of ["zoe", "o'brien"]) {
+      fireEvent.change(box, { target: { value } });
+      expect(screen.getByText("Zoë O’Brien")).toBeInTheDocument();
+      expect(screen.queryByText("Ben Test")).toBeNull();
+    }
+  });
+
   it("says the next session and the homework under each name", async () => {
     render(<Students onGo={() => {}} />);
     expect(screen.getByText("2 homework open")).toBeInTheDocument();
