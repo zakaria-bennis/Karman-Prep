@@ -37,7 +37,7 @@ python scripts/dev/museum/works/book.py [parts]`. Without parts it makes all of 
    of them a few shapes are kept, and how much of each there is in a picture (`few`; a phone takes the first ten). Folds are never twice the same, and a
    sum of shapes irons them out: of cloth, whole moments of the film are kept, and the page glides from one to the next (`moments`).
 5. **Who wears what.** `dress.py` casts the body and wears a kit of clothes through a film. `batter.py` is the kit of the two ball players, `student.py`
-   that of the bronze ones: hoodie or work shirt, jeans or dungarees, and what is hard of them. `strong.py` does the same for the two lifters.
+   that of the bronze ones: hoodie or work shirt, jeans or dungarees, the padded jacket under armor, and what is hard of them (shoes, boots, hood). `strong.py` does the same for the two lifters.
 
 The dressing takes some minutes and is kept in `<folder>/tex`: `plate.py film again:shirt again:pants again:skin`, `book.py film again:book-again
-again:book-recall` and `strong.py keep` make the moments anew without it.
+again:book-recall`, the same for `water.py`, `moon.py` and `knight.py`, and `strong.py keep` make the moments anew without it.
