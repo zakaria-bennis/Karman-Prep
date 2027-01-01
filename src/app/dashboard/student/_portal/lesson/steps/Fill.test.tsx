@@ -1,0 +1,32 @@
+// @vitest-environment jsdom
+// The gap of a sentence is drawn as an empty box. A listener heard the words on either side run together, with
+// nothing between them, and could not know where the answer goes (found 2027-01-01).
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { FillStep } from "@/lib/lessons/steps";
+import { Fill } from "./Fill";
+
+afterEach(cleanup);
+
+const step: FillStep = {
+  do: "fill",
+  say: "Pick a mark.",
+  text: "The lamp has a brass base [] it weighs nine pounds.",
+  tiles: ["and", "so", "but"],
+  right: 1,
+  no: ["No.", null, "No."],
+  why: "So.",
+};
+const heard = (el: Element) => {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll("[aria-hidden]").forEach((x) => x.remove());
+  return copy.textContent?.replace(/\s+/g, " ").trim();
+};
+
+it("says blank where the gap is, until it is filled", () => {
+  const { container } = render(<Fill step={step} right={vi.fn()} wrong={vi.fn()} say={vi.fn()} />);
+  const sentence = container.querySelector("p")!;
+  expect(heard(sentence)).toBe("The lamp has a brass base blank it weighs nine pounds.");
+  fireEvent.click(screen.getByRole("button", { name: "so" }));
+  expect(heard(sentence)).not.toContain("blank");
+});

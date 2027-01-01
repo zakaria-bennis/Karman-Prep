@@ -59,7 +59,7 @@ const parts: Part[] = [
             say: "The change in $y$",
             show: "$-2 - 7 = -9$",
             wrong: ["$7 - (-2) = 9$"],
-            no: ["That is first minus second. Go second minus first, as you will on the bottom."],
+            no: ["That works only with first minus second on the bottom too. Here, go second minus first."],
           },
           {
             say: "The change in $x$",

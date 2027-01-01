@@ -68,9 +68,13 @@ export function Fill({ step, right, wrong, say }: StepProps<FillStep>) {
       transition={shake}
     >
       {inside === null ? (
-        <span className={s.holeRoom} aria-hidden="true">
-          {marks ? "" : <Face text={longest} />}
-        </span>
+        <>
+          {/* an empty gap has to be heard: without the word, a listener cannot know where the tile goes */}
+          <span className="sr-only"> blank </span>
+          <span className={s.holeRoom} aria-hidden="true">
+            {marks ? "" : <Face text={longest} />}
+          </span>
+        </>
       ) : (
         inside !== "" && (
           <motion.span
