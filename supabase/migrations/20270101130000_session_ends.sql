@@ -12,5 +12,6 @@ create table if not exists public.session_ends (
 );
 alter table public.session_ends enable row level security;
 revoke all on public.session_ends from anon, authenticated;
+grant select, insert, update, delete on public.session_ends to service_role;
 comment on table public.session_ends is 'When the tutor ended a session. Server only.';
 reset lock_timeout;
