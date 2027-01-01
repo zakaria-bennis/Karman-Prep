@@ -82,7 +82,9 @@ describe("the rule on each page", () => {
     expect(t).toContain(CANCEL_PRIVATE);
     expect(t).toContain("billing@karmanprep.com");
     expect(t).toContain("sold before this rule keeps the terms it was sold with");
-    expect(t).not.toMatch(/refundable deposit|refunded in full if you cancel before the first/);
+    expect(t).not.toContain("refundable deposit");
+    // in full before the first class: only for a seat sold before this rule
+    expect(t.split("refunded in full if you cancel before the first class")).toHaveLength(2);
   });
 
   it("the FAQ no longer says a plain yes", () => {

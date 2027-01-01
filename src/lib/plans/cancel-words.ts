@@ -50,4 +50,5 @@ export const CANCEL_PRIVATE = `${PRO} opens the day you pay. If you cancel befor
 /** The rule for the Cohort with no seat in mind: the FAQ, the Refunds page, the Terms and the assistants. */
 export const CANCEL_COHORT = `Cancel before ${PRO} opens for your seat and you get everything back. From that day until the first class, Karman keeps ${KEPT}: a ${formatPrice(MARCH_PROGRAM.depositAmount)} deposit isn't refunded, and a family that paid ${formatPrice(MARCH_PROGRAM.price)} gets ${formatPrice(MARCH_PROGRAM.price - CANCEL_KEEPS)} back. ${PRO} opens ${DEPOSIT_OPENS.before} with the deposit and ${FULL_OPENS.before} when you pay in full. If that day has already passed when you pay, it opens right away, so the ${KEPT} is kept from the start.`;
 /** A purchase from before this rule. */
-export const CANCEL_EARLIER = `A seat or a package sold before this rule keeps the terms it was sold with: its receipt email doesn't mention the ${KEPT}, and a deposit for it is refunded in full before the first class.`;
+export const CANCEL_EARLIER =
+  "A seat or a package sold before this rule keeps the terms it was sold with. A deposit for such a seat is refunded in full if you cancel before the first class.";
