@@ -110,7 +110,8 @@ export async function approveAllPay(input: unknown): Promise<Result> {
 }
 
 /** Hold one session's pay: it cannot be approved or paid out until it is released. An approval
- *  already given is taken back. Only while the pay is still with Karman. */
+ *  already given is taken back. Only while the pay is still with Karman. Pay the site holds by itself
+ *  becomes his own hold, which the site never takes off (src/lib/tutor-pay/hold.ts). */
 export async function holdSessionPay(input: unknown): Promise<Result> {
   const v = sessionInput.safeParse(input);
   if (!v.success) return { ok: false, error: "That session was not found." };
@@ -125,7 +126,7 @@ export async function holdSessionPay(input: unknown): Promise<Result> {
       })
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
-      .is("pay_held_at", null)
+      .or("pay_held_at.is.null,pay_held_for.not.is.null")
       .select("id");
     if (error) throw new Error(error.message);
     return data?.length
