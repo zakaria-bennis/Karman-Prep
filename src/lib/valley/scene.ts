@@ -25,6 +25,7 @@ import {
   Vector2,
   type Object3D,
 } from "three";
+import { Line } from "@/lib/flight/line";
 import { makeRenderer, picture, texture, waitForCard, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
@@ -81,6 +82,8 @@ const ARRIVE = 0.8;
 const heldBy = (left: number) => left * (1 - smooth(Math.min(1, Math.max(0, (left - 0.3) / 0.65))));
 
 const file = (name: string) => `/valley/${name}`;
+/** So many dots across and down. */
+type Dots = [number, number];
 
 /** The valley's picture, laid over a canvas that has more pixels than it. The picture may take less than all of its
  *  room: making room is what holds the page up (a tenth of a second at a laptop's size), so the picture gets smaller and
@@ -110,11 +113,9 @@ class Sheet {
   constructor() {
     this.mesh.frustumCulled = false;
   }
-  /** The size of the picture, and the most it will have over the lake: there is room for both from the start. */
-  size(width: number, height: number, [lakeWidth, lakeHeight]: [number, number]) {
+  /** The size of the picture, and the most it will have, here or over the lake: there is room from the start. */
+  size([width, height]: Dots, [w, h]: Dots) {
     const { target } = this;
-    const w = Math.max(width, lakeWidth);
-    const h = Math.max(height, lakeHeight);
     if (target.width < w || target.height < h || target.width * target.height > 2 * w * h)
       target.setSize(w, h);
     target.viewport.set(0, 0, width, height);
@@ -202,6 +203,8 @@ export class ValleyScene {
   private fov = 44;
   private uniforms;
   private sheet = new Sheet();
+  /** The pictures the graphics card is still busy with. */
+  readonly line: Line;
   /** The canvas has more pixels than the valley is drawn with: it goes on the sheet first. */
   private apart = false;
   /** The graphics card would not take one of the shaders: what it paints is missing, and shows black. */
@@ -214,6 +217,7 @@ export class ValleyScene {
     private small: boolean
   ) {
     const [slopes, open, noise] = pictures;
+    this.line = new Line(renderer.getContext() as WebGL2RenderingContext);
     const uniforms = {
       uTime: { value: 0 },
       uDay: { value: 0 },
@@ -377,19 +381,15 @@ export class ValleyScene {
 
   /** How many pixels the valley is drawn with, and how many the canvas has: more over the lake, where the word is
    *  drawn at the screen's own sharpness. (At the valley's own size a letter's edge was a blur two or three of the
-   *  screen's dots wide; founder, 2026-12-29: "blurry looking and not crisp".) `lake`: how many the lake will have. */
-  size(
-    width: number,
-    height: number,
-    canvas: [number, number] = [width, height],
-    lake: [number, number] = [width, height]
-  ) {
+   *  screen's dots wide; founder, 2026-12-29: "blurry looking and not crisp".) `room`: the most the valley will have, `lake`: how
+   *  many the lake will have. */
+  size([width, height]: Dots, canvas: Dots, room: Dots, lake: Dots) {
     const { domElement } = this.renderer;
     /* a canvas is made anew whenever it is told its size, even the one it has */
     if (domElement.width !== canvas[0] || domElement.height !== canvas[1])
       this.renderer.setSize(...canvas, false);
     this.apart = canvas[0] !== width || canvas[1] !== height;
-    if (this.apart) this.sheet.size(width, height, lake);
+    if (this.apart) this.sheet.size([width, height], room);
     this.camera.aspect = canvas[0] / canvas[1];
     this.fov = fovFor(width, height);
     this.camera.fov = this.fov;

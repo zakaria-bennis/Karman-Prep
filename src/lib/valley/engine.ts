@@ -32,8 +32,9 @@
  *   valley can be drawn.
  */
 import { behind, onLayers, onZoom, show, zoomed } from "@/lib/flight/hold";
-import { Sharpness, type Pace } from "@/lib/flight/sharpness";
+import { Sharpness } from "@/lib/flight/sharpness";
 import { skyTurn } from "@/lib/themes/sky-turn";
+import { DESK, LAKE, PHONE, PHONE_MOVING, inMotion } from "./pace";
 import { ValleyScene, type Foot } from "./scene";
 import { Trip } from "./village/trip";
 import type { Page } from "./village/way";
@@ -76,24 +77,6 @@ const IDLE_FRAME_MS = 1000 / 20;
 const REST_FRAME_MS = 1000 / 20;
 /** The page has stopped scrolling when it has not moved for this long. */
 const SCROLL_MS = 160;
-/** How sharp it is, and how long one picture may take (flight/sharpness.ts). A resting phone draws 20 pictures a second,
- *  so each has time for the full 900,000 pixels every phone reached before; one that is scrolling gets the third. */
-const PHONE: Pace = { start: 900_000, max: 900_000, min: 420_000, slowMs: 28, fastMs: 16 };
-const DESK: Pace = { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 18, fastMs: 13 };
-const PHONE_MOVING: Pace = {
-  start: 300_000,
-  max: 420_000,
-  /* below this a picture is softer and hardly quicker: its shapes cost the rest (2.4 ms here, 2.1 at 130,000) */
-  min: 260_000,
-  slowMs: 4.5,
-  fastMs: 2.5,
-};
-/** Over the lake every picture counts, and each has the lake, its reflection and the letters in it: it must be drawn within
- *  one picture of the screen, or the word comes up in steps. */
-const LAKE = {
-  phone: { start: 600_000, max: 900_000, min: 260_000, slowMs: 11, fastMs: 5 },
-  desk: { start: 1_300_000, max: 3_000_000, min: 200_000, slowMs: 13, fastMs: 7 },
-};
 /** The canvas over the footer's lake takes every dot of the screen, up to this many, so the letters are crisp there; the
  *  valley behind them keeps its own pixels (scene.ts, size). */
 const PHONE_FULL = 2_200_000;
@@ -156,6 +139,8 @@ export class Flight {
   private making = false;
   /** The canvas has the screen's own dots. */
   private full = false;
+  /** How fast the view goes by, in screens of the page a second. */
+  private rush = 0;
   /** How many pixels the valley was last drawn with. */
   private picked = "";
   private shown = { p: -1, night: -1, down: 0, left: 0 };
@@ -364,13 +349,17 @@ export class Flight {
     /* pinched bigger: no new pixel budget while Safari is painting the page bigger (hold.ts) */
     if (this.ready && zoomed()) return;
     this.drawnFor = [this.canvas.clientWidth, this.canvas.clientHeight];
-    const picture = this.sharp.target(this.canvas);
+    const whole = this.sharp.target(this.canvas);
     const lake = this.sharp.targetOver(this.canvas);
     const dots = this.dots();
-    const picked = [...picture, ...lake, ...dots].join();
+    /* only where the valley has a sheet of its own: a canvas would be made anew */
+    const k = dots[0] > whole[0] ? Math.sqrt(inMotion(this.rush)) : 1;
+    const picture = whole.map((v) => Math.round(v * k)) as [number, number];
+    const room = this.sharp.targetMost(this.canvas);
+    const picked = [...picture, ...room, ...dots].join();
     if (this.picked !== picked || this.canvas.width !== dots[0] || this.canvas.height !== dots[1]) {
       this.picked = picked;
-      this.scene.size(...picture, dots, lake);
+      this.scene.size(picture, dots, room, lake);
     }
   }
 
@@ -477,6 +466,7 @@ export class Flight {
         continue;
       }
       this.sharp.over = true;
+      this.rush = 0;
       this.size();
       /* the first whole one has every shape to hand over: only the next ones tell how quick it is */
       const found =
@@ -675,7 +665,7 @@ export class Flight {
     /* fewer pixels from the first move until the camera has settled again */
     this.sharp.moving = scrolling || (this.sharp.moving && travels);
     const every = flying ? FLY_FRAME_MS : arrived ? REST_FRAME_MS : idle ? IDLE_FRAME_MS : FRAME_MS;
-    if (now - this.last >= every - 2) {
+    if (now - this.last >= every - 2 && (this.sharp.soft || !this.scene.line.full())) {
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.time += dt;
@@ -685,6 +675,8 @@ export class Flight {
       }
       this.glide(goal, down, dt);
       this.light(now);
+      const along = (Math.abs(this.speed) * max) / innerHeight / top;
+      this.rush = Math.max(rest === undefined ? along : 0, Math.abs(this.sinking) * WAY_DOWN);
       /* over the lake a picture is only timed while nothing goes anywhere */
       this.sharp.hold = this.sharp.over && (scrolling || travels || !!this.scene.rising);
       this.sharp.onWay = scrolling || travels;
@@ -692,6 +684,7 @@ export class Flight {
         () => this.draw(this.p, this.night, this.time, dt),
         () => this.scene?.finish()
       );
+      this.scene.line.add();
     }
     this.raf = requestAnimationFrame(this.frame);
   };

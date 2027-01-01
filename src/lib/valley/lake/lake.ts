@@ -122,6 +122,7 @@ export class Lake {
   readonly target: Vector3;
 
   private group = new Group();
+  private water: Mesh<PlaneGeometry, ShaderMaterial>;
   private hidden: Object3D[] = [];
   private mirror: WebGLRenderTarget;
   private below = new PerspectiveCamera();
@@ -217,6 +218,7 @@ export class Lake {
         transparent: true,
       })
     );
+    this.water = water;
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, LEVEL, spot.z - 34.6);
     const shelf = new Mesh(
@@ -334,9 +336,18 @@ export class Lake {
     );
   }
 
+  /** Once the water is all there it is painted before the land. What lies under it is then never painted: the bed of the
+   *  lake, which nobody sees, was two thirds of the work of every picture (2027-01-01). */
+  private cover() {
+    const whole = this.v.uniforms.uLake.value === 1;
+    this.water.material.transparent = !whole;
+    this.water.renderOrder = whole ? -1 : 1.2;
+  }
+
   /** Draws the reflection and moves everything on. Called before the valley itself is drawn. */
   draw(camera: PerspectiveCamera, m: LakeMoment) {
     this.group.visible = true;
+    this.cover();
     this.place(camera);
     this.raise(m);
     this.pointer(camera, m);
@@ -390,9 +401,12 @@ export class Lake {
   }
 
   private count = 0;
+  /** Something has touched the water: until then there are no waves to work out. */
+  private stirred = false;
   /** Presses on the water, for the next step of the waves. */
   private drop(x: number, z: number, amount: number) {
     if (this.count >= TOUCHES) return;
+    this.stirred = true;
     this.drops[this.count++].set(
       (x - this.spot.x + WAVES.w / 2) / WAVES.w,
       (this.spot.z - WAVES.front - z) / WAVES.d,
@@ -523,7 +537,9 @@ export class Lake {
   private swell({ dt }: LakeMoment) {
     const { renderer } = this.v;
     const { uniforms } = this.stepper;
-    this.owed = dt ? Math.min(6, this.owed + dt * WAVE_HZ) : 0;
+    if (!this.stirred && !this.touches.length) return;
+    /* a picture that was late does not make the next one late too */
+    this.owed = dt ? Math.min(4, this.owed + dt * WAVE_HZ) : 0;
     for (let first = true; this.owed >= 1; this.owed -= 1, first = false) {
       if (!first) this.count = 0;
       for (const t of this.touches) {

@@ -148,6 +148,13 @@ export class Sharpness {
     return this.sized(canvas, (this.onOver ?? this.level).budget);
   }
 
+  /** The largest it may be asked for next, here or over the part that costs more: whoever keeps room for that never makes
+   *  new room on the way from one to the other. */
+  targetMost(canvas: HTMLCanvasElement): [number, number] {
+    const all = [this.level, this.rest, this.onOver].map((l) => l?.budget ?? 0);
+    return this.sized(canvas, Math.max(...all));
+  }
+
   private sized(canvas: HTMLCanvasElement, budget: number): [number, number] {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;

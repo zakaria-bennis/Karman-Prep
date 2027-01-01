@@ -15,7 +15,8 @@ const scene = vi.hoisted(() => ({
     this.days.push(m.day);
     this.times.push(m.time);
   },
-  size(w: number, h: number) {
+  line: { full: () => false, add() {} },
+  size([w, h]: number[]) {
     if (this.canvas) Object.assign(this.canvas, { width: w, height: h });
     this.sizes.push(w * h);
   },

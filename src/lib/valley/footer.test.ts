@@ -22,15 +22,22 @@ const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
   /** The most the valley's own picture has had room for. */
   room: 0,
-  /** As in scene.ts: only a canvas of another size, or a picture with no room, is made anew. */
-  size(w: number, h: number, [width, height] = [w, h], [lakeW, lakeH] = [w, h]) {
+  /** How many pixels the valley was last drawn with. */
+  pixels: 0,
+  /** As in scene.ts: a canvas of another size is made anew, and so is a picture with no room, or far too much. */
+  size([w, h]: number[], [width, height]: number[], [roomW, roomH]: number[]) {
     const { canvas } = this;
-    const most = Math.max(w, lakeW) * Math.max(h, lakeH);
-    if (canvas?.width === width && canvas.height === height && most <= this.room) return;
-    this.room = Math.max(this.room, most);
+    const most = roomW * roomH;
+    this.pixels = w * h;
+    const fits = most <= this.room && this.room <= 2 * most;
+    if (canvas?.width === width && canvas.height === height && fits) return;
+    this.room = most;
     if (canvas) Object.assign(canvas, { width, height });
     this.held.push({ at: performance.now(), what: "size" });
   },
+  /** The card has as many pictures as it may have. */
+  full: false,
+  line: { full: (): boolean => scene.full, add() {} },
   finish() {
     this.held.push({ at: performance.now(), what: "wait" });
   },
@@ -94,6 +101,7 @@ beforeEach(async () => {
     moments: [],
     slow: 0,
     room: 0,
+    full: false,
   });
   scene.asked = 0;
   scene.spend = (ms) => vi.advanceTimersByTime(ms);
@@ -150,6 +158,59 @@ it("gives nothing a new size on a quick way down, once the lake is ready", async
   await run(600, (t) => (END * t) / 600);
   await run(1000, () => END);
   expect(scene.held.filter((h) => h.at > from && h.what === "size")).toEqual([]);
+});
+
+it("nor when the valley grew sharper than the lake while the visitor read", async () => {
+  /* this lake is slow to draw, and the valley is not */
+  scene.slow = 30;
+  await run(30_000);
+  const from = performance.now();
+  const before = scene.pixels;
+  expect(before).toBeGreaterThan(2_600_000);
+  await run(600, (t) => (END * t) / 600);
+  await run(1000, () => END);
+  expect(scene.pixels).toBeLessThan(before / 2);
+  expect(scene.held.filter((h) => h.at > from && h.what === "size")).toEqual([]);
+});
+
+it("leaves its own pictures out while the card is behind, and goes on when it is not", async () => {
+  await run(4000);
+  await run(600, (t) => (END * t) / 600);
+  scene.full = true;
+  const before = scene.moments.length;
+  await run(200, () => END);
+  expect(scene.moments).toHaveLength(before);
+  scene.full = false;
+  await run(200, () => END);
+  expect(scene.moments.length).toBeGreaterThan(before + 8);
+});
+
+it("draws fewer pixels while the view rushes by, and every one on a slow way down", async () => {
+  await run(4000, () => END - TALL * 1.3);
+  await run(3000);
+  const all = scene.pixels;
+  let least = all;
+  const look = (to: (t: number) => number) => (t: number) => {
+    least = Math.min(least, scene.pixels);
+    return to(t);
+  };
+  await run(
+    4500,
+    look((t) => END - TALL * 1.3 * (1 - t / 4500))
+  );
+  await run(
+    300,
+    look(() => END)
+  );
+  expect(least).toBe(all);
+  await run(2000, () => 0);
+  await run(
+    600,
+    look((t) => (END * t) / 600)
+  );
+  expect(least).toBeLessThan(all / 2);
+  await run(1500, () => END);
+  expect(scene.pixels).toBe(all);
 });
 
 it("makes the lake ready a piece at a time, before anyone sees it, and never in a scroll", async () => {
