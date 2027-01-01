@@ -240,7 +240,8 @@ for (const [name, width, height, touch] of [
       // (secondTap.ts), so it is pressed until it answers
       const handIn = (answer: Locator) =>
         expect(async () => {
-          if (await submit.isVisible()) await submit.click();
+          // a short wait: handed in, the button goes, and a press still waiting for it would outlast the test
+          if (await submit.isVisible()) await submit.click({ timeout: 2000 });
           await expect(answer).toBeVisible({ timeout: 1000 });
         }).toPass();
       const left = page.getByText("3 questions are left. Answer them all to hand this in.");
@@ -296,7 +297,8 @@ for (const [name, width, height, touch] of [
       await open(page, "account");
       const first = page.getByLabel("First name");
       // the page names its tab once it is awake: a field filled before that is heard by nobody
-      await expect(page).toHaveTitle("Account | Karman");
+      // (a computer shows the account with its first part open, a phone and an iPad the list)
+      await expect(page).toHaveTitle(/^(Account|Profile) \| Karman$/);
       if (touch) {
         await page.getByRole("button", { name: "Profile", exact: true }).click();
         await expect(first).toBeVisible();

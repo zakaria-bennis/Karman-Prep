@@ -139,7 +139,8 @@ test.describe("student portal", () => {
       ["library", "Library"],
       ["mistakes", "Mistake Log"],
       ["rewards", "Rewards"],
-      ["account", "Account"],
+      // on a computer the account opens on its first part
+      ["account", "Profile"],
     ]) {
       const response = await page.goto(`/dashboard/student?page=${view}`);
       expect(response?.status(), view).toBe(200);
