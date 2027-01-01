@@ -8,6 +8,7 @@ import { useState } from "react";
 import { HelpCircle, BookOpenText, Video, Upload } from "lucide-react";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { Subject } from "@/data/curriculum";
+import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
 import QuestionEditor from "./QuestionEditor";
 import TextbookEditor from "./TextbookEditor";
 import VideoUploader from "./VideoUploader";
@@ -46,14 +47,16 @@ export default function NodeTabs({
   initialVideoDuration,
 }: Props) {
   const [active, setActive] = useState<Tab>(initialTab);
+  const { sheet } = useAskBeforeLeaving();
 
   return (
     <div>
+      {sheet}
       <div className="wb-tabs mb-6" role="group" aria-label="Parts of the lesson">
         {TABS.map(({ key, label, Icon }) => (
           <button
             key={key}
-            onClick={() => setActive(key)}
+            onClick={() => key !== active && leaving(() => setActive(key))}
             type="button"
             className="wb-tab"
             aria-current={active === key ? "page" : undefined}

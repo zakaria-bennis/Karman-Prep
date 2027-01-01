@@ -47,6 +47,8 @@ export default async function ClassesPage({
   const open = live.filter((c) => c.filled < c.seats);
   // class by class: one with more students than seats takes no open seat away from another
   const openSeats = open.reduce((t, c) => t + c.seats - c.filled, 0);
+  // so the two figures add up: what is filled past a class's limit is in "Filled" too
+  const over = live.reduce((t, c) => t + Math.max(0, c.filled - c.seats), 0);
   const past = classes.filter((c) => c.ended);
 
   return (
@@ -58,7 +60,11 @@ export default async function ClassesPage({
         }
       >
         <Figures n={4}>
-          <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
+          <Figure
+            label="Filled"
+            value={outOf(filled, seats)}
+            note={over ? `${show(over)} over a class’s limit` : "In open classes"}
+          />
           <Figure label="Open seats" value={show(openSeats)} />
           <Figure
             label="To place"
@@ -143,9 +149,13 @@ export default async function ClassesPage({
                   </span>
                 }
                 end={
-                  <Chip tone={c.filled >= c.seats ? "good" : undefined}>
-                    {c.filled >= c.seats ? "Full" : `${c.seats - c.filled} open`}
-                  </Chip>
+                  c.filled > c.seats ? (
+                    <Chip tone="warn">{`${show(c.filled - c.seats)} over the limit`}</Chip>
+                  ) : (
+                    <Chip tone={c.filled === c.seats ? "good" : undefined}>
+                      {c.filled === c.seats ? "Full" : `${c.seats - c.filled} open`}
+                    </Chip>
+                  )
                 }
               />
             ))}

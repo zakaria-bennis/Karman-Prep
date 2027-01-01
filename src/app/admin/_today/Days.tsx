@@ -17,12 +17,15 @@ import { useStill } from "@/lib/painting/useStill";
 import { First } from "../_portal/First";
 import { Avatar } from "../_portal/ui";
 import Rolling from "./Rolling";
+import { yearOf } from "@/lib/admin/portal/year";
 import t from "./today.module.css";
 
 const dollars = (n: number) => `${n < 0 ? "−" : ""}${cents(Math.round(Math.abs(n) * 100))}`;
 const at = (key: string) => new Date(`${key}T12:00:00Z`);
 const said = (key: string, o: Intl.DateTimeFormatOptions) =>
   at(key).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+/** "Dec 31", or with its year in another one. */
+const dated = (key: string) => said(key, { month: "short", day: "numeric", ...yearOf(at(key)) });
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
     timeZone: "America/Chicago",
@@ -76,10 +79,10 @@ export default function Days({ days }: { days: AdminDay[] }) {
         </button>
         <h2 aria-live="polite">
           {week ? (
-            `${said(seven[0].key, { month: "short", day: "numeric" })} to ${said(seven[6].key, { month: "short", day: "numeric" })}`
+            `${dated(seven[0].key)} to ${dated(seven[6].key)}`
           ) : (
             <>
-              {name} <small>{said(day.key, { month: "short", day: "numeric" })}</small>
+              {name} <small>{dated(day.key)}</small>
             </>
           )}
         </h2>

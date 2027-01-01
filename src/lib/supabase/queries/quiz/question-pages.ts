@@ -1,6 +1,8 @@
 // One page of questions for the admin lists, and the true count of all that match. The count is asked for
 // first and on its own (no rows come with it), so a page past the end is brought back to the last one.
 import { NONE, pageAt, type QuestionList } from "@/lib/admin/question-list";
+import { adb } from "@/lib/admin/portal/db";
+import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
@@ -60,4 +62,20 @@ export async function selectQuestionPage(list: QuestionList): Promise<QuestionPa
     .range(from, to);
   if (error) throw error;
   return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
+}
+
+/** The skill practice goes by for each of these questions, by its name. One with no tag yet is left out. */
+export async function skillNames(ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await adb()
+    .from("question_skills72")
+    .select("question_id, skill_id")
+    .in("question_id", [...ids]);
+  if (error) throw error;
+  return new Map(
+    ((data ?? []) as { question_id: string; skill_id: string }[]).map((t) => [
+      t.question_id,
+      skill72(t.skill_id)?.name ?? t.skill_id,
+    ])
+  );
 }

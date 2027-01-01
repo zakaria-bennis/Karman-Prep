@@ -12,6 +12,7 @@ import {
   needOf,
   type WorkshopNeed,
 } from "@/lib/admin/portal/workshop-rules";
+import { yearOf } from "@/lib/admin/portal/year";
 import type { AdminWorkshop, WorkshopsData } from "@/lib/admin/portal/workshops";
 import { Avatar } from "../_portal/ui";
 import { Sheet, useAsk } from "../_portal/client";
@@ -34,16 +35,40 @@ const TONE: Record<WorkshopNeed, Tone> = {
 const said = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
 const clock = (iso: string) => said(iso, { hour: "numeric", minute: "2-digit" });
-const long = (iso: string) => said(iso, { weekday: "long", month: "long", day: "numeric" });
-const short = (iso: string) => said(iso, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const long = (iso: string) =>
+  said(iso, { weekday: "long", month: "long", day: "numeric", ...yearOf(iso) });
+/** The day itself for one of another year: the calendar page beside it has no room for the year. */
+const farDay = (iso: string) =>
+  yearOf(iso).year
+    ? said(iso, { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+    : null;
+const short = (iso: string) => {
+  const far = farDay(iso);
+  return far
+    ? `${far}, ${clock(iso)}`
+    : said(iso, { weekday: "short", hour: "numeric", minute: "2-digit" });
+};
 const coming = (n: number) => (n === 1 ? "1 student" : `${n} students`);
 const whichOf = (e: AdminWorkshop) => (e.id ? { id: e.id } : { key: e.key! });
 /** A Sunday keeps its key when it is saved for the first time and gets its row: it stays open then. */
 const idOf = (e: AdminWorkshop) => e.key ?? e.id!;
 
-export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
+/** One he is adding: kept here while the page is open, so closing its window loses nothing he typed. */
+const BLANK = { title: "", day: "", time: "17:00", minutes: 60, host: "", link: "" };
+type Draft = typeof BLANK;
+
+export default function Workshops({
+  ahead,
+  past,
+  hosts,
+  soon,
+}: WorkshopsData & {
+  /** How many of the next two weeks have no teacher or no link: the number the menu shows. */
+  soon: number;
+}) {
   const now = useClock();
   const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState<Draft>(BLANK);
   const [added, setAdded] = useState<string | null>(null);
   const next = ahead.find((e) => !e.cancelled) ?? null;
   return (
@@ -58,6 +83,13 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
         }
       >
         {added && <Say tone="done">{added}</Say>}
+        {soon > 0 && (
+          <p className={ui.note}>
+            {soon === 1
+              ? "1 in the next two weeks still needs a teacher or a link."
+              : `${soon} in the next two weeks still need a teacher or a link.`}
+          </p>
+        )}
         {ahead.length === 0 ? (
           <Empty title="None on the calendar">
             The Sundays appear here about a month ahead. You can add one any day.
@@ -104,7 +136,11 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
                     lead={<DayTile iso={e.startsAt} dim={e.cancelled} />}
                     title={<span data-off={e.cancelled || undefined}>{e.title}</span>}
                     detail={
-                      [e.hostName, e.people.length ? `${e.people.length} signed up` : null]
+                      [
+                        farDay(e.startsAt),
+                        e.hostName,
+                        e.people.length ? `${e.people.length} signed up` : null,
+                      ]
                         .filter(Boolean)
                         .join(", ") || "Nobody signed up"
                     }
@@ -122,8 +158,11 @@ export default function Workshops({ ahead, past, hosts }: WorkshopsData) {
       <Sheet open={adding} close={() => setAdding(false)} title="Add a workshop">
         <Add
           hosts={hosts}
+          v={draft}
+          set={(part) => setDraft((was) => ({ ...was, ...part }))}
           onAdded={(m) => {
             setAdding(false);
+            setDraft(BLANK);
             setAdded(m);
           }}
         />
@@ -360,14 +399,19 @@ function Past({ event: e }: { event: AdminWorkshop }) {
   );
 }
 
-function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => void }) {
+function Add({
+  hosts,
+  v,
+  set,
+  onAdded,
+}: {
+  hosts: Host[];
+  v: Draft;
+  set: (part: Partial<Draft>) => void;
+  onAdded: (message: string) => void;
+}) {
   const router = useRouter();
-  const [title, setTitle] = useState("");
-  const [day, setDay] = useState("");
-  const [time, setTime] = useState("17:00");
-  const [minutes, setMinutes] = useState(60);
-  const [host, setHost] = useState("");
-  const [link, setLink] = useState("");
+  const { title, day, time, minutes, host, link } = v;
   const { busy, problem, press } = usePress();
   const at = day ? centralMoment(day, time) : null;
   // why the button is gray
@@ -394,7 +438,11 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
       <div className={op.fields}>
         <label className={ui.field} data-wide>
           <span>Topic</span>
-          <input className={ui.input} value={title} onChange={(ev) => setTitle(ev.target.value)} />
+          <input
+            className={ui.input}
+            value={title}
+            onChange={(ev) => set({ title: ev.target.value })}
+          />
         </label>
         <label className={ui.field}>
           <span>Day</span>
@@ -402,7 +450,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
             className={ui.input}
             type="date"
             value={day}
-            onChange={(ev) => setDay(ev.target.value)}
+            onChange={(ev) => set({ day: ev.target.value })}
           />
         </label>
         <label className={ui.field}>
@@ -411,7 +459,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
             className={ui.input}
             type="time"
             value={time}
-            onChange={(ev) => setTime(ev.target.value)}
+            onChange={(ev) => set({ time: ev.target.value })}
           />
         </label>
         <label className={ui.field}>
@@ -419,7 +467,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
           <select
             className={ui.select}
             value={minutes}
-            onChange={(ev) => setMinutes(Number(ev.target.value))}
+            onChange={(ev) => set({ minutes: Number(ev.target.value) })}
           >
             {[30, 45, 60, 90, 120].map((m) => (
               <option key={m} value={m}>
@@ -428,7 +476,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
             ))}
           </select>
         </label>
-        <HostField value={host} hosts={hosts} onChange={setHost} />
+        <HostField value={host} hosts={hosts} must onChange={(id) => set({ host: id })} />
         <label className={ui.field} data-wide>
           <span>Zoom link, if you have it</span>
           <input
@@ -436,7 +484,7 @@ function Add({ hosts, onAdded }: { hosts: Host[]; onAdded: (message: string) => 
             value={link}
             inputMode="url"
             autoComplete="off"
-            onChange={(ev) => setLink(ev.target.value)}
+            onChange={(ev) => set({ link: ev.target.value })}
           />
         </label>
       </div>

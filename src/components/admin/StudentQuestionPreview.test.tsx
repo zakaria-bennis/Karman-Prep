@@ -46,3 +46,23 @@ it("lies over the screen, not in the page, and holds the keyboard until it close
   expect(glass).not.toHaveAttribute("inert");
   expect(document.activeElement).toBe(button);
 });
+
+const shown = (more: object) =>
+  render(
+    <StudentQuestionPreview
+      question={{ ...question, ...more } as QuizQuestionWithChoices}
+      onClose={() => {}}
+    />
+  );
+
+it("draws an imported question's own table, kept as a figure spec", () => {
+  shown({ figure_kind: null, figure_spec: { type: "table", title: "Sales", parts: [] } });
+  const sheet = screen.getByRole("dialog");
+  expect(sheet.querySelector('[data-ink-figure="q1:figure"]')?.childElementCount).toBe(1);
+  expect(sheet).not.toHaveTextContent("is missing");
+});
+
+it("says so when the import marked a figure and kept none", () => {
+  shown({ figure_kind: "image" });
+  expect(screen.getByRole("dialog")).toHaveTextContent("The figure is missing.");
+});

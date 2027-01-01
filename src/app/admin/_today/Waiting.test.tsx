@@ -87,6 +87,22 @@ it("lists two sessions that start at one time with students of one name", () => 
   warned.mockRestore();
 });
 
+it("says when each thing was done and by which admin, and fills the ring only with what waited", () => {
+  const line = { at: "2026-12-31T21:40:00Z", by: "Zak B" };
+  const { container } = render(
+    <Waiting
+      needs={{ list: [], unread: [] }}
+      doneToday={[{ ...line, words: "Changed the role of Maya Test", waited: false }]}
+      next={[]}
+    />
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Done today 1" }));
+  expect(screen.getByText("3:40 PM, Zak B").closest("li")!.textContent).toContain(
+    "Changed the role of Maya Test"
+  );
+  expect(container.querySelector("[data-none]")).toBeNull();
+});
+
 it("keeps Undo when it did not go through", async () => {
   const call: Need = {
     kind: "call",

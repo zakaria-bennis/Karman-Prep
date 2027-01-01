@@ -3,8 +3,8 @@
 // Make a school: its name, whether it has paid or was given free time, until which day, and its administrator's
 // email (they get the school portal). The founder chooses and types the day each time: nothing is filled in.
 // From a request, the name and email are filled in.
-import { useId, useState } from "react";
-import { Sheet, Toast, useAction } from "../_portal/client";
+import { useId, useRef, useState } from "react";
+import { DOUBLE_MS, Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { createSchool } from "./actions";
 
@@ -21,6 +21,9 @@ export function NewSchool({
   const [until, setUntil] = useState("");
   const terms = useId();
   const [adminEmail, setAdminEmail] = useState(request?.email ?? "");
+  // the administrator is a student or a parent here: it said so, and the next press makes the school
+  const [asked, setAsked] = useState(false);
+  const shownAt = useRef(0);
   return (
     <>
       <button
@@ -41,9 +44,20 @@ export function NewSchool({
           onSubmit={(e) => {
             e.preventDefault();
             if (paid === null) return;
+            if (asked && Date.now() - shownAt.current < DOUBLE_MS) return;
             run(
-              () => createSchool({ name, paid, until, adminEmail, requestId: request?.id ?? "" }),
+              () =>
+                createSchool({
+                  name,
+                  paid,
+                  until,
+                  adminEmail,
+                  requestId: request?.id ?? "",
+                  ...(asked ? { sure: true } : {}),
+                }),
               (r) => {
+                shownAt.current = Date.now();
+                setAsked(!!(r as { ask?: boolean }).ask);
                 setProblem(r.ok ? null : r.error);
                 if (r.ok) setOpen(false);
               }
@@ -79,7 +93,11 @@ export function NewSchool({
               className={ui.input}
               type="email"
               value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
+              onChange={(e) => {
+                setAdminEmail(e.target.value);
+                setAsked(false);
+                setProblem(null);
+              }}
             />
             <small className={ui.note}>
               If they have no account yet, an invite is sent by email.
@@ -88,7 +106,7 @@ export function NewSchool({
           {/* said here: the toast is behind this window */}
           {problem && <p role="alert">{problem}</p>}
           <button className={ui.btn} data-kind="main" disabled={pending || paid === null || !until}>
-            {pending ? "Making it" : "Make the school"}
+            {pending ? "Making it" : asked ? "Make it with them" : "Make the school"}
           </button>
         </form>
       </Sheet>

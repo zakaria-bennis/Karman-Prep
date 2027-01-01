@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { glass } from "@/components/portal-kit/kit";
-import { didSince } from "@/lib/admin/portal/activity";
+import { adminNames, didSince } from "@/lib/admin/portal/activity";
 import { DAY } from "@/lib/admin/portal/db";
 import { dayOf, loadDays } from "@/lib/admin/portal/days";
 import { adminPage } from "@/lib/admin/portal/guard";
@@ -39,11 +39,18 @@ async function NeedsHim({ now }: { now: number }) {
     loadNextUp(now),
     didSince(new Date(now - DAY).toISOString()),
   ]);
+  const today = did.filter((d) => dayOf(d.at) === dayOf(now));
+  const names = await adminNames(today.map((d) => d.admin_id));
   return (
     <Waiting
       needs={needs}
       next={next}
-      doneToday={did.filter((d) => dayOf(d.at) === dayOf(now)).map((d) => d.words)}
+      doneToday={today.map((d) => ({
+        words: d.words,
+        at: d.at,
+        by: names.get(d.admin_id ?? "") ?? null,
+        waited: d.waited,
+      }))}
     />
   );
 }

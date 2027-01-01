@@ -235,7 +235,7 @@ function SidebarRow({
                 </span>
               )}
               <span className="max-w-[7rem] truncate text-[color:var(--mute)]">
-                {q.concept_slug ?? "No skill"}
+                {q.skill ?? q.concept_slug ?? "No skill"}
               </span>
             </div>
           </div>

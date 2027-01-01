@@ -115,6 +115,14 @@ export default function ReviewReader({
     setError(null);
   }, [index]);
 
+  /** The note is put away with what was typed in it, and the keyboard goes back to the card. */
+  const closeNote = useCallback(() => {
+    setNoting(false);
+    setNote("");
+    setError(null);
+    card.current?.focus({ preventScroll: true });
+  }, []);
+
   const nextOpen = useCallback(
     (from: number, done: Record<string, Verdict>) => {
       for (let k = 1; k <= items.length; k++) {
@@ -207,7 +215,10 @@ export default function ReviewReader({
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
-        if (e.key === "Escape") (t as HTMLElement).blur();
+        if (e.key === "Escape" && t === noteRef.current) {
+          e.stopPropagation(); // it closes the note, not the quiz behind it
+          closeNote();
+        } else if (e.key === "Escape") t.blur();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -235,7 +246,7 @@ export default function ReviewReader({
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [decide, undo]);
+  }, [decide, undo, closeNote]);
 
   /* the card follows a finger sideways; let go far enough and it decides */
   const x = useMotionValue(0);
@@ -331,6 +342,7 @@ export default function ReviewReader({
           ref={cardRef}
           tabIndex={-1}
           className={rv.card}
+          data-noting={(!allDone && (noting || !!note)) || undefined}
           aria-label="Your decision"
           style={allDone ? undefined : { x, rotate: tilt }}
           drag={allDone || still ? false : "x"}
@@ -366,9 +378,7 @@ export default function ReviewReader({
             <div className={rv.where}>
               <b>{skill.name}</b>
               <small>
-                {allDone
-                  ? `${doneCount} decided`
-                  : `${Math.min(doneCount + 1, items.length)} of ${items.length} here`}
+                {allDone ? `${doneCount} decided` : `${index + 1} of ${items.length} here`}
                 {q?.level ? `, level ${q.level}` : ""}
               </small>
             </div>
@@ -420,7 +430,7 @@ export default function ReviewReader({
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="What is wrong, or what to fix"
                   aria-label="Note"
-                  rows={2}
+                  rows={1}
                   maxLength={2000}
                 />
               )}
@@ -462,6 +472,11 @@ export default function ReviewReader({
                 {!reviews[q?.question.id ?? ""] && (
                   <button type="button" onClick={reveal}>
                     Show answer
+                  </button>
+                )}
+                {(noting || note) && (
+                  <button type="button" onClick={closeNote}>
+                    Cancel the note
                   </button>
                 )}
                 {!noting && !note && (

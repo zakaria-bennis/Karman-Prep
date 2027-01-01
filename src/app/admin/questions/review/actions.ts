@@ -50,7 +50,7 @@ export async function rejectImported(
   }
 }
 
-/** With a lesson it goes to students there; without one it waits in the bank. */
+/** With a lesson it goes to students there; without one it is in the bank, for practice by its skill. */
 export async function acceptImported(
   raw: unknown
 ): Promise<{ ok: true } | { ok: false; error: string }> {

@@ -95,7 +95,11 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         }
       >
         <Figures n={4}>
-          <Figure label="Seats" value={outOf(row.filled, row.seats)} />
+          <Figure
+            label="Seats"
+            value={outOf(row.filled, row.seats)}
+            note={row.filled > row.seats ? `${row.filled - row.seats} over the limit` : undefined}
+          />
           <Figure
             label="Classes held"
             value={row.total ? outOf(row.held, row.total) : show(row.held)}

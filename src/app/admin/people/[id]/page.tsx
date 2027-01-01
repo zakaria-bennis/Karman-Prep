@@ -154,6 +154,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const noPayments = p.charges.length + p.refunds.length + p.hourPurchases.length === 0;
   const hasWork = student || p.sessions.length > 0;
   const hasFamily = p.role === "student" || p.role === "parent";
+  // who has a page in Leads, where their History is (lib/admin/crm/model.ts, typeOf)
+  const hasHistory =
+    !isErased(p.email) && (hasFamily || p.role === "affiliate_tutor" || !!p.school);
   const moreHint = [
     hasFamily ? "Family" : null,
     p.students.length > 0 ? "Students" : null,
@@ -181,6 +184,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             {p.role !== "admin" && <SeeAs userId={p.id} />}
           </div>
           <Facts items={facts} />
+          {hasHistory && (
+            <Link className={ui.link} href={`/admin/crm/u-${p.id}`}>
+              See what happened and who did it
+            </Link>
+          )}
         </Pane>
 
         {student && (
@@ -266,7 +274,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <Row
                   title={p.planLabel}
                   detail={
-                    p.plan.grant ? givenBy(p.plan.grant) : (SOURCE[p.plan.source] ?? p.plan.source)
+                    p.plan.grant
+                      ? givenBy(p.plan.grant)
+                      : p.plan.planId === "free" && seats.length > 0
+                        ? // the seat is listed under Class: both are true, so this says how
+                          `No paid plan. The seat at ${seats[0].school} gives no Pro now`
+                        : (SOURCE[p.plan.source] ?? p.plan.source)
                   }
                   end={
                     planEnds ? (
@@ -297,6 +310,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               </Rows>
               <PlanControls
                 userId={p.id}
+                name={p.name}
                 comps={comps.map((c) => ({
                   id: c.id,
                   label: c.planId ? PLAN_LABEL[c.planId] : "Plan",
@@ -423,7 +437,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     </Rows>
                   ) : null}
                   {!p.cohort && !seats.length && <p className={ui.note}>Not in a class.</p>}
-                  <ClassControls userId={p.id} current={p.cohort?.id ?? null} classes={classes} />
+                  <ClassControls userId={p.id} name={p.name} current={p.cohort} classes={classes} />
                   {(privatePlan || p.tutor) && (
                     <TutorControls userId={p.id} current={p.tutor?.id ?? null} tutors={tutors} />
                   )}
@@ -523,14 +537,23 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {p.notes.length > 0 && (
                 <Rows label="Notes" max={4}>
                   {p.notes.map((n) => (
-                    <Row key={n.id} title={n.body} detail={`${n.author}, ${when(n.at, now)}`} />
+                    <li key={n.id} className={ui.said}>
+                      <p>{n.body}</p>
+                      <small>{`${n.author}, ${when(n.at, now)}`}</small>
+                    </li>
                   ))}
                 </Rows>
               )}
             </div>
             <div className={ui.stack}>
               <h3 className={ui.sub3}>Account</h3>
-              <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
+              <MoreControls
+                userId={p.id}
+                name={p.name}
+                role={p.role}
+                student={student}
+                retakes={p.retakes}
+              />
               {p.role !== "admin" && p.email && (
                 <DeletePerson
                   userId={p.id}

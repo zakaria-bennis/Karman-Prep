@@ -43,6 +43,18 @@ describe("the switches", () => {
     );
   });
 
+  it("goes from one choice to the next by the arrows, with one stop for Tab", () => {
+    m.switchAi.mockResolvedValue({ ok: true });
+    render(<AiPage data={sampleAi()} />);
+    open(/^Ask about this question/);
+    const all = within(seg("Ask about this question")).getAllByRole("radio");
+    expect(all.map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+    all[2].focus();
+    fireEvent.keyDown(all[2], { key: "ArrowLeft" });
+    expect(m.switchAi).toHaveBeenCalledWith({ part: "tutor", who: "staff" });
+    expect(document.activeElement).toHaveTextContent("Only me");
+  });
+
   it("goes back to what is true when it was refused, and says so", async () => {
     m.switchAi.mockResolvedValue({ ok: false, error: "Only admins can do this." });
     render(<AiPage data={sampleAi()} />);

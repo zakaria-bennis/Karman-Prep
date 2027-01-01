@@ -1,10 +1,18 @@
 "use client";
 
 // One school, opened from its row: its last day and whether it is paid, its name, who runs it, and closing it.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { formatLongDate } from "@/lib/school/terms";
 import type { SchoolOnFile } from "@/lib/admin/school-requests";
-import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
+import {
+  Confirm,
+  DOUBLE_MS,
+  Sheet,
+  Toast,
+  useAction,
+  useAsk,
+  type Result,
+} from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import st from "./schools.module.css";
 import {
@@ -16,10 +24,13 @@ import {
   settleRequest,
 } from "./school-actions";
 
-/** A last day, and the button that sets it. */
+/** A last day, and the button that sets it. One earlier than the school has takes Pro from its students sooner, so it
+ *  asks first, with both days. */
 function DayForm(p: {
   label: string;
   start: string;
+  /** The last day the school has now. Not there for a closed one: any day gives it time. */
+  now?: string;
   button: string;
   /** What it asks before it is done. */
   sure?: (until: string) => string;
@@ -27,12 +38,15 @@ function DayForm(p: {
   save: (until: string) => void;
 }) {
   const [until, setUntil] = useState(p.start);
+  const { asking, ask, shut, sure } = useAsk();
+  const sooner = !!p.now && !!until && until < p.now;
   return (
     <form
       className={st.part}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!p.sure) p.save(until);
+        if (sooner) ask();
+        else if (!p.sure) p.save(until);
       }}
     >
       <label className={ui.field}>
@@ -43,9 +57,12 @@ function DayForm(p: {
             type="date"
             required
             value={until}
-            onChange={(e) => setUntil(e.target.value)}
+            onChange={(e) => {
+              setUntil(e.target.value);
+              shut();
+            }}
           />
-          {p.sure ? (
+          {p.sure && !sooner ? (
             <Confirm
               kind="main"
               sure={p.sure(until)}
@@ -61,6 +78,32 @@ function DayForm(p: {
           )}
         </span>
       </label>
+      {asking && sooner && (
+        <div className={st.ask} role="alert">
+          <p>
+            {`Move the last day back from ${formatLongDate(p.now!)} to ${formatLongDate(until)}? Its students lose Pro after ${formatLongDate(until)}.`}
+          </p>
+          <span className={ui.actions}>
+            <button
+              type="button"
+              className={ui.btn}
+              data-kind="danger"
+              disabled={p.pending}
+              onClick={() =>
+                sure(() => {
+                  shut();
+                  p.save(until);
+                })
+              }
+            >
+              End it sooner
+            </button>
+            <button type="button" className={ui.btn} onClick={shut}>
+              Keep {formatLongDate(p.now!)}
+            </button>
+          </span>
+        </div>
+      )}
     </form>
   );
 }
@@ -84,6 +127,10 @@ export function ManageSchool({
   const { id: schoolId, standing } = school;
   const closed = standing === "closed";
   const day = formatLongDate(school.until);
+  const lastDay = closed ? undefined : school.until.slice(0, 10);
+  // the administrator he typed is a student or a parent here: it said so, and the next press adds them
+  const [asked, setAsked] = useState(false);
+  const shownAt = useRef(0);
   /** What is said about the administrators is said beside them: the top may be out of sight. */
   const [people, setPeople] = useState(false);
   const act = (fn: () => Promise<Result>, after?: () => void, aboutPeople = false) =>
@@ -120,6 +167,7 @@ export function ManageSchool({
           key={`paid ${paidDay}`}
           label="Paid until"
           start={paidDay}
+          now={lastDay}
           button="Mark paid"
           sure={(until) => `Paid until ${formatLongDate(until)}?`}
           pending={pending}
@@ -129,6 +177,7 @@ export function ManageSchool({
           key={`same ${sameDay}`}
           label={closed ? "Open until" : "Last day"}
           start={sameDay}
+          now={lastDay}
           button={closed ? "Reopen" : "Change the day"}
           pending={pending}
           save={(until) => act(() => setSchoolTime({ schoolId, until, paid: false }))}
@@ -188,8 +237,18 @@ export function ManageSchool({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (asked && Date.now() - shownAt.current < DOUBLE_MS) return;
               act(
-                () => addSchoolAdmin({ schoolId, email }),
+                async () => {
+                  const r = await addSchoolAdmin({
+                    schoolId,
+                    email,
+                    ...(asked ? { sure: true } : {}),
+                  });
+                  shownAt.current = Date.now();
+                  setAsked(!r.ok && !!r.ask);
+                  return r;
+                },
                 () => setEmail(""),
                 true
               );
@@ -203,10 +262,13 @@ export function ManageSchool({
                   type="email"
                   autoComplete="off"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setAsked(false);
+                  }}
                 />
                 <button className={ui.btn} disabled={pending || !email.trim()}>
-                  Add
+                  {asked ? "Add them" : "Add"}
                 </button>
               </span>
             </label>

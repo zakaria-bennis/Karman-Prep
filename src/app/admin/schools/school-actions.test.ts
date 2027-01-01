@@ -115,6 +115,21 @@ describe("a school's admins", () => {
     expect((await add(SCHOOL, null)).ok).toBe(true);
     expect(t.add).toHaveBeenCalledTimes(2);
   });
+  it("says who a student or a parent is, and adds them only when told again", async () => {
+    world({
+      users: [{ id: DANA, role: "student", first_name: "Dana", last_name: "Lee" }],
+      school_members: [],
+    });
+    const who = { schoolId: SCHOOL, email: "dana@school.test" };
+    expect(await a.addSchoolAdmin(who)).toEqual({
+      ok: false,
+      ask: true,
+      error: "dana@school.test is the student account of Dana Lee. Make them an administrator too?",
+    });
+    expect(t.add).not.toHaveBeenCalled();
+    expect((await a.addSchoolAdmin({ ...who, sure: true })).ok).toBe(true);
+    expect(t.add).toHaveBeenCalledOnce();
+  });
   it("one is always left, and a teacher is not taken off here", async () => {
     world({ school_members: [{ user_id: DANA }], school_invites: [] });
     expect(await remove(DANA)).toEqual({
@@ -133,15 +148,24 @@ describe("a school's admins", () => {
     expect(t.off).not.toHaveBeenCalled();
     expect((await remove(ASKED)).ok).toBe(true);
   });
-  it("takes one off, or cancels the invite of one who never came", async () => {
+  it("takes one off, or cancels the invite of one who never came, and writes down whose", async () => {
     world({
-      school_members: [{ user_id: DANA }, { user_id: SCHOOL }],
-      school_invites: [{ id: ASKED }],
+      school_members: [{ user_id: DANA, user: { email: "dana@school.test" } }, { user_id: SCHOOL }],
+      school_invites: [{ id: ASKED, email: "new@school.test" }],
     });
     expect((await remove(DANA)).ok).toBe(true);
     expect(t.off).toHaveBeenCalledWith(SCHOOL, DANA);
+    // the line holds the account's id, so deleting the account blanks it
+    expect(t.log.mock.lastCall!.slice(1)).toEqual([
+      "school admin",
+      `school:${SCHOOL}:${DANA}`,
+      "Removed dana@school.test, an administrator of Lakeside High",
+    ]);
     expect((await remove(ASKED)).ok).toBe(true);
     expect(t.ops.at(-1)).toMatchObject({ table: "school_invites", action: "update" });
+    expect(t.log.mock.lastCall![3]).toBe(
+      "Removed new@school.test, an administrator of Lakeside High"
+    );
   });
 });
 

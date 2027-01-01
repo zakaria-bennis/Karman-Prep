@@ -17,6 +17,7 @@ import { OpenList, OpenRow, op, usePress } from "../../_portal/opens";
 import ui from "../../_portal/admin.module.css";
 import AsStudent from "../AsStudent";
 import { pullRemix, putRemixBack, remixPair } from "./actions";
+import { yearOf } from "@/lib/admin/portal/year";
 import r from "./remixes.module.css";
 
 const VIEWS = [
@@ -37,6 +38,7 @@ const when = (iso: string) =>
     timeZone: "America/Chicago",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
     hour: "numeric",
     minute: "2-digit",
   });

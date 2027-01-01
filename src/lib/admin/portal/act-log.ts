@@ -20,7 +20,8 @@ type Finished =
   | "pro claim decided";
 type Who = string | { clerk: string };
 
-const WHY = " Why: ";
+/** What stands between what was done and the reason he typed. */
+export const WHY = " Why: ";
 const GIVEN = "plan given" satisfies OnlyKept;
 
 async function personOf(who: Who): Promise<{ id: string | null; name: string }> {

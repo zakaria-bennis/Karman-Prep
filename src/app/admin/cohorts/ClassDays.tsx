@@ -1,10 +1,11 @@
 "use client";
 
 // A class's days: add them all at once from the first day, the weekdays and the hour; move one; call one off.
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { centralDay } from "@/lib/dates/test-day";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { WEEKDAYS, planDays } from "@/lib/admin/portal/class-days";
+import { yearOf } from "@/lib/admin/portal/year";
 import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { addClassDays, callOffClassDay, moveClassDay } from "./day-actions";
@@ -15,6 +16,7 @@ const dayWords = (iso: string) =>
     weekday: "long",
     month: "long",
     day: "numeric",
+    ...yearOf(iso),
   });
 
 /** "17:00", Central: what a time field holds. */
@@ -150,12 +152,34 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
 type Runner = Pick<ReturnType<typeof useAction>, "run" | "pending">;
 const Days = createContext<Runner | null>(null);
 
-/** Around the list of days: it keeps what happened on screen when the day's own row moves or goes. */
+/** Around the list of days: it keeps what happened on screen when the day's own row moves or goes, and the keyboard,
+ *  whose button went with it. */
 export function ClassDays({ children }: { children: ReactNode }) {
-  const { run, pending, said } = useAction();
+  const { run: act, pending, said } = useAction();
+  const list = useRef<HTMLDivElement>(null);
+  const changed = useRef(false);
+  const run: Runner["run"] = (fn, after) =>
+    act(fn, (r) => {
+      changed.current = r.ok;
+      after?.(r);
+    });
+  // the days were read again after a change
+  useEffect(() => {
+    if (!changed.current) return;
+    changed.current = false;
+    if (document.activeElement === document.body) list.current?.focus({ preventScroll: true });
+  }, [children]);
   return (
     <Days.Provider value={{ run, pending }}>
-      {children}
+      <div
+        ref={list}
+        role="group"
+        aria-label="Class days"
+        tabIndex={-1}
+        style={{ display: "grid", gap: "inherit", minWidth: 0 }}
+      >
+        {children}
+      </div>
       <Toast said={said} />
     </Days.Provider>
   );

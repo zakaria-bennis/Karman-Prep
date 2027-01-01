@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { adb } from "./db";
-import { loadPrivate } from "./private";
+import { loadPrivate, waitingForTutor } from "./private";
 
 const NOW = Date.parse("2026-12-31T18:00:00Z");
 const DAY = 86_400_000;
@@ -104,4 +104,18 @@ it("reads past a thousand sessions", async () => {
     session(-2, { status: "completed" }),
   ];
   expect((await loadPrivate(NOW)).students[0].used).toBe(1);
+});
+
+it("tells two students of one name apart, on the page and on Today", async () => {
+  const colin = { role: "student", first_name: "Colin", last_name: "Test" };
+  t.tables.users.push(
+    { ...colin, id: id(5), clerk_id: "c_5", email: "colin5@example.test" },
+    { ...colin, id: id(6), clerk_id: "c_6", email: "colin6@example.test" }
+  );
+  t.tables.plan_grants.push(grant({ user_id: "c_5" }), grant({ user_id: "c_6" }));
+  const both = ["Colin Test, colin5@example.test", "Colin Test, colin6@example.test"];
+  const { waiting, students } = await loadPrivate(NOW);
+  expect(waiting.map((s) => s.name)).toEqual(both);
+  expect(students.map((s) => s.name)).toEqual(["Maya Test"]);
+  expect((await waitingForTutor()).map((s) => s.name)).toEqual(both);
 });

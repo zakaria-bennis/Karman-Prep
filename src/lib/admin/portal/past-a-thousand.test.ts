@@ -62,7 +62,7 @@ import { schoolCounts } from "./school-counts";
 import { loadStartsToSet } from "./start-choices";
 import { seatsToPlace } from "./to-place";
 import { loadWaiting } from "./waiting";
-import { loadWorkshops, workshopsToSet } from "./workshops";
+import { isToSet, loadWorkshops, workshopsToSet } from "./workshops";
 
 const NOW = Date.parse("2027-01-10T18:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -523,5 +523,8 @@ describe("Workshops", () => {
     const { list } = await workshopsToSet(NOW);
     expect(list.find((w) => w.id === "bare")!.people).toHaveLength(1500);
     expect(list.some((w) => w.id === "set")).toBe(false);
+    // what the page says it is, beside the menu's number
+    const { ahead } = (await loadWorkshops(NOW))!;
+    expect(ahead.filter((w) => isToSet(w, NOW)).map((w) => w.id)).toEqual(list.map((w) => w.id));
   });
 });

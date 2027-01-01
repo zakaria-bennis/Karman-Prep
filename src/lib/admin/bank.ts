@@ -12,6 +12,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Tone } from "@/components/admin/workbench";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
+import { skill72 } from "@/lib/skills/ids72";
 import { stemLine } from "@/lib/admin/math-line";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -92,6 +93,8 @@ export function publishTone(status: string | null): Tone {
 // ── Search planning ──────────────────────────────────────────
 
 export const SEARCH_LIMIT = 50;
+/** The most one search lists: the database hands back 1,000 rows at a time. */
+export const SEARCH_MOST = 950;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type IdRange = { lo: string; hi: string };
 
@@ -120,6 +123,11 @@ export function planSearch(raw: string): {
   const text = q.replace(/\*/g, "").length >= 2 ? q : null;
   return { id: null, range, text, ...(text || range ? {} : { short: true as const }) };
 }
+
+/** One pattern for each typed word: a question that holds them all is found, whatever order they stand in. Each look
+ *  reads the whole table (about 40,000 questions, a tenth of a second), so there is no index to keep. */
+export const wordPatterns = (text: string): string[] =>
+  [...new Set(text.toLowerCase().split(" "))].map(likePattern).filter((p) => p !== "%%");
 
 /** ILIKE pattern for a literal substring. PostgREST reads * as a wildcard, so it is dropped. */
 export function likePattern(text: string): string {
@@ -303,7 +311,7 @@ export async function loadBankSummary(): Promise<BankSummary> {
 
 const SEARCH_COLUMNS = "id, question_text, domain, difficulty_level, publish_status, archived_at";
 
-export async function searchBank(raw: string) {
+export async function searchBank(raw: string, first = SEARCH_LIMIT) {
   const plan = planSearch(raw);
   const client = db();
   const base = () => client.from("quiz_questions").select(SEARCH_COLUMNS);
@@ -316,17 +324,13 @@ export async function searchBank(raw: string) {
         .gte("id", lo)
         .lte("id", hi)
         .order("id")
-        .limit(SEARCH_LIMIT + 1)
+        .limit(first + 1)
     );
   }
   if (plan.text) {
-    const pattern = likePattern(plan.text);
-    queries.push(
-      base()
-        .ilike("question_text", pattern)
-        .order("id")
-        .limit(SEARCH_LIMIT + 1)
-    );
+    let all = base();
+    for (const pattern of wordPatterns(plan.text)) all = all.ilike("question_text", pattern);
+    queries.push(all.order("id").limit(first + 1));
   }
   const rows = new Map<string, Row>();
   for (const result of await Promise.all(queries)) {
@@ -336,26 +340,32 @@ export async function searchBank(raw: string) {
       if (id && !rows.has(id)) rows.set(id, row);
     }
   }
-  const page = [...rows.entries()].slice(0, SEARCH_LIMIT);
-  const tags = await loadTags(
-    client,
-    page.map(([id]) => id)
+  const page = [...rows.entries()].slice(0, first);
+  const ids = page.map(([id]) => id);
+  // a few at a time: their ids travel in the address of the request
+  const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) =>
+    loadTags(client, ids.slice(i * 100, (i + 1) * 100))
   );
+  const tags = new Map((await Promise.all(parts)).flatMap((m) => [...m]));
   const hits = page.map(([id, row]) => {
     return {
       id,
       stem: stemLine(str(row, "question_text")),
       domain: str(row, "domain"),
-      skillId: tags.get(id) ?? null,
+      skill: nameOf(tags.get(id)),
       level: num(row, "difficulty_level"),
       publishStatus: str(row, "publish_status"),
       archived: str(row, "archived_at") !== null,
     };
   });
-  return { hits, more: rows.size > SEARCH_LIMIT, short: plan.short };
+  return { hits, more: rows.size > first, short: plan.short };
 }
 
-export type SearchHit = Awaited<ReturnType<typeof searchBank>>["hits"][number];
+const nameOf = (skillId: string | undefined) =>
+  skillId ? (skill72(skillId)?.name ?? skillLabel(skillId)) : null;
+
+export type SearchFound = Awaited<ReturnType<typeof searchBank>>;
+export type SearchHit = SearchFound["hits"][number];
 
 /** Text fields of one question, keyed by the name the page uses. */
 const QUESTION_TEXT = {

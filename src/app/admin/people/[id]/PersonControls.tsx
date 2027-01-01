@@ -5,6 +5,8 @@
 import { useState } from "react";
 import { actionImpersonateUser } from "../../impersonation-actions";
 import { Confirm, Toast, useAction } from "../../_portal/client";
+import { useDraft } from "../../_portal/draft";
+import { useSure } from "../../_portal/sure";
 import ui from "../../_portal/admin.module.css";
 import {
   addNote,
@@ -22,15 +24,18 @@ import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 
 export function PlanControls({
   userId,
+  name,
   comps,
   subscription,
 }: {
   userId: string;
+  name: string;
   comps: Array<{ id: string; label: string }>;
   /** The person's Pro subscription: the one plan whose term can change. */
   subscription: { id: string; term: BillingTerm } | null;
 }) {
   const { run, pending, said } = useAction();
+  const { sure, sheet } = useSure();
   const [open, setOpen] = useState(false);
   const [plan, setPlan] = useState<"practice" | "pro">("pro");
   const [endsOn, setEndsOn] = useState("");
@@ -49,14 +54,23 @@ export function PlanControls({
           Give a plan
         </button>
         {comps.map((c) => (
-          <Confirm
+          <button
             key={c.id}
-            sure="End it now?"
+            type="button"
+            className={ui.btn}
+            data-kind="small"
             disabled={pending}
-            onConfirm={() => run(() => actionEndComp({ grantId: c.id }))}
+            onClick={async () => {
+              const yes = await sure({
+                title: `End the ${c.label} you gave ${name}?`,
+                say: "It stops now. With no other plan, they are on Free from this moment.",
+                yes: `End ${c.label}`,
+              });
+              if (yes) run(() => actionEndComp({ grantId: c.id }));
+            }}
           >
             End {c.label}
-          </Confirm>
+          </button>
         ))}
       </div>
       {open && (
@@ -135,6 +149,7 @@ export function PlanControls({
           </button>
         </form>
       )}
+      {sheet}
       <Toast said={said} />
     </div>
   );
@@ -142,18 +157,33 @@ export function PlanControls({
 
 export function ClassControls({
   userId,
+  name,
   current,
   classes,
 }: {
   userId: string;
-  current: string | null;
+  name: string;
+  current: { id: string; name: string } | null;
   classes: Array<{ id: string; name: string; seats: number; filled: number }>;
 }) {
   const { run, pending, said } = useAction();
-  const open = classes.filter((c) => c.id !== current && c.filled < c.seats);
+  const { sure, sheet } = useSure();
+  const open = classes.filter((c) => c.id !== current?.id && c.filled < c.seats);
   const [picked, setPick] = useState(open[0]?.id ?? "");
   // the list changes once they are placed: what is sent is always what the menu shows
   const pick = open.some((c) => c.id === picked) ? picked : (open[0]?.id ?? "");
+  const place = async () => {
+    if (current) {
+      const to = open.find((c) => c.id === pick)?.name ?? "the other class";
+      const yes = await sure({
+        title: `Move ${name} to ${to}?`,
+        say: `They leave ${current.name}, and are emailed about the new class.`,
+        yes: "Move them",
+      });
+      if (!yes) return;
+    }
+    run(() => placeInClass({ userId, cohortId: pick }));
+  };
   return (
     <div className={ui.actions}>
       {open.length > 0 && (
@@ -177,7 +207,7 @@ export function ClassControls({
             className={ui.btn}
             data-kind="small"
             disabled={pending || !pick}
-            onClick={() => run(() => placeInClass({ userId, cohortId: pick }))}
+            onClick={() => void place()}
           >
             {current ? "Move" : "Place"}
           </button>
@@ -188,11 +218,12 @@ export function ClassControls({
         <Confirm
           disabled={pending}
           sure="Take out?"
-          onConfirm={() => run(() => takeOutOfClass({ userId, cohortId: current }))}
+          onConfirm={() => run(() => takeOutOfClass({ userId, cohortId: current.id }))}
         >
           Take out
         </Confirm>
       )}
+      {sheet}
       <Toast said={said} />
     </div>
   );
@@ -293,7 +324,7 @@ export function UnlinkButton({ parentId, studentId }: { parentId: string; studen
 
 export function NoteForm({ userId }: { userId: string }) {
   const { run, pending, said } = useAction();
-  const [body, setBody] = useState("");
+  const { words: body, change: setBody, field } = useDraft(`person-note:${userId}`);
   return (
     <form
       className={ui.stack}
@@ -308,6 +339,7 @@ export function NoteForm({ userId }: { userId: string }) {
       }}
     >
       <textarea
+        ref={field}
         className={ui.textarea}
         value={body}
         onChange={(e) => setBody(e.target.value)}
@@ -353,19 +385,36 @@ export function SeeAs({ userId }: { userId: string }) {
   );
 }
 
+/** What a role gives, and takes: read before it is changed. */
+const MAKES: Record<string, { a: string; say: string }> = {
+  student: { a: "a student", say: "They get the student portal in place of the one they have." },
+  parent: { a: "a parent", say: "They get the parent portal in place of the one they have." },
+  tutor: {
+    a: "a Karman tutor",
+    say: "They get the tutor portal in place of the one they have, and can be given classes and students.",
+  },
+  admin: {
+    a: "an admin",
+    say: "They can see and change everything here: every person, the money and the questions.",
+  },
+};
+
 /** The rare ones, kept in the page's More fold: a diagnostic retake and the person's role. */
 export function MoreControls({
   userId,
+  name,
   role,
   student,
   retakes,
 }: {
   userId: string;
+  name: string;
   role: string;
   student: boolean;
   retakes: number;
 }) {
   const { run, pending, said } = useAction();
+  const { sure, sheet } = useSure();
   const [next, setNext] = useState(role);
   return (
     <div className={ui.stack}>
@@ -397,14 +446,21 @@ export function MoreControls({
           <option value="tutor">Tutor</option>
           <option value="admin">Admin</option>
         </select>
-        <Confirm
+        <button
+          type="button"
+          className={ui.btn}
+          data-kind="small"
           disabled={pending || next === role}
-          sure={next === "tutor" ? "Make Karman tutor?" : `Make ${next}?`}
-          onConfirm={() => run(() => setRole({ userId, role: next }))}
+          onClick={async () => {
+            const { a, say } = MAKES[next];
+            if (await sure({ title: `Make ${name} ${a}?`, say, yes: `Make them ${a}` }))
+              run(() => setRole({ userId, role: next }));
+          }}
         >
           Change role
-        </Confirm>
+        </button>
       </div>
+      {sheet}
       <Toast said={said} />
     </div>
   );

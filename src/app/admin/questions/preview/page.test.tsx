@@ -9,13 +9,24 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "c_admi
 vi.mock("@/lib/supabase/queries/admin", () => ({ requireRole: async () => true }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/components/admin/SourcePdfFilter", () => ({ default: () => null }));
-vi.mock("./PreviewClient", () => ({ default: () => null }));
+vi.mock("./PreviewClient", () => ({
+  default: (p: { questions?: { id: string; skill?: string | null }[] }) => (
+    <i data-testid="skills">{JSON.stringify(Object.values(p).flat())}</i>
+  ),
+}));
 vi.mock("@/lib/supabase/queries/quiz/source-lineage", () => ({
   selectSourceLineageForQuestions: async () => ({}),
 }));
 vi.mock("@/lib/supabase/queries/quiz/source-pdfs", () => ({ sourcePdfList: async () => [] }));
 vi.mock("@/lib/supabase/queries/quiz/question-pages", () => ({
-  selectQuestionPage: async () => ({ rows: [], total: 0, page: 1, pages: 1, from: 0 }),
+  selectQuestionPage: async () => ({
+    rows: [{ id: "q1", concept_slug: null }, { id: "q2" }],
+    total: 2,
+    page: 1,
+    pages: 1,
+    from: 0,
+  }),
+  skillNames: async () => new Map([["q1", "Linear functions"]]),
 }));
 import Page from "./page";
 
@@ -27,4 +38,24 @@ it.each([
   render(await Page({ searchParams: Promise.resolve(at as Record<string, string>) }));
   const links = screen.getAllByRole("link", { name: /archived|all questions/i });
   expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([[words, to]]);
+});
+
+it("says once, and truly, whether the archived ones are in the list", async () => {
+  const say = async (at: Record<string, string>) => {
+    const { container, unmount } = render(await Page({ searchParams: Promise.resolve(at) }));
+    const words = container.querySelector("h1 + p")!.textContent!;
+    unmount();
+    return words;
+  };
+  expect(await say({})).toBe("2 questions, flagged ones too, without the archived");
+  expect(await say({ include_archived: "true" })).toBe(
+    "2 questions, flagged ones too, and the archived"
+  );
+});
+
+it("hands each question the skill practice goes by", async () => {
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  const words = screen.getByTestId("skills").textContent!;
+  expect(words).toContain('"skill":"Linear functions"');
+  expect(words).toContain('"skill":null');
 });

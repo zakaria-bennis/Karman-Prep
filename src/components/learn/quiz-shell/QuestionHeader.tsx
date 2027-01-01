@@ -41,7 +41,7 @@ export function QuestionHeader({
       </span>
       {generated && (
         <Suspense fallback={null}>
-          <GeneratedMark questionId={generated} />
+          <GeneratedMark key={generated} questionId={generated} />
         </Suspense>
       )}
       <span className={styles.spacer} />

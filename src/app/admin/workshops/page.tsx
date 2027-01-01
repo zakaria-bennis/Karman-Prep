@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadWorkshops } from "@/lib/admin/portal/workshops";
+import { isToSet, loadWorkshops } from "@/lib/admin/portal/workshops";
 import Workshops from "./Workshops";
 
 export const metadata: Metadata = { title: "Workshops" };
@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 export default async function WorkshopsPage() {
   await adminPage();
-  const data = await loadWorkshops();
-  return data ? <Workshops {...data} /> : <DidntLoad />;
+  const now = Date.now();
+  const data = await loadWorkshops(now);
+  if (!data) return <DidntLoad />;
+  return <Workshops {...data} soon={data.ahead.filter((w) => isToSet(w, now)).length} />;
 }

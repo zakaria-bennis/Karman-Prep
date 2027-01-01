@@ -5,7 +5,8 @@ import "server-only";
  * email, and only someone with an account is named: deleting an account blanks the lines that hold its id.
  */
 import type { AdminUser } from "@/lib/auth/admin-guard";
-import { logAdmin, type OnlyKept } from "@/lib/admin/portal/activity";
+import { adminNames, logAdmin, type OnlyKept } from "@/lib/admin/portal/activity";
+import { WHY } from "@/lib/admin/portal/act-log";
 import { adb, fullName, rows, type Row } from "@/lib/admin/portal/db";
 import { exactly } from "@/lib/db/exact-email";
 import type { Contact, CrmEvent, EventKind } from "./types";
@@ -53,28 +54,78 @@ export async function logContact(
   }
 }
 
+/** What an admin did to the account itself, kept under person:<users.id>. Each says who it was, and why where a reason
+ *  was typed, so it takes the place of the bare line the tables give for the same moment. */
+const ON_ACCOUNT: Record<string, RegExp | null> = {
+  "role changed": null,
+  "plan given": /^Given .* by an admin$/,
+  "plan ended": / withdrawn$/,
+  "placed in class": /^(Placed in|Left) a cohort$/,
+  "taken out of class": /^Left a cohort$/,
+  "tutor given": null,
+  "retake given": null,
+};
+/** The line is written just after the act; the two clocks may differ a little. */
+const SAME_MS = 60_000;
+
 /** A contact's History: what happened to them, with what an admin changed, newest first. */
 export async function historyOf(p: Pick<Contact, "ids" | "events">): Promise<CrmEvent[]> {
-  const kept = await rows<{ at: string; action: string; words: string }>(
-    adb()
-      .from("admin_activity")
-      .select("at, action, words")
-      .in(
-        "subject",
-        p.ids.map((id) => `contact:${id}`)
+  type Line = { at: string; admin_id: string | null; action: string; words: string };
+  const read = () => adb().from("admin_activity").select("at, admin_id, action, words");
+  const people = p.ids.flatMap((id) => (id.startsWith("u-") ? [id.slice(2)] : []));
+  const [kept, ...done] = await Promise.all([
+    rows<Line>(
+      read()
+        .in(
+          "subject",
+          p.ids.map((id) => `contact:${id}`)
+        )
+        .in("action", ACTS)
+        .order("at", { ascending: false })
+        .limit(200)
+    ),
+    // the subject names everyone in the line, so theirs is looked for inside it
+    ...people.map((id) =>
+      rows<Line>(
+        read()
+          .like("subject", `person:%${id}%`)
+          .in("action", Object.keys(ON_ACCOUNT))
+          .order("at", { ascending: false })
+          .limit(200)
       )
-      .in("action", ACTS)
-      .order("at", { ascending: false })
-      .limit(200)
-  );
+    ),
+  ]);
+  const acts = done.flat();
+  const names = await adminNames([...kept, ...acts].map((l) => l.admin_id));
+  const by = (l: Line) => {
+    const name = names.get(l.admin_id ?? "");
+    return name ? `By ${name}` : undefined;
+  };
   // every change of stage is in the log since it is kept there; before that only the last one is known
   const staged = kept.some((l) => l.action === "contact stage");
   const at = (e: CrmEvent) => Date.parse(e.at);
   return [
-    ...p.events.filter((e) => !(staged && e.kind === "stage")),
+    ...p.events.filter(
+      (e) =>
+        !(staged && e.kind === "stage") &&
+        !acts.some(
+          (l) =>
+            ON_ACCOUNT[l.action]?.test(e.title) && Math.abs(Date.parse(l.at) - at(e)) <= SAME_MS
+        )
+    ),
+    ...acts.map((l): CrmEvent => {
+      const [title, ...why] = l.words.split(WHY);
+      const detail = [why.length > 0 && `Why: ${why.join(WHY)}`, by(l)].filter(Boolean).join(" · ");
+      return { at: l.at, kind: "stage", title, detail: detail || undefined };
+    }),
     ...kept.map((l): CrmEvent => {
       const end = l.words.lastIndexOf(": ");
-      return { at: l.at, kind: "stage", title: end > 0 ? l.words.slice(0, end) : l.words };
+      return {
+        at: l.at,
+        kind: "stage",
+        title: end > 0 ? l.words.slice(0, end) : l.words,
+        detail: by(l),
+      };
     }),
   ].sort((a, b) => at(b) - at(a));
 }

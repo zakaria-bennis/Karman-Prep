@@ -15,6 +15,7 @@ import { Avatar, Chevron } from "../../../_portal/ui";
 import { op, usePress } from "../../../_portal/opens";
 import ui from "../../../_portal/admin.module.css";
 import { markHandled, putDraftAway, redraft, sendReply } from "../../actions";
+import { yearOf } from "@/lib/admin/portal/year";
 import c from "./conversation.module.css";
 
 interface Draft {
@@ -31,7 +32,8 @@ interface Draft {
 const SHOWN = 200;
 const part = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", ...o });
-const dayOf = (iso: string) => part(iso, { weekday: "long", month: "short", day: "numeric" });
+const dayOf = (iso: string) =>
+  part(iso, { weekday: "long", month: "short", day: "numeric", ...yearOf(iso) });
 const clock = (iso: string) => part(iso, { hour: "numeric", minute: "2-digit" });
 
 export default function Conversation({

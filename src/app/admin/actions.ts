@@ -368,7 +368,7 @@ export async function actionFlagQuestion(questionId: string, note: string): Prom
   const admin = await guardAdmin();
   const trimmed = note.trim();
   if (!trimmed) throw new Error("Flag note is required.");
-  const r = await holdBack([questionId], { type: "manual", reason: trimmed });
+  const r = await holdBack([questionId], { reason: trimmed });
   if (r.held.length)
     await logByClerk(
       admin,

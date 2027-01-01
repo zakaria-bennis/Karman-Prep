@@ -11,6 +11,7 @@ import { jobsInTrouble } from "@/lib/observability/jobs";
 import { payWaiting } from "@/lib/tutor-pay/waiting";
 import { settledAt } from "./activity";
 import { adb, count, rows } from "./db";
+import { reportsWaiting } from "./reports";
 import { waitingForTutor } from "./private";
 import { seatsToPlace } from "./to-place";
 import { workshopsToSet } from "./workshops";
@@ -26,7 +27,7 @@ export interface Waiting {
   /** Guarantee starts an admin voided with nothing in their place: the family sees "In review"
    *  until he sets one (guarantee_needs_start, migration 20261208230000). */
   startsToSet: number | null;
-  /** Questions students reported, not resolved. */
+  /** Questions reported by a student, in an import or as a generated one, not dealt with. */
   reports: number | null;
   /** Chat messages and direct messages held for a look, and paused students with no tutor to review them. */
   chatFlags: number | null;
@@ -121,6 +122,21 @@ export async function messagesWaiting(): Promise<number | null> {
   return waiting.size;
 }
 
+/** Private call requests and cohort applications he has not marked done on Today. */
+export const callsWaiting = (settled = settledAt()) =>
+  unsettled(
+    readAllCounted((from, to, count) =>
+      adb()
+        .from("marketing_leads")
+        .select("id, at:updated_at", count)
+        .or("source.eq.private,source.like.cohort-%")
+        .order("id")
+        .range(from, to)
+    ),
+    "call:",
+    settled
+  );
+
 export async function loadWaiting(now = Date.now()): Promise<Waiting> {
   const db = adb();
   const settled = settledAt();
@@ -156,9 +172,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     count(
       db.from("score_reports").select("*", { count: "exact", head: true }).is("reviewed_at", null)
     ),
-    count(
-      db.from("flagged_questions").select("*", { count: "exact", head: true }).eq("resolved", false)
-    ),
+    reportsWaiting(settled),
     count(
       db
         .from("chat_messages")
@@ -174,18 +188,7 @@ export async function loadWaiting(now = Date.now()): Promise<Waiting> {
     rows<{ details: Record<string, unknown> | null }>(
       db.from("marketing_leads").select("details").eq("source", SCHOOL_CALL_SOURCE).limit(500)
     ),
-    unsettled(
-      readAllCounted((from, to, count) =>
-        db
-          .from("marketing_leads")
-          .select("id, at:updated_at", count)
-          .or("source.eq.private,source.like.cohort-%")
-          .order("id")
-          .range(from, to)
-      ),
-      "call:",
-      settled
-    ),
+    callsWaiting(settled),
     // the same list Classes shows under "To place": paid seats and Cohort plans with no class
     seatsToPlace().then((r) => (r ? r.length : null)),
     unsettled(

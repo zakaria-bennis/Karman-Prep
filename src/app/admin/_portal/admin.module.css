@@ -393,6 +393,20 @@ button.row {
   }
 }
 
+/* a note he wrote, whole, as it was typed */
+.said {
+  display: grid;
+  gap: 2px;
+  padding: 8px calc(var(--pad) * 0.5 + 4px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.said small {
+  font-size: 13px;
+  color: var(--soft);
+}
+
 /* a form that belongs to the row above it, at the row's own inset */
 .rowUnder {
   padding: 4px calc(var(--pad) * 0.5 + 4px) 16px;

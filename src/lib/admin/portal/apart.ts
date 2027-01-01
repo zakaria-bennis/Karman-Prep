@@ -1,3 +1,5 @@
+import { yearOf } from "./year";
+
 /** People picked from a list by name: two of one name are told apart by their email address. */
 export function tellApart<T extends { name: string }>(
   people: readonly T[],
@@ -20,12 +22,15 @@ type Told = {
   satDate: string | null;
   createdAt: string;
 };
-const dayIn = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T18:00:00Z` : iso).toLocaleDateString("en-US", {
+const dayIn = (iso: string) => {
+  const at = new Date(iso.length === 10 ? `${iso}T18:00:00Z` : iso);
+  return at.toLocaleDateString("en-US", {
     timeZone: "America/Chicago",
     month: "short",
     day: "numeric",
+    ...yearOf(at),
   });
+};
 /** What may tell two classes of one name apart, the plainest first. */
 const TELLS: Array<(c: Told) => string | null> = [
   (c) => c.tutor,

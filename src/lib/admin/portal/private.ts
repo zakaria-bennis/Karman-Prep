@@ -11,6 +11,7 @@ import { shownStatus } from "@/lib/attendance/rules";
 import { hoursLedger, hoursStillPaid } from "@/lib/bookings/rules";
 import { sessionFrom, type BookingRecord } from "@/lib/bookings/state";
 import { readAll, readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
+import { tellApart } from "./apart";
 import { adb, fullName, rows } from "./db";
 import { schoolStaff } from "./school-staff";
 import { must, peopleBy, type Person } from "./needs-read";
@@ -136,7 +137,10 @@ export async function waitingForTutor(): Promise<NoTutorYet[]> {
         .range(from, to)
     ),
   ]);
-  return [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings));
+  return tellApart(
+    [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings)),
+    (s) => s.email
+  );
 }
 
 type Grant = {
@@ -277,6 +281,9 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     });
   }
 
+  // two of one name are told apart, so a tutor is never given to the wrong one
+  const named = tellApart(list, (s) => grantsOf.get(s.id)?.person.email);
+
   const soon = kept
     .filter(
       (b) =>
@@ -304,8 +311,8 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
 
   const week = now + 7 * 86_400_000;
   return {
-    students: list.filter((s) => s.tutor).sort((a, b) => a.left - b.left),
-    waiting: list.filter((s) => !s.tutor),
+    students: named.filter((s) => s.tutor).sort((a, b) => a.left - b.left),
+    waiting: named.filter((s) => !s.tutor),
     tutors: tutors
       // ours: not a school's teacher, an outside tutor or an admin, unless they have a student here
       .filter(

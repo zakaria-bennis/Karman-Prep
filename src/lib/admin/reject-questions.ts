@@ -2,11 +2,13 @@ import "server-only";
 /*
  * Takes questions out of the bank. One nobody has answered goes to Rejected, with a copy that can be put back. One
  * that students have answered cannot be deleted: their answers point at it, and the database refuses. It is
- * archived instead, so no student gets it again and every past quiz still shows it. One in a practice exam stays:
+ * archived instead, so no student gets it again and every past quiz still shows it. One that was reported is archived
+ * too: a report goes with its question, and its page would be gone. One in a practice exam stays:
  * an exam with a missing question does not start (src/lib/exams/questions.ts unservableIds). Holding a question back
  * takes it from students too, so it keeps to the same rule (holdBack).
  */
 import { softRejectQuestion } from "@/lib/supabase/queries/quiz/rejected";
+import type { ImportFlagType } from "@/types/quiz";
 import { adb } from "./portal/db";
 
 /** The database's own code for "something still points at this row". */
@@ -34,6 +36,18 @@ async function inPracticeExam(ids: readonly string[]): Promise<Set<string>> {
   return new Set((exam.data ?? []).map((r) => String(r.question_id)));
 }
 
+/** Where a question is reported: by a student, by an admin in the portal, and for the import team. */
+const REPORTS = ["flagged_questions", "generated_question_reports", "question_import_flags"];
+
+/** The ones somebody reported, dealt with or not. Throws when that could not be read. */
+async function reported(ids: readonly string[]): Promise<Set<string>> {
+  const all = await Promise.all(
+    REPORTS.map((table) => adb().from(table).select("question_id").in("question_id", ids))
+  );
+  for (const { error } of all) if (error) throw error;
+  return new Set(all.flatMap(({ data }) => (data ?? []).map((r) => String(r.question_id))));
+}
+
 async function archive(id: string): Promise<void> {
   const { error } = await adb()
     .from("quiz_questions")
@@ -48,7 +62,7 @@ export async function rejectQuestions(
   by: { clerkId: string; reason?: string }
 ): Promise<TakenOut> {
   const ids = [...new Set(raw)];
-  const inExam = await inPracticeExam(ids);
+  const [inExam, told] = await Promise.all([inPracticeExam(ids), reported(ids)]);
   const done: string[] = [];
   let binned = 0;
   let archived = 0;
@@ -56,8 +70,13 @@ export async function rejectQuestions(
     ids.map(async (id) => {
       if (inExam.has(id)) return;
       try {
-        const r = await softRejectQuestion(id, { rejectedByUserId: by.clerkId, reason: by.reason });
-        if (r.rejected) binned++;
+        if (!told.has(id)) {
+          const out = { rejectedByUserId: by.clerkId, reason: by.reason };
+          if ((await softRejectQuestion(id, out)).rejected) binned++;
+        } else {
+          await archive(id);
+          archived++;
+        }
         done.push(id);
       } catch (err) {
         try {
@@ -71,14 +90,27 @@ export async function rejectQuestions(
       }
     })
   );
-  return { done, binned, archived, say: words(ids.length, done.length, archived, inExam.size) };
+  return {
+    done,
+    binned,
+    archived,
+    say: words(ids.length, done.length, archived, inExam.size, told),
+  };
 }
 
 /** `done` counts the archived ones too. */
-function words(asked: number, done: number, archived: number, exam: number): string {
+function words(
+  asked: number,
+  done: number,
+  archived: number,
+  exam: number,
+  told: ReadonlySet<string>
+): string {
   if (asked === 1) {
     if (exam) return EXAM_STAYS;
     if (!done) return "That did not go through. Try again.";
+    if (archived && told.size)
+      return "Archived. It was reported, so it is kept with its report, but no student gets it again.";
     return archived
       ? "Archived. Students have answered it, so it can’t be deleted, but no student gets it again."
       : "Rejected. You can put it back from Rejected.";
@@ -88,7 +120,7 @@ function words(asked: number, done: number, archived: number, exam: number): str
   return [
     binned && `${binned} rejected. You can put ${binned === 1 ? "it" : "them"} back from Rejected.`,
     archived &&
-      `${archived} archived, because students have answered ${archived === 1 ? "it" : "them"}.`,
+      `${archived} archived, because students have answered ${told.size ? "or reported " : ""}${archived === 1 ? "it" : "them"}.`,
     exam && examStay(exam),
     failed && `${failed} did not go through. Try again.`,
   ]
@@ -109,11 +141,11 @@ export interface HeldBack {
   say: string;
 }
 
+/** "Needs a look": the one of the two kinds the database takes (20260514002443) that fits a person's own flag. */
+const NEEDS_A_LOOK: ImportFlagType = "partial_emit";
+
 /** Holds questions back for a look: they stay in the bank, and no student gets them. */
-export async function holdBack(
-  raw: readonly string[],
-  why: { type: "manual" | "partial_emit"; reason: string }
-): Promise<HeldBack> {
+export async function holdBack(raw: readonly string[], why: { reason: string }): Promise<HeldBack> {
   const ids = [...new Set(raw)];
   const inExam = await inPracticeExam(ids);
   const free = ids.filter((id) => !inExam.has(id));
@@ -123,7 +155,7 @@ export async function holdBack(
       .from("quiz_questions")
       .update({
         import_status: "needs_review",
-        import_flag_type: why.type,
+        import_flag_type: NEEDS_A_LOOK,
         import_flag_reason: why.reason,
         updated_at: new Date().toISOString(),
       })

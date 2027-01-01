@@ -16,7 +16,7 @@ import ly from "./layers.module.css";
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
 /** Long enough to read: some ask him to do something, or name an address. */
-const longEnough = (words: string) => Math.max(4000, words.length * 90);
+export const longEnough = (words: string) => Math.max(4000, 2000 + words.length * 90);
 
 /** Runs an action, refreshes the page's data, and keeps what happened for a toast. */
 export function useAction() {
@@ -139,9 +139,9 @@ export function Confirm({
   const since = useRef(0);
   useEffect(() => {
     if (!asking) return;
-    const t = window.setTimeout(() => setAsking(false), 4000);
+    const t = window.setTimeout(() => setAsking(false), longEnough(sure));
     return () => window.clearTimeout(t);
-  }, [asking]);
+  }, [asking, sure]);
   return (
     <button
       type="button"

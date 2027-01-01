@@ -63,6 +63,7 @@ import ClaimsPage from "../claims/page";
 import { Due, Ledger } from "../money/tabs";
 import SchoolsPage from "../schools/page";
 import { First } from "./First";
+import { shownOf } from "./shown";
 
 const NOW = Date.parse("2027-01-10T18:00:00Z");
 const many = (n: number, one: (i: number) => Record<string, unknown>) =>
@@ -84,6 +85,15 @@ it("says how many a long list shows, and nothing when it shows them all", () => 
   expect(words(<First n={50} of={null} />)).toContain("The first 50 are shown.");
   expect(words(<First n={12} of={12} />)).toBe("");
   expect(words(<First n={0} of={null} />)).toBe("");
+});
+
+it("offers the next ones, of the same list", () => {
+  const link = renderToStaticMarkup(<First n={200} of={275} path="/admin/people?q=zoe" />);
+  expect(link).toContain("Show 75 more");
+  expect(link).toContain('href="/admin/people?q=zoe&amp;show=400"');
+  expect([undefined, "400", "450", "-5", "x", "1e99"].map((x) => shownOf(x))).toEqual([
+    200, 400, 400, 200, 200, 20_000,
+  ]);
 });
 
 it("Schools: every seat, and the last school's own", async () => {

@@ -260,6 +260,12 @@ describe("workshops, remixes and Today", () => {
     });
     expect(writes()).toEqual([]);
   });
+  it("says the year of one it added in another year", async () => {
+    const w = { title: "Commas", day: "2999-01-05", time: "17:00", minutes: 60, joinUrl: "" };
+    db.answer = (op) => ({ data: [{ id: U1, role: "admin" }].slice(op.table === "users" ? 0 : 1) });
+    const said = await addWorkshop({ ...w, hostId: U1 });
+    expect(said).toMatchObject({ ok: true, message: expect.stringContaining("Jan 5, 2999") });
+  });
   it("emails everyone with a spot when one is called off, and nobody when it is put back", async () => {
     told.mockClear();
     let saves = true;
@@ -607,6 +613,17 @@ describe("what the actions do for an admin", () => {
     expect(await closed("tutor")).toBe(false);
     // one made a tutor here gets their welcome, and nobody else does
     expect(welcomed.mock.calls).toEqual([[U1]]);
+  });
+  it("setRole waits while Karman owes a tutor pay, for they could not be paid out after", async () => {
+    let wrote = false;
+    db.answer = (op) => {
+      if (op.table === "users" && op.action === "update") wrote = true;
+      if (op.table === "sessions") return { data: [{ pay_held_at: null, bookings: [] }] };
+      return op.table === "users" ? { data: { role: "tutor", email: null } } : { data: [] };
+    };
+    const r = await setRole({ userId: U1, role: "admin" });
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Pay them out first") });
+    expect(wrote).toBe(false);
   });
   it("linkFamily joins one parent and one student only", async () => {
     db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});

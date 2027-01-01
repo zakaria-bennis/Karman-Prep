@@ -11,7 +11,8 @@ import { saveLate } from "../../_portal/late";
 import { OpenList, OpenRow, op, useLeave, usePress } from "../../_portal/opens";
 import { resolveFlag } from "../actions";
 import QuestionHere from "../QuestionHere";
-import { dealWithReport } from "./actions";
+import type { ReportKind } from "@/lib/admin/portal/reports";
+import { dealWithGenerated, dealWithReport } from "./actions";
 
 export interface Report {
   id: string;
@@ -20,10 +21,8 @@ export interface Report {
   who: string | null;
   when: string;
 }
-/** A generated question that was reported is hidden by the report itself: there is nothing to settle. */
-type Kind = "student" | "import" | "generated";
 
-export default function ReportList({ kind, list }: { kind: Kind; list: Report[] }) {
+export default function ReportList({ kind, list }: { kind: ReportKind; list: Report[] }) {
   const router = useRouter();
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const left = list.filter((r) => !gone.has(r.id));
@@ -72,11 +71,12 @@ export default function ReportList({ kind, list }: { kind: Kind; list: Report[] 
 const words = (n: number) =>
   n === 1 ? "Dealt with. It is off this list." : `Dealt with. ${n} are off this list.`;
 
-function Body({ r, kind, onGone }: { r: Report; kind: Kind; onGone: () => void }) {
+function Body({ r, kind, onGone }: { r: Report; kind: ReportKind; onGone: () => void }) {
   const leave = useLeave();
   const { busy, problem, press } = usePress();
   const save = async () => {
     if (kind === "student") return dealWithReport({ reportId: r.id });
+    if (kind === "generated") return dealWithGenerated({ reportId: r.id });
     const done = await resolveFlag({ flagId: r.id, questionId: r.questionId });
     return done.ok ? { ok: true as const } : done;
   };
@@ -92,16 +92,14 @@ function Body({ r, kind, onGone }: { r: Report; kind: Kind; onGone: () => void }
         <Held words="Marked as dealt with" onUndo={undo} />
       ) : (
         <div className={op.buttons}>
-          {kind !== "generated" && (
-            <button
-              type="button"
-              className={kit.go}
-              aria-busy={busy !== null || undefined}
-              onClick={() => busy === null && hold(true)}
-            >
-              Dealt with
-            </button>
-          )}
+          <button
+            type="button"
+            className={kit.go}
+            aria-busy={busy !== null || undefined}
+            onClick={() => busy === null && hold(true)}
+          >
+            Dealt with
+          </button>
           <Link className={kit.quiet} href={`/admin/bank/${r.questionId}`}>
             Open its page
           </Link>

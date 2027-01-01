@@ -14,6 +14,7 @@
 // is auditable + reversible.
 // ============================================================
 
+import { formatDateTime } from "@/components/admin/workbench";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, RotateCcw, Loader2, ChevronDown, ChevronUp } from "lucide-react";
@@ -136,7 +137,7 @@ export default function HistoryPane({ questionId, history }: Props) {
                 </button>
                 <div className="flex-1">
                   <div className="text-[color:var(--ink)]">
-                    {new Date(entry.created_at).toLocaleString()}{" "}
+                    {formatDateTime(entry.created_at)}{" "}
                     <span className="text-[color:var(--mute)]">·</span>{" "}
                     <span className="text-[color:var(--mute)]">
                       {entry.edit_source.replace(/_/g, " ")}

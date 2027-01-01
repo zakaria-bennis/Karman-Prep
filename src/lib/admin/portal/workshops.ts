@@ -162,22 +162,35 @@ export async function loadWorkshops(
   return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
 }
 
+/** One of the next two weeks that cannot run yet: no teacher, or no link. Today lists these, the menu counts them, and
+ *  the Workshops page says how many there are. */
+export const isToSet = (
+  w: Pick<AdminWorkshop, "cancelled" | "hostId" | "joinUrl" | "startsAt">,
+  now: number
+) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY;
+
 /** The workshops of the next two weeks that cannot run yet: no teacher, or no link. Throws when the calendar
  *  could not be read, so Today says so. */
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
-  const notSet = (cancelled: boolean, host: string | null, link: string | null, starts: string) =>
-    !cancelled && (!host || !link) && Date.parse(starts) < now + 14 * DAY;
   const all = await loadWorkshops(
     now,
     (e) =>
       Date.parse(e.ends_at) > now &&
-      notSet(!!e.cancelled_at, e.host_user_id, e.join_url, e.starts_at)
+      isToSet(
+        {
+          cancelled: !!e.cancelled_at,
+          hostId: e.host_user_id,
+          joinUrl: e.join_url,
+          startsAt: e.starts_at,
+        },
+        now
+      )
   );
   if (!all) throw new Error("the workshops could not be read");
   return {
-    list: all.ahead.filter((w) => notSet(w.cancelled, w.hostId, w.joinUrl, w.startsAt)),
+    list: all.ahead.filter((w) => isToSet(w, now)),
     hosts: all.hosts,
   };
 }

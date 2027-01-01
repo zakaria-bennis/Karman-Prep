@@ -12,6 +12,7 @@ import { logAdmin } from "@/lib/admin/portal/activity";
 import { adb } from "@/lib/admin/portal/db";
 import { centralMoment, linkIn } from "@/lib/admin/portal/workshop-rules";
 import { hostsList } from "@/lib/admin/portal/workshops";
+import { yearOf } from "@/lib/admin/portal/year";
 import { later } from "@/lib/reserve/notify";
 import { tellCalledOff } from "@/lib/workshops/called-off";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
@@ -73,6 +74,7 @@ const dayWords = (iso: string) =>
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
   });
 
 async function find(w: z.infer<typeof which>): Promise<Found> {

@@ -97,6 +97,8 @@ The founder's full tool, at `/studio?view=full` (More, "Open the detailed view")
 - **View as.** Pages are shown as a real account, read only. With "Match each page" on, the studio
   picks a sample student for student pages, a parent for parent pages and a tutor for tutor pages.
   Pick any account from the list to see the site as that person (their plan, their progress).
+  The sample person is for the studio only: closing it, or opening any other page of the site, ends it.
+  Where no sample parent can be shown, the page shows the founder's own account and the studio says so.
   Pages that need a specific record (a child, a skill, an exam) open with a sample, or open the
   page that links to them first so the studio can follow the link.
 

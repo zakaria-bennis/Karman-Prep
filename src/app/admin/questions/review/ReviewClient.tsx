@@ -13,12 +13,22 @@
 // sending the question live in a specific Learn quiz pool).
 // ============================================================
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import { actionAcceptAllBank } from "@/app/admin/actions";
 import { useSure } from "@/app/admin/_portal/sure";
 import ui from "@/app/admin/_portal/admin.module.css";
-import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
+import { DOUBLE_MS, Sheet, longEnough, useAsk } from "@/app/admin/_portal/client";
+import ly from "@/app/admin/_portal/layers.module.css";
 import { op } from "@/app/admin/_portal/opens";
 import { kit } from "@/components/portal-kit/kit";
 import { acceptImported, rejectImported } from "./actions";
@@ -29,6 +39,8 @@ import StudentQuestionPreview from "@/components/admin/StudentQuestionPreview";
 import { QuestionCard } from "./QuestionCard";
 
 type Tab = "flagged" | "bank";
+
+const TRY_AGAIN = "That did not go through. Try again.";
 
 interface Props {
   activeTab: Tab;
@@ -74,6 +86,14 @@ export default function ReviewClient({
   // what was decided leaves the list at once; what happened is said, and the keyboard goes on to the next question
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!said && !failed) return;
+    const t = window.setTimeout(
+      () => (setSaid(null), setFailed(false)),
+      longEnough(said ?? TRY_AGAIN)
+    );
+    return () => window.clearTimeout(t);
+  }, [said, failed]);
   const visibleQuestions = useMemo(
     () => questions.filter((q) => !gone.has(q.id)),
     [questions, gone]
@@ -146,7 +166,9 @@ export default function ReviewClient({
         if (!r.ok) return setFailed(true);
         leave(
           [questionId],
-          nodeId ? "Accepted. Students can get it now." : "Accepted. It waits in the bank."
+          nodeId
+            ? "Accepted. Students can get it now."
+            : "Accepted. It is in the bank, in no lesson."
         );
       } catch (err) {
         console.error(err);
@@ -349,21 +371,23 @@ export default function ReviewClient({
         </div>
       )}
 
-      <p
-        ref={status}
-        tabIndex={-1}
-        role="status"
-        className={said ? "wb-alert" : "sr-only"}
-        data-tone="ok"
-      >
-        {said}
-      </p>
-
-      {failed && (
-        <p className="wb-alert" role="alert">
-          That did not go through. Try again.
+      {/* over the page, and not in the list: the question acted on can be far down it */}
+      <InSight>
+        <p
+          ref={status}
+          tabIndex={-1}
+          role="status"
+          className={said && !failed ? ly.toast : "sr-only"}
+        >
+          {said}
         </p>
-      )}
+
+        {failed && (
+          <p className={ly.toast} role="alert">
+            {TRY_AGAIN}
+          </p>
+        )}
+      </InSight>
 
       {/* Bulk-accept result banner (Bank tab only, after a run) */}
       {bulkResult && activeTab === "bank" && (
@@ -489,7 +513,7 @@ export default function ReviewClient({
         <p className={ui.note}>
           {about.length === 1 ? "It leaves the bank." : "They leave the bank."} You can put{" "}
           {about.length === 1 ? "it" : "them"} back from Rejected. One that students have answered
-          is archived instead.
+          or reported is archived instead.
         </p>
         <div className={op.buttons}>
           <button type="button" className={kit.go} onClick={() => sure(() => void reject())}>
@@ -536,6 +560,13 @@ function TabButton({
   );
 }
 
+/** Draws on the portal itself: a fixed line inside a pane is held by the pane. */
+function InSight({ children }: { children: ReactNode }) {
+  const [root, setRoot] = useState<Element | null>(null);
+  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
+  return root && createPortal(children, root);
+}
+
 function EmptyState({
   tab,
   hasFilters,
@@ -564,8 +595,8 @@ function EmptyState({
         </>
       ) : (
         <>
-          <b>No questions in the bank.</b>
-          Imported questions wait here until you pick a lesson for them.
+          <b>Every question has a lesson.</b>
+          Questions in the bank with no lesson land here.
         </>
       )}
     </div>

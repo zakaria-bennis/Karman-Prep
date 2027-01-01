@@ -10,6 +10,7 @@ import { Save, Eye, Edit3, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TextbookContent from "@/components/learn/TextbookContent";
 import { actionSaveTextbook } from "@/app/admin/actions";
+import { useUnsaved } from "@/app/admin/_portal/unsaved";
 
 interface Props {
   nodeId: string;
@@ -19,6 +20,7 @@ interface Props {
 export default function TextbookEditor({ nodeId, initial }: Props) {
   const [markdown, setMarkdown] = useState(initial);
   const [saved, setSaved] = useState(true);
+  useUnsaved(!saved);
   // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -190,6 +192,7 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
             rows={30}
             className="w-full resize-none rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[color:var(--ink)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"
             style={{ minHeight: "32rem" }}
+            aria-label="Textbook text"
             placeholder="# Section heading
 
 Plain paragraph text. **Bold**, *italic*, `code`.

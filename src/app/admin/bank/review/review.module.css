@@ -244,6 +244,21 @@
   resize: none;
 }
 
+/* while a note is written the card holds the note and its buttons alone, so that on a phone the explanation he writes
+   about can still be read over it */
+.card textarea {
+  min-height: 44px;
+  max-height: 116px;
+  field-sizing: content;
+  resize: none;
+}
+@media (max-width: 1099px) {
+  .card[data-noting] > .top,
+  .card[data-noting] > .top + * {
+    display: none;
+  }
+}
+
 .small {
   position: relative;
   display: flex;

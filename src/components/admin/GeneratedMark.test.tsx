@@ -7,8 +7,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const report = vi.hoisted(() => vi.fn());
-vi.mock("@/app/admin/generated/actions", () => ({ reportGenerated: report }));
+const { report, back } = vi.hoisted(() => ({ report: vi.fn(), back: vi.fn() }));
+vi.mock("@/app/admin/generated/actions", () => ({
+  reportGenerated: report,
+  putBackGenerated: back,
+}));
 import GeneratedMark from "./GeneratedMark";
 
 beforeEach(() => report.mockReset());
@@ -48,4 +51,21 @@ it("draws the box from the color around it, and shows where the keyboard is", ()
   expect(box).toContain("color: inherit");
   expect(box).not.toMatch(/#[0-9a-f]{3}/i);
   expect(css).toMatch(/\.input:focus-visible \{[^}]*outline: 2px/);
+});
+
+it("says what pulling it out did, and Undo takes it back", async () => {
+  const undo = { reportId: "r1", was: { import_status: "ok", publish_status: "publish_ready" } };
+  report.mockResolvedValue({ ok: true, undo });
+  back.mockResolvedValueOnce({ ok: false, error: "It could not be put back." });
+  back.mockResolvedValue({ ok: true });
+  const user = await opened();
+  await user.keyboard("Two right answers{Enter}");
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Pulled out. No student gets it now. It is on Reports."
+  );
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("It could not be put back.");
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  expect(back).toHaveBeenLastCalledWith({ questionId: "q1", undo });
+  expect(await screen.findByRole("button", { name: "Report" })).toHaveFocus();
 });

@@ -45,13 +45,13 @@ export interface Said {
 }
 
 /** Said where the button is, and out loud: the line is always there, so a screen reader hears it change. */
-export function SaidHere({ said }: { said: Said | null }) {
+export function SaidHere({ said, writing }: { said: Said | null; writing?: boolean }) {
   const line = useRef<HTMLParagraphElement>(null);
   // the button that was pressed may have gone with its question or its box: the keyboard stays here
   useEffect(() => {
     if (said && document.activeElement === document.body)
       line.current?.focus({ preventScroll: true });
-  }, [said]);
+  }, [said, writing]);
   return (
     <p
       ref={line}
@@ -73,8 +73,9 @@ interface Props {
   pending: { approve: boolean; flag: boolean; reject: boolean };
   openPanels: Set<PanelKey>;
   onApprove: () => void;
-  onFlag: (note: string) => void;
-  onReject: (reason: string) => void;
+  /** Both answer whether it went through: if not, the typed reason stays. */
+  onFlag: (note: string) => Promise<boolean>;
+  onReject: (reason: string) => Promise<boolean>;
   /** Only for an archived question: it comes back instead of being rejected again. */
   onBringBack?: () => void;
   said: Said | null;
@@ -109,17 +110,12 @@ export function PreviewActionBar({
 
   const anyBusy = pending.approve || pending.flag || pending.reject;
 
-  function submitFlag() {
+  async function submitFlag() {
     const v = note.trim();
-    if (!v) return;
-    onFlag(v);
-    setNote("");
-    setFlagMode(false);
+    if (v && !anyBusy && (await onFlag(v))) cancelNote();
   }
-  function submitReject() {
-    onReject(note.trim());
-    setNote("");
-    setRejectMode(false);
+  async function submitReject() {
+    if (!anyBusy && (await onReject(note.trim()))) cancelNote();
   }
   function cancelNote() {
     setNote("");
@@ -139,8 +135,8 @@ export function PreviewActionBar({
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                if (flagMode) submitFlag();
-                if (rejectMode) submitReject();
+                if (flagMode) void submitFlag();
+                if (rejectMode) void submitReject();
               }
               if (e.key === "Escape") cancelNote();
             }}
@@ -173,7 +169,7 @@ export function PreviewActionBar({
         </div>
       )}
 
-      <SaidHere said={said} />
+      <SaidHere said={said} writing={flagMode || rejectMode} />
 
       {/* ── Action row ──────────────────────────────────── */}
       <div className="flex flex-wrap items-center gap-2">

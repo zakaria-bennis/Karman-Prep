@@ -255,6 +255,8 @@
 .fields {
   display: grid;
   gap: 12px 16px;
+  /* a field with a line under it does not stretch the one beside it */
+  align-items: start;
 }
 
 @media (min-width: 700px) {

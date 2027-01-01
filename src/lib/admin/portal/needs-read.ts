@@ -4,15 +4,19 @@ import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { adb, DAY } from "./db";
 import type { InboxTriage } from "./inbox";
 import type { Fact } from "./needs-types";
+import { yearOf } from "./year";
 
 export const TZ = "America/Chicago";
-export const day = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-US", {
+export const day = (iso: string) => {
+  const at = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
+  return at.toLocaleDateString("en-US", {
     timeZone: TZ,
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(at),
   });
+};
 /** How far back a tutor's session that was not written up is still asked about. */
 export const LOOK_BACK = 30 * DAY;
 export async function must<T>(

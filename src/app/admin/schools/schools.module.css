@@ -45,3 +45,9 @@
   color: var(--soft);
   font-size: 13px;
 }
+
+/* the question before its time is made shorter */
+.ask {
+  display: grid;
+  gap: 12px;
+}

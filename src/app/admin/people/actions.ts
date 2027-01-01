@@ -9,6 +9,7 @@ import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/adm
 import { logAbout } from "@/lib/admin/portal/act-log";
 import { classNames } from "@/lib/admin/portal/class-fit";
 import { adb } from "@/lib/admin/portal/db";
+import { owesPay } from "@/lib/admin/portal/pay-owed";
 import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { welcomeTeam } from "@/lib/mail/welcome-team";
@@ -210,6 +211,13 @@ export async function unlinkFamily(input: unknown): Promise<PersonActionResult> 
 /** "affiliate tutor", from affiliate_tutor. */
 const roleWord = (role: unknown) => String(role).replace("_", " ");
 
+const A_ROLE = {
+  student: "a student",
+  parent: "a parent",
+  tutor: "a Karman tutor",
+  admin: "an admin",
+} as const;
+
 const roleSchema = z.object({
   userId: uuid,
   role: z.enum(["student", "parent", "tutor", "admin"]),
@@ -223,7 +231,7 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
       throw new Refused("You cannot take away your own admin role.");
     const { data: me, error: unread } = await adb()
       .from("users")
-      .select("role, email")
+      .select("role, email, first_name, last_name")
       .eq("id", userId)
       .maybeSingle();
     if (unread) throw new Error(unread.message);
@@ -252,6 +260,9 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
       const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
       if (left) throw new Refused("Give their classes and students to another tutor first.");
     }
+    // only a tutor can be paid out, so what is owed goes first
+    if (role !== "tutor" && me.role === "tutor" && (await owesPay(userId)))
+      throw new Refused("Karman still owes them pay. Pay them out first, in Money, Tutor pay.");
     if (role !== "tutor" && me.role === "tutor" && me.email) {
       // the link in their acceptance email is for a first account: a role changed here is the later word
       const { error: kept } = await adb()
@@ -272,7 +283,8 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
         (name) => `Changed the role of ${name} from ${roleWord(me.role)} to ${roleWord(role)}`
       );
     if (role === "tutor") later(() => welcomeTeam(userId));
-    return "Role changed.";
+    const name = nameOf(me, me.email ? String(me.email) : "This person");
+    return `Role changed. ${name} is ${A_ROLE[role]} now.`;
   });
 }
 

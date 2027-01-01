@@ -15,7 +15,7 @@ import { tellRemoved } from "@/lib/school/member-news";
 import { takeOffSchool } from "@/lib/school/teachers";
 import { formatLongDate } from "@/lib/school/terms";
 import type { Result } from "../_portal/client";
-import { addAdmin, atAnotherSchool } from "./add-admin";
+import { addAdmin, atAnotherSchool, whoTheyAre } from "./add-admin";
 import {
   addAdminInput,
   closeInput,
@@ -27,6 +27,12 @@ import {
 
 const AGAIN = "That didn't save. Try again.";
 type School = { id: string; name: string };
+type Person = { id: string; first_name?: string; last_name?: string; role?: string };
+type Mail = { email: string | null };
+/** What a line about someone at a school is kept under. It holds their account's id too: deleting the account blanks
+ *  every line that does. */
+const about = (school: School, userId?: string) =>
+  `school:${school.id}${userId ? `:${userId}` : ""}`;
 
 /** Checks the input and who asks, finds the school, and runs. */
 async function onSchool<S extends z.ZodType<{ schoolId: string }>>(
@@ -96,15 +102,18 @@ export async function renameSchool(input: z.input<typeof renameInput>): Promise<
   });
 }
 
-export async function addSchoolAdmin(input: z.input<typeof addAdminInput>): Promise<Result> {
-  return onSchool(addAdminInput, input, async ({ email }, school, admin) => {
+/** With `ask`, nobody was added: it says who they are, and the next press, with `sure`, adds them. */
+export async function addSchoolAdmin(
+  input: z.input<typeof addAdminInput>
+): Promise<Result & { ask?: boolean }> {
+  return onSchool(addAdminInput, input, async ({ email, sure }, school, admin) => {
     const { data, error } = await adminDb()
       .from("users")
-      .select("id")
+      .select("id, first_name, last_name, role")
       .ilike("email", exactly(email))
       .limit(2);
     if (error) throw new Error(error.message);
-    const people = (data ?? []) as { id: string }[];
+    const people = (data ?? []) as Person[];
     // an email is not unique in `users`, so two matches are never settled by taking the first
     if (people.length > 1)
       return {
@@ -113,12 +122,14 @@ export async function addSchoolAdmin(input: z.input<typeof addAdminInput>): Prom
       };
     const elsewhere = people[0] && (await atAnotherSchool(people[0].id, email, school.id));
     if (elsewhere) return { ok: false, error: elsewhere };
+    const who = sure ? null : whoTheyAre(people[0], email);
+    if (who) return { ok: false, error: who, ask: true };
     const said = await addAdmin(school, email, people[0]?.id ?? null, admin);
     if (!said) return { ok: false, error: AGAIN };
     await logAdmin(
       admin,
       "school admin",
-      `school:${school.id}`,
+      about(school, people[0]?.id),
       `Added ${email} to ${school.name}`
     );
     return { ok: true, message: said };
@@ -132,10 +143,14 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
     const db = adminDb();
     const now = new Date().toISOString();
     const [members, invites] = await Promise.all([
-      db.from("school_members").select("user_id").eq("school_id", school.id).eq("role", "admin"),
+      db
+        .from("school_members")
+        .select("user_id, user:users!school_members_user_id_fkey (email)")
+        .eq("school_id", school.id)
+        .eq("role", "admin"),
       db
         .from("school_invites")
-        .select("id")
+        .select("id, email")
         .eq("school_id", school.id)
         .eq("role", "admin")
         .is("accepted_at", null)
@@ -143,8 +158,10 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
         .gt("expires_at", now),
     ]);
     if (members.error || invites.error) throw new Error("its admins could not be read");
-    const runs = ((members.data ?? []) as { user_id: string }[]).map((m) => m.user_id);
-    const asked = ((invites.data ?? []) as { id: string }[]).map((i) => i.id);
+    const inside = (members.data ?? []) as { user_id: string; user: Mail | Mail[] | null }[];
+    const invited = (invites.data ?? []) as { id: string; email: string }[];
+    const runs = inside.map((m) => m.user_id);
+    const asked = invited.map((i) => i.id);
     if (![...runs, ...asked].includes(id))
       return { ok: false, error: "That person was not found." };
     if (runs.length + asked.length === 1)
@@ -166,11 +183,13 @@ export async function removeSchoolAdmin(input: z.input<typeof personInput>): Pro
         .is("accepted_at", null);
       if (error) throw new Error(error.message);
     }
+    const mail = inside.flatMap((m) => (m.user_id === id ? (m.user ?? []) : []))[0]?.email;
+    const whose = mail ?? invited.find((i) => i.id === id)?.email;
     await logAdmin(
       admin,
       "school admin",
-      `school:${school.id}`,
-      `Removed an administrator of ${school.name}`
+      about(school, runs.includes(id) ? id : undefined),
+      `Removed ${whose ?? "someone"}, an administrator of ${school.name}`
     );
     return { ok: true, message: "Access removed." };
   });

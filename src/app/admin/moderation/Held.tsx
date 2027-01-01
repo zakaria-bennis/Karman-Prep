@@ -11,6 +11,7 @@ import { Avatar } from "../_portal/ui";
 import { Held, useHeld } from "../_portal/held";
 import { saveLate } from "../_portal/late";
 import { OpenList, OpenRow, op, useLeave, usePress } from "../_portal/opens";
+import { yearOf } from "@/lib/admin/portal/year";
 import ui from "../_portal/admin.module.css";
 import {
   aboutSender,
@@ -26,6 +27,7 @@ const when = (iso: string) =>
     timeZone: "America/Chicago",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
     hour: "numeric",
     minute: "2-digit",
   });

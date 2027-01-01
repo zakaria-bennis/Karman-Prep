@@ -4,8 +4,10 @@
 // EditableMathText — Notion-style click-to-edit wrapper around
 // MathText. View mode renders the LaTeX as the student would
 // see it; click → swaps to a textarea showing the RAW source
-// (so the admin edits `\sin(x)` not the rendered glyph). On
-// blur (or ⌘↵), saves and re-renders.
+// (so the admin edits `\sin(x)` not the rendered glyph). Only
+// Save or ⌘↵ saves: these are words students read right now, so
+// a click elsewhere changes nothing, and leaving the question asks
+// (_portal/unsaved.tsx).
 //
 // Used in the preview page's QuestionPreview + PreviewSidePanel
 // to make every text field editable while keeping the student
@@ -21,9 +23,12 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MathText from "@/components/learn/MathText";
+import { leaving, useUnsaved } from "@/app/admin/_portal/unsaved";
 
 interface Props {
   value: string;
+  /** What these words are, said out loud: "Question text". */
+  label: string;
   onSave: (next: string) => Promise<void>;
   /** Visual classes for the wrapper around MathText in view mode. */
   className?: string;
@@ -37,6 +42,7 @@ interface Props {
 
 export function EditableMathText({
   value,
+  label,
   onSave,
   className,
   allowEmpty = false,
@@ -48,6 +54,8 @@ export function EditableMathText({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useUnsaved(editing && draft !== value);
 
   useEffect(() => {
     if (!editing) setDraft(value);
@@ -122,7 +130,7 @@ export function EditableMathText({
           !readOnly &&
             "cursor-text rounded-sm hover:bg-[color-mix(in_srgb,var(--raised)_20%,transparent)] focus:bg-[color-mix(in_srgb,var(--raised)_30%,transparent)] focus:outline-none active:bg-[color-mix(in_srgb,var(--raised)_20%,transparent)]"
         )}
-        aria-label={readOnly ? undefined : "Edit text"}
+        aria-label={readOnly ? undefined : `Edit: ${label}`}
       >
         {empty ? (
           <span className="italic text-[color:var(--mute)]">{placeholder}</span>
@@ -139,15 +147,15 @@ export function EditableMathText({
         ref={textareaRef}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        aria-label={label}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
             e.preventDefault();
-            commit();
+            void commit();
           }
           if (e.key === "Escape") {
             e.preventDefault();
-            cancel();
+            leaving(cancel);
           }
         }}
         disabled={saving}
@@ -159,19 +167,29 @@ export function EditableMathText({
           error && "border-[color-mix(in_srgb,var(--late)_40%,transparent)]"
         )}
       />
-      <span className="mt-1 flex items-center gap-2 text-[10px] text-[color:var(--mute)]">
-        {saving ? (
-          <span className="inline-flex items-center gap-1 text-[color:var(--accent-text)]">
-            <Loader2 className="h-3 w-3 animate-spin" /> saving…
-          </span>
-        ) : (
-          <span>
-            <kbd className="rounded bg-[color:var(--raised)] px-1 font-mono">⌘↵</kbd> save ·{" "}
-            <kbd className="rounded bg-[color:var(--raised)] px-1 font-mono">Esc</kbd> cancel · raw
-            markup (LaTeX renders on save)
+      <span className="mt-1.5 flex flex-wrap items-center gap-2 font-sans text-[12px] font-normal leading-normal text-[color:var(--mute)]">
+        <button
+          type="button"
+          className="wb-btn"
+          data-variant="primary"
+          disabled={saving || draft === value}
+          onClick={() => void commit()}
+        >
+          {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+          {saving ? "Saving…" : "Save"}
+        </button>
+        <button type="button" className="wb-btn" disabled={saving} onClick={() => leaving(cancel)}>
+          Cancel
+        </button>
+        <span>
+          <kbd className="rounded bg-[color:var(--raised)] px-1 font-mono">⌘↵</kbd> saves too. Keep
+          signs such as $ and &lt;i&gt;: they make the math and the italics.
+        </span>
+        {error && (
+          <span role="alert" className="text-[color:var(--late)]">
+            {error}
           </span>
         )}
-        {error && <span className="text-[color:var(--late)]">{error}</span>}
       </span>
     </span>
   );

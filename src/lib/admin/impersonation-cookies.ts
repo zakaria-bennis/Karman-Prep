@@ -6,6 +6,7 @@ import "server-only";
 // admin_view_as_log. Callers check that the caller really is an admin.
 import { cookies } from "next/headers";
 import { untypedAdmin } from "@/lib/school/db";
+import { STUDIO_VIEW_COOKIE } from "@/lib/admin/view-as-studio";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   IMPERSONATE_COOKIE,
@@ -54,12 +55,19 @@ export async function recordViewAs(
   }
 }
 
-/** View the site as `role`, as one account when `userId` (users.id) is given. */
-export async function setViewAs(role: ViewAsRole, userId: string | null): Promise<void> {
+/** View the site as `role`, as one account when `userId` (users.id) is given. From the Page Studio it is for the
+ *  studio's own frame only (view-as-studio.ts). */
+export async function setViewAs(
+  role: ViewAsRole,
+  userId: string | null,
+  from?: "studio"
+): Promise<void> {
   const store = await cookies();
   store.set(IMPERSONATE_COOKIE, role, COOKIE_OPTS);
   if (userId) store.set(IMPERSONATE_USER_COOKIE, userId, COOKIE_OPTS);
   else store.delete(IMPERSONATE_USER_COOKIE);
+  if (from === "studio") store.set(STUDIO_VIEW_COOKIE, "1", COOKIE_OPTS);
+  else store.delete(STUDIO_VIEW_COOKIE);
 }
 
 /** Back to the admin's own view. */
@@ -67,6 +75,7 @@ export async function clearViewAs(): Promise<void> {
   const store = await cookies();
   store.delete(IMPERSONATE_COOKIE);
   store.delete(IMPERSONATE_USER_COOKIE);
+  store.delete(STUDIO_VIEW_COOKIE);
 }
 
 /** What the admin is viewing as right now (null when their own view). */

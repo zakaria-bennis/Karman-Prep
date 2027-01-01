@@ -7,6 +7,8 @@ const s = vi.hoisted(() => ({
   insertFails: false,
   role: "admin",
   cookies: new Map<string, string>(),
+  target: "student",
+  schools: [] as Array<{ closed_at: string | null }>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -37,9 +39,10 @@ client.make = () => ({
   from: (table: string) => {
     const chain: Record<string, unknown> = {};
     for (const k of ["select", "eq"]) chain[k] = () => chain;
+    if (table === "school_members") chain.data = s.schools.map((school) => ({ school }));
     chain.maybeSingle = async () =>
       table === "users"
-        ? { data: { id: "11111111-1111-4111-8111-111111111111", role: "student" }, error: null }
+        ? { data: { id: "11111111-1111-4111-8111-111111111111", role: s.target }, error: null }
         : { data: null, error: null };
     chain.insert = async (row: Record<string, unknown>) => {
       s.inserts.push({ table, row });
@@ -62,6 +65,26 @@ beforeEach(() => {
   s.insertFails = false;
   s.role = "admin";
   s.cookies.clear();
+  s.target = "student";
+  s.schools = [];
+});
+
+describe("where it lands", () => {
+  it.each(["tutor", "student"])(
+    "a school's own people (%s) land in the school's portal",
+    async (role) => {
+      s.target = role;
+      s.schools = [{ closed_at: "2026-01-01" }, { closed_at: null }];
+      await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/school");
+      expect(s.cookies.get("kp-as-user")).toBe("11111111-1111-4111-8111-111111111111");
+    }
+  );
+  it("a tutor of ours, and one whose school is closed, land where they did", async () => {
+    s.target = "tutor";
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/tutor");
+    s.schools = [{ closed_at: "2026-01-01" }];
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/tutor");
+  });
 });
 
 describe("view as is recorded", () => {

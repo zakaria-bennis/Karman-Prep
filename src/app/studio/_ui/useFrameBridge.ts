@@ -52,6 +52,8 @@ interface Options {
   onPick: (pick: Pick) => void;
   onEdit: (edit: Edit) => void;
   onMiss: (message: string) => void;
+  /** A press or a key in the page itself: where it goes next is his own doing. */
+  onTouch?: () => void;
 }
 
 const FRAME_CSS = `
@@ -260,6 +262,9 @@ export function useFrameBridge(o: Options) {
         }
         startEdit(words);
       };
+      const touch = () => live.current.onTouch?.();
+      for (const type of ["pointerdown", "click", "keydown"] as const)
+        w.addEventListener(type, touch, { capture: true });
       for (const type of STOPPED) w.addEventListener(type, stop, { capture: true, passive: false });
 
       w.addEventListener(

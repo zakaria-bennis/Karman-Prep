@@ -5,6 +5,7 @@ import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
 import { clash, type ClassDay } from "./class-days";
 import { adb } from "./db";
+import { yearOf } from "./year";
 
 /** Said to the admin as it is; nothing was changed. */
 export class Refused extends Error {}
@@ -27,6 +28,7 @@ export const dayWords = (iso: string) =>
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
     hour: "numeric",
     minute: "2-digit",
   });

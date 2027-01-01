@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { STATUS_WORD, type ApplyStatus } from "@/lib/apply/rules";
 import { Confirm, LATE, Toast, useAction } from "../../_portal/client";
+import { useDraft } from "../../_portal/draft";
 import ui from "../../_portal/admin.module.css";
 import { decideApplication, deleteApplication, noteApplication } from "../actions";
 
@@ -26,7 +27,7 @@ export default function Decide({
   note: string;
 }) {
   const { run, pending, said } = useAction();
-  const [note, setNote] = useState(saved);
+  const { words: note, change: setNote, letGo, field } = useDraft(`application-note:${id}`, saved);
   // moved along, the button he pressed is gone: the keyboard stays with the choices that are left
   const moves = useRef<HTMLDivElement>(null);
   const was = useRef(status);
@@ -77,6 +78,7 @@ export default function Decide({
       <label className={ui.field}>
         <span>Your note</span>
         <textarea
+          ref={field}
           className={ui.textarea}
           rows={4}
           maxLength={4000}
@@ -89,7 +91,14 @@ export default function Decide({
           type="button"
           className={ui.btn}
           disabled={pending || note.trim() === saved}
-          onClick={() => run(() => noteApplication({ id, note }))}
+          onClick={() =>
+            run(
+              () => noteApplication({ id, note }),
+              (r) => {
+                if (r.ok) letGo();
+              }
+            )
+          }
         >
           Save the note
         </button>

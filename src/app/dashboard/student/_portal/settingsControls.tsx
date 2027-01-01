@@ -189,6 +189,17 @@ export function Seg<T extends string | number>({
       className={styles.seg}
       role="radiogroup"
       aria-label={label}
+      onKeyDown={(e) => {
+        // one stop for Tab, and the arrows go from one choice to the next, as in any such list
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
+        const from = all.indexOf(e.target as HTMLElement);
+        if (!step || from < 0) return;
+        e.preventDefault();
+        const next = (from + step + all.length) % all.length;
+        all[next].focus();
+        if (options[next].value !== value) onChange(options[next].value);
+      }}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => (
@@ -197,6 +208,7 @@ export function Seg<T extends string | number>({
           type="button"
           role="radio"
           aria-checked={option.value === value}
+          tabIndex={option === (options.find((o) => o.value === value) ?? options[0]) ? 0 : -1}
           onClick={() => {
             if (option.value === value) return;
             onChange(option.value);

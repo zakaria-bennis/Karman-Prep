@@ -86,7 +86,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Question review"
-      summary="Decide on imported questions. Flagged ones need a yes or no. The rest need a lesson before students get them."
+      summary="Decide on imported questions. Flagged ones need a yes or no. The rest are in the bank already: students get them in practice by their skill, with a lesson or without."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">

@@ -30,6 +30,7 @@ import { satDateMovesOf } from "@/lib/plans/sat-date-moves";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
+import { tellApart } from "./apart";
 import { bandOf } from "./classes";
 import { adb, fullName } from "./db";
 import { centralDay } from "@/lib/dates/test-day";
@@ -294,7 +295,15 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         payment: g.source,
       });
     }
-    return [...fromSeats, ...fromGrants];
+    // two of one name: placed by mistake, the wrong one is emailed
+    const all = [...fromSeats, ...fromGrants];
+    const emails = new Map(users.map((u) => [u.id, u.email]));
+    const asked = new Map(seats.map((s) => [s.id, s.parent_email]));
+    const named = tellApart(
+      all.map((s) => ({ name: s.who, email: emails.get(s.userId ?? "") ?? asked.get(s.id) })),
+      (s) => s.email
+    );
+    return all.map((s, i) => ({ ...s, who: named[i].name }));
   } catch (error) {
     console.error("[admin] To place could not be read:", error);
     return null;

@@ -16,12 +16,15 @@ describe("chart ticks", () => {
   });
 });
 
-describe("a date far away", () => {
-  it("says its year, and a near one does not", () => {
+describe("a date of another year", () => {
+  it("says its year, and one of this year does not", () => {
     const now = Date.parse("2027-01-01T18:00:00Z");
-    expect(day("2026-12-28", now)).toBe("Mon, Dec 28");
+    expect(day("2026-12-28", now)).toBe("Mon, Dec 28, 2026");
     expect(day("2026-03-29", now)).toBe("Sun, Mar 29, 2026");
+    expect(day("2027-12-24", now)).toBe("Fri, Dec 24");
+    // the year is Central's: this is still New Year's Eve there
+    expect(day("2027-01-01T05:00:00Z", now)).toBe("Thu, Dec 31, 2026");
     expect(when("2026-03-29T18:00:00Z", now)).toBe("Mar 29, 2026");
-    expect(when("2026-11-24T18:00:00Z", now)).toBe("Nov 24");
+    expect(when("2026-11-24T18:00:00Z", now)).toBe("Nov 24, 2026");
   });
 });

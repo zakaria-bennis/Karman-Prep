@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/components/admin/workbench";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -32,7 +33,7 @@ export function SourceLineageSection({ lineage }: Props) {
   if (!processed && assets.length === 0) return null;
 
   const processedAt = lineage?.signals?.source_assets_processed_at
-    ? new Date(lineage.signals.source_assets_processed_at).toLocaleString()
+    ? formatDateTime(lineage.signals.source_assets_processed_at)
     : "not processed";
   const status = lineage?.signals?.source_assets_processed_status ?? "unknown";
   const groups = groupSourceAssets(assets);

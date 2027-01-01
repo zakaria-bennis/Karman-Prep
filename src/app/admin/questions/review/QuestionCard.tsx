@@ -26,6 +26,8 @@ import QuestionTable from "@/components/learn/QuestionTable";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { CLUSTER_BY_DOMAIN, labelFromSlug, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { GraderVotesBadge } from "@/components/admin/GraderVotesBadge";
+import { MissingFigure } from "@/app/admin/bank/MissingFigure";
+import { drawnFigure } from "@/lib/figures/question-figure";
 import { NodePicker } from "./NodePicker";
 
 // Memoised, and every handler takes the question's id, so the list can hand each card the same
@@ -119,7 +121,7 @@ export const QuestionCard = memo(function QuestionCard({
             >
               {isFlagged
                 ? `${question.import_flag_type === "skip" ? "No right answer" : question.import_flag_type === "partial_emit" ? "Needs a look" : "Held at import"}${question.import_flag_reason ? `: ${question.import_flag_reason}` : ""}`
-                : "In the bank. Pick a lesson so students can get it."}
+                : "In the bank, in no lesson."}
             </div>
             {/* Multi-vote grader badge row — shows each LLM's
               independent answer + the overall verdict so the
@@ -238,6 +240,13 @@ export const QuestionCard = memo(function QuestionCard({
                 className="block max-h-72 max-w-full rounded object-contain"
               />
             </figure>
+          )}
+
+          <MissingFigure q={question} />
+          {!question.image_url && drawnFigure(question) && (
+            <p className="mb-3 text-xs text-[color:var(--mute)]">
+              It has a table or a figure. Press Preview to see it.
+            </p>
           )}
 
           {/* Choices + per-choice explanations */}

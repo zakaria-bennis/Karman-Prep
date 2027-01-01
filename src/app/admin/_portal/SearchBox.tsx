@@ -18,6 +18,8 @@ export default function SearchBox({ placeholder, label }: { placeholder: string;
       const next = new URLSearchParams(params.toString());
       if (q.trim()) next.set("q", q.trim());
       else next.delete("q");
+      // another list: it starts from its first ones again
+      next.delete("show");
       router.replace(`${path}${next.size ? `?${next}` : ""}`, { scroll: false });
     }, 220);
     return () => window.clearTimeout(t);

@@ -274,15 +274,24 @@ export function WbSection({ title, children }: { title: string; children: ReactN
   );
 }
 
+/** The founder's own clock, as in the rest of the admin: the server's is not his. */
+const timeZone = "America/Chicago";
+
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-US", {
+    timeZone,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("en-US", {
+    timeZone,
     month: "short",
     day: "numeric",
     hour: "numeric",

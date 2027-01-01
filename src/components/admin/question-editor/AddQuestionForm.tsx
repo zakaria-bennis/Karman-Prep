@@ -25,6 +25,7 @@ import type {
 import { DIFFICULTY_LEVEL_HEX, DIFFICULTY_LEVEL_LABELS } from "@/types/quiz";
 import type { Subject } from "@/data/curriculum";
 import { actionAddQuestion, actionUploadQuestionImage } from "@/app/admin/actions";
+import { useUnsaved } from "@/app/admin/_portal/unsaved";
 import type { QuestionTableData } from "@/types/question-table";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
 import { ChoiceTableEditor } from "./ChoiceTableEditor";
@@ -83,6 +84,20 @@ export function AddQuestionForm({
   const [submitting, setSubmitting] = useState(false);
   // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
   const [failed, setFailed] = useState(false);
+  useUnsaved(
+    !!imageFile ||
+      LETTERS.some((l) => choiceTables[l]) ||
+      [
+        questionText,
+        ...Object.values(choices),
+        numericAnswer,
+        numericTolerance,
+        hint,
+        explanation,
+        ...Object.values(perChoice),
+        desmosStrategy,
+      ].some((words) => words.trim())
+  );
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Revoke the blob URL when it changes or the form unmounts to avoid leaks.

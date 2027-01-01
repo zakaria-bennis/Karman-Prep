@@ -14,23 +14,37 @@ export type Host = { id: string; name: string };
 export function HostField({
   value,
   hosts,
+  must,
   onChange,
 }: {
   value: string;
   hosts: Host[];
+  /** Somebody has to be picked: a new one is not added without. */
+  must?: boolean;
   onChange: (id: string) => void;
 }) {
   return (
     <label className={ui.field}>
       <span>Taught by</span>
       <select className={ui.select} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Nobody yet</option>
+        {!must ? (
+          <option value="">Nobody yet</option>
+        ) : (
+          !value && (
+            <option value="" disabled>
+              Pick who teaches it
+            </option>
+          )
+        )}
         {hosts.map((h) => (
           <option key={h.id} value={h.id}>
             {h.name}
           </option>
         ))}
       </select>
+      {must && !value && (
+        <small className={ui.note}>Somebody must be picked. You can change it later.</small>
+      )}
     </label>
   );
 }

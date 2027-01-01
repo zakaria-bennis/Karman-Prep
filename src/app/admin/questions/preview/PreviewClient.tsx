@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter } from "next/navigation";
 import { isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
 import { useSure } from "@/app/admin/_portal/sure";
+import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
 import { hasProcessedSourceLineage } from "@/lib/source-lineage/helpers";
 import { OrphanWarningBanner } from "@/components/admin/source-lineage/OrphanWarningBanner";
 import {
@@ -187,10 +188,6 @@ export default function PreviewClient({
     startTransition(() => router.refresh());
   }, [router]);
 
-  function selectQuestion(id: string) {
-    setActiveId(id);
-  }
-
   const turn = usePageTurn(BASE, list, pages, (at) =>
     setActiveId((at === "last" ? initial.at(-1) : initial[0])?.id ?? null)
   );
@@ -198,8 +195,9 @@ export default function PreviewClient({
   function jump(delta: 1 | -1) {
     if (initial.length === 0) return;
     const next = (currentIndex < 0 ? 0 : currentIndex) + delta;
-    if (next < 0 || next >= initial.length) return turn(delta);
-    setActiveId(initial[next].id);
+    leaving(() =>
+      next < 0 || next >= initial.length ? turn(delta) : setActiveId(initial[next].id)
+    );
   }
 
   // Ticks follow the rows on screen: a question that left with its page
@@ -231,21 +229,23 @@ export default function PreviewClient({
   }
 
   function togglePanel(key: PanelKey) {
-    setOpenPanels((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    leaving(() =>
+      setOpenPanels((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      })
+    );
   }
 
   /** Another list opens at its first page, and is no longer one question by its id. */
   function changeFilter(change: Partial<QuestionList>) {
-    router.push(listHref(BASE, { ...list, id: undefined, ...change, page: 1 }));
+    leaving(() => router.push(listHref(BASE, { ...list, id: undefined, ...change, page: 1 })));
   }
 
   function clearFilters() {
-    router.push(listHref(BASE, { archive: list.archive }));
+    leaving(() => router.push(listHref(BASE, { archive: list.archive })));
   }
 
   async function handleApprove() {
@@ -268,19 +268,21 @@ export default function PreviewClient({
   }
 
   async function handleFlag(note: string) {
-    if (!current) return;
+    if (!current) return false;
     setPending((p) => ({ ...p, flag: true }));
     setBanner(null);
     try {
       const r = await actionFlagQuestion(current.id, note);
       setBanner({ kind: r.held.length ? "ok" : "err", text: r.say });
       refresh();
+      return true;
     } catch (err) {
       console.error(err);
       setBanner({
         kind: "err",
         text: "That did not go through. Try again.",
       });
+      return false;
     } finally {
       setPending((p) => ({ ...p, flag: false }));
     }
@@ -289,7 +291,7 @@ export default function PreviewClient({
   // the next question takes its place: a second press of the key is no answer to that one
   const rejected = useRef(0);
   async function handleReject(reason: string) {
-    if (!current || Date.now() - rejected.current < DOUBLE_MS) return;
+    if (!current || Date.now() - rejected.current < DOUBLE_MS) return false;
     rejected.current = Date.now();
     setPending((p) => ({ ...p, reject: true }));
     setBanner(null);
@@ -302,18 +304,21 @@ export default function PreviewClient({
         refresh();
       }
       setBanner({ kind: r.done.length ? "ok" : "err", text: r.say });
+      return true;
     } catch (err) {
       console.error(err);
       setBanner({
         kind: "err",
         text: "That did not go through. Try again.",
       });
+      return false;
     } finally {
       setPending((p) => ({ ...p, reject: false }));
     }
   }
 
   const { sure, sheet, asking } = useSure();
+  const { sheet: leaveSheet, asking: leaves } = useAskBeforeLeaving();
   const some = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
   async function handleBringBack() {
     if (!current) return;
@@ -369,7 +374,7 @@ export default function PreviewClient({
     if (ids.length === 0) return;
     const yes = await sure({
       title: `Reject ${some(ids.length)}?`,
-      say: "The ones students have answered are archived instead.",
+      say: "The ones students have answered or reported are archived instead.",
       yes: "Reject",
     });
     if (!yes) return;
@@ -548,7 +553,7 @@ export default function PreviewClient({
   ];
 
   // while it asks, a letter is no press on the question behind
-  useKeyboardShortcuts(shortcuts, !asking);
+  useKeyboardShortcuts(shortcuts, !asking && !leaves);
 
   // ── Render ────────────────────────────────────────────────
   const hasSourceLineagePanels = hasProcessedSourceLineage(current?.sourceLineage);
@@ -561,6 +566,7 @@ export default function PreviewClient({
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] min-w-0 flex-col text-[color:var(--ink)]">
       {sheet}
+      {leaveSheet}
       <PreviewToolbar
         list={list}
         files={files}
@@ -576,12 +582,14 @@ export default function PreviewClient({
         onJumpToId={(id) => {
           const wanted = id.trim().toLowerCase();
           if (initial.some((question) => question.id.toLowerCase() === wanted)) {
-            setActiveId(wanted);
-            workspaceNavigation.current?.returnToQuestion();
+            leaving(() => {
+              setActiveId(wanted);
+              workspaceNavigation.current?.returnToQuestion();
+            });
             return "here";
           }
           if (!isQuestionId(wanted)) return "unknown";
-          router.push(listHref(BASE, { id: wanted }));
+          leaving(() => router.push(listHref(BASE, { id: wanted })));
           return "asked";
         }}
       />
@@ -594,10 +602,12 @@ export default function PreviewClient({
             activeId={current?.id ?? null}
             selectedIds={selectedIds}
             bulkPending={bulkPending}
-            onSelectQuestion={(id) => {
-              selectQuestion(id);
-              returnToQuestion();
-            }}
+            onSelectQuestion={(id) =>
+              leaving(() => {
+                setActiveId(id);
+                returnToQuestion();
+              })
+            }
             onToggleSelected={toggleSelected}
             onToggleSelectAll={toggleSelectAll}
             onClearSelection={clearSelection}
@@ -609,6 +619,7 @@ export default function PreviewClient({
         inspection={
           hasSidePanel && current ? (
             <PreviewSidePanel
+              key={current.id}
               question={current}
               openPanels={openPanels}
               onClose={(k) => togglePanel(k)}
@@ -630,7 +641,7 @@ export default function PreviewClient({
             <div className="min-h-0 flex-1 overflow-hidden">
               <DeviceFrame width={device}>
                 <div className="h-full overflow-y-auto">
-                  <QuestionPreview q={current} edit={editProps} />
+                  <QuestionPreview key={current.id} q={current} edit={editProps} />
                 </div>
               </DeviceFrame>
             </div>

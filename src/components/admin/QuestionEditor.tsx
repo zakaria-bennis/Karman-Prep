@@ -9,6 +9,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Plus } from "lucide-react";
 import type { QuizDifficulty, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
 import { useSure } from "@/app/admin/_portal/sure";
+import { leaving } from "@/app/admin/_portal/unsaved";
 import {
   actionDeleteQuestion,
   actionReorderQuestions,
@@ -115,7 +116,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   async function handleDelete(qid: string) {
     const yes = await sure({
       title: "Delete this question?",
-      say: "You can put it back from Rejected. One that students have answered is archived instead.",
+      say: "You can put it back from Rejected. One that students have answered or reported is archived instead.",
       yes: "Delete it",
     });
     if (!yes) return;
@@ -195,7 +196,9 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
             </button>
           </div>
           <button
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() =>
+              showAddForm ? leaving(() => setShowAddForm(false)) : setShowAddForm(true)
+            }
             type="button"
             className="wb-btn"
             data-variant={showAddForm ? undefined : "primary"}
@@ -213,7 +216,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
           topicCluster={topicCluster}
           currentCount={questions.length}
           onAdded={handleQuestionAdded}
-          onCancel={() => setShowAddForm(false)}
+          onCancel={() => leaving(() => setShowAddForm(false))}
         />
       )}
 

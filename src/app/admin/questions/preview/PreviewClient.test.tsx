@@ -256,6 +256,18 @@ describe("what a press did is said beside it", () => {
     );
   });
 
+  it("keeps the typed reason of a flag that did not go through", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    actions.flag.mockReset().mockRejectedValue(new Error("23514"));
+    const user = userEvent.setup();
+    render(<Page rows={rows} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    await user.click(screen.getByRole("button", { name: "Flag" }));
+    await user.type(screen.getByLabelText("Flag note"), "Odd figure{Enter}");
+    await screen.findByText("That did not go through. Try again.");
+    expect(screen.getByLabelText("Flag note")).toHaveValue("Odd figure");
+  });
+
   it("brings an archived question back instead of rejecting it again", async () => {
     actions.back.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();

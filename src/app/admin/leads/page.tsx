@@ -10,11 +10,13 @@ import { STAGES, STAGE_LABEL, type Stage } from "@/lib/admin/crm/types";
 import { adb } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { inboxOf, waitingCount } from "@/lib/admin/portal/inbox";
+import { callsWaiting } from "@/lib/admin/portal/waiting";
 import { readTriage } from "@/lib/admin/portal/needs-read";
 import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
 import { First } from "../_portal/First";
 import SearchBox from "../_portal/SearchBox";
+import { shownOf } from "../_portal/shown";
 import {
   Avatar,
   Chip,
@@ -40,8 +42,6 @@ const TABS = [
   ["seats", "Reservations"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
-/** As many as a long list shows at once. */
-const LISTED = 200;
 type Seat = {
   id: string;
   student_first_name: string | null;
@@ -83,8 +83,9 @@ export default async function LeadsPage({
       : null;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const now = Date.now();
+  const listed = shownOf(sp.show);
 
-  const [crm, triage, families, notes, reserved] = await Promise.all([
+  const [crm, triage, families, notes, calls, reserved] = await Promise.all([
     loadCrm({ now: new Date(now) }).catch((e: unknown) => {
       console.error("[admin] the leads could not be read", e);
       return null;
@@ -98,6 +99,7 @@ export default async function LeadsPage({
       console.error("[admin] payment messages to tutors could not be read", e);
       return [];
     }),
+    callsWaiting(),
     tab === "seats"
       ? adb()
           .from("seat_reservations")
@@ -106,7 +108,7 @@ export default async function LeadsPage({
             { count: "exact" }
           )
           .order("created_at", { ascending: false })
-          .limit(LISTED)
+          .limit(listed)
       : null,
   ]);
   const seats = (reserved?.data ?? []) as Seat[];
@@ -159,6 +161,16 @@ export default async function LeadsPage({
             tone={needsYou ? "warn" : undefined}
           />
         </Figures>
+        {/* the number beside Leads in the menu, taken apart */}
+        {!!calls && (
+          <p className={ui.note}>
+            Waiting on you: {show(calls + needsYou)}. Calls and applications, on{" "}
+            <Link className={ui.link} href="/admin">
+              Today
+            </Link>
+            : {show(calls)}. Messages: {show(needsYou)}.
+          </p>
+        )}
         <nav className={ui.seg} aria-label="Leads">
           {TABS.map(([k, label]) => (
             <Link
@@ -199,7 +211,7 @@ export default async function LeadsPage({
             </Empty>
           ) : (
             <Rows label="Contacts">
-              {shown.slice(0, LISTED).map((c) => (
+              {shown.slice(0, listed).map((c) => (
                 <Row
                   key={c.id}
                   href={`/admin/crm/${c.id}`}
@@ -225,7 +237,7 @@ export default async function LeadsPage({
               ))}
             </Rows>
           )}
-          <First n={Math.min(shown.length, LISTED)} of={shown.length} />
+          <First n={Math.min(shown.length, listed)} of={shown.length} path={at(stageQ)} />
         </Pane>
       )}
 
@@ -306,7 +318,12 @@ export default async function LeadsPage({
               })}
             </Rows>
           )}
-          <First n={seats.length} of={reserved?.count ?? null} />
+          <First
+            n={seats.length}
+            of={reserved?.count ?? null}
+            // the database hands over a thousand at the most
+            path={seats.length < listed ? undefined : "/admin/leads?tab=seats"}
+          />
         </Pane>
       )}
     </div>

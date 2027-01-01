@@ -22,6 +22,7 @@ import {
   ui,
   type Tone,
 } from "../_portal/ui";
+import { yearOf } from "@/lib/admin/portal/year";
 import { ApproveAll, RateEditor, SessionPay, ApprovalSetting } from "./PayControls";
 
 const TZ = "America/Chicago";
@@ -31,6 +32,7 @@ const dayOf = (iso: string) =>
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
   });
 const hoursOf = (h: number | null) => (h === null ? null : h === 1 ? "1 hour" : `${h} hours`);
 

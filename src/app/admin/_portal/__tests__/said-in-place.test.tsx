@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   add: vi.fn(),
   setup: vi.fn(),
   days: vi.fn(),
+  off: vi.fn(),
   move: vi.fn(),
   tag: vi.fn(),
   stage: vi.fn(),
@@ -25,7 +26,7 @@ vi.mock("../../cohorts/class-actions", () => ({
 }));
 vi.mock("../../cohorts/day-actions", () => ({
   addClassDays: m.days,
-  callOffClassDay: vi.fn(),
+  callOffClassDay: m.off,
   moveClassDay: m.move,
 }));
 vi.mock("../../crm/actions", () => ({
@@ -152,6 +153,25 @@ describe("the class days' windows", () => {
       "That did not go through. Try again."
     );
   });
+});
+
+it("keeps the keyboard with the days when the one he called off is gone", async () => {
+  m.off.mockResolvedValue({ ok: true });
+  const days = (left: boolean) => (
+    <ClassDays>
+      {left ? <ChangeDay sessionId="s" at="2099-03-02T23:00:00Z" /> : <p>Called off</p>}
+    </ClassDays>
+  );
+  const { rerender } = render(days(true));
+  button("Change").focus();
+  press("Change");
+  press("Call it off");
+  aMomentLater();
+  press("Call it off?");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  // the page is read again, and the button he came from is not there any more
+  rerender(days(false));
+  expect(document.activeElement).toBe(screen.getByRole("group", { name: "Class days" }));
 });
 
 describe("a contact", () => {

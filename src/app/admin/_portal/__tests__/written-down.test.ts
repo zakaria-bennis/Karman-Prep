@@ -37,6 +37,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     prices: { list: async () => ({ data: [{ id: "new" }] }) },
   },
 }));
+vi.mock("@/lib/admin/portal/pay-owed", () => ({ owesPay: async () => false }));
 vi.mock("@/lib/tutor-pay/setting", () => ({ setPayNeedsApproval: vi.fn() }));
 vi.mock("@/lib/scholarship/service", () => ({
   ScholarshipError: class extends Error {},
@@ -74,7 +75,7 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { logContact } from "@/lib/admin/crm/history";
 import { logAbout } from "@/lib/admin/portal/act-log";
-import { didSince } from "@/lib/admin/portal/activity";
+import { adminNames, didSince } from "@/lib/admin/portal/activity";
 import * as claims from "../../claims/actions";
 import * as classes from "../../cohorts/class-actions";
 import * as crm from "../../crm/actions";
@@ -440,24 +441,43 @@ describe("every act is written down once, and a log that fails leaves it done", 
   });
 });
 
-it("Today lists what he settled, and not what was only kept", async () => {
+it("Today lists what was settled and what changed for a person, and not what was only kept", async () => {
   tables.admin_activity = (op) =>
     op.action === "select"
       ? {
           data: ["role changed", "pay approved", "contact tag", "settled", "plan given"].map(
-            (action) => ({ at: "2026-12-31T18:00:00Z", action, subject: "x", words: action })
+            (action) => ({
+              at: "2026-12-31T18:00:00Z",
+              admin_id: TIA,
+              action,
+              subject: "x",
+              words: action,
+            })
           ),
         }
       : {};
-  expect((await didSince("2026-12-31T00:00:00Z")).map((d) => d.action)).toEqual([
-    "pay approved",
-    "settled",
+  const did = await didSince("2026-12-31T00:00:00Z");
+  expect(did.map((d) => [d.action, d.waited])).toEqual([
+    ["role changed", false],
+    ["pay approved", true],
+    ["settled", true],
+    ["plan given", false],
   ]);
+  // and which admin it was
+  tables.users = () => ({ data: [tia] });
+  expect((await adminNames(did.map((d) => d.admin_id))).get(TIA)).toBe("Tia West");
 });
 
 describe("what an act says or refuses", () => {
   it("names the plan that ended", async () => {
     expect(await plans.actionEndComp({ grantId: X })).toEqual({ ok: true, message: "Pro ended." });
+  });
+
+  it("says whose role changed, and to what", async () => {
+    expect(await people.setRole({ userId: TIA, role: "admin" })).toEqual({
+      ok: true,
+      message: "Role changed. Tia West is an admin now.",
+    });
   });
 
   it("keeps the role of someone with a family until it is unlinked", async () => {

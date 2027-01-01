@@ -14,7 +14,11 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { selectSourceLineageForQuestions } from "@/lib/supabase/queries/quiz/source-lineage";
 import { sourcePdfList, type SourcePdfRow } from "@/lib/supabase/queries/quiz/source-pdfs";
-import { selectQuestionPage, type QuestionPage } from "@/lib/supabase/queries/quiz/question-pages";
+import {
+  selectQuestionPage,
+  skillNames,
+  type QuestionPage,
+} from "@/lib/supabase/queries/quiz/question-pages";
 import { NONE, listHref, readList, type QuestionList } from "@/lib/admin/question-list";
 import SourcePdfFilter from "@/components/admin/SourcePdfFilter";
 import { NotLoaded } from "../NotLoaded";
@@ -42,6 +46,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
   let found: QuestionPage;
   let lineageByQuestionId: Awaited<ReturnType<typeof selectSourceLineageForQuestions>>;
   let sourcePdfs: SourcePdfRow[];
+  let skills: Map<string, string>;
   try {
     [found, sourcePdfs] = await Promise.all([
       selectQuestionPage(list),
@@ -49,7 +54,11 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
       // can see at a glance which PDFs have legacy content.
       sourcePdfList(),
     ]);
-    lineageByQuestionId = await selectSourceLineageForQuestions(found.rows.map((q) => q.id));
+    const ids = found.rows.map((q) => q.id);
+    [lineageByQuestionId, skills] = await Promise.all([
+      selectSourceLineageForQuestions(ids),
+      skillNames(ids),
+    ]);
   } catch (err) {
     console.error("[admin preview] questions did not load", err);
     return <NotLoaded />;
@@ -58,6 +67,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
   const at: QuestionList = { ...list, page };
   const questionsWithLineage: PreviewQuestionWithLineage[] = found.rows.map((q) => ({
     ...q,
+    skill: skills.get(q.id) ?? null,
     sourceLineage: lineageByQuestionId[q.id] ?? null,
   }));
   const archivedOnly = list.archive === "only";
@@ -96,9 +106,9 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
               ) : filtered ? (
                 " match these filters"
               ) : (
-                ", flagged ones too, without the archived"
+                `, flagged ones too, ${includeArchived ? "and the archived" : "without the archived"}`
               )}
-              {includeArchived && !archivedOnly && (
+              {includeArchived && (!!list.source_pdf || filtered) && !list.id && (
                 <>
                   {" · "}
                   <span className="text-[color:var(--warn)]">including archived</span>

@@ -38,3 +38,9 @@ it("counts every flagged question once among its kinds", async () => {
   expect(Object.values(kinds).reduce((a, b) => a + b, 0)).toBe(Flagged);
   expect(kinds["Held at import"]).toBe(1503);
 });
+
+it("does not say that a question with no lesson is kept from students", async () => {
+  const { container } = render(await QuestionReviewPage({ searchParams: Promise.resolve({}) }));
+  expect(container.textContent).not.toMatch(/before students get/);
+  expect(container).toHaveTextContent("students get them in practice by their skill");
+});

@@ -17,6 +17,7 @@ import {
   glass,
 } from "@/components/portal-kit/kit";
 import { count, money as kitMoney, outOf, pct, signed } from "@/components/portal-kit/format";
+import { yearOf } from "@/lib/admin/portal/year";
 import ui from "./admin.module.css";
 import gr from "./graph.module.css";
 
@@ -469,11 +470,7 @@ export const show = (n: number | null | undefined) =>
 
 const TZ = "America/Chicago";
 
-/** A day most of a year away is said with its year: "Mar 29" alone is read as the nearest one. */
-const yearOf = (t: number, now: number): { year?: "numeric" } =>
-  Math.abs(t - now) > 270 * 86_400_000 ? { year: "numeric" } : {};
-
-/** "Today 3:40 PM", "Yesterday", "Nov 24". Server-rendered in the founder's own time zone. */
+/** "Today 3:40 PM", "Yesterday", "Nov 24", "Nov 24, 2025". Server-rendered in the founder's own time zone. */
 export function when(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const t = new Date(iso).getTime();

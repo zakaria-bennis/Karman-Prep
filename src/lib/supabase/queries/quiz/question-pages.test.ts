@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readList } from "@/lib/admin/question-list";
 
+vi.mock("server-only", () => ({}));
+
 type Row = Record<string, unknown>;
 const KIND = "figure_geometry_data->>kind";
 const kindOf = (r: Row) => (r.figure_geometry_data as { kind?: string } | null)?.kind;

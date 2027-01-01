@@ -97,8 +97,9 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
       <Pane title="Decide">
         <Decide id={a.id} status={a.status} note={a.note} />
         <p className={ui.note}>
-          Accept emails them a link to open their tutor account. Decline emails them a short, kind
-          no. Set up a call emails nobody: write to them from the address above.
+          {a.status === "started"
+            ? "They have not sent it yet. Once they do, you can accept or decline it here."
+            : "Accept emails them a link to open their tutor account. Decline emails them a short, kind no. Set up a call emails nobody: write to them from the address above."}
         </p>
       </Pane>
       <Pane title="Delete">

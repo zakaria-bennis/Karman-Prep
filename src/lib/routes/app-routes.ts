@@ -135,6 +135,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/tutor/status",
   "/api/up",
   "/api/view-as",
+  "/api/view-as/end",
   "/api/webhooks/cal",
   "/api/webhooks/clerk",
   "/api/webhooks/fireflies-transcript",

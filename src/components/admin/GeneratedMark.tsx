@@ -4,7 +4,8 @@
 // pool (founder, 2026-11-22 round 2). Render it only for ids that generatedMarks() returned: that
 // server action answers only an admin, so a student never gets an id to mark.
 import { useRef, useState, useTransition } from "react";
-import { reportGenerated } from "@/app/admin/generated/actions";
+import { putBackGenerated, reportGenerated } from "@/app/admin/generated/actions";
+import type { PulledOut } from "@/lib/generator/admin";
 import styles from "./GeneratedMark.module.css";
 
 export default function GeneratedMark({ questionId }: { questionId: string }) {
@@ -12,6 +13,8 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
   const [reason, setReason] = useState("");
   const [state, setState] = useState<"idle" | "done" | string>("idle");
   const [pending, start] = useTransition();
+  const [undo, setUndo] = useState<PulledOut | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   // the box takes the keyboard as it opens; closed, or pulled, the keyboard goes back to what took its place
   const shut = useRef(false);
   const land = (el: HTMLElement | null) => {
@@ -26,8 +29,37 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
 
   if (state === "done")
     return (
-      <span className={styles.mark} role="status" tabIndex={-1} ref={land}>
-        Reported: pulled out of practice
+      <span className={styles.wrap}>
+        <span className={styles.mark} role="status" tabIndex={-1} ref={land}>
+          Pulled out. No student gets it now. It is on Reports.
+        </span>
+        {undo && (
+          <button
+            type="button"
+            className={styles.report}
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                setProblem(null);
+                const back = await putBackGenerated({ questionId, undo }).catch(() => ({
+                  ok: false as const,
+                  error: "It could not be put back.",
+                }));
+                if (!back.ok) return setProblem(back.error);
+                shut.current = true;
+                setOpen(false);
+                setState("idle");
+              })
+            }
+          >
+            Undo
+          </button>
+        )}
+        {problem && (
+          <span className={styles.error} role="alert">
+            {problem}
+          </span>
+        )}
       </span>
     );
 
@@ -59,6 +91,7 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
             start(async () => {
               const result = await reportGenerated({ questionId, reason });
               shut.current = result.ok;
+              setUndo((result.ok && result.undo) || null);
               setState(result.ok ? "done" : result.error);
             });
           }}

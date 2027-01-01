@@ -54,19 +54,28 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "paused",
 ]);
 
+/** One line of "Done today": what, when, and which admin. */
+export interface DoneLine {
+  words: string;
+  at: string;
+  by: string | null;
+  /** It waited on him, so the ring counts it. */
+  waited: boolean;
+}
+
 export default function Waiting({
   needs,
   doneToday,
   next,
 }: {
   needs: Needs;
-  /** What he settled today, in words, newest first. */
-  doneToday: string[];
+  /** What was settled or changed today, newest first. */
+  doneToday: DoneLine[];
   next: NextUp[];
 }) {
   const router = useRouter();
   // what he settled here, by the row's id, with the words for it
-  const [gone, setGone] = useState<ReadonlyMap<string, string>>(new Map());
+  const [gone, setGone] = useState<ReadonlyMap<string, DoneLine>>(new Map());
   // read again without a row he settled: the same trouble tomorrow is a new row, not a settled one
   useEffect(() => {
     const here = new Set(needs.list.map((n) => n.id));
@@ -111,7 +120,7 @@ export default function Waiting({
   const list = useMemo(() => needs.list.filter((n) => !gone.has(n.id)), [needs, gone]);
   // settled here and not read again yet: they count, and are listed, before the ones the server knows of
   const did = [...needs.list.flatMap((n) => gone.get(n.id) ?? []).reverse(), ...doneToday];
-  const done = did.length;
+  const done = did.filter((d) => d.waited).length;
   const beyond = needs.beyond ?? [];
   const left = list.length + beyond.reduce((n, b) => n + b.n, 0);
 
@@ -120,7 +129,8 @@ export default function Waiting({
   const pause = useRef(0);
   const leave = useCallback(
     (id: string, title: string, g: Gone) => {
-      setGone((s) => new Map(s).set(id, `${title}: ${g.said}`));
+      const line = { words: `${title}: ${g.said}`, by: "You", waited: true };
+      setGone((s) => new Map(s).set(id, { ...line, at: new Date().toISOString() }));
       setSaid(g);
       window.clearTimeout(pause.current);
       pause.current = window.setTimeout(() => router.refresh(), 3000);
@@ -285,7 +295,7 @@ export default function Waiting({
           </OpenList>
         )}
         <Follows className={t.foot}>
-          <Finished words={did} />
+          <Finished lines={did} />
           <AnimatePresence>
             {said && (
               <motion.p
@@ -427,11 +437,18 @@ function ComingUp({ next }: { next: NextUp[] }) {
   );
 }
 
-/** What was settled today, behind one button at the foot, as the student's finished work is. */
-function Finished({ words }: { words: string[] }) {
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", {
+    timeZone: "America/Chicago",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/** What was done today, behind one button at the foot, as the student's finished work is. */
+function Finished({ lines }: { lines: DoneLine[] }) {
   const still = useStill();
   const [open, setOpen] = useState(false);
-  if (!words.length) return null;
+  if (!lines.length) return null;
   return (
     <div className={t.finished}>
       <AnimatePresence initial={false}>
@@ -442,8 +459,11 @@ function Finished({ words }: { words: string[] }) {
             exit={still ? undefined : { opacity: 0, y: -6, transition: { duration: 0.16 } }}
             transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            {words.map((w, i) => (
-              <li key={i}>{w}</li>
+            {lines.map((d, i) => (
+              <li key={i}>
+                {d.words}
+                <small>{[clock(d.at), d.by].filter(Boolean).join(", ")}</small>
+              </li>
             ))}
           </motion.ul>
         )}
@@ -454,7 +474,7 @@ function Finished({ words }: { words: string[] }) {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Done today <b>{words.length}</b>
+        Done today <b>{lines.length}</b>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M6.500 14.500L12 9l5.500 5.500" />
         </svg>

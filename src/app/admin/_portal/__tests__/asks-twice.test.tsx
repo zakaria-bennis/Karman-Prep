@@ -60,7 +60,7 @@ it.each([
   ["a Pro claim", <ProClaimDecision key="a" id="c" who="Ava" />, "Approve", /^Yes, add/, m.claim],
   [
     "a workshop",
-    <Workshops key="b" ahead={[workshop]} past={[]} hosts={[]} />,
+    <Workshops key="b" ahead={[workshop]} past={[]} hosts={[]} soon={0} />,
     "Call it off",
     "Yes, call it off",
     m.off,

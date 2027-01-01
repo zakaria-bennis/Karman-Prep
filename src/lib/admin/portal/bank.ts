@@ -7,6 +7,7 @@ import "server-only";
  */
 import { SKILLS72, currentSkillId, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { openGenerated } from "./reports";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -161,7 +162,8 @@ export interface Reported {
   kind: "student" | "generated";
 }
 
-/** Every question students reported (not yet resolved), and generated questions reported in the portal.
+/** Every question students reported (not yet resolved), and generated questions reported in the portal and not
+ *  dealt with.
  *  Null when the students' reports could not be read: never shown as none. */
 export async function loadReports(): Promise<Reported[] | null> {
   const db = adb();
@@ -181,13 +183,7 @@ export async function loadReports(): Promise<Reported[] | null> {
         .order("id")
         .range(from, to)
     ).catch(() => null),
-    readAllCounted<{ question_id: string; reason: string; created_at: string }>((from, to, count) =>
-      db
-        .from("generated_question_reports")
-        .select("question_id, reason, created_at", count)
-        .order("id")
-        .range(from, to)
-    ).catch(() => []),
+    openGenerated().catch(() => []),
   ]);
   if (!flags) return null;
   return [
@@ -200,7 +196,7 @@ export async function loadReports(): Promise<Reported[] | null> {
       kind: "student" as const,
     })),
     ...gen.map((g) => ({
-      id: `${g.question_id}:${g.created_at}`,
+      id: g.id,
       questionId: g.question_id,
       note: g.reason,
       at: g.created_at,
@@ -208,34 +204,6 @@ export async function loadReports(): Promise<Reported[] | null> {
       kind: "generated" as const,
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-}
-
-/** How many of the reports dealt with are listed: the newest. */
-export const DEALT = 20;
-export interface Dealt {
-  id: string;
-  questionId: string;
-  note: string;
-  at: string;
-}
-
-/** The students' reports that were dealt with last, by the founder or by a tutor. Null when unread. */
-export async function loadDealtWith(): Promise<Dealt[] | null> {
-  const { data, error } = await adb()
-    .from("flagged_questions")
-    .select("id, question_id, flag_note, resolved_at")
-    .eq("resolved", true)
-    .not("resolved_at", "is", null)
-    .order("resolved_at", { ascending: false })
-    .limit(DEALT);
-  if (error) return null;
-  type Row = { id: string; question_id: string; flag_note: string | null; resolved_at: string };
-  return ((data ?? []) as Row[]).map((r) => ({
-    id: r.id,
-    questionId: r.question_id,
-    note: r.flag_note?.trim() || "Something is wrong with this one",
-    at: r.resolved_at,
-  }));
 }
 
 export const BATCH = 20;

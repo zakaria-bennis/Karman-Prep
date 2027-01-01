@@ -139,7 +139,7 @@ export async function actionFlagInspectedQuestion(input: {
 
 /** Holds them back, except any in a practice exam (holdBack), and writes one line about it. */
 async function hold(admin: string, ids: string[], reason: string): Promise<HeldBack> {
-  const r = await holdBack(ids, { type: "partial_emit", reason });
+  const r = await holdBack(ids, { reason });
   if (r.held.length)
     await logByClerk(
       admin,

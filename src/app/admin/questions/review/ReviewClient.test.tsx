@@ -34,6 +34,7 @@ interface Card {
 }
 
 import { DOUBLE_MS } from "@/app/admin/_portal/client";
+import ly from "@/app/admin/_portal/layers.module.css";
 import ReviewClient from "./ReviewClient";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
@@ -150,5 +151,8 @@ describe("rejecting", () => {
       expect(screen.getByRole("status")).toHaveTextContent("2 rejected. 1 did not go through.")
     );
     expect(screen.getByText("open q2")).toBeTruthy();
+    // in sight however far down the list the press was
+    expect(screen.getByRole("status")).toHaveClass(ly.toast);
+    expect(screen.getByRole("status").parentElement).toBe(document.body);
   });
 });

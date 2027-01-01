@@ -29,6 +29,17 @@ export async function atAnotherSchool(
     : null;
 }
 
+/** Someone who is a student or a parent here already, in words, to be read before they also run a school. Null for
+ *  anyone else. */
+export function whoTheyAre(
+  u: { first_name?: string | null; last_name?: string | null; role?: string | null } | undefined,
+  email: string
+): string | null {
+  if (u?.role !== "student" && u?.role !== "parent") return null;
+  const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+  return `${email} is the ${u.role} account of ${name || "someone with no name yet"}. Make them an administrator too?`;
+}
+
 /** What to tell the founder, or null when it could not be written. */
 export async function addAdmin(
   school: { id: string; name: string },

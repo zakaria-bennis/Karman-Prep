@@ -81,6 +81,7 @@ export default function AdminPortal({
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
   const [more, setMore] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const [command, setCommand] = useState(false);
   const { signOut, leaving } = useSignOut();
 
@@ -149,6 +150,7 @@ export default function AdminPortal({
       if (e.key === "Escape") {
         // what had the keyboard goes away with it: back to the button that opened it
         if (document.activeElement?.closest(`[id="${accountId}"]`)) who.current?.focus();
+        if (document.activeElement?.closest("[data-more]")) moreButton.current?.focus();
         setAccount(false);
         setMore(false);
       }
@@ -244,6 +246,7 @@ export default function AdminPortal({
                     {item === "more" ? (
                       <button
                         type="button"
+                        ref={moreButton}
                         className={shell.item}
                         aria-expanded={more}
                         aria-current={lit === "more" ? "page" : undefined}
@@ -318,6 +321,7 @@ export default function AdminPortal({
         {more && !rail && (
           <motion.div
             className={fr.moreSheet}
+            data-more=""
             role="dialog"
             aria-label="More"
             initial={still ? false : { opacity: 0, y: 24, scale: 0.97 }}

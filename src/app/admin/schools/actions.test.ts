@@ -253,3 +253,19 @@ describe("createSchool", () => {
     expect(db.ops).toHaveLength(0);
   });
 });
+
+it("says who the administrator is when they are a student here, and makes the school on the next press", async () => {
+  world({
+    "users.select": {
+      data: [{ id: "user-dana", role: "student", first_name: "Dana", last_name: "Lee" }],
+    },
+  });
+  expect(await createSchool(input)).toEqual({
+    ok: false,
+    ask: true,
+    error: "dana@lakeview.org is the student account of Dana Lee. Make them an administrator too?",
+  });
+  expect(on("schools", "insert")).toEqual([]);
+  expect((await createSchool({ ...input, sure: true })).ok).toBe(true);
+  expect(on("schools", "insert")).toHaveLength(1);
+});

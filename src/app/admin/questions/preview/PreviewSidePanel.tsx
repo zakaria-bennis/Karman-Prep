@@ -63,6 +63,7 @@ export function PreviewSidePanel({
               <EditableMathText
                 value={q.desmos_strategy ?? ""}
                 onSave={(v) => edit.onSave("desmos_strategy", v)}
+                label="Calculator tip"
                 className="block whitespace-pre-wrap"
                 allowEmpty
                 placeholder="Add a calculator tip"
@@ -92,6 +93,7 @@ export function PreviewSidePanel({
               <EditableMathText
                 value={q.hint ?? ""}
                 onSave={(v) => edit.onSave("hint", v)}
+                label="Hint"
                 className="block whitespace-pre-wrap"
                 allowEmpty
                 placeholder="Add a hint"

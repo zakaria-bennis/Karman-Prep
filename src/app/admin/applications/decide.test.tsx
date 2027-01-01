@@ -44,7 +44,10 @@ const aMomentLater = () => {
   const now = Date.now.bind(Date);
   vi.spyOn(Date, "now").mockImplementation(() => now() + DOUBLE_MS + 1);
 };
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  window.sessionStorage.clear();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -92,6 +95,32 @@ it("keeps a note he has not saved, and the keyboard, when it is moved along", as
   rerender(await page());
   expect(screen.getByLabelText<HTMLTextAreaElement>("Your note").value).toBe("Ask about May");
   expect(document.activeElement).toBe(screen.getByRole("group", { name: "Now: Call" }));
+});
+
+it("keeps a note he has not saved when he leaves the page, until it is saved", async () => {
+  const note = () => screen.getByLabelText<HTMLTextAreaElement>("Your note");
+  render(<Decide id="a" status="new" note="Called once" />);
+  fireEvent.change(note(), { target: { value: "Called twice" } });
+  cleanup();
+  render(<Decide id="a" status="new" note="Called once" />);
+  expect(note().value).toBe("Called twice");
+  m.note.mockResolvedValue({ ok: true });
+  press("Save the note");
+  await waitFor(() => expect(window.sessionStorage.length).toBe(0));
+  // another application has its own
+  cleanup();
+  render(<Decide id="b" status="new" note="" />);
+  expect(note().value).toBe("");
+});
+
+it("explains only the buttons that are there", async () => {
+  m.files.mockResolvedValue(new Set());
+  m.one.mockResolvedValue({ ...application, status: "started", submitted_at: null });
+  const started = renderToStaticMarkup(await page());
+  expect(started).not.toContain("Accept emails them");
+  expect(started).toContain("They have not sent it yet");
+  m.one.mockResolvedValue(application);
+  expect(renderToStaticMarkup(await page())).toContain("Accept emails them");
 });
 
 it("deletes the application apart from the note, and says so after", async () => {
