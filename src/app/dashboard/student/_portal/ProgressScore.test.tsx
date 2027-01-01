@@ -131,7 +131,12 @@ describe("the predicted score on a real account", () => {
   });
 
   it("a span that opens between two exams draws from the score held then straight to the next", () => {
-    const exam = (day: number, total: number) => ({ day, total, rw: total / 2, math: total / 2 });
+    const exam = (day: number, total: number) => ({
+      day,
+      score: total,
+      rw: total / 2,
+      math: total / 2,
+    });
     show(real([exam(2, 1000), exam(18, 1200)] as never), "7D");
     const drawn = within(screen.getByTestId("spoken"))
       .getAllByRole("listitem")

@@ -226,11 +226,15 @@ export function Graph({
   /** Where its words stand against the point: in the middle, or on the side the line does not come down from or climb
    *  away to, which went through them. */
   const scoreSide = (mark: Dot): "start" | "middle" | "end" => {
-    const above = (side: -1 | 1) =>
-      points.some((p) => {
-        const off = (x(p.day) - x(mark.day)) * side;
-        return off > 0 && off <= 20 && y(p.value) < y(mark.value) - 8;
-      });
+    /** How high the line stands where the words would end, on one side. */
+    const above = (side: -1 | 1) => {
+      const at = x(mark.day) + side * 14;
+      const i = points.findIndex((p) => x(p.day) >= at);
+      const [p, q] = [points[i - 1], points[i]];
+      if (!p || !q) return false;
+      const t = (at - x(p.day)) / (x(q.day) - x(p.day));
+      return y(p.value) + (y(q.value) - y(p.value)) * t < y(mark.value) - 6;
+    };
     if ((scoreY(mark) ?? 0) > y(mark.value)) return "middle";
     return above(-1) ? "start" : above(1) && x(mark.day) >= pad.left + 40 ? "end" : "middle";
   };
