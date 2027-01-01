@@ -7,17 +7,15 @@ import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Pill } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import { dayAhead } from "@/lib/dates/calendar-days";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { actionSetAway } from "./away-actions";
 import { Sheet } from "./Bits";
-import { atOf } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { useTutor } from "./tutorData";
 
-const DAY = 86_400_000;
-const dayFrom = (days: number) => atOf(new Date(Date.now() + days * DAY).toISOString()).day;
 export const backOn = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -32,7 +30,7 @@ export function Away({ of }: { of: RosterStudent }) {
   const router = useRouter();
   const { readOnly } = useTutor();
   const [open, setOpen] = useState(false);
-  const [until, setUntil] = useState(() => dayFrom(7));
+  const [until, setUntil] = useState(() => dayAhead(7));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,8 +71,8 @@ export function Away({ of }: { of: RosterStudent }) {
               Back on
               <input
                 type="date"
-                min={dayFrom(1)}
-                max={dayFrom(119)}
+                min={dayAhead(1)}
+                max={dayAhead(119)}
                 value={until}
                 onChange={(e) => {
                   setError(null);

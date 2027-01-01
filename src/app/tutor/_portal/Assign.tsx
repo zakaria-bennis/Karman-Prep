@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
+import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
 import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/findings";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
@@ -40,10 +41,6 @@ const named = (s: (typeof SKILLS72)[number], q: string) =>
 type When = "next" | "three" | "week";
 const ALL = "all";
 const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
-
-const isoDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
 /** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
 export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
@@ -229,10 +226,10 @@ export default function Assign({
   const dueOn =
     due === "next" && nextAt
       ? // due the day of the next class, never before tomorrow
-        [isoDay(new Date(nextAt)), inDays(1)].sort().at(-1)!
+        [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!
       : due === "week"
-        ? inDays(7)
-        : inDays(3);
+        ? dayAhead(7)
+        : dayAhead(3);
 
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did

@@ -27,6 +27,9 @@ export function addDays(d: Date, n: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 }
 
+/** The YYYY-MM-DD `n` days from today on this device's calendar, as a date field has it. */
+export const dayAhead = (n: number) => keyOf(addDays(new Date(), n));
+
 /** Whole calendar days from `a`'s day to `b`'s (negative when `b` is earlier), whatever daylight
  *  saving does between them. */
 export function daysBetween(a: Date, b: Date): number {

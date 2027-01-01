@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
+import { dayAhead } from "@/lib/dates/calendar-days";
 import { LENGTHS, startOf } from "@/lib/tutor-portal/code-status";
 import { MOST_WEEKS, weeksUntil } from "@/lib/tutor-portal/own-session-days";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
@@ -47,13 +48,6 @@ export function JoinNext({
     </button>
   );
 }
-
-const two = (n: number) => String(n).padStart(2, "0");
-/** Tomorrow, as the date field has it. */
-const tomorrow = () => {
-  const d = new Date(Date.now() + 86_400_000);
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-};
 
 /** How long a weekly session runs, as it will be set (actionAddOwnSession). */
 function weeklyName(start: string | null, sat: string | null): string {
@@ -121,7 +115,7 @@ function Fields({
   const router = useRouter();
   const { sessions } = useTutor();
   const [who, setWho] = useState(start ?? students[0]?.clerkId ?? "");
-  const [at, setAt] = useState(() => ({ day: tomorrow(), time: "18:00", minutes: 60 }));
+  const [at, setAt] = useState(() => ({ day: dayAhead(1), time: "18:00", minutes: 60 }));
   const [weekly, setWeekly] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

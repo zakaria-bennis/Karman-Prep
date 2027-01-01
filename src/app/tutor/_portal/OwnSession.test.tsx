@@ -176,3 +176,21 @@ describe("a weekly session on Schedule", () => {
     expect(screen.getByText("Leo Test")).toBeTruthy();
   });
 });
+
+describe("half past midnight on the night the clocks go back", () => {
+  const was = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = was;
+    vi.useRealTimers();
+  });
+  it("a new session is offered for tomorrow, not for today", () => {
+    process.env.TZ = "America/Chicago";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T05:30:00Z") });
+    render(
+      <TutorProvider data={data([])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    expect((screen.getByLabelText("Day") as HTMLInputElement).value).toBe("2026-11-02");
+  });
+});
