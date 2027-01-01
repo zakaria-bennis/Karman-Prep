@@ -134,10 +134,15 @@ describe("the way back on Code", () => {
     );
     expect(screen.queryByRole("button", { name: "Billing" })).toBeNull();
   });
-  it.each(["active", "past_due", "unpaid", "paused"])("one that is %s has Billing", (status) => {
+  it.each([
+    ["active", "Billing"],
+    ["paused", "Billing"],
+    ["past_due", "Update the card"],
+    ["unpaid", "Update the card"],
+  ])("one that is %s has %s", (status, name) => {
     h.tutor.seats = { ...seats, status };
     render(<Code onGo={() => {}} />);
-    expect(screen.getByRole("button", { name: "Billing" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Start the tutor plan" })).toBeNull();
   });
 });

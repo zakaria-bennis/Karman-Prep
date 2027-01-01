@@ -22,6 +22,7 @@ import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
+import { PlanFailed, planFailed } from "./PlanFailed";
 import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
@@ -47,6 +48,7 @@ export default function Today({ onGo }: { onGo: Go }) {
   const rows = useRef(new Map<string, HTMLDivElement>());
 
   const own = data.kind === "affiliate";
+  const failed = planFailed(data);
   const minute = Math.floor(now / 60_000) * 60_000;
   const next = useMemo(
     () => data.sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
@@ -193,6 +195,8 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
           <h2 id="most-urgent">Most urgent</h2>
+          {/* above the work, which goes on until the plan stops */}
+          {failed && <PlanFailed />}
           {planOff(data) ? (
             // nothing here can be done while it is off, so its lines are not listed
             <PlanOff
@@ -204,7 +208,7 @@ export default function Today({ onGo }: { onGo: Go }) {
           ) : tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
-              bright={!data.readOnly}
+              bright={!data.readOnly && !failed}
               now={minute}
               busy={busy}
               problem={problem}
@@ -217,7 +221,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                 else rows.current.delete(id);
               }}
             />
-          ) : data.students.length === 0 ? (
+          ) : failed ? null : data.students.length === 0 ? (
             <Empty
               title="No students yet"
               line={

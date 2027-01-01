@@ -22,6 +22,7 @@ import type { AffiliateSeats } from "@/lib/tutor-portal/types";
 import { Empty, Head, Sheet } from "./Bits";
 import type { Go } from "./go";
 import { Face, dayIn, useTutor } from "./tutorData";
+import { failedLine } from "./PlanFailed";
 import c from "./code.module.css";
 import p from "./pay.module.css";
 import t from "./tutor.module.css";
@@ -31,6 +32,9 @@ const START = `${ROUTES.checkout}?plan=${TUTOR_AFFILIATE_PLAN.id}`;
 
 /** The plan is over for good: Stripe's billing page can't start it again, its checkout can. */
 const OVER = new Set(["canceled", "incomplete_expired"]);
+
+/** A payment failed: the card is what Stripe's billing page is opened for. */
+const UNPAID = new Set(["past_due", "unpaid"]);
 
 /** A share sheet nobody can have closed yet (ms). */
 const NO_SHEET = 500;
@@ -45,10 +49,10 @@ function planLine({ status, active, renews, ends }: AffiliateSeats): string {
   if (active && ends && status !== "past_due")
     return `Canceled. Your plan and your students' Pro stay on until ${dayIn(ends)}.`;
   if (status === "trialing") return until ? `Free trial until ${until}.` : "Free trial.";
-  if (status === "past_due")
-    return active && until
-      ? `The last payment failed. Update the card by ${until}.`
-      : "The last payment failed. Your plan and your students' Pro are paused until it's paid.";
+  if (UNPAID.has(status))
+    return active
+      ? `Your last payment failed. ${failedLine(renews)}`
+      : "Your last payment failed. Your plan and your students' Pro are paused until it's paid.";
   if (active) return until ? `Renews ${until}.` : "Active.";
   return "The plan has ended. Students are on Free until it restarts.";
 }
@@ -101,6 +105,7 @@ export default function Code({ onGo }: { onGo: Go }) {
     setError(null);
   };
 
+  const unpaid = !!seats.status && UNPAID.has(seats.status);
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
     : // the day is the reader's own, which the server can't know: it shows once the page is open
@@ -153,7 +158,7 @@ export default function Code({ onGo }: { onGo: Go }) {
               <b>{TUTOR_AFFILIATE_PLAN.name}</b>
               <span>{formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month</span>
             </p>
-            <p className={c.line}>{plan}</p>
+            {unpaid ? <Say tone="problem">{plan}</Say> : <p className={c.line}>{plan}</p>}
           </div>
           {/* nothing to press while the plan is unknown: a paying tutor must never be offered it */}
           {!readOnly &&
@@ -166,14 +171,14 @@ export default function Code({ onGo }: { onGo: Go }) {
             ) : (
               <button
                 type="button"
-                className={kit.quiet}
+                className={unpaid ? kit.go : kit.quiet}
                 disabled={busy === "bill"}
                 onClick={async () => {
                   const res = await run("bill", openBillingPortalAction);
                   if (res.ok && res.url) window.location.assign(res.url);
                 }}
               >
-                {busy === "bill" ? "Opening" : "Billing"}
+                {busy === "bill" ? "Opening" : unpaid ? "Update the card" : "Billing"}
               </button>
             ))}
         </section>
