@@ -5,6 +5,7 @@
 // class, and validates its input with Zod.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { LARGEST_CLASS } from "@/lib/scheduling/tiers";
 import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
@@ -19,7 +20,7 @@ const clerkId = z.string().min(1).max(64);
 const attendSchema = z.object({
   sessionId: z.string().uuid(),
   /** users.id of the students who missed it; everyone else in the class was there. */
-  missed: z.array(z.string().uuid()).max(60),
+  missed: z.array(z.string().uuid()).max(LARGEST_CLASS),
 });
 
 /** The whole class at once: everyone was there but the ones named. */

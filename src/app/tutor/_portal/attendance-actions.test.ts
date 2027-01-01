@@ -12,6 +12,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   leadsClass: async () => true,
 }));
 
+import { LARGEST_CLASS } from "@/lib/scheduling/tiers";
 import { actionSaveAttendance } from "./teach-actions";
 
 const CLASS = "11111111-1111-4111-8111-111111111111";
@@ -52,4 +53,20 @@ it("still changes a mark they were given", async () => {
   await actionSaveAttendance({ sessionId: CLASS, missed: [] });
   expect(marks()).toContainEqual([EARLY, true]);
   expect(marks().filter(([id, present]) => id === LATE && present)).toHaveLength(1);
+});
+
+it("takes a day nobody came to the largest class there can be, and no longer a list than that", async () => {
+  const ids = Array.from({ length: LARGEST_CLASS }, () => crypto.randomUUID());
+  tables.cohort_members = ids.map((user_id) => ({
+    cohort_id: "c",
+    user_id,
+    left_at: null,
+    joined_at: at(-900),
+  }));
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: ids })).toMatchObject({ ok: true });
+  expect(marks().filter(([, present]) => !present)).toHaveLength(LARGEST_CLASS);
+  const more = [...ids, crypto.randomUUID()];
+  expect(await actionSaveAttendance({ sessionId: CLASS, missed: more })).toMatchObject({
+    ok: false,
+  });
 });
