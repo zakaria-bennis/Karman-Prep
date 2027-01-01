@@ -349,7 +349,11 @@ export default function CallForm({
           </div>
         ))}
       </div>
-      <div className="cf-when">
+      <div
+        className="cf-when"
+        role="group"
+        aria-describedby={errors.slot ? "call-slot-msg" : undefined}
+      >
         <SlotPicker
           days={days}
           day={day}

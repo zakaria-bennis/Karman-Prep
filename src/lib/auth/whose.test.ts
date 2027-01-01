@@ -120,6 +120,24 @@ it("an open page is asked for again once its account is gone: what is on the scr
   expect(left()).toBe(0);
 });
 
+it("has the next page say so, when something typed was on the screen", () => {
+  // jsdom lays nothing out
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
+  for (const [value, says] of [
+    ["", null],
+    ["I need help", "1"],
+  ] as const) {
+    sessionStorage.clear();
+    document.body.innerHTML = "<textarea></textarea>";
+    document.querySelector("textarea")!.value = value;
+    opened("navigate");
+    signedOut();
+    window.karmanWhose?.(null);
+    expect(sessionStorage.getItem("karman:cleared")).toBe(says);
+  }
+  document.body.innerHTML = "";
+});
+
 it("waits for the cookie when another tab says so first", () => {
   vi.useFakeTimers();
   const replace = opened("navigate");

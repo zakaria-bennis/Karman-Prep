@@ -3,6 +3,7 @@
 // account has signed out, or another has signed in, what was typed goes. What was typed before anyone signed in stays
 // for the account then made (the study plan's answers become its own).
 // It runs in the page's head, before any form reads its store, so it is written as plain browser code.
+import { CLEARED } from "./cleared";
 import { SESSION_COOKIE } from "./open-pages";
 
 /** In this tab: every form on the public site. */
@@ -58,6 +59,12 @@ const body = `(function () {
   function afresh() {
     // a form may save itself once more before it is gone: the page that comes finds whose that was, and drops it
     try { if (mine) { sessionStorage.setItem(KEY, mine); localStorage.setItem(KEY, mine); } } catch (e) {}
+    // said on the page that comes (ClearedNotice.tsx), when something typed was on the screen
+    try {
+      if ([].some.call(document.querySelectorAll("input,textarea"), function (f) {
+        return f.value && /^(text|email|tel|search|textarea)$/.test(f.type) && f.getClientRects().length;
+      })) sessionStorage.setItem("${CLEARED}", "1");
+    } catch (e) {}
     location.replace(location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }

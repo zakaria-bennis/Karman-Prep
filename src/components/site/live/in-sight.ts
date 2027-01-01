@@ -5,7 +5,7 @@
 /** Parts that stand over the page themselves. */
 const OVER = ".hd, .kc, #menu, .theme, .skip, .ct-bar, [aria-modal='true']";
 const AIR = 12;
-/** The page fades out this far under the top bar. On a low screen it takes no more than a tenth of it. */
+/** The page fades out this far under the top bar. On a low screen it takes no more than a seventh of it. */
 const FADE = 56;
 
 /** The part of the screen nothing lies over, from the top bar to whatever stands at the bottom. */
@@ -15,11 +15,11 @@ function clear(ks: HTMLElement): { top: number; bottom: number } {
     const r = el?.getBoundingClientRect();
     return el && r && r.height > 0 && getComputedStyle(el).visibility !== "hidden" ? r : null;
   };
-  const bar = box(".hd");
+  // the contact page has a top of its own
+  const bar = box(".hd") ?? box(".ct-top");
   const feet = [box(".kc"), box(".ct-bar")].filter((r) => r !== null && r.top > innerHeight / 3);
   return {
-    top:
-      Math.max(0, bar && bar.top < AIR ? bar.bottom + Math.min(FADE, innerHeight / 10) : 0) + AIR,
+    top: Math.max(0, bar && bar.top < AIR ? bar.bottom + Math.min(FADE, innerHeight / 7) : 0) + AIR,
     bottom: Math.min(innerHeight, ...feet.map((r) => r!.top)) - AIR,
   };
 }
@@ -31,13 +31,29 @@ export function shift(r: { top: number; bottom: number }, room: { top: number; b
   return 0;
 }
 
+/** What has to be seen with it: the message that says what is wrong with it, and the picked line of its list. */
+export function place(el: HTMLElement) {
+  const named = [
+    el.closest("[aria-describedby]")?.getAttribute("aria-describedby"),
+    el.getAttribute("aria-activedescendant"),
+  ].flatMap((ids) => ids?.split(/\s+/) ?? []);
+  const all = [el, ...named.map((id) => document.getElementById(id))]
+    .filter((one) => one === el || one?.matches('[role="alert"], [role="option"]'))
+    .map((one) => one!.getBoundingClientRect())
+    .filter((r, i) => !i || r.height);
+  return {
+    top: Math.min(...all.map((r) => r.top)),
+    bottom: Math.max(...all.map((r) => r.bottom)),
+  };
+}
+
 export function keepInSight(ks: HTMLElement, signal: AbortSignal) {
   let key = false;
   addEventListener("keydown", () => void (key = true), { capture: true, signal });
   addEventListener("pointerdown", () => void (key = false), { capture: true, signal });
   const look = (el: HTMLElement) => {
     if (signal.aborted || document.activeElement !== el) return;
-    const off = () => Math.round(shift(el.getBoundingClientRect(), clear(ks)));
+    const off = () => Math.round(shift(place(el), clear(ks)));
     const by = off();
     if (!by) return;
     scrollBy({ top: by, behavior: "instant" });
@@ -48,6 +64,20 @@ export function keepInSight(ks: HTMLElement, signal: AbortSignal) {
       if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))
         return p.scrollBy({ top: left, behavior: "instant" });
   };
+  // the same field again: pressed Enter on it with something wrong, or walking down its list
+  ks.addEventListener(
+    "keydown",
+    (e) => {
+      const el = e.target as HTMLElement;
+      if (
+        (e.key === "Enter" || e.key.startsWith("Arrow")) &&
+        el.matches("input") &&
+        !el.closest(OVER)
+      )
+        setTimeout(() => look(el), 120);
+    },
+    { signal }
+  );
   ks.addEventListener(
     "focusin",
     (e) => {

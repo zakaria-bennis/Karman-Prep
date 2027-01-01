@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cookiesKept } from "@/lib/auth/cookies";
+import { useCabinFocus } from "./use-cabin-focus";
 import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
 import type { CountryCode } from "libphonenumber-js";
@@ -259,8 +260,11 @@ export default function CabinStage({
   /** Said before anything is typed: without cookies Clerk only answers "No sign in attempt was found." */
   const [noCookies, setNoCookies] = useState(false);
   useEffect(() => setNoCookies(!cookiesKept()), []);
+  /** Why Clerk refused the password, until it is changed. */
+  const [refused, setRefused] = useState("");
   const form = useRef<HTMLDivElement>(null);
   const cut = useCutOff(form);
+  const alert = useCabinFocus(form);
   const up = mode === "sign-up";
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
@@ -460,18 +464,29 @@ export default function CabinStage({
     const at = ".cl-signUp-start .cl-formField__password";
     const keep = new MutationObserver(() => {
       const field = root.querySelector<HTMLElement>(at);
+      // Clerk ties its "meets all the requirements" to the field again: a screen reader hears why it was refused
+      const input = field?.dataset.refused && field.querySelector("input");
+      if (input && input.getAttribute("aria-describedby") !== "cb-refused")
+        input.setAttribute("aria-describedby", "cb-refused");
       const said = field?.querySelector(".cl-formFieldErrorText")?.textContent;
       if (!field || !said || field.dataset.refused === said) return;
       field.dataset.refused = said;
-      field.querySelector("input")?.setAttribute("aria-description", said);
+      setRefused(said);
+      requestAnimationFrame(() => field.scrollIntoView?.({ block: "nearest" }));
     });
     const typed = (e: Event) => {
       const field = (e.target as HTMLElement).closest<HTMLElement>(at);
       if (!field?.dataset.refused) return;
       delete field.dataset.refused;
-      field.querySelector("input")?.removeAttribute("aria-description");
+      setRefused("");
+      field.querySelector("input")?.removeAttribute("aria-describedby");
     };
-    keep.observe(root, { childList: true, subtree: true, characterData: true });
+    keep.observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ["aria-describedby"],
+    });
     root.addEventListener("input", typed);
     return () => {
       keep.disconnect();
@@ -524,6 +539,12 @@ export default function CabinStage({
               fallback={soon}
             />
           )}
+          <p className="cb-sr" role="status">
+            {alert}
+          </p>
+          <p className="cb-sr" id="cb-refused">
+            {refused}
+          </p>
           <div className="cb-late" role="status">
             {cut ? (
               <>

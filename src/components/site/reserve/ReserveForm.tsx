@@ -198,17 +198,18 @@ export default function ReserveForm({
   // the choices are switched off while payment opens, which drops the focus: if it did not open, the
   // keyboard is put back on the step
   const wasBusy = useRef(false);
+  const why = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (wasBusy.current && !busy && document.activeElement === document.body)
-      card.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+      (why.current ?? card.current?.querySelector<HTMLElement>("h1"))?.focus({
+        preventScroll: true,
+      });
     wasBusy.current = busy;
   }, [busy]);
   // the reason sits under the choices, past the bottom of a phone's screen: brought up
-  const why = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (bad.form) why.current?.scrollIntoView?.({ block: "nearest" });
   }, [bad.form]);
-  // leaving with the form unfinished: which step it was
   useEffect(() => {
     const leave = () => {
       if (document.visibilityState === "hidden")
@@ -259,7 +260,7 @@ export default function ReserveForm({
     if (walking.current) return;
     choosing.current = window.setTimeout(() => go(at("pay")), 260);
   };
-  /** How to pay: the same, and the payment page opens. */
+  /** The same for how to pay: the payment page opens. */
   const choosePay = (how: Pay) => {
     if (busy || !id) return;
     setPay(how);
@@ -604,7 +605,7 @@ export default function ReserveForm({
             </label>
           ))}
         </fieldset>
-        {busy ? (
+        {busy && pay ? (
           <p className="rs-note rs-opening" role="status">
             {W.pay.sending}
           </p>
@@ -690,7 +691,7 @@ export default function ReserveForm({
         )}
       </form>
       {bad.form ? (
-        <p className="rs-msg rs-form-msg" role="alert" ref={why}>
+        <p className="rs-msg rs-form-msg" role="alert" ref={why} tabIndex={-1}>
           {bad.form}
         </p>
       ) : null}

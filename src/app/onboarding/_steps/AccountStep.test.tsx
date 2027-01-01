@@ -156,6 +156,7 @@ describe("an email that already has an account", () => {
     expect(signIn.emailCode.sendCode).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText(W.code.field)).toHaveValue("");
+    expect(screen.getByLabelText(W.code.field)).toHaveFocus();
   });
 });
 

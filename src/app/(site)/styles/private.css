@@ -1191,6 +1191,8 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     min-height: 0;
+    /* the calendar stands first here: Tab goes the way it is seen, where a browser knows how */
+    reading-flow: grid-order;
   }
   .ks :is(.cf-fields, .cf-when, .cf-end) {
     grid-column: 1;
