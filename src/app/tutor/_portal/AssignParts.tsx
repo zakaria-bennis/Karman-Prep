@@ -219,12 +219,15 @@ export function Stamped({
   onMore: () => void;
 }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     more.current?.focus({ preventScroll: true });
+    // Assign is pressed at the foot of a long page, and this takes its place at the top
+    box.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
   return (
-    <div className={a.stamped} role="status" aria-labelledby={id}>
+    <div ref={box} className={a.stamped} role="status" aria-labelledby={id}>
       <Confetti />
       <span className={a.stamp} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="48" height="48">

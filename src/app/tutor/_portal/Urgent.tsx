@@ -310,8 +310,10 @@ export function Slipping({
                 <span>
                   <b>{st.name}</b>
                   <small>
-                    {SLIP_WORDS[st.slip!]}. Last practice{" "}
-                    {st.lastActive ? ago(st.lastActive, now).toLowerCase() : "not yet"}
+                    {SLIP_WORDS[st.slip!]}.{" "}
+                    {st.lastActive
+                      ? `Last practice ${ago(st.lastActive, now).toLowerCase()}`
+                      : "No practice yet"}
                   </small>
                 </span>
                 <Chev />

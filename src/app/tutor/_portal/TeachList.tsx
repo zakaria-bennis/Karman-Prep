@@ -3,7 +3,7 @@
 // Next lesson: the skills still to be taught, each with why it is missed and what to do about it, at most
 // five. A row's cross takes it out. Another is added from the field under them, which offers what else the
 // student misses most before anything is typed.
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -89,6 +89,13 @@ export function TeachList({
   )
     .filter((k) => !plan.some((p) => p.skill === k.name && !(p.covered && words)))
     .slice(0, FOUND_MAX);
+  const box = useRef<HTMLDivElement>(null);
+  /** To the one at this place in the list, or from its first back to the field. */
+  const step = (e: KeyboardEvent, to: number) => {
+    e.preventDefault();
+    const hits = box.current?.querySelectorAll<HTMLElement>("ul button") ?? [];
+    (to < 0 ? box.current?.querySelector("input") : hits[to])?.focus();
+  };
   const add = (skill: string, why: string) => {
     save(addToPlan(plan, skill, why));
     setFind("");
@@ -141,6 +148,7 @@ export function TeachList({
       )}
       {!readOnly && !full && (
         <div
+          ref={box}
           className={s.find}
           onFocus={() => setLooking(true)}
           onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setLooking(false)}
@@ -151,15 +159,29 @@ export function TeachList({
             placeholder={adding}
             aria-label={adding}
             onChange={(e) => setFind(e.target.value)}
+            onKeyDown={(e) => {
+              // the arrows go into what was found and through it, and Enter takes the first
+              if (e.key === "ArrowDown") step(e, 0);
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (words && offered[0]) add(offered[0].name, offered[0].why);
+            }}
           />
           {looking && (words || offered.length > 0) && (
             <ul className={s.hits}>
               {offered.length === 0 ? (
                 <li className={s.none}>No skill by that name.</li>
               ) : (
-                offered.map((k) => (
+                offered.map((k, i) => (
                   <li key={k.name}>
-                    <button type="button" onClick={() => add(k.name, k.why)}>
+                    <button
+                      type="button"
+                      onClick={() => add(k.name, k.why)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown") step(e, i + 1);
+                        if (e.key === "ArrowUp") step(e, i - 1);
+                      }}
+                    >
                       <b>{k.name}</b>
                       <small>{k.line}</small>
                     </button>
