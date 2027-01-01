@@ -265,7 +265,12 @@ it("takes back only the note when the words were about no session", async () => 
 describe("sending a status", () => {
   it("goes once for its session, whatever two pages press at once", async () => {
     await mail();
-    expect(m.mail.mock.calls[0][1]).toEqual({ idempotencyKey: `own-status:${SESSION}` });
+    await mail({ text: "Other words." });
+    const [one, two] = m.mail.mock.calls.map((c) => c[1].idempotencyKey);
+    expect(one).toMatch(/^own-status:/);
+    expect(two).toBe(one);
+    m.marked.mockClear();
+    await mail();
     m.mail.mockResolvedValueOnce({ data: null, error: { name: "invalid_idempotent_request" } });
     expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
     m.mail.mockResolvedValueOnce({ data: null, error: { name: "concurrent_idempotent_requests" } });

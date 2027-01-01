@@ -65,10 +65,11 @@ import { actionSendCodeStatus } from "./code-status-actions";
 const press = (
   text = "Sam did well.",
   sessionId: string | undefined = SESSION,
-  dueOn = "2027-01-08"
+  dueOn = "2027-01-08",
+  email = "p@example.com"
 ) =>
   actionSendCodeStatus({
-    ...{ studentClerkId: "cs", text, sessionId, email: "p@example.com" },
+    ...{ studentClerkId: "cs", text, sessionId, email },
     homework: { skillIds: [SKILLS72[0].id], dueOn },
   });
 const homework = () => h.db.tables.tutor_homework.length;
@@ -114,6 +115,18 @@ it("stays when the answers were lost, and other words are sent after", async () 
   expect(homework()).toBe(1);
   expect((await press("Sam did very well.")).ok).toBe(false);
   expect(homework()).toBe(1);
+});
+
+it("goes to a corrected address after a lost answer, with its words kept and its homework set once", async () => {
+  h.lose = 2;
+  await press(undefined, SESSION, undefined, "wrong@example.com");
+  expect((await press(undefined, SESSION, undefined, "right@example.com")).ok).toBe(true);
+  expect(h.names.size).toBe(2);
+  expect(homework()).toBe(1);
+  expect(h.db.tables.tutor_own_sessions[0]).toMatchObject({
+    status_sent_how: "karman",
+    status_sent_text: "Sam did well.",
+  });
 });
 
 it("stays when the next press is refused, and goes when nothing of it went", async () => {

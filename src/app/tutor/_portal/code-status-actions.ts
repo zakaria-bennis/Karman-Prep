@@ -252,8 +252,9 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     await taken.giveBack();
     return { ok: false, error: unset };
   }
-  // two pages pressing Send at once: the provider takes one of them
-  const sent = await mailParents(caller, { email, subject, text: body, once });
+  // two pages pressing Send at once: the provider takes one of them. A corrected address is another email
+  const mail = { email, subject, text: body, once: rowId([once, email]) };
+  const sent = await mailParents(caller, mail);
   if (!sent.data?.id) {
     await taken.giveBack();
     if (sent.lost) return { ok: false, error: UNSURE };
