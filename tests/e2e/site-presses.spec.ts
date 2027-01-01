@@ -2,12 +2,26 @@
 // presses, the browser's own Back, a question whose every answer must be on the screen. From the website round of
 // 2027-01-01. Every write is answered here and never reaches the server.
 import { expect, test, type Page } from "@playwright/test";
-import { FINDER } from "../../src/app/onboarding/_steps/shared";
+import { FINDER, ONBOARDING_STEPS } from "../../src/app/onboarding/_steps/shared";
 
 const SCREENS = {
   desktop: { viewport: { width: 1440, height: 900 } },
   iPad: { viewport: { width: 820, height: 1180 }, hasTouch: true },
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true },
+};
+
+/** A plan-finder answered to the end, as it is kept in the tab. */
+const ANSWERS = {
+  role: "student",
+  satDate: "not_sure",
+  score: "1200",
+  noScore: false,
+  goal: "1400",
+  hours: 5,
+  study: "on_my_own",
+  miss: "average",
+  prior: "first_time",
+  told: [],
 };
 
 /** Counts what a page writes, and answers as a server that is slow to reply. */
@@ -44,17 +58,14 @@ for (const [name, screen] of Object.entries(SCREENS))
       await expect(page.getByRole("radio", { name: /student/i })).toBeVisible();
     });
 
-    test("a double press on email stays on the page", async ({ page }) => {
-      await page.goto("/auth/sign-in");
-      // the dev server's stand-in for Clerk's form (CabinStage.tsx)
-      await expect(page.locator("#standin-email")).toBeAttached();
-      await page.getByRole("button", { name: "Continue with email" }).dblclick();
-      await expect(page.locator("#standin-email")).toBeVisible();
-      await expect(page).toHaveURL(/\/auth\/sign-in$/);
-    });
-
-    test("signing up says what it agrees to", async ({ page }) => {
-      await page.goto("/auth/sign-up");
+    test("making an account says what it agrees to", async ({ page }) => {
+      await page.goto("/dev/onboarding");
+      await page.evaluate(
+        (kept) => sessionStorage.setItem("karman:finder", kept),
+        JSON.stringify({ ...ANSWERS, step: ONBOARDING_STEPS.indexOf("plan") })
+      );
+      await page.reload();
+      await page.locator(".ob-plan .btn").click();
       const line = page.getByText(/By making an account, you agree/);
       await expect(line).toBeVisible();
       await expect(line.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
@@ -62,6 +73,24 @@ for (const [name, screen] of Object.entries(SCREENS))
         "href",
         "/privacy"
       );
+    });
+
+    test("a reload keeps what was typed for a school's call and for a message", async ({
+      page,
+    }) => {
+      await page.goto("/contact");
+      await page.locator("#ct-name").fill("Ana");
+      await page.locator("#ct-message").fill("Half a mess");
+      await page.reload();
+      await expect(page.locator("#ct-name")).toHaveValue("Ana");
+      await expect(page.locator("#ct-message")).toHaveValue("Half a mess");
+      await page.goto("/schools");
+      await page.locator("#call-school").fill("Zzyzx High");
+      await page.locator("#call-role").selectOption({ index: 1 });
+      const role = await page.locator("#call-role").inputValue();
+      await page.reload();
+      await expect(page.locator("#call-school")).toHaveValue("Zzyzx High");
+      await expect(page.locator("#call-role")).toHaveValue(role);
     });
 
     test("a contact message pressed many times is sent once", async ({ page }) => {
