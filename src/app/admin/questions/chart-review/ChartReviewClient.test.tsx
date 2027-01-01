@@ -18,14 +18,25 @@ vi.mock("@/components/learn/FigureFrame", () => ({
   default: ({ alt }: { alt: string }) => <img alt={alt} />,
 }));
 vi.mock("@/components/admin/ChartFigureEditor", () => ({
-  default: (p: { initial: { title?: string }; onSave: (c: unknown) => void }) => (
+  default: (p: {
+    initial: { title?: string };
+    stored: { title?: string };
+    onSave: (c: unknown) => void;
+  }) => (
     <>
+      <Typed is={p.initial.title !== p.stored.title} />
       <p>editing {p.initial.title}</p>
       <button onClick={() => p.onSave({ ...p.initial, title: "mine" })}>Save chart</button>
     </>
   ),
 }));
 import { DOUBLE_MS } from "@/app/admin/_portal/client";
+import { useUnsaved } from "@/app/admin/_portal/unsaved";
+/** The editor holds words not saved. */
+function Typed({ is }: { is: boolean }) {
+  useUnsaved(is);
+  return null;
+}
 import ChartReviewClient from "./ChartReviewClient";
 
 /** The clock stands still, however slow the machine, until he has read the question. */
@@ -48,6 +59,7 @@ const row = (is_live: boolean) =>
 
 beforeEach(() => {
   for (const f of Object.values(a)) f.mockReset().mockResolvedValue(undefined);
+  a.actionEditChart.mockResolvedValue({ ok: true });
   vi.spyOn(window, "confirm").mockClear().mockReturnValue(true);
 });
 beforeEach(() => still());
@@ -117,4 +129,29 @@ it("asks before a saved edit goes out, and keeps the edit on Not now", async () 
   expect(a.actionEditChart).not.toHaveBeenCalled();
   fireEvent.click(within(sheet).getByRole("button", { name: "Not now" }));
   expect(await screen.findByText("editing mine")).toBeTruthy();
+});
+
+it("keeps the edit and says why when another window changed the chart first", async () => {
+  a.actionEditChart.mockResolvedValue({ ok: false, error: "This changed in another window." });
+  render(<ChartReviewClient rows={[row(false)]} />);
+  press("Edit");
+  press("Save chart");
+  await screen.findByRole("dialog", { name: "Save and show it to students?" });
+  read();
+  press("Save and show it");
+  expect(await screen.findByRole("alert")).toHaveTextContent("This changed in another window.");
+  expect(screen.getByText("editing mine")).toBeTruthy();
+  expect(a.actionEditChart.mock.lastCall![0]).toMatchObject({
+    chartData: { title: "mine" },
+    was: { title: "first" },
+  });
+  // and leaving the edited chart asks first, by Close, by Escape and beside the window
+  press("Close editor");
+  const ask = { name: "Throw away what you typed?" };
+  const sheet = await screen.findByRole("dialog", ask);
+  fireEvent.click(within(sheet).getByRole("button", { name: "Not now" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", ask)).toBeNull());
+  fireEvent.keyDown(screen.getByText("editing mine"), { key: "Escape" });
+  await screen.findByRole("dialog", ask);
+  expect(screen.getByText("editing mine")).toBeTruthy();
 });

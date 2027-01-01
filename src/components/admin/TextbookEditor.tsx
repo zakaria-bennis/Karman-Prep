@@ -19,21 +19,18 @@ interface Props {
 
 export default function TextbookEditor({ nodeId, initial }: Props) {
   const [markdown, setMarkdown] = useState(initial);
-  const [saved, setSaved] = useState(true);
+  // what is stored, as far as this window knows: a save is measured against it, and sends it along
+  const [stored, setStored] = useState(initial);
+  const saved = markdown === stored;
   useUnsaved(!saved);
   // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [pasteUploading, setPasteUploading] = useState(false);
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [pastedThisSession, setPastedThisSession] = useState<string[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  function handleChange(v: string) {
-    setMarkdown(v);
-    setSaved(false);
-  }
 
   /** Insert text at the textarea's current selection, replacing any
    *  selected range. Restores focus + caret to the position right
@@ -42,14 +39,12 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
     const ta = textareaRef.current;
     if (!ta) {
       setMarkdown((prev) => prev + insert);
-      setSaved(false);
       return;
     }
     const start = ta.selectionStart ?? markdown.length;
     const end = ta.selectionEnd ?? markdown.length;
     const next = markdown.slice(0, start) + insert + markdown.slice(end);
     setMarkdown(next);
-    setSaved(false);
     // Restore caret on next tick.
     requestAnimationFrame(() => {
       ta.focus();
@@ -109,13 +104,15 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
 
   function handleSave() {
     startTransition(async () => {
-      setFailed(false);
+      setFailed(null);
       try {
-        await actionSaveTextbook(nodeId, markdown);
-        setSaved(true);
+        const r = await actionSaveTextbook(nodeId, markdown, stored);
+        // words typed while it went are still to be saved
+        if (r.ok) setStored(markdown);
+        else setFailed(r.error);
       } catch (err) {
         console.error(err);
-        setFailed(true);
+        setFailed("That did not go through. Try again.");
       }
     });
   }
@@ -124,7 +121,7 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
     <div>
       {failed && (
         <p className="wb-alert mb-4" role="alert">
-          That did not go through. Try again.
+          {failed}
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -187,7 +184,7 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
           <textarea
             ref={textareaRef}
             value={markdown}
-            onChange={(e) => handleChange(e.target.value)}
+            onChange={(e) => setMarkdown(e.target.value)}
             onPaste={handlePaste}
             rows={30}
             className="w-full resize-none rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[color:var(--ink)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"

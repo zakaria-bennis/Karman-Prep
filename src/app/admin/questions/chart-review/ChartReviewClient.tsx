@@ -24,6 +24,7 @@ import Link from "next/link";
 import ui from "@/app/admin/_portal/admin.module.css";
 import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
 import { holdSheet } from "@/app/admin/_portal/hold";
+import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
 import { op } from "@/app/admin/_portal/opens";
 import { kit } from "@/components/portal-kit/kit";
 import { WbPill } from "@/components/admin/workbench";
@@ -35,7 +36,8 @@ import { actionApproveChart, actionEditChart, actionRejectChart } from "@/app/ad
 import type { ChartReviewRow } from "@/lib/supabase/queries/quiz/charts";
 import type { ChartFigure as ChartFigureType } from "@/types/chart";
 
-type Asking = { act: "approve" | "save" | "reject"; row: ChartReviewRow };
+/** `was`: the chart as it was when he opened it, for a save. */
+type Asking = { act: "approve" | "save" | "reject"; row: ChartReviewRow; was?: ChartFigureType };
 const NOW =
   "Every student who gets this question sees it from now on, in place of the original picture.";
 const QUESTION = {
@@ -56,7 +58,11 @@ export default function ChartReviewClient({ rows }: Props) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<ChartReviewRow | null>(null);
+  const [editing, setEditing] = useState<{
+    row: ChartReviewRow;
+    was: ChartFigureType;
+  } | null>(null);
+  const { sheet: leaveSheet } = useAskBeforeLeaving();
   const [feedback, setFeedback] = useState<{
     kind: "success" | "error";
     message: string;
@@ -73,7 +79,7 @@ export default function ChartReviewClient({ rows }: Props) {
     open();
   };
 
-  function go({ act, row }: Asking) {
+  function go({ act, row, was }: Asking) {
     if (answered.current) return;
     answered.current = true;
     shut();
@@ -82,9 +88,11 @@ export default function ChartReviewClient({ rows }: Props) {
     const where = `${row.source_pdf ?? "a file"}, page ${row.source_page ?? "?"}`;
     startTransition(async () => {
       try {
-        if (act === "save")
-          await actionEditChart({ questionId: row.question_id, chartData: row.chart_data });
-        else if (act === "approve") await actionApproveChart({ questionId: row.question_id });
+        if (act === "save" && was) {
+          const chart = { questionId: row.question_id, chartData: row.chart_data, was };
+          const r = await actionEditChart(chart);
+          if (!r.ok) return setFeedback({ kind: "error", message: r.error });
+        } else if (act === "approve") await actionApproveChart({ questionId: row.question_id });
         else await actionRejectChart({ questionId: row.question_id });
         setFeedback({
           kind: "success",
@@ -132,25 +140,30 @@ export default function ChartReviewClient({ rows }: Props) {
           busy={busyId === row.question_id}
           onApprove={() => ask({ act: "approve", row })}
           onReject={() => reject(row)}
-          onEdit={() => setEditing(row)}
+          onEdit={() => {
+            setFeedback(null);
+            setEditing({ row, was: row.chart_data });
+          }}
         />
       ))}
 
       {/* out of the way while it asks; "Not now" brings it back with what he drew */}
       {editing && !asking && (
         <EditModal
-          row={editing}
-          busy={busyId === editing.question_id}
-          failed={feedback?.kind === "error"}
+          row={editing.row}
+          stored={editing.was}
+          busy={busyId === editing.row.question_id}
+          failed={feedback?.kind === "error" ? feedback.message : null}
           onSave={(edited) => {
-            const row = { ...editing, chart_data: edited };
-            setEditing(row);
-            ask({ act: "save", row });
+            const row = { ...editing.row, chart_data: edited };
+            setEditing({ ...editing, row });
+            ask({ act: "save", row, was: editing.was });
           }}
           onCancel={() => setEditing(null)}
         />
       )}
 
+      {leaveSheet}
       <Sheet open={asking} close={shut} title={about ? QUESTION[about.act].title : ""}>
         {about && (
           <>
@@ -302,14 +315,17 @@ function ConfidencePill({ confidence }: { confidence: number }) {
 
 function EditModal({
   row,
+  stored,
   busy,
   failed,
   onSave,
   onCancel,
 }: {
   row: ChartReviewRow;
+  stored: ChartFigureType;
   busy: boolean;
-  failed: boolean;
+  /** What went wrong with the save, in words. */
+  failed: string | null;
   onSave: (edited: ChartFigureType) => void;
   onCancel: () => void;
 }) {
@@ -320,10 +336,11 @@ function EditModal({
     <div
       ref={box}
       tabIndex={-1}
-      onKeyDown={(e) => e.key === "Escape" && !busy && onCancel()}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-6"
+      onKeyDown={(e) => e.key === "Escape" && !busy && leaving(onCancel)}
+      // no higher than a sheet, so the question before leaving stands over it
+      className="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto p-4 sm:p-6"
       style={{ background: "color-mix(in srgb, var(--sunk, #000) 70%, transparent)" }}
-      onClick={onCancel}
+      onClick={() => !busy && leaving(onCancel)}
     >
       <div
         role="dialog"
@@ -348,7 +365,7 @@ function EditModal({
           <button
             type="button"
             className="wb-btn"
-            onClick={onCancel}
+            onClick={() => leaving(onCancel)}
             disabled={busy}
             aria-label="Close editor"
           >
@@ -357,11 +374,12 @@ function EditModal({
         </header>
         {failed && (
           <p className="wb-alert" role="alert">
-            That did not go through. Try again.
+            {failed}
           </p>
         )}
         <ChartFigureEditor
           initial={row.chart_data}
+          stored={stored}
           subject={row.subject}
           onSave={onSave}
           onCancel={onCancel}

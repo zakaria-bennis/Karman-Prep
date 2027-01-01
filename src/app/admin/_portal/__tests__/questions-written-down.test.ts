@@ -171,12 +171,17 @@ describe("one line for each act", () => {
     ],
     [
       "edit",
-      () => actionUpdateInspectedQuestion({ questionId: Q, hint: "Look again" }),
+      () => actionUpdateInspectedQuestion({ questionId: Q, hint: "Look again", was: {} }),
       ["question edited", one, "Edited a question"],
     ],
     [
       "edit the answer",
-      () => actionUpdateInspectedQuestion({ questionId: Q, correct_answer: "C" }),
+      () =>
+        actionUpdateInspectedQuestion({
+          questionId: Q,
+          correct_answer: "C",
+          was: { correct_answer: "A" },
+        }),
       ["question edited", one, "Edited a question and its right answer"],
     ],
     [
@@ -191,7 +196,7 @@ describe("one line for each act", () => {
     ],
     [
       "chart edited",
-      () => actionEditChart({ questionId: Q, chartData: chart }),
+      () => actionEditChart({ questionId: Q, chartData: chart, was: {} as never }),
       ["chart changed", one, "Edited a question’s chart"],
     ],
     [

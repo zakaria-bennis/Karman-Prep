@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ save: vi.fn(), place: vi.fn() }));
+const m = vi.hoisted(() => ({ save: vi.fn(), place: vi.fn(), out: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("./class-actions", () => ({
   saveClass: m.save,
@@ -13,13 +13,16 @@ vi.mock("./class-actions", () => ({
   createClass: vi.fn(),
   setSetupDone: vi.fn(),
 }));
-vi.mock("../people/actions", () => ({ placeInClass: m.place, takeOutOfClass: vi.fn() }));
+vi.mock("../people/actions", () => ({ placeInClass: m.place, takeOutOfClass: m.out }));
 import { sayYes } from "../_portal/__tests__/say-yes";
-import { ChangeClass, PlaceSeat } from "./ClassControls";
+import { sheetGone } from "@/test/until";
+import { ChangeClass, PlaceSeat, TakeOut } from "./ClassControls";
 
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 beforeEach(() => {
   vi.resetAllMocks();
+  window.sessionStorage.clear();
+  m.out.mockResolvedValue({ ok: true });
   m.save.mockResolvedValue({ ok: true });
   m.place.mockResolvedValue({ ok: true });
 });
@@ -30,6 +33,9 @@ it("sends only what this window changed, whatever another one saved since it ope
   const draw = (seats: number) => (
     <ChangeClass
       cohortId="c"
+      tutorName="Tia"
+      students={0}
+      ended={false}
       now={{ ...now, seats }}
       tutors={[{ id: "t", name: "Tia" }]}
       satDates={["2099-05-01"]}
@@ -57,16 +63,64 @@ it("has no class chosen at first, and asks before it places someone", async () =
   await waitFor(() => expect(m.place).toHaveBeenCalledWith({ userId: "u", cohortId: "tue" }));
 });
 
-it("never shows another tutor as the class's own, when its own is no longer offered", () => {
+const change = (over: Partial<Parameters<typeof ChangeClass>[0]> = {}) => {
   render(
     <ChangeClass
       cohortId="c"
+      tutorName="Kwame Park"
+      students={0}
+      ended={false}
       now={{ name: "Tuesday", tutorId: "gone", satDate: "2099-05-01", seats: 2 }}
       tutors={[{ id: "t", name: "Tia" }]}
       satDates={["2099-05-01"]}
+      {...over}
     />
   );
   press("Change");
+};
+
+it("names the class's own tutor and says it, when he is no longer offered", () => {
+  change();
   const field = screen.getByLabelText<HTMLSelectElement>("Tutor");
-  expect(field.selectedOptions[0].text).toBe("The tutor it has now");
+  expect(field.selectedOptions[0].text).toBe("Kwame Park, no longer a tutor");
+});
+
+it("asks before it gives the class to another tutor, for that emails everyone in it", async () => {
+  change();
+  fireEvent.change(screen.getByLabelText("Tutor"), { target: { value: "t" } });
+  press("Save");
+  await screen.findByText("It leaves Kwame Park. The class and both tutors are emailed.");
+  expect(m.save).not.toHaveBeenCalled();
+  await sayYes("Give Tuesday to Tia?", "Give it");
+  await waitFor(() => expect(m.save).toHaveBeenCalledWith({ cohortId: "c", tutorId: "t" }));
+});
+
+it.each([
+  [0, false, /^Nobody is in it\. Closing calls off the days still to come/],
+  [3, false, /^It has 3 students\. Place them in another class before you close it/],
+  [1, true, /Its 1 student stays in its history/],
+] as const)("says what closing does to its %i students", (students, ended, words) => {
+  change({ students, ended });
+  expect(screen.getByText(words)).toBeTruthy();
+});
+
+it("keeps what was changed in the form when its window or the page is left", async () => {
+  change();
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Tuesday evening" } });
+  cleanup();
+  change({ cohortId: "another" });
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Tuesday");
+  cleanup();
+  change();
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Tuesday evening");
+  press("Save");
+  await sheetGone();
+  expect(window.sessionStorage.length).toBe(0);
+});
+
+it("asks before it takes someone out of a class", async () => {
+  render(<TakeOut userId="u" name="Maya Reed" cohort={{ id: "c", name: "Tuesday" }} />);
+  press("Take out");
+  await sayYes("Take Maya Reed out of Tuesday?", "Take them out");
+  await waitFor(() => expect(m.out).toHaveBeenCalledWith({ userId: "u", cohortId: "c" }));
 });

@@ -28,7 +28,7 @@ function Page() {
   );
 }
 beforeEach(() => {
-  save.mockReset().mockResolvedValue(undefined);
+  save.mockReset().mockResolvedValue({ ok: true });
   went.mockReset();
   render(<Page />);
   fireEvent.click(screen.getByRole("button", { name: "Edit: Question text" }));
@@ -43,13 +43,21 @@ it("a click elsewhere saves nothing, and Save does", async () => {
   await act(async () => {});
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(save.mock.calls).toEqual([["three"]]));
+  await waitFor(() => expect(save.mock.calls).toEqual([["three", "two"]]));
+});
+
+it("keeps the words, and says why, when another window changed them first", async () => {
+  save.mockResolvedValue({ ok: false, error: "This changed in another window." });
+  type("three");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("This changed in another window.");
+  expect(box()).toHaveValue("three");
 });
 
 it.each(["metaKey", "ctrlKey"])("%s and Enter saves", async (key) => {
   type("three");
   fireEvent.keyDown(box(), { key: "Enter", [key]: true });
-  await waitFor(() => expect(save).toHaveBeenCalledWith("three"));
+  await waitFor(() => expect(save).toHaveBeenCalledWith("three", "two"));
 });
 
 it("a link asks before the words are lost, and goes on a yes", async () => {

@@ -239,7 +239,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
                   key={t.tutorId}
                   href={`/admin/people/${t.tutorId}`}
                   title={t.name}
-                  detail={`${t.sessions} sessions`}
+                  detail={t.sessions === 1 ? "1 session" : `${t.sessions} sessions`}
                   end={money(t.revenue)}
                 />
               ))}

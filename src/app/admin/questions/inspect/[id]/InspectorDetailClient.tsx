@@ -37,7 +37,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STATUS_WORD } from "@/lib/admin/question-list";
+import { NO_STUDENT, reachOf } from "@/lib/admin/reach";
 import { useSure } from "@/app/admin/_portal/sure";
+import { leaving, useAskBeforeLeaving, useUnsaved } from "@/app/admin/_portal/unsaved";
 import type { QuestionFinding, FindingSeverity } from "@/lib/supabase/queries/quiz/findings";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import {
@@ -52,7 +54,7 @@ import ViewMode from "./_components/ViewMode";
 import EditForm from "./_components/EditForm";
 import HistoryPane from "./_components/HistoryPane";
 import { SourceLineageSection } from "./_components/SourceLineageSection";
-import { makeInitialForm, type EditFormShape } from "./_components/edit-form-utils";
+import { changesOf, makeInitialForm, type EditFormShape } from "./_components/edit-form-utils";
 import type { QuestionHistoryEntry } from "@/lib/supabase/queries/quiz/history";
 import { OrphanWarningBanner } from "@/components/admin/source-lineage/OrphanWarningBanner";
 import type { SourceLineage } from "@/lib/source-lineage/types";
@@ -109,8 +111,12 @@ export default function InspectorDetailClient({
   } | null>(null);
   const [expandedDetail, setExpandedDetail] = useState<Set<string>>(new Set());
   const [editMode, setEditMode] = useState(false);
-  const [form, setForm] = useState<EditFormShape>(() => makeInitialForm(question));
+  /** The fields as they were when he opened them: a save is measured against these, not against a newer read. */
+  const [opened, setOpened] = useState<EditFormShape>(() => makeInitialForm(question));
+  const [form, setForm] = useState<EditFormShape>(opened);
 
+  const reach = reachOf(question);
+  const gotten = reach !== NO_STUDENT && reach !== "Archived";
   const isMc = question.answer_format !== "numeric_entry";
 
   function updateField<K extends keyof EditFormShape>(key: K, value: EditFormShape[K]) {
@@ -118,106 +124,40 @@ export default function InspectorDetailClient({
   }
 
   function enterEditMode() {
-    setForm(makeInitialForm(question));
+    const now = makeInitialForm(question);
+    setOpened(now);
+    setForm(now);
     setEditMode(true);
     setFeedback(null);
   }
 
   function cancelEdit() {
-    setForm(makeInitialForm(question));
     setEditMode(false);
     setFeedback(null);
   }
 
+  const { edit, was, changes } = changesOf(form, opened, isMc);
+  useUnsaved(editMode && changes > 0);
+  const { sheet: leaveSheet } = useAskBeforeLeaving();
+
   function saveEdits() {
+    if (changes === 0) {
+      setFeedback({ kind: "success", message: "No changes to save." });
+      setEditMode(false);
+      return;
+    }
     setTopAction("saving");
     setFeedback(null);
     startTransition(async () => {
       try {
-        // Build a patch with only changed fields so we don't overwrite
-        // anything we didn't touch.
-        const original = makeInitialForm(question);
-        const patch: Record<string, unknown> = { questionId: question.id };
-        let changes = 0;
-        const stringFields = [
-          "question_text",
-          "hint",
-          "explanation_text",
-          "desmos_strategy",
-          "image_alt",
-          "passage_intro",
-          "passage",
-          "passage_a",
-          "passage_b",
-          "correct_answer",
-          "concept_slug",
-        ] as const;
-        for (const k of stringFields) {
-          if (form[k] !== original[k]) {
-            patch[k] = form[k];
-            changes++;
-          }
-        }
-        // Choices (MC only) — bundle into `choices` object
-        if (isMc) {
-          const choices: Record<string, string> = {};
-          const choiceTables: Record<
-            string,
-            import("@/types/question-table").QuestionTableData | null
-          > = {};
-          (["A", "B", "C", "D"] as const).forEach((letter) => {
-            const k = `choice_${letter.toLowerCase()}` as keyof EditFormShape;
-            if (form[k] !== original[k]) {
-              choices[letter] = form[k] as string;
-              changes++;
-            }
-            const tableKey = `choice_table_${letter.toLowerCase()}` as keyof EditFormShape;
-            if (JSON.stringify(form[tableKey]) !== JSON.stringify(original[tableKey])) {
-              choiceTables[letter] = form[tableKey] as
-                | import("@/types/question-table").QuestionTableData
-                | null;
-              changes++;
-            }
+        const r = await actionUpdateInspectedQuestion({ questionId: question.id, ...edit, was });
+        if (r.ok) {
+          setFeedback({
+            kind: "success",
+            message: `Saved ${changes} change${changes === 1 ? "" : "s"}.`,
           });
-          if (Object.keys(choices).length > 0) patch.choices = choices;
-          if (Object.keys(choiceTables).length > 0) patch.choice_tables = choiceTables;
-        }
-        // Per-choice explanations (MC only) — bundle into
-        // `explanations_per_choice` (note the plural — payload field
-        // distinct from the JSONB column name).
-        if (isMc) {
-          const epc: Record<string, string> = {};
-          let epcChanged = false;
-          (["A", "B", "C", "D"] as const).forEach((letter) => {
-            const k = `explanation_${letter.toLowerCase()}` as keyof EditFormShape;
-            if (form[k] !== original[k]) epcChanged = true;
-            if (form[k]) epc[letter] = form[k] as string;
-          });
-          if (epcChanged) {
-            patch.explanations_per_choice = epc;
-            changes++;
-          }
-        }
-        // numeric_tolerance — parse-to-number-or-null
-        if (form.numeric_tolerance !== original.numeric_tolerance) {
-          const v = form.numeric_tolerance.trim();
-          patch.numeric_tolerance = v === "" ? null : Number.parseFloat(v);
-          changes++;
-        }
-        if (changes === 0) {
-          setFeedback({ kind: "success", message: "No changes to save." });
           setEditMode(false);
-          setTopAction("idle");
-          return;
-        }
-        await actionUpdateInspectedQuestion(
-          patch as unknown as Parameters<typeof actionUpdateInspectedQuestion>[0]
-        );
-        setFeedback({
-          kind: "success",
-          message: `Saved ${changes} change${changes === 1 ? "" : "s"}.`,
-        });
-        setEditMode(false);
+        } else setFeedback({ kind: "error", message: r.error });
         router.refresh();
       } catch (err) {
         console.error(err);
@@ -391,17 +331,18 @@ export default function InspectorDetailClient({
   return (
     <div className="space-y-4">
       {sheet}
+      {leaveSheet}
       {/* Top action bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_50%,transparent)] px-4 py-3">
         <div className="flex flex-1 items-center gap-2 text-xs text-[color:var(--mute)]">
           <span>Status:</span>
-          {question.is_live ? (
+          {gotten ? (
             <span className="rounded bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-0.5 text-xs font-semibold text-[color:var(--good)]">
-              Live
+              {reach}
             </span>
           ) : (
             <span className="rounded bg-[color-mix(in_srgb,var(--warn)_15%,transparent)] px-2 py-0.5 text-xs font-semibold text-[color:var(--warn)]">
-              {question.import_status ? STATUS_WORD[question.import_status] : "Not live"}
+              {question.import_status === "needs_review" ? STATUS_WORD.needs_review : reach}
             </span>
           )}
           <span className="text-[color:var(--mute)]">·</span>
@@ -426,7 +367,7 @@ export default function InspectorDetailClient({
               {topAction === "saving" ? "Saving…" : "Save edits"}
             </button>
             <button
-              onClick={cancelEdit}
+              onClick={() => leaving(cancelEdit)}
               disabled={topAction !== "idle"}
               className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:cursor-not-allowed disabled:opacity-40"
             >

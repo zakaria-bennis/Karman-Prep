@@ -13,16 +13,24 @@ vi.mock("@/lib/auth/admin-guard", () => ({
   AdminRequiredError: class extends Error {},
   requireAdmin: async () => ({ userId: "boss" }),
 }));
-vi.mock("@/lib/admin/portal/db", () => ({ adb: () => t.db.client }));
+vi.mock("@/lib/admin/portal/db", async (real) => ({
+  ...(await real<typeof import("@/lib/admin/portal/db")>()),
+  adb: () => t.db.client,
+}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => t.db.client }));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+vi.mock("@/lib/admin/portal/act-log", () => ({ logAbout: vi.fn() }));
+vi.mock("@/lib/admin/portal/pay-owed", () => ({ owesPay: async () => false }));
+vi.mock("@/lib/mail/welcome-team", () => ({ welcomeTeam: vi.fn() }));
 vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: vi.fn() }));
-vi.mock("../people/actions", () => ({ placeInClass: vi.fn() }));
 vi.mock("@/lib/classes/tell-tutor", () => ({
   tellTutorChanged: t.changed,
   tellTutorClosed: t.closed,
   tellTutorGiven: vi.fn(),
 }));
 
-import { closeClass, saveClass } from "./class-actions";
+import { setRole } from "../people/actions";
+import { bringBack, closeClass, saveClass } from "./class-actions";
 
 const CLASS = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const THEO = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5c";
@@ -122,5 +130,53 @@ describe("closing a class", () => {
     expect(tables.cohorts[0].archived_at).not.toBeNull();
     expect(tables.sessions.map((s) => s.status)).toEqual(["scheduled", "cancelled", "scheduled"]);
     expect(t.closed).toHaveBeenCalledWith(CLASS);
+  });
+});
+
+describe("a tutor who stops being one", () => {
+  const MAYA = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5e";
+  const person = (id: string, first_name: string, last_name: string, role: string) => ({
+    id,
+    first_name,
+    last_name,
+    role,
+    email: null,
+  });
+  beforeEach(() => {
+    Object.assign(tables, {
+      users: [person(THEO, "Theo", "Park", "tutor"), person(MAYA, "Maya", "Reed", "student")],
+      tutor_assignments: [],
+      parent_student_links: [],
+      school_members: [],
+      tutor_applications: [],
+    });
+  });
+  const change = () => setRole({ userId: THEO, role: "student" });
+
+  it("is held back by a class still open and by a student, both by name, with what to do", async () => {
+    tables.tutor_assignments = [{ tutor_user_id: THEO, student_user_id: MAYA, ended_at: null }];
+    expect(await change()).toEqual({
+      ok: false,
+      error:
+        "They still teach Cohort. In Classes, open each and press Change: give it to another tutor, or close it. They are still the tutor of Maya Reed. Give each another tutor on their own page.",
+    });
+    expect(tables.users[0].role).toBe("tutor");
+  });
+
+  it("is not held back by a closed class, which says so when it is brought back", async () => {
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    expect(await bringBack({ cohortId: CLASS })).toEqual({
+      ok: true,
+      message: "Back in the list.",
+    });
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    expect(await change()).toMatchObject({ ok: true });
+    expect(tables.users[0].role).toBe("student");
+    expect(await bringBack({ cohortId: CLASS })).toEqual({
+      ok: true,
+      message:
+        "Back in the list. Theo Park is no longer a tutor. Open the class, press Change, and pick another one.",
+    });
+    expect(tables.cohorts[0].archived_at).toBeNull();
   });
 });

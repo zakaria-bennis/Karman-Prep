@@ -15,6 +15,7 @@
 import { useRef, useState } from "react";
 import { Upload, Download, Check, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { STATUS_WORD } from "@/lib/admin/question-list";
 import type { Subject } from "@/data/curriculum";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
 import {
@@ -22,6 +23,10 @@ import {
   parseCsv as sharedParseCsv,
   toBulkRows as sharedToBulkRows,
 } from "@/lib/question-bank/csv-parser";
+
+/** "1 question", "12 questions". */
+export const manyQuestions = (n: number) =>
+  `${n.toLocaleString("en-US")} ${n === 1 ? "question" : "questions"}`;
 
 interface Props {
   nodeId: string;
@@ -193,7 +198,9 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
           <Upload className="h-3.5 w-3.5" /> Choose file
         </button>
         {preview && (
-          <span className="text-xs text-[color:var(--mute)]">{preview.length} rows parsed</span>
+          <span className="text-xs text-[color:var(--mute)]">
+            {manyQuestions(preview.length)} in the file
+          </span>
         )}
       </div>
 
@@ -229,7 +236,9 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
                     </td>
                     <td className="px-3 py-2 text-[color:var(--mute)]">{r.difficulty}</td>
                     <td className="px-3 py-2 text-[color:var(--mute)]">{r.correct_answer}</td>
-                    <td className="px-3 py-2 text-[color:var(--mute)]">{r.concept_slug ?? "—"}</td>
+                    <td className="px-3 py-2 text-[color:var(--mute)]">
+                      {r.concept_slug ?? "No skill"}
+                    </td>
                     <td className="px-3 py-2">
                       <span
                         className={cn(
@@ -239,7 +248,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
                             : "bg-[color-mix(in_srgb,var(--good)_15%,transparent)] text-[color:var(--good)]"
                         )}
                       >
-                        {r.import_status ?? "ok"}
+                        {STATUS_WORD[r.import_status ?? "ok"]}
                       </span>
                     </td>
                   </tr>
@@ -260,7 +269,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
               className="wb-btn"
               data-variant="primary"
             >
-              {importing ? "Importing…" : `Import ${preview.length} questions`}
+              {importing ? "Importing…" : `Import ${manyQuestions(preview.length)}`}
             </button>
           </div>
         </div>
@@ -270,19 +279,32 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
 }
 
 export function ImportResultBanner({ result }: { result: BulkImportResult }) {
-  const total =
-    result.inserted + result.skipped_duplicates + result.flagged_for_review + result.errored;
+  const came = result.inserted + result.flagged_for_review;
+  const good = came > 0 || result.errored === 0;
   return (
-    <div className="mt-3 rounded-lg border border-[color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color-mix(in_srgb,var(--good)_10%,transparent)] px-3 py-2 text-xs text-[color:var(--good)]">
+    <div role="status" data-tone={good ? "ok" : undefined} className="wb-alert mt-3">
       <div className="flex items-center gap-2 font-semibold">
-        <Check className="h-3.5 w-3.5" /> Imported {total} rows
+        {good && <Check className="h-3.5 w-3.5" />}{" "}
+        {came ? `Imported ${manyQuestions(came)}` : "Nothing was imported"}
       </div>
-      <ul className="mt-1.5 space-y-0.5 text-[color-mix(in_srgb,var(--good)_80%,transparent)]">
-        <li>· {result.inserted} live</li>
-        <li>· {result.flagged_for_review} flagged for review</li>
-        <li>· {result.skipped_duplicates} skipped (duplicate)</li>
+      <ul className="mt-1.5 space-y-0.5">
+        {result.inserted > 0 && (
+          <li>
+            {manyQuestions(result.inserted)} in the bank. No student gets{" "}
+            {result.inserted === 1 ? "it" : "them"} yet:{" "}
+            {result.inserted === 1 ? "it is" : "they are"} not published.
+          </li>
+        )}
+        {result.flagged_for_review > 0 && (
+          <li>{manyQuestions(result.flagged_for_review)} flagged. Decide on the review page.</li>
+        )}
+        {result.skipped_duplicates > 0 && (
+          <li>{manyQuestions(result.skipped_duplicates)} skipped, already in the bank.</li>
+        )}
         {result.errored > 0 && (
-          <li className="text-[color:var(--late)]">· {result.errored} errored</li>
+          <li className="text-[color:var(--late)]">
+            {manyQuestions(result.errored)} did not go in.
+          </li>
         )}
       </ul>
       {result.errors.length > 0 && (
@@ -293,7 +315,7 @@ export function ImportResultBanner({ result }: { result: BulkImportResult }) {
           <ul className="mt-1 space-y-0.5 text-[11px]">
             {result.errors.map((e, i) => (
               <li key={i}>
-                row {e.row}: {e.message}
+                Row {e.row}: {e.message}
               </li>
             ))}
           </ul>

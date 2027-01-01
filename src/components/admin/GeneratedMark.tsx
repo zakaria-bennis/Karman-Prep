@@ -5,12 +5,14 @@
 // server action answers only an admin, so a student never gets an id to mark.
 import { useRef, useState, useTransition } from "react";
 import { putBackGenerated, reportGenerated } from "@/app/admin/generated/actions";
+import { useDraft } from "@/app/admin/_portal/draft";
 import type { PulledOut } from "@/lib/generator/admin";
 import styles from "./GeneratedMark.module.css";
 
 export default function GeneratedMark({ questionId }: { questionId: string }) {
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
+  // what he typed is there when he comes back to this question
+  const { words: reason, change: setReason, reset } = useDraft(`pull:${questionId}`);
   const [state, setState] = useState<"idle" | "done" | string>("idle");
   const [pending, start] = useTransition();
   const [undo, setUndo] = useState<PulledOut | null>(null);
@@ -31,7 +33,7 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
     return (
       <span className={styles.wrap}>
         <span className={styles.mark} role="status" tabIndex={-1} ref={land}>
-          Pulled out. No student can get it. It is on Reports.
+          Pulled out. No student gets it. It is on Reports.
         </span>
         {undo && (
           <button
@@ -90,6 +92,7 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
             event.preventDefault();
             start(async () => {
               const result = await reportGenerated({ questionId, reason });
+              if (result.ok) reset();
               shut.current = result.ok;
               setUndo((result.ok && result.undo) || null);
               setState(result.ok ? "done" : result.error);

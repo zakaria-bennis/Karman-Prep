@@ -1,5 +1,6 @@
 "use client";
 
+import { NoQuestion } from "../NoQuestion";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
@@ -26,6 +27,7 @@ export default function RapidReviewClient({
   total,
   pages,
   from,
+  rejected = false,
 }: {
   /** The questions of this page. */
   questions: BankQuestion[];
@@ -34,6 +36,8 @@ export default function RapidReviewClient({
   /** Every question that matches, on all pages. */
   total: number;
   pages: number;
+  /** The ID asked for is of a question he rejected. */
+  rejected?: boolean;
   /** Questions before this page. */
   from: number;
 }) {
@@ -200,7 +204,7 @@ export default function RapidReviewClient({
                 {(from + safeIndex + 1).toLocaleString("en-US")} of {total.toLocaleString("en-US")}
               </>
             ) : list.id ? (
-              "No question has that ID."
+              <NoQuestion rejected={rejected} />
             ) : (
               "No stored questions match this status."
             )}

@@ -422,6 +422,8 @@ export default function Studio({
           >
             {pick && (
               <NoteComposer
+                key={`${pageId}:${pick.whole ? "" : pick.selector}`}
+                about={`${pageId}:${pick.whole ? "" : pick.selector}`}
                 label={pick.whole ? "The whole page" : pick.label}
                 box={pick.whole ? null : bridge.selected}
                 room={room}
@@ -445,6 +447,7 @@ export default function Studio({
                     bridge.clearSelection();
                     say("Note saved. Send it to Claude when you're ready.");
                   }
+                  return ok;
                 }}
               />
             )}

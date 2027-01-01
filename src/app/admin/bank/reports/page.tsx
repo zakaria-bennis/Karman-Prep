@@ -1,5 +1,5 @@
 // /admin/bank/reports: questions students reported from the quiz, generated ones reported in the portal,
-// and the import team's open flags. A row opens to the question as the student sees it.
+// and the flags an admin put on a question on its own page (nothing else writes one). A row opens to the question as the student sees it.
 import type { Metadata } from "next";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
@@ -17,7 +17,7 @@ import ReportList from "./ReportList";
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
 
-/** Flags from imports listed at once. */
+/** Flags listed at once. */
 const SHOWN = 100;
 
 export default async function ReportsPage() {
@@ -61,8 +61,8 @@ export default async function ReportsPage() {
         at: f.createdAt ?? "",
         kind: "import" as const,
       }));
-  const imports = flagged(false);
-  // a flag he put on a generated question stands with the ones he pulled out, not with the import's
+  const ours = flagged(false);
+  // a flag he put on a generated question stands with the ones he pulled out, not with these
   const generated = [...of("generated"), ...flagged(true)].sort(
     (a, b) => Date.parse(b.at) - Date.parse(a.at)
   );
@@ -79,10 +79,10 @@ export default async function ReportsPage() {
       {!flags ? (
         <DidntLoad />
       ) : (
-        imports.length > 0 && (
-          <Pane title="From imports">
-            <ReportList kind="import" list={imports.slice(0, SHOWN)} />
-            <First n={Math.min(SHOWN, imports.length)} of={imports.length} />
+        ours.length > 0 && (
+          <Pane title="Flagged by an admin">
+            <ReportList kind="import" list={ours.slice(0, SHOWN)} />
+            <First n={Math.min(SHOWN, ours.length)} of={ours.length} />
           </Pane>
         )
       )}

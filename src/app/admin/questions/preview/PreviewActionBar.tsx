@@ -19,7 +19,7 @@
 //     (handled by the parent, not this component).
 // ============================================================
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   Check,
   Flag,
@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CHOSEN } from "./DeviceFrame";
 import ui from "@/app/admin/_portal/admin.module.css";
+import { useDraft } from "@/app/admin/_portal/draft";
 import { Room, tooLong } from "@/app/admin/_portal/long";
 
 /** As long as the actions take. */
@@ -74,7 +75,13 @@ export function SaidHere({ said, writing }: { said: Said | null; writing?: boole
   );
 }
 
+/** The box open above the buttons: why he flags a question, or why he rejects it. */
+export type Writing = "flag" | "reject";
+
 interface Props {
+  questionId: string;
+  writing: Writing | null;
+  onWrite: (what: Writing | null) => void;
   pending: { approve: boolean; flag: boolean; reject: boolean };
   openPanels: Set<PanelKey>;
   onApprove: () => void;
@@ -99,6 +106,9 @@ const PANEL_CHIPS: Array<{ key: PanelKey; label: string; Icon: React.ElementType
 ];
 
 export function PreviewActionBar({
+  questionId,
+  writing,
+  onWrite,
   pending,
   openPanels,
   onApprove,
@@ -109,23 +119,24 @@ export function PreviewActionBar({
   onTogglePanel,
   showSourceAssetPanels,
 }: Props) {
-  const [flagMode, setFlagMode] = useState(false);
-  const [rejectMode, setRejectMode] = useState(false);
-  const [note, setNote] = useState("");
+  const flagMode = writing === "flag";
+  const rejectMode = writing === "reject";
+  // closing the box or going to another question keeps what he typed, for this question and this box
+  const {
+    words: note,
+    change: setNote,
+    reset,
+  } = useDraft(`preview-${writing ?? "none"}:${questionId}`);
 
   const anyBusy = pending.approve || pending.flag || pending.reject;
+  const close = () => onWrite(null);
 
-  async function submitFlag() {
+  async function submit() {
     const v = note.trim();
-    if (v && !anyBusy && !tooLong(v, NOTE) && (await onFlag(v))) cancelNote();
-  }
-  async function submitReject() {
-    if (!anyBusy && !tooLong(note, NOTE) && (await onReject(note.trim()))) cancelNote();
-  }
-  function cancelNote() {
-    setNote("");
-    setFlagMode(false);
-    setRejectMode(false);
+    if (!writing || anyBusy || tooLong(note, NOTE) || (flagMode && !v)) return;
+    if (!(await (flagMode ? onFlag(v) : onReject(v)))) return;
+    reset();
+    close();
   }
 
   return (
@@ -139,11 +150,8 @@ export function PreviewActionBar({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                if (flagMode) void submitFlag();
-                if (rejectMode) void submitReject();
-              }
-              if (e.key === "Escape") cancelNote();
+              if (e.key === "Enter") void submit();
+              if (e.key === "Escape") close();
             }}
             aria-label={flagMode ? "Flag note" : "Rejection reason"}
             placeholder={
@@ -154,7 +162,7 @@ export function PreviewActionBar({
             className="min-h-11 min-w-0 flex-1 rounded-lg border border-[color:var(--line)] bg-[color:var(--sunk)] px-3 py-1.5 text-sm text-[color:var(--ink)] placeholder:text-[color:var(--mute)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"
           />
           <button
-            onClick={flagMode ? submitFlag : submitReject}
+            onClick={() => void submit()}
             disabled={anyBusy || tooLong(note, NOTE) || (flagMode && !note.trim())}
             // the portal's own main button: the shell takes the color off any other
             className={ui.btn}
@@ -163,7 +171,7 @@ export function PreviewActionBar({
             {flagMode ? "Flag" : "Reject"}
           </button>
           <button
-            onClick={cancelNote}
+            onClick={close}
             className="min-h-11 rounded-lg border border-[color:var(--line)] px-3 py-1.5 text-xs text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
           >
             Cancel
@@ -192,10 +200,7 @@ export function PreviewActionBar({
             Approve
           </button>
           <button
-            onClick={() => {
-              setRejectMode(false);
-              setFlagMode(true);
-            }}
+            onClick={() => onWrite("flag")}
             disabled={anyBusy}
             className={cn(
               "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",
@@ -222,10 +227,7 @@ export function PreviewActionBar({
             </button>
           ) : (
             <button
-              onClick={() => {
-                setFlagMode(false);
-                setRejectMode(true);
-              }}
+              onClick={() => onWrite("reject")}
               disabled={anyBusy}
               className={cn(
                 "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold disabled:opacity-50",

@@ -450,7 +450,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   {!p.cohort && !seats.length && <p className={ui.note}>Not in a class.</p>}
                   <ClassControls userId={p.id} name={p.name} current={p.cohort} classes={classes} />
                   {(privatePlan || p.tutor) && (
-                    <TutorControls userId={p.id} current={p.tutor?.id ?? null} tutors={tutors} />
+                    <TutorControls userId={p.id} name={p.name} current={p.tutor} tutors={tutors} />
                   )}
                 </div>
               )}
@@ -501,10 +501,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                             }
                             detail={f.email ?? roleWord(f.role)}
                             end={
-                              <UnlinkButton
-                                parentId={student ? f.id : p.id}
-                                studentId={student ? p.id : f.id}
-                              />
+                              <UnlinkButton parent={student ? f : p} student={student ? p : f} />
                             }
                           />
                         ))}

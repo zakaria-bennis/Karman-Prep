@@ -3,6 +3,7 @@
 // "What you've done": every note and word change she made, newest first, with where it stands, a way
 // to see it on its page, and a way to take it back. A question from Zakaria's side is answered here.
 import { useId, useState, type ReactNode } from "react";
+import { useDraft } from "@/app/admin/_portal/draft";
 import { pageById } from "@/lib/page-studio/inventory";
 import { actionReply } from "../../actions";
 import { Close } from "./icons";
@@ -150,7 +151,7 @@ function Answer({
   onAnswered: (body: string) => void;
   say: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const { words: text, change: setText, reset } = useDraft(`studio-answer:${note.serverId}`);
   const [busy, setBusy] = useState(false);
   const asked = [...note.messages].reverse().find((m) => m.author === "claude");
   if (!note.serverId) return null;
@@ -177,7 +178,7 @@ function Answer({
             setBusy(false);
             if (!res?.ok) return say(res?.error ?? "That didn't send. Check your internet.");
             onAnswered(text.trim());
-            setText("");
+            reset();
             say("Thanks. Your answer is on its way.");
           }}
         >

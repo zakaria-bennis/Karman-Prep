@@ -22,6 +22,7 @@ import {
   type AboutSender,
 } from "./actions";
 import { LongText } from "../_portal/long";
+import { useDraft } from "../_portal/draft";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
@@ -102,7 +103,7 @@ function Message({
   const leave = useLeave();
   const { busy, problem, press } = usePress();
   const [warning, setWarning] = useState(false);
-  const [reason, setReason] = useState("");
+  const { words: reason, change: setReason, reset } = useDraft(`warning:${m.id}`);
   const [warned, setWarned] = useState(false);
   const it = { kind: m.kind, id: m.id };
   const done = (words?: string) => leave(() => onGone(words ?? "Done."));
@@ -167,7 +168,7 @@ function Message({
                     () => warnSender({ userId: m.sender.id, reason, about: it }),
                     () => {
                       setWarning(false);
-                      setReason("");
+                      reset();
                       setWarned(true);
                     }
                   )

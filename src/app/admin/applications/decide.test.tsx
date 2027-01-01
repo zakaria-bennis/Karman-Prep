@@ -32,6 +32,7 @@ vi.mock("@/lib/apply/store", () => ({
   filesOf: m.files,
   fileLink: m.link,
 }));
+import { settled } from "@/test/until";
 import { DOUBLE_MS } from "../_portal/client";
 import { LateWords } from "../_portal/late";
 import ApplicationPage from "./[id]/page";
@@ -111,6 +112,28 @@ it("keeps a note he has not saved when he leaves the page, until it is saved", a
   cleanup();
   render(<Decide id="b" status="new" note="" />);
   expect(note().value).toBe("");
+});
+
+it("sends the note it began from, also after another window saved one", async () => {
+  const note = () => screen.getByLabelText<HTMLTextAreaElement>("Your note");
+  render(<Decide id="a" status="new" note="Called once" />);
+  fireEvent.change(note(), { target: { value: "Called twice" } });
+  cleanup();
+  render(<Decide id="a" status="new" note="Written elsewhere" />);
+  m.note.mockResolvedValueOnce({ ok: false, error: "It changed." });
+  press("Save the note");
+  await screen.findByText("It changed.");
+  expect(m.note).toHaveBeenLastCalledWith({ id: "a", note: "Called twice", was: "Called once" });
+  expect(note().value).toBe("Called twice");
+  // what he saves next begins from what he saved last, before the page is read again
+  m.note.mockResolvedValue({ ok: true });
+  await settled();
+  press("Save the note");
+  await waitFor(() => expect(window.sessionStorage.length).toBe(0));
+  await settled();
+  fireEvent.change(note(), { target: { value: "Called three times" } });
+  press("Save the note");
+  await waitFor(() => expect(m.note.mock.lastCall![0].was).toBe("Called twice"));
 });
 
 it("explains only the buttons that are there", async () => {

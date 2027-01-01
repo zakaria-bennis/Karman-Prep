@@ -9,6 +9,9 @@ import ui from "../../_portal/admin.module.css";
 import { day } from "../../_portal/ui";
 import { actionVoidStart } from "../start-actions";
 import { LongLine } from "../../_portal/long";
+import { useFormDraft } from "../../_portal/draft";
+
+const NOTHING = { reason: "", pick: "" };
 
 export function StartVoid({
   startId,
@@ -18,9 +21,11 @@ export function StartVoid({
   choices: Array<{ source: "placement" | "report"; id: string; score: number; at: string }>;
 }) {
   const { run, pending, said } = useAction();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [pick, setPick] = useState("");
+  const { form, put, typed, reset } = useFormDraft(`start-void:${startId}`, NOTHING);
+  const { reason, pick } = form;
+  // open on its own when words he typed came back
+  const [opened, setOpen] = useState<boolean | null>(null);
+  const open = opened ?? typed;
   const chosen = choices.find((c) => c.id === pick);
   return (
     <div className={ui.stack}>
@@ -30,7 +35,7 @@ export function StartVoid({
           className={ui.btn}
           data-kind="small"
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen(!open)}
         >
           Void the start
         </button>
@@ -55,8 +60,7 @@ export function StartVoid({
               (r) => {
                 if (r.ok) {
                   setOpen(false);
-                  setReason("");
-                  setPick("");
+                  reset();
                 }
               }
             );
@@ -67,7 +71,7 @@ export function StartVoid({
             <LongLine
               className={ui.input}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => put({ reason: e.target.value })}
               placeholder="The report was edited"
               minLength={10}
               most={500}
@@ -76,7 +80,11 @@ export function StartVoid({
           </label>
           <label className={ui.field}>
             <span>Put in its place</span>
-            <select className={ui.select} value={pick} onChange={(e) => setPick(e.target.value)}>
+            <select
+              className={ui.select}
+              value={pick}
+              onChange={(e) => put({ pick: e.target.value })}
+            >
               <option value="">
                 Nothing: the family sees In review until an admin sets a start
               </option>

@@ -24,20 +24,29 @@ const NOTE = 4000;
 export default function Decide({
   id,
   status,
-  note: saved,
+  note: read,
 }: {
   id: string;
   status: ApplyStatus;
   note: string;
 }) {
   const { run, pending, said } = useAction();
-  const { words: note, change: setNote, letGo, field } = useDraft(`application-note:${id}`, saved);
+  // the note as it is stored: what he saved last counts before the page has been read again
+  const [saved, setSaved] = useState(read);
+  useEffect(() => setSaved(read), [read]);
+  const {
+    words: note,
+    change: setNote,
+    was,
+    letGo,
+    field,
+  } = useDraft(`application-note:${id}`, saved);
   // moved along, the button he pressed is gone: the keyboard stays with the choices that are left
   const moves = useRef<HTMLDivElement>(null);
-  const was = useRef(status);
+  const before = useRef(status);
   useEffect(() => {
-    if (was.current === status) return;
-    was.current = status;
+    if (before.current === status) return;
+    before.current = status;
     if (document.activeElement === document.body) moves.current?.focus({ preventScroll: true });
   }, [status]);
   return (
@@ -97,9 +106,11 @@ export default function Decide({
           disabled={pending || note.trim() === saved || tooLong(note, NOTE)}
           onClick={() =>
             run(
-              () => noteApplication({ id, note }),
+              () => noteApplication({ id, note, was }),
               (r) => {
-                if (r.ok) letGo();
+                if (!r.ok) return;
+                letGo();
+                setSaved(note.trim());
               }
             )
           }

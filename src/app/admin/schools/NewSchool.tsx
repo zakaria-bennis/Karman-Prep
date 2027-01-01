@@ -5,6 +5,7 @@
 // From a request, the name and email are filled in.
 import { useId, useRef, useState } from "react";
 import { DOUBLE_MS, Sheet, Toast, useAction } from "../_portal/client";
+import { useFormDraft } from "../_portal/draft";
 import ui from "../_portal/admin.module.css";
 import { createSchool } from "./actions";
 
@@ -16,11 +17,14 @@ export function NewSchool({
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [name, setName] = useState(request?.school ?? "");
-  const [paid, setPaid] = useState<boolean | null>(null);
-  const [until, setUntil] = useState("");
+  const { form, put, reset } = useFormDraft(`school:${request?.id ?? "new"}`, {
+    name: request?.school ?? "",
+    paid: null as boolean | null,
+    until: "",
+    adminEmail: request?.email ?? "",
+  });
+  const { name, paid, until, adminEmail } = form;
   const terms = useId();
-  const [adminEmail, setAdminEmail] = useState(request?.email ?? "");
   // the administrator is a student or a parent here: it said so, and the next press makes the school
   const [asked, setAsked] = useState(false);
   const shownAt = useRef(0);
@@ -66,22 +70,36 @@ export function NewSchool({
                 shownAt.current = Date.now();
                 setAsked(!!(r as { ask?: boolean }).ask);
                 setProblem(r.ok ? null : r.error);
-                if (r.ok) setOpen(false);
+                if (!r.ok) return;
+                reset();
+                setOpen(false);
               }
             );
           }}
         >
           <label className={ui.field}>
             <span>Name</span>
-            <input className={ui.input} value={name} onChange={(e) => setName(e.target.value)} />
+            <input
+              className={ui.input}
+              value={name}
+              onChange={(e) => put({ name: e.target.value })}
+            />
           </label>
           <div className={ui.field}>
             <span id={terms}>What this school has</span>
             <div className={ui.seg} role="group" aria-labelledby={terms}>
-              <button type="button" aria-pressed={paid === true} onClick={() => setPaid(true)}>
+              <button
+                type="button"
+                aria-pressed={paid === true}
+                onClick={() => put({ paid: true })}
+              >
                 Paid until
               </button>
-              <button type="button" aria-pressed={paid === false} onClick={() => setPaid(false)}>
+              <button
+                type="button"
+                aria-pressed={paid === false}
+                onClick={() => put({ paid: false })}
+              >
                 Free until
               </button>
             </div>
@@ -91,7 +109,7 @@ export function NewSchool({
               required
               aria-label="Last day"
               value={until}
-              onChange={(e) => setUntil(e.target.value)}
+              onChange={(e) => put({ until: e.target.value })}
             />
           </div>
           <label className={ui.field}>
@@ -101,7 +119,7 @@ export function NewSchool({
               type="email"
               value={adminEmail}
               onChange={(e) => {
-                setAdminEmail(e.target.value);
+                put({ adminEmail: e.target.value });
                 setAsked(false);
                 setProblem(null);
               }}

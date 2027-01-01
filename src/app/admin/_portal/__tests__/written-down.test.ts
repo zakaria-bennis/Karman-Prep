@@ -507,7 +507,7 @@ describe("what an act says or refuses", () => {
     });
   });
 
-  it("asks before it moves a student out of another class, then says both classes", async () => {
+  it("places nobody before it was asked, and then says both classes", async () => {
     // seated in Monday; not in Tuesday
     tables.cohort_members = (op) => ({
       data:
@@ -518,11 +518,11 @@ describe("what an act says or refuses", () => {
     const add = { cohortId: X, email: "maya@example.com" };
     expect(await classes.addByEmail(add)).toEqual({
       ok: false,
-      error: "They are in Monday now. Move them here?",
-      from: "Monday",
+      error: "Nobody was placed yet.",
+      ask: { name: "Maya Reed", from: "Monday" },
     });
     expect(db.ops.filter((o) => o.action !== "select")).toEqual([]);
-    expect(await classes.addByEmail({ ...add, move: true })).toEqual({
+    expect(await classes.addByEmail({ ...add, told: "Monday" })).toEqual({
       ok: true,
       message: "Moved from Monday to Tuesday. They are being emailed.",
     });

@@ -13,6 +13,16 @@ import { Avatar, Chip, Empty, Pane, Row, Rows, show, ui, when } from "../_portal
 export const metadata: Metadata = { title: "People" };
 export const dynamic = "force-dynamic";
 
+/** Everyone with the role is in a group: a school's teachers and outside tutors stand with our own tutors, whom Private
+ *  counts alone. */
+const GROUP: Record<RoleFilter, string> = {
+  all: "Everyone",
+  student: "Students",
+  parent: "Parents",
+  tutor: "Tutors and school staff",
+  admin: "Admins",
+};
+
 export default async function PeoplePage({
   searchParams,
 }: {
@@ -57,7 +67,7 @@ export default async function PeoplePage({
               aria-current={r === role ? "page" : undefined}
               scroll={false}
             >
-              {r === "all" ? "Everyone" : `${roleWord(r)}s`}
+              {GROUP[r]}
               <small>{show(counts[r] ?? 0)}</small>
             </Link>
           ))}

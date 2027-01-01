@@ -62,7 +62,7 @@ export function PreviewSidePanel({
             <div className="text-[14px] leading-[1.6] text-[color:var(--info)]">
               <EditableMathText
                 value={q.desmos_strategy ?? ""}
-                onSave={(v) => edit.onSave("desmos_strategy", v)}
+                onSave={(v, was) => edit.onSave("desmos_strategy", v, was)}
                 label="Calculator tip"
                 className="block whitespace-pre-wrap"
                 allowEmpty
@@ -92,7 +92,7 @@ export function PreviewSidePanel({
             <div className="text-[14px] leading-[1.6] text-[color:var(--warn)]">
               <EditableMathText
                 value={q.hint ?? ""}
-                onSave={(v) => edit.onSave("hint", v)}
+                onSave={(v, was) => edit.onSave("hint", v, was)}
                 label="Hint"
                 className="block whitespace-pre-wrap"
                 allowEmpty

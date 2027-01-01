@@ -142,7 +142,7 @@ export default async function ReviewPage({
           <Figure
             label="Generated"
             value={show(generated)}
-            note={graded ? "Graded ones reach students" : "None reach students"}
+            note={graded ? "Graded ones reach students" : "No student gets them"}
             tone={graded ? "warn" : undefined}
           />
           <Figure

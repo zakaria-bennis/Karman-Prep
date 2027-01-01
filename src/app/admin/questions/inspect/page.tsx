@@ -117,7 +117,8 @@ export default async function InspectorPage({ searchParams }: PageProps) {
     >
       {params.accepted && (
         <p className="wb-alert" data-tone="ok" role="status">
-          The question is live. All its problems are marked as fixed.
+          Accepted. All its problems are marked as fixed.{" "}
+          <Link href={`/admin/bank/${params.accepted}`}>See whether students get it</Link>
         </p>
       )}
 

@@ -4,9 +4,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+const m = vi.hoisted(() => ({ save: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/app/admin/actions", () => ({
-  actionSaveTextbook: vi.fn(async () => undefined),
+  actionSaveTextbook: m.save,
   actionAddQuestion: vi.fn(),
 }));
 vi.mock("@/components/learn/TextbookContent", () => ({ default: () => null }));
@@ -33,7 +34,10 @@ const open = (tab: "textbook" | "questions") =>
     </div>
   );
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
-beforeEach(() => void vi.spyOn(console, "error").mockImplementation(() => {}));
+beforeEach(() => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  m.save.mockReset().mockResolvedValue({ ok: true });
+});
 afterEach(cleanup);
 
 it("asks before another part takes the lesson's typed text, and keeps it on a no", async () => {
@@ -57,6 +61,32 @@ it("asks nothing once the text is saved", async () => {
   fireEvent.click(button("Video"));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(button("Video")).toHaveAttribute("aria-current", "page");
+});
+
+it("keeps the text, and says why, when another window saved this lesson first", async () => {
+  open("textbook");
+  const text = screen.getByRole("textbox", { name: "Textbook text" });
+  m.save.mockResolvedValueOnce({ ok: false, error: "This changed in another window." });
+  fireEvent.change(text, { target: { value: "new words" } });
+  fireEvent.click(button("Save"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("This changed in another window.");
+  expect(m.save).toHaveBeenLastCalledWith("n1", "new words", "old");
+  expect(text).toHaveValue("new words");
+  await waitFor(() => expect(button("Save")).toBeEnabled());
+});
+
+it("words typed while a save is on its way are still to be saved, from the saved ones", async () => {
+  open("textbook");
+  const text = screen.getByRole("textbox", { name: "Textbook text" });
+  let arrive = (_: { ok: true }) => {};
+  m.save.mockReturnValueOnce(new Promise((done) => (arrive = done)));
+  fireEvent.change(text, { target: { value: "one" } });
+  fireEvent.click(button("Save"));
+  fireEvent.change(text, { target: { value: "one two" } });
+  arrive({ ok: true });
+  await waitFor(() => expect(button("Save")).toBeEnabled());
+  fireEvent.click(button("Save"));
+  await waitFor(() => expect(m.save).toHaveBeenLastCalledWith("n1", "one two", "one"));
 });
 
 it("asks before Cancel takes a typed question, and not for an empty form", async () => {

@@ -16,7 +16,8 @@ import {
   openClass,
   otherClassOf,
 } from "@/lib/admin/portal/class-fit";
-import { adb } from "@/lib/admin/portal/db";
+import { adb, fullName } from "@/lib/admin/portal/db";
+import { tutorsList } from "@/lib/admin/portal/classes";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { tellTutorChanged, tellTutorClosed, tellTutorGiven } from "@/lib/classes/tell-tutor";
 import { centralDay } from "@/lib/dates/test-day";
@@ -215,53 +216,61 @@ export async function setSetupDone(input: unknown): Promise<Result> {
   });
 }
 
+/** Brings a closed class back. Its tutor may have stopped teaching meanwhile (a closed class holds nobody back,
+ *  people/actions.ts setRole), and that is said then. */
 export async function bringBack(input: unknown): Promise<Result> {
   const v = idSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Check the class." };
   return guarded(async (admin) => {
-    const { data, error } = await adb()
-      .from("cohorts")
-      .update({ archived_at: null })
-      .eq("id", v.data.cohortId)
-      .select("name");
+    const c = await anyClass(v.data.cohortId);
+    const teaches = (await tutorsList()).some((t) => t.id === c.tutor_user_id);
+    const { error } = await adb().from("cohorts").update({ archived_at: null }).eq("id", c.id);
     if (error) return { ok: false, error: "It could not be brought back." };
-    if (!data?.length) throw new Refused("That class was not found.");
-    await logAdmin(
-      admin,
-      "class brought back",
-      `class:${v.data.cohortId}`,
-      `Brought back ${data[0].name}`
-    );
-    return { ok: true, message: "Back in the list." };
+    await logAdmin(admin, "class brought back", `class:${c.id}`, `Brought back ${c.name}`);
+    if (teaches) return { ok: true, message: "Back in the list." };
+    const { data: was } = await adb()
+      .from("users")
+      .select("first_name, last_name, email")
+      .eq("id", c.tutor_user_id)
+      .maybeSingle();
+    return {
+      ok: true,
+      message: `Back in the list. ${was ? fullName(was) : "Its tutor"} is no longer a tutor. Open the class, press Change, and pick another one.`,
+    };
   });
 }
 
 const addSchema = idSchema.extend({
   email: z.string().trim().toLowerCase().email("Type the student's email."),
-  /** Pressed again after hearing which class they would leave. */
-  move: z.boolean().optional(),
+  /** The class he was told they leave, empty for none. Without it nobody is placed: he is asked first. */
+  told: z.string().max(500).optional(),
 });
 
-/** Adds a student to this class by their email. One who sits in another class would leave it, so that is asked
- *  first: `from` names it, and nothing moves until the press that says `move`. */
-export async function addByEmail(input: unknown): Promise<Result & { from?: string }> {
+/** Adds a student to this class by their email. They hear of it by email, and one who sits in another class leaves it,
+ *  so the first press places nobody: `ask` says who it is and what they leave, for the question. */
+export async function addByEmail(
+  input: unknown
+): Promise<Result & { ask?: { name: string; from: string } }> {
   const v = addSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the email." };
-  const { cohortId, email, move } = v.data;
-  let from = "";
+  const { cohortId, email, told } = v.data;
+  let ask: { name: string; from: string } | undefined;
   const found = await guarded(async () => {
     const { data, error } = await adb()
       .from("users")
-      .select("id, clerk_id")
+      .select("id, clerk_id, role, first_name, last_name, email")
       .ilike("email", exactly(email))
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new Refused("No account has that email yet.");
     if (!(await provenEmail(data.clerk_id, email))) throw new Refused(notProven(email));
-    if (!move) from = await otherClassOf(data.id, cohortId);
+    if (data.role !== "student") throw new Refused("Only students can be placed in a class.");
+    const from = await otherClassOf(data.id, cohortId);
+    // he answered about another class than the one they sit in now: asked again
+    if (told !== from) ask = { name: fullName(data), from };
     return { ok: true, id: data.id };
   });
   if (!found.ok) return found;
-  if (from) return { ok: false, error: `They are in ${from} now. Move them here?`, from };
+  if (ask) return { ok: false, error: "Nobody was placed yet.", ask };
   return placeInClass({ userId: found.id, cohortId });
 }

@@ -2,8 +2,9 @@
 
 // Classes' small controls: make a class, change or close one, place a paid seat, add or take out a student, mark setup.
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { Confirm, DOUBLE_MS, Sheet, Toast, useAction, type Result } from "../_portal/client";
+import { useState } from "react";
+import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client";
+import { useFormDraft } from "../_portal/draft";
 import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
@@ -15,6 +16,7 @@ import {
   saveClass,
   setSetupDone,
 } from "./class-actions";
+import { placing, takingOut } from "./placing";
 
 /** "Sat, Mar 13, 2027" for an official SAT date (a plain date, read at noon so no time zone moves it). */
 const satWords = (d: string) =>
@@ -33,7 +35,13 @@ function ClassFields({
   set,
   tutors,
   satDates,
-}: Choices & { v: ClassValues; set: (part: Partial<ClassValues>) => void }) {
+  tutorName,
+}: Choices & {
+  v: ClassValues;
+  set: (part: Partial<ClassValues>) => void;
+  /** Who teaches it now, for one who is no longer offered. */
+  tutorName?: string | null;
+}) {
   return (
     <>
       <label className={ui.field}>
@@ -60,7 +68,7 @@ function ClassFields({
           )}
           {/* one who is no longer offered: without this the field showed the first tutor of the list as theirs */}
           {v.tutorId && !tutors.some((t) => t.id === v.tutorId) && (
-            <option value={v.tutorId}>The tutor it has now</option>
+            <option value={v.tutorId}>{tutorName ?? "Its tutor"}, no longer a tutor</option>
           )}
           {tutors.map((t) => (
             <option key={t.id} value={t.id}>
@@ -112,7 +120,11 @@ export function NewClass({
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(!!sat);
   const [problem, setProblem] = useState<string | null>(null);
-  const [v, setV] = useState<ClassValues>({
+  const {
+    form: v,
+    put,
+    reset,
+  } = useFormDraft<ClassValues>("class", {
     name: "",
     tutorId: "",
     satDate: sat ?? satDates[0] ?? "",
@@ -133,6 +145,7 @@ export function NewClass({
               (r) => {
                 setProblem(r.ok ? null : r.error);
                 if (r.ok) {
+                  reset();
                   setOpen(false);
                   const id = (r as { id?: string }).id;
                   if (id) router.push(`/admin/cohorts/${id}`);
@@ -141,12 +154,8 @@ export function NewClass({
             );
           }}
         >
-          <ClassFields
-            v={v}
-            set={(part) => setV((was) => ({ ...was, ...part }))}
-            tutors={tutors}
-            satDates={satDates}
-          />
+          <ClassFields v={v} set={put} tutors={tutors} satDates={satDates} />
+          <small className={ui.note}>The tutor is emailed about it.</small>
           {/* said here: the toast is behind this window */}
           {problem && <p role="alert">{problem}</p>}
           <button className={ui.btn} data-kind="main" disabled={pending}>
@@ -159,26 +168,65 @@ export function NewClass({
   );
 }
 
+/** What closing it does to its students (closeClass), read before he presses. */
+const closing = (students: number, ended: boolean) => {
+  const many = students === 1 ? "1 student" : `${students} students`;
+  if (ended)
+    return students === 0
+      ? "Closing takes it off the list."
+      : `Closing takes it off the list. Its ${many} ${students === 1 ? "stays" : "stay"} in its history.`;
+  return students === 0
+    ? "Nobody is in it. Closing calls off the days still to come, and its tutor is emailed about those."
+    : `It has ${many}. Place them in another class before you close it.`;
+};
+
 /** Change a class, or close it once nobody is in it. */
 export function ChangeClass({
   cohortId,
   now,
+  tutorName,
+  students,
+  ended,
   tutors,
   satDates,
-}: Choices & { cohortId: string; now: ClassValues }) {
+}: Choices & {
+  cohortId: string;
+  now: ClassValues;
+  tutorName: string | null;
+  /** How many are in it now. */
+  students: number;
+  ended: boolean;
+}) {
   const { run, pending, said } = useAction();
+  const { sure, sheet, asking } = useSure();
   const [open, setOpen] = useState(false);
-  const [v, setV] = useState(now);
   // the class as it was when the window opened: only what he changed since is sent, so this window never puts back
   // what another one saved
   const [was, setWas] = useState(now);
+  const { form: v, put, reset } = useFormDraft(`class:${cohortId}`, was);
   const changed = Object.fromEntries(
     (Object.keys(was) as (keyof ClassValues)[]).flatMap((k) => (v[k] === was[k] ? [] : [[k, v[k]]]))
   );
   const [problem, setProblem] = useState<string | null>(null);
   const done = (r: Result) => {
     setProblem(r.ok ? null : r.error);
-    if (r.ok) setOpen(false);
+    if (r.ok) {
+      reset();
+      setOpen(false);
+    }
+  };
+  const save = async () => {
+    const next = changed.tutorId && tutors.find((t) => t.id === changed.tutorId)?.name;
+    if (
+      next &&
+      !(await sure({
+        title: `Give ${was.name} to ${next}?`,
+        say: `It leaves ${tutorName ?? "its tutor"}. The class and both tutors are emailed.`,
+        yes: "Give it",
+      }))
+    )
+      return;
+    run(() => saveClass({ cohortId, ...changed }), done);
   };
   return (
     <>
@@ -187,7 +235,6 @@ export function ChangeClass({
         className={ui.btn}
         data-kind="small"
         onClick={() => {
-          setV(now);
           setWas(now);
           setProblem(null);
           setOpen(true);
@@ -195,20 +242,15 @@ export function ChangeClass({
       >
         Change
       </button>
-      <Sheet open={open} close={() => setOpen(false)} title="Change this class">
+      <Sheet open={open} close={() => !asking && setOpen(false)} title="Change this class">
         <form
           className={ui.stack}
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => saveClass({ cohortId, ...changed }), done);
+            void save();
           }}
         >
-          <ClassFields
-            v={v}
-            set={(part) => setV((was) => ({ ...was, ...part }))}
-            tutors={tutors}
-            satDates={satDates}
-          />
+          <ClassFields v={v} set={put} tutors={tutors} satDates={satDates} tutorName={tutorName} />
           {problem && <p role="alert">{problem}</p>}
           <span className={ui.actions}>
             <button
@@ -227,8 +269,10 @@ export function ChangeClass({
               Close this class
             </Confirm>
           </span>
+          <small className={ui.note}>{closing(students, ended)}</small>
         </form>
       </Sheet>
+      {sheet}
       {!open && <Toast said={said} />}
     </>
   );
@@ -275,12 +319,8 @@ export function PlaceSeat({
         disabled={pending || !to}
         onClick={async () => {
           if (!to) return;
-          const yes = await sure({
-            title: `Place ${name} in ${to.name}?`,
-            say: "They are emailed about the class.",
-            yes: "Place them",
-          });
-          if (yes) run(() => placeInClass({ userId, cohortId: to.id }));
+          if (await sure(placing(name, to.name)))
+            run(() => placeInClass({ userId, cohortId: to.id }));
         }}
       >
         Place
@@ -291,30 +331,41 @@ export function PlaceSeat({
   );
 }
 
-export function AddStudent({ cohortId, full }: { cohortId: string; full: boolean }) {
-  const { run, pending, said } = useAction();
+export function AddStudent({
+  cohortId,
+  name,
+  full,
+}: {
+  cohortId: string;
+  /** The class, as the page names it. */
+  name: string;
+  full: boolean;
+}) {
+  const { run, pending, said, clear } = useAction();
+  const { sure, sheet } = useSure();
   const [email, setEmail] = useState("");
-  // the class they would leave, once the first press has found one: the second press moves them
-  const [from, setFrom] = useState<string | null>(null);
-  const shownAt = useRef(0);
   if (full)
     return (
       <p className={ui.note}>This class is full. Take a student out before you add another.</p>
+    );
+  /** `told`: the class he was told they leave, empty for none. Nobody is placed before he was asked. */
+  const add = (told?: string) =>
+    run(
+      () => addByEmail({ cohortId, email, told }),
+      async (r) => {
+        if (r.ok) return setEmail("");
+        const { ask } = r as { ask?: { name: string; from: string } };
+        if (!ask) return;
+        clear();
+        if (await sure(placing(ask.name, name, ask.from))) add(ask.from);
+      }
     );
   return (
     <form
       className={ui.actions}
       onSubmit={(e) => {
         e.preventDefault();
-        if (from && Date.now() - shownAt.current < DOUBLE_MS) return;
-        run(
-          () => addByEmail({ cohortId, email, move: !!from }),
-          (r) => {
-            if (r.ok) setEmail("");
-            shownAt.current = Date.now();
-            setFrom((r as { from?: string }).from ?? null);
-          }
-        );
+        add();
       }}
     >
       <input
@@ -322,32 +373,45 @@ export function AddStudent({ cohortId, full }: { cohortId: string; full: boolean
         style={{ flex: 1, minWidth: 0 }}
         type="email"
         value={email}
-        onChange={(e) => {
-          setEmail(e.target.value);
-          setFrom(null);
-        }}
+        onChange={(e) => setEmail(e.target.value)}
         placeholder="A student's email"
         aria-label="Add a student by email"
       />
       <button className={ui.btn} data-kind="small" disabled={pending || !email}>
-        {from ? `Move from ${from}` : "Add"}
+        Add
       </button>
+      {sheet}
       <Toast said={said} />
     </form>
   );
 }
 
-export function TakeOut({ userId, cohortId }: { userId: string; cohortId: string }) {
+export function TakeOut({
+  userId,
+  name,
+  cohort,
+}: {
+  userId: string;
+  name: string;
+  cohort: { id: string; name: string };
+}) {
   const { run, pending, said } = useAction();
+  const { sure, sheet } = useSure();
   return (
     <>
-      <Confirm
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
         disabled={pending}
-        sure="Take out?"
-        onConfirm={() => run(() => takeOutOfClass({ userId, cohortId }))}
+        onClick={async () => {
+          if (await sure(takingOut(name, cohort.name)))
+            run(() => takeOutOfClass({ userId, cohortId: cohort.id }));
+        }}
       >
         Take out
-      </Confirm>
+      </button>
+      {sheet}
       <Toast said={said} />
     </>
   );

@@ -4,8 +4,8 @@
 // checked again on the server (actions.ts, plan-actions.ts, impersonation-actions.ts).
 import { useState } from "react";
 import { actionImpersonateUser } from "../../impersonation-actions";
-import { Confirm, Toast, useAction } from "../../_portal/client";
-import { useDraft } from "../../_portal/draft";
+import { Toast, useAction } from "../../_portal/client";
+import { useDraft, useFormDraft } from "../../_portal/draft";
 import { useSure } from "../../_portal/sure";
 import ui from "../../_portal/admin.module.css";
 import {
@@ -18,10 +18,19 @@ import {
   takeOutOfClass,
   unlinkFamily,
 } from "../actions";
+import { placing, takingOut } from "../../cohorts/placing";
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
 import type { BillingTerm } from "@/lib/integrations/stripe/prices";
 import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 import { LongLine, LongText, tooLong } from "../../_portal/long";
+
+type Given = { plan: "practice" | "pro"; endsOn: string; reason: string };
+const NO_PLAN: Given = { plan: "pro", endsOn: "", reason: "" };
+const TERMS: Record<BillingTerm, string> = {
+  year: "for 12 months",
+  quarter: "every 3 months",
+  month: "monthly",
+};
 
 export function PlanControls({
   userId,
@@ -37,10 +46,11 @@ export function PlanControls({
 }) {
   const { run, pending, said } = useAction();
   const { sure, sheet } = useSure();
-  const [open, setOpen] = useState(false);
-  const [plan, setPlan] = useState<"practice" | "pro">("pro");
-  const [endsOn, setEndsOn] = useState("");
-  const [reason, setReason] = useState("");
+  const { form, put, typed, reset } = useFormDraft(`plan:${userId}`, NO_PLAN);
+  const { plan, endsOn, reason } = form;
+  // open on its own when words he typed came back
+  const [opened, setOpen] = useState<boolean | null>(null);
+  const open = opened ?? typed;
   const [term, setTerm] = useState<BillingTerm>(subscription?.term ?? PRO_DEFAULT_TERM);
   return (
     <div className={ui.stack}>
@@ -50,7 +60,7 @@ export function PlanControls({
           className={ui.btn}
           data-kind="small"
           aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen(!open)}
         >
           Give a plan
         </button>
@@ -84,7 +94,7 @@ export function PlanControls({
               (r) => {
                 if (r.ok) {
                   setOpen(false);
-                  setReason("");
+                  reset();
                 }
               }
             );
@@ -92,7 +102,12 @@ export function PlanControls({
         >
           <div className={ui.seg} role="group" aria-label="Plan">
             {(["practice", "pro"] as const).map((p) => (
-              <button key={p} type="button" aria-pressed={plan === p} onClick={() => setPlan(p)}>
+              <button
+                key={p}
+                type="button"
+                aria-pressed={plan === p}
+                onClick={() => put({ plan: p })}
+              >
                 {p === "pro" ? "Pro" : "Pro from a school or tutor"}
               </button>
             ))}
@@ -103,7 +118,7 @@ export function PlanControls({
               className={ui.input}
               type="date"
               value={endsOn}
-              onChange={(e) => setEndsOn(e.target.value)}
+              onChange={(e) => put({ endsOn: e.target.value })}
             />
           </label>
           <label className={ui.field}>
@@ -111,7 +126,7 @@ export function PlanControls({
             <LongLine
               className={ui.input}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => put({ reason: e.target.value })}
               placeholder="A tester, a friend, a refund made good"
               most={200}
             />
@@ -129,9 +144,15 @@ export function PlanControls({
       {subscription && (
         <form
           className={ui.actions}
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            run(() => actionChangePlan({ subscriptionId: subscription.id, planId: "pro", term }));
+            const yes = await sure({
+              title: `Change how ${name} pays for Pro?`,
+              say: `They pay for it ${TERMS[term]} from now on.`,
+              yes: "Change it",
+            });
+            if (yes)
+              run(() => actionChangePlan({ subscriptionId: subscription.id, planId: "pro", term }));
           }}
         >
           <select
@@ -141,9 +162,11 @@ export function PlanControls({
             onChange={(e) => setTerm(e.target.value as BillingTerm)}
             aria-label="Pro billing"
           >
-            <option value="year">Pro, for 12 months</option>
-            <option value="quarter">Pro, every 3 months</option>
-            <option value="month">Pro, monthly</option>
+            {(Object.keys(TERMS) as BillingTerm[]).map((t) => (
+              <option key={t} value={t}>
+                Pro, {TERMS[t]}
+              </option>
+            ))}
           </select>
           <button className={ui.btn} data-kind="small" disabled={pending}>
             Change term
@@ -175,20 +198,8 @@ export function ClassControls({
   const to = open.find((c) => c.id === picked);
   const place = async () => {
     if (!to) return;
-    const yes = await sure(
-      current
-        ? {
-            title: `Move ${name} to ${to.name}?`,
-            say: `They leave ${current.name}, and are emailed about the new class.`,
-            yes: "Move them",
-          }
-        : {
-            title: `Place ${name} in ${to.name}?`,
-            say: "They are emailed about the class.",
-            yes: "Place them",
-          }
-    );
-    if (yes) run(() => placeInClass({ userId, cohortId: to.id }));
+    if (await sure(placing(name, to.name, current?.name)))
+      run(() => placeInClass({ userId, cohortId: to.id }));
   };
   return (
     <div className={ui.actions}>
@@ -224,13 +235,18 @@ export function ClassControls({
       )}
       {open.length === 0 && !current && <p className={ui.note}>No class has an open seat.</p>}
       {current && (
-        <Confirm
+        <button
+          type="button"
+          className={ui.btn}
+          data-kind="small"
           disabled={pending}
-          sure="Take out?"
-          onConfirm={() => run(() => takeOutOfClass({ userId, cohortId: current.id }))}
+          onClick={async () => {
+            if (await sure(takingOut(name, current.name)))
+              run(() => takeOutOfClass({ userId, cohortId: current.id }));
+          }}
         >
           Take out
-        </Confirm>
+        </button>
       )}
       {sheet}
       <Toast said={said} />
@@ -240,17 +256,20 @@ export function ClassControls({
 
 export function TutorControls({
   userId,
+  name,
   current,
   tutors,
 }: {
   userId: string;
-  current: string | null;
+  name: string;
+  current: { id: string; name: string } | null;
   tutors: Array<{ id: string; name: string; calendar: boolean }>;
 }) {
   const { run, pending, said } = useAction();
-  const others = tutors.filter((t) => t.id !== current);
+  const { sure, sheet } = useSure();
+  const others = tutors.filter((t) => t.id !== current?.id);
   const [picked, setPick] = useState(others[0]?.id ?? "");
-  const pick = others.some((t) => t.id === picked) ? picked : (others[0]?.id ?? "");
+  const to = others.find((t) => t.id === picked) ?? others[0];
   if (others.length === 0)
     return current ? null : <p className={ui.note}>No tutors yet. Make someone a tutor first.</p>;
   return (
@@ -258,7 +277,7 @@ export function TutorControls({
       <select
         className={ui.select}
         style={{ width: 0, flex: 1, minWidth: 0 }}
-        value={pick}
+        value={to.id}
         onChange={(e) => setPick(e.target.value)}
         aria-label="Tutor"
       >
@@ -272,11 +291,21 @@ export function TutorControls({
         type="button"
         className={ui.btn}
         data-kind="small"
-        disabled={pending || !pick}
-        onClick={() => run(() => assignTutor({ userId, tutorId: pick }))}
+        disabled={pending}
+        onClick={async () => {
+          const yes =
+            !current ||
+            (await sure({
+              title: `Give ${name} to ${to.name}?`,
+              say: `${current.name} stops being their tutor.`,
+              yes: "Change tutor",
+            }));
+          if (yes) run(() => assignTutor({ userId, tutorId: to.id }));
+        }}
       >
         {current ? "Change tutor" : "Give tutor"}
       </button>
+      {sheet}
       <Toast said={said} />
     </div>
   );
@@ -315,17 +344,34 @@ export function FamilyControls({ userId, other }: { userId: string; other: "pare
   );
 }
 
-export function UnlinkButton({ parentId, studentId }: { parentId: string; studentId: string }) {
+export function UnlinkButton({
+  parent,
+  student,
+}: {
+  parent: { id: string; name: string };
+  student: { id: string; name: string };
+}) {
   const { run, pending, said } = useAction();
+  const { sure, sheet } = useSure();
   return (
     <>
-      <Confirm
+      <button
+        type="button"
+        className={ui.btn}
+        data-kind="small"
         disabled={pending}
-        sure="Unlink?"
-        onConfirm={() => run(() => unlinkFamily({ parentId, studentId }))}
+        onClick={async () => {
+          const yes = await sure({
+            title: `Unlink ${parent.name} from ${student.name}?`,
+            say: `${parent.name} cannot see ${student.name}'s work any more.`,
+            yes: "Unlink them",
+          });
+          if (yes) run(() => unlinkFamily({ parentId: parent.id, studentId: student.id }));
+        }}
       >
         Unlink
-      </Confirm>
+      </button>
+      {sheet}
       <Toast said={said} />
     </>
   );

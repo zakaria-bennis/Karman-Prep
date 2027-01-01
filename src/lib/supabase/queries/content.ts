@@ -4,6 +4,7 @@
 // (fallback to curriculum.ts defaults when no row exists).
 // ============================================================
 
+import { wouldWipe } from "@/lib/admin/changed";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { NodeContent } from "@/types/quiz";
 
@@ -24,19 +25,40 @@ export async function fetchAllNodeContent(): Promise<NodeContent[]> {
   return data ?? [];
 }
 
-export async function upsertTextbook(
+/** Saves a lesson's page; false when one was saved since `was` was opened, and nothing is written then. */
+export async function saveTextbook(
   nodeId: string,
-  textbookContent: string,
+  { textbook, was }: { textbook: string; was: string },
   updatedBy: string
-): Promise<void> {
+): Promise<boolean> {
   const supabase = createAdminClient();
-  const { error } = await supabase.from("node_content").upsert({
-    node_id: nodeId,
-    textbook_content: textbookContent,
+  const { data: row, error: unread } = await supabase
+    .from("node_content")
+    .select("textbook_content, updated_at")
+    .eq("node_id", nodeId)
+    .maybeSingle();
+  if (unread) throw unread;
+  // none saved yet: what he opened is the lesson's own first text
+  if (row && row.textbook_content !== null && wouldWipe(was, row.textbook_content, textbook))
+    return false;
+  const next = {
+    textbook_content: textbook,
     updated_by: updatedBy,
     updated_at: new Date().toISOString(),
-  });
+  };
+  if (!row) {
+    const { error } = await supabase.from("node_content").insert({ node_id: nodeId, ...next });
+    // 23505: another window saved the first one in the meantime
+    if (error && error.code !== "23505") throw error;
+    return !error;
+  }
+  // one saved between the read above and this write is not wiped either
+  const write = supabase.from("node_content").update(next).eq("node_id", nodeId);
+  const { data, error } = await (
+    row.updated_at ? write.eq("updated_at", row.updated_at) : write
+  ).select("node_id");
   if (error) throw error;
+  return !!data?.length;
 }
 
 export async function upsertVideoURL(

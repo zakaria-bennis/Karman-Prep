@@ -74,6 +74,8 @@ export const inspectedQuestionEditSchema = z.object({
   explanations_per_choice: z.partialRecord(answerLetterSchema, z.string()).optional(),
   explanation_figure: explanationFigureSchema.optional(),
   concept_slug: z.string().optional(),
+  /** What the changed fields held when he opened them (src/lib/admin/changed.ts). */
+  was: z.record(z.string(), z.unknown()),
 });
 
 // IDs are not all UUIDs (some are slug-like, e.g. node ids like "ma-15").
@@ -181,6 +183,7 @@ export const updateQuestionDifficultyLevelInputSchema = z.object({
 export const saveTextbookInputSchema = z.object({
   nodeId: nonEmptyString,
   textbook: z.string(),
+  was: z.string(),
 });
 
 export const saveVideoURLInputSchema = z.object({

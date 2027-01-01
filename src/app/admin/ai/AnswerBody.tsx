@@ -2,7 +2,6 @@
 
 // An answer a student said looks wrong, opened: the talk, the question it was about, and what he decides.
 import Link from "next/link";
-import { useState } from "react";
 import { kit } from "@/components/portal-kit/kit";
 import ui from "../_portal/admin.module.css";
 import { op } from "../_portal/opens";
@@ -11,16 +10,17 @@ import QuestionHere from "../bank/QuestionHere";
 import { doubtedQuestion } from "./actions";
 import a from "./ai.module.css";
 import { LongText } from "../_portal/long";
+import { useDraft } from "../_portal/draft";
 
 /** The question with its choices in the order that student had. */
 const theirs = (reportId: string) => doubtedQuestion({ reportId });
 
 export default function AnswerBody({ need, onGone }: { need: Of<"answer">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
-  const [words, setWords] = useState("");
+  const { words, change: setWords, letGo } = useDraft(`answer:${need.reportId}`);
   // pressed with nothing written, "wrong" says what is missing (actions.ts)
   const decide = (karmanWas: "wrong" | "right", said: string) =>
-    settle({ do: "answer", reportId: need.reportId, karmanWas, words }, said);
+    settle({ do: "answer", reportId: need.reportId, karmanWas, words }, said, false, letGo);
   return (
     <>
       <dl className={a.said}>

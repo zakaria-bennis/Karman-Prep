@@ -149,12 +149,14 @@ describe("inspectedQuestionEditSchema", () => {
     expect(
       inspectedQuestionEditSchema.safeParse({
         questionId: "q-1",
+        was: { choice_tables: { D: null } },
         choice_tables: { D: { header_row: ["x", "y"], rows: [["1", "69/10"]] } },
       }).success
     ).toBe(true);
     expect(
       inspectedQuestionEditSchema.safeParse({
         questionId: "q-1",
+        was: { choice_tables: { D: null } },
         choice_tables: { D: { header_row: ["x", "y"], rows: [["1"]] } },
       }).success
     ).toBe(false);

@@ -44,6 +44,8 @@ import { AddDays, ChangeDay, ClassDays } from "../../cohorts/ClassDays";
 import { StagePicker, Tags } from "../../crm/[id]/Editors";
 import { StartVoid } from "../../people/[id]/StartVoid";
 import { DOUBLE_MS } from "../client";
+import { sheetGone } from "@/test/until";
+import { sayYes } from "./say-yes";
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>("button", { name });
 const press = (name: string | RegExp) => fireEvent.click(button(name));
@@ -54,49 +56,59 @@ const aMomentLater = () => {
 };
 /** Named so, and not still switched off by the press before. */
 const ready = (name: string) => waitFor(() => expect(button(name).disabled).toBe(false));
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  window.sessionStorage.clear();
+});
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
 describe("adding a student by email", () => {
+  const draw = (full = false) => render(<AddStudent cohortId="c" name="Tuesday" full={full} />);
+  const type = (email: string) =>
+    fireEvent.change(screen.getByLabelText("Add a student by email"), { target: { value: email } });
+  const told = { ok: false, error: "Nobody was placed yet." };
+
   it("says the class is full in place of the field", () => {
-    render(<AddStudent cohortId="c" full />);
+    draw(true);
     expect(screen.getByText(/This class is full/)).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("names the class they would leave, and moves them on a second press only", async () => {
-    m.add.mockResolvedValueOnce({ ok: false, error: "They are in Monday now.", from: "Monday" });
-    render(<AddStudent cohortId="c" full={false} />);
-    const email = screen.getByLabelText("Add a student by email");
-    fireEvent.change(email, { target: { value: "maya@example.com" } });
+  it("asks who and what before it places them, and a no places nobody", async () => {
+    m.add.mockResolvedValue({ ...told, ask: { name: "Maya Reed", from: "" } });
+    draw();
+    type("maya@example.com");
     press("Add");
-    await ready("Move from Monday");
-    expect(m.add).toHaveBeenLastCalledWith({
-      cohortId: "c",
-      email: "maya@example.com",
-      move: false,
-    });
-    press("Move from Monday");
-    expect(m.add).toHaveBeenCalledTimes(1);
-    aMomentLater();
-    m.add.mockResolvedValueOnce({ ok: true });
-    press("Move from Monday");
-    await waitFor(() => button("Add"));
-    expect(m.add.mock.lastCall![0].move).toBe(true);
+    await screen.findByRole("dialog", { name: "Place Maya Reed in Tuesday?" });
+    expect(screen.getByText("They are emailed about the class.")).toBeTruthy();
+    expect(m.add).toHaveBeenLastCalledWith({ cohortId: "c", email: "maya@example.com" });
+    press("Not now");
+    await sheetGone();
+    await ready("Add");
+    press("Add");
+    m.add.mockResolvedValue({ ok: true });
+    await sayYes("Place Maya Reed in Tuesday?", "Place them");
+    await waitFor(() => expect(m.add.mock.lastCall![0].told).toBe(""));
+    expect(m.add).toHaveBeenCalledTimes(3);
   });
 
-  it("asks again for another email", async () => {
-    m.add.mockResolvedValue({ ok: false, error: "x", from: "Monday" });
-    render(<AddStudent cohortId="c" full={false} />);
-    const email = screen.getByLabelText("Add a student by email");
-    fireEvent.change(email, { target: { value: "maya@example.com" } });
+  it("names the class they would leave, and asks again when that has changed", async () => {
+    m.add
+      .mockResolvedValueOnce({ ...told, ask: { name: "Maya Reed", from: "Monday" } })
+      .mockResolvedValueOnce({ ...told, ask: { name: "Maya Reed", from: "Friday" } })
+      .mockResolvedValue({ ok: true });
+    draw();
+    type("maya@example.com");
     press("Add");
-    await ready("Move from Monday");
-    fireEvent.change(email, { target: { value: "leo@example.com" } });
-    expect(button("Add")).toBeTruthy();
+    await screen.findByText("They leave Monday, and are emailed about the new class.");
+    await sayYes("Move Maya Reed to Tuesday?", "Move them");
+    await screen.findByText("They leave Friday, and are emailed about the new class.");
+    expect(m.add.mock.lastCall![0].told).toBe("Monday");
+    await sayYes("Move Maya Reed to Tuesday?", "Move them");
+    await waitFor(() => expect(m.add.mock.lastCall![0].told).toBe("Friday"));
   });
 });
 
@@ -134,8 +146,12 @@ describe("the class days' windows", () => {
     m.days.mockResolvedValue({ ok: false, error: "That time has passed." });
     render(<AddDays cohortId="c" left={4} />);
     press("Add class days");
+    // as Make the school does: a button that waits says what for
+    expect(screen.getByText("Still needs a first day and a weekday.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("First day"), { target: { value: "2099-03-02" } });
+    expect(screen.getByText("Still needs a weekday.")).toBeTruthy();
     press(/^Mon/);
+    expect(screen.queryByText(/Still needs/)).toBeNull();
     press("Add them");
     expect((await screen.findByRole("alert")).textContent).toBe("That time has passed.");
   });
@@ -149,6 +165,8 @@ describe("the class days' windows", () => {
     );
     press("Change");
     fireEvent.submit(screen.getByLabelText("Day").closest("form")!);
+    expect(m.move).not.toHaveBeenCalled();
+    await sayYes("Move this class to Monday, March 2, 2099, 5:00 PM?", "Move it");
     expect((await screen.findByRole("alert")).textContent).toBe(
       "That did not go through. Try again."
     );

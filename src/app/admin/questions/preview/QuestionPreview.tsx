@@ -12,6 +12,7 @@
 // preview to thread through that pipeline.
 // ============================================================
 
+import type { Saved } from "@/lib/admin/changed";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
@@ -37,7 +38,7 @@ const LETTERS: AnswerLetter[] = ["A", "B", "C", "D"];
 export interface PreviewEditProps {
   questionId: string;
   editedFields: Set<string>;
-  onSave: (field: string, value: string) => Promise<void>;
+  onSave: (field: string, value: string, was: string) => Promise<Saved>;
 }
 
 export function QuestionPreview({
@@ -226,7 +227,7 @@ export function QuestionPreview({
           <>
             <EditableMathText
               value={q.question_text ?? ""}
-              onSave={(v) => edit.onSave("question_text", v)}
+              onSave={(v, was) => edit.onSave("question_text", v, was)}
               label="Question text"
             />
             <FieldChip edit={edit} field="question_text" />
@@ -259,7 +260,7 @@ export function QuestionPreview({
             <>
               <EditableMathText
                 value={q.explanation_text ?? ""}
-                onSave={(v) => edit.onSave("explanation_text", v)}
+                onSave={(v, was) => edit.onSave("explanation_text", v, was)}
                 label="Explanation"
                 className="block whitespace-pre-wrap"
               />
@@ -337,7 +338,7 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.desmos_strategy ?? ""}
-                onSave={(v) => edit.onSave("desmos_strategy", v)}
+                onSave={(v, was) => edit.onSave("desmos_strategy", v, was)}
                 label="Calculator tip"
                 className="block whitespace-pre-wrap"
                 allowEmpty
@@ -405,7 +406,7 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.passage_a ?? ""}
-                onSave={(v) => edit.onSave("passage_a", v)}
+                onSave={(v, was) => edit.onSave("passage_a", v, was)}
                 label="Text 1"
                 className="block whitespace-pre-wrap"
               />
@@ -420,7 +421,7 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.passage_b ?? ""}
-                onSave={(v) => edit.onSave("passage_b", v)}
+                onSave={(v, was) => edit.onSave("passage_b", v, was)}
                 label="Text 2"
                 className="block whitespace-pre-wrap"
               />
@@ -437,7 +438,7 @@ export function QuestionPreview({
                 <>
                   <EditableMathText
                     value={q.passage_intro ?? ""}
-                    onSave={(v) => edit.onSave("passage_intro", v)}
+                    onSave={(v, was) => edit.onSave("passage_intro", v, was)}
                     label="Opening line"
                     allowEmpty
                     placeholder="Add an opening line"
@@ -454,7 +455,7 @@ export function QuestionPreview({
               <>
                 <EditableMathText
                   value={q.passage ?? ""}
-                  onSave={(v) => edit.onSave("passage", v)}
+                  onSave={(v, was) => edit.onSave("passage", v, was)}
                   label="Passage"
                   className="block whitespace-pre-wrap"
                   allowEmpty

@@ -9,7 +9,7 @@ import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/adm
 import { logAbout } from "@/lib/admin/portal/act-log";
 import { classNames } from "@/lib/admin/portal/class-fit";
 import { notProven, provenEmail } from "@/lib/auth/proven-email";
-import { adb } from "@/lib/admin/portal/db";
+import { adb, namesApart } from "@/lib/admin/portal/db";
 import { owesPay } from "@/lib/admin/portal/pay-owed";
 import { tellPlaced } from "@/lib/classes/tell";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
@@ -234,6 +234,50 @@ const roleSchema = z.object({
   role: z.enum(["student", "parent", "tutor", "admin"]),
 });
 
+/** What a tutor still teaches, by name, with the way on; null for nothing. A closed class holds nobody: its days are
+ *  off, a chat needs the tutor's role (lib/chat/extras.ts), pay is asked for apart, and bringing the class back says
+ *  that its tutor is gone. */
+async function stillTeaches(userId: string): Promise<string | null> {
+  const db = adb();
+  const [classes, given] = await Promise.all([
+    db
+      .from("cohorts")
+      .select("name")
+      .eq("tutor_user_id", userId)
+      .neq("status", "completed")
+      .is("archived_at", null)
+      .is("ended_at", null),
+    db
+      .from("tutor_assignments")
+      .select("student_user_id")
+      .eq("tutor_user_id", userId)
+      .is("ended_at", null),
+  ]);
+  const failed = classes.error ?? given.error;
+  if (failed) throw new Error(failed.message);
+  const open = ((classes.data ?? []) as Array<{ name: string }>).map((c) => c.name);
+  const ids = ((given.data ?? []) as Array<{ student_user_id: string }>).map(
+    (g) => g.student_user_id
+  );
+  let names: string[] = [];
+  if (ids.length) {
+    const students = await db
+      .from("users")
+      .select("id, first_name, last_name, email")
+      .in("id", ids);
+    if (students.error) throw new Error(students.error.message);
+    names = [...namesApart((students.data ?? []) as Array<{ id: string }>).values()];
+  }
+  const all = new Intl.ListFormat("en-US");
+  const said = [
+    open.length &&
+      `They still teach ${all.format(open)}. In Classes, open each and press Change: give it to another tutor, or close it.`,
+    ids.length &&
+      `They are still the tutor of ${all.format(names.length ? names : ["a student"])}. Give each another tutor on their own page.`,
+  ].filter(Boolean);
+  return said.length ? said.join(" ") : null;
+}
+
 /** Changes a role. An admin cannot take away their own admin role here, and someone with a family keeps their role
  *  until it is unlinked: a link joins one parent and one student. */
 export async function setRole(input: unknown): Promise<PersonActionResult> {
@@ -258,18 +302,8 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
     }
     if (role !== "tutor" && role !== "admin") {
       // a tutor who leaves hands over first: their classes and students would be left with nobody
-      const [classes, students] = await Promise.all([
-        adb().from("cohorts").select("id").eq("tutor_user_id", userId).neq("status", "completed"),
-        adb()
-          .from("tutor_assignments")
-          .select("id")
-          .eq("tutor_user_id", userId)
-          .is("ended_at", null),
-      ]);
-      const failed = classes.error ?? students.error;
-      if (failed) throw new Error(failed.message);
-      const left = (classes.data?.length ?? 0) + (students.data?.length ?? 0);
-      if (left) throw new Refused("Give their classes and students to another tutor first.");
+      const held = await stillTeaches(userId);
+      if (held) throw new Refused(held);
     }
     // only a tutor can be paid out, so what is owed goes first
     if (role !== "tutor" && me.role === "tutor" && (await owesPay(userId)))

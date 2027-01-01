@@ -21,7 +21,11 @@ const onExtra = () =>
 
 /** The router's own state goes along, so the app stays on this page when the entry is reached, and hears nothing. */
 function put(entry: Entry) {
-  window.history.pushState({ ...(entry.state as object | null), [MARK]: true }, "", entry.href);
+  window.history.pushState(
+    { ...(entry.state as object | null), [MARK]: entry.href },
+    "",
+    entry.href
+  );
   over = entry;
 }
 
@@ -72,7 +76,18 @@ export async function freeBack(): Promise<void> {
   if (!over) return goingDown ?? undefined;
   const extra = onExtra();
   drop();
-  if (!extra) return;
+  return extra ? stepBack() : undefined;
+}
+
+/** After a reload he stands on the extra entry, and nothing knows of it any more: the first Back would show the same
+ *  page again. It goes as soon as the page is there. */
+export function dropLeftover(): void {
+  const mark = (window.history.state as Record<string, unknown> | null)?.[MARK];
+  if (!over && !goingDown && mark === here()) void stepBack();
+}
+
+/** One step back that the app does not hear of. */
+function stepBack(): Promise<void> {
   goingDown = new Promise<void>((done) => {
     const end = () => {
       clearTimeout(late);

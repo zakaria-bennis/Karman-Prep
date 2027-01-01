@@ -16,7 +16,7 @@ export default async function QuestionImportPage() {
       title="Question import"
       summary={
         <>
-          Bring in questions from a file. Each one still needs a yes on{" "}
+          Bring in questions from a file. Flagged ones wait for a yes on{" "}
           <Link href="/admin/questions/review">the review page</Link>.
         </>
       }

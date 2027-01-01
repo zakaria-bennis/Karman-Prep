@@ -4,7 +4,7 @@
 // tab of the page, its own Cancel. The field says it holds some (useUnsaved), the page draws the question once (useAskBeforeLeaving), and a
 // button that takes them away goes through leaving(). Closing or reloading the tab asks in the browser's own words.
 import { useEffect, type ReactNode } from "react";
-import { freeBack, freeBackSoon, guardBack } from "./back";
+import { dropLeftover, freeBack, freeBackSoon, guardBack } from "./back";
 import { useSure } from "./sure";
 
 /** The fields that hold words not saved. */
@@ -40,16 +40,20 @@ export function useUnsaved(dirty: boolean): void {
   }, [dirty]);
 }
 
-/** Does `go` at once when nothing is lost by it, and otherwise only after a yes. */
-export function leaving(go: () => void): void {
+/** Does `go` at once when nothing is lost by it, and otherwise only after a yes. `away`: it opens another page, which
+ *  takes every field along. */
+export function leaving(go: () => void, away = false): void {
   if (!holding.size || !ask) return go();
   void ask().then(async (yes) => {
     if (!yes) return;
     // first, so that Back from where he goes comes straight here
     await freeBack();
     go();
-    // another field may hold words still
-    setTimeout(() => holding.size && watch(), 0);
+    // another field may hold words still. On the way to another page this one stands a moment longer: guarded again
+    // now, its extra step would be left behind, and the first Back would do nothing. Should he stay, typing guards it.
+    const again = () => holding.size && watch();
+    if (away) window.addEventListener("input", () => setTimeout(again, 0), { once: true });
+    else setTimeout(again, 0);
   });
 }
 
@@ -65,6 +69,7 @@ export function useAskBeforeLeaving(): { sheet: ReactNode; asking: boolean } {
       });
     ask = mine;
     if (holding.size) watch();
+    else dropLeftover();
     let again: Element | null = null;
     // before the link itself hears it
     const press = (e: MouseEvent) => {
@@ -79,7 +84,7 @@ export function useAskBeforeLeaving(): { sheet: ReactNode; asking: boolean } {
         again = link;
         (link as HTMLElement).click();
         again = null;
-      });
+      }, true);
     };
     window.addEventListener("click", press, true);
     return () => {

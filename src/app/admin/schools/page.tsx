@@ -65,6 +65,7 @@ export default async function SchoolsPage({
   const open = requests.rows.filter((r) => !r.schoolId && !r.notGoingAhead);
   const turnedDown = requests.rows.filter((r) => !r.schoolId && r.notGoingAhead);
   const list = schools.rows ?? [];
+  const closed = list.filter((s) => s.standing === "closed").length;
 
   return (
     <div className={ui.stack}>
@@ -76,7 +77,11 @@ export default async function SchoolsPage({
             note="Asked for a call"
             tone={open.length ? "warn" : undefined}
           />
-          <Figure label="Schools" value={show(list.length)} />
+          <Figure
+            label="Schools"
+            value={show(list.length - closed)}
+            note={closed ? `And ${show(closed)} closed` : undefined}
+          />
           <Figure label="Seats" value={show(counts.seats)} note="Students seated" />
           <Figure label="Classes" value={show(counts.classes)} />
         </Figures>
@@ -96,7 +101,7 @@ export default async function SchoolsPage({
                 detail={[
                   r.name,
                   r.role,
-                  r.students ? `${r.students} students` : null,
+                  r.students ? (r.students === "1" ? "1 student" : `${r.students} students`) : null,
                   r.callTime ? `call ${r.callTime}` : null,
                   r.phone ? formatPhone(r.phone) : r.email,
                 ]

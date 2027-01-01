@@ -136,6 +136,8 @@ export type Need = Base &
         kind: "message";
         parentId: string;
         studentId: string;
+        /** The child it is about: a parent may have two here, and two parents one name. */
+        about: string;
         said: string;
         /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
          *  chat with Karman support. */

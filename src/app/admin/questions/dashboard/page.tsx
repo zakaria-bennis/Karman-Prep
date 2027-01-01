@@ -202,7 +202,8 @@ export default async function QualityDashboardPage() {
                         {p.source_pdf}
                       </Link>
                       <small>
-                        {n(p.questions_affected)} of {n(p.total_questions)} questions with one,{" "}
+                        {n(p.questions_affected)} of {n(p.total_questions)}{" "}
+                        {p.total_questions === 1 ? "question" : "questions"} with one,{" "}
                         {p.total_questions > 0
                           ? Math.round(
                               ((p.total_questions - p.questions_affected) / p.total_questions) * 100
@@ -240,7 +241,10 @@ export default async function QualityDashboardPage() {
                       <Link href={`${INSPECT}?domain=${encodeURIComponent(d.domain)}`}>
                         {CLUSTER_BY_DOMAIN[d.domain as SATDomain] ?? d.domain}
                       </Link>
-                      <small>{n(d.questions_affected)} questions with one</small>
+                      <small>
+                        {n(d.questions_affected)}{" "}
+                        {d.questions_affected === 1 ? "question" : "questions"} with one
+                      </small>
                     </span>
                   ),
                 },

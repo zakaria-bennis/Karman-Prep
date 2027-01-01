@@ -10,14 +10,19 @@
 // import surfaces always agree on CSV semantics.
 // ============================================================
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useDraft } from "@/app/admin/_portal/draft";
+import { STATUS_WORD } from "@/lib/admin/question-list";
 import {
   CSV_HEADERS,
   parseCsv,
   toBulkRows,
   ImportResultBanner,
+  manyQuestions,
 } from "@/components/admin/BulkImportPanel";
 import { WbPill } from "@/components/admin/workbench";
+import { bulkImportRowSchema } from "@/app/admin/schemas";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
 
 type InputMode = "file" | "paste";
@@ -63,8 +68,12 @@ function buildBankTemplate(): string {
 export default function BankImportClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<InputMode>("file");
+  // what he pasted is there when he comes back, and its box with it
+  const { words: pastedText, typed, change: setPastedText, reset } = useDraft("bank-import");
+  useEffect(() => {
+    if (typed) setMode("paste");
+  }, [typed]);
   const [filename, setFilename] = useState<string | null>(null);
-  const [pastedText, setPastedText] = useState("");
   const [preview, setPreview] = useState<BulkImportRow[] | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -87,6 +96,14 @@ export default function BankImportClient() {
         `Row ${missingDomain + 2} has no domain. Every row needs one of the 8 SAT domains.`
       );
     }
+    // what the import itself will refuse is said now, and where
+    rows.forEach((row, i) => {
+      const wrong = bulkImportRowSchema.safeParse(row).error?.issues[0]?.path.join(" ");
+      if (wrong !== undefined)
+        throw new Error(
+          `Row ${i + (isJson ? 1 : 2)}: ${wrong || "this row"} is missing or not right.`
+        );
+    });
     return rows;
   }
 
@@ -155,7 +172,7 @@ export default function BankImportClient() {
       const r = await actionBulkImport(null, null, preview);
       setResult(r);
       setPreview(null);
-      setPastedText("");
+      reset();
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
       console.error(err);
@@ -176,16 +193,9 @@ export default function BankImportClient() {
   }
 
   // Counts in the parsed preview, for at-a-glance triage.
-  const previewBreakdown = preview
-    ? preview.reduce(
-        (acc, r) => {
-          if (r.import_status === "needs_review") acc.flagged++;
-          else acc.ok++;
-          return acc;
-        },
-        { ok: 0, flagged: 0 }
-      )
-    : null;
+  const flagged = preview?.filter((r) => r.import_status === "needs_review").length ?? 0;
+  const breakdown =
+    preview && `${manyQuestions(preview.length)}, ${flagged ? flagged : "none"} flagged`;
 
   return (
     <section className="wb-section" aria-labelledby="bank-import-title">
@@ -195,9 +205,9 @@ export default function BankImportClient() {
             Questions from a file
           </h2>
           <p className="wb-note" style={{ marginTop: 4, maxWidth: "70ch" }}>
-            Choose a CSV or JSON file of questions. They go into the bank with no lesson, so no
-            student gets them yet. Pick lessons and check flagged ones on{" "}
-            <a href="/admin/questions/review">the review page</a>.
+            Choose a CSV or JSON file of questions. They go into the bank, and no student gets them
+            until they are published, whether they have a skill and a lesson or not. Pick lessons
+            and check flagged ones on <Link href="/admin/questions/review">the review page</Link>.
           </p>
         </div>
         <button type="button" className="wb-btn" onClick={handleDownloadTemplate}>
@@ -246,12 +256,7 @@ export default function BankImportClient() {
               <>
                 <b style={{ color: "var(--good)" }}>{filename}</b>
                 Drop a different file or click to replace
-                {previewBreakdown && (
-                  <>
-                    {" "}
-                    · {previewBreakdown.ok} ok / {previewBreakdown.flagged} flagged
-                  </>
-                )}
+                {breakdown && <> · {breakdown}</>}
               </>
             ) : (
               <>
@@ -286,7 +291,7 @@ export default function BankImportClient() {
                 type="button"
                 className="wb-btn"
                 onClick={() => {
-                  setPastedText("");
+                  reset();
                   setPreview(null);
                   setParseError(null);
                 }}
@@ -294,11 +299,7 @@ export default function BankImportClient() {
                 Clear
               </button>
             )}
-            {previewBreakdown && (
-              <span className="wb-note">
-                {previewBreakdown.ok} ok / {previewBreakdown.flagged} flagged
-              </span>
-            )}
+            {breakdown && <span className="wb-note">{breakdown}</span>}
           </div>
         </div>
       )}
@@ -314,7 +315,7 @@ export default function BankImportClient() {
       {preview && (
         <div style={{ marginTop: 16, display: "grid", gap: 8 }}>
           <h3 style={{ margin: 0, fontSize: "0.9rem", fontWeight: 600 }}>
-            Preview: {preview.length} rows
+            Preview: {manyQuestions(preview.length)}
           </h3>
           <div className="wb-table-wrap" style={{ maxHeight: "28rem", overflowY: "auto" }}>
             <table className="wb-table">
@@ -339,8 +340,8 @@ export default function BankImportClient() {
                         {r.question_text}
                       </span>
                     </td>
-                    <td data-label="Domain">{r.domain ?? "—"}</td>
-                    <td data-label="Skill">{r.concept_slug ?? "—"}</td>
+                    <td data-label="Domain">{r.domain}</td>
+                    <td data-label="Skill">{r.concept_slug ?? "No skill"}</td>
                     <td data-label="Difficulty" data-num="">
                       {r.difficulty}
                     </td>
@@ -348,12 +349,12 @@ export default function BankImportClient() {
                       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                         {r.source_pdf
                           ? `${r.source_pdf}${r.source_page ? `:${r.source_page}` : ""}`
-                          : "—"}
+                          : "No file"}
                       </span>
                     </td>
                     <td data-label="Status">
                       <WbPill tone={r.import_status === "needs_review" ? "warn" : "ok"}>
-                        {r.import_status ?? "ok"}
+                        {STATUS_WORD[r.import_status ?? "ok"]}
                       </WbPill>
                     </td>
                   </tr>
@@ -379,7 +380,7 @@ export default function BankImportClient() {
               onClick={handleConfirm}
               disabled={importing}
             >
-              {importing ? "Importing…" : `Import ${preview.length} questions`}
+              {importing ? "Importing…" : `Import ${manyQuestions(preview.length)}`}
             </button>
           </div>
         </div>

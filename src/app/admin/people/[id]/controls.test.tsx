@@ -4,33 +4,54 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ place: vi.fn(), role: vi.fn(), end: vi.fn(), note: vi.fn() }));
+const m = vi.hoisted(() => ({
+  place: vi.fn(),
+  role: vi.fn(),
+  end: vi.fn(),
+  note: vi.fn(),
+  tutor: vi.fn(),
+  out: vi.fn(),
+  unlink: vi.fn(),
+  comp: vi.fn(),
+  term: vi.fn(),
+  start: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../../impersonation-actions", () => ({ actionImpersonateUser: vi.fn() }));
 vi.mock("../actions", () => ({
   addNote: m.note,
-  assignTutor: vi.fn(),
+  assignTutor: m.tutor,
   giveRetake: vi.fn(),
   linkFamily: vi.fn(),
   placeInClass: m.place,
   setRole: m.role,
-  takeOutOfClass: vi.fn(),
-  unlinkFamily: vi.fn(),
+  takeOutOfClass: m.out,
+  unlinkFamily: m.unlink,
 }));
 vi.mock("../plan-actions", () => ({
-  actionChangePlan: vi.fn(),
-  actionCompPlan: vi.fn(),
+  actionChangePlan: m.term,
+  actionCompPlan: m.comp,
   actionEndComp: m.end,
 }));
+vi.mock("../start-actions", () => ({ actionSetStart: m.start, actionVoidStart: m.start }));
 import { sayYes } from "../../_portal/__tests__/say-yes";
-import { ClassControls, MoreControls, NoteForm, PlanControls } from "./PersonControls";
+import {
+  ClassControls,
+  MoreControls,
+  NoteForm,
+  PlanControls,
+  TutorControls,
+  UnlinkButton,
+} from "./PersonControls";
+import { StartSet } from "./StartSet";
+import { StartVoid } from "./StartVoid";
 
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const classes = [{ id: "tue", name: "Tuesday", seats: 6, filled: 1 }];
 beforeEach(() => {
   vi.resetAllMocks();
   window.sessionStorage.clear();
-  for (const f of [m.place, m.role, m.end, m.note]) f.mockResolvedValue({ ok: true });
+  for (const f of Object.values(m)) f.mockResolvedValue({ ok: true });
 });
 afterEach(cleanup);
 
@@ -125,3 +146,104 @@ it("keeps a half-typed note for when he comes back, and opens the fold it is in"
   await waitFor(() => expect(field().value).toBe(""));
   expect(window.sessionStorage.length).toBe(0);
 });
+
+it("asks before it takes a class, a tutor or a parent from someone, by name", async () => {
+  render(
+    <ClassControls
+      userId="u"
+      name="Maya Reed"
+      current={{ id: "mon", name: "Monday" }}
+      classes={[]}
+    />
+  );
+  press("Take out");
+  await sayYes("Take Maya Reed out of Monday?", "Take them out");
+  await waitFor(() => expect(m.out).toHaveBeenCalledTimes(1));
+  cleanup();
+
+  const tutors = [{ id: "t", name: "Tia West", calendar: true }];
+  render(
+    <TutorControls
+      userId="u"
+      name="Maya Reed"
+      current={{ id: "k", name: "Kwame Park" }}
+      tutors={tutors}
+    />
+  );
+  press("Change tutor");
+  await screen.findByText("Kwame Park stops being their tutor.");
+  expect(m.tutor).not.toHaveBeenCalled();
+  await sayYes("Give Maya Reed to Tia West?", "Change tutor");
+  await waitFor(() => expect(m.tutor).toHaveBeenCalledWith({ userId: "u", tutorId: "t" }));
+  cleanup();
+  // a first tutor takes nobody away: no question
+  render(<TutorControls userId="u" name="Maya Reed" current={null} tutors={tutors} />);
+  press("Give tutor");
+  await waitFor(() => expect(m.tutor).toHaveBeenCalledTimes(2));
+  cleanup();
+
+  render(
+    <UnlinkButton parent={{ id: "p", name: "Ann Reed" }} student={{ id: "u", name: "Maya Reed" }} />
+  );
+  press("Unlink");
+  await sayYes("Unlink Ann Reed from Maya Reed?", "Unlink them");
+  await waitFor(() => expect(m.unlink).toHaveBeenCalledWith({ parentId: "p", studentId: "u" }));
+});
+
+it("asks before it changes how someone pays", async () => {
+  render(
+    <PlanControls
+      userId="u"
+      name="Maya Reed"
+      comps={[]}
+      subscription={{ id: "s", term: "quarter" }}
+    />
+  );
+  press("Change term");
+  await screen.findByText("They pay for it every 3 months from now on.");
+  expect(m.term).not.toHaveBeenCalled();
+  await sayYes("Change how Maya Reed pays for Pro?", "Change it");
+  await waitFor(() => expect(m.term).toHaveBeenCalled());
+});
+
+const why = (name: RegExp) => screen.getByLabelText<HTMLInputElement>(name);
+it.each([
+  [
+    "a plan",
+    "Give a plan",
+    (who: string) => <PlanControls userId={who} name="Maya" comps={[]} subscription={null} />,
+    /^Why/,
+    "Give the plan",
+  ],
+  [
+    "a start",
+    "Set start",
+    (who: string) => <StartSet who={{ clerkId: who }} choices={[]} />,
+    /^Why/,
+    null,
+  ],
+  [
+    "a void",
+    "Void the start",
+    (who: string) => <StartVoid startId={who} choices={[]} />,
+    /^Why/,
+    null,
+  ],
+] as const)(
+  "keeps the half-filled form of %s for that person",
+  async (_, open, form, field, save) => {
+    render(form("maya"));
+    press(open);
+    fireEvent.change(why(field), { target: { value: "A refund made good" } });
+    cleanup();
+    render(form("leo"));
+    expect(screen.queryByLabelText(field)).toBeNull();
+    cleanup();
+    // it is open again, so he sees it
+    render(form("maya"));
+    expect(why(field).value).toBe("A refund made good");
+    if (!save) return;
+    press(save);
+    await waitFor(() => expect(window.sessionStorage.length).toBe(0));
+  }
+);

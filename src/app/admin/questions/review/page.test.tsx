@@ -33,14 +33,16 @@ it("counts every flagged question once among its kinds", async () => {
   ]);
   const counts = Object.fromEntries(said) as Record<string, number>;
   expect(counts.Flagged).toBe(1530);
-  const { Flagged, "In practice, in no lesson": bank, ...kinds } = counts;
+  const { Flagged, "In the bank, in no lesson": bank, ...kinds } = counts;
   expect(bank).toBe(900);
   expect(Object.values(kinds).reduce((a, b) => a + b, 0)).toBe(Flagged);
   expect(kinds["Held at import"]).toBe(1503);
 });
 
-it("does not say that a question with no lesson is kept from students", async () => {
+it("says what keeps a question from students: not its lesson, but that it is not published", async () => {
   const { container } = render(await QuestionReviewPage({ searchParams: Promise.resolve({}) }));
   expect(container.textContent).not.toMatch(/before students get/);
-  expect(container).toHaveTextContent("students get them in practice by their skill");
+  expect(container).toHaveTextContent(
+    "Students get one in practice once it is published, by its skill, with a lesson or without."
+  );
 });

@@ -58,6 +58,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   ]);
   if (!c) notFound();
   const { row } = c;
+  const tutorGone = !!c.tutorId && !tutors.some((t) => t.id === c.tutorId);
   const atRisk = c.members.filter((m) => m.risk === "watch" || m.risk === "lost").length;
   const upcoming = c.sessions.filter((s) => Date.parse(s.at) >= now && s.status !== "cancelled");
   // what is coming first, then the past ones, the latest first
@@ -86,6 +87,9 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                   satDate: c.satDate ?? "",
                   seats: row.seats,
                 }}
+                tutorName={row.tutor}
+                students={row.filled}
+                ended={row.ended}
                 tutors={tutors}
                 satDates={[...new Set([...(c.satDate ? [c.satDate] : []), ...ahead])].sort()}
               />
@@ -111,7 +115,12 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             tone={atRisk ? "warn" : undefined}
             note={`More than ${CLASSES_MAY_MISS} missed loses it`}
           />
-          <Figure label="Tutor" value={row.tutor ?? "None"} />
+          <Figure
+            label="Tutor"
+            value={row.tutor ?? "None"}
+            tone={tutorGone ? "warn" : undefined}
+            note={tutorGone ? "No longer a tutor" : undefined}
+          />
         </Figures>
       </Pane>
 
@@ -158,12 +167,20 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             })}
           </Rows>
         )}
-        {!row.ended && <AddStudent cohortId={row.id} full={row.filled >= row.seats} />}
+        {!row.ended && (
+          <AddStudent cohortId={row.id} name={row.label} full={row.filled >= row.seats} />
+        )}
         {c.members.length > 0 && (
           <Sub summary="Take a student out">
             <Rows>
               {c.members.map((m) => (
-                <Row key={m.id} title={m.name} end={<TakeOut userId={m.id} cohortId={row.id} />} />
+                <Row
+                  key={m.id}
+                  title={m.name}
+                  end={
+                    <TakeOut userId={m.id} name={m.name} cohort={{ id: row.id, name: row.label }} />
+                  }
+                />
               ))}
             </Rows>
           </Sub>

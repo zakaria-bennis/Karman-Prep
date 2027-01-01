@@ -95,3 +95,46 @@ it("words typed again while the last step is still going are asked about too, an
   await sayYes("Throw away what you typed?", "Throw it away");
   await waitFor(() => expect(window.location.pathname).toBe("/admin/curriculum"));
 });
+
+it("after a yes to a link the first Back shows the page he left, once", async () => {
+  const go = (e: React.MouseEvent) => {
+    e.preventDefault();
+    // as the router does it: the new page is fetched first, and the old one stands until then
+    setTimeout(() => {
+      window.history.pushState({ __NA: true }, "", "/admin/people");
+      cleanup();
+    }, 15);
+  };
+  render(
+    <>
+      <Page />
+      <a href="/admin/people" onClick={go}>
+        People
+      </a>
+    </>
+  );
+  type("half a page");
+  fireEvent.click(screen.getByText("People"));
+  await sayYes("Throw away what you typed?", "Throw it away");
+  await waitFor(() => expect(window.location.pathname).toBe("/admin/people"));
+  await wait();
+  window.history.back();
+  await waitFor(() => expect(window.location.pathname).toBe("/admin/curriculum/ma-00"));
+  window.history.back();
+  await waitFor(() => expect(window.location.pathname).toBe("/admin/curriculum"));
+});
+
+it("after a reload the first Back is a page back, not the same page again", async () => {
+  render(<Page />);
+  type("half a page");
+  const state = window.history.state;
+  // the browser comes back to the entry he was on, and to nothing that was in memory
+  cleanup();
+  await wait();
+  window.history.pushState(state, "", window.location.href);
+  render(<Page />);
+  await wait();
+  window.history.back();
+  await waitFor(() => expect(window.location.pathname).toBe("/admin/curriculum"));
+  expect(asked()).toBeNull();
+});

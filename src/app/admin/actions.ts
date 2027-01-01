@@ -18,6 +18,7 @@ import { logByClerk } from "@/lib/admin/portal/act-log";
 import { holdBack, type HeldBack, type TakenOut } from "@/lib/admin/reject-questions";
 import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import { requireRole } from "@/lib/supabase/queries/admin";
+import { CHANGED, type Saved } from "@/lib/admin/changed";
 import {
   insertQuestion,
   updateQuestionDifficultyLevel,
@@ -29,7 +30,7 @@ import {
   type NewQuestionInput,
 } from "@/lib/supabase/queries/quiz";
 import {
-  upsertTextbook,
+  saveTextbook,
   upsertVideoURL,
   uploadVideoFile,
   deleteVideo,
@@ -96,11 +97,18 @@ export async function actionUpdateQuestionDifficultyLevel(
 
 // ── Content (textbook + video) actions ────────────────────
 
-export async function actionSaveTextbook(nodeId: string, textbook: string) {
-  saveTextbookInputSchema.parse({ nodeId, textbook });
+/** `was`: the page as he opened it. One saved since then, in another window, is not written over. */
+export async function actionSaveTextbook(
+  nodeId: string,
+  textbook: string,
+  was: string
+): Promise<Saved> {
+  saveTextbookInputSchema.parse({ nodeId, textbook, was });
   const userId = await guardAdmin();
-  await upsertTextbook(nodeId, textbook, userId);
+  if (!(await saveTextbook(nodeId, { textbook, was }, userId)))
+    return { ok: false, error: CHANGED };
   revalidatePath(`/admin/curriculum/${nodeId}`);
+  return { ok: true };
 }
 
 export async function actionSaveVideoURL(

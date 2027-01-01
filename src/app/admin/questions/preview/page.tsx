@@ -19,6 +19,7 @@ import {
   skillNames,
   type QuestionPage,
 } from "@/lib/supabase/queries/quiz/question-pages";
+import { wasRejected } from "@/lib/supabase/queries/quiz/rejected";
 import { NONE, listHref, readList, type QuestionList } from "@/lib/admin/question-list";
 import SourcePdfFilter from "@/components/admin/SourcePdfFilter";
 import { NotLoaded } from "../NotLoaded";
@@ -47,6 +48,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
   let lineageByQuestionId: Awaited<ReturnType<typeof selectSourceLineageForQuestions>>;
   let sourcePdfs: SourcePdfRow[];
   let skills: Map<string, string>;
+  let rejected = false;
   try {
     [found, sourcePdfs] = await Promise.all([
       selectQuestionPage(list),
@@ -54,6 +56,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
       // can see at a glance which PDFs have legacy content.
       sourcePdfList(),
     ]);
+    if (list.id && !found.total) rejected = await wasRejected(list.id);
     const ids = found.rows.map((q) => q.id);
     [lineageByQuestionId, skills] = await Promise.all([
       selectSourceLineageForQuestions(ids),
@@ -153,6 +156,7 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
       </div>
       <PreviewClient
         initial={questionsWithLineage}
+        rejected={rejected}
         list={at}
         total={total}
         pages={pages}

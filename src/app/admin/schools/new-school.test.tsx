@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 // Making a school says what it still needs while its button waits.
-import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({ createSchool: vi.fn() }));
 import { NewSchool } from "./NewSchool";
+
+beforeEach(() => window.sessionStorage.clear());
+afterEach(cleanup);
 
 it("says what is missing until nothing is", () => {
   render(<NewSchool />);
@@ -24,4 +27,16 @@ it("says what is missing until nothing is", () => {
   type(/^Last day/, "2099-06-30");
   expect(screen.queryByText(/^Still needs/)).toBeNull();
   expect(make()).toBeEnabled();
+});
+
+it("keeps a half-filled school for the next time its window opens", () => {
+  const open = () => {
+    render(<NewSchool />);
+    fireEvent.click(screen.getByRole("button", { name: "New school" }));
+  };
+  open();
+  fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: "Cedar High" } });
+  cleanup();
+  open();
+  expect(screen.getByLabelText<HTMLInputElement>(/^Name/).value).toBe("Cedar High");
 });

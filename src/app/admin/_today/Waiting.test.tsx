@@ -164,7 +164,8 @@ it("adds up to the number in the ring", () => {
   expect(rows + more).toBe(36);
 });
 
-it("offers the rest of what is coming up, which a phone hides", () => {
+// "2 more coming up" was said of a day with seven: only the next three are read
+it("offers the next ones, which a phone hides, and does not count what it did not read", () => {
   const at = new Date(Date.now() + 86_400_000).toISOString();
   const next = ["b1", "b2", "b3"].map((id) => ({
     id,
@@ -176,9 +177,9 @@ it("offers the rest of what is coming up, which a phone hides", () => {
   render(<Waiting needs={{ list: [], unread: [] }} doneToday={[]} next={next} />);
   const list = screen.getByRole("list", { name: "Coming up" });
   expect(list.hasAttribute("data-all")).toBe(false);
-  fireEvent.click(screen.getByRole("button", { name: "2 more coming up" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show the next 2" }));
   expect(list.hasAttribute("data-all")).toBe(true);
-  expect(screen.queryByRole("button", { name: /more coming up/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Show the next/ })).toBeNull();
 });
 
 const many = (kind: string, n: number) =>

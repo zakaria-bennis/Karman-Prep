@@ -16,7 +16,7 @@ import { yearOf } from "@/lib/admin/portal/year";
 import type { AdminWorkshop, WorkshopsData } from "@/lib/admin/portal/workshops";
 import { Avatar } from "../_portal/ui";
 import { Sheet, useAsk } from "../_portal/client";
-import { useDraft } from "../_portal/draft";
+import { useFormDraft } from "../_portal/draft";
 import { DayTile, Follows, OpenList, OpenRow, op, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import { addWorkshop, callOffWorkshop, saveRecording } from "./actions";
@@ -57,7 +57,6 @@ const idOf = (e: AdminWorkshop) => e.key ?? e.id!;
 /** One he is adding: kept as words, so neither closing its window nor leaving the page loses what he typed. */
 const BLANK = { title: "", day: "", time: "17:00", minutes: 60, host: "", link: "" };
 type Draft = typeof BLANK;
-const NONE = JSON.stringify(BLANK);
 
 export default function Workshops({
   ahead,
@@ -70,8 +69,7 @@ export default function Workshops({
 }) {
   const now = useClock();
   const [adding, setAdding] = useState(false);
-  const { words, change } = useDraft("workshop", NONE);
-  const draft: Draft = { ...BLANK, ...JSON.parse(words) };
+  const { form: draft, put, reset } = useFormDraft("workshop", BLANK);
   const [added, setAdded] = useState<string | null>(null);
   const next = ahead.find((e) => !e.cancelled) ?? null;
   return (
@@ -162,10 +160,10 @@ export default function Workshops({
         <Add
           hosts={hosts}
           v={draft}
-          set={(part) => change(JSON.stringify({ ...draft, ...part }))}
+          set={put}
           onAdded={(m) => {
             setAdding(false);
-            change(NONE);
+            reset();
             setAdded(m);
           }}
         />

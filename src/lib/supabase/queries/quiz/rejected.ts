@@ -66,6 +66,17 @@ export async function selectRejectedQuestionCount(): Promise<number> {
   return count ?? 0;
 }
 
+/** Whether the question with this id was rejected and can still be put back. */
+export async function wasRejected(questionId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("rejected_questions")
+    .select("id")
+    .eq("original_id", questionId)
+    .limit(1);
+  if (error) throw error;
+  return !!data?.length;
+}
+
 /** Move a quiz_questions row → rejected_questions. Idempotent
  *  in the sense that re-rejecting an already-deleted row is a
  *  no-op (returns false). */

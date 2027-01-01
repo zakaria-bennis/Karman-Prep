@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // A parent who wrote and was unlinked from the student since: the conversation opens, can be cleared from the
 // list, and does not offer a reply that would reach nobody.
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   linked: vi.fn(),
   thread: vi.fn(),
   triage: vi.fn(async () => new Map()),
+  send: vi.fn(),
+  drafts: vi.fn(async () => [] as unknown[]),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
@@ -19,7 +21,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/admin/portal/guard", () => ({ adminPage: async () => ({}) }));
 vi.mock("@/lib/message-assistant/server", () => ({
   isAssistantOn: () => false,
-  loadDrafts: async () => [],
+  loadDrafts: m.drafts,
   loadTriage: m.triage,
 }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: async () => ({ planId: "free" }) }));
@@ -34,7 +36,7 @@ vi.mock("@/lib/parent/messages", () => ({
   isLinkedFamily: m.linked,
   loadFamilyThread: m.thread,
 }));
-vi.mock("../../actions", () => ({}));
+vi.mock("../../actions", () => ({ sendReply: m.send, redraft: vi.fn() }));
 import Page from "./page";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
@@ -92,4 +94,46 @@ it("a long conversation opens at its newest message and says that older ones are
   await open();
   expect(screen.getByRole("list", { name: "Messages" }).scrollTop).toBe(9000);
   expect(screen.getByText("The newest 200 are shown")).toBeTruthy();
+});
+
+it("keeps a half-typed reply for that family alone, until it is sent", async () => {
+  window.sessionStorage.clear();
+  m.linked.mockResolvedValue(true);
+  m.thread.mockResolvedValue([said]);
+  const reply = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+  cleanup();
+  await open();
+  fireEvent.change(reply(), { target: { value: "Yes, he is" } });
+  cleanup();
+  render(await Page({ params: Promise.resolve({ parentId: id(1), studentId: id(3) }) }));
+  expect(reply().value).toBe("");
+  cleanup();
+  await open();
+  expect(reply().value).toBe("Yes, he is");
+  m.send.mockResolvedValue({ ok: true });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  await waitFor(() => expect(reply().value).toBe(""));
+  cleanup();
+  await open();
+  expect(reply().value).toBe("");
+});
+
+it("shows the assistant's draft while he has typed nothing, and his own words over it", async () => {
+  window.sessionStorage.clear();
+  m.linked.mockResolvedValue(true);
+  m.thread.mockResolvedValue([said]);
+  m.drafts.mockResolvedValue([
+    { id: "d", draft: "Kip is on track.", status: "drafted", createdAt: "2026-12-20T18:00:00Z" },
+  ]);
+  cleanup();
+  await open();
+  const box = screen.getByLabelText<HTMLTextAreaElement>("Suggested reply");
+  expect(box.value).toBe("Kip is on track.");
+  fireEvent.change(box, { target: { value: "He is, and he asked about Friday." } });
+  cleanup();
+  await open();
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Your reply to/).value).toBe(
+    "He is, and he asked about Friday."
+  );
+  m.drafts.mockResolvedValue([]);
 });

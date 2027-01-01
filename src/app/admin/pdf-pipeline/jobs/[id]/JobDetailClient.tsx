@@ -53,14 +53,16 @@ const STAGE_PILL: Record<StageState, { label: string; tone: Tone }> = {
   failed: { label: "Failed", tone: "fail" },
 };
 
+const many = (n: number | string, what: string) => `${n} ${what}${Number(n) === 1 ? "" : "s"}`;
+
 function stageDetail(stage: Stage, s: StageState, job: PdfProcessingJob): string | null {
   const stats = job.progress?.stats ?? {};
   const parts: string[] = [];
   if (stage.key === "extracting" && typeof stats.questions_extracted === "number") {
-    parts.push(`${stats.questions_extracted} questions`);
+    parts.push(many(stats.questions_extracted, "question"));
   }
   if (stage.key === "figures" && typeof stats.figures_extracted === "number") {
-    parts.push(`${stats.figures_extracted} pictures`);
+    parts.push(many(stats.figures_extracted, "picture"));
   }
   if (s === "active" && job.progress?.message) parts.push(job.progress.message);
   return parts.length ? parts.join(", ") : null;
@@ -201,8 +203,8 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
           <b>Finished.</b>{" "}
           {typeof job.progress?.stats?.questions_extracted === "number" && (
             <>
-              {job.progress.stats.questions_extracted} questions,{" "}
-              {job.progress?.stats?.figures_extracted ?? 0} pictures.{" "}
+              {many(job.progress.stats.questions_extracted, "question")},{" "}
+              {many(job.progress?.stats?.figures_extracted ?? 0, "picture")}.{" "}
             </>
           )}
           <Link href={`/admin/questions/review?source_pdf=${encodeURIComponent(job.source_pdf)}`}>

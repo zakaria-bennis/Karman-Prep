@@ -429,7 +429,7 @@ function ComingUp({ next }: { next: NextUp[] }) {
       {ahead.length > 1 && !all && (
         <li className={t.nextMore}>
           <button type="button" className={t.more} onClick={() => setAll(true)}>
-            {ahead.length - 1} more coming up
+            {ahead.length === 2 ? "Show the next one" : `Show the next ${ahead.length - 1}`}
           </button>
         </li>
       )}

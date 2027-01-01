@@ -38,6 +38,7 @@ const Page = ({
   total: number;
   pages: number;
   from: number;
+  rejected: boolean;
 }>) => (
   <PreviewClient
     initial={rows}
@@ -45,12 +46,14 @@ const Page = ({
     total={p.total ?? rows.length}
     pages={p.pages ?? 1}
     from={p.from ?? 0}
+    rejected={p.rejected}
     files={["made-up.pdf"]}
   />
 );
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   push.mockReset();
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -201,17 +204,70 @@ it("the width that is on looks chosen, and so does an open panel", async () => {
 describe("what a press did is said beside it", () => {
   const say = "Archived. Students have answered it, so it can’t be deleted.";
 
-  it("one double press of the reject key rejects one question", async () => {
-    actions.reject.mockReset().mockResolvedValue({ done: ["q-1"], say });
-    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+  const key = (k: string) => fireEvent.keyDown(window, { key: k });
+  const shown = () => screen.findByRole("heading", { name: "Question fixture 1" });
+
+  it.each([
+    ["d", "Rejection reason", "Flag note"],
+    ["s", "Flag note", "Rejection reason"],
+  ])(
+    "the key %s opens the box its button opens, and does nothing by itself",
+    async (k, box, no) => {
+      actions.reject.mockReset();
+      actions.flag.mockReset();
+      actions.approve.mockReset();
+      render(<Page rows={rows} />);
+      await shown();
+      key(k);
+      expect(screen.getByLabelText(box)).toHaveFocus();
+      expect(screen.queryByLabelText(no)).toBeNull();
+      // Approve waits while a box is open, and so does its key
+      expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
+      key("a");
+      for (const act of [actions.reject, actions.flag, actions.approve])
+        expect(act).not.toHaveBeenCalled();
+    }
+  );
+
+  it("the reject key brings an archived question back, as the button there does", async () => {
+    actions.reject.mockReset();
+    render(<Page rows={[{ ...rows[0], archived_at: "2027-01-01T00:00:00Z" }]} />);
+    await shown();
+    key("d");
+    expect(await screen.findByRole("dialog", { name: "Bring this question back?" })).toBeTruthy();
+    expect(screen.queryByLabelText("Rejection reason")).toBeNull();
+    expect(actions.reject).not.toHaveBeenCalled();
+  });
+
+  it("keeps why for its own question, and the next one opens without a box", async () => {
+    const user = userEvent.setup();
     render(<Page rows={rows} />);
-    await screen.findByRole("heading", { name: "Question fixture 1" });
-    fireEvent.keyDown(window, { key: "d" });
+    await shown();
+    await user.click(screen.getByRole("button", { name: "Flag" }));
+    await user.type(screen.getByLabelText("Flag note"), "Odd figure");
+    key("ArrowRight");
     await screen.findByRole("heading", { name: "Question fixture 2" });
-    fireEvent.keyDown(window, { key: "d" });
-    await screen.findByText(say);
-    expect(actions.reject).toHaveBeenCalledTimes(1);
-    now.mockRestore();
+    expect(screen.queryByLabelText("Flag note")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Flag" }));
+    expect(screen.getByLabelText("Flag note")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    key("ArrowLeft");
+    await shown();
+    await user.click(screen.getByRole("button", { name: "Flag" }));
+    expect(screen.getByLabelText("Flag note")).toHaveValue("Odd figure");
+  });
+
+  it("says that a rejected question was rejected, with the way to it", () => {
+    const id = "00000000-0000-4000-8000-00000000000a";
+    const { rerender } = render(<Page rows={[]} at={{ id }} rejected />);
+    expect(screen.queryByText("No question has that ID.")).toBeNull();
+    expect(screen.getByText(/You rejected this question/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Rejected questions" })).toHaveAttribute(
+      "href",
+      "/admin/questions/rejected"
+    );
+    rerender(<Page rows={[]} at={{ id }} />);
+    expect(screen.getByText("No question has that ID.")).toBeTruthy();
   });
 
   it("says that a flagged question of a practice exam stays", async () => {
@@ -248,8 +304,9 @@ describe("what a press did is said beside it", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     actions.reject.mockReset().mockRejectedValue(new Error("down"));
     render(<Page rows={rows} />);
-    await screen.findByRole("heading", { name: "Question fixture 1" });
-    fireEvent.keyDown(window, { key: "d" });
+    await shown();
+    key("d");
+    fireEvent.keyDown(screen.getByLabelText("Rejection reason"), { key: "Enter" });
     expect(await screen.findByText("That did not go through. Try again.")).toHaveAttribute(
       "data-said",
       "err"

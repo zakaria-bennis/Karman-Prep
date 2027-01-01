@@ -50,7 +50,7 @@ export function AddQuestionForm({
 }) {
   const [questionText, setQuestionText] = useState("");
   const [answerFormat, setAnswerFormat] = useState<"multiple_choice" | "numeric_entry">(
-    subject === "math" ? "multiple_choice" : "multiple_choice"
+    "multiple_choice"
   );
   const [choices, setChoices] = useState<Record<AnswerLetter, string>>({
     A: "",
@@ -86,6 +86,7 @@ export function AddQuestionForm({
   const [failed, setFailed] = useState(false);
   useUnsaved(
     !!imageFile ||
+      cluster !== topicCluster ||
       LETTERS.some((l) => choiceTables[l]) ||
       [
         questionText,
@@ -96,6 +97,7 @@ export function AddQuestionForm({
         explanation,
         ...Object.values(perChoice),
         desmosStrategy,
+        imageAlt,
       ].some((words) => words.trim())
   );
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -229,7 +231,11 @@ export function AddQuestionForm({
       {subject === "math" && (
         <Field
           label="Answer format"
-          helper="The student types a number, with no answers to pick from."
+          helper={
+            answerFormat === "numeric_entry"
+              ? "The student types a number, with no answers to pick from."
+              : "The student picks one of four answers."
+          }
         >
           <div className="inline-flex overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)]">
             <button

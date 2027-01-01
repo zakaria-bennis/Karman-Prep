@@ -3,17 +3,19 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ time: vi.fn(), add: vi.fn() }));
+const m = vi.hoisted(() => ({ time: vi.fn(), add: vi.fn(), remove: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./school-actions", () => ({
   setSchoolTime: m.time,
   addSchoolAdmin: m.add,
   closeSchool: vi.fn(),
-  removeSchoolAdmin: vi.fn(),
+  removeSchoolAdmin: m.remove,
   renameSchool: vi.fn(),
   settleRequest: vi.fn(),
 }));
 import type { SchoolOnFile } from "@/lib/admin/school-requests";
+import { settled } from "@/test/until";
+import { sayYes } from "../_portal/__tests__/say-yes";
 import { DOUBLE_MS } from "../_portal/client";
 import { ManageSchool } from "./ManageSchool";
 
@@ -87,22 +89,43 @@ it("asks the same when the earlier day is marked paid", () => {
   expect(screen.getByText(/^Move the last day back/)).toBeTruthy();
 });
 
-it("adds a student as an administrator on the second press only", async () => {
+const admit = (email: string) =>
+  fireEvent.change(screen.getByLabelText(/^Add an administrator/), { target: { value: email } });
+
+it("asks who is let in to which school, and again about a student", async () => {
   m.add.mockResolvedValueOnce({ ok: false, error: "They are a student here.", ask: true });
   m.add.mockResolvedValueOnce({ ok: true });
   render(<ManageSchool school={school} paidDay="2100-06-30" sameDay="2099-06-30" />);
   press("Manage");
-  fireEvent.change(screen.getByLabelText(/^Add an administrator/), {
-    target: { value: "d@example.com" },
-  });
+  admit("d@example.com");
   press("Add");
+  expect(m.add).not.toHaveBeenCalled();
+  await sayYes("Let d@example.com run Cedar High?", "Add them");
   await screen.findByText("They are a student here.");
   expect(m.add).toHaveBeenLastCalledWith({ schoolId: "s", email: "d@example.com" });
+  await settled();
+  // the question has gone; what is left is the school window's own second step
+  await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
   aMomentLater();
-  await waitFor(() =>
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Add them" }).disabled).toBe(false)
-  );
   press("Add them");
   await waitFor(() => expect(m.add).toHaveBeenCalledTimes(2));
   expect(m.add.mock.lastCall![0].sure).toBe(true);
+});
+
+it("asks by name before it takes an administrator away, and a no takes nobody", async () => {
+  const run = { ...school, admins: [{ id: "u", email: "d@example.com", name: "Dana Cole" }] };
+  render(
+    <ManageSchool
+      school={run as unknown as SchoolOnFile}
+      paidDay="2100-06-30"
+      sameDay="2099-06-30"
+    />
+  );
+  press("Manage");
+  fireEvent.click(screen.getByRole("button", { name: /^Remove/ }));
+  const ask = await screen.findByRole("dialog", { name: /^Remove .*\?$/ });
+  expect(ask).toBeTruthy();
+  press("Not now");
+  await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+  expect(m.remove).not.toHaveBeenCalled();
 });

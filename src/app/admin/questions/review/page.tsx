@@ -86,7 +86,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Question review"
-      summary="Decide on imported questions. Flagged ones need a yes or no. The rest are in the bank already: students get them in practice by their skill, with a lesson or without. Generated questions are in Review, not here."
+      summary="Decide on imported questions. Flagged ones need a yes or no. The rest are in the bank. Students get one in practice once it is published, by its skill, with a lesson or without. No student gets one that is not published yet, such as one from a pasted file. Generated questions are in Review, not here."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">
@@ -97,9 +97,9 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
     >
       <WbStats
         items={[
-          // imported, live for practice, and in no lesson of the map: archived, flagged and lesson questions are not
-          // in it, nor the ones held for an exam, nor the generated ones
-          { label: "In practice, in no lesson", value: counts.bank },
+          // imported, accepted, and in no lesson of the map, published or not: archived, flagged and lesson questions
+          // are not in it, nor the ones held for an exam, nor the generated ones
+          { label: "In the bank, in no lesson", value: counts.bank },
           { label: "Flagged", value: counts.flagged },
           // the three kinds of flag, which add up to Flagged: most were held by the import, with no kind given
           {

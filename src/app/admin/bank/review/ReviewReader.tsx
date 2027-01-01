@@ -20,6 +20,7 @@ import { holdPage } from "../../_portal/hold";
 import { useRoom } from "./useRoom";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
+import { useDraft } from "../../_portal/draft";
 import ui from "../../_portal/admin.module.css";
 import rv from "./review.module.css";
 import { decideGenerated, undoDecision } from "./actions";
@@ -67,7 +68,6 @@ export default function ReviewReader({
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
   const [decided, setDecided] = useState<Record<string, Verdict>>({});
   const [last, setLast] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -95,6 +95,8 @@ export default function ReviewReader({
   const mode = useMemo(() => modeFor("skill", { hasTutor: false }), []);
   const questions = useMemo(() => items.map((i) => i.question), [items]);
   const q = items[index];
+  // a note typed and not decided is there again when he comes back to its question
+  const { words: note, change: setNote, reset } = useDraft(`review-note:${q?.question.id ?? ""}`);
   const doneCount = Object.keys(decided).length;
   const allDone = items.length > 0 && doneCount >= items.length;
 
@@ -111,7 +113,6 @@ export default function ReviewReader({
   useEffect(() => (reading ? holdPage(all.current!) : undefined), [reading]);
 
   useEffect(() => {
-    setNote("");
     setNoting(false);
     setError(null);
   }, [index]);
@@ -119,10 +120,10 @@ export default function ReviewReader({
   /** The note is put away with what was typed in it, and the keyboard goes back to the card. */
   const closeNote = useCallback(() => {
     setNoting(false);
-    setNote("");
+    reset();
     setError(null);
     card.current?.focus({ preventScroll: true });
-  }, []);
+  }, [reset]);
 
   const nextOpen = useCallback(
     (from: number, done: Record<string, Verdict>) => {
@@ -160,6 +161,7 @@ export default function ReviewReader({
           buzz(20);
           return;
         }
+        reset();
         const done = { ...decided, [id]: verdict };
         const next = nextOpen(index, done);
         carry.current = holdsKeys(card.current);
@@ -173,7 +175,7 @@ export default function ReviewReader({
         );
       });
     },
-    [q, note, skill.id, decided, nextOpen, index, items.length]
+    [q, note, reset, skill.id, decided, nextOpen, index, items.length]
   );
 
   const undo = useCallback(() => {
@@ -217,8 +219,10 @@ export default function ReviewReader({
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
         if (e.key === "Escape" && t === noteRef.current) {
-          e.stopPropagation(); // it closes the note, not the quiz behind it
-          closeNote();
+          e.stopPropagation(); // it is for the note, not for the quiz behind it
+          // with words in it the note stays: only "Cancel the note" throws them away
+          if (note.trim()) card.current?.focus({ preventScroll: true });
+          else closeNote();
         } else if (e.key === "Escape") t.blur();
         return;
       }
@@ -247,7 +251,7 @@ export default function ReviewReader({
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [decide, undo, closeNote]);
+  }, [decide, undo, closeNote, note]);
 
   /* the card follows a finger sideways; let go far enough and it decides */
   const x = useMotionValue(0);

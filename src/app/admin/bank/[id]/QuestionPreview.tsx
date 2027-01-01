@@ -10,6 +10,7 @@ import ui from "../../_portal/admin.module.css";
 import rv from "../review/review.module.css";
 import { useRoom } from "../review/useRoom";
 import { Toast, useAction } from "../../_portal/client";
+import { useFormDraft } from "../../_portal/draft";
 import { holdPage } from "../../_portal/hold";
 import { flagQuestion, resolveFlag } from "../actions";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
@@ -32,8 +33,9 @@ export default function QuestionPreview({
   const mode = useMemo(() => modeFor("skill", { hasTutor: false }), []);
   const [shown, setShown] = useState<Record<string, StudentQuizReview>>({});
   const [flagging, setFlagging] = useState(false);
-  const [reason, setReason] = useState("");
-  const [note, setNote] = useState("");
+  // what he typed is there when he comes back to this question, and nowhere else
+  const { form, put, reset } = useFormDraft(`flag:${question.id}`, { reason: "", note: "" });
+  const { reason, note } = form;
   const { run, pending, said } = useAction();
   const [room, card] = useRoom();
   useEffect(() => {
@@ -132,7 +134,7 @@ export default function QuestionPreview({
                 (r) => {
                   if (r.ok) {
                     setForm(false);
-                    setNote("");
+                    reset();
                   }
                 }
               );
@@ -142,7 +144,7 @@ export default function QuestionPreview({
               ref={what}
               className={ui.select}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => put({ reason: e.target.value })}
               aria-label="What is wrong"
               required
             >
@@ -159,7 +161,7 @@ export default function QuestionPreview({
               className={ui.textarea}
               rows={1}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => put({ note: e.target.value })}
               placeholder="Where, and what"
               aria-label="Note"
               most={2000}

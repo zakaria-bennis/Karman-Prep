@@ -356,13 +356,13 @@ export async function selectQuestionForInspection(questionId: string): Promise<{
   const supabase = createAdminClient();
   const { data: q, error } = await supabase
     .from("quiz_questions")
-    .select("*, answer_choices(*)")
+    .select("*, servable, answer_choices(*)")
     .eq("id", questionId)
     .maybeSingle();
   if (error) throw error;
   if (!q) return null;
   const findings = await selectFindingsForQuestion(questionId);
-  return { question: q as QuizQuestionWithChoices, findings };
+  return { question: q as unknown as QuizQuestionWithChoices, findings };
 }
 
 // ── Quality Dashboard data ────────────────────────────────

@@ -1,8 +1,6 @@
 "use client";
 
 // ============================================================
-// PreviewClient — phase 2 shell.
-//
 // Layout:  [ top toolbar — filters · device · nav ]
 //          [ sidebar | preview pane | side panel?  ]
 //          [ bottom action bar — approve/flag/reject + toggles ]
@@ -45,15 +43,15 @@ import { QuestionPreview, type PreviewEditProps } from "./QuestionPreview";
 import { DeviceFrame, type DeviceWidth } from "./DeviceFrame";
 import { PreviewSidebar } from "./PreviewSidebar";
 import { PreviewToolbar } from "./PreviewToolbar";
-import { PreviewActionBar, type PanelKey, type Said } from "./PreviewActionBar";
+import { PreviewActionBar, type PanelKey, type Said, type Writing } from "./PreviewActionBar";
 import { PreviewSidePanel } from "./PreviewSidePanel";
 import { useKeyboardShortcuts, type Shortcut } from "./useKeyboardShortcuts";
 import { KeyboardCheatSheet } from "./KeyboardCheatSheet";
+import { NoQuestion } from "./NoQuestion";
 import { MetadataStrip } from "./MetadataStrip";
 import { PreviewWorkspace, type PreviewWorkspaceNavigation } from "./PreviewWorkspace";
 import type { PreviewQuestionWithLineage } from "./types";
 import { usePageTurn } from "../usePageTurn";
-import { DOUBLE_MS } from "@/app/admin/_portal/client";
 
 const LS_KEY = "karman.preview.v2";
 
@@ -72,6 +70,7 @@ export default function PreviewClient({
   pages,
   from,
   files,
+  rejected = false,
 }: {
   /** The questions of this page. */
   initial: PreviewQuestionWithLineage[];
@@ -84,6 +83,8 @@ export default function PreviewClient({
   from: number;
   /** Every file in the bank, by name. */
   files: string[];
+  /** The ID asked for is of a question he rejected. */
+  rejected?: boolean;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -98,6 +99,8 @@ export default function PreviewClient({
   // ── Non-persisted bits ────────────────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState({ approve: false, flag: false, reject: false });
+  /** The box open under the question, and whose it is: the next question opens without one. */
+  const [writing, setWriting] = useState<{ id: string; what: Writing } | null>(null);
   const [bulkPending, setBulkPending] = useState({ approving: false, rejecting: false });
   // what the last press did, said beside the button that was pressed: under the question, or in the list
   const [banner, setBanner] = useState<(Said & { from?: "list" }) | null>(null);
@@ -201,9 +204,8 @@ export default function PreviewClient({
   function jump(delta: 1 | -1) {
     if (initial.length === 0) return;
     const next = (currentIndex < 0 ? 0 : currentIndex) + delta;
-    leaving(() =>
-      next < 0 || next >= initial.length ? turn(delta) : setActiveId(initial[next].id)
-    );
+    const turns = next < 0 || next >= initial.length;
+    leaving(() => (turns ? turn(delta) : setActiveId(initial[next].id)), turns);
   }
 
   // Ticks follow the rows on screen: a question that left with its page
@@ -247,11 +249,14 @@ export default function PreviewClient({
 
   /** Another list opens at its first page, and is no longer one question by its id. */
   function changeFilter(change: Partial<QuestionList>) {
-    leaving(() => router.push(listHref(BASE, { ...list, id: undefined, ...change, page: 1 })));
+    leaving(
+      () => router.push(listHref(BASE, { ...list, id: undefined, ...change, page: 1 })),
+      true
+    );
   }
 
   function clearFilters() {
-    leaving(() => router.push(listHref(BASE, { archive: list.archive })));
+    leaving(() => router.push(listHref(BASE, { archive: list.archive })), true);
   }
 
   async function handleApprove() {
@@ -294,11 +299,8 @@ export default function PreviewClient({
     }
   }
 
-  // the next question takes its place: a second press of the key is no answer to that one
-  const rejected = useRef(0);
   async function handleReject(reason: string) {
-    if (!current || Date.now() - rejected.current < DOUBLE_MS) return false;
-    rejected.current = Date.now();
+    if (!current) return false;
     setPending((p) => ({ ...p, reject: true }));
     setBanner(null);
     try {
@@ -412,9 +414,8 @@ export default function PreviewClient({
   // action's input shape. Only handles the text-ish fields wired
   // in phase 3; categorical fields + choice text come in 3.5.
   const handleFieldSave = useCallback(
-    async (field: string, value: string) => {
+    async (field: string, value: string, was: string) => {
       if (!current) throw new Error("No current question.");
-      const editPayload: Record<string, unknown> = { questionId: current.id };
       const TEXT_FIELDS = [
         "question_text",
         "explanation_text",
@@ -428,10 +429,14 @@ export default function PreviewClient({
       if (!(TEXT_FIELDS as readonly string[]).includes(field)) {
         throw new Error(`Field "${field}" not editable in phase 3.`);
       }
-      editPayload[field] = value;
-      await actionUpdatePreviewQuestion(
-        editPayload as unknown as Parameters<typeof actionUpdatePreviewQuestion>[0]
-      );
+      const r = await actionUpdatePreviewQuestion({
+        questionId: current.id,
+        [field]: value,
+        was: { [field]: was },
+      });
+      // Refresh server data so the rendered text reflects the new value.
+      refresh();
+      if (!r.ok) return r;
       // Mark this field as edited so the chip shows up without
       // waiting for a refetch. The actual history list still
       // loads lazily on chip click.
@@ -442,8 +447,7 @@ export default function PreviewClient({
         next.set(current.id, set);
         return next;
       });
-      // Refresh server data so the rendered text reflects the new value.
-      refresh();
+      return r;
     },
     [current, refresh]
   );
@@ -455,6 +459,10 @@ export default function PreviewClient({
         onSave: handleFieldSave,
       }
     : undefined;
+
+  const busy = pending.approve || pending.flag || pending.reject;
+  const write = writing && writing.id === current?.id ? writing.what : null;
+  const startWriting = (what: Writing) => current && setWriting({ id: current.id, what });
 
   // Refresh handlers with the selected question. Memoizing without dependencies
   // would leave navigation and review actions bound to the first question.
@@ -473,21 +481,24 @@ export default function PreviewClient({
       group: "Navigation",
     },
     // Actions
-    { key: "a", handler: () => handleApprove(), description: "Approve", group: "Actions" },
+    // a letter does what its button does, and nothing while the button does nothing
+    {
+      key: "a",
+      handler: () => !busy && !write && void handleApprove(),
+      description: "Approve",
+      group: "Actions",
+    },
     {
       key: "s",
-      handler: () =>
-        setBanner({
-          kind: "err",
-          text: "Say why first. Press Flag to type it.",
-        }),
-      description: "Flag, with a reason",
+      handler: () => !busy && startWriting("flag"),
+      description: "Flag. It asks why first",
       group: "Actions",
     },
     {
       key: "d",
-      handler: () => handleReject(""),
-      description: "Reject. You can bring it back",
+      handler: () =>
+        busy || (current?.archived_at ? void handleBringBack() : startWriting("reject")),
+      description: current?.archived_at ? "Bring back. It asks first" : "Reject. It asks first",
       group: "Actions",
     },
     // Panels
@@ -599,7 +610,7 @@ export default function PreviewClient({
             return "here";
           }
           if (!isQuestionId(wanted)) return "unknown";
-          leaving(() => router.push(listHref(BASE, { id: wanted })));
+          leaving(() => router.push(listHref(BASE, { id: wanted })), true);
           return "asked";
         }}
       />
@@ -658,13 +669,16 @@ export default function PreviewClient({
           </>
         ) : (
           <div className="grid h-full place-items-center px-6 py-10 text-center text-sm text-[color:var(--mute)]">
-            {list.id ? "No question has that ID." : "No question selected."}
+            {list.id ? <NoQuestion rejected={rejected} /> : "No question selected."}
           </div>
         )}
       </PreviewWorkspace>
 
       <PreviewActionBar
+        questionId={current?.id ?? ""}
         pending={pending}
+        writing={write}
+        onWrite={(what) => (what ? startWriting(what) : setWriting(null))}
         openPanels={openPanels}
         onApprove={handleApprove}
         onFlag={handleFlag}

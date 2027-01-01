@@ -7,6 +7,7 @@
 // action bar. Used by both the Flagged and Bank tabs.
 // ============================================================
 
+import { NO_STUDENT, reachOf } from "@/lib/admin/reach";
 import { memo, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -121,7 +122,7 @@ export const QuestionCard = memo(function QuestionCard({
             >
               {isFlagged
                 ? `${question.import_flag_type === "skip" ? "No right answer" : question.import_flag_type === "partial_emit" ? "Needs a look" : "Held at import"}${question.import_flag_reason ? `: ${question.import_flag_reason}` : ""}`
-                : "In the bank, in no lesson."}
+                : `In the bank, in no lesson.${reachOf(question) === NO_STUDENT ? ` ${NO_STUDENT} yet: it is not published.` : ""}`}
             </div>
             {/* Multi-vote grader badge row — shows each LLM's
               independent answer + the overall verdict so the

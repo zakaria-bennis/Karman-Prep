@@ -13,6 +13,7 @@ import {
   useAsk,
   type Result,
 } from "../_portal/client";
+import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
 import st from "./schools.module.css";
 import {
@@ -121,6 +122,7 @@ export function ManageSchool({
 }) {
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
+  const { sure: sureOf, sheet, asking } = useSure();
   const [name, setName] = useState(school.name);
   const [email, setEmail] = useState("");
   const heading = useId();
@@ -151,7 +153,7 @@ export function ManageSchool({
       <button type="button" className={ui.btn} data-kind="small" onClick={() => setOpen(true)}>
         Manage
       </button>
-      <Sheet open={open} close={() => setOpen(false)} title={school.name}>
+      <Sheet open={open} close={() => !asking && setOpen(false)} title={school.name}>
         {/* said here too: the toast is behind this window */}
         <p className={top && !top.ok ? ui.problem : ui.note} role="status">
           {top?.text ??
@@ -219,21 +221,38 @@ export function ManageSchool({
                   {p.email}
                   {p.asked && <small>Invited</small>}
                 </span>
-                <Confirm
+                <button
+                  type="button"
+                  className={ui.btn}
+                  data-kind="small"
                   disabled={pending}
-                  onConfirm={() =>
-                    act(() => removeSchoolAdmin({ schoolId, id: p.id }), undefined, true)
-                  }
+                  onClick={async () => {
+                    const yes = await sureOf({
+                      title: `Remove ${p.email}?`,
+                      say: `They can no longer run ${school.name}.`,
+                      yes: "Remove them",
+                    });
+                    if (yes) act(() => removeSchoolAdmin({ schoolId, id: p.id }), undefined, true);
+                  }}
                 >
                   Remove
-                </Confirm>
+                </button>
               </li>
             ))}
           </ul>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
               if (asked && Date.now() - shownAt.current < DOUBLE_MS) return;
+              // asked already, in the words of who they are here
+              const yes =
+                asked ||
+                (await sureOf({
+                  title: `Let ${email.trim()} run ${school.name}?`,
+                  say: "They see its classes and students, and are told. With no account yet, they get an invite by email.",
+                  yes: "Add them",
+                }));
+              if (!yes) return;
               act(
                 async () => {
                   const r = await addSchoolAdmin({
@@ -290,6 +309,7 @@ export function ManageSchool({
           </div>
         )}
       </Sheet>
+      {sheet}
       {!open && <Toast said={said} />}
     </>
   );

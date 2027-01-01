@@ -28,6 +28,7 @@ import {
 } from "../actions";
 import c from "./contact.module.css";
 import { LongLine, LongText, tooLong } from "../../_portal/long";
+import { useDraft, useFormDraft } from "../../_portal/draft";
 
 /** Saves, then reads the page again. What was done, when `said` names it, or what went wrong comes back as words. */
 function useSave() {
@@ -117,7 +118,7 @@ export function Notes({
   contactKey: string;
   notes: Array<{ id: string; body: string; when: string; by: string | null }>;
 }) {
-  const [body, setBody] = useState("");
+  const { words: body, change: setBody, reset } = useDraft(`lead-note:${contactKey}`);
   const { busy, problem, save } = useSave();
   return (
     <>
@@ -125,11 +126,7 @@ export function Notes({
         className={ui.stack}
         onSubmit={(e) => {
           e.preventDefault();
-          void save(
-            "note",
-            () => crmAddNote({ key: contactKey, body }),
-            () => setBody("")
-          );
+          void save("note", () => crmAddNote({ key: contactKey, body }), reset);
         }}
       >
         <label className={ui.field}>
@@ -187,8 +184,8 @@ export function FollowUps({
   tasks: Array<{ id: string; title: string; dueOn: string; doneAt: string | null }>;
   today: string;
 }) {
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState(today);
+  const { form, put, reset } = useFormDraft(`lead-task:${contactKey}`, { title: "", due: today });
+  const { title, due } = form;
   // ticked here and not read again yet
   const { at: ticked, problem: notTicked, turn } = useSwitches<boolean>({});
   const router = useRouter();
@@ -234,11 +231,7 @@ export function FollowUps({
         className={ui.stack}
         onSubmit={(e) => {
           e.preventDefault();
-          void save(
-            "task",
-            () => crmAddTask({ key: contactKey, title, dueOn: due }),
-            () => setTitle("")
-          );
+          void save("task", () => crmAddTask({ key: contactKey, title, dueOn: due }), reset);
         }}
       >
         <div className={c.add}>
@@ -248,7 +241,7 @@ export function FollowUps({
               className={ui.input}
               value={title}
               most={200}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => put({ title: e.target.value })}
             />
           </label>
           <label className={ui.field}>
@@ -258,7 +251,7 @@ export function FollowUps({
               type="date"
               value={due}
               required
-              onChange={(e) => setDue(e.target.value)}
+              onChange={(e) => put({ due: e.target.value })}
             />
           </label>
         </div>

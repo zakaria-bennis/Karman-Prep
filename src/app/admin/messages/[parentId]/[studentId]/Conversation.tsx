@@ -17,6 +17,7 @@ import ui from "../../../_portal/admin.module.css";
 import { markHandled, putDraftAway, redraft, sendReply } from "../../actions";
 import { yearOf } from "@/lib/admin/portal/year";
 import c from "./conversation.module.css";
+import { useDraft } from "../../../_portal/draft";
 import { LongLine, LongText } from "../../../_portal/long";
 
 interface Draft {
@@ -70,11 +71,17 @@ export default function Conversation({
   const still = useStill();
   const draft = drafts.find((d) => d.status === "drafted") ?? null;
   // what he typed, until it is sent; before he types, the assistant's draft
-  const [typed, setTyped] = useState<string | null>(null);
-  const [ask, setAsk] = useState("");
+  const family = `${who.parentId}:${who.studentId}`;
+  const {
+    words: text,
+    typed,
+    change: setReply,
+    empty: replySent,
+    reset: backToDraft,
+  } = useDraft(`reply:${family}`, draft?.text ?? "");
+  const { words: ask, change: setAsk, reset: askSent } = useDraft(`ask-draft:${family}`);
   const [said, setSaid] = useState<string | null>(null);
   const { busy, problem, press } = usePress();
-  const text = typed ?? draft?.text ?? "";
   const blanks = /\[[^\]]+\]/.test(text);
   const open = messages.filter((m) => m.from === "parent" && m.status === "open").length;
   // a long conversation opens at its newest message, and stays there when one is sent
@@ -192,14 +199,14 @@ export default function Conversation({
                 "send",
                 () => sendReply({ ...who, body: text, draftId: draft?.id ?? null }),
                 () => {
-                  setTyped("");
+                  replySent();
                   done("Sent. They see it in their portal.");
                 }
               );
             }}
           >
             <label className={ui.field}>
-              <span>{draft && typed === null ? "Suggested reply" : `Your reply to ${parent}`}</span>
+              <span>{draft && !typed ? "Suggested reply" : `Your reply to ${parent}`}</span>
               <LongText
                 className={ui.textarea}
                 rows={Math.min(9, Math.max(3, text.split("\n").length + 1))}
@@ -207,7 +214,7 @@ export default function Conversation({
                 most={4000}
                 onChange={(e) => {
                   setSaid(null);
-                  setTyped(e.target.value);
+                  setReply(e.target.value);
                 }}
               />
             </label>
@@ -229,7 +236,7 @@ export default function Conversation({
                       "away",
                       () => putDraftAway({ ...who, draftId: draft.id }),
                       (m) => {
-                        setTyped("");
+                        replySent();
                         done(m);
                       }
                     )
@@ -295,8 +302,8 @@ export default function Conversation({
                 "draft",
                 () => redraft({ ...who, instruction: ask }),
                 (m) => {
-                  setTyped(null);
-                  setAsk("");
+                  backToDraft();
+                  askSent();
                   done(m);
                 }
               );

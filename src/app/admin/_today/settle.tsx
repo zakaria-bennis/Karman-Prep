@@ -16,11 +16,20 @@ export function useSettle(need: Need, onGone: Done) {
   const leave = useLeave();
   const { busy, problem, press } = usePress();
   const gone = (g: Gone) => leave(() => onGone(g));
-  const settle = (how: { do: string } & Record<string, unknown>, said: string, undo = false) =>
+  /** `then` runs once it is saved: words he typed for it are let go of. */
+  const settle = (
+    how: { do: string } & Record<string, unknown>,
+    said: string,
+    undo = false,
+    then?: () => void
+  ) =>
     press(
       how.do,
       () => settleNeed({ id: need.id, title: need.title, how }),
-      (message) => gone({ said: message ?? said, undo: undo ? need.id : undefined })
+      (message) => {
+        then?.();
+        gone({ said: message ?? said, undo: undo ? need.id : undefined });
+      }
     );
   return { busy, problem, press, settle, gone };
 }

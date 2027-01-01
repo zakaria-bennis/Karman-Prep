@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FLAG_REASONS, flagReasonLabel, listQuestionFlags } from "@/lib/admin/bank";
 import { adb } from "@/lib/admin/portal/db";
+import { reachOf } from "@/lib/admin/reach";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadExamQuestions } from "@/lib/exams/questions";
 import { skill72 } from "@/lib/skills/ids72";
@@ -22,7 +23,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     adb().from("question_skills72").select("skill_id").eq("question_id", id).maybeSingle(),
     adb()
       .from("quiz_questions")
-      .select("origin, is_live, pool, difficulty_level, archived_at, servable")
+      .select("origin, is_live, pool, difficulty_level, archived_at, servable, publish_status")
       .eq("id", id)
       .maybeSingle(),
   ]);
@@ -36,6 +37,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     difficulty_level: number | null;
     archived_at: string | null;
     servable: boolean;
+    publish_status: string;
   };
   const skillId = (tag.data as { skill_id?: string } | null)?.skill_id ?? null;
   return (
@@ -54,15 +56,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         skillId ? (skill72(skillId)?.name ?? skillId) : "No skill",
         r.difficulty_level ? `Level ${r.difficulty_level}` : "No level",
         r.origin === "generated" ? "Generated" : "Real",
-        r.archived_at
-          ? "Archived"
-          : r.is_live && !r.servable
-            ? "Does not reach students"
-            : r.is_live
-              ? r.pool === "practice"
-                ? "Live for practice"
-                : "Held for exams"
-              : "Not live",
+        reachOf(r),
       ]}
       flags={flags
         .filter((fl) => fl.status === "open")
