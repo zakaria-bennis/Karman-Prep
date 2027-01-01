@@ -296,7 +296,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       }
       if (action === "delete") {
         tables[table] = all.filter((r) => !found.includes(r));
-        return { data: null, error: null };
+        return { data: returning ? found.map(shape) : null, error: null };
       }
       found = sorted(found, orders, read);
       const total = found.length;

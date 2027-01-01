@@ -9,6 +9,7 @@
 //
 // actionAskToMove: only Karman moves a Private session, so the tutor
 // asks, with the time they suggest (src/lib/bookings/move-asks.ts).
+// actionTakeBackAsk: they take it back before he answers.
 //
 // pickCalEventTypeAction saves the tutor's choice from the
 // dropdown shown after OAuth when keyword auto-match didn't find
@@ -27,7 +28,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { carryOutCancel } from "@/lib/bookings/cancel";
-import { askToMove } from "@/lib/bookings/move-asks";
+import { askToMove, takeBackAsk } from "@/lib/bookings/move-asks";
 import { checkCancel } from "@/lib/bookings/rules";
 import { dropLock, takeLock } from "@/lib/bookings/state";
 import { findBookingById } from "@/lib/supabase/queries/bookings";
@@ -153,4 +154,17 @@ export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise
   if (!asked) return { ok: false, error: "That didn't reach Karman. Try again in a minute." };
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
+}
+
+export async function actionTakeBackAsk(input: z.infer<typeof cancelSchema>): Promise<Done> {
+  const parsed = cancelSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const back = await takeBackAsk(parsed.data.bookingId, caller.userId);
+  if (back === null) return { ok: false, error: "That wasn't taken back. Try again in a minute." };
+  revalidatePath("/tutor");
+  return back
+    ? { ok: true, value: undefined }
+    : { ok: false, error: "Karman answered this already. Close it and open it again." };
 }

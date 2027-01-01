@@ -18,7 +18,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { AskMove, askedLine } from "./AskMove";
-import { actionCancelSession } from "./booking-actions";
+import { actionCancelSession, actionTakeBackAsk } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
@@ -372,6 +372,16 @@ function Session({
     onCanceled(r.value ?? [of.id]);
   };
 
+  const takeBack = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await actionTakeBackAsk({ bookingId: of.id }).catch(() => null);
+    setBusy(false);
+    if (r) refresh();
+    if (!r?.ok) return setError(r?.error ?? "That wasn't taken back. Check the connection.");
+    setAsked(undefined);
+  };
+
   if (missing)
     return (
       <Missed
@@ -432,7 +442,10 @@ function Session({
         ) : (
           <p className={s.when}>
             {student?.first ?? of.who} and their parents get an email, and the hours go back to
-            them. They book a new time on your calendar.
+            them.{" "}
+            {data.setup?.calendar === false
+              ? "They can book a new time once your calendar is connected."
+              : "They book a new time on your calendar."}
           </p>
         )}
         {error && <Say tone="problem">{error}</Say>}
@@ -483,6 +496,7 @@ function Session({
           {askedLine(asked)}
         </p>
       )}
+      {error && <Say tone="problem">{error}</Say>}
       <div className={s.ends}>
         {wants === "status" && (
           <button
@@ -531,8 +545,25 @@ function Session({
           </button>
         )}
         {of.kind !== "class" && ahead && of.status === "scheduled" && !of.noteSent && !readOnly && (
-          <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
+          <button
+            type="button"
+            className={kit.quiet}
+            onClick={() => {
+              setError(null);
+              setMoving(true);
+            }}
+          >
             {of.kind === "own" ? "Move session" : asked ? "Ask for another time" : "Ask to move"}
+          </button>
+        )}
+        {asked && !asked.kept && ahead && !readOnly && (
+          <button
+            type="button"
+            className={kit.quiet}
+            disabled={busy}
+            onClick={() => void takeBack()}
+          >
+            Take it back
           </button>
         )}
         {of.kind !== "class" &&
@@ -540,7 +571,14 @@ function Session({
           of.status === "scheduled" &&
           !of.noteSent &&
           !readOnly && (
-            <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+            <button
+              type="button"
+              className={kit.quiet}
+              onClick={() => {
+                setError(null);
+                setSure(true);
+              }}
+            >
               Cancel session
             </button>
           )}
