@@ -206,7 +206,7 @@ describe("a Cohort purchase in the parent view", () => {
     // a new link for Leo says enough
     m.invites.mockResolvedValueOnce([
       { ...no, id: "1", label: "Leo" },
-      { ...no, id: "3", label: "leo", status: "waiting", createdAt: "2099-01-01T00:00:00Z" },
+      { ...no, id: "3", label: "leo Diaz", status: "waiting", createdAt: "2099-01-01T00:00:00Z" },
     ]);
     expect((await viewWithSat("2027-03-06")).refused).toEqual([]);
   });
