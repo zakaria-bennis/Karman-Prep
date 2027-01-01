@@ -9,17 +9,21 @@ const m = vi.hoisted(() => ({
   leave: vi.fn(),
   invite: vi.fn(),
   write: vi.fn(),
+  redeem: vi.fn(),
+  whose: vi.fn(),
+  link: { code: "" },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(m.link.code ? { code: m.link.code } : {}),
 }));
 vi.mock("@/app/join/actions", () => ({
   dismissNoticeAction: vi.fn(),
   leaveTutorAction: m.leave,
-  redeemCodeAction: vi.fn(),
+  redeemCodeAction: m.redeem,
 }));
+vi.mock("@/lib/student/tutor-code-actions", () => ({ actionWhoseCode: m.whose }));
 vi.mock("@/lib/portal/settings-people-actions", () => ({ actionPeople: m.people }));
 vi.mock("@/lib/portal/settings-actions", () => ({
   actionAnswerParentClaim: vi.fn(),
@@ -51,6 +55,7 @@ const LINK = "https://karmanprep.com/join/parent/tok";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  m.link.code = "";
   m.leave.mockResolvedValue({ ok: true });
   m.invite.mockResolvedValue({ ok: true, link: LINK, code: "ABCD-2345" });
   Object.defineProperty(navigator, "clipboard", {
@@ -122,5 +127,52 @@ describe("inviting a parent", () => {
     show({ state: "none" }, false);
     copy();
     expect(await screen.findByText("You've made 5 invites today.")).toBeInTheDocument();
+  });
+});
+
+describe("a tutor's code", () => {
+  const typeCode = async () => {
+    fireEvent.change(await screen.findByLabelText("Tutor code"), {
+      target: { value: "abcd-efgh" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Join" }));
+  };
+  it("says whose group it opens before anyone is in it", async () => {
+    m.whose.mockResolvedValue({ tutorName: "Maya R." });
+    m.redeem.mockResolvedValue({ ok: true, status: "joined", tutorName: "Maya R." });
+    show(tutor("none"), false);
+    await typeCode();
+    expect(await screen.findByText(/Join Maya R\..s group\? They will see/)).toBeVisible();
+    expect(m.redeem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Join the group" }));
+    await waitFor(() =>
+      expect(m.redeem).toHaveBeenCalledWith({ code: "ABCD-EFGH", switchTutor: false })
+    );
+  });
+  it("a code that opens nothing says why at once", async () => {
+    m.whose.mockResolvedValue(null);
+    m.redeem.mockResolvedValue({ ok: false, reason: "invalid_code" });
+    show(tutor("none"), false);
+    await typeCode();
+    expect(
+      await screen.findByText("That code doesn't work. Check it with your tutor.")
+    ).toBeVisible();
+  });
+  it("another tutor's link, in a group already: asks whether to switch", async () => {
+    m.link.code = "WXYZ-2345";
+    m.whose.mockResolvedValue(null);
+    m.redeem.mockResolvedValue({
+      ok: false,
+      reason: "linked_elsewhere",
+      currentTutorName: "Maya R.",
+      tutorName: "Sam T.",
+    });
+    show(tutor("active"), false);
+    fireEvent.click(await screen.findByRole("button", { name: "Join" }));
+    expect(await screen.findByText(/Switch to Sam T\.'s group\?/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Switch groups" }));
+    await waitFor(() =>
+      expect(m.redeem).toHaveBeenLastCalledWith({ code: "WXYZ-2345", switchTutor: true })
+    );
   });
 });

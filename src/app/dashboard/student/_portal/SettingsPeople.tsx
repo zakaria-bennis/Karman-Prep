@@ -21,6 +21,7 @@ import {
 import type { StudentClaim } from "@/lib/parent/invites";
 import { redeemMessage, settingsHref } from "@/lib/portal/settings-rules";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
+import { actionWhoseCode } from "@/lib/student/tutor-code-actions";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { Plan } from "./plans";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
@@ -349,6 +350,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
   const [said, setSaid] = useState<Said>(null);
   const [sure, setSure] = useState(false);
   const [switchTo, setSwitchTo] = useState<string | null>(null);
+  /** Whose group the code opens, asked before anyone is in it. */
+  const [whose, setWhose] = useState<{ code: string; name: string } | null>(null);
   const tutor = state?.tutor ?? { state: "none" as const };
   /** Leaving the group, or its tutor's plan ending, takes nothing from a plan they have besides. */
   const other = state?.otherPlan ?? false;
@@ -359,6 +362,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setBusy(true);
     const r = await redeemCodeAction({ code, switchTutor }).catch(() => null);
     setBusy(false);
+    setWhose(null);
     // the network dropped: said, and the button is free again
     if (!r) return setSaid({ tone: "problem", text: AGAIN });
     const askSwitch = !r.ok && r.reason === "linked_elsewhere";
@@ -366,6 +370,57 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setSaid({ tone: r.ok ? "done" : askSwitch ? "note" : "problem", text: redeemMessage(r) });
     if (r.ok) onChange();
   };
+  const look = async (code: string) => {
+    setWhose(null);
+    setSwitchTo(null);
+    setSaid(null);
+    if (!real) return void join(code);
+    setBusy(true);
+    const r = await actionWhoseCode({ code }).catch(() => undefined);
+    setBusy(false);
+    if (r === undefined) return setSaid({ tone: "problem", text: AGAIN });
+    if (r) return setWhose({ code, name: r.tutorName });
+    // nobody's to join as it is: joining says why, or asks about the tutor they have
+    await join(code);
+  };
+  const enter = (
+    <>
+      <CodeBox label="Tutor code" start={asked.slice(0, 20)} max={20} busy={busy} onJoin={look} />
+      {whose && (
+        <>
+          <Say>
+            Join {whose.name}&rsquo;s group? They will see your practice, your answers and your
+            scores, and can give you homework.
+          </Say>
+          <div className={styles.pair}>
+            <button type="button" className={kit.quiet} onClick={() => setWhose(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={kit.go}
+              disabled={busy}
+              onClick={() => void join(whose.code)}
+            >
+              Join the group
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+  const switching = switchTo && (
+    <div className={styles.pair}>
+      <button
+        type="button"
+        className={kit.go}
+        disabled={busy}
+        onClick={() => void join(switchTo, true)}
+      >
+        Switch groups
+      </button>
+    </div>
+  );
   const leave = async () => {
     setBusy(true);
     const r = await leaveTutorAction().catch(() => null);
@@ -406,7 +461,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           <>
             <Say>
               Leave {name}&rsquo;s group?{" "}
-              {other ? "Your other plan stays on." : "You move to the Free plan."}
+              {other ? "Your other plan stays on." : "You move to the Free plan."} Any sessions you
+              have booked together are canceled.
             </Say>
             <div className={styles.pair}>
               <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
@@ -423,7 +479,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
             </div>
           </>
         )}
+        {/* another tutor's link brought them here: joining asks whether to switch */}
+        {asked && !sure && enter}
         {said && <Say tone={said.tone}>{said.text}</Say>}
+        {switching}
       </Group>
     );
   }
@@ -453,20 +512,9 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           </div>
         </>
       )}
-      <CodeBox label="Tutor code" start={asked.slice(0, 20)} max={20} busy={busy} onJoin={join} />
+      {enter}
       {said && <Say tone={said.tone}>{said.text}</Say>}
-      {switchTo && (
-        <div className={styles.pair}>
-          <button
-            type="button"
-            className={kit.go}
-            disabled={busy}
-            onClick={() => void join(switchTo, true)}
-          >
-            Switch groups
-          </button>
-        </div>
-      )}
+      {switching}
     </Group>
   );
 }
