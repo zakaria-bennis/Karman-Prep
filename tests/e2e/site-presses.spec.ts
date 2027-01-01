@@ -205,3 +205,47 @@ test.describe("a small phone", () => {
     await expect(page.locator("#ks")).toHaveAttribute("data-scrolling", "");
   });
 });
+
+test.describe("a phone held sideways", () => {
+  test.use({ viewport: { width: 640, height: 360 }, hasTouch: true });
+
+  test("the SAT Program page leaves no part of itself blank", async ({ page }) => {
+    await page.goto("/program");
+    await expect(page.locator("#ks")).toHaveClass(/ready/);
+    // down the page as a thumb goes, each part shown before the next
+    await expect(async () => {
+      await page.mouse.wheel(0, 180);
+      const left = await page.evaluate(() => ({
+        end: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
+        blank: [...document.querySelectorAll(".rv:not(.on)")].filter(
+          (e) => e.getBoundingClientRect().bottom < window.innerHeight
+        ).length,
+      }));
+      expect(left).toEqual({ end: true, blank: 0 });
+    }).toPass({ intervals: [60], timeout: 25_000 });
+  });
+});
+
+test.describe("a contact message without a connection", () => {
+  test("is still there, with its own way to try again, after more typing and a reload", async ({
+    page,
+  }) => {
+    await countWrites(page);
+    await page.goto("/contact");
+    const message = page.locator("#ct-message");
+    await page.locator("#ct-name").fill("Ana");
+    await page.locator("#ct-email").fill("ana@example.com");
+    await page.context().setOffline(true);
+    await expect(async () => {
+      await message.fill("Do you have a weekend class?");
+      await message.press("Enter");
+      await expect(page.getByRole("button", { name: /Try again/ })).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await message.fill("And on Sundays?");
+    await page.context().setOffline(false);
+    await page.reload();
+    await expect(page.getByText("Do you have a weekend class?")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Try again/ })).toBeVisible();
+    await expect(message).toHaveValue("And on Sundays?");
+  });
+});
