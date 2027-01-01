@@ -1,5 +1,5 @@
-// Fails the build when a page's first load gets heavier: the code and the styles that a browser must fetch before the
-// page answers, as they travel (gzip). Which page asks for which face ahead is in src/lib/perf/web-fonts.test.ts. A slow phone carries about 200 KB a second, so 20 KB more
+// Fails the build when a page's first load gets heavier: the code, the styles and the preloaded fonts that a browser
+// must fetch before the page answers, as they travel (gzip). A slow phone carries about 200 KB a second, so 20 KB more
 // on a page is a tenth of a second more before it answers, and nobody sees it happen in a review.
 //
 // Run after `npm run cf:build` or `next build`:
@@ -18,10 +18,10 @@ import { eagerFiles } from "./turbopack-output.mjs";
 
 /** How much heavier a page may get before this fails: a part of its weight, and never less than `least` KB, so that
  *  the same code cut into other files does not fail it. */
-export const GROWTH = { part: 0.03, least: { js: 5, css: 3 } };
-const KINDS = { js: /\.js$/, css: /\.css$/ };
+export const GROWTH = { part: 0.03, least: { js: 5, css: 3, fonts: 1 } };
+const KINDS = { js: /\.js$/, css: /\.css$/, fonts: /\.woff2?$/ };
 
-/** What is heavier than it was. `now` and `was`: { route: { js, css } } in KB. */
+/** What is heavier than it was. `now` and `was`: { route: { js, css, fonts } } in KB. */
 export function heavier(now, was) {
   const found = [];
   for (const [route, weights] of Object.entries(now)) {
@@ -45,8 +45,10 @@ export function weigh(dist) {
   const sizes = new Map();
   const size = (file) => {
     if (!sizes.has(file)) {
+      // next/font names a font by its address, and the build keeps it under static/media
       const path = join(dist, file);
-      sizes.set(file, existsSync(path) ? gzipSync(readFileSync(path)).length : 0);
+      const travels = /\.woff2?$/.test(file) ? (b) => b.length : (b) => gzipSync(b).length;
+      sizes.set(file, existsSync(path) ? travels(readFileSync(path)) : 0);
     }
     return sizes.get(file);
   };
@@ -57,15 +59,19 @@ export function weigh(dist) {
     const base = file.replace(/\.js$/, "");
     const manifest = `server/${base}_client-reference-manifest.js`;
     if (!existsSync(join(dist, manifest))) continue;
+    const fontList = `server/${base}/next-font-manifest.json`;
+    const fonts = existsSync(join(dist, fontList)) ? JSON.parse(read(fontList)).app : {};
     const files = new Set([
       ...shared,
       ...eagerFiles(read(manifest), entry),
+      ...Object.values(fonts).flat(),
     ]);
     const kb = (kind) =>
       Math.round([...files].filter((f) => kind.test(f)).reduce((sum, f) => sum + size(f), 0) / 1024);
     weights[entry.replace(/\/\([^)]+\)/g, "").replace(/\/page$/, "") || "/"] = {
       js: kb(KINDS.js),
       css: kb(KINDS.css),
+      fonts: kb(KINDS.fonts),
     };
   }
   return Object.fromEntries(Object.entries(weights).sort(([a], [b]) => a.localeCompare(b, "en")));
@@ -82,8 +88,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   if (process.argv.includes("--write")) {
     const lines = Object.entries(now).map(
-      ([route, { js, css }]) =>
-        `  ${JSON.stringify(route)}: { "js": ${js}, "css": ${css} }`
+      ([route, { js, css, fonts }]) =>
+        `  ${JSON.stringify(route)}: { "js": ${js}, "css": ${css}, "fonts": ${fonts} }`
     );
     writeFileSync(kept, `{\n${lines.join(",\n")}\n}\n`);
     console.log(`check-page-weight: ${pages} pages written to ${kept}`);

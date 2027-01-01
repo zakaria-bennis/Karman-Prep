@@ -9,7 +9,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { portalFontVars } from "@/components/portal/fonts";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
-import { EarlyFaces } from "@/components/shared/EarlyFaces";
 import { count, outOf, pct } from "@/components/portal-kit/format";
 import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import { classForMember, closedClasses, requireSchoolContext } from "@/lib/school/access";
@@ -64,7 +63,6 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
   const map = classMap(students);
   return (
     <div className={`${portalFontVars} ${r.paper}`}>
-      <EarlyFaces faces={["hanken", "heading"]} />
       <PrintBar
         back={end ? "/school/classes" : `/school/classes/${cls.id}`}
         to={end ? "Classes" : "the class"}

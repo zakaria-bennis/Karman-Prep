@@ -13,8 +13,7 @@ import PlanNow from "@/components/site/deal/PlanNow";
 import PricingPage from "@/components/site/deal/PricingPage";
 import CheckoutFailed from "@/components/site/deal/CheckoutFailed";
 import { pricingData } from "@/components/site/deal/pricing-data";
-import { EarlyFaces } from "@/components/shared/EarlyFaces";
-import { FACE } from "@/components/shared/web-fonts";
+import { fraunces } from "@/components/site/display-font";
 import { litFonts } from "@/components/site/home/fonts";
 import { noticeOf } from "@/lib/checkout/notices";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -109,8 +108,7 @@ export default async function BillingPage({
   const s = section(58);
   const selfStudy = plan === PRO_PLAN.id;
   return (
-    <SitePage kind="lit" noTheme className={`${litFonts} ${FACE.fraunces}`}>
-      <EarlyFaces faces={["fraunces"]} />
+    <SitePage kind="lit" noTheme className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage
         {...pricingData(new Date())}
         start={selfStudy || live ? { side: "self", plan, term: termAt(term) } : undefined}

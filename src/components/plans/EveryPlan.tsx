@@ -12,8 +12,8 @@ import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
-import { FACE } from "@/components/shared/web-fonts";
-import { usePlanFonts } from "./plan-fonts";
+import { hanken } from "@/components/site/hanken-font";
+import { fraunces, usePlanFonts, youngSerif } from "./plan-fonts";
 import { Sheet } from "./Sheet";
 
 export function EveryPlan({
@@ -45,7 +45,9 @@ export function EveryPlan({
   return (
     <Sheet open={open} onClose={onClose} title={plans.words.every} side>
       {portal ? (
-        <div className={`kp-plans ${FACE.hanken} ${FACE.youngSerif} ${FACE.fraunces}`}>{body}</div>
+        <div className={`kp-plans ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}>
+          {body}
+        </div>
       ) : (
         body
       )}

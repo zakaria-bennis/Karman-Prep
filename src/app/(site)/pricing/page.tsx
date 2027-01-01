@@ -2,8 +2,7 @@ import SitePage from "@/components/site/SitePage";
 import PricingPage from "@/components/site/deal/PricingPage";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { litFonts } from "@/components/site/home/fonts";
-import { EarlyFaces } from "@/components/shared/EarlyFaces";
-import { FACE } from "@/components/shared/web-fonts";
+import { fraunces } from "@/components/site/display-font";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { formatPrice, MARCH_PROGRAM, PRO_PLAN } from "@/lib/marketing/offer";
@@ -24,8 +23,7 @@ export default async function Pricing() {
   // words put live from the Page Studio (src/lib/live-words): read before anything is drawn
   await liveWords();
   return (
-    <SitePage kind="lit" next="pricing" className={`${litFonts} ${FACE.fraunces}`}>
-      <EarlyFaces faces={["fraunces"]} />
+    <SitePage kind="lit" next="pricing" className={`${litFonts} ${fraunces.variable}`}>
       <PricingPage {...pricingData(new Date())} />
     </SitePage>
   );

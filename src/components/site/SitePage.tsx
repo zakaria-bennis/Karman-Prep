@@ -2,16 +2,16 @@
 // (ShellBehaviour). Ported from the approved mock's site.js (2026-10-25). Links are plain <a> on purpose:
 // each page is a full load, so the loaders follow the mock's rules exactly.
 import type { CSSProperties, ReactNode } from "react";
+import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { FILE_OF } from "@/lib/valley/village/way";
 import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
-import { EarlyFaces } from "@/components/shared/EarlyFaces";
-import { FACE } from "@/components/shared/web-fonts";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
+import { hanken } from "./hanken-font";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
 import { NEXT_PAGE_RULES } from "./next-page";
@@ -21,6 +21,15 @@ import ShellBehaviour from "./ShellBehaviour";
 import SiteValley from "./SiteValley";
 import { arriveBoot } from "./arrive";
 import SiteTouches from "./SiteTouches";
+
+/** The Impact-style headline face, on trial: only pages opened with ?type=impact use it (film.css). */
+const impact = localFont({
+  src: "../../app/fonts/web/anton-latin-400-normal.woff2",
+  weight: "400",
+  variable: "--font-impact",
+  display: "swap",
+  preload: false,
+});
 
 /** The valley's photograph for this screen and this hour (SiteValley.module.css), asked for with the page: found
  *  in the styles alone it came a second after the words, and the fog lifted off an empty sky. */
@@ -217,7 +226,9 @@ export default function SitePage({
   children: ReactNode;
   /** The sign-in or sign-up page: the camera comes down to our cabin. "desk": the room itself (SiteValley). */
   visit?: "in" | "up" | "desk";
-  /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here. */
+  /** Extra classes for the page's root. A page in the filmed world passes `litFonts` here: importing
+   *  those typefaces in this file would bundle the marketing site's whole font list into the student app
+   *  (the build's bundle guard catches it). */
   className?: string;
 }) {
   const lit = kind === "home" || kind === "lit";
@@ -226,11 +237,10 @@ export default function SitePage({
   return (
     <div
       id="ks"
-      className={`ks ${FACE.hanken} ${FACE.impact} page-${kind} ${lit ? "lit" : ""} ${className}`}
+      className={`ks ${hanken.variable} ${impact.variable} page-${kind} ${lit ? "lit" : ""} ${className}`}
       data-mode="dark"
       suppressHydrationWarning
     >
-      <EarlyFaces faces={lit ? ["hanken", "youngSerif"] : ["hanken"]} />
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />

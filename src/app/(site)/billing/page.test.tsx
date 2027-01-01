@@ -25,6 +25,7 @@ vi.mock("@/components/site/deal/PricingPage", () => ({
 }));
 vi.mock("@/components/site/deal/PlanNow", () => ({ default: () => null }));
 vi.mock("@/components/site/deal/pricing-data", () => ({ pricingData: () => ({}) }));
+vi.mock("@/components/site/display-font", () => ({ fraunces: { variable: "" } }));
 vi.mock("@/components/site/home/fonts", () => ({ litFonts: "" }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_invented" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
