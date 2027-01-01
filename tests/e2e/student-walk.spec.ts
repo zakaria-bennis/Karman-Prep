@@ -103,10 +103,13 @@ test("on a small laptop the coins and the characters stand side by side", async 
   await page.setViewportSize({ width: 1024, height: 768 });
   await noChallenge(page);
   await page.goto(shell("plan=practice&page=rewards"));
-  const coins = await box(page.getByRole("region", { name: "Coins", exact: true }));
-  const crew = await box(page.getByRole("region", { name: "Characters", exact: true }));
-  expect(Math.abs(coins.y - crew.y)).toBeLessThanOrEqual(1);
-  expect(crew.x).toBeGreaterThanOrEqual(coins.x + coins.width);
+  // they slide in one after the other, so they are looked at until they stand
+  await expect(async () => {
+    const coins = await box(page.getByRole("region", { name: "Coins", exact: true }));
+    const crew = await box(page.getByRole("region", { name: "Characters", exact: true }));
+    expect(Math.abs(coins.y - crew.y)).toBeLessThanOrEqual(1);
+    expect(crew.x).toBeGreaterThanOrEqual(coins.x + coins.width);
+  }).toPass({ timeout: 10_000 });
 });
 
 test("a folder open in Account is open again after a refresh, on a computer", async ({ page }) => {
