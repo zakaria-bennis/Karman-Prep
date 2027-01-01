@@ -127,6 +127,21 @@ export async function tutorOf(
   return null;
 }
 
+/** The Private tutor of the two, when one teaches the other now: a student in one tutor's class can have
+ *  Private sessions with another, and tutorOf names only the class's. */
+async function privatelyTaught(aUuid: string, bUuid: string) {
+  const { data, error } = await createAdminClient()
+    .from("tutor_assignments")
+    .select("tutor_user_id, student_user_id")
+    .in("tutor_user_id", [aUuid, bUuid])
+    .in("student_user_id", [aUuid, bUuid])
+    .is("ended_at", null)
+    .limit(1);
+  if (error) throw error;
+  const tutorUuid = data?.[0]?.tutor_user_id;
+  return tutorUuid ? { tutorUuid, cohortId: null } : null;
+}
+
 /** Whether two people may have a private chat, and the class it belongs to. Classmates may; so may
  *  a student and their own tutor (`cohortId` is null for a privately tutored student). */
 export async function pairOf(
@@ -140,7 +155,12 @@ export async function pairOf(
     tutorOf(aUuid, { strict: true }),
     tutorOf(bUuid, { strict: true }),
   ]);
-  const taught = aTutor?.tutorUuid === bUuid ? aTutor : bTutor?.tutorUuid === aUuid ? bTutor : null;
+  const taught =
+    aTutor?.tutorUuid === bUuid
+      ? aTutor
+      : bTutor?.tutorUuid === aUuid
+        ? bTutor
+        : await privatelyTaught(aUuid, bUuid);
   // a tutor who has left is still named on the student's record, and has no chat with them
   if (!taught || !(await stillTeaches(taught.tutorUuid)))
     return { ok: false, cohortId: null, tutorUuid: null };
