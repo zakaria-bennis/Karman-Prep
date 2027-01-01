@@ -16,6 +16,7 @@ import {
 } from "@/app/learn/play-actions";
 import { challengeResultViews } from "./challenge-results";
 import type { ChallengeResultView } from "./end-view";
+import { say } from "../say";
 import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
 
@@ -39,10 +40,16 @@ export function ChallengePlay({
   onExit(): void;
   onError(text: string): void;
 }) {
-  const playing = today.questions.filter((q) => today.open.includes(q.subject));
+  // both of the day's, so the one left after a reload is "2 of 2": it opens at the first not answered yet
+  const playing = today.questions;
   const questions = playing.map((q) => q.question);
-  const [index, setIndex] = useState(0);
-  const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      playing.findIndex((q) => today.open.includes(q.subject))
+    )
+  );
+  const [reviews, setReviews] = useState(() => earlier(today));
   const [done, setDone] = useState<ChallengeDone | null>(null);
   const [busy, setBusy] = useState(false);
   useReadyEnd(index >= questions.length - 1);
@@ -110,6 +117,10 @@ export function ChallengePlay({
           waiting.current = null;
           const graded = r.value;
           if (isClose(graded)) return "close";
+          // answered first in another tab or on another device: that answer stands, and is the one shown
+          const stands = graded.review.studentAnswer;
+          if (stands && stands !== answer)
+            say("You answered this one already. Your first answer counts.");
           setReviews((old) => ({ ...old, [id]: graded.review }));
           if (graded.done) setDone(graded.done);
         } catch {
@@ -120,9 +131,9 @@ export function ChallengePlay({
         }
       }}
       onFinish={() => {
-        // today's answers from an earlier visit too, so the ending shows each question in the
+        // today's answers from an earlier visit are among them, so the ending shows each question in the
         // letters the student saw (the seed is theirs for good) and Review holds both
-        const all = { ...earlier(today), ...reviews };
+        const all = reviews;
         const every = today.questions.map((q) => q.question);
         onFinished({
           // the day's own count, not only what was answered since it was last opened

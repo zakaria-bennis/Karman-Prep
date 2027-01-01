@@ -562,6 +562,8 @@
 
   /* five pages, one of them a long word: the names are a little smaller */
   .rewards .tabs button {
+    /* each as wide as its word: of five equal ones, "Characters" had no room at its sides */
+    flex: 1 1 auto;
     padding: 0 4px;
     font-size: 13px;
   }

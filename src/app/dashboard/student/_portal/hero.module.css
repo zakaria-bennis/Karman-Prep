@@ -226,6 +226,17 @@
     padding-left: 12px;
   }
 
+  /* "Reading and Writing" on a line of its own: beside the two buttons it broke into three */
+  .name {
+    grid-column: 1 / -1;
+  }
+
+  .ways {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+
   .ways > * {
     padding: 0 7px;
   }

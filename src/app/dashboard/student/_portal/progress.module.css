@@ -175,6 +175,14 @@
 
 .pair button {
   justify-content: space-between;
+  text-align: left;
+}
+
+/* wide enough for "Reading and Writing" on one line beside its score, as Math is */
+@media (min-width: 600px) {
+  .pair {
+    width: min(100%, 460px);
+  }
 }
 
 /* the score with its numbers under it, laid out only where there is room for the graph beside them */

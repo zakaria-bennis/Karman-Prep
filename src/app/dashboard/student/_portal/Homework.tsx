@@ -308,8 +308,8 @@ export default function Homework({
   useEffect(() => () => onTrail(null), [onTrail]);
   // answered after a reload brought it back (play/ResumePlay.tsx), not from this page's own Start
   useEffect(() => {
-    if (real?.challengeDone) setChallenge((c) => (c === "card" ? "done" : c));
-  }, [real?.challengeDone]);
+    if (real?.challengeDone && challenge === "card") setChallenge("done");
+  }, [real?.challengeDone, challenge]);
   const still = useStill();
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);

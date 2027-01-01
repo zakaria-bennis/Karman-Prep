@@ -645,6 +645,29 @@
 
 /* the narrowest phones: "1:10 per question" and "Questions answered" keep inside their pieces */
 @media (max-width: 359px) {
+  /* "September 2026", Today and both arrows share one line */
+  .calendar header {
+    gap: 0;
+  }
+
+  .calendar header h2 {
+    font-size: 16px;
+  }
+
+  .calendar header .month {
+    gap: 2px;
+    padding-right: 2px;
+  }
+
+  .calendar header .today {
+    padding: 0 9px;
+    margin-right: 0;
+  }
+
+  .calendar header button[aria-label] {
+    width: 36px;
+  }
+
   .name {
     font-size: 12px;
     letter-spacing: -0.01em;

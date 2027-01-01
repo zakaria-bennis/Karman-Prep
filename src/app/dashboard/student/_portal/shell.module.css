@@ -1304,3 +1304,32 @@
     font-size: 15px;
   }
 }
+
+/* a phone on its side: the bar is one low line, each name beside its picture, so it covers little of a page
+   that is itself only a few lines tall */
+@media (max-height: 480px) and (orientation: landscape) and (hover: none) {
+  .nav {
+    --pad: 4px;
+    --cell: 44px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-width: 560px;
+  }
+
+  .nav .item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .nav .art {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .items li[data-mid] .art {
+    scale: 1;
+  }
+}

@@ -289,3 +289,8 @@
     transition: none;
   }
 }
+
+/* a quiz has the screen: the line steps away, as the menu does, and does not show through its glass */
+:global(html[data-quiz-up]) .bar {
+  visibility: hidden;
+}

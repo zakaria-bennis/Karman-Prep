@@ -78,13 +78,20 @@ import { giveBack, heldNow, keepHeld, type Held } from "./rewardsHeld";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
 
-/** Sends what the character has on to be kept. Not kept: said once; the next change sends the whole
- *  outfit again. */
-const keepOutfit = (outfit: Outfit) =>
-  void actionWear({ outfit: outfit as Record<string, string> })
+const sendOutfit = (outfit: Outfit) =>
+  actionWear({ outfit: outfit as Record<string, string> })
     .then((r) => r.ok)
-    .catch(() => false)
-    .then((ok) => ok || say(NOT_SAVED));
+    .catch(() => false);
+/** Sends what the character has on to be kept, and once more by itself when that fails. */
+const keepOutfit = async (outfit: Outfit) => {
+  if (await sendOutfit(outfit)) return true;
+  await new Promise((again) => setTimeout(again, OUTFIT_AGAIN_MS));
+  // something else was put on since: that is sent by itself
+  if (getEquipped().outfit !== outfit) return true;
+  return sendOutfit(outfit);
+};
+const OUTFIT_AGAIN_MS = 2500;
+export const OUTFIT_NOT_SAVED = "That outfit wasn't saved. Put it on again in the Wardrobe.";
 
 const PAGES = ["Cards", "Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
@@ -138,6 +145,8 @@ export default function Rewards({
   const [outfit, setOutfit] = useState<Outfit>(() => getEquipped().outfit);
   // other pages show the character in the same things, and a real student's is kept
   const dressed = useRef(false);
+  /** What the character has on as the account knows it. */
+  const savedOutfit = useRef(outfit);
   /** A change of outfit that has not been sent to be kept yet. */
   const unkept = useRef<Outfit | null>(null);
   useEffect(() => {
@@ -150,7 +159,17 @@ export default function Rewards({
     unkept.current = outfit;
     const wait = window.setTimeout(() => {
       unkept.current = null;
-      keepOutfit(outfit);
+      void keepOutfit(outfit).then((ok) => {
+        if (ok) {
+          savedOutfit.current = outfit;
+          return;
+        }
+        say(OUTFIT_NOT_SAVED);
+        if (getEquipped().outfit !== outfit) return;
+        // back to what is kept, so putting it on in the Wardrobe is the same press as the first time
+        dressed.current = false;
+        setOutfit(savedOutfit.current);
+      });
     }, 600);
     return () => window.clearTimeout(wait);
   }, [outfit, real]);
@@ -158,7 +177,7 @@ export default function Rewards({
   // wait was once simply dropped, and the thing was off again at the next visit
   useEffect(
     () => () => {
-      if (unkept.current) keepOutfit(unkept.current);
+      if (unkept.current) void keepOutfit(unkept.current).then((ok) => ok || say(OUTFIT_NOT_SAVED));
     },
     []
   );

@@ -207,6 +207,7 @@ export function Calendar({
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
   const keptToday = usePortalData()?.today.kept !== false;
 
@@ -240,6 +241,11 @@ export function Calendar({
 
   useEffect(() => {
     if (!listing) return;
+    // it opens on the month shown, not on the newest one with this one cut off at its foot
+    const shown = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (list.current && shown)
+      list.current.scrollTop =
+        shown.offsetTop - (list.current.clientHeight - shown.offsetHeight) / 2;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setListing(false);
     const away = (e: PointerEvent) => {
       if (!head.current?.contains(e.target as Node)) setListing(false);
@@ -343,7 +349,7 @@ export function Calendar({
           </svg>
         </button>
         {listing && (
-          <ul className={styles.months} role="listbox" aria-label="Month">
+          <ul ref={list} className={styles.months} role="listbox" aria-label="Month">
             {months.map((m) => (
               <li key={m.getTime()} role="option" aria-selected={m.getTime() === month.getTime()}>
                 <button
