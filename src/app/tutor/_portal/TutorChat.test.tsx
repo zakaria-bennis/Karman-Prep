@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import TutorChat from "./TutorChat";
@@ -91,6 +91,14 @@ describe("the tutor's Chat and Statuses", () => {
     render(<TutorChat rail onGo={onGo} />);
     screen.getByRole("radio", { name: "Statuses" }).click();
     expect(onGo).toHaveBeenCalledWith({ page: "chat", view: "statuses" });
+  });
+
+  it("chooses with the arrow keys, before the address has followed", () => {
+    render(<TutorChat rail onGo={onGo} />);
+    screen.getByRole("radio", { name: "Chat" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowRight" });
+    expect(screen.getByRole("radio", { name: "Statuses", checked: true })).toHaveFocus();
+    expect(screen.getByText(/^Statuses, side by side/)).toBeInTheDocument();
   });
 
   it("shows Statuses with the list beside the open one on a desktop", () => {

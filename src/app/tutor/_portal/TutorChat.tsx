@@ -29,7 +29,7 @@ export default function TutorChat({
   rail,
   with: chatWith = null,
   family = null,
-  statuses = false,
+  statuses: asked = false,
   open = null,
   reviewed = 0,
   onGo,
@@ -58,6 +58,13 @@ export default function TutorChat({
   // is ignored (the server refuses a tutor's first message to anyone else in any case)
   const found = chatWith ? [...students, ...closed].find((s) => s.clerkId === chatWith) : undefined;
   const target = found ? { id: found.clerkId, name: found.name } : null;
+  // the switch shows what was chosen at once: the address, which the page follows, can wait for the server
+  const [statuses, setStatuses] = useState(asked);
+  const [was, setWas] = useState(asked);
+  if (was !== asked) {
+    setWas(asked);
+    setStatuses(asked);
+  }
   const views = (
     <Seg
       label="Show"
@@ -66,7 +73,10 @@ export default function TutorChat({
         { id: "statuses", name: "Statuses" },
       ]}
       value={statuses ? "statuses" : "chat"}
-      onChange={(v) => onGo({ page: "chat", view: v === "statuses" ? "statuses" : undefined })}
+      onChange={(v) => {
+        setStatuses(v === "statuses");
+        onGo({ page: "chat", view: v === "statuses" ? "statuses" : undefined });
+      }}
     />
   );
   if (statuses) {

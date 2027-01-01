@@ -233,6 +233,11 @@ a.row:active {
   white-space: nowrap;
 }
 
+/* inside its own edge: the row scrolls sideways, and would cut a ring around it */
+.seg button:focus-visible {
+  outline-offset: -3px !important;
+}
+
 .segLens {
   position: absolute;
   z-index: 0;
