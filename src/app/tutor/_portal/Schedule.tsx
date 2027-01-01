@@ -11,10 +11,9 @@ import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
-import { notTaught } from "@/lib/attendance/rules";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { noteDue } from "@/lib/tutor-portal/rules";
+import { statusLeft } from "@/lib/tutor-portal/rules";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
@@ -119,8 +118,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) && sizeOf(x) > 0
         ? "attendance"
         : null;
-    const left = notTaught(x.status) ? null : noteDue(x.end, x.noteSent, now);
-    return left !== null && left > -7 * 86_400_000 ? "status" : null;
+    return statusLeft(x, now) !== null ? "status" : null;
   };
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const step = (by: 1 | -1) => {

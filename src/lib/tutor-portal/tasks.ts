@@ -14,13 +14,12 @@
 //   setup     the booking calendar and payouts, until they are connected
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
-import { notTaught } from "@/lib/attendance/rules";
 import { dayKeyIn } from "@/lib/daily-ten/day";
 import { addDayKey } from "@/lib/dates/calendar-days";
 import { zoneFor } from "@/lib/mail/session-at";
 import { isOverdue, type TutorFamily } from "@/lib/tutor-parent/model";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
-import { noteDue } from "./rules";
+import { statusLeft } from "./rules";
 import type {
   ChatMark,
   FlaggedQuestion,
@@ -33,7 +32,7 @@ import type {
 } from "./types";
 
 const DAY = 86_400_000;
-/** Anything older than this is left alone: it is no longer today's work. */
+/** A class older than this is left alone: it is no longer today's work. */
 const LOOK_BACK = 7 * DAY;
 export type Task =
   | { kind: "attend"; id: string; session: TutorSession }
@@ -96,11 +95,8 @@ export function tasksOf(
   tasks.push(
     ...data.sessions
       .flatMap((s): Extract<Task, { kind: "status" }>[] => {
-        if (s.kind === "class" || notTaught(s.status)) return [];
-        const left = noteDue(s.end, s.noteSent, now);
-        return left === null || left < -LOOK_BACK
-          ? []
-          : [{ kind: "status", id: `status ${s.id}`, session: s, left }];
+        const left = statusLeft(s, now);
+        return left === null ? [] : [{ kind: "status", id: `status ${s.id}`, session: s, left }];
       })
       .sort((a, b) => a.left - b.left)
   );

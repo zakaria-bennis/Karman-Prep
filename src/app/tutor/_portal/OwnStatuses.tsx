@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
+import { statusLeft } from "@/lib/tutor-portal/rules";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { Chev, Empty, Head, Sheet } from "./Bits";
 import { CodeStatus } from "./CodeStatus";
@@ -33,7 +34,7 @@ export function ownStatuses(sessions: readonly TutorSession[], now: number) {
     )
     .sort((a, b) => b.end.localeCompare(a.end));
   return {
-    write: held.filter((x) => !x.noteSent && x.status !== "no_show"),
+    write: held.filter((x) => statusLeft(x, now) !== null),
     sent: held.filter((x) => x.noteSent),
   };
 }

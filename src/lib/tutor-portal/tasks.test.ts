@@ -53,6 +53,12 @@ const empty = {
 };
 
 describe("today's tasks", () => {
+  it("asks for an outside tutor's status for as long as Statuses lists it", () => {
+    const own = (id: string, days: number) => session(id, -24 * days, { kind: "own" });
+    const data = { ...empty, sessions: [own("ten", 10), own("old", 15)] };
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["status ten"]);
+  });
+
   it("asks for attendance once a class has begun, until someone is marked", () => {
     const data = {
       ...empty,

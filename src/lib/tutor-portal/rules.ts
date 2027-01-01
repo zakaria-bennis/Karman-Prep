@@ -2,8 +2,10 @@
 //   slipOf       who is slipping
 //   buildBrief   what a tutor reads before a session, built from the student's own work
 //   noteDue      how long is left to send a finished session's status
+//   statusLeft   the same, when that status is still asked for
+import { notTaught } from "@/lib/attendance/rules";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
-import type { Slip, Track } from "./types";
+import type { Slip, Track, TutorSession } from "./types";
 
 const DAY = 86_400_000;
 
@@ -188,6 +190,19 @@ export function noteDue(endIso: string, sent: boolean, nowMs: number): number | 
   const end = Date.parse(endIso);
   if (sent || end > nowMs) return null;
   return end + NOTE_HOURS * 3_600_000 - nowMs;
+}
+
+/** The same, for a session whose status is still asked for; else null. The one rule: Today, Schedule and Statuses all
+ *  read it. An outside tutor's own can be written for two weeks (student.ts), and is asked for as long; a Private one
+ *  for a week after its deadline. */
+export function statusLeft(
+  s: Pick<TutorSession, "kind" | "status" | "end" | "noteSent">,
+  nowMs: number
+): number | null {
+  if (s.kind === "class" || notTaught(s.status)) return null;
+  const left = noteDue(s.end, s.noteSent, nowMs);
+  const asked = s.kind === "own" ? Date.parse(s.end) > nowMs - 14 * DAY : left! > -7 * DAY;
+  return left !== null && asked ? left : null;
 }
 
 /** Which way a tutor teaches a student. A student with Private sessions with this tutor is Private,
