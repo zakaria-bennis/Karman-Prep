@@ -250,7 +250,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     if (r.error) throw r.error;
     return r.data;
   };
-  const [every, member, seat] = await Promise.all([
+  const [every, members, seat] = await Promise.all([
     supabase
       .from("bookings")
       .select(
@@ -261,11 +261,8 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       .then(read),
     supabase
       .from("cohort_members")
-      .select("cohort_id")
+      .select("cohort_id, joined_at, left_at")
       .eq("user_id", child.id)
-      .is("left_at", null)
-      .limit(1)
-      .maybeSingle()
       .then(read),
     hasClassSeat(child.clerkId),
   ]);
@@ -304,9 +301,13 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     recording: recordings.get(b.id),
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
-  if (seat && member?.cohort_id) {
+  // every class the child has been in: after a change of class, what they missed in the one before is still theirs
+  type Membership = { cohort_id: string; joined_at: string; left_at: string | null };
+  const been = new Map(((members ?? []) as Membership[]).map((m) => [m.cohort_id, m]));
+  if (seat && been.size) {
     type ClassRow = {
       id: string;
+      cohort_id: string;
       tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
@@ -317,14 +318,28 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     const classes = await supabase
       .from("sessions")
       .select(
-        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, tutor:users!sessions_tutor_id_fkey (first_name)"
+        "id, cohort_id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
-      .eq("cohort_id", member.cohort_id)
+      .in("cohort_id", [...been.keys()])
       .order("scheduled_start", { ascending: true })
       .then(read);
     const marks = await attendanceOf(supabase, child.id).then(read);
+    const marked = new Set(((marks ?? []) as { session_id: string }[]).map((m) => m.session_id));
+    // theirs: held while they were in the class, or marked for them (placed again in a class they left, only the
+    // later day is kept). A class held before they joined was never theirs to miss or to attend (2027-01-01)
+    const theirs = (c: ClassRow) => {
+      const { joined_at, left_at } = been.get(c.cohort_id)!;
+      const starts = Date.parse(c.scheduled_start);
+      const ends = Date.parse(sessionEnd(c.scheduled_start, c.scheduled_end, c.duration_minutes));
+      return (
+        marked.has(c.id) ||
+        (ends > Date.parse(joined_at) && (!left_at || starts < Date.parse(left_at)))
+      );
+    };
     const mine = withClassAttendance(
-      ((classes ?? []) as ClassRow[]).map((c) => ({ ...c, status: c.status ?? "scheduled" })),
+      ((classes ?? []) as ClassRow[])
+        .filter(theirs)
+        .map((c) => ({ ...c, status: c.status ?? "scheduled" })),
       (marks ?? []) as { session_id: string; present: boolean }[]
     );
     for (const s of mine) {
