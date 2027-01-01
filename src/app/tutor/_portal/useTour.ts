@@ -50,11 +50,13 @@ export function useTour(first: Tour) {
     // pressed twice, it goes back once
     if (!next.current) {
       const left = () => {
+        if (openHere(OWNER).length) return; // another step back, on the way
+        window.removeEventListener("popstate", left);
         const then = next.current;
         next.current = null;
         then?.();
       };
-      window.addEventListener("popstate", left, { once: true });
+      window.addEventListener("popstate", left);
       window.history.go(-steps);
     }
     next.current = then;

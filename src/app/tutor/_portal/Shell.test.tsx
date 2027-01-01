@@ -42,6 +42,7 @@ vi.mock("./parent-actions", () => ({ actionChatNews: news }));
 vi.mock("./settings-actions", () => ({ actionTour: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/app/dashboard/student/_portal/More", () => ({ AccountMenu: () => null }));
 
+import { afterTheWayBack } from "@/app/dashboard/student/_portal/play/backCloses";
 import { store } from "@/app/dashboard/student/_portal/chatStore";
 import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { TutorData } from "@/lib/tutor-portal/types";
@@ -164,6 +165,8 @@ it("a quick press somewhere else, and one from the keyboard, still count", () =>
 });
 
 it("the tour lights Students, where it is, and a double tap on Next leaves the last step open", async () => {
+  // the boxes of the tests before take their own steps back first
+  await new Promise<void>(afterTheWayBack);
   address("page=account");
   render(<TutorPortal data={{ ...data, tour: "offered" } as TutorData} />);
   const lit = () => [

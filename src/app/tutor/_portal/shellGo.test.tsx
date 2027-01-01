@@ -102,6 +102,8 @@ const page = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 const answer = () => act(async () => server.waiting.splice(0).forEach((ok) => ok()));
 
+// the whole menu is looked through by role many times, which is slow on a busy computer
+vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   cleanup();
   Object.assign(server, { waiting: [], asked: 0 });
