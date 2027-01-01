@@ -56,9 +56,14 @@ test("X crosses out the letter pressed last, and brings it back", async ({ page 
 
 test("the check page offers nothing to draw with", async ({ page }) => {
   await page.goto("/?set=end&length=2");
+  await page.getByRole("button", { name: "Question 1 of 2" }).waitFor();
   await page.keyboard.press("ArrowRight");
-  await page.getByRole("button", { name: "Review", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Submit section" })).toBeVisible();
+  const submit = page.getByRole("button", { name: "Submit section" });
+  // a press in the first moment of a question is not meant (PrimaryAction.tsx)
+  await expect(async () => {
+    await page.getByRole("button", { name: "Review", exact: true }).click({ timeout: 500 });
+    await expect(submit).toBeVisible({ timeout: 500 });
+  }).toPass();
   for (const name of ["Highlight", "Pencil", "Bookmark"])
     await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
 });

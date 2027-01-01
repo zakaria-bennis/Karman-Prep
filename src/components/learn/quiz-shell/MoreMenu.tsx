@@ -18,6 +18,7 @@ const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     title: "Answer",
     items: [
       { keys: ["A", "B", "C", "D"], does: "Pick an answer" },
+      { keys: ["↑", "↓"], does: "Go from answer to answer" },
       { keys: ["X"], does: "Cross out the answer in focus, or bring it back" },
       { keys: ["Enter"], does: "Submit, then Next" },
       { keys: ["←", "→"], does: "Back and Next" },
@@ -91,6 +92,9 @@ export function MoreMenu({
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
+      // what the keyboard was on goes with the menu: back to its button
+      if (box.current?.contains(document.activeElement))
+        box.current.querySelector("button")?.focus();
       setOpen(false);
     };
     document.addEventListener("pointerdown", close);
@@ -100,10 +104,22 @@ export function MoreMenu({
       document.removeEventListener("keydown", escape, true);
     };
   }, [open]);
+  // the form takes the menu's place: the keyboard goes on in it
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (open && panel === "report") form.current?.querySelector("button")?.focus();
+  }, [open, panel]);
   const i = TEXT_SIZES.indexOf(textSize as (typeof TEXT_SIZES)[number]);
 
   return (
-    <div ref={box} className={styles.anchor}>
+    <div
+      ref={box}
+      className={styles.anchor}
+      // Tab past its end: the menu does not stay open over the question
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <BarButton
         icon={<MoreIcon />}
         word="More"
@@ -136,8 +152,9 @@ export function MoreMenu({
                       type="button"
                       className={shell.tool}
                       aria-label="Smaller text"
-                      disabled={i <= 0}
-                      onClick={() => onTextSize(TEXT_SIZES[i - 1])}
+                      // never disabled: that drops the keyboard to the page, where Enter means Next
+                      aria-disabled={i <= 0 || undefined}
+                      onClick={() => i > 0 && onTextSize(TEXT_SIZES[i - 1])}
                     >
                       A−
                     </button>
@@ -146,8 +163,8 @@ export function MoreMenu({
                       type="button"
                       className={shell.tool}
                       aria-label="Larger text"
-                      disabled={i >= TEXT_SIZES.length - 1}
-                      onClick={() => onTextSize(TEXT_SIZES[i + 1])}
+                      aria-disabled={i >= TEXT_SIZES.length - 1 || undefined}
+                      onClick={() => i < TEXT_SIZES.length - 1 && onTextSize(TEXT_SIZES[i + 1])}
                     >
                       A+
                     </button>
@@ -211,6 +228,7 @@ export function MoreMenu({
                 </div>
               ) : (
                 <form
+                  ref={form}
                   onSubmit={(e) => {
                     e.preventDefault();
                     const text = [reason, note.trim()].filter(Boolean).join(": ");

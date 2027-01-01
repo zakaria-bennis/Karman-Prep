@@ -266,6 +266,12 @@
   font-weight: 800;
   text-align: center;
 }
+/* the narrowest phones: more rows, so every square is wide enough for a finger */
+@media (max-width: 374px) {
+  .grid {
+    grid-template-columns: repeat(var(--nav-cols-narrow, 8), minmax(0, 1fr));
+  }
+}
 .grid[data-check] {
   gap: 12px;
 }

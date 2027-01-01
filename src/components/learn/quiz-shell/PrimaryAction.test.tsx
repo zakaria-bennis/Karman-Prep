@@ -7,6 +7,7 @@ const noop = () => {};
 const button = (last: boolean) =>
   render(
     <PrimaryAction
+      place={0}
       checking={false}
       grading="instant"
       graded
@@ -36,6 +37,7 @@ describe("the quiz's forward button", () => {
     const sent: string[] = [];
     const typed = (answer: string) => (
       <PrimaryAction
+        place={0}
         checking={false}
         grading="instant"
         graded={false}
@@ -61,6 +63,7 @@ describe("the quiz's forward button", () => {
     let pressed = 0;
     render(
       <PrimaryAction
+        place={0}
         checking={false}
         grading="instant"
         graded

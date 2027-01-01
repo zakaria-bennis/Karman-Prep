@@ -139,17 +139,17 @@
   background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
   box-shadow: inset 0 0 0 1px var(--quiz-pick);
 }
-.choice:disabled {
+.choice:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
 }
 /* Under a mouse an answer lifts a little: lighter glass, a firmer edge, a soft shadow. */
 @media (hover: hover) and (pointer: fine) {
-  .choice:not(:disabled):hover {
+  .choice:not(:disabled, [aria-disabled="true"]):hover {
     border-color: var(--quiz-text-muted);
     background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
     box-shadow: 0 8px 20px -14px rgb(0 0 0 / 0.6);
   }
-  .choice:not(:disabled):hover .badge {
+  .choice:not(:disabled, [aria-disabled="true"]):hover .badge {
     border-color: var(--quiz-text);
   }
 }
@@ -202,6 +202,12 @@
   border-radius: 50%;
   font-weight: 750;
   font-size: calc(0.9rem * var(--letter));
+}
+/* the narrowest phones keep that width for the answer's words */
+@media (max-width: 374px) {
+  .badge {
+    --letter: min(var(--quiz-text-scale, 1), 1.1);
+  }
 }
 .choice[data-tall] .badge {
   margin-top: 0;
@@ -326,6 +332,7 @@
   background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
   box-shadow: inset 0 0 0 1px var(--quiz-pick);
 }
+.numeric.correct,
 .tableChoice.correct {
   border-color: var(--quiz-correct);
   background: color-mix(in srgb, var(--quiz-correct) 30%, var(--quiz-lens));
@@ -333,6 +340,7 @@
     inset 0 0 0 1px var(--quiz-correct),
     0 0 22px -6px var(--quiz-correct);
 }
+.numeric.wrong,
 .tableChoice.wrong {
   border-color: color-mix(in srgb, var(--quiz-wrong) 80%, transparent);
   background: color-mix(in srgb, var(--quiz-wrong) 12%, var(--quiz-lens));
@@ -369,7 +377,8 @@
     border-color 80ms ease,
     box-shadow 80ms ease;
 }
-.numeric:focus-within {
+/* (graded, it is green or red, also while the cursor is still in it) */
+.numeric:focus-within:not(.correct, .wrong) {
   border-color: var(--quiz-accent);
   box-shadow: inset 0 0 0 1px var(--quiz-accent);
 }
@@ -422,7 +431,7 @@
   box-shadow: none;
 }
 /* the site's gold focus ring goes round the whole box, words and all */
-.numeric:has(.numericInput:focus-visible) {
+.numeric:not(.correct, .wrong):has(.numericInput:focus-visible) {
   box-shadow:
     inset 0 0 0 1px var(--quiz-accent),
     0 0 0 2px rgb(var(--k-night)),

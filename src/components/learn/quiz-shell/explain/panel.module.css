@@ -132,6 +132,9 @@
 .body > * {
   zoom: var(--quiz-text-scale, 1);
 }
+.body > section {
+  container: explained / inline-size;
+}
 @keyframes shown {
   from {
     opacity: 0;
@@ -314,6 +317,18 @@
   gap: 16px;
   font-size: 15px;
   line-height: 1.4;
+}
+/* too narrow for two columns (large text, or the calculator open beside it): the reason has the whole width, under
+   its line of work, as on a phone */
+@container explained (max-width: 400px) {
+  .parts[data-math],
+  .parts[data-math] li,
+  .parts[data-math] .part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parts[data-math] .part {
+    gap: 6px;
+  }
 }
 /* a step with no line of work: its words have the whole width */
 .parts[data-math] .part[data-words] > * {

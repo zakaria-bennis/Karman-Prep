@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace } from "@/lib/quiz/workspace";
 import {
+  narrowColumnsFor,
   filtersFor,
   NavigatorGrid,
   QuestionPicker,
@@ -172,4 +173,12 @@ describe("the grid's colors (founder, 2026-12-18)", () => {
     // the bookmark's sign
     expect(saved.querySelectorAll("svg")).toHaveLength(1);
   });
+});
+
+it("keeps every square wide enough on the narrowest phones", () => {
+  // 288 pixels inside the sheet, 5 between two squares
+  for (let total = 1; total <= 54; total++) {
+    const cols = narrowColumnsFor(total);
+    expect((288 - (cols - 1) * 5) / cols).toBeGreaterThanOrEqual(27);
+  }
 });

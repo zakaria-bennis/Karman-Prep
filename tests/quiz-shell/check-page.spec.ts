@@ -12,12 +12,18 @@ for (const { name, width, height } of SCREENS) {
   test(`every square of Check your work can be reached (${name})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/?set=end&length=27&world=0");
-    for (let at = 1; at < 27; at++) {
-      await page.getByRole("button", { name: "Next", exact: true }).click();
-      await expect(page.getByRole("button", { name: `Question ${at + 1} of 27` })).toBeVisible();
-    }
-    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await page.getByRole("button", { name: "Question 1 of 27" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Question 27\b/ })
+      .click();
+    await expect(page.getByRole("button", { name: "Question 27 of 27" })).toBeVisible();
     const heading = page.getByRole("heading", { name: "Check your work" });
+    // a press in the first moment of a question is not meant (PrimaryAction.tsx)
+    await expect(async () => {
+      await page.getByRole("button", { name: "Review", exact: true }).click({ timeout: 500 });
+      await expect(heading).toBeVisible({ timeout: 500 });
+    }).toPass();
     await expect(heading).toBeInViewport({ ratio: 1 });
     const last = page.getByRole("button", { name: /^Question 27\b/ }).last();
     await last.scrollIntoViewIfNeeded();

@@ -70,6 +70,13 @@ export function columnsFor(total: number): number {
   return 10;
 }
 
+/** The same on a phone 320 to 374 wide, where more than nine in a row are under 24 pixels each. */
+export function narrowColumnsFor(total: number): number {
+  const wide = columnsFor(total);
+  if (wide <= 9) return wide;
+  return total <= 12 ? Math.ceil(total / 2) : 8;
+}
+
 /** Which squares the picker is looking for; the rest stay in place, dimmed. */
 export type SquareFilter = "all" | "open" | "missed" | "saved";
 
@@ -159,7 +166,12 @@ export function NavigatorGrid({
     <ul
       className={styles.grid}
       data-check={checkPage || undefined}
-      style={{ "--nav-cols": checkPage ? 5 : columnsFor(squares.length) } as React.CSSProperties}
+      style={
+        {
+          "--nav-cols": checkPage ? 5 : columnsFor(squares.length),
+          "--nav-cols-narrow": checkPage ? 5 : narrowColumnsFor(squares.length),
+        } as React.CSSProperties
+      }
     >
       {squares.map((s, i) => (
         // the dimming is on the cell: the tile's own opacity belongs to its entrance
@@ -235,6 +247,18 @@ export function NavigatorDialog({
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
   }, [onClose]);
+  /** Tab goes round what is in the window, never to the page behind. */
+  const keepIn = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const all = [
+      ...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]"),
+    ];
+    const at = document.activeElement;
+    const edge = e.shiftKey ? all[0] : all[all.length - 1];
+    if (at !== edge && !(e.shiftKey && at === e.currentTarget)) return;
+    e.preventDefault();
+    (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+  };
   return (
     <div className={styles.scrim} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
@@ -243,6 +267,7 @@ export function NavigatorDialog({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
+        onKeyDown={keepIn}
         className={`${compact ? styles.sheet : styles.popover} ${shell.glass}`}
         initial={
           reduced ? { opacity: 0 } : compact ? { y: "100%" } : { opacity: 0, y: 24, scale: 0.96 }

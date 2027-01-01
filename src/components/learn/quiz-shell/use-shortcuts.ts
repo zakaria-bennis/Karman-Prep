@@ -79,7 +79,13 @@ export function useShortcuts(handlers: ShortcutHandlers) {
           !el ||
           el === document.body ||
           inBox ||
-          (el as HTMLElement).hasAttribute?.("data-quiz-shell");
+          // what the quiz stands in has the focus as it opens (the portal's hold-focus.ts)
+          !!el.querySelector("[data-quiz-shell]") ||
+          el.hasAttribute("data-quiz-shell") ||
+          // on the answer already picked there is nothing left for Enter to do there
+          (el.getAttribute("role") === "radio" &&
+            el.getAttribute("aria-checked") === "true" &&
+            !!el.closest("[data-ink-choice], [data-figure-choice]"));
         // held down it would answer and then turn the page
         if (!free || e.repeat) return;
         return run(h.submit);

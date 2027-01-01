@@ -70,7 +70,17 @@ export function TopBar({
         <p className={styles.section}>{section}</p>
         {topic && topic !== section && <p className={styles.topic}>{topic}</p>}
       </div>
-      <div className={styles.tools} role="toolbar" aria-label="Tools">
+      <div
+        className={styles.tools}
+        role="toolbar"
+        aria-label="Tools"
+        onClick={(e) => {
+          // A mouse or a finger lets go of the tool, so Enter is the quiz's own key and does not press it
+          // again. A press from the keyboard (detail 0) keeps it, and so does a button with a menu.
+          const tool = (e.target as Element).closest<HTMLElement>("button:not([aria-expanded])");
+          if (e.detail > 0) tool?.blur();
+        }}
+      >
         {tools}
       </div>
     </header>

@@ -2,7 +2,7 @@
 // The bottom bar's one raised button: Submit section on the check page, Submit before an answer is
 // graded, then Next (Finish or Review on the last question). After a miss graded in front of the
 // student it holds for three seconds while it fills (use-shell-effects.ts, useMissHold).
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { unreadyNote } from "@/lib/quiz/answer-box";
 import styles from "./quiz-shell.module.css";
 import { ChevronIcon } from "./icons";
@@ -17,7 +17,15 @@ export const isLastQuestion = (
   endless?: { hearts: number; lost: number }
 ): boolean => (endless ? endless.lost >= endless.hearts : index + 1 >= total);
 
+/** Next pressed twice to be sure: this soon after a question came on screen it was not seen yet. */
+const SEEN_MS = 250;
+/** Submit section stands where Review stood: this soon after the check page came it is not meant. */
+const CHECK_SEEN_MS = 700;
+/** Presses this close together (a key held down too) are one. */
+const BURST_MS = 250;
+
 export function PrimaryAction({
+  place,
   checking,
   submitting = false,
   unit = "section",
@@ -31,6 +39,8 @@ export function PrimaryAction({
   onSubmit,
   onNext,
 }: {
+  /** What is on screen: the question's number, or the check page. */
+  place: number | "check";
   checking: boolean;
   /** The section is on its way to the server: Submit says it is working and ignores presses. */
   submitting?: boolean;
@@ -52,6 +62,28 @@ export function PrimaryAction({
   // Between the press and the grade the button says it is working (walk, 2026-12-01: nothing on
   // screen changed for the two seconds or more a grade takes, and students pressed again).
   const [sending, setSending] = useState(false);
+  const shown = useRef({ place, at: -CHECK_SEEN_MS });
+  const pressed = useRef(-BURST_MS);
+  // the check page came a moment ago: Submit says so too, for a screen reader
+  const [fresh, setFresh] = useState(false);
+  useLayoutEffect(() => {
+    if (shown.current.place === place) return;
+    shown.current = { place, at: performance.now() };
+    setFresh(place === "check");
+    if (place !== "check") return;
+    const seen = window.setTimeout(() => setFresh(false), CHECK_SEEN_MS);
+    return () => window.clearTimeout(seen);
+  }, [place]);
+  const next = () => {
+    pressed.current = performance.now();
+    if (pressed.current - shown.current.at >= SEEN_MS) onNext();
+  };
+  const submitSection = () => {
+    const now = performance.now();
+    const burst = now - pressed.current < BURST_MS;
+    pressed.current = now;
+    if (!burst && now - shown.current.at >= CHECK_SEEN_MS) onSubmitSection();
+  };
   const send = (picked: string) => {
     const sent = onSubmit(picked);
     if (!(sent instanceof Promise)) return;
@@ -63,10 +95,11 @@ export function PrimaryAction({
       <button
         type="button"
         className={styles.primary}
-        aria-disabled={submitting || undefined}
+        data-just={fresh || undefined}
+        aria-disabled={submitting || fresh || undefined}
         data-busy={submitting || undefined}
         aria-busy={submitting || undefined}
-        onClick={() => !submitting && onSubmitSection()}
+        onClick={() => !submitting && submitSection()}
       >
         Submit {unit}
         <ChevronIcon />
@@ -98,7 +131,7 @@ export function PrimaryAction({
       data-holding={holding || undefined}
       data-just={just || undefined}
       aria-disabled={holding || just || undefined}
-      onClick={() => !holding && !just && onNext()}
+      onClick={() => !holding && !just && next()}
     >
       {last ? (grading === "end" ? "Review" : "Finish") : "Next"}
       <ChevronIcon />

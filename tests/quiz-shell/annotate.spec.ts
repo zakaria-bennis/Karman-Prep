@@ -111,16 +111,16 @@ test.describe("desktop", () => {
 test.describe("phone", () => {
   test.skip(({ browserName }) => browserName === "firefox", "Firefox has no mobile emulation");
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("the menu sits clear of the selection", async ({ page }) => {
+  test("the menu of a highlight sits clear of its words", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
+    await page.getByRole("button", { name: "Highlight", exact: true }).click();
     await selectWord(page, "passage", "astronomy");
-    const menu = (await page
-      .getByRole("toolbar", { name: "Highlight", exact: true })
-      .boundingBox())!;
-    const word = await page.evaluate(() => {
-      const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
-    });
-    expect(menu.y >= word.bottom - 1 || menu.y + menu.height <= word.top + 1).toBe(true);
+    await expect.poll(() => count(page)).toBe("1");
+    const mark = (await page.locator(`${CURRENT} [data-highlights] span`).first().boundingBox())!;
+    await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    const shown = page.getByRole("toolbar", { name: "Highlight", exact: true });
+    await expect(shown).toBeVisible();
+    const menu = (await shown.boundingBox())!;
+    expect(menu.y >= mark.y + mark.height - 1 || menu.y + menu.height <= mark.y + 1).toBe(true);
   });
 });

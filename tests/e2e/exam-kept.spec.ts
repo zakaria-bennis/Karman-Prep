@@ -26,7 +26,13 @@ async function onQuestion(page: Page, n: number) {
 }
 
 async function next(page: Page, to: number) {
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  // a press in a question's first quarter second is not meant, and does nothing (PrimaryAction.tsx)
+  const there = page.getByRole("button", { name: `Question ${to} of 27` });
+  await expect(async () => {
+    if (!(await there.isVisible()))
+      await page.getByRole("button", { name: "Next", exact: true }).click({ timeout: 2000 });
+    await expect(there).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await onQuestion(page, to);
 }
 

@@ -204,3 +204,12 @@ export function useReportRestored(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept.loadedFor, attemptKey]);
 }
+
+/** An answer picked by its letter takes the keyboard, so Enter goes on from it and not from the tool used last
+ *  (blind test, 2027-01-01: Enter took the bookmark off again and submitted nothing). */
+export function focusChoice(letter: string) {
+  const at = document.querySelector<HTMLElement>(
+    `[data-quiz-shell] :is([data-ink-choice="${letter}"], [data-figure-choice="${letter}"])`
+  );
+  (at?.matches("[role=radio]") ? at : at?.querySelector<HTMLElement>("[role=radio]"))?.focus();
+}

@@ -309,12 +309,18 @@ test.describe("Apple Pencil and fingers (Chrome input emulation)", () => {
     await open(page, "set=instant&q=math");
     const client = await cdp(page);
     await page.getByRole("button", { name: "Pencil" }).click();
-    const b = (await page.getByRole("radio").nth(1).boundingBox())!;
+    const b = (await page
+      .getByRole("radiogroup", { name: "Answer choices" })
+      .getByRole("radio")
+      .nth(1)
+      .boundingBox())!;
     await penStroke(client, [
       { x: b.x + 200, y: b.y + 20 },
       { x: b.x + 203, y: b.y + 21 },
     ]);
-    await expect(page.getByRole("radio").nth(1)).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radiogroup", { name: "Answer choices" }).getByRole("radio").nth(1)
+    ).toHaveAttribute("aria-checked", "true");
     expect(await strokes(page, "question")).toBe(0);
   });
 

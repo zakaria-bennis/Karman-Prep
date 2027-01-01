@@ -59,6 +59,7 @@ import { useGuard, useTraceMark, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
 import {
   useBarHeight,
+  focusChoice,
   useEscape,
   useExplanationTurn,
   useMissHold,
@@ -268,6 +269,7 @@ export function QuizShell(props: QuizShellProps) {
       if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
         answerWith(letter);
       onLetter.current = { id: q.id, letter };
+      focusChoice(letter);
       return true;
     },
     bookmark: toggleBookmark,
@@ -385,6 +387,7 @@ export function QuizShell(props: QuizShellProps) {
 
   const primary = (
     <PrimaryAction
+      place={checking ? "check" : index}
       checking={checking}
       submitting={props.submitting}
       unit={props.unit}
@@ -646,6 +649,7 @@ export function QuizShell(props: QuizShellProps) {
                     </p>
                   )}
                   <BottomBar
+                    checking={checking}
                     index={index}
                     total={total}
                     canBack={checking || (index > 0 && !props.forwardOnly)}

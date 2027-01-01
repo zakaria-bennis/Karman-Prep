@@ -52,6 +52,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Each press a second after the one before, as by hand: a press the moment a page changed was not meant. */
+let later = 0;
+const tap = (name: string) => {
+  const now = performance.now() + (later += 1_000);
+  vi.spyOn(performance, "now").mockReturnValue(now);
+  fireEvent.click(screen.getByRole("button", { name }));
+  vi.mocked(performance.now).mockRestore();
+};
+
 describe("diagnostic question adapter", () => {
   it("turns option strings into lettered choices and keeps the domain as the topic", () => {
     const shell = toShellQuestion(q("m1", "algebra"));
@@ -81,16 +90,16 @@ describe("diagnostic on the shared shell", () => {
     );
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(screen.getByRole("button", { name: "Bookmark" }));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    tap("Next");
     fireEvent.click(screen.getAllByRole("radio")[2]);
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit section" }));
+    tap("Review");
+    tap("Submit section");
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe(
       "Time remaining 18 minutes 00 seconds"
     );
     expect(screen.getByText("Prompt r1")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit section" }));
+    tap("Review");
+    tap("Submit section");
     await screen.findByTestId("results");
     const body = JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body);
     expect(body.answers).toEqual([
@@ -112,7 +121,7 @@ describe("diagnostic on the shared shell", () => {
   it("shows the retake notice on the first question only", () => {
     render(<DiagnosticClient questions={questions} isSubscribed isRetake />);
     expect(screen.getByText(/retaking the diagnostic/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    tap("Next");
     const current = document.querySelector("[data-quiz-frame]:not([data-exiting])") as HTMLElement;
     expect(within(current).queryByText(/retaking the diagnostic/i)).toBeNull();
   });
@@ -128,15 +137,15 @@ describe("diagnostic on the shared shell", () => {
   it("a reload keeps the section and submits the answers the student can see", async () => {
     const first = render(<DiagnosticClient questions={questions} isSubscribed />);
     fireEvent.click(screen.getAllByRole("radio")[1]);
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit section" }));
+    tap("Next");
+    tap("Review");
+    tap("Submit section");
     expect(screen.getByText("Prompt r1")).toBeTruthy();
     first.unmount();
     render(<DiagnosticClient questions={questions} isSubscribed />);
     expect(screen.getByText("Prompt r1")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    fireEvent.click(screen.getByRole("button", { name: "Submit section" }));
+    tap("Review");
+    tap("Submit section");
     await screen.findByTestId("results");
     const body = JSON.parse((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body);
     expect(body.answers[0]).toEqual({ questionId: "m1", selectedAnswer: "B" });
