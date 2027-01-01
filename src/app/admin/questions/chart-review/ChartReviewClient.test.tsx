@@ -22,7 +22,12 @@ vi.mock("@/components/admin/ChartFigureEditor", () => ({
     </>
   ),
 }));
+import { DOUBLE_MS } from "@/app/admin/_portal/client";
 import ChartReviewClient from "./ChartReviewClient";
+
+/** The clock stands still, however slow the machine, until he has read the question. */
+const still = (at = Date.now()) => void vi.spyOn(Date, "now").mockReturnValue(at);
+const read = () => still(Date.now() + DOUBLE_MS + 1);
 
 const row = (is_live: boolean) =>
   ({
@@ -42,7 +47,11 @@ beforeEach(() => {
   for (const f of Object.values(a)) f.mockReset().mockResolvedValue(undefined);
   vi.spyOn(window, "confirm").mockClear().mockReturnValue(true);
 });
-afterEach(cleanup);
+beforeEach(() => still());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 it("asks before a drawing reaches students, once, and says so", async () => {
@@ -51,6 +60,9 @@ it("asks before a drawing reaches students, once, and says so", async () => {
   const sheet = await screen.findByRole("dialog", { name: "Show this drawing to students?" });
   expect(a.actionApproveChart).not.toHaveBeenCalled();
   const yes = within(sheet).getByRole("button", { name: "Show it" });
+  fireEvent.click(yes); // the second half of a double press
+  expect(a.actionApproveChart).not.toHaveBeenCalled();
+  read();
   fireEvent.click(yes);
   fireEvent.click(yes);
   await waitFor(() =>

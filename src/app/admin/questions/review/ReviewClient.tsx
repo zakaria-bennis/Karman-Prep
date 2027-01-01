@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { useRouter, useSearchParams } from "next/navigation";
 import { actionAcceptAllBank } from "@/app/admin/actions";
 import ui from "@/app/admin/_portal/admin.module.css";
-import { Sheet } from "@/app/admin/_portal/client";
+import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
 import { op } from "@/app/admin/_portal/opens";
 import { kit } from "@/components/portal-kit/kit";
 import { acceptImported, rejectImported } from "./actions";
@@ -80,6 +80,8 @@ export default function ReviewClient({
   const list = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const answered = useRef(false);
+  // the next question takes the place of one that left: the second half of a double press is no answer to it
+  const pressed = useRef(0);
   const leave = useCallback(
     (ids: readonly string[], words: string) => {
       const cards = [...(list.current?.children ?? [])];
@@ -134,6 +136,8 @@ export default function ReviewClient({
 
   const handleAccept = useCallback(
     async (questionId: string, nodeId: string | null) => {
+      if (Date.now() - pressed.current < DOUBLE_MS) return;
+      pressed.current = Date.now();
       setPendingId(questionId);
       setFailed(false);
       try {
@@ -154,27 +158,30 @@ export default function ReviewClient({
   );
 
   /** Asked in a sheet first, one or many: a rejected question leaves the bank. */
-  const [asking, setAsking] = useState<readonly string[]>([]);
-  const [sure, setSure] = useState(false);
-  const ask = useCallback((ids: readonly string[]) => {
-    answered.current = false;
-    setAsking(ids);
-    setSure(true);
-  }, []);
+  const [about, setAbout] = useState<readonly string[]>([]);
+  const { asking, ask: open, shut, sure } = useAsk();
+  const ask = useCallback(
+    (ids: readonly string[]) => {
+      answered.current = false;
+      setAbout(ids);
+      open();
+    },
+    [open]
+  );
   const handleReject = useCallback(
     (questionId: string) => {
       ask([questionId]);
     },
     [ask]
   );
-  const notNow = useCallback(() => setSure(false), []);
 
   async function reject() {
     // the sheet is still there while it slides away: a second press is not a second answer
     if (answered.current) return;
     answered.current = true;
-    const ids = asking;
-    setSure(false);
+    pressed.current = Date.now();
+    const ids = about;
+    shut();
     setBulkRejecting(true);
     setFailed(false);
     try {
@@ -475,20 +482,20 @@ export default function ReviewClient({
       )}
 
       <Sheet
-        open={sure}
-        close={notNow}
-        title={asking.length === 1 ? "Reject this question?" : `Reject ${asking.length} questions?`}
+        open={asking}
+        close={shut}
+        title={about.length === 1 ? "Reject this question?" : `Reject ${about.length} questions?`}
       >
         <p className={ui.note}>
-          {asking.length === 1 ? "It leaves the bank." : "They leave the bank."} You can put{" "}
-          {asking.length === 1 ? "it" : "them"} back from Rejected. One that students have answered
+          {about.length === 1 ? "It leaves the bank." : "They leave the bank."} You can put{" "}
+          {about.length === 1 ? "it" : "them"} back from Rejected. One that students have answered
           is archived instead.
         </p>
         <div className={op.buttons}>
-          <button type="button" className={kit.go} onClick={() => void reject()}>
-            {asking.length === 1 ? "Reject it" : `Reject ${asking.length}`}
+          <button type="button" className={kit.go} onClick={() => sure(() => void reject())}>
+            {about.length === 1 ? "Reject it" : `Reject ${about.length}`}
           </button>
-          <button type="button" className={kit.quiet} onClick={notNow}>
+          <button type="button" className={kit.quiet} onClick={shut}>
             Not now
           </button>
         </div>

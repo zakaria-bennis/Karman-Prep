@@ -45,6 +45,7 @@ import { MetadataStrip } from "./MetadataStrip";
 import { PreviewWorkspace, type PreviewWorkspaceNavigation } from "./PreviewWorkspace";
 import type { PreviewQuestionWithLineage } from "./types";
 import { usePageTurn } from "../usePageTurn";
+import { DOUBLE_MS } from "@/app/admin/_portal/client";
 
 const LS_KEY = "karman.preview.v2";
 
@@ -284,8 +285,11 @@ export default function PreviewClient({
     }
   }
 
+  // the next question takes its place: a second press of the key is no answer to that one
+  const rejected = useRef(0);
   async function handleReject(reason: string) {
-    if (!current) return;
+    if (!current || Date.now() - rejected.current < DOUBLE_MS) return;
+    rejected.current = Date.now();
     setPending((p) => ({ ...p, reject: true }));
     setBanner(null);
     try {

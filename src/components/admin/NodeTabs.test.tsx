@@ -97,3 +97,20 @@ it("turns New question into a quiet Cancel with no plus", () => {
   expect(cancel).not.toHaveAttribute("data-variant");
   expect(cancel.querySelector("svg")).toBeNull();
 });
+
+it("gives a question's words a row of their own on a phone, as wide as the card", () => {
+  const words = screen.getByText("About q1").closest("[data-words]")!;
+  expect(words).toHaveClass("order-last", "w-full", "sm:w-auto");
+  expect(words.parentElement).toHaveClass("flex-wrap", "sm:flex-nowrap");
+  expect(words.parentElement!.parentElement!.querySelector(".grid")).toHaveClass("sm:grid-cols-2");
+});
+
+it("marks the chosen level in the look the portal gives a chosen one, with no color of its own", () => {
+  const all = button(/^All 3/);
+  expect(all).toHaveClass("wb-tab");
+  expect(all).toHaveAttribute("aria-current", "page");
+  expect(all.style.color).toBe("");
+  fireEvent.click(button(/^mastery 0/i));
+  expect(all).not.toHaveAttribute("aria-current");
+  expect(button(/^mastery 0/i)).toHaveAttribute("aria-current", "page");
+});

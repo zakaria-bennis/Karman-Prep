@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The AI page as he presses it: a switch that was refused goes back, a part that cannot run never says it is
 // on, and "Karman was wrong" says what is missing.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 const m = vi.hoisted(() => ({
   switchAi: vi.fn(),
@@ -14,11 +14,20 @@ vi.mock("./actions", () => ({ switchAi: m.switchAi, doubtedQuestion: vi.fn() }))
 vi.mock("../today-actions", () => ({ settleNeed: m.settle }));
 vi.mock("../bank/QuestionHere", () => ({ default: () => <p>The bank question</p> }));
 import { sampleAi } from "@/app/dev/admin-ai/sample";
+import { DOUBLE_MS } from "../_portal/client";
 import AiPage from "./AiPage";
+
+/** The clock stands still, however slow the machine, until he has read the question. */
+const still = (at = Date.now()) => void vi.spyOn(Date, "now").mockReturnValue(at);
+const read = () => still(Date.now() + DOUBLE_MS + 1);
 
 const open = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const seg = (part: string) => screen.getByRole("radiogroup", { name: `Who has ${part}` });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  still();
+});
+afterEach(() => void vi.restoreAllMocks());
 
 describe("the switches", () => {
   it("sends what he chose, and keeps it", async () => {
@@ -67,6 +76,9 @@ it("asks before a part goes to everyone, and not before it goes down", async () 
   });
   expect(m.switchAi).not.toHaveBeenCalled();
   const yes = within(sheet).getByRole("button", { name: "Turn it on for everyone" });
+  fireEvent.click(yes); // the second half of a double press
+  expect(m.switchAi).not.toHaveBeenCalled();
+  read();
   fireEvent.click(yes);
   fireEvent.click(yes);
   await waitFor(() =>

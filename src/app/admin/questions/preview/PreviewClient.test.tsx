@@ -200,6 +200,19 @@ it("the width that is on looks chosen, and so does an open panel", async () => {
 describe("what a press did is said beside it", () => {
   const say = "Archived. Students have answered it, so it can’t be deleted.";
 
+  it("one double press of the reject key rejects one question", async () => {
+    actions.reject.mockReset().mockResolvedValue({ done: ["q-1"], say });
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    render(<Page rows={rows} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    fireEvent.keyDown(window, { key: "d" });
+    await screen.findByRole("heading", { name: "Question fixture 2" });
+    fireEvent.keyDown(window, { key: "d" });
+    await screen.findByText(say);
+    expect(actions.reject).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
   it("says that a flagged question of a practice exam stays", async () => {
     actions.flag.mockResolvedValue({ held: [], say: "It stays. It is in a practice exam." });
     const user = userEvent.setup();

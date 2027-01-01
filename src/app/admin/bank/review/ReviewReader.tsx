@@ -15,6 +15,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { DOUBLE_MS } from "../../_portal/client";
 import { useRoom } from "./useRoom";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
@@ -71,6 +72,8 @@ export default function ReviewReader({
   const noteRef = useRef<HTMLTextAreaElement>(null);
   // one decision at a time, even for two presses in one moment
   const saving = useRef(false);
+  // the next question takes this one's place: the second half of a double press is no decision on it
+  const pressed = useRef(0);
   // what a press did, for a screen reader: the card only slides away
   const [told, setTold] = useState("");
   // the button that was pressed leaves with its card: the keyboard goes on from the card that comes
@@ -119,7 +122,7 @@ export default function ReviewReader({
 
   const decide = useCallback(
     (verdict: Verdict) => {
-      if (!q || saving.current) return;
+      if (!q || saving.current || Date.now() - pressed.current < DOUBLE_MS) return;
       if (verdict === "needs_fixing" && !note.trim()) {
         setNoting(true);
         setError("Say what needs fixing, then press it again.");
@@ -128,6 +131,7 @@ export default function ReviewReader({
       }
       const id = q.question.id;
       saving.current = true;
+      pressed.current = Date.now();
       start(async () => {
         const r = await decideGenerated({
           questionId: id,

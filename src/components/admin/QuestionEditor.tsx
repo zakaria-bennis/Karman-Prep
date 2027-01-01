@@ -13,7 +13,6 @@ import {
   actionReorderQuestions,
   actionUpdateQuestionDifficulty,
 } from "@/app/admin/actions";
-import { cn } from "@/lib/utils";
 import type { Subject } from "@/data/curriculum";
 import { QuestionCard } from "./question-editor/QuestionCard";
 import { AddQuestionForm } from "./question-editor/AddQuestionForm";
@@ -215,7 +214,6 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
             label={`All ${questions.length}`}
             active={filter === "all"}
             onClick={() => setFilter("all")}
-            hex="#2FA8FF"
           />
           {DIFFICULTIES.map((d) => (
             <FilterChip
@@ -223,7 +221,6 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
               label={`${d} ${counts[d]}`}
               active={filter === d}
               onClick={() => setFilter(d)}
-              hex={DIFF_HEX[d]}
             />
           ))}
           {filter !== "all" && (
@@ -321,45 +318,22 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   );
 }
 
-// Difficulty hex (used by filter chips + card accents)
-const DIFF_HEX: Record<QuizDifficulty, string> = {
-  foundational: "#A6C486",
-  intermediate: "#F0BE72",
-  advanced: "#F0BE72",
-  mastery: "#F06A8C",
-};
-
 function FilterChip({
   label,
   active,
   onClick,
-  hex,
 }: {
   label: string;
   active: boolean;
   onClick: () => void;
-  hex: string;
 }) {
   return (
     <button
       type="button"
+      className="wb-tab capitalize"
       aria-pressed={active}
+      aria-current={active ? "page" : undefined}
       onClick={onClick}
-      className={cn(
-        "rounded-full border px-2.5 py-1 font-semibold capitalize transition-colors",
-        active
-          ? "text-[color:var(--ink)]"
-          : "border-[color:var(--line)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
-      )}
-      style={
-        active
-          ? {
-              background: hex + "30",
-              borderColor: hex + "60",
-              color: hex,
-            }
-          : undefined
-      }
     >
       {label}
     </button>

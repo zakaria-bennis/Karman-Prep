@@ -17,12 +17,12 @@
 // (Desmos-style live preview). Saving commits via actionEditChart.
 // ============================================================
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ui from "@/app/admin/_portal/admin.module.css";
-import { Sheet } from "@/app/admin/_portal/client";
+import { Sheet, useAsk } from "@/app/admin/_portal/client";
 import { holdSheet } from "@/app/admin/_portal/hold";
 import { op } from "@/app/admin/_portal/opens";
 import { kit } from "@/components/portal-kit/kit";
@@ -64,20 +64,19 @@ export default function ChartReviewClient({ rows }: Props) {
 
   // what changes the picture students see is asked first, in the portal's own sheet. The words stay while it
   // slides away.
-  const [asking, setAsking] = useState<Asking | null>(null);
-  const [sure, setSure] = useState(false);
+  const [about, setAbout] = useState<Asking | null>(null);
+  const { asking, ask: open, shut, sure } = useAsk();
   const answered = useRef(false);
   const ask = (what: Asking) => {
     answered.current = false;
-    setAsking(what);
-    setSure(true);
+    setAbout(what);
+    open();
   };
-  const notNow = useCallback(() => setSure(false), []);
 
   function go({ act, row }: Asking) {
     if (answered.current) return;
     answered.current = true;
-    setSure(false);
+    shut();
     setBusyId(row.question_id);
     setFeedback(null);
     const where = `${row.source_pdf ?? "a file"}, page ${row.source_page ?? "?"}`;
@@ -134,7 +133,7 @@ export default function ChartReviewClient({ rows }: Props) {
       ))}
 
       {/* out of the way while it asks; "Not now" brings it back with what he drew */}
-      {editing && !sure && (
+      {editing && !asking && (
         <EditModal
           row={editing}
           busy={busyId === editing.question_id}
@@ -148,15 +147,15 @@ export default function ChartReviewClient({ rows }: Props) {
         />
       )}
 
-      <Sheet open={sure} close={notNow} title={asking ? QUESTION[asking.act].title : ""}>
-        {asking && (
+      <Sheet open={asking} close={shut} title={about ? QUESTION[about.act].title : ""}>
+        {about && (
           <>
-            <p className={ui.note}>{QUESTION[asking.act].note}</p>
+            <p className={ui.note}>{QUESTION[about.act].note}</p>
             <div className={op.buttons}>
-              <button type="button" className={kit.go} onClick={() => go(asking)}>
-                {QUESTION[asking.act].yes}
+              <button type="button" className={kit.go} onClick={() => sure(() => go(about))}>
+                {QUESTION[about.act].yes}
               </button>
-              <button type="button" className={kit.quiet} onClick={notNow}>
+              <button type="button" className={kit.quiet} onClick={shut}>
                 Not now
               </button>
             </div>

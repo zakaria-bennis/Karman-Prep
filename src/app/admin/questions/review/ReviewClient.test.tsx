@@ -2,7 +2,7 @@
 // A failed review action says so with the admin portal's failure line, never a raw alert or nothing.
 // The actions are mocks that fail: no question is touched by this test.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const a = vi.hoisted(() => ({
   acceptImported: vi.fn(),
@@ -33,8 +33,13 @@ interface Card {
   onAccept: (id: string, node: string | null) => void;
 }
 
+import { DOUBLE_MS } from "@/app/admin/_portal/client";
 import ReviewClient from "./ReviewClient";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+
+/** The clock stands still, however slow the machine, until he has read the question. */
+const still = (at = Date.now()) => void vi.spyOn(Date, "now").mockReturnValue(at);
+const read = () => still(Date.now() + DOUBLE_MS + 1);
 
 const FAIL = "That did not go through. Try again.";
 const q = { id: "q1" } as QuizQuestionWithChoices;
@@ -45,7 +50,9 @@ const props = {
   activeFilters: {},
 };
 
+afterEach(() => void vi.restoreAllMocks());
 beforeEach(() => {
+  still();
   for (const f of Object.values(a)) f.mockReset().mockRejectedValue(new Error("db down"));
   vi.spyOn(window, "confirm").mockClear().mockReturnValue(true);
   vi.spyOn(window, "alert").mockImplementation(() => {});
@@ -55,8 +62,11 @@ beforeEach(() => {
 /** The sheet's own button: nothing is rejected before it. */
 async function sureOf(n: number) {
   const sheet = await screen.findByRole("dialog", { name: /^Reject/ });
+  const yes = within(sheet).getByRole("button", { name: n === 1 ? "Reject it" : `Reject ${n}` });
+  fireEvent.click(yes); // the second half of a double press
   expect(a.rejectImported).not.toHaveBeenCalled();
-  return within(sheet).getByRole("button", { name: n === 1 ? "Reject it" : `Reject ${n}` });
+  read();
+  return yes;
 }
 
 describe("review failures", () => {
@@ -109,6 +119,18 @@ describe("rejecting", () => {
     expect(window.confirm).not.toHaveBeenCalled();
     expect(screen.queryByText("open q2")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByText("open q3")));
+  });
+
+  it("accepts one for a double press, not the next one that takes its place", async () => {
+    a.acceptImported.mockResolvedValue({ ok: true });
+    render(<ReviewClient activeTab="flagged" {...props} questions={three} />);
+    fireEvent.click(screen.getAllByText("accept one")[0]);
+    await waitFor(() => expect(screen.queryByText("open q1")).toBeNull());
+    fireEvent.click(screen.getAllByText("accept one")[0]);
+    expect(a.acceptImported.mock.calls).toEqual([[{ id: "q1", nodeId: null }]]);
+    read();
+    fireEvent.click(screen.getAllByText("accept one")[0]);
+    await waitFor(() => expect(a.acceptImported).toHaveBeenCalledTimes(2));
   });
 
   it("says how many went when some did not, and keeps the rest", async () => {
