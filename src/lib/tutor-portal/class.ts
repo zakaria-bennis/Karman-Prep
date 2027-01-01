@@ -12,11 +12,12 @@ import { classFindings, names, type ClassFinding, type SkillFinding } from "./fi
 import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
 import { glance, people } from "./load";
-import { needed, pagesOf } from "./paged";
+import { dayIn, needed, pagesOf } from "./paged";
 import type { RosterStudent } from "./types";
 import { personalZoomLinks } from "./zoom-links";
 
-/** Homework set for the class: one row for each thing set on one day, with who has done it. */
+/** Homework set for the class, with who has done it: one row for each thing still to do, whatever day each has for
+ *  it, and for what is past, one for each day it was due. */
 export interface ClassWork {
   title: string;
   dueOn: string | null;
@@ -148,7 +149,7 @@ export async function loadClassView(
           .order("id")
           .range(from, to)
     ),
-    classWork(roster, nowMs),
+    classWork(roster, nowMs, dayIn(zone ?? "America/Chicago", nowMs)),
   ]);
   const totals = roster.flatMap((r) => {
     const last = exams.find((x) => x.student_id === r.clerkId && x.result);
@@ -204,8 +205,12 @@ export async function loadClassView(
   };
 }
 
-/** What was set for the class, the newest first: one row for the same thing with the same day due. */
-async function classWork(roster: RosterStudent[], nowMs: number): Promise<ClassWork[]> {
+/** What was set for the class, the newest first. */
+async function classWork(
+  roster: RosterStudent[],
+  nowMs: number,
+  today: string
+): Promise<ClassWork[]> {
   if (roster.length === 0) return [];
   const d = db();
   const since = new Date(nowMs - WORK_DAYS * 86_400_000).toISOString();
@@ -246,15 +251,24 @@ async function classWork(roster: RosterStudent[], nowMs: number): Promise<ClassW
     ),
   ]);
   const clerkOf = new Map(roster.map((r) => [r.id, r.clerkId]));
-  const by = new Map<string, ClassWork>();
+  const by = new Map<string, { title: string; of: Map<string, boolean>; days: string[] }>();
   for (const h of set) {
-    const key = `${h.title} ${h.due_on}`;
-    const w = by.get(key) ?? { title: h.title, dueOn: h.due_on, done: 0, of: 0 };
+    // a few may have had it already, for another day: it is still one thing the class has to do
+    const open = h.due_on !== null && h.due_on >= today;
+    const key = `${h.title} ${open ? "open" : h.due_on}`;
+    const w = by.get(key) ?? { title: h.title, of: new Map<string, boolean>(), days: [] };
     const mine = runs.filter((r) => r.student_id === clerkOf.get(h.student_user_id));
-    w.of++;
-    if (h.status === "completed" || finishedAt(h, mine)) w.done++;
+    const did = h.status === "completed" || !!finishedAt(h, mine);
+    w.of.set(h.student_user_id, did || (w.of.get(h.student_user_id) ?? false));
+    if (h.due_on) w.days.push(h.due_on);
     by.set(key, w);
   }
+  const work = [...by.values()].map(({ title, of, days }): ClassWork => {
+    /** The day most of them have. */
+    const most = (day: string) => days.filter((x) => x === day).length;
+    const dueOn = days.reduce<string | null>((a, b) => (a && most(a) >= most(b) ? a : b), null);
+    return { title, dueOn, done: [...of.values()].filter(Boolean).length, of: of.size };
+  });
   // one student's own homework is on that student's page, not the class's
-  return [...by.values()].filter((w) => w.of > 1 || roster.length === 1).slice(0, 8);
+  return work.filter((w) => w.of > 1 || roster.length === 1).slice(0, 8);
 }
