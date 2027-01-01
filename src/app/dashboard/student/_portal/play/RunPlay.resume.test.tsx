@@ -571,13 +571,13 @@ describe("leaving a set, and the plan's limit", () => {
     expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more. Your run is saved.", true);
   });
 
-  it("Endless asks whether it was the last one only on a plan close to its limit", async () => {
+  it("Endless asks whether it was the last one only on a plan with a limit", async () => {
     const scope = "endless:section:Math";
     const value = { review: review("q2", true), view: set({ scope }) };
     runs.answer.mockResolvedValue({ ok: true, value });
     for (const [left, asked] of [
       [3, true],
-      [45, undefined],
+      [45, true],
       [null, undefined],
     ] as const) {
       const data = { access: { questionsLeft: left, maxDifficulty: 6 } } as PortalData;
@@ -587,7 +587,7 @@ describe("leaving a set, and the plan's limit", () => {
         </PortalDataProvider>
       );
       await act(async () => shell.props.onSubmit!("q2", "A"));
-      expect(runs.answer.mock.lastCall![0].nearLimit).toBe(asked);
+      expect(runs.answer.mock.lastCall![0].limited).toBe(asked);
       cleanup();
     }
   });

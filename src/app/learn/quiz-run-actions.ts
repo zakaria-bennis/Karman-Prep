@@ -10,8 +10,7 @@ import {
   startPracticeSet,
   submitSection,
 } from "@/lib/assembler/runs";
-import { loadQuizAccess, PlanLimitError } from "@/lib/assembler/plan-gate";
-import { FREE_QUESTIONS_MESSAGE } from "@/lib/assembler/plan-limit";
+import { PlanLimitError } from "@/lib/assembler/plan-gate";
 import { sentAnswerSchema, type SentAnswer } from "@/lib/quiz/sent-answer";
 import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -20,6 +19,7 @@ import { saveSignals } from "@/lib/assembler/signals-store";
 import { PaceError } from "@/lib/assembler/pace-guard";
 import { PRACTICE_ENDED, PRACTICE_OVER } from "@/lib/play/nothing-to-review";
 import { starting, studentId } from "@/lib/play/server/student-id";
+import { usedUpIn } from "@/lib/play/server/used-up";
 
 export type RunActionResult<T> =
   | { ok: true; value: T }
@@ -102,33 +102,23 @@ export async function actionResumeRun(input: { runId: string }) {
   return wrap(async () => {
     const id = z.object({ runId: z.string().uuid() }).parse(input).runId;
     // the server's clock beside the run, so a reopened time trial counts down from its real start
-    return { ...(await resumeRun(await studentId(), id)), serverNow: new Date().toISOString() };
+    const student = await studentId();
+    const view = await resumeRun(student, id);
+    const usedUp = await usedUpIn(student, view);
+    return { ...view, ...(usedUp && { usedUp }), serverNow: new Date().toISOString() };
   });
-}
-
-/** An endless run always has one more question. When the answer just saved was the plan's last, that one can never be
- *  counted: this says so, and the quiz offers the way on in its place (blind test, 2027-01-01: a student worked
- *  it out, and its answer was thrown away). */
-async function usedUp(
-  id: string,
-  graded: Awaited<ReturnType<typeof answerQuestion>>,
-  near: boolean | undefined
-): Promise<string | undefined> {
-  if (!near) return undefined;
-  if (!("view" in graded) || graded.view.completedAt) return undefined;
-  if (!graded.view.scope?.startsWith("endless:")) return undefined;
-  // not read: the next answer is refused, as before
-  const access = await loadQuizAccess(id).catch(() => null);
-  return access?.questionsLeft === 0 ? FREE_QUESTIONS_MESSAGE : undefined;
 }
 
 export async function actionAnswerRunQuestion(input: SentAnswer) {
   return wrap(async () => {
     // faster than a person can read and answer: the next answer waits out the minute
     const { id, allowed } = await starting("answer");
-    const { nearLimit, ...answer } = sentAnswerSchema.parse(input);
+    const { limited, ...answer } = sentAnswerSchema.parse(input);
     const graded = await answerQuestion(id, answer, allowed);
-    return { ...graded, usedUp: await usedUp(id, graded, nearLimit) };
+    return {
+      ...graded,
+      usedUp: limited && "view" in graded ? await usedUpIn(id, graded.view) : undefined,
+    };
   });
 }
 

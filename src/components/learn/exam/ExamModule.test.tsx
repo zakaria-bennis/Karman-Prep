@@ -102,6 +102,7 @@ const show = (
       onSubmit={onSubmit}
       onAsk={onAsk}
       onClockMoved={onClockMoved}
+      onLook={async () => true}
     />
   );
 const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));
@@ -264,6 +265,7 @@ describe("the exam's autosave", () => {
       onSubmit,
       onAsk: async () => false,
       onClockMoved: async () => undefined,
+      onLook: async () => true,
     };
     const savedA = () => ({
       [QID]: { answer: "A", seconds: 5, changes: 1, flagged: false },
@@ -314,6 +316,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn()}
+        onLook={async () => true}
       />
     );
     return onSave;
@@ -350,6 +353,7 @@ describe("a reload when another device was used (reliability A9)", () => {
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn()}
+        onLook={async () => true}
       />
     );
     fireEvent.click(screen.getByText("pick"));
@@ -535,6 +539,7 @@ describe("the device's clock set during a module", () => {
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
+        onLook={async () => true}
       />
     );
     vi.setSystemTime(start - 1_800_000);
@@ -579,6 +584,7 @@ describe("a bookmark and a reload", () => {
         onSubmit={vi.fn()}
         onAsk={async () => false}
         onClockMoved={vi.fn(async () => undefined)}
+        onLook={async () => true}
       />
     );
     return onSave;

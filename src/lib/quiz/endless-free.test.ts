@@ -6,7 +6,6 @@ import { memoryBank } from "@/test/memory-bank";
 import { memoryPoolRows } from "@/test/memory-pool-rows";
 import { memorySupabase } from "@/test/memory-supabase";
 import type { RunView } from "@/lib/assembler/run-types";
-import { nearLimit } from "./near-limit";
 
 vi.mock("server-only", () => ({}));
 const STUDENT = "user_endless_free";
@@ -32,6 +31,7 @@ afterEach(() => void vi.useRealTimers());
 it("every free question is graded, and the last one says so", { timeout: 60_000 }, async () => {
   const { actionStartEndless } = await import("@/app/learn/play-actions");
   const { loadQuizAccess } = await import("@/lib/assembler/plan-gate");
+  const { actionResumeRun } = await import("@/app/learn/quiz-run-actions");
   const { POST } = await import("@/app/api/play/answer/route");
   const free = (await loadQuizAccess(STUDENT)).questionsLeft!;
   expect(free).toBeGreaterThan(20);
@@ -50,7 +50,7 @@ it("every free question is graded, and the last one says so", { timeout: 60_000 
           answer: "A",
           seconds: 30,
           usedHint: false,
-          nearLimit: nearLimit(free, n) || undefined,
+          limited: true,
         }),
       })
     );
@@ -59,4 +59,9 @@ it("every free question is graded, and the last one says so", { timeout: 60_000 
     expect(!!graded.value.usedUp, `the last one, at ${n}`).toBe(n === free);
     view = graded.value.view;
   }
+  // "Keep going", and Next on a page that did not hear of it: no question that cannot be counted
+  const again = await actionStartEndless({ scope: { kind: "section", section: "Math" } });
+  expect(again).toMatchObject({ ok: false, limit: true });
+  const resumed = await actionResumeRun({ runId: view.id });
+  expect(resumed).toMatchObject({ ok: true, value: { usedUp: expect.stringContaining("50") } });
 });

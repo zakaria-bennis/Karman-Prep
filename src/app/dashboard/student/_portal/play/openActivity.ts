@@ -18,6 +18,7 @@ import { clockOffset } from "@/lib/quiz/server-clock";
 import type { RemixToPlay } from "@/lib/remix/remix";
 import type { RunView } from "@/lib/assembler/run-types";
 import { actionStartReviewSet } from "@/lib/portal/review-set-actions";
+import { keptFeedback } from "@/lib/quiz/workspace";
 import { takeDailyMix } from "./dailyMix";
 import { postStart } from "./postStart";
 import { aheadOf, takeWarm } from "./warm";
@@ -168,6 +169,8 @@ export async function reopenActivity(kept: Kept): Opening {
         const r = await actionResumeRun({ runId: reopen.runId });
         if (r.ok) {
           const view = r.value;
+          // the last free answer's feedback was up: back on it. Otherwise there is nothing to go on with
+          if (view.usedUp && !keptFeedback(view.id)) return { error: view.usedUp, limit: true };
           return { kind: "run", view, seed: reopen.seed, chances: 0, offset: clockOffset(view) };
         }
         if (r.gone) return gone;

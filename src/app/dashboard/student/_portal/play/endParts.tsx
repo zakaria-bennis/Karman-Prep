@@ -2,6 +2,7 @@
 // What every activity's ending is made of (ActivityEnd.tsx), moved out of the old dev demo
 // (founder, 2026-11-19): the portal's world and glass, the coin counter in the corner that the coins
 // fly up into, the character with a face for the result, the one big button, and the small links after it.
+import { useFocusTitle } from "@/components/learn/quiz-shell/focus-title";
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -73,6 +74,8 @@ export function Frame({
     typeof document !== "undefined" && document.documentElement.dataset.kpMode === "dark"
       ? "dark"
       : "light";
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusTitle(heading, !waiting);
   return (
     <div
       className={`kp-shell ${portalFontVars} ${shell.shell} ${p.frame}`}
@@ -94,7 +97,9 @@ export function Frame({
               />
             </svg>
           </button>
-          <h1 className={shell.title}>{title}</h1>
+          <h1 ref={heading} className={shell.title}>
+            {title}
+          </h1>
           <div className={p.corner} ref={corner} aria-label="Coins">
             <Coin size={26} />
             <b>{wallet}</b>

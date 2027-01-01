@@ -44,8 +44,12 @@ const ANSWER_GOES_AFTER_MS = 1_000;
 const SAVE_GIVES_UP_MS = 8_000;
 /** The longest Exit waits for the last save before leaving. */
 const EXIT_WAITS_MS = 3_000;
+/** Coming back to the page reads the exam again, at most this often. */
+const LOOK_AGAIN_MS = 3_000;
 /** The longest it is asked whether a module whose answer was lost is in. */
 const ASK_GIVES_UP_MS = 8_000;
+
+const at = (time: string | null | undefined) => (time ? Date.parse(time) : 0);
 
 export function ExamModule({
   sittingId,
@@ -57,6 +61,7 @@ export function ExamModule({
   onSubmit,
   onAsk,
   onClockMoved,
+  onLook,
 }: {
   sittingId: string;
   module: ModuleView;
@@ -77,6 +82,9 @@ export function ExamModule({
   onAsk(): Promise<boolean>;
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
   onClockMoved(): Promise<void>;
+  /** Reads the exam again, for what another device answered (a new `module`). False when this module is no
+   *  longer the open one. */
+  onLook(): Promise<boolean>;
 }) {
   const attemptKey = `${sittingId}:${module.key}`;
   // The question the student is on is kept for this tab, so a reload reopens there and not on
@@ -137,7 +145,7 @@ export function ExamModule({
   const seededFor = useRef<string | null>(null);
 
   // What the server already holds (another device, a reload): seed the answers and the screen's memory.
-  useMemo(() => {
+  const answers = useMemo(() => {
     const again = seededFor.current === attemptKey;
     seededFor.current = attemptKey;
     // a bookmark set or taken off since the last save is this device's too
@@ -150,19 +158,23 @@ export function ExamModule({
       // takes the server's copy (reliability sweep, 2026-12-09)
       const touched = mine && (mine.answer !== null || mine.changes > 0 || mine.flagged);
       if (again && mine && (touched || q.id in marks)) {
+        // unless another device answered it later
+        if (at(saved?.answeredAt) > at(mine.answeredAt))
+          Object.assign(mine, { answer: saved.answer, answeredAt: saved.answeredAt });
         seeded[q.id] = mine;
         continue;
       }
       seeded[q.id] = {
         answer: saved?.answer ?? null,
-        seconds: saved?.seconds ?? 0,
+        seconds: Math.max(saved?.seconds ?? 0, (again && mine?.seconds) || 0),
         changes: saved?.changes ?? 0,
         flagged: saved?.flagged ?? false,
         answeredAt: saved?.answeredAt ?? null,
+        ...(again && mine?.path && { path: mine.path }),
       };
     }
     entries.current = seeded;
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return undefined;
     // the newer of this tab's answer and the server's, which another device may have changed since
     // (reliability A9)
     const server = Object.fromEntries(
@@ -180,6 +192,9 @@ export function ExamModule({
       seeded[id] = { ...e, answer: now.answer, answeredAt: now.at };
       dirty.current = true;
     }
+    return again
+      ? Object.fromEntries(Object.entries(seeded).map(([id, e]) => [id, e.answer]))
+      : undefined;
   }, [attemptKey, module.questions, module.saved]);
 
   // What this module already had bookmarked when it opened: the server's copy ("flagged"), then what this
@@ -284,6 +299,28 @@ export function ExamModule({
     },
     []
   );
+
+  // Two devices in one exam: what the other one answered is fetched as the student comes back to this one, and as
+  // "Check your work" opens, so no question is shown as empty that is not.
+  const looked = useRef(0);
+  const look = useRef(async () => {});
+  useEffect(() => {
+    look.current = async () => {
+      if (sending.current || Date.now() - looked.current < LOOK_AGAIN_MS) return;
+      looked.current = Date.now();
+      // handed in over there: a save is refused, and that says so to the student
+      if (!(await onLook().catch(() => true)) && !sending.current) void save();
+    };
+  });
+  useEffect(() => {
+    const back = () => !document.hidden && void look.current();
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
 
   /** The last save, and one retry. */
   async function lastSave(): Promise<boolean> {
@@ -422,6 +459,8 @@ export function ExamModule({
             dirty.current = true;
           }
         }}
+        answers={answers}
+        onCheck={() => void look.current()}
         onFinish={(reason) => void finish(reason)}
         submitting={submitting}
         onExit={guard.ask}

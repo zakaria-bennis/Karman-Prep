@@ -148,3 +148,21 @@ test("Report a problem closes when Tab leaves it", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(menu).toBeHidden();
 });
+
+test("the keyboard goes along to Check your work, and Enter hands nothing in there", async ({
+  page,
+}) => {
+  await page.goto("/?set=end&length=2&world=0");
+  await page.getByRole("button", { name: "Next", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const review = page.getByRole("button", { name: "Review", exact: true });
+  const title = page.getByRole("heading", { name: "Check your work" });
+  // a press too soon after Next is not taken (next-twice.spec.ts)
+  await expect(async () => {
+    await review.focus({ timeout: 500 });
+    await page.keyboard.press("Enter");
+    await expect(title).toBeFocused({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.press("Enter");
+  await expect(title).toBeVisible();
+});

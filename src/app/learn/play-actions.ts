@@ -66,6 +66,7 @@ import { timedStart } from "@/lib/perf/start-timing";
 import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { starting, studentId } from "@/lib/play/server/student-id";
+import { usedUpIn } from "@/lib/play/server/used-up";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
@@ -152,7 +153,11 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
     timedStart("endless", async (): Promise<Started> => {
       const { id, allowed } = await starting();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-      return { view: await startEndless(id, scope, withNext, allowed), seed: seedOf(id) };
+      const view = await startEndless(id, scope, withNext, allowed);
+      // an open run is given back as it stands, also when the plan has no question left for it
+      const usedUp = await usedUpIn(id, view);
+      if (usedUp) throw new PlanLimitError(usedUp);
+      return { view, seed: seedOf(id) };
     })
   );
 }

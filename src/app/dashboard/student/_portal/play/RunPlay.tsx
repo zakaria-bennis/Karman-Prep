@@ -4,10 +4,10 @@
 // grades its module when it is submitted or its time runs out, and a mistake set when all of it is handed in. When the run is finished it hands the
 // finished run to the player (PlayLayer.tsx), which carries the quiz into the ending.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { hasLimit } from "@/lib/quiz/near-limit";
 import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
-import { nearLimit } from "@/lib/quiz/near-limit";
 import { isClose } from "@/lib/quiz-session";
 import { handIn, sendAnswer, within, type HandedIn } from "@/lib/quiz/hand-in";
 import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
@@ -128,7 +128,7 @@ function InstantPlay({
   const chances = Math.max(0, secondChances - spent);
   const busy = useRef(false);
   /** Said by the server once an endless run has used the plan's last question. */
-  const usedUp = useRef<string | undefined>(undefined);
+  const usedUp = useRef<string | undefined>(view.usedUp);
   const unsent = useUnsent(shown.id);
   const held = useHeldAnswer();
   const hints = useRunHints(shown.id);
@@ -174,7 +174,7 @@ function InstantPlay({
         answer,
         seconds: time.seconds(at),
         usedHint: hints.used(questionId),
-        nearLimit: (endless && nearLimit(freeLeft, answered)) || undefined,
+        limited: (endless && hasLimit(freeLeft)) || undefined,
       });
       // nothing was refused: the same answer may go through, so the question stays
       if (!saved.ok && saved.passing) return missed(at, saved.error);
@@ -226,6 +226,9 @@ function InstantPlay({
   // left by the browser's Back, or after the longest wait: the page under it reads again once it is in
   useEffect(() => () => void sending.current?.then(() => late.current?.()), []);
 
+  /** The plan's last question was answered: the next could not be counted, so it is not shown. */
+  const outOfQuestions = (words: string) => onError(`${words} Your run is saved.`, true);
+
   async function next() {
     if (after) {
       if (after.completedAt || isFinishing(after)) {
@@ -234,8 +237,7 @@ function InstantPlay({
       }
       // a practice in class ran out of time on this question: it was the last (classPractice.ts)
       if (practiceOver(shown.scope)) return onExit();
-      // the plan's last question was this one: the next could not be counted, so it is not shown
-      if (usedUp.current) return onError(`${usedUp.current} Your run is saved.`, true);
+      if (usedUp.current) return outOfQuestions(usedUp.current);
       setShown(after);
       setAfter(null);
       setReviewIndex(null);
@@ -249,6 +251,7 @@ function InstantPlay({
     time.skip(unsent.through());
     if (resumed.value.completedAt) return onFinished(resumed.value);
     if (isFinishing(resumed.value)) return onFinishing(resumed.value);
+    if (resumed.value.usedUp) return outOfQuestions(resumed.value.usedUp);
     setShown(resumed.value);
     // none was open, so the one that comes is new; one still open keeps the time it had
     if (open === -1) time.restart();
@@ -314,6 +317,7 @@ function InstantPlay({
       }
       onNavigate={(i) => {
         if (i > currentIndex) return void next();
+        if (i === currentIndex && !after && usedUp.current) return outOfQuestions(usedUp.current);
         if (i === currentIndex) {
           // the last answer's feedback was up again after a reload: the open question is first seen now
           if (!after && keptFeedback(shown.id)) time.restart();

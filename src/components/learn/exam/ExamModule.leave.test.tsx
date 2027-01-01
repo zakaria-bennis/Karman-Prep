@@ -58,6 +58,7 @@ const show = (onSave = vi.fn().mockResolvedValue(undefined)) =>
       onSubmit={vi.fn()}
       onAsk={async () => false}
       onClockMoved={() => Promise.reject(new Error("offline"))}
+      onLook={async () => true}
     />
   );
 

@@ -177,7 +177,8 @@ export function NumericEntry({
             placeholder={HINT}
             value={value}
             readOnly={locked}
-            aria-describedby="quiz-numeric-note"
+            aria-invalid={verdict === "wrong" || undefined}
+            aria-describedby="quiz-numeric-verdict quiz-numeric-note"
             onChange={(e) => read(e.target.value)}
           />
           {fraction && (
@@ -192,6 +193,13 @@ export function NumericEntry({
             </span>
           )}
         </div>
+        <span id="quiz-numeric-verdict" className="sr-only">
+          {verdict === "correct"
+            ? "Correct answer."
+            : verdict === "wrong"
+              ? "Your answer is wrong."
+              : ""}
+        </span>
         <p id="quiz-numeric-note" role="status" className={styles.numericNote}>
           {note}
         </p>

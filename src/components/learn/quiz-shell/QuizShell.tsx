@@ -97,7 +97,7 @@ export function QuizShell(props: QuizShellProps) {
   // sent, and not heard of yet: it is the answer until it is (use-held-answer.ts)
   const sent = !!q && props.sentId === q.id && !review;
   const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review) || sent;
-  const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
+  const s = useShellState({ attemptKey, q, mode, locked }, props);
   const work = useWorkCheck({
     questionId: q?.id,
     attemptKey,
@@ -246,15 +246,17 @@ export function QuizShell(props: QuizShellProps) {
   /** Hands the section in, with the time on the question still open. */
   const finish = (reason?: "time") => {
     if (mode.grading === "end") sendOpen();
-    if (reason) props.onFinish?.(reason);
-    else props.onFinish?.();
+    return reason ? props.onFinish?.(reason) : props.onFinish?.();
   };
   const goNext = () => {
     if (!last) {
       speedStart("next_question");
       return go(index + 1);
     }
-    if (mode.grading === "end") return setChecking(true);
+    if (mode.grading === "end") {
+      props.onCheck?.();
+      return setChecking(true);
+    }
     finish();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);

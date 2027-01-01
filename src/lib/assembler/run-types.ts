@@ -164,6 +164,8 @@ export type RunView = {
   /** A skill set's question put right by a Second chance (form.play.rescued): a set reopened
    *  after a reload shows it put right and never offers another. */
   rescued?: string;
+  /** An endless run on a plan with no questions left: what to say in place of the open one. */
+  usedUp?: string;
   /** The open question's hints, when the student has opened any (run-hints.ts): still open after a reload. */
   hints?: Record<string, HintsGiven>;
   /** Time trial: the round's pace and the accuracy it asks for, for its placard; `waiting` until Start. */

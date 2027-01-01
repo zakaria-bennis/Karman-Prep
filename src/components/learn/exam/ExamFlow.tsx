@@ -138,7 +138,24 @@ export function ExamFlow({
     const r = await readExam(form);
     const now = r.ok ? r.value : null;
     if (now) setView((shown) => (placeOf(shown) === here ? now : shown));
+    return !now || placeOf(now) === here;
   }, [form, here]);
+
+  // back on the break, which may have been ended on another device: Math is opened here too
+  const resting = here === "break";
+  useEffect(() => {
+    if (!resting) return;
+    const back = () =>
+      !document.hidden &&
+      void readExam(form)
+        .then((r) => {
+          const now = r.ok ? r.value : null;
+          if (now) setView((shown) => (shown?.stage === "break" ? now : shown));
+        })
+        .catch(() => undefined);
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [resting, form]);
 
   /** Goes on to where the exam is now, through the transition when it is over. */
   const moveTo = (next: SittingView) => {
@@ -271,7 +288,8 @@ export function ExamFlow({
           onLeaving={(answers) =>
             saveLeaving({ sittingId: view.sittingId, module: view.module.key, answers })
           }
-          onClockMoved={reread}
+          onClockMoved={async () => void (await reread())}
+          onLook={reread}
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
             const res = await sendSubmit(
@@ -303,7 +321,7 @@ export function ExamFlow({
             busy={busy}
             onResume={() => void take(() => endBreak(view.sittingId))}
             onOver={refresh}
-            onClockMoved={reread}
+            onClockMoved={async () => void (await reread())}
           />
         )}
         {view?.stage === "done" && (
