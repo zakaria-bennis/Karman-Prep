@@ -81,6 +81,17 @@
   white-space: nowrap;
 }
 
+/* a Close only Tab brings up */
+.closeKey:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
 .portal .items li[data-item] {
   position: relative;

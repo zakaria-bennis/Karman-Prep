@@ -36,7 +36,7 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   closed: "This link was already used. Each link works once.",
   expired: "This link has expired. Ask your parent to send a new one.",
-  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in Settings first.`,
+  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in Account first.`,
   missing: "This link doesn't work. Ask your parent to send a new one.",
   account: "Your account isn't ready yet. Wait a moment and try again.",
 };
@@ -107,6 +107,9 @@ export default async function JoinStudentPage({
           with {invite.parent.firstName}.
         </p>
         <div className={frame.actions}>
+          <Link className={kit.quiet} href={next}>
+            Go to your portal
+          </Link>
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
@@ -122,7 +125,7 @@ export default async function JoinStudentPage({
         </p>
         <p className={frame.meta}>
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.
-          You can disconnect any time in Settings.
+          You can disconnect any time in Account.
         </p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
@@ -155,7 +158,7 @@ export default async function JoinStudentPage({
     >
       <p className={frame.meta}>
         {invite.state === "used"
-          ? "Each link works once. If you already connected, you’re all set."
+          ? "Each link works once. To connect now, ask your parent to send a new one."
           : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>

@@ -173,7 +173,7 @@ describe("the score", () => {
     expect(within(now).getByText(/days to the SAT/)).toBeTruthy();
     expect(within(now).queryByRole("button")).toBeNull();
     cleanup();
-    show("usual", {}, <Progress onDay={() => {}} />);
+    show("usual", {}, <Progress onDay={() => {}} tab="Score" onTab={() => {}} />);
     const come = screen.getByRole("region", { name: "Predicted score" });
     expect(within(come).getByText("+80")).toBeTruthy();
     expect(within(come).getByText("1180 to 1260")).toBeTruthy();
@@ -189,9 +189,9 @@ describe("the score", () => {
 });
 
 it("keeps the way to the Guarantee on a phone's Progress, where the bar has no room for it", () => {
-  show("private", {}, <Progress onDay={() => {}} />, false);
+  show("private", {}, <Progress onDay={() => {}} tab="Score" onTab={() => {}} />, false);
   expect(screen.getByRole("button", { name: /Guarantee/ })).toBeTruthy();
   cleanup();
-  show("private", {}, <Progress onDay={() => {}} />);
+  show("private", {}, <Progress onDay={() => {}} tab="Score" onTab={() => {}} />);
   expect(screen.queryByRole("button", { name: /Guarantee/ })).toBeNull();
 });

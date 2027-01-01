@@ -66,6 +66,11 @@
   scrollbar-width: none;
 }
 
+/* the row scrolls, which would cut a ring drawn outside the button (portal-lit.css draws it there) */
+.views.views button:focus-visible {
+  outline-offset: -3px !important;
+}
+
 .unread {
   display: inline-block;
   width: 8px;

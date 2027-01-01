@@ -125,7 +125,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       <Piece title={name ? `${name}'s seat` : "Seat"}>
         <p className={styles.lead}>
           {seat.asked
-            ? `Paid. Waiting for ${who} to connect you. They tap Connect in their Settings, under Parent, tutor and class.`
+            ? `Paid. Waiting for ${who} to connect you. They tap Connect in their Account, under Parent, tutor and class.`
             : `Paid. ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
         </p>
         {seat.billingId && <SeatBilling id={seat.billingId} />}

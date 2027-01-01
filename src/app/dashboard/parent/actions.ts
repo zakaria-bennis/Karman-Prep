@@ -140,7 +140,7 @@ const linkCode = z
   .refine((code) => LINK_CODE_PATTERN.test(code));
 
 /** A parent types the code from their student's "Invite a parent". That asks the student, who
- *  confirms them by name in their own Settings; nothing is linked before that. Wrong codes are
+ *  confirms them by name in their own Account; nothing is linked before that. Wrong codes are
  *  limited (src/lib/parent/invites.ts). */
 export async function linkWithCodeAction(code: string): Promise<Result> {
   const ctx = await requireParentContext();
@@ -148,13 +148,21 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
   if (refused) return refused;
   if (ctx.isAdmin) return { ok: false, text: "An admin account can't be linked to a student." };
   const parsed = linkCode.safeParse(String(code ?? ""));
+  const wrong = "That code didn't work. Check it, or ask for a new one: each code works once.";
+  // eight characters that no code can have (an O for a 0) are a wrong code, not a short one
   if (!parsed.success)
-    return { ok: false, text: "Codes are 8 letters and numbers, like K7Q2-MP4X." };
+    return {
+      ok: false,
+      text:
+        String(code ?? "").replace(/[^a-z0-9]/gi, "").length === 8
+          ? wrong
+          : "Codes are 8 letters and numbers, like K7Q2-MP4X.",
+    };
   const result = await claimWithCode(parsed.data, ctx.viewer.userId);
   if (result.outcome === "claimed" || result.outcome === "yours")
     return {
       ok: true,
-      text: `Sent to ${result.studentFirstName}. Once they confirm in their Settings, they appear here.`,
+      text: `Sent to ${result.studentFirstName}. Once they confirm in their Account, they appear here.`,
     };
   return {
     ok: false,
@@ -165,7 +173,7 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
           ? "Codes are paused for a little while. Try again in an hour, or open the link in the email."
           : result.outcome === "self"
             ? "That code is for your own account."
-            : "That code didn't work. Check it, or ask for a new one: each code works once.",
+            : wrong,
   };
 }
 

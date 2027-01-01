@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ComponentProps,
   type CSSProperties,
 } from "react";
 import "@/components/portal/portal.css";
@@ -92,6 +93,7 @@ export default function Portal({
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
   // the day asked for while its page is on the way (Day.tsx names it at once)
+  const [tab, setTab] = useState<ComponentProps<typeof Progress>["tab"]>("Score");
   const [coming, setComing] = useState<string | null>(null);
   const dir = useRef(1);
 
@@ -417,7 +419,7 @@ export default function Portal({
                 exit={still ? undefined : "gone"}
               >
                 {page === "home" && <Home />}
-                {page === "progress" && <Progress onDay={openDay} />}
+                {page === "progress" && <Progress onDay={openDay} tab={tab} onTab={setTab} />}
                 {page === "guarantee" && <Guarantee />}
                 {page === "chat" && <Chat />}
                 {page === "schedule" && <Schedule />}

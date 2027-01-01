@@ -177,6 +177,8 @@ export async function loadParentView(
             i.status === "declined" &&
             // no name: they connected later (student-invites.ts, closeRequestsFor)
             !!i.label &&
+            // asked again since: one line for the student, not two
+            !invites.some((o) => o.status === "waiting" && sameLabel(o.label, i.label)) &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
             !ctx.children.some((c) => sameLabel(c.firstName, i.label))
         )

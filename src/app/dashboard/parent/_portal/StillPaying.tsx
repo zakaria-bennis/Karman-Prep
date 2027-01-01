@@ -40,7 +40,7 @@ export function StillPaying() {
       else say(r.text, false);
     });
   return (
-    <Group title="You also pay for">
+    <Group title="Plans you pay for">
       {plans ? (
         plans.map((p) => (
           <Row

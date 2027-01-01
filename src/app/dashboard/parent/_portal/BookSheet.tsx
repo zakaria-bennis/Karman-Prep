@@ -53,7 +53,16 @@ export function whyNot(
 
 const at = (start: number) => `${dateLong(start)}, ${clock(start)}`;
 
-function Stopped({ title, why }: { title: string; why: string }) {
+function Stopped({
+  title,
+  why,
+  missing,
+}: {
+  title: string;
+  why: string;
+  /** The session to cancel: the message then says which one (Sheet.tsx). */
+  missing?: string;
+}) {
   const { ask } = useParent();
   return (
     <>
@@ -63,7 +72,13 @@ function Stopped({ title, why }: { title: string; why: string }) {
       <p>{why}</p>
       {why.includes("Message") && (
         <div className={styles.sheetRow}>
-          <button type="button" className={kit.go} onClick={() => ask({ kind: "message" })}>
+          <button
+            type="button"
+            className={kit.go}
+            onClick={() =>
+              ask(missing ? { kind: "miss_class", sessionId: missing } : { kind: "message" })
+            }
+          >
             Write a message
           </button>
         </div>
@@ -145,13 +160,20 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
   if (asked.kind !== "book") {
     const why = sent ? null : whyNot(account, session, now, asked.kind, tutor);
     if (why || !session)
-      return <Stopped title={session ? at(session.start) : "This session"} why={why ?? ""} />;
+      return (
+        <Stopped
+          title={session ? at(session.start) : "This session"}
+          why={why ?? ""}
+          missing={asked.kind === "cancel" ? session?.id : undefined}
+        />
+      );
     // nothing can be canceled from here yet, so the yes is never asked for (Move says the same: ScheduleBook.tsx)
     if (asked.kind === "cancel" && noCalendar())
       return (
         <Stopped
           title={at(session.start)}
           why={`${tutor}\u2019s calendar isn\u2019t open yet. Message ${tutor} to cancel.`}
+          missing={session.id}
         />
       );
     if (asked.kind === "cancel")
@@ -201,8 +223,9 @@ export function BookSheet({ ask, onClose }: { ask: BookingAsk | null; onClose: (
       wide={ask?.kind === "book" || ask?.kind === "move"}
     >
       {ask && <Body key={ask.kind} ask={ask} onClose={onClose} />}
-      {/* the way out for a screen reader on a phone, which has no Escape and cannot press outside */}
-      <button type="button" className={styles.hidden} tabIndex={-1} onClick={onClose}>
+      {/* the way out for a keyboard, which sees it once Tab reaches it, and for a screen reader on a phone, which
+          has no Escape and cannot press outside */}
+      <button type="button" className={`${kit.quiet} ${styles.closeKey}`} onClick={onClose}>
         Close
       </button>
     </Placard>

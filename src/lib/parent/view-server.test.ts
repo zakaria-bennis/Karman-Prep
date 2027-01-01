@@ -203,6 +203,16 @@ describe("a Cohort purchase in the parent view", () => {
     expect((await viewWithSat("2027-03-06")).refused).toEqual([{ id: "1", name: "Leo" }]);
   });
 
+  it("drops a request they said no to once the same student is asked again", async () => {
+    const at = { createdAt: new Date().toISOString() };
+    m.invites.mockResolvedValueOnce([
+      { ...at, id: "2", label: "leo ", status: "waiting" },
+      { ...at, id: "1", label: "Leo", status: "declined" },
+      { ...at, id: "0", label: "Mia", status: "declined" },
+    ]);
+    expect((await viewWithSat("2027-03-06")).refused).toEqual([{ id: "0", name: "Mia" }]);
+  });
+
   it("leaves the student's past questions unread: a parent's page never shows them", async () => {
     await viewWithSat("2027-03-06");
     expect(vi.mocked(loadPortalData).mock.lastCall?.[2]).toEqual({ sittings: "none" });

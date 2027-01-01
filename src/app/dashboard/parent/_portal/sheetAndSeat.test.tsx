@@ -96,7 +96,7 @@ describe("the parent's message sheet", () => {
 });
 
 describe("the parent's booking sheet", () => {
-  it("can be closed by a screen reader, and Tab never stops on that Close", () => {
+  it("has a Close that Tab and a screen reader reach, and keeps Tab inside", () => {
     const onClose = vi.fn();
     const page = (ask: BookingAsk | null) => (
       <Ctx.Provider value={{ ...value, child: data.child && { ...data.child, booking: null } }}>
@@ -106,12 +106,10 @@ describe("the parent's booking sheet", () => {
     render(page({ kind: "book" }));
     const close = screen.getByRole("button", { name: "Close" });
     const write = screen.getByRole("button", { name: "Write a message" });
-    expect(close.tabIndex).toBe(-1);
-    // the only Tab stop goes round to itself, both ways
     write.focus();
-    fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(write);
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(write);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);

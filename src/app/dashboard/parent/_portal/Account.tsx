@@ -230,7 +230,11 @@ function Plan() {
             name={p.name}
             note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
           >
-            <a className={kit.quiet} href={buyHref(p.id, child.id)}>
+            <a
+              className={kit.quiet}
+              href={buyHref(p.id, child.id)}
+              aria-label={`Buy ${p.name} for ${child.firstName}`}
+            >
               Buy
             </a>
           </Row>
@@ -318,7 +322,8 @@ function Student({ id, name }: { id: string; name: string }) {
       {sure && (
         <div className={styles.sure}>
           <Say>
-            You stop seeing {name}&rsquo;s practice. A plan you pay for goes on until you cancel it.
+            You stop seeing {name}&rsquo;s practice until you connect again. A plan you pay for goes
+            on until you cancel it.
           </Say>
           <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
             Keep
@@ -420,7 +425,7 @@ function Parents() {
             <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
           ))}
           {room && (
-            <Row name="Another parent" note={`${child.firstName} invites them in Settings`}>
+            <Row name="Another parent" note={`${child.firstName} invites them in Account`}>
               {/* on Free the student has no parent portal to invite anyone to */}
               {child.planId !== "free" && <AskStudent name={child.firstName} />}
             </Row>

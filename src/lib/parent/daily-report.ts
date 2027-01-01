@@ -22,6 +22,7 @@ import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { loadRunAnswers, loadSkillAnswers } from "@/lib/student/skill-levels-server";
 import { dayZoneOf } from "@/lib/student/own-day";
+import { activeSeconds } from "@/lib/student/progress";
 import { dayAnswers } from "./day-answers";
 import {
   buildDailyReport,
@@ -145,7 +146,8 @@ export async function loadDailyReport(
           subSkillId: a.subSkillId,
           correct: a.correct,
           at: typeof a.at === "number" ? new Date(a.at).toISOString() : String(a.at),
-          seconds: a.seconds,
+          // a long pause counts as the student's own pages count it, so the two agree
+          seconds: activeSeconds(a.seconds),
         })),
         ...others,
       ],

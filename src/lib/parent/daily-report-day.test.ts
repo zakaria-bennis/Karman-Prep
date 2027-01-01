@@ -9,6 +9,7 @@ vi.mock("@/lib/school/homework", () => ({ listSchoolHomeworkForStudent: async ()
 vi.mock("@/lib/student/skill-levels-server", () => ({
   loadSkillAnswers: async () => t.answers,
   loadRunAnswers: async () => [],
+  LEVEL_RUN_KINDS: [],
 }));
 vi.mock("./day-answers", () => ({ dayAnswers: async () => [] }));
 vi.mock("@/lib/student/own-day", () => ({ dayZoneOf: async () => "America/Chicago" }));
@@ -52,4 +53,20 @@ it("the daily email, which names no day, keeps the parent's own day wherever the
   t.parentZone = "Asia/Tokyo";
   const { report } = await loadDailyReport("p", KID, undefined, new Date("2026-12-31T09:00:00Z"));
   expect(report).toMatchObject({ day: "2026-12-31", answered: 1 });
+});
+
+it("counts a question left open for a long time as the calendar does", async () => {
+  t.parentZone = "America/Chicago";
+  t.answers = [
+    { ...answer("2026-12-31T03:00:00Z"), seconds: 1200 },
+    answer("2026-12-31T03:30:00Z"),
+  ];
+  const { report } = await loadDailyReport(
+    "p",
+    KID,
+    "2026-12-30",
+    new Date("2027-01-01T18:00:00Z")
+  );
+  // two minutes at most for one answer (src/lib/student/progress.ts), and one
+  expect(report.minutes).toBe(3);
 });

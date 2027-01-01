@@ -74,14 +74,18 @@ export function SendLink({ className }: { className: string }) {
         {W.send}
       </button>
       {made ? (
-        <input
-          className={styles.input}
-          data-words=""
-          readOnly
-          aria-label={W.link}
-          value={state.url}
-          onFocus={(e) => e.currentTarget.select()}
-        />
+        // the link can't be shown again once this page is left (only its hash is kept)
+        <>
+          <Say>Not sent yet. Copy this link and send it to {name.trim()} now.</Say>
+          <input
+            className={styles.input}
+            data-words=""
+            readOnly
+            aria-label={W.link}
+            value={state.url}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </>
       ) : (
         waiting >= STUDENT_INVITE_LIMITS.open && (
           <p className={styles.small}>A new request cancels the oldest one waiting.</p>

@@ -13,6 +13,7 @@ import {
   type ChallengeRow,
 } from "@/lib/portal/progress-counted";
 import type { UntypedAdmin } from "@/lib/school/db";
+import { activeSeconds } from "@/lib/student/progress";
 import { LEVEL_RUN_KINDS } from "@/lib/student/skill-levels-server";
 import { creditOf } from "@/lib/subskills/map";
 import {
@@ -103,6 +104,7 @@ export async function dayAnswers(
       .flatMap((r) =>
         quizAnswersCounted([r]).map((a) => ({
           ...row(a),
+          seconds: activeSeconds(a.seconds),
           ...creditOf(r.question_id, sourceOfAnswer(r), r.skill_id),
         }))
       ),

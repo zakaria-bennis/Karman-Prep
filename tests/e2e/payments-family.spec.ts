@@ -75,7 +75,7 @@ for (const [size, look] of Object.entries(SIZES))
 
       // connected, the plan stands on the student's own card, not twice
       await page.goto("/dashboard/parent?page=account");
-      await expect(page.getByText("You also pay for")).toHaveCount(0);
+      await expect(page.getByText("Plans you pay for")).toHaveCount(0);
       await page.getByRole("button", { name: "Disconnect" }).click();
       await expect(page.getByText(/A plan you pay for goes on until you cancel it/)).toBeVisible();
       await page.getByRole("button", { name: "Disconnect" }).click();
