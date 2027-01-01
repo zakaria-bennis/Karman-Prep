@@ -272,6 +272,25 @@ describe("one session on Schedule", () => {
     expect(screen.getByText(then)).toBeTruthy();
   });
 
+  it("says that nobody is emailed when one that has begun is canceled", async () => {
+    const all = { student: true, parents: "sent" };
+    mails.mockResolvedValue({
+      ok: true,
+      value: { added: all, canceled: all, missed: all, moved: all },
+    });
+    const line = "We don't email Leo or the parents about it, so tell them yourself.";
+    const start = Date.now() - 10 * 60_000;
+    const on = { start: new Date(start).toISOString(), end: new Date(start + 36e5).toISOString() };
+    await show({ ...session("on", "Leo", 0), ...on });
+    press("Cancel session");
+    expect(screen.getByText((words) => words.includes(line))).toBeTruthy();
+    cleanup();
+    await show(session("a", "Leo", 1));
+    press("Cancel session");
+    await screen.findByText(/Leo and the parents get an email about it/);
+    expect(screen.queryByText((words) => words.includes(line))).toBeNull();
+  });
+
   it("reads the sessions again when this one was changed on another page", async () => {
     const gone = "That session wasn't found.";
     cancel.mockResolvedValue({ ok: false, error: gone });

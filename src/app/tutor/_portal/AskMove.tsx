@@ -78,8 +78,8 @@ export function AskMove({
         }}
       />
       <p className={s.when}>
-        Karman moves it, and then {first} and the parents get an email. Until then it stays where it
-        is.
+        Karman moves it, and then {first} and any connected parents get an email. Until then it
+        stays where it is.
       </p>
       {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>

@@ -148,6 +148,16 @@ describe("a session its tutor ended", () => {
 });
 
 describe("canceling a session", () => {
+  it("promises the email to no parent who isn't connected", async () => {
+    data.current.sessions = [session()];
+    await openIt();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
+    expect(screen.getByText(/^Ada and any connected parents get an email/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep session" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ask to move" }));
+    expect(screen.getByText(/then Ada and any connected parents get/)).toBeInTheDocument();
+  });
+
   it("promises a time on the calendar only when one is connected", async () => {
     data.current.sessions = [session()];
     await openIt();

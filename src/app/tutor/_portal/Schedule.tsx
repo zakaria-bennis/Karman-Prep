@@ -462,16 +462,16 @@ function Session({
               </div>
             )}
             <Hears
-              // one that is over is only taken off: nobody is written to about it
-              student={ahead ? student : undefined}
-              what="canceled"
+              student={student}
+              // nobody is written to about one that has begun
+              what={ahead ? "canceled" : null}
               before={`This takes ${all ? `this session and the ${later === 1 ? "week" : `${later} weeks`} after it` : "the session"} off your Schedule, and ${student?.first ?? of.who} will no longer see ${all ? "them" : "it"} in Karman.${others.length > 0 && !all ? " Your other weeks together stay." : ""}`}
             />
           </>
         ) : (
           <p className={s.when}>
-            {student?.first ?? of.who} and their parents get an email, and the hours go back to
-            them.{" "}
+            {student?.first ?? of.who} and any connected parents get an email, and the hours go back
+            to them.{" "}
             {data.setup?.calendar === false
               ? "They can book a new time once your calendar is connected."
               : "They book a new time on your calendar."}
