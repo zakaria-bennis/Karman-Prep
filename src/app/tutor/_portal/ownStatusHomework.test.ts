@@ -159,6 +159,16 @@ it("stays when the next press is refused, and goes when nothing of it went", asy
   expect(homework()).toBe(0);
 });
 
+it("leaves the words alone when the next session in them isn't on the Schedule, and says so", async () => {
+  const words =
+    "The next session is scheduled for Friday, January 8, from 7 to 8 PM. See you then.";
+  expect(await press(words)).toEqual({
+    ok: false,
+    error: "This session isn't on your Schedule. Add it there, or send without it.",
+  });
+  expect([homework(), h.names.size]).toEqual([0, 0]);
+});
+
 it("is not sent with a next session that was canceled: the words come back with the one there is", async () => {
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
   const key = (n: number) =>

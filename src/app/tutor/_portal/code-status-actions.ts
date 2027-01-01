@@ -88,6 +88,7 @@ const UNSURE = "We couldn't tell if it was sent. Press Send again: the parents g
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
+const NOT_ON_SCHEDULE = "This session isn't on your Schedule. Add it there, or send without it.";
 const NO_TIME = "The session's day and time weren't saved, so nothing was sent. Try again.";
 
 /** Why the status can't go with the time it gives, or null once the Schedule says the same. */
@@ -219,7 +220,9 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     const now = Date.now();
     const all = await ownSessions(caller.userId, [studentUserId]).catch(() => null);
     if (!all) return { ok: false, error: NOT_NOW };
-    const next = all.find((s) => !s.missed && Date.parse(s.end) > now) ?? null;
+    const next = all.find((s) => !s.missed && Date.parse(s.end) > now);
+    // it may be a true one: the tutor's words stay as they are
+    if (!next) return { ok: false, error: NOT_ON_SCHEDULE };
     const zone = parsed.data.zone ?? caller.zone;
     const due = parsed.data.homework?.dueOn;
     const right = changedNext(body, next, { zone, tutorZone: zone, due });
