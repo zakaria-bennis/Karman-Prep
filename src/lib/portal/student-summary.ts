@@ -55,11 +55,15 @@ export function minutesByWeek(
   return out.map((m) => Math.round(m));
 }
 
-export async function loadStudentSummary(clerkId: string): Promise<StudentSummary | null> {
+/** `light`: the past sittings without their questions' words, which are most of the read. */
+export async function loadStudentSummary(
+  clerkId: string,
+  { light = false }: { light?: boolean } = {}
+): Promise<StudentSummary | null> {
   const ctx = await studentContextFor(clerkId);
   if (!ctx) return null;
   const [data, sittings] = await Promise.all([
-    loadPortalData(ctx),
+    loadPortalData(ctx, undefined, { sittings: light ? "light" : "now" }),
     db()
       .from("exam_sittings")
       .select("completed_at, form, result")

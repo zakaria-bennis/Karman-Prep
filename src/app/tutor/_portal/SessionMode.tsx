@@ -51,7 +51,7 @@ export default function SessionMode({
   onGo: Go;
 }) {
   const data = useTutor();
-  const [got, again] = useStudentView(clerkId);
+  const [got, again] = useStudentView(clerkId, true);
   const real = bookingId !== "review";
   const title = real ? "Session" : "Mistakes";
   const back = {

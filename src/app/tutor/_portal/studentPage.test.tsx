@@ -10,7 +10,7 @@ const v = { ...sampleStudent(NOW, false), myNote: "Old note" };
 const tutor = sampleTutor(NOW, false);
 const h = vi.hoisted(() => ({ view: vi.fn(), note: vi.fn(), plan: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("./actions", () => ({ actionStudentView: h.view }));
+vi.mock("./askStudent", () => ({ askStudent: h.view }));
 vi.mock("./teach-actions", () => ({ actionSaveNote: h.note, actionSaveStudentDates: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: h.plan }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));

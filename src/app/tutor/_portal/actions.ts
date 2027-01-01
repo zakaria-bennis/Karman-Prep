@@ -26,9 +26,7 @@ import { examName } from "@/lib/exams/placement";
 import { MIXED, type MistakeCount } from "@/lib/play/mistake-homework";
 import { countMistakesOf } from "@/lib/play/server/mistake-homework";
 import { dayIn } from "@/lib/tutor-portal/paged";
-import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
-import type { StudentView } from "@/lib/tutor-portal/types";
 
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -48,17 +46,6 @@ const uuid = z.string().uuid();
 
 // ---------------------------------------------------------------------------------------------
 // Reading one student or one class
-
-export async function actionStudentView(input: { clerkId: string }): Promise<Done<StudentView>> {
-  const parsed = z.object({ clerkId: clerkIdSchema }).safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That student wasn't found." };
-  const caller = await tutorCaller();
-  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  const no = await whyNot(caller, parsed.data.clerkId);
-  if (no) return { ok: false, error: no };
-  const view = await loadStudentView(caller, parsed.data.clerkId);
-  return view ? { ok: true, value: view } : { ok: false, error: "That student wasn't found." };
-}
 
 export async function actionClassView(input: { cohortId: string }): Promise<Done<ClassView>> {
   const parsed = z.object({ cohortId: uuid }).safeParse(input);

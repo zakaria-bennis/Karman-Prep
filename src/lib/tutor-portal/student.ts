@@ -63,11 +63,14 @@ type Booking = {
 export async function loadStudentView(
   caller: TutorCaller,
   clerkId: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  /** With the words of the questions they missed, which only the page that goes through them shows: for a
+   *  student with much work they are megabytes. */
+  { words = false }: { words?: boolean } = {}
 ): Promise<StudentView | null> {
   const d = db();
   const [summary, person] = await Promise.all([
-    loadStudentSummary(clerkId),
+    loadStudentSummary(clerkId, { light: !words }),
     d
       .from("users")
       .select("id, first_name, last_name, sat_test_date, time_zone")

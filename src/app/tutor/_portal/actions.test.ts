@@ -38,7 +38,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   leadsClass: vi.fn(),
   ownsBooking: vi.fn(),
 }));
-vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/assign", () => ({
   assignPeople: vi.fn(),
   loadAssignView: vi.fn(),
@@ -60,7 +59,6 @@ import {
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { saveSatDates } from "@/lib/student/sat-dates";
 import { loadClassView } from "@/lib/tutor-portal/class";
-import { loadStudentView } from "@/lib/tutor-portal/student";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
   actionAnswerFlag,
@@ -68,7 +66,6 @@ import {
   actionAssignClass,
   actionCancelHomework,
   actionClassView,
-  actionStudentView,
 } from "./actions";
 import {
   actionKeepPro,
@@ -111,11 +108,9 @@ const nothingWritten = () => {
 describe("refusals", () => {
   it("refuses everyone who is not a tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
-    expect((await actionStudentView({ clerkId: "s1" })).ok).toBe(false);
     expect((await actionAssign({ studentClerkId: "s1", skillIds: [SKILL], dueOn: later })).ok).toBe(
       false
     );
-    expect(loadStudentView).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -141,18 +136,13 @@ describe("refusals", () => {
   });
 
   it("refuses a student who is not this tutor's", async () => {
-    expect(await actionStudentView({ clerkId: "someone-else" })).toEqual({
-      ok: false,
-      error: "This student isn't one of yours.",
-    });
     expect(
       await actionAssign({ studentClerkId: "someone-else", skillIds: [SKILL], dueOn: later })
-    ).toMatchObject({ ok: false });
+    ).toMatchObject({ ok: false, error: "This student isn't one of yours." });
     expect((await actionSaveNote({ studentClerkId: "someone-else", body: "x" })).ok).toBe(false);
     expect(
       (await actionSaveStudentDates({ studentClerkId: "someone-else", dates: ["2027-03-06"] })).ok
     ).toBe(false);
-    expect(loadStudentView).not.toHaveBeenCalled();
     expect(saveSatDates).not.toHaveBeenCalled();
     nothingWritten();
   });

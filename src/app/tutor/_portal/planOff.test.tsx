@@ -20,10 +20,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/reserve/keep-checkout", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({}));
 vi.mock("./actions", () => ({
-  actionStudentView: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
   actionAssignView: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
   actionAssign: vi.fn(),
   actionAssignClass: vi.fn(),
+}));
+vi.mock("./askStudent", () => ({
+  askStudent: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../affiliate-actions", () => ({}));
