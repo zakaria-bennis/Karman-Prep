@@ -1,6 +1,12 @@
 // The rows an exam save writes, and the guarded save itself (save_exam_answers, migration
 // 20261209140000_exam_answers_late_save.sql): kept apart from service.ts for its size.
-import { GRACE_SECONDS, type PlannedModule } from "./plan";
+import {
+  acceptsAnswers,
+  deadlineOf,
+  GRACE_SECONDS,
+  SENT_LATE_SECONDS,
+  type PlannedModule,
+} from "./plan";
 import type { ExamAnswerInput } from "./service";
 import { saveOpenAnswers, type ResponseRow, type SittingRecord } from "./store";
 
@@ -43,13 +49,33 @@ export function rowsFor(
     }));
 }
 
+/** The answers a submit brings: all of them in its time; of a submit that could not arrive in time, those given
+ *  before it was up. One that does not say when it was given is then not taken. */
+export function submittedRows(
+  part: PlannedModule,
+  answers: readonly ExamAnswerInput[],
+  now: Date
+): ResponseRow[] {
+  if (acceptsAnswers(part, now)) return rowsFor(part, answers, now);
+  const deadline = deadlineOf(part)?.getTime();
+  if (!deadline || part.endedAt || now.getTime() > deadline + SENT_LATE_SECONDS * 1000) return [];
+  const inTime = answers.filter((a) => a.answeredAt && Date.parse(a.answeredAt) <= deadline);
+  return rowsFor(part, inTime, now);
+}
+
 type Rows = readonly ResponseRow[];
-export const saveOpen = (sitting: SittingRecord, part: PlannedModule, rows: Rows, now: Date) =>
+export const saveOpen = (
+  sitting: SittingRecord,
+  part: PlannedModule,
+  rows: Rows,
+  now: Date,
+  graceSeconds = GRACE_SECONDS
+) =>
   saveOpenAnswers({
     studentId: sitting.studentId,
     sittingId: sitting.id,
     module: part.key,
     rows,
     now,
-    graceSeconds: GRACE_SECONDS,
+    graceSeconds,
   });

@@ -202,7 +202,13 @@ async function answerNext(name: string, opened: RunView) {
   const section = opened.sections[0];
   const open = section.questions.find((q) => !opened.reviews[q.id])!;
   const r = await measure(name, () =>
-    actionAnswerRunQuestion({ runId: opened.id, questionId: open.id, answer: "A", seconds: 30 })
+    actionAnswerRunQuestion({
+      runId: opened.id,
+      questionId: open.id,
+      answer: "A",
+      seconds: 30,
+      have: section.questions.length,
+    })
   );
   expect(r.value.ok).toBe(true);
   return r;

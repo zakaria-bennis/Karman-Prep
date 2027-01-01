@@ -6,6 +6,7 @@ import { memoryBank } from "@/test/memory-bank";
 import { memorySupabase } from "@/test/memory-supabase";
 import { memoryPoolRows } from "@/test/memory-pool-rows";
 import { SLOTS, STAGES_NOW, TRIP_MS, stagesOf } from "@/test/stages";
+import { joinView } from "@/lib/assembler/join-view";
 import type { RunView } from "@/lib/assembler/run-types";
 
 vi.mock("server-only", () => ({}));
@@ -98,13 +99,15 @@ const answer = (view: RunView, right = true) =>
     questionId: view.sections[0].questions.find((q) => !view.reviews[q.id])!.id,
     answer: right ? "A" : "B",
     seconds: 30,
+    // as the screen does: it is sent only what it lacks
+    have: view.sections[0].questions.length,
   });
 /** Answers up to the question that ends the run (`misses`: endless ends on its third miss), then measures it. */
 async function lastAnswer(name: string, opened: RunView, count: number, right = true) {
   let view = opened;
   for (let i = 1; i < count; i++) {
     for (const row of db.tables.quiz_run_responses ?? []) row.answered_at = "2026-01-05T15:00:00Z";
-    view = viewOf((await stagesOf(() => answer(view, right))).value);
+    view = joinView(view, viewOf((await stagesOf(() => answer(view, right))).value));
   }
   for (const row of db.tables.quiz_run_responses ?? []) row.answered_at = "2026-01-05T15:00:00Z";
   const done = viewOf(await step(name, () => answer(view, right)));
@@ -119,7 +122,7 @@ describe("the trips a step waits for", { timeout: 120_000 }, () => {
         play.actionStartSkillSet({ skillId: "m-linear-functions" })
       )
     );
-    const next = viewOf(await step("skill set: an answer", () => answer(view)));
+    const next = joinView(view, viewOf(await step("skill set: an answer", () => answer(view))));
     await lastAnswer("skill set: the last answer", next, 7);
     const again = viewOf(
       await free(() => play.actionStartSkillSet({ skillId: "m-linear-functions" }))

@@ -46,7 +46,8 @@ import {
 import { insertOneStart } from "./one-start";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { answersKept, openView } from "./run-picks";
-import { buildView, sectionQuestionIds } from "./run-view";
+import { drawRun } from "./run-draw";
+import { sectionQuestionIds } from "./run-view";
 
 const trialSectionSchema = z.enum(["reading", "math"]);
 
@@ -280,7 +281,7 @@ export async function startTimeTrial(
     `time-trial:${section}`,
     { open, answered: history }
   );
-  return made ? buildView(run, []) : openView(run, await loadResponses(run.id));
+  return made ? drawRun(run, []) : openView(run, await loadResponses(run.id));
 }
 
 /** Pure: the round's result from the finished run's answers and the time it took. */

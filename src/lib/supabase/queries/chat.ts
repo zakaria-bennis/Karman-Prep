@@ -4,7 +4,9 @@
 // before calling these.
 // ============================================================
 
+import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { closedClassSeats, hasClassSeat } from "@/lib/plans/class-seat";
+import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { SharedQuestion } from "@/lib/chat/shared";
 
@@ -155,12 +157,17 @@ export async function isTutorOfChannel(tutorUuid: string, channelId: string): Pr
   const supabase = createAdminClient();
   const { data: channel } = await supabase
     .from("chat_channels")
-    .select("cohort_id, cohorts!inner(tutor_user_id)")
+    .select("cohort_id, cohorts!inner(tutor_user_id, archived_at)")
     .eq("id", channelId)
     .maybeSingle();
-  type ChannelTutorJoin = { cohort_id: string; cohorts: { tutor_user_id: string } | null } | null;
+  type ChannelTutorJoin = {
+    cohort_id: string;
+    cohorts: { tutor_user_id: string; archived_at: string | null } | null;
+  } | null;
   const tj = channel as ChannelTutorJoin;
-  return tj?.cohorts?.tutor_user_id === tutorUuid && (await stillTeaches(tutorUuid));
+  // a class that was closed has no chat any more
+  if (tj?.cohorts?.tutor_user_id !== tutorUuid || tj.cohorts.archived_at) return false;
+  return stillTeaches(tutorUuid);
 }
 
 /** The class's tutor now, or null (none yet, or the class could not be read). */
@@ -361,12 +368,54 @@ export async function insertDirectMessage(
 // Reads (paginated)
 // ─────────────────────────────────────────────────────────────
 
+/** The same message sent before (the same key, lib/chat/idempotency.ts), stopped ones included: what the check
+ *  said then is said again, and is not counted a second time. One the check could not be reached for is no
+ *  answer, and is not given back. */
+export async function findSentBefore<T extends "chat_messages" | "direct_messages">(
+  table: T,
+  senderUuid: string,
+  clientMsgId: string
+): Promise<(T extends "chat_messages" ? ChatMessageRow : DirectMessageRow) | null> {
+  const { data, error } = await untypedAdmin()
+    .from(table)
+    .select("*")
+    .eq("sender_id", senderUuid)
+    .eq("client_msg_id", clientMsgId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  type Found = T extends "chat_messages" ? ChatMessageRow : DirectMessageRow;
+  const rows = (data ?? []) as Found[];
+  return (
+    rows.find((r) => r.moderation_status !== "rejected") ??
+    rows.find((r) => r.rejection_message !== UNCHECKED) ??
+    null
+  );
+}
+
+/** The oldest message of a page. Its id too: two messages can be of the same instant, and a page may end
+ *  between them. */
+export type PageEnd = { at: string; id: string };
+const PAGE_END = /^(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))~([0-9a-f-]{36})$/i;
+/** As it stands in an address; null for anything else. */
+export function pageEnd(text: string): PageEnd | null {
+  const [, at, id] = PAGE_END.exec(text) ?? [];
+  return at && id && !Number.isNaN(Date.parse(at)) ? { at, id } : null;
+}
+/** What to ask the next, older page with; null when this one was the last. */
+export const nextPage = (rows: { created_at: string; id: string }[], limit: number) => {
+  const last = rows.length === limit ? rows.at(-1) : undefined;
+  return last ? `${last.created_at}~${last.id}` : null;
+};
+const olderThan = ({ at, id }: PageEnd) =>
+  `created_at.lt."${at}",and(created_at.eq."${at}",id.lt.${id})`;
+
 export async function listChatMessages(args: {
   channelId: string;
   limit: number;
-  /** ISO created_at; returns rows STRICTLY OLDER than this. Omit
-   *  for the most recent page. */
-  before?: string;
+  /** Where the page before this one ended (nextPage). Omit for the most recent page. */
+  before?: PageEnd;
+  /** Announcements alone. */
+  only?: "announcements";
 }): Promise<ChatMessageRow[]> {
   const supabase = createAdminClient();
   let q = supabase
@@ -374,8 +423,10 @@ export async function listChatMessages(args: {
     .select("*")
     .eq("channel_id", args.channelId)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(args.limit);
-  if (args.before) q = q.lt("created_at", args.before);
+  if (args.only) q = q.eq("message_type", "announcement");
+  if (args.before) q = q.or(olderThan(args.before));
   const { data, error } = await q;
   if (error) throw error;
   return (data as ChatMessageRow[] | null) ?? [];
@@ -385,7 +436,7 @@ export async function listDirectMessages(args: {
   userUuidA: string;
   userUuidB: string;
   limit: number;
-  before?: string;
+  before?: PageEnd;
 }): Promise<DirectMessageRow[]> {
   const supabase = createAdminClient();
   // Two OR'd legs cover both directions of the conversation.
@@ -397,8 +448,9 @@ export async function listDirectMessages(args: {
         `and(sender_id.eq.${args.userUuidB},recipient_id.eq.${args.userUuidA})`
     )
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(args.limit);
-  if (args.before) q = q.lt("created_at", args.before);
+  if (args.before) q = q.or(olderThan(args.before));
   const { data, error } = await q;
   if (error) throw error;
   return (data as DirectMessageRow[] | null) ?? [];

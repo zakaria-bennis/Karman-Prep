@@ -32,6 +32,9 @@ export const SECTION_TITLE: Record<ExamSection, string> = {
 export const BREAK_SECONDS = 600;
 /** A save that arrives this long after a deadline still counts (a slow network, not extra time). */
 export const GRACE_SECONDS = 20;
+/** Karman itself may not answer for a while as the time runs out. A screen goes on sending its part until it is
+ *  taken: for this long, what was answered before the time was up still counts (answers.ts). */
+export const SENT_LATE_SECONDS = 600;
 
 /** A screen that says the time is up may be this far ahead of the server's clock. */
 const AHEAD_MS = 2_000;

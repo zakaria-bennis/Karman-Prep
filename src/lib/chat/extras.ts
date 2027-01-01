@@ -5,6 +5,7 @@ import "server-only";
 // breaks.
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
+import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { classTutorChatClosed } from "./refunded";
@@ -234,30 +235,32 @@ export async function hasChat(caller: { id: string; role: string | null }): Prom
   return !!classes.data?.length && !(await classTutorChatClosed(caller.id));
 }
 
-/** How long after the last sign of someone they still count as here, and as typing. */
+/** How long after the last sign of someone they still count as here. Who is typing is counted in the
+ *  database, for seven seconds (public.chat_beat). */
 export const HERE_MS = 90_000;
-export const TYPING_MS = 7_000;
 
-/** Notes that a person is here, and where they are typing (null when they are not). */
-export async function markPresence(userUuid: string, typingIn: string | null): Promise<void> {
-  const now = new Date().toISOString();
-  await createAdminClient()
-    .from("chat_presence")
-    .upsert(
-      { user_id: userUuid, seen_at: now, typing_in: typingIn, typing_at: typingIn ? now : null },
-      { onConflict: "user_id" }
-    );
-}
-
-/** Who is typing in a place right now, other than the person asking. */
-export async function typingIn(place: string, exceptUuid: string): Promise<string[]> {
-  const { data, error } = await createAdminClient()
-    .from("chat_presence")
-    .select("user_id")
-    .eq("typing_in", place)
-    .gt("typing_at", new Date(Date.now() - TYPING_MS).toISOString())
-    .neq("user_id", exceptUuid);
-  return error ? [] : (data ?? []).map((row) => row.user_id);
+/** Notes that a person is here, and where they are typing (null when they are not). Answers with who else is
+ *  typing in the place they have open, and a text that changes when anything in their chats did. */
+export async function chatBeat(
+  userUuid: string,
+  typingIn: string | null,
+  watch: { place: string; only: string | null } | null
+): Promise<{ news: string; people: { clerkId: string; name: string }[] }> {
+  const { data, error } = await untypedAdmin().rpc("chat_beat", {
+    p_user: userUuid,
+    p_typing: typingIn,
+    p_watch: watch?.place ?? null,
+    p_only: watch?.only ?? null,
+  });
+  if (error) throw error;
+  const found = data as {
+    news: string;
+    typing: (Parameters<typeof shortName>[0] & { clerk_id: string })[];
+  };
+  return {
+    news: found.news,
+    people: found.typing.map((u) => ({ clerkId: u.clerk_id, name: shortName(u) })),
+  };
 }
 
 export async function isHere(userUuid: string): Promise<boolean> {
@@ -285,45 +288,24 @@ export async function markChannelRead(
     );
 }
 
-/** Never read: only the last week counts, so an old class chat does not arrive as a wall of red. */
-const WEEK_MS = 7 * 86_400_000;
-/** A message held for review is counted when it is let through this long after it was written, at most. It
- *  keeps the count to the newest part of the chat, which the database finds at once (the page asks each
- *  minute, for everyone in the class). */
-const HELD_MS = 2 * WEEK_MS;
-
-/** How many approved messages from other people have come since each was last read: written since, or held
- *  for review and let through since. */
-export async function channelUnread(
+/** How many approved messages from other people have come in each class since it was last read. A count that
+ *  could not be read is none: the marks come right with the next read. */
+export async function classUnread(
   userUuid: string,
-  channelId: string
-): Promise<Record<ReadScope, number>> {
-  const supa = createAdminClient();
-  const { data: reads, error } = await supa
-    .from("chat_channel_reads")
-    .select("scope, read_at")
-    .eq("user_id", userUuid)
-    .eq("channel_id", channelId);
-  if (error) return { chat: 0, announcements: 0 };
-  const count = async (scope: ReadScope) => {
-    const from =
-      (reads ?? []).find((row) => row.scope === scope)?.read_at ??
-      new Date(Date.now() - WEEK_MS).toISOString();
-    const q = supa
-      .from("chat_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("channel_id", channelId)
-      .eq("moderation_status", "approved")
-      .neq("sender_id", userUuid)
-      .gt("created_at", new Date(Date.parse(from) - HELD_MS).toISOString())
-      .or(`created_at.gt.${from},human_reviewed_at.gt.${from}`);
-    const { count: n } = await (scope === "announcements"
-      ? q.eq("message_type", "announcement")
-      : q.neq("message_type", "announcement"));
-    return n ?? 0;
-  };
-  const [chat, announcements] = await Promise.all([count("chat"), count("announcements")]);
-  return { chat, announcements };
+  channelIds: string[]
+): Promise<Record<string, Record<ReadScope, number>>> {
+  if (!channelIds.length) return {};
+  const { data, error } = await untypedAdmin().rpc("chat_class_unread", {
+    p_user: userUuid,
+    p_channels: channelIds,
+  });
+  if (error) return {};
+  return Object.fromEntries(
+    (data as { channel_id: string; chat: number; announcements: number }[]).map((r) => [
+      r.channel_id,
+      { chat: Number(r.chat), announcements: Number(r.announcements) },
+    ])
+  );
 }
 
 /** The two names a list of people to write to shows for one of them (`none` is as for shortName). */

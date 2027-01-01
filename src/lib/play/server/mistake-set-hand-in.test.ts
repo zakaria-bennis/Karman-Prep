@@ -180,13 +180,8 @@ describe("a mistake set", { timeout: 30_000 }, () => {
   it("handed in, shows every answer, and only what was right is put right", async () => {
     const view = await start();
     const ids = idsOf(view);
-    const snapshots = (db.tables.quiz_runs.find((r) => r.id === view.id) as Record<string, unknown>)
-      .snapshots as {
-      binding: { questionId: string };
-      answer: { correctAnswer: string };
-    }[];
     const keyOf = (id: string) =>
-      snapshots.find((s) => s.binding.questionId === id)!.answer.correctAnswer;
+      db.tables.quiz_questions.find((q) => q.id === id)!.correct_answer as string;
     const right = ids.slice(0, 6);
     const done = await handIn(view, {
       ...Object.fromEntries(ids.map((id) => [id, "nothing"])),

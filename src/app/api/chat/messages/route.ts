@@ -1,8 +1,8 @@
 // ============================================================
-// GET /api/chat/messages?channelId=...&before=...&limit=...
+// GET /api/chat/messages?channelId=...&before=...&limit=...&only=announcements
 //
 // Paginated read of cohort-channel or Q&A messages. Cursor is
-// the `created_at` of the oldest message in the prior page.
+// the prior page's `nextBefore`.
 //
 // Display redaction:
 //   · Students see display_name_override only (never the real
@@ -27,6 +27,8 @@ import {
   isStudentInCohort,
   isTutorOfChannel,
   listChatMessages,
+  nextPage,
+  pageEnd,
   type ChatMessageRow,
 } from "@/lib/supabase/queries/chat";
 import { questionOf, reactionsFor, type ReactionSummary } from "@/lib/chat/extras";
@@ -72,7 +74,9 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams;
   const channelId = sp.get("channelId");
-  const before = sp.get("before") ?? undefined;
+  const from = sp.get("before");
+  const before = from === null ? undefined : pageEnd(from);
+  if (before === null) return NextResponse.json({ error: "Invalid before" }, { status: 400 });
   const limitRaw = parseInt(sp.get("limit") ?? "", 10);
   const limit = Math.min(
     MAX_LIMIT,
@@ -107,7 +111,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const rows = await listChatMessages({ channelId, limit, before });
+  const only = sp.get("only") === "announcements" ? ("announcements" as const) : undefined;
+  const rows = await listChatMessages({ channelId, limit, before, only });
 
   // Build the parent-allowed-sender set if needed.
   let parentAllowedSenders = new Set<string>();
@@ -194,6 +199,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     messages,
     // from the page as read, not as shown: hidden rows must not end the paging early
-    nextBefore: rows.length === limit ? rows[rows.length - 1].created_at : null,
+    nextBefore: nextPage(rows, limit),
   });
 }

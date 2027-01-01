@@ -6,6 +6,9 @@
 // at once), so a flow's time shows how many rounds it waits for. No network.
 
 import { EMBEDS, OWNER, type Join } from "./memory-joins";
+import { compare, passing } from "./memory-filters";
+import { chatRpcs } from "./chat-rpcs";
+import { runRpcs } from "./run-rpcs";
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
@@ -100,49 +103,6 @@ function valueAt(row: Row, path: string): unknown {
   return value === undefined ? null : value;
 }
 
-function compare(a: unknown, b: unknown): number {
-  if (a === b) return 0;
-  if (a === null || a === undefined) return 1;
-  if (b === null || b === undefined) return -1;
-  return (a as number | string) < (b as number | string) ? -1 : 1;
-}
-
-/** What a filter asks of a value. */
-function passing(op: string, value: unknown): (v: unknown) => boolean {
-  const some = (test: (v: unknown) => boolean) => (v: unknown) => v != null && test(v);
-  switch (op) {
-    case "eq":
-      return (v) => v === value;
-    case "neq":
-      return (v) => v !== value;
-    case "in":
-      return (v) => (value as unknown[]).includes(v);
-    case "contains":
-      return some((v) => (value as unknown[]).every((x) => (v as unknown[]).includes(x)));
-    case "gte":
-      return some((v) => compare(v, value) >= 0);
-    case "gt":
-      return some((v) => compare(v, value) > 0);
-    case "lte":
-      return some((v) => compare(v, value) <= 0);
-    case "lt":
-      return some((v) => compare(v, value) < 0);
-    case "is":
-      return (v) => (v ?? null) === value;
-    case "like": {
-      const pattern = new RegExp(
-        `^${String(value)
-          .split("%")
-          .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-          .join(".*")}$`
-      );
-      return (v) => pattern.test(String(v ?? ""));
-    }
-    default:
-      throw new Error(`memory supabase: no filter ${op}`);
-  }
-}
-
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
   const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [], writes: [] };
   let zero = performance.now();
@@ -175,7 +135,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       const embed = embedIn(item);
       if (item === "*") Object.assign(out, row);
       else if (embed) {
-        const join = joinOf(table, embed.table);
+        const join = EMBEDS[`${table}.${embed.name}`] ?? joinOf(table, embed.table);
         const match = narrow(
           embed.table,
           rows(join.table).filter((r) => r[join.remote] === row[join.local])
@@ -331,9 +291,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       let found = all.filter((r) => own.every((f) => f.passes((c) => read(r, c))) && inner(r));
       if (action === "update") {
         for (const r of found) Object.assign(r, payload);
-        if (!returning) return { data: null, error: null };
-        const data = found.map(shape);
-        return { data: single ? (data[0] ?? null) : data, error: null };
+        const changed = found.map(shape);
+        return { data: !returning ? null : single ? (changed[0] ?? null) : changed, error: null };
       }
       if (action === "delete") {
         tables[table] = all.filter((r) => !found.includes(r));
@@ -397,6 +356,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         if (v.length > (options.maxIds ?? Infinity)) tooLong = true;
         return keep(c, cond(c, "in", v));
       },
+      ilike: (c: string, v: unknown) => keep(c, cond(c, "ilike", v)),
       gte: (c: string, v: unknown) => keep(c, cond(c, "gte", v)),
       gt: (c: string, v: unknown) => keep(c, cond(c, "gt", v)),
       lte: (c: string, v: unknown) => keep(c, cond(c, "lte", v)),
@@ -496,15 +456,19 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     return chain;
   }
 
+  const ownRpcs = { ...runRpcs(tables), ...chatRpcs(tables) };
+
   async function rpc(
     name: string,
     args: Record<string, unknown> = {}
   ): Promise<{ data: unknown; error: { message: string; code?: string } | null }> {
+    // sent when it is awaited, as a table's read is: not before one asked for in the same moment
+    await Promise.resolve();
     await turn();
     try {
       stats.requests++;
       stats.byTable[`rpc:${name}`] = (stats.byTable[`rpc:${name}`] ?? 0) + 1;
-      const handler = options.rpc?.[name];
+      const handler = options.rpc?.[name] ?? ownRpcs[name];
       let result: { data: unknown; error: { message: string; code?: string } | null };
       try {
         result = handler

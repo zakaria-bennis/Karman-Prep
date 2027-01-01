@@ -58,6 +58,9 @@ const answer = (n: number, ordinal: number, given = "C") => ({
   ordinal,
 });
 
+/** public.answered_cards of a whole copy. */
+const listedCopy = (n: number) => ({ q: uuid(n), k: null, d: 3, whole: true });
+
 let tables: Record<string, Record<string, unknown>[]>;
 const db = () => memorySupabase(tables).client as unknown as SupabaseClient;
 
@@ -72,6 +75,7 @@ const run = (id: number, of: string, form: object | null, numbers: number[], kep
     completed_at: at(id - 890),
     result: null,
     answered_snapshots: kept.map(copy),
+    answered_cards: kept.map(listedCopy),
   });
   tables.quiz_run_responses.push(
     ...numbers.map((n, i) => ({ ...answer(n, i, "CBAD"[i % 4]), run_id: uuid(id) }))

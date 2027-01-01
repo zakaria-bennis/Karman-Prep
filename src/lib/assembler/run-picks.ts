@@ -11,7 +11,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import type { TimedAnswer } from "@/lib/quiz/answer-times";
 import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
-import { buildView } from "./run-view";
+import { drawRun } from "./run-draw";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -94,7 +94,7 @@ export async function openView(
   run: RunRecord,
   responses: readonly RunResponse[]
 ): Promise<RunView> {
-  const view = buildView(run, responses);
+  const view = await drawRun(run, responses);
   if (run.completedAt || run.form.grading !== "end" || run.form.waiting) return view;
   const picked = await loadPicks(run.id);
   return Object.keys(picked).length ? { ...view, picked } : view;

@@ -49,10 +49,10 @@ const frozen = async () => {
   db.reset();
   await startSkillSet(STUDENT, SKILL, async (run) => run);
   const run = db.tables.quiz_runs.at(-1) as {
-    snapshots: { binding: { questionId: string } }[];
+    snapshots: { q: string }[];
   };
   return {
-    ids: run.snapshots.map((s) => s.binding.questionId),
+    ids: run.snapshots.map((s) => s.q),
     reads: db.stats.byTable["rpc:catalog_pool_rows"] ?? db.stats.byTable.catalog_pool_rows,
   };
 };

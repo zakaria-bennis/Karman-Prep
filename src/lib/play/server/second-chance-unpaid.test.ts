@@ -118,9 +118,8 @@ vi.mock("@/lib/assembler/run-store", async (actual) => ({
   },
   loadResponses: async () => t.responses,
 }));
-vi.mock("@/lib/assembler/run-view", async (actual) => ({
-  ...(await actual<typeof import("@/lib/assembler/run-view")>()),
-  buildView: () => ({}),
+vi.mock("@/lib/assembler/run-draw", () => ({
+  drawRun: () => ({}),
 }));
 vi.mock("./levels72", () => ({
   loadLevels72: async () => ({

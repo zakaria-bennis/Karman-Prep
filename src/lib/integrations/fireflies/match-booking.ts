@@ -17,11 +17,6 @@
 //     farther away. Otherwise we report `ambiguous` and the caller
 //     refuses to attach the transcript automatically — admin must
 //     resolve manually.
-//
-// The webhook route additionally filters Strategy-3 candidates to
-// rows where zoom_meeting_id IS NULL, since any booking with a
-// known Zoom id should already have been caught by the direct-id
-// strategies above this fallback.
 // ============================================================
 
 /** Search window applied around the transcript date when looking

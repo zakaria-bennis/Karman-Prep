@@ -6,7 +6,7 @@ const h = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.client }));
 
-import { channelUnread } from "./extras";
+import { classUnread } from "./extras";
 
 const NOW = Date.parse("2027-01-10T20:00:00.000Z");
 const ago = (hours: number) => new Date(NOW - hours * 3_600_000).toISOString();
@@ -19,7 +19,7 @@ const said = (hoursAgo: number, over = {}) => ({
   human_reviewed_at: null,
   ...over,
 });
-const unread = (messages: object[], readHoursAgo: number | null) => {
+const unread = async (messages: object[], readHoursAgo: number | null) => {
   h.client = memorySupabase({
     chat_messages: messages as Record<string, unknown>[],
     chat_channel_reads:
@@ -32,7 +32,7 @@ const unread = (messages: object[], readHoursAgo: number | null) => {
             read_at: ago(readHoursAgo),
           })),
   }).client;
-  return channelUnread("maya", "class");
+  return (await classUnread("maya", ["class"])).class;
 };
 
 beforeEach(() => {

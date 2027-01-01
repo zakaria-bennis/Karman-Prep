@@ -16,9 +16,12 @@ import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
 import {
   findDirectMessageByClientMsgId,
   findDirectMessageById,
+  findSentBefore,
   findSharedCohort,
   insertDirectMessage,
   listDirectMessages,
+  nextPage,
+  pageEnd,
   PG_UNIQUE_VIOLATION,
   type DirectMessageRow,
   type InsertDirectMessageInput,
@@ -29,6 +32,7 @@ import { applyConsequence, consequenceOf, getStanding } from "@/lib/chat/standin
 import { tutorReviews } from "@/lib/chat/pause";
 import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
+import { answerAgain } from "@/lib/chat/sent-before";
 import { sendDmBodySchema } from "../schemas";
 import { after } from "next/server";
 import {
@@ -153,17 +157,39 @@ export async function POST(req: NextRequest) {
     ...(body.parentMessageId ? { parent_message_id: body.parentMessageId } : {}),
   };
 
-  // ── Wave 2: shared-cohort check + moderation in parallel ─────
-  // Moderation only needs userId + content; it doesn't depend on
-  // the cohort check. Running them together saves the OpenAI
-  // round-trip from sitting behind the cohort lookup serially.
+  // ── Wave 2: may these two write to each other ─────────────────
   // Per locked spec: DMs only within the same cohort.
   // Classmates may write to each other, and a student and their own tutor may.
-  const pairLookup = findSharedCohort(senderUuid, recipientUuid).then((cohortId) =>
-    pairOf(senderUuid, recipientUuid, cohortId)
-  );
+  // Asked first: the check of the words is paid for, and two people who never had a chat get none.
+  const pair = await findSharedCohort(senderUuid, recipientUuid)
+    .then((cohortId) => pairOf(senderUuid, recipientUuid, cohortId))
+    .catch((e: unknown) => (console.error("[api/chat/dm] not checked:", e), null));
+  if (!pair) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
+  const closed = pair.ok ? null : await closedChats(senderUuid, [recipientUuid]).catch(() => null);
+  if (!pair.ok && !closed) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
+  if (!pair.ok && closed?.size === 0)
+    return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
+
+  // Deterministic dedupe key — collapses double-clicks within a
+  // ~60s window into the same logical send.
+  const clientMsgId = deriveClientMsgId({
+    senderUuid,
+    channelId: null,
+    recipientUuid,
+    content: checkedText,
+    mediaUrls: pictures,
+    sendKey: body.sendKey,
+  });
+
+  const before =
+    pair.ok && body.sendKey
+      ? await findSentBefore("direct_messages", senderUuid, clientMsgId).catch(() => null)
+      : null;
+  const again = await answerAgain(before, pair.tutorUuid !== senderUuid);
+  if (again) return again;
+
+  // ── Wave 3: the words, and whether the sender is paused ───────
   const read = await Promise.all([
-    pairLookup,
     getStanding(senderUuid),
     moderateMessage({
       // a question sent with the message is read by the check along with it
@@ -173,27 +199,19 @@ export async function POST(req: NextRequest) {
       senderUuid,
       channelId: null,
       messageType: "direct_message",
-      staff: pairLookup.then(
-        (p) => p.tutorUuid === senderUuid,
-        () => false
-      ),
+      staff: Promise.resolve(pair.tutorUuid === senderUuid),
     }),
   ]).catch((e: unknown) => (console.error("[api/chat/dm] not checked:", e), null));
   if (!read) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
-  const [pair, standing, outcome] = read;
+  const [standing, outcome] = read;
   if (!pair.ok) {
-    const closed = await closedChats(senderUuid, [recipientUuid]).catch(() => null);
-    if (!closed) return NextResponse.json({ error: NOT_SENT }, { status: 503 });
-    if (closed.size > 0) {
-      // the message is not kept, but a student who may be in danger is still told of
-      const danger = outcome.danger === true && closed.get(recipientUuid) === senderUuid;
-      if (danger) after(() => alertChatDanger(userId, "not kept"));
-      return NextResponse.json(
-        { closed: true, error: danger ? DANGER_STOPPED : CHAT_CLOSED },
-        { status: 403 }
-      );
-    }
-    return NextResponse.json({ error: "You can only DM students in your cohort" }, { status: 403 });
+    // the chat is closed: the message is not kept, but a student who may be in danger is still told of
+    const danger = outcome.danger === true && closed?.get(recipientUuid) === senderUuid;
+    if (danger) after(() => alertChatDanger(userId, "not kept"));
+    return NextResponse.json(
+      { closed: true, error: danger ? DANGER_STOPPED : CHAT_CLOSED },
+      { status: 403 }
+    );
   }
   const sharedCohortId = pair.cohortId;
   // A pause stops messages to other students until a tutor or admin has reviewed the chats. A chat between
@@ -219,17 +237,6 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
-
-  // Deterministic dedupe key — collapses double-clicks within a
-  // ~60s window into the same logical send.
-  const clientMsgId = deriveClientMsgId({
-    senderUuid,
-    channelId: null,
-    recipientUuid,
-    content: checkedText,
-    mediaUrls: pictures,
-    sendKey: body.sendKey,
-  });
 
   if (outcome.decision === "rejected") {
     await insertDirectMessage({
@@ -335,7 +342,9 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams;
   const withClerkId = sp.get("withUserId");
-  const before = sp.get("before") ?? undefined;
+  const from = sp.get("before");
+  const before = from === null ? undefined : pageEnd(from);
+  if (before === null) return NextResponse.json({ error: "Invalid before" }, { status: 400 });
   const limitRaw = parseInt(sp.get("limit") ?? "", 10);
   const limit = Math.min(
     MAX_LIMIT,
@@ -402,6 +411,6 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     messages,
     // from the page as read, not as shown: hidden rows must not end the paging early
-    nextBefore: rows.length === limit ? rows[rows.length - 1].created_at : null,
+    nextBefore: nextPage(rows, limit),
   });
 }
