@@ -68,7 +68,7 @@ export function ExamStart({
           </h1>
           <p className={s.lead}>
             Take a breath. Start begins Reading and Writing Module 1 and its{" "}
-            {info.modules[0].minutes}-minute clock.
+            {`${info.modules[0].minutes}\u2011minute clock.`}
           </p>
         </div>
         {error && <p className={s.error}>{error}</p>}

@@ -74,6 +74,11 @@
   align-items: center;
   gap: 8px;
 }
+/* beside the way forward it is the same button, only quiet */
+.pane .actions .quiet {
+  min-height: 44px;
+  border-radius: 12px;
+}
 .quiet:focus-visible {
   outline: var(--ring-w) solid var(--focus-ink, var(--ink));
   outline-offset: var(--ring-gap);
@@ -99,6 +104,10 @@
   display: grid;
   gap: 12px;
   align-content: start;
+}
+/* a second heading in one block starts a part of its own */
+.block > ul + .label {
+  margin-top: 16px;
 }
 .label {
   font-size: 13px;
