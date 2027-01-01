@@ -40,6 +40,7 @@ export const EMBEDS: Record<string, Join> = {
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "class_attendance.sessions": oneOf("sessions", "session_id"),
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "payout_requests.users": oneOf("users", "tutor_user_id"),
   "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
   "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
