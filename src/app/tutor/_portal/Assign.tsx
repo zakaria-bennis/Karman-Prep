@@ -12,6 +12,7 @@ import { examName } from "@/lib/exams/placement";
 import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
 import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/names";
+import { awayWords } from "@/lib/tutor-portal/rules";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
@@ -169,6 +170,11 @@ export default function Assign({
   };
 
   const now = useMemo(() => Date.parse(tutor.now), [tutor.now]);
+  /** "Away until Jan 7", or null for one who is here. */
+  const away = (id: string) => {
+    const until = tutor.students.find((x) => x.id === id)?.away;
+    return until ? awayWords(until) : null;
+  };
   const known = student ? tutor.students.find((x) => x.id === student.id) : undefined;
   /** The class whose next session counts: the one opened, or the chosen student's own. */
   const theirs = cohortId ?? known?.cohortId ?? null;
@@ -448,6 +454,7 @@ export default function Assign({
         <AssignWho
           students={students}
           off={off}
+          away={away}
           findings={demo ? undefined : { ...unsure.students, ...read.students }}
           group={!!group}
           whole={whole}
@@ -489,6 +496,7 @@ export default function Assign({
                 {!many && <Initials name={whole ? "All" : (student?.name ?? "")} all={whole} />}
                 <h2>{whole ? "Whole class" : (student?.name ?? whom)}</h2>
               </div>
+              {student && away(student.id) && <p className={a.those}>{away(student.id)}</p>}
               {many && (
                 <p className={a.those}>
                   {names(

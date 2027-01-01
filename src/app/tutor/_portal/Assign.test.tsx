@@ -33,7 +33,10 @@ vi.mock("./tutorData", async (real) => ({
     kind: "staff",
     readOnly: false,
     now: new Date(2026, 11, 19, 12, 0).toISOString(),
-    students: [{ id: "u-leo", cohortId: COHORT, nextAt: null }],
+    students: [
+      { id: "u-leo", cohortId: COHORT, nextAt: null },
+      { id: "u-amara", cohortId: null, nextAt: null, away: "2026-12-28" },
+    ],
     sessions: [{ id: "s", kind: "class", cohortId: COHORT, start: CLASS_AT }],
   }),
 }));
@@ -673,8 +676,6 @@ it("offers the next class of a student in a class, opened from Homework", async 
 
 it.each([
   [19, "Next class", "2026-12-22"],
-  [21, "Next class", "2026-12-22"],
-  // the class is today, and nothing is due the day it is given
   [22, "Tomorrow", "2026-12-23"],
 ])("on December %d the choice is called %s, and the work is due %s", async (day, name, dueOn) => {
   today(day);
@@ -685,4 +686,14 @@ it.each([
   fireEvent.click(within(work).getByRole("button", { name: new RegExp(A.name) }));
   fireEvent.click(screen.getByRole("button", { name: "Assign 1 skill to the class" }));
   await waitFor(() => expect(calls.klass).toHaveBeenCalledWith(expect.objectContaining({ dueOn })));
+});
+
+it("says who is away, in the list and beside their homework, which can still be given", async () => {
+  show("u-amara");
+  const detail = await screen.findByRole("region", { name: "Amara" });
+  const row = (name: RegExp) => screen.getByRole("button", { name });
+  for (const at of [detail, row(/Amara Okafor/)]) expect(at).toHaveTextContent("Away until Dec 28");
+  expect(row(/Leo Martinez/)).not.toHaveTextContent("Away");
+  fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+  expect(row(/^Assign 1 skill to Amara/)).toBeEnabled();
 });

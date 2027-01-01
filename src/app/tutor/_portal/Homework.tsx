@@ -14,9 +14,9 @@ import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import { LIST_MAX } from "@/app/api/tutor/homework/most";
 import { dueDays, type HomeworkItem } from "@/lib/tutor-portal/homework-list";
 import { chunks } from "@/lib/tutor-portal/paged";
+import { awayWords } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
-import { backOn } from "./Away";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
 import { actionGiveOffers } from "./homework-actions";
@@ -42,8 +42,7 @@ const Lens = () => (
 
 /** No homework is set for them now. */
 const isOff = (x: RosterStudent) => x.homework === "off";
-const whyOff = (x: RosterStudent) =>
-  x.away ? `Away until ${backOn(x.away)}` : "Paused or finished";
+const whyOff = (x: RosterStudent) => (x.away ? awayWords(x.away) : "Paused or finished");
 
 export default function Homework({ onGo }: { onGo: Go }) {
   const data = useTutor();

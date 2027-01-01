@@ -8,7 +8,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Pill } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { dayAhead } from "@/lib/dates/calendar-days";
-import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { awayWords, SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { actionSetAway } from "./away-actions";
 import { Sheet } from "./Bits";
@@ -16,12 +16,9 @@ import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { useTutor } from "./tutorData";
 
-export const backOn = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-
 /** The one mark a student wears, the same on every page. */
 export function Mark({ of }: { of: Pick<RosterStudent, "slip" | "away" | "lastActive"> }) {
-  if (of.away) return <Pill>Away until {backOn(of.away)}</Pill>;
+  if (of.away) return <Pill>{awayWords(of.away)}</Pill>;
   if (of.slip) return <Pill tone="warn">{SLIP_WORDS[of.slip]}</Pill>;
   return of.lastActive !== null ? <Pill tone="good">On track</Pill> : <Pill>Not started</Pill>;
 }

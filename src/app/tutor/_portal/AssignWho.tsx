@@ -30,6 +30,7 @@ export type Off = { clerkId: string; name: string; why: string };
 export function AssignWho({
   students,
   off = [],
+  away,
   findings,
   group,
   whole,
@@ -42,6 +43,8 @@ export function AssignWho({
   students: readonly AssignStudent[];
   /** Whoever no homework is set for now, with why: seen in the list, and not chosen. */
   off?: readonly Off[];
+  /** Until when a student is away, in words: said in the place of their weakest skill. */
+  away: (id: string) => string | null;
   /** What was read of their answers, by Clerk id; left out where nothing is read (the tour). */
   findings?: Read;
   /** A class, which has a "Whole class" row and no ticks. */
@@ -121,7 +124,7 @@ export function AssignWho({
               <Initials name={s.name} />
               <span>
                 <b>{s.name}</b>
-                <small>{spotOf(s, findings)}</small>
+                <small>{away(s.id) ?? spotOf(s, findings)}</small>
               </span>
               <span>{s.last?.total ?? ""}</span>
             </button>

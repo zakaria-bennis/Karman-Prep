@@ -71,6 +71,10 @@ export const SLIP_WORDS: Record<Exclude<Slip, null>, string> = {
   quiet: "No work in 5 days",
 };
 
+/** "Away until Jan 7": the day they are back. */
+export const awayWords = (until: string) =>
+  `Away until ${new Date(`${until}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+
 // ---------------------------------------------------------------------------------------------
 // The brief
 
