@@ -8,6 +8,7 @@ import { Confirm, LATE, Toast, useAction } from "../../_portal/client";
 import { useDraft } from "../../_portal/draft";
 import ui from "../../_portal/admin.module.css";
 import { decideApplication, deleteApplication, noteApplication } from "../actions";
+import { LongText, tooLong } from "../../_portal/long";
 
 const MOVES = ["call", "accepted", "declined", "new"] as const;
 const SAY: Record<(typeof MOVES)[number], string> = {
@@ -16,6 +17,9 @@ const SAY: Record<(typeof MOVES)[number], string> = {
   declined: "Decline",
   new: "Back to New",
 };
+
+/** As long as the action takes (../actions.ts). */
+const NOTE = 4000;
 
 export default function Decide({
   id,
@@ -77,11 +81,11 @@ export default function Decide({
       )}
       <label className={ui.field}>
         <span>Your note</span>
-        <textarea
+        <LongText
           ref={field}
           className={ui.textarea}
           rows={4}
-          maxLength={4000}
+          most={NOTE}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -90,7 +94,7 @@ export default function Decide({
         <button
           type="button"
           className={ui.btn}
-          disabled={pending || note.trim() === saved}
+          disabled={pending || note.trim() === saved || tooLong(note, NOTE)}
           onClick={() =>
             run(
               () => noteApplication({ id, note }),

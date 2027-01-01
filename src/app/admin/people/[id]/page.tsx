@@ -87,7 +87,9 @@ const SESSION_WORD: Record<string, string> = {
   no_show: "Missed",
   not_held: "Not held",
   unclear: "Unclear",
+  late: "Not written up",
 };
+const TONE: Record<string, "good" | "bad"> = { completed: "good", cancelled: "bad" };
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   await adminPage();
@@ -132,7 +134,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     return why ? `${source}: ${why}` : source;
   };
   // a school's teacher keeps the account they signed up with; what they are is in the school's list
-  const atSchool = p.school ? schoolWord(p.school.admin ? "admin" : "teacher") : null;
+  const atSchool =
+    p.school && !p.school.closed ? schoolWord(p.school.admin ? "admin" : "teacher") : null;
   const both = p.role === "admin" || p.role === "parent";
 
   const facts = [
@@ -141,7 +144,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       value: isErased(p.email) ? "Deleted" : (p.email ?? "None"),
       wide: true,
     },
-    ...(p.school ? [{ label: "School", value: p.school.name, wide: true }] : []),
+    ...(p.school
+      ? [
+          {
+            label: "School",
+            value: p.school.closed ? `${p.school.name}, closed` : p.school.name,
+            wide: true,
+          },
+        ]
+      : []),
     { label: "Joined", value: day(p.createdAt) },
     ...(student
       ? [
@@ -453,19 +464,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                         title={when(s.at, now)}
                         detail={s.minutes ? `${s.minutes} minutes` : undefined}
                         end={
-                          <Chip
-                            tone={
-                              s.status === "completed"
-                                ? "good"
-                                : s.status === "cancelled"
-                                  ? "bad"
-                                  : undefined
-                            }
-                          >
-                            {s.over && s.status === "scheduled"
-                              ? "Not written up"
-                              : (SESSION_WORD[s.status] ?? s.status)}
-                          </Chip>
+                          <Chip tone={TONE[s.status]}>{SESSION_WORD[s.status] ?? s.status}</Chip>
                         }
                       />
                     ))}

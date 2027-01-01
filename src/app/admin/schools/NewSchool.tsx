@@ -24,6 +24,13 @@ export function NewSchool({
   // the administrator is a student or a parent here: it said so, and the next press makes the school
   const [asked, setAsked] = useState(false);
   const shownAt = useRef(0);
+  // what the button waits for, in the words of the fields above it (as Add a workshop says it)
+  const missing = [
+    !name.trim() && "a name",
+    paid === null && "Paid until or Free until",
+    !until && "a last day",
+    !adminEmail.trim() && "an email",
+  ].filter((m): m is string => !!m);
   return (
     <>
       <button
@@ -105,9 +112,14 @@ export function NewSchool({
           </label>
           {/* said here: the toast is behind this window */}
           {problem && <p role="alert">{problem}</p>}
-          <button className={ui.btn} data-kind="main" disabled={pending || paid === null || !until}>
+          <button className={ui.btn} data-kind="main" disabled={pending || missing.length > 0}>
             {pending ? "Making it" : asked ? "Make it with them" : "Make the school"}
           </button>
+          {missing.length > 0 && (
+            <small className={ui.note}>
+              Still needs {new Intl.ListFormat("en-US").format(missing)}.
+            </small>
+          )}
         </form>
       </Sheet>
       {!open && <Toast said={said} />}

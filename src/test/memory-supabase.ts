@@ -89,6 +89,7 @@ const EMBEDS: Record<string, Join> = {
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_assignments.school_classes": oneOf("school_classes", "class_id"),
   "school_seats.school_classes": oneOf("school_classes", "class_id"),
+  "school_members.schools": oneOf("schools", "school_id"),
   "school_seats.schools": oneOf("schools", "school_id"),
   "school_classes.users": oneOf("users", "teacher_user_id"),
   "school_classes.schools": oneOf("schools", "school_id"),
@@ -102,6 +103,12 @@ const EMBEDS: Record<string, Join> = {
     remote: "id",
   },
   "catalog_practice_responses.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
+  "generated_question_reviews.quiz_questions": {
     table: "quiz_questions",
     many: false,
     local: "question_id",

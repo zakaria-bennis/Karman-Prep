@@ -4,6 +4,7 @@
 // Reading only; his decisions go to generated_question_reviews. The hide switch is untouched.
 import type { Metadata } from "next";
 import Link from "next/link";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { loadExamQuestions } from "@/lib/exams/questions";
 import { adminPage } from "@/lib/admin/portal/guard";
 import {
@@ -12,6 +13,7 @@ import {
   generatedByLevel,
   loadSkillCounts,
   nextToReview,
+  rejectedReviews,
   reviewTotals,
 } from "@/lib/admin/portal/bank";
 import { gradedShown } from "@/lib/generator/switch";
@@ -30,11 +32,17 @@ import {
   outOf,
   show,
   ui,
+  when,
 } from "../../_portal/ui";
+import { First } from "../../_portal/First";
+import { shownOf } from "../../_portal/shown";
+import RejectedReviews from "./RejectedReviews";
 import ReviewReader from "./ReviewReader";
 
 export const metadata: Metadata = { title: "Review" };
 export const dynamic = "force-dynamic";
+
+const REJECTED = "/admin/bank/review?verdict=rejected";
 
 export default async function ReviewPage({
   searchParams,
@@ -91,6 +99,30 @@ export default async function ReviewPage({
     );
   }
 
+  if (sp.verdict === "rejected") {
+    const most = shownOf(sp.show);
+    const [list, totals] = await Promise.all([rejectedReviews(most), reviewTotals()]);
+    const now = Date.now();
+    return (
+      <div className={ui.stack}>
+        <BankTabs here="/admin/bank/review" />
+        <Pane title="Rejected" more={["/admin/bank/review", "Back to Review"]}>
+          {list ? (
+            <>
+              <p className={ui.note}>
+                No student gets these. Bring one back and it waits to be read again.
+              </p>
+              <RejectedReviews list={list.map((r) => ({ ...r, when: when(r.at, now) }))} />
+              <First n={list.length} of={totals.rejected} path={REJECTED} />
+            </>
+          ) : (
+            <DidntLoad />
+          )}
+        </Pane>
+      </div>
+    );
+  }
+
   const [counts, totals, graded] = await Promise.all([
     loadSkillCounts(),
     reviewTotals(),
@@ -127,6 +159,7 @@ export default async function ReviewPage({
             label="Rejected"
             value={show(totals.rejected)}
             tone={totals.rejected ? "bad" : undefined}
+            href={totals.rejected ? REJECTED : undefined}
           />
         </Figures>
         <Meter

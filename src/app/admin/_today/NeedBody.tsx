@@ -31,6 +31,7 @@ import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import { Avatar } from "../_portal/ui";
+import { LongText } from "../_portal/long";
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
   switch (need.kind) {
@@ -111,11 +112,11 @@ function CallBody({ need, onGone }: { need: Of<"call" | "school">; onGone: Done 
       </Facts>
       <label className={ui.field}>
         <span>How it went</span>
-        <textarea
+        <LongText
           className={ui.textarea}
           rows={2}
           value={note}
-          maxLength={2000}
+          most={2000}
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
@@ -187,11 +188,11 @@ function MessageBody({ need, onGone }: { need: Of<"message">; onGone: Done }) {
       <p className={op.quote}>{need.said}</p>
       <label className={ui.field}>
         <span>{need.wroteTo ? `Your reply, in ${SUPPORT}` : "Your reply"}</span>
-        <textarea
+        <LongText
           className={ui.textarea}
           rows={3}
           value={reply}
-          maxLength={4000}
+          most={4000}
           onChange={(e) => setReply(e.target.value)}
         />
       </label>
@@ -256,11 +257,11 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
       {(need.needsNote || rejecting) && (
         <label className={ui.field}>
           <span>{rejecting ? "Why (the student sees this)" : "What you checked by hand"}</span>
-          <textarea
+          <LongText
             className={ui.textarea}
             rows={2}
             value={note}
-            maxLength={2000}
+            most={2000}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>

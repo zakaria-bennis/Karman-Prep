@@ -170,3 +170,56 @@ it("the list holds everyone past a thousand, with their plans", async () => {
   expect(counts.student).toBe(1500);
   expect(people).toHaveLength(1500);
 });
+
+describe("who runs a school", () => {
+  const at = (id: string, closed_at: string | null, created_at: string) => {
+    t.tables.schools = [...(t.tables.schools ?? []), { id, name: `School ${id}`, closed_at }];
+    t.tables.school_members = [
+      ...(t.tables.school_members ?? []),
+      { school_id: id, user_id: MAYA, role: "admin", created_at },
+    ];
+  };
+  it("is called so at the first school that is open", async () => {
+    at("a", "2026-12-01T00:00:00Z", "2026-01-01T00:00:00Z");
+    at("b", null, "2026-02-01T00:00:00Z");
+    expect((await loadPerson(MAYA))!.school).toEqual({
+      name: "School b",
+      admin: true,
+      closed: false,
+    });
+    expect((await listPeople({})).people[0].plan).toBe("School administrator");
+  });
+  it("is no longer, once their only school is closed", async () => {
+    at("a", "2026-12-01T00:00:00Z", "2026-01-01T00:00:00Z");
+    expect((await loadPerson(MAYA))!.school?.closed).toBe(true);
+    expect((await listPeople({})).people[0].plan).toBe("Free");
+  });
+});
+
+it("a session is done once its status went to the parents, and not written up before, as Tutor pay has it", async () => {
+  const at = (id: string, day: string, over: Record<string, unknown> = {}) => ({
+    id,
+    student_id: MAYA,
+    tutor_id: "t",
+    cohort_id: null,
+    scheduled_start: `2026-12-${day}T23:00:00Z`,
+    duration_minutes: 60,
+    status: "scheduled",
+    recap_email_sent: false,
+    ...over,
+  });
+  // sending the status leaves the booking itself "scheduled" (lib/tutor-portal/status-server.ts)
+  t.tables.bookings = [
+    at("sent", "20", { recap_email_sent: true }),
+    at("unsent", "19"),
+    at("held", "18", { status: "completed" }),
+    at("off", "17", { status: "cancelled" }),
+  ];
+  const { sessions } = (await loadPerson(MAYA))!;
+  expect(Object.fromEntries(sessions.map((s) => [s.id, s.status]))).toEqual({
+    sent: "completed",
+    unsent: "late",
+    held: "late",
+    off: "cancelled",
+  });
+});

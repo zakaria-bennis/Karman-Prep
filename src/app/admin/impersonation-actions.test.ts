@@ -38,8 +38,13 @@ vi.mock("@/lib/supabase/server", () => ({
 client.make = () => ({
   from: (table: string) => {
     const chain: Record<string, unknown> = {};
-    for (const k of ["select", "eq"]) chain[k] = () => chain;
-    if (table === "school_members") chain.data = s.schools.map((school) => ({ school }));
+    for (const k of ["select", "eq", "in", "order", "range"]) chain[k] = () => chain;
+    if (table === "school_members")
+      chain.data = s.schools.map((school) => ({
+        user_id: "11111111-1111-4111-8111-111111111111",
+        role: "admin",
+        school,
+      }));
     chain.maybeSingle = async () =>
       table === "users"
         ? { data: { id: "11111111-1111-4111-8111-111111111111", role: s.target }, error: null }
@@ -70,7 +75,7 @@ beforeEach(() => {
 });
 
 describe("where it lands", () => {
-  it.each(["tutor", "student"])(
+  it.each(["tutor", "student", "parent"])(
     "a school's own people (%s) land in the school's portal",
     async (role) => {
       s.target = role;
@@ -79,6 +84,10 @@ describe("where it lands", () => {
       expect(s.cookies.get("kp-as-user")).toBe("11111111-1111-4111-8111-111111111111");
     }
   );
+  it("a parent at no school lands on the parent portal", async () => {
+    s.target = "parent";
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/dashboard/parent");
+  });
   it("a tutor of ours, and one whose school is closed, land where they did", async () => {
     s.target = "tutor";
     await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/tutor");

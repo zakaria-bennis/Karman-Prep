@@ -12,7 +12,7 @@ import { hoursLedger, hoursStillPaid } from "@/lib/bookings/rules";
 import { sessionFrom, type BookingRecord } from "@/lib/bookings/state";
 import { readAll, readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { tellApart } from "./apart";
-import { adb, fullName, rows } from "./db";
+import { adb, fullName, namesApart, rows } from "./db";
 import { schoolStaff } from "./school-staff";
 import { must, peopleBy, type Person } from "./needs-read";
 
@@ -223,7 +223,13 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
       keys.filter((c) => /^[0-9a-f-]{36}$/i.test(c))
     ),
   ]);
-  const tutorBy = new Map(tutors.map((t) => [t.id, t]));
+  // ours: not a school's teacher, an outside tutor or an admin, unless they have a student here
+  const ours = tutors.filter(
+    (t) =>
+      assignments.some((a) => a.tutor_user_id === t.id) || (t.role === "tutor" && !school.has(t.id))
+  );
+  const taught = new Set(bookings.map((b) => b.tutor_id));
+  const tutorNames = namesApart([...ours, ...tutors.filter((t) => taught.has(t.id))]);
   const hoursOf = (plan: string) => PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? 0;
   /** Sessions that were not canceled: only the hours look at the others (a late one may be used up). */
   const kept = bookings.filter((b) => b.status !== "cancelled");
@@ -275,14 +281,11 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
       used: tenth(hours.used),
       booked: tenth(hours.booked),
       left: tenth(hours.left),
-      tutor: tutorId ? { id: tutorId, name: fullName(tutorBy.get(tutorId)) } : null,
+      tutor: tutorId ? { id: tutorId, name: tutorNames.get(tutorId) ?? "Someone" } : null,
       next,
       since: all[0].created_at,
     });
   }
-
-  // two of one name are told apart, so a tutor is never given to the wrong one
-  const named = tellApart(list, (s) => grantsOf.get(s.id)?.person.email);
 
   const soon = kept
     .filter(
@@ -296,16 +299,18 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     "id",
     soon.map((b) => b.student_id)
   );
+  // two of one name are told apart, so a tutor is never given to the wrong one
+  const names = namesApart([...[...grantsOf.values()].map((g) => g.person), ...students.values()]);
+  const named = list.map((s) => ({ ...s, name: names.get(s.id) ?? s.name }));
   const calendar = soon.map((b) => {
-    const student = students.get(b.student_id);
     return {
       id: b.id,
       at: b.scheduled_start,
       minutes: b.duration_minutes ?? 60,
       tutorId: b.tutor_id,
-      tutor: b.tutor_id ? fullName(tutorBy.get(b.tutor_id)) : "No tutor",
+      tutor: b.tutor_id ? (tutorNames.get(b.tutor_id) ?? "Someone") : "No tutor",
       studentId: b.student_id,
-      student: student ? fullName(student) : "A student",
+      student: names.get(b.student_id) ?? "A student",
     };
   });
 
@@ -313,16 +318,10 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
   return {
     students: named.filter((s) => s.tutor).sort((a, b) => a.left - b.left),
     waiting: named.filter((s) => !s.tutor),
-    tutors: tutors
-      // ours: not a school's teacher, an outside tutor or an admin, unless they have a student here
-      .filter(
-        (t) =>
-          assignments.some((a) => a.tutor_user_id === t.id) ||
-          (t.role === "tutor" && !school.has(t.id))
-      )
+    tutors: ours
       .map((t) => ({
         id: t.id,
-        name: fullName(t),
+        name: tutorNames.get(t.id) ?? fullName(t),
         students: assignments.filter((a) => a.tutor_user_id === t.id).length,
         thisWeek: calendar.filter((c) => c.tutorId === t.id && Date.parse(c.at) <= week).length,
       }))

@@ -339,7 +339,12 @@
   }
 
   /* a long pill gives its room to the words: they say what the row is about */
-  .item:not([data-open]) .words :is(b, small) {
+  .item:not([data-open]) .words b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .item:not([data-open]) .words small {
     white-space: normal;
     display: -webkit-box;
     -webkit-box-orient: vertical;

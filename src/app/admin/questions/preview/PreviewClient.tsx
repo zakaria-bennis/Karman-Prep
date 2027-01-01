@@ -22,7 +22,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
+import {
+  STATUS_WORD,
+  isQuestionId,
+  listHref,
+  statusOf,
+  type QuestionList,
+} from "@/lib/admin/question-list";
 import { useSure } from "@/app/admin/_portal/sure";
 import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
 import { hasProcessedSourceLineage } from "@/lib/source-lineage/helpers";
@@ -324,7 +330,11 @@ export default function PreviewClient({
     if (!current) return;
     const yes = await sure({
       title: "Bring this question back?",
-      say: "Students can get it again.",
+      // a generated one reaches students by the switch in Settings, never by coming back
+      say:
+        statusOf({ ...current, archived_at: null }).word === STATUS_WORD.ok
+          ? "Students can get it again."
+          : "It goes back in the bank. Students do not get it from that alone.",
       yes: "Bring it back",
     });
     if (!yes) return;

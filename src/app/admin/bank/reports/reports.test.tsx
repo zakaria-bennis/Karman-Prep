@@ -67,3 +67,12 @@ it("a flag from an import closes the flag, not a student's report", async () => 
   expect(m.flag.mock.calls).toEqual([[{ flagId: "r1", questionId: "q1" }]]);
   expect(m.deal).not.toHaveBeenCalled();
 });
+
+it("a flag among the generated ones closes the flag, and is not called hidden", async () => {
+  render(<ReportList kind="generated" list={[{ ...list[0], kind: "import" }, list[1]]} />);
+  expect(screen.getAllByText("Hidden")).toHaveLength(1);
+  open();
+  press();
+  await act(async () => void (await vi.advanceTimersByTimeAsync(HOLD_MS + 2000)));
+  expect(m.flag.mock.calls).toEqual([[{ flagId: "r1", questionId: "q1" }]]);
+});

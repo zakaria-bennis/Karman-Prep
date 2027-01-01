@@ -119,19 +119,29 @@ async function change(id: string, to: Record<string, unknown>) {
   if (error) throw new Error(error.message);
 }
 
-const saveInput = z.object({ which, title: topic, hostId: teacher.nullable(), joinUrl: link });
+const saveInput = z.object({
+  which,
+  title: topic.optional(),
+  hostId: teacher.nullable().optional(),
+  joinUrl: link.optional(),
+});
 
-/** The topic, who teaches it, and the Zoom link. */
+/** The topic, who teaches it, and the Zoom link. Only what is sent changes: the form sends what he changed in it, so two
+ *  windows never put back what the other one saved. */
 export async function saveWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(saveInput, input, async (v, admin) => {
-    await mustHost(v.hostId);
+    await mustHost(v.hostId ?? null);
     const w = await find(v.which);
-    await change(w.id, { title: v.title, host_user_id: v.hostId, join_url: v.joinUrl });
+    await change(w.id, {
+      ...(v.title !== undefined && { title: v.title }),
+      ...(v.hostId !== undefined && { host_user_id: v.hostId }),
+      ...(v.joinUrl !== undefined && { join_url: v.joinUrl }),
+    });
     await logAdmin(
       admin,
       "workshop saved",
       `workshop:${w.id}`,
-      `Saved ${v.title}, ${dayWords(w.starts_at)}`
+      `Saved ${v.title ?? w.title}, ${dayWords(w.starts_at)}`
     );
     return "Saved.";
   });

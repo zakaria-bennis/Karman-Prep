@@ -8,6 +8,7 @@ import { Toast, useAction } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
 import { day } from "../../_portal/ui";
 import { actionVoidStart } from "../start-actions";
+import { LongLine } from "../../_portal/long";
 
 export function StartVoid({
   startId,
@@ -63,13 +64,13 @@ export function StartVoid({
         >
           <label className={ui.field}>
             <span>Why (kept in the start&apos;s log)</span>
-            <input
+            <LongLine
               className={ui.input}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="The report was edited"
               minLength={10}
-              maxLength={500}
+              most={500}
               required
             />
           </label>

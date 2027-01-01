@@ -37,6 +37,7 @@ const subject = z
     "Unknown row."
   );
 
+const LONG = z.string().max(2000, "Keep it under 2,000 letters.");
 const input = z.object({
   /** The row's id, and its name for the log. */
   id: z.string().min(3).max(200),
@@ -52,10 +53,10 @@ const input = z.object({
     z.object({
       do: z.literal("approve"),
       claimId: uuid,
-      note: z.string().max(2000),
+      note: LONG,
       report: z.string().regex(/^[0-9a-f]{64}$/, "Unknown report."),
     }),
-    z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
+    z.object({ do: z.literal("reject"), claimId: uuid, reason: LONG }),
     z.object({
       do: z.literal("score"),
       reportId: uuid,
@@ -75,7 +76,7 @@ const input = z.object({
       do: z.literal("answer"),
       reportId: uuid,
       karmanWas: z.enum(["wrong", "right"]),
-      words: z.string().max(2000),
+      words: LONG,
     }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),

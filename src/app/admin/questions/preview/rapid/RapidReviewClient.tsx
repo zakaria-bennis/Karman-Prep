@@ -3,12 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
-import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
+import type { BankQuestion } from "@/lib/supabase/queries/quiz/question-pages";
+import type { StudentQuizQuestion } from "@/types/quiz";
 import type { QuizState } from "@/contexts/QuizContext";
 import type { MappedNode } from "@/components/learn/mapped-node";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import MathText from "@/components/learn/MathText";
-import { STATUS_WORD, isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
+import {
+  STATUS_WORD,
+  isQuestionId,
+  listHref,
+  statusOf,
+  type QuestionList,
+} from "@/lib/admin/question-list";
 import { usePageTurn } from "../../usePageTurn";
 
 const BASE = "/admin/questions/preview/rapid";
@@ -21,7 +28,7 @@ export default function RapidReviewClient({
   from,
 }: {
   /** The questions of this page. */
-  questions: QuizQuestionWithChoices[];
+  questions: BankQuestion[];
   /** What the address asks for: a status, or one question by its id. */
   list: QuestionList;
   /** Every question that matches, on all pages. */
@@ -111,7 +118,7 @@ export default function RapidReviewClient({
     jumpRef.current?.blur();
   }
 
-  const statusLabel = STATUS_WORD[current?.import_status ?? "ok"];
+  const statusLabel = current ? statusOf(current).word : "";
   return (
     <div className={light ? "rapid-review rapid-preview-light" : "rapid-review"}>
       <style>{`

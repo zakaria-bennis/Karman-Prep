@@ -26,7 +26,7 @@ import {
 } from "./schemas";
 
 const AGAIN = "That didn't save. Try again.";
-type School = { id: string; name: string };
+type School = { id: string; name: string; free_until?: string | null; closed_at?: string | null };
 type Person = { id: string; first_name?: string; last_name?: string; role?: string };
 type Mail = { email: string | null };
 /** What a line about someone at a school is kept under. It holds their account's id too: deleting the account blanks
@@ -46,7 +46,7 @@ async function onSchool<S extends z.ZodType<{ schoolId: string }>>(
     const admin = await requireAdmin();
     const { data, error } = await adminDb()
       .from("schools")
-      .select("id, name")
+      .select("id, name, free_until, closed_at")
       .eq("id", v.data.schoolId)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -63,7 +63,15 @@ async function onSchool<S extends z.ZodType<{ schoolId: string }>>(
 
 /** A new last day: paid for, or only moved. It opens a closed school again. */
 export async function setSchoolTime(input: z.input<typeof timeInput>): Promise<Result> {
-  return onSchool(timeInput, input, async ({ until, paid }, school, admin) => {
+  return onSchool(timeInput, input, async ({ until, paid, was, closed }, school, admin) => {
+    const now = school.free_until?.slice(0, 10);
+    if (closed === false && school.closed_at)
+      return { ok: false, error: `${school.name} was closed in the meantime. Look again.` };
+    if (was && now && now !== was)
+      return {
+        ok: false,
+        error: `The last day was changed to ${formatLongDate(now)} in the meantime. Look again.`,
+      };
     const { data, error } = await adminDb().rpc("set_school_time", {
       p_school_id: school.id,
       p_until: until,

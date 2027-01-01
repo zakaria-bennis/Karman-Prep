@@ -47,7 +47,17 @@ export const createSchoolInput = z.object({
 });
 
 const schoolId = z.guid({ message: "That school was not found." });
-export const timeInput = z.object({ schoolId, until: lastDayInput, paid: z.boolean() }).strict();
+export const timeInput = z
+  .object({
+    schoolId,
+    until: lastDayInput,
+    paid: z.boolean(),
+    /** The last day his window showed. Another one since, and nothing is changed. */
+    was: z.iso.date().optional(),
+    /** His window showed it closed, so this opens it again. */
+    closed: z.boolean().optional(),
+  })
+  .strict();
 export const renameInput = z.object({ schoolId, name: nameInput }).strict();
 export const addAdminInput = z
   .object({ schoolId, email: emailInput, sure: z.boolean().optional() })

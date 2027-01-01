@@ -48,12 +48,16 @@ export const approveClaimSchema = z.object({
   /** The fingerprint of the report on the admin's screen: only that one is approved. */
   report: z.string().regex(/^[0-9a-f]{64}$/),
   /** Required when the automatic check didn't pass (enforced in the action). */
-  note: z.string().trim().max(2000).optional().default(""),
+  note: z.string().trim().max(2000, "Keep it under 2,000 letters.").optional().default(""),
 });
 
 export const rejectClaimSchema = z.object({
   claimId: z.guid(),
-  reason: z.string().trim().min(3, "Say why, so the family can be told").max(2000),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Say why, so the family can be told")
+    .max(2000, "Keep it under 2,000 letters."),
 });
 
 export const payClaimSchema = z.object({

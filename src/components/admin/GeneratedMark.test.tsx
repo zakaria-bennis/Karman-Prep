@@ -61,7 +61,7 @@ it("says what pulling it out did, and Undo takes it back", async () => {
   const user = await opened();
   await user.keyboard("Two right answers{Enter}");
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "Pulled out. No student gets it now. It is on Reports."
+    "Pulled out. No student can get it. It is on Reports."
   );
   await user.click(screen.getByRole("button", { name: "Undo" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("It could not be put back.");

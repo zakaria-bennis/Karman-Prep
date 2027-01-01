@@ -7,8 +7,11 @@ import "server-only";
  * an exam with a missing question does not start (src/lib/exams/questions.ts unservableIds). Holding a question back
  * takes it from students too, so it keeps to the same rule (holdBack).
  */
+import { readAll, readByIds } from "@/lib/db/read-all";
+import { isQuestionId } from "@/lib/admin/question-list";
 import { softRejectQuestion } from "@/lib/supabase/queries/quiz/rejected";
 import type { ImportFlagType } from "@/types/quiz";
+import { logByClerk } from "./portal/act-log";
 import { adb } from "./portal/db";
 
 /** The database's own code for "something still points at this row". */
@@ -65,7 +68,7 @@ export async function rejectQuestions(
   const [inExam, told] = await Promise.all([inPracticeExam(ids), reported(ids)]);
   const done: string[] = [];
   let binned = 0;
-  let archived = 0;
+  const kept: string[] = [];
   await Promise.all(
     ids.map(async (id) => {
       if (inExam.has(id)) return;
@@ -75,14 +78,14 @@ export async function rejectQuestions(
           if ((await softRejectQuestion(id, out)).rejected) binned++;
         } else {
           await archive(id);
-          archived++;
+          kept.push(id);
         }
         done.push(id);
       } catch (err) {
         try {
           if (!pointedAt(err)) throw err;
           await archive(id);
-          archived++;
+          kept.push(id);
           done.push(id);
         } catch (why) {
           console.error("[admin] could not reject", id, (why as { message?: string })?.message);
@@ -90,12 +93,74 @@ export async function rejectQuestions(
       }
     })
   );
+  // the page that pressed writes one line for the whole press, with its question when there was one: of several, each
+  // archived one is written too, or nobody could say later which they were (archivedRejects)
+  const why = by.reason ? `. Why: ${by.reason}` : "";
+  if (ids.length > 1)
+    await Promise.all(
+      kept.map((id) =>
+        logByClerk(by.clerkId, "question deleted", `question:${id}`, `Archived 1 question${why}`)
+      )
+    );
   return {
     done,
     binned,
-    archived,
-    say: words(ids.length, done.length, archived, inExam.size, told),
+    archived: kept.length,
+    say: words(ids.length, done.length, kept.length, inExam.size, told),
   };
+}
+
+export interface ArchivedReject {
+  id: string;
+  text: string | null;
+  /** When it was rejected. */
+  at: string;
+  why: string | null;
+}
+
+/** Rejected questions that were archived, since students answered or reported them, and are archived still: the newest
+ *  rejected first. The bank keeps no note of why one is archived, so they are found by the lines in the log. */
+export async function archivedRejects(): Promise<ArchivedReject[]> {
+  const lines = await readAll<{ subject: string; words: string; at: string }>((from, to) =>
+    adb()
+      .from("admin_activity")
+      .select("subject, words, at")
+      .eq("action", "question deleted")
+      .like("words", "Archived%")
+      .order("at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
+  const last = new Map<string, (typeof lines)[number]>();
+  for (const l of lines) {
+    const id = l.subject.slice("question:".length);
+    if (isQuestionId(id) && !last.has(id)) last.set(id, l);
+  }
+  const still = new Map(
+    (
+      await readByIds([...last.keys()], async (some) => {
+        const { data, error } = await adb()
+          .from("quiz_questions")
+          .select("id, question_text")
+          .in("id", some)
+          .not("archived_at", "is", null);
+        if (error) throw error;
+        return (data ?? []) as { id: string; question_text: string | null }[];
+      })
+    ).map((q) => [q.id, q.question_text])
+  );
+  return [...last].flatMap(([id, l]) =>
+    still.has(id)
+      ? [
+          {
+            id,
+            text: still.get(id) ?? null,
+            at: l.at,
+            why: l.words.split(". Why: ").slice(1).join(". Why: ") || null,
+          },
+        ]
+      : []
+  );
 }
 
 /** `done` counts the archived ones too. */
@@ -110,9 +175,9 @@ function words(
     if (exam) return EXAM_STAYS;
     if (!done) return "That did not go through. Try again.";
     if (archived && told.size)
-      return "Archived. It was reported, so it is kept with its report, but no student gets it again.";
+      return "Archived. It was reported, so it is kept with its report, but no student gets it again. You can bring it back from Rejected.";
     return archived
-      ? "Archived. Students have answered it, so it can’t be deleted, but no student gets it again."
+      ? "Archived. Students have answered it, so it can’t be deleted, but no student gets it again. You can bring it back from Rejected."
       : "Rejected. You can put it back from Rejected.";
   }
   const binned = done - archived;
@@ -120,7 +185,7 @@ function words(
   return [
     binned && `${binned} rejected. You can put ${binned === 1 ? "it" : "them"} back from Rejected.`,
     archived &&
-      `${archived} archived, because students have answered ${told.size ? "or reported " : ""}${archived === 1 ? "it" : "them"}.`,
+      `${archived} archived, because students have answered ${told.size ? "or reported " : ""}${archived === 1 ? "it. It is" : "them. They are"} in Rejected too.`,
     exam && examStay(exam),
     failed && `${failed} did not go through. Try again.`,
   ]
@@ -171,13 +236,14 @@ function heldWords(asked: number, held: number, exam: number): string {
   if (asked === 1) {
     if (exam) return EXAM_STAYS;
     return held
-      ? "Held back. Students do not get it until you make it live again."
+      ? "Held back. No student gets it while it is held back."
       : "That question is not here anymore.";
   }
   const gone = asked - held - exam;
   const them = held === 1 ? "it" : "them";
   return [
-    held && `${held} held back. Students do not get ${them} until you make ${them} live again.`,
+    held &&
+      `${held} held back. No student gets ${them} while ${held === 1 ? "it is" : "they are"} held back.`,
     exam && examStay(exam),
     gone && `${gone} ${gone === 1 ? "is" : "are"} not here anymore.`,
   ]

@@ -17,11 +17,14 @@ import ReportList from "./ReportList";
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
 
+/** Flags from imports listed at once. */
+const SHOWN = 100;
+
 export default async function ReportsPage() {
   await adminPage();
   const [reports, flags, dealt] = await Promise.all([
     loadReports(),
-    listOpenFlags(100).catch(() => null),
+    listOpenFlags().catch(() => null),
     loadDealtWith(),
   ]);
   const now = Date.now();
@@ -44,8 +47,25 @@ export default async function ReportsPage() {
         title: r.note,
         who: r.who ? (names.get(r.who) ?? "A student") : null,
         when: when(r.at, now),
+        at: r.at,
       }));
-  const generated = of("generated");
+  const flagged = (generated: boolean) =>
+    (flags ?? [])
+      .filter((f) => f.generated === generated)
+      .map((f) => ({
+        id: f.id,
+        questionId: f.questionId,
+        title: f.note ?? flagReasonLabel(f.reason),
+        who: f.note ? flagReasonLabel(f.reason) : null,
+        when: when(f.createdAt, now),
+        at: f.createdAt ?? "",
+        kind: "import" as const,
+      }));
+  const imports = flagged(false);
+  // a flag he put on a generated question stands with the ones he pulled out, not with the import's
+  const generated = [...of("generated"), ...flagged(true)].sort(
+    (a, b) => Date.parse(b.at) - Date.parse(a.at)
+  );
   return (
     <div className={ui.stack}>
       <BankTabs here="/admin/bank/reports" />
@@ -59,19 +79,10 @@ export default async function ReportsPage() {
       {!flags ? (
         <DidntLoad />
       ) : (
-        flags.flags.length > 0 && (
+        imports.length > 0 && (
           <Pane title="From imports">
-            <ReportList
-              kind="import"
-              list={flags.flags.map((f) => ({
-                id: f.id,
-                questionId: f.questionId,
-                title: f.note ?? flagReasonLabel(f.reason),
-                who: f.note ? flagReasonLabel(f.reason) : null,
-                when: when(f.createdAt, now),
-              }))}
-            />
-            <First n={flags.flags.length} of={flags.total} />
+            <ReportList kind="import" list={imports.slice(0, SHOWN)} />
+            <First n={Math.min(SHOWN, imports.length)} of={imports.length} />
           </Pane>
         )
       )}

@@ -21,6 +21,7 @@ import {
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
 import type { BillingTerm } from "@/lib/integrations/stripe/prices";
 import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
+import { LongLine, LongText, tooLong } from "../../_portal/long";
 
 export function PlanControls({
   userId,
@@ -107,12 +108,12 @@ export function PlanControls({
           </label>
           <label className={ui.field}>
             <span>Why</span>
-            <input
+            <LongLine
               className={ui.input}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="A tester, a friend, a refund made good"
-              maxLength={200}
+              most={200}
             />
           </label>
           {comps.length > 0 && (
@@ -169,20 +170,25 @@ export function ClassControls({
   const { run, pending, said } = useAction();
   const { sure, sheet } = useSure();
   const open = classes.filter((c) => c.id !== current?.id && c.filled < c.seats);
-  const [picked, setPick] = useState(open[0]?.id ?? "");
+  const [picked, setPick] = useState("");
   // the list changes once they are placed: what is sent is always what the menu shows
-  const pick = open.some((c) => c.id === picked) ? picked : (open[0]?.id ?? "");
+  const to = open.find((c) => c.id === picked);
   const place = async () => {
-    if (current) {
-      const to = open.find((c) => c.id === pick)?.name ?? "the other class";
-      const yes = await sure({
-        title: `Move ${name} to ${to}?`,
-        say: `They leave ${current.name}, and are emailed about the new class.`,
-        yes: "Move them",
-      });
-      if (!yes) return;
-    }
-    run(() => placeInClass({ userId, cohortId: pick }));
+    if (!to) return;
+    const yes = await sure(
+      current
+        ? {
+            title: `Move ${name} to ${to.name}?`,
+            say: `They leave ${current.name}, and are emailed about the new class.`,
+            yes: "Move them",
+          }
+        : {
+            title: `Place ${name} in ${to.name}?`,
+            say: "They are emailed about the class.",
+            yes: "Place them",
+          }
+    );
+    if (yes) run(() => placeInClass({ userId, cohortId: to.id }));
   };
   return (
     <div className={ui.actions}>
@@ -192,10 +198,13 @@ export function ClassControls({
             className={ui.select}
             // a long class name must not push the button out of its column
             style={{ width: 0, flex: 1, minWidth: 0 }}
-            value={pick}
+            value={to?.id ?? ""}
             onChange={(e) => setPick(e.target.value)}
             aria-label="Class"
           >
+            <option value="" disabled>
+              Choose a class
+            </option>
             {open.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} ({c.seats - c.filled} open)
@@ -206,7 +215,7 @@ export function ClassControls({
             type="button"
             className={ui.btn}
             data-kind="small"
-            disabled={pending || !pick}
+            disabled={pending || !to}
             onClick={() => void place()}
           >
             {current ? "Move" : "Place"}
@@ -322,6 +331,9 @@ export function UnlinkButton({ parentId, studentId }: { parentId: string; studen
   );
 }
 
+/** As long as the action takes (actions.ts). */
+const NOTE = 2000;
+
 export function NoteForm({ userId }: { userId: string }) {
   const { run, pending, said } = useAction();
   const { words: body, change: setBody, field } = useDraft(`person-note:${userId}`);
@@ -338,20 +350,20 @@ export function NoteForm({ userId }: { userId: string }) {
         );
       }}
     >
-      <textarea
+      <LongText
         ref={field}
         className={ui.textarea}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         placeholder="A refund promised, a call, anything to remember"
         aria-label="New note"
-        maxLength={2000}
+        most={NOTE}
       />
       {body.trim().length > 1 && (
         <button
           className={ui.btn}
           data-kind="small"
-          disabled={pending}
+          disabled={pending || tooLong(body, NOTE)}
           style={{ justifySelf: "start" }}
         >
           {pending ? "Saving" : "Save note"}

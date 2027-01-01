@@ -23,6 +23,7 @@ import { outOf } from "@/components/portal-kit/format";
 import ui from "../../_portal/admin.module.css";
 import rv from "./review.module.css";
 import { decideGenerated, undoDecision } from "./actions";
+import { LongText } from "../../_portal/long";
 
 type Verdict = "approved" | "rejected" | "needs_fixing";
 type Item = { question: StudentQuizQuestion; review: StudentQuizReview; level: number | null };
@@ -423,7 +424,7 @@ export default function ReviewReader({
                 <p className={rv.was}>{WORD[decided[q.question.id]]}. Pick again to change it.</p>
               )}
               {(noting || note) && (
-                <textarea
+                <LongText
                   ref={noteRef}
                   className={ui.textarea}
                   value={note}
@@ -431,7 +432,7 @@ export default function ReviewReader({
                   placeholder="What is wrong, or what to fix"
                   aria-label="Note"
                   rows={1}
-                  maxLength={2000}
+                  most={2000}
                 />
               )}
               {error && (

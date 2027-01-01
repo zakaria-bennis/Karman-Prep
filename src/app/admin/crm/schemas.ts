@@ -28,7 +28,12 @@ const text = (max: number) =>
   z
     .string()
     .transform((v) => v.replace(/[^\P{C}\n]/gu, "").trim())
-    .pipe(z.string().min(1, { message: "Write something first." }).max(max));
+    .pipe(
+      z
+        .string()
+        .min(1, { message: "Write something first." })
+        .max(max, { message: `Keep it under ${max.toLocaleString("en-US")} letters.` })
+    );
 
 export const setStageInput = z.object({
   key: contactKey,

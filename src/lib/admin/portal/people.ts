@@ -29,7 +29,7 @@ import { whyGiven } from "./act-log";
 import { tellApart } from "./apart";
 import { listClasses } from "./classes";
 import { adb, fullName, rows, type Row } from "./db";
-import { schoolStaff, schoolWord } from "./school-staff";
+import { openSchoolRoles, schoolStaff, schoolWord } from "./school-staff";
 import {
   loadOfficialStart,
   UNKNOWN_START,
@@ -148,7 +148,7 @@ export async function listPeople(opts: {
     loadSubscriptions(),
     loadGrants(),
     // unread, a teacher is called what their account is
-    schoolStaff().catch(() => null),
+    openSchoolRoles().catch(() => null),
   ]);
   const subsBy = group(subs.rows, (s) => s.userId);
   const grantsBy = group(grants.rows, (g) => g.userId);
@@ -226,20 +226,19 @@ export interface Person {
   family: Array<{ id: string; name: string; role: string; email: string | null }>;
   cohort: { id: string; name: string; joinedAt: string } | null;
   tutor: { id: string; name: string } | null;
-  /** `over`: its hour has passed. */
+  /** `status`: "late" is a session that took place and is not written up. */
   sessions: Array<{
     id: string;
     at: string;
     status: string;
     minutes: number | null;
-    over: boolean;
   }>;
   notes: Array<{ id: string; body: string; at: string; author: string }>;
   /** Tutors: the students they teach. */
   students: Array<{ id: string; name: string }>;
   retakes: number;
-  /** A school's teacher or administrator: their school. */
-  school: { name: string; admin: boolean } | null;
+  /** A school's teacher or administrator: their school, and whether it is closed. */
+  school: { name: string; admin: boolean; closed: boolean } | null;
   /** Why each plan an admin gave them was given, by the plan's id. */
   why: Map<string, string>;
 }
@@ -294,6 +293,8 @@ async function seatsFor(grants: readonly GrantRow[]): Promise<SeatRow[]> {
   ]);
   return [...byId, ...byCheckout];
 }
+
+type School = { name: string; closed_at: string | null };
 
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
@@ -362,10 +363,16 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .is("ended_at", null)
         .limit(1)
     ),
-    rows<{ id: string; scheduled_start: string; status: string; duration_minutes: number | null }>(
+    rows<{
+      id: string;
+      scheduled_start: string;
+      status: string;
+      duration_minutes: number | null;
+      recap_email_sent: boolean | null;
+    }>(
       db
         .from("bookings")
-        .select("id, scheduled_start, status, duration_minutes")
+        .select("id, scheduled_start, status, duration_minutes, recap_email_sent")
         .or(`student_id.eq.${id},tutor_id.eq.${id}`)
         .is("cohort_id", null)
         .order("scheduled_start", { ascending: false })
@@ -392,14 +399,12 @@ export async function loadPerson(id: string): Promise<Person | null> {
             .is("ended_at", null)
         )
       : Promise.resolve([] as Array<{ student_user_id: string }>),
-    rows<{ role: string; school_id: string }>(
+    rows<{ role: string; school: School | School[] | null }>(
       db
         .from("school_members")
-        .select("role, school_id")
+        .select("role, school:schools!school_members_school_id_fkey (name, closed_at)")
         .eq("user_id", id)
-        // the school their own portal opens (lib/school/access.ts)
         .order("created_at", { ascending: true })
-        .limit(1)
     ),
   ]);
 
@@ -409,20 +414,20 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const sponsorIds = grants.flatMap((g) => (g.sponsorUserId ? [g.sponsorUserId] : []));
   const ended = (s: { scheduled_start: string; duration_minutes: number | null }) =>
     Date.parse(s.scheduled_start) + (s.duration_minutes ?? 60) * 60_000 <= now;
-  const [sponsors, seats, why, schools, outcomes] = await Promise.all([
+  const [sponsors, seats, why, outcomes] = await Promise.all([
     loadSubscriptions([...new Set(sponsorIds)]),
     seatsFor(grantRows as unknown as GrantRow[]),
     whyGiven(id, grants),
-    staff[0]
-      ? rows<{ name: string }>(
-          db.from("schools").select("name").eq("id", staff[0].school_id).limit(1)
-        )
-      : Promise.resolve([]),
     outcomesOf(
       db,
       sessions.filter(ended).map((s) => s.id)
     ),
   ]);
+  const staffAt = staff.flatMap((m) =>
+    [m.school].flat().flatMap((s) => (s ? [{ ...s, admin: m.role === "admin" }] : []))
+  );
+  // the school their own portal opens: the first that is open (lib/school/access.ts)
+  const theirs = staffAt.find((s) => !s.closed_at) ?? staffAt[0];
   const plan = effectivePlan(
     subscriptions,
     grants,
@@ -538,9 +543,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
     sessions: sessions.map((s) => ({
       id: s.id,
       at: s.scheduled_start,
-      status: shownStatus(s.status, outcomes.get(s.id)),
+      status: reported(shownStatus(s.status, outcomes.get(s.id)), ended(s), !!s.recap_email_sent),
       minutes: s.duration_minutes,
-      over: ended(s),
     })),
     notes: notes.map((n) => ({
       id: n.id,
@@ -553,12 +557,19 @@ export async function loadPerson(id: string): Promise<Person | null> {
       name: fullName(others.get(t.student_user_id)),
     })),
     retakes: Number(u.diagnostic_retakes_remaining ?? 0),
-    school: staff[0]
-      ? { name: schools[0]?.name ?? "A school", admin: staff[0].role === "admin" }
-      : null,
+    school: theirs ? { name: theirs.name, admin: theirs.admin, closed: !!theirs.closed_at } : null,
     why,
   };
 }
+
+/** A session that took place is done once its status went to the parents, and not written up until then: what Tutor pay
+ *  (lib/tutor-pay/rules.ts) and Today go by. Sending the status leaves the booking itself "scheduled". */
+const reported = (status: string, over: boolean, sent: boolean) =>
+  over && (status === "scheduled" || status === "completed")
+    ? sent
+      ? "completed"
+      : "late"
+    : status;
 
 /** Everyone who can be a Private student's tutor: role tutor only (the booking function accepts no
  *  other), by name, with whether their calendar is connected with a booking type. */

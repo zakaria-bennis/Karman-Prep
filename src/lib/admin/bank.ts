@@ -14,6 +14,7 @@ import type { Tone } from "@/components/admin/workbench";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { skill72 } from "@/lib/skills/ids72";
 import { stemLine } from "@/lib/admin/math-line";
+import { readAll as readPages, readByIds } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
 
 // ── Flags ────────────────────────────────────────────────────
@@ -453,15 +454,30 @@ function toFlags(data: unknown) {
 
 export type ImportFlag = ReturnType<typeof toFlags>[number];
 
-export async function listOpenFlags(limit = 100): Promise<{ flags: ImportFlag[]; total: number }> {
-  const { data, error, count } = await db()
-    .from("question_import_flags")
-    .select(FLAG_COLUMNS, { count: "exact" })
-    .eq("status", "open")
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (error) throw new Error("Could not read the open flags.");
-  return { flags: toFlags(data), total: count ?? 0 };
+/** Every open flag, newest first. `generated`: its question was made by the generator, not imported. */
+export async function listOpenFlags(): Promise<(ImportFlag & { generated: boolean })[]> {
+  const all = await readPages<unknown>((from, to) =>
+    db()
+      .from("question_import_flags")
+      .select(FLAG_COLUMNS)
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+  );
+  const flags = toFlags(all);
+  const made = new Set(
+    await readByIds([...new Set(flags.map((f) => f.questionId))], async (some) => {
+      const { data, error } = await db()
+        .from("quiz_questions")
+        .select("id")
+        .eq("origin", "generated")
+        .in("id", some);
+      if (error) throw error;
+      return asRows(data).flatMap((q) => str(q, "id") ?? []);
+    })
+  );
+  return flags.map((f) => ({ ...f, generated: made.has(f.questionId) }));
 }
 
 export async function listQuestionFlags(questionId: string): Promise<ImportFlag[]> {

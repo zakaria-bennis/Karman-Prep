@@ -21,6 +21,7 @@ import {
   warnSender,
   type AboutSender,
 } from "./actions";
+import { LongText } from "../_portal/long";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", {
@@ -140,10 +141,10 @@ function Message({
       {warning && (
         <label className={ui.field}>
           <span>What {m.sender.name} should change</span>
-          <textarea
+          <LongText
             className={ui.textarea}
             rows={2}
-            maxLength={1000}
+            most={1000}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />

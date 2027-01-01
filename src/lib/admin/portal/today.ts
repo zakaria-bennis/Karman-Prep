@@ -3,7 +3,7 @@ import "server-only";
  * Small rules Today shares with Money: what a sale alert is, and a lead's source in plain words; and
  * what is next on the calendar. What waits on the founder is ./needs.ts, and each day is ./days.ts.
  */
-import { adb, DAY, fullName, rows } from "./db";
+import { adb, DAY, namesApart, rows } from "./db";
 
 export type AlertKind = "sale" | "refund" | "failed" | "installment" | "action" | "note";
 
@@ -86,13 +86,12 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
   const ids = [...new Set(booked.flatMap((b) => [b.student_id, b.tutor_id]))].filter(
     (x): x is string => !!x
   );
-  const names = new Map(
-    (ids.length
+  const names = namesApart(
+    ids.length
       ? await rows<Person>(
           db.from("users").select("id, first_name, last_name, email").in("id", ids)
         )
       : []
-    ).map((u) => [u.id, fullName(u)])
   );
   return [
     ...booked.map((b) => ({

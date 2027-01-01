@@ -90,14 +90,17 @@ export async function createClass(input: unknown): Promise<Result> {
 
 const idSchema = z.object({ cohortId: z.string().uuid() });
 
-/** Changes a class's name, tutor, SAT date or seats. A new tutor takes every day still to come, and the class is
+/** Changes a class's name, tutor, SAT date or seats. Only what is sent changes: the form sends what he changed in it, so
+ *  two windows never put back what the other one saved. A new tutor takes every day still to come, and the class is
  *  told who teaches it now. */
 export async function saveClass(input: unknown): Promise<Result> {
-  const v = createSchema.extend(idSchema.shape).safeParse(input);
+  const v = createSchema.partial().extend(idSchema.shape).safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   return guarded(async (admin) => {
-    const { cohortId, name, tutorId, satDate, seats } = v.data;
+    const { cohortId, name, seats } = v.data;
     const c = await openClass(cohortId);
+    const tutorId = v.data.tutorId ?? c.tutor_user_id;
+    const satDate = v.data.satDate ?? c.sat_date.slice(0, 10);
     const newTutor = tutorId !== c.tutor_user_id;
     if (satDate !== c.sat_date.slice(0, 10)) await mustBeOfficial(satDate);
     const { count, error: unread } = await adb()
@@ -106,13 +109,19 @@ export async function saveClass(input: unknown): Promise<Result> {
       .eq("cohort_id", cohortId)
       .is("left_at", null);
     if (unread) throw new Error(unread.message);
-    if (seats < (count ?? 0)) throw new Refused(`${count} students are in it already.`);
+    if (seats !== undefined && seats < (count ?? 0))
+      throw new Refused(`${count} students are in it already.`);
     const days = await comingDays(cohortId);
     const ids = days.map((d) => d.id);
     await mustFit({ sat_date: satDate, tutor_user_id: tutorId }, days, ids);
     const { data, error } = await adb()
       .from("cohorts")
-      .update({ name, tutor_user_id: tutorId, sat_date: satDate, max_size: seats })
+      .update({
+        ...(name !== undefined && { name }),
+        ...(v.data.tutorId && { tutor_user_id: tutorId }),
+        ...(v.data.satDate && { sat_date: satDate }),
+        ...(seats !== undefined && { max_size: seats }),
+      })
       .eq("id", cohortId)
       .eq("tutor_user_id", c.tutor_user_id)
       .select("id");
@@ -126,7 +135,7 @@ export async function saveClass(input: unknown): Promise<Result> {
         throw new Error(moved.error.message);
       }
     }
-    await logAdmin(admin, "class changed", `class:${cohortId}`, `Changed ${name}`);
+    await logAdmin(admin, "class changed", `class:${cohortId}`, `Changed ${name ?? c.name}`);
     if (!newTutor) return { ok: true, message: "Saved." };
     later(() => tellTutorChanged(cohortId, c.tutor_user_id));
     return { ok: true, message: "Saved. The class and both tutors are being emailed." };

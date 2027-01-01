@@ -17,6 +17,7 @@ import ui from "../../../_portal/admin.module.css";
 import { markHandled, putDraftAway, redraft, sendReply } from "../../actions";
 import { yearOf } from "@/lib/admin/portal/year";
 import c from "./conversation.module.css";
+import { LongLine, LongText } from "../../../_portal/long";
 
 interface Draft {
   id: string;
@@ -199,11 +200,11 @@ export default function Conversation({
           >
             <label className={ui.field}>
               <span>{draft && typed === null ? "Suggested reply" : `Your reply to ${parent}`}</span>
-              <textarea
+              <LongText
                 className={ui.textarea}
                 rows={Math.min(9, Math.max(3, text.split("\n").length + 1))}
                 value={text}
-                maxLength={4000}
+                most={4000}
                 onChange={(e) => {
                   setSaid(null);
                   setTyped(e.target.value);
@@ -304,10 +305,10 @@ export default function Conversation({
             <h2>Ask for a draft</h2>
             <label className={ui.field}>
               <span>What it should say</span>
-              <input
+              <LongLine
                 className={ui.input}
                 value={ask}
-                maxLength={2000}
+                most={2000}
                 onChange={(e) => setAsk(e.target.value)}
               />
             </label>

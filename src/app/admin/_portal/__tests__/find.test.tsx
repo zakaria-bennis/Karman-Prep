@@ -47,7 +47,7 @@ let tables: Record<string, unknown[]>;
 beforeEach(() => {
   tables = {
     users: [person(1), person(2, "tutor")],
-    school_members: [{ user_id: "u2", role: "teacher" }],
+    school_members: [{ user_id: "u2", role: "teacher", school: { closed_at: null } }],
     marketing_leads: [
       { id: "l1", email: "Ava1@example.com", name: "Ava", source: "private" },
       { id: "l2", email: "dana@example.com", name: "Dana Reed", source: "private" },

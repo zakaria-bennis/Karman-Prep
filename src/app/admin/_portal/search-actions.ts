@@ -7,10 +7,10 @@ import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
 import { emailKey } from "@/lib/admin/crm/model";
 import { filterIn, nameFilter, namePattern, nameWords } from "@/lib/admin/find-name";
 import { NOT_ERASED } from "@/lib/account/erased";
-import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, fullName } from "@/lib/admin/portal/db";
 import { listClasses } from "@/lib/admin/portal/classes";
 import { day } from "@/lib/admin/portal/needs-read";
-import { schoolWord } from "@/lib/admin/portal/school-staff";
+import { openSchoolRoles, schoolWord } from "@/lib/admin/portal/school-staff";
 import { leadWords } from "@/lib/admin/portal/today";
 import { STATUS_WORD, type ApplyStatus } from "@/lib/apply/rules";
 
@@ -107,14 +107,9 @@ export async function findEverything(
   const tutors = persons.filter((p) => p.role === "tutor").map((p) => p.id);
   const alike = new Set(classes.map((c) => c.name)).size < classes.length;
   const [staff, labels] = await Promise.all([
-    tutors.length
-      ? rows<{ user_id: string; role: string }>(
-          db.from("school_members").select("user_id, role").in("user_id", tutors)
-        )
-      : [],
+    tutors.length ? openSchoolRoles(tutors).catch(() => null) : null,
     alike ? listClasses().catch(() => []) : [],
   ]);
-  const atSchool = new Map(staff.map((s) => [s.user_id, schoolWord(s.role)]));
   const label = new Map(labels.map((c) => [c.id, c.label]));
   return {
     ok: true,
@@ -124,7 +119,7 @@ export async function findEverything(
         kind: "person" as const,
         id: p.id,
         title: fullName(p),
-        detail: [atSchool.get(p.id) ?? roleWord(p.role), p.email].filter(Boolean).join(", "),
+        detail: [calledFor(staff?.get(p.id), p.role), p.email].filter(Boolean).join(", "),
         href: `/admin/people/${p.id}`,
       })),
       ...contacts.map((l) => ({
@@ -165,6 +160,9 @@ export async function findEverything(
     ],
   };
 }
+
+const calledFor = (atSchool: string | undefined, role: string) =>
+  atSchool ? schoolWord(atSchool) : roleWord(role);
 
 function roleWord(role: string): string {
   return (

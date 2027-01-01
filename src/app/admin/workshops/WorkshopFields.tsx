@@ -91,7 +91,14 @@ export default function WorkshopFields({
         e.preventDefault();
         void press(
           "save",
-          () => saveWorkshop({ which, title: topic, hostId: host || null, joinUrl: link }),
+          () =>
+            // only what he changed here: another window may have saved the rest since
+            saveWorkshop({
+              which,
+              ...(topic !== title && { title: topic }),
+              ...(host !== (hostId ?? "") && { hostId: host || null }),
+              ...(link !== (joinUrl ?? "") && { joinUrl: link }),
+            }),
           () => {
             setSaved(true);
             onSaved?.(!!host && !!link.trim());

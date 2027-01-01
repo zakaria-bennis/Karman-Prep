@@ -166,9 +166,11 @@ export default function ReviewClient({
         if (!r.ok) return setFailed(true);
         leave(
           [questionId],
-          nodeId
-            ? "Accepted. Students can get it now."
-            : "Accepted. It is in the bank, in no lesson."
+          `Accepted. It is in the bank${nodeId ? "" : ", in no lesson"}. ${
+            r.reaches
+              ? "Students can get it now."
+              : "Students do not get it yet: it is not published."
+          }`
         );
       } catch (err) {
         console.error(err);

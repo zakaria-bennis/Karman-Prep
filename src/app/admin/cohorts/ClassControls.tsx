@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Confirm, DOUBLE_MS, Sheet, Toast, useAction, type Result } from "../_portal/client";
+import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import {
@@ -56,6 +57,10 @@ function ClassFields({
             <option value="" disabled>
               Pick a tutor
             </option>
+          )}
+          {/* one who is no longer offered: without this the field showed the first tutor of the list as theirs */}
+          {v.tutorId && !tutors.some((t) => t.id === v.tutorId) && (
+            <option value={v.tutorId}>The tutor it has now</option>
           )}
           {tutors.map((t) => (
             <option key={t.id} value={t.id}>
@@ -164,6 +169,12 @@ export function ChangeClass({
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(now);
+  // the class as it was when the window opened: only what he changed since is sent, so this window never puts back
+  // what another one saved
+  const [was, setWas] = useState(now);
+  const changed = Object.fromEntries(
+    (Object.keys(was) as (keyof ClassValues)[]).flatMap((k) => (v[k] === was[k] ? [] : [[k, v[k]]]))
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const done = (r: Result) => {
     setProblem(r.ok ? null : r.error);
@@ -177,6 +188,7 @@ export function ChangeClass({
         data-kind="small"
         onClick={() => {
           setV(now);
+          setWas(now);
           setProblem(null);
           setOpen(true);
         }}
@@ -188,7 +200,7 @@ export function ChangeClass({
           className={ui.stack}
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => saveClass({ cohortId, ...v }), done);
+            run(() => saveClass({ cohortId, ...changed }), done);
           }}
         >
           <ClassFields
@@ -199,7 +211,11 @@ export function ChangeClass({
           />
           {problem && <p role="alert">{problem}</p>}
           <span className={ui.actions}>
-            <button className={ui.btn} data-kind="main" disabled={pending}>
+            <button
+              className={ui.btn}
+              data-kind="main"
+              disabled={pending || Object.keys(changed).length === 0}
+            >
               {pending ? "Saving" : "Save"}
             </button>
             <Confirm
@@ -220,15 +236,18 @@ export function ChangeClass({
 
 export function PlaceSeat({
   userId,
+  name,
   classes,
 }: {
   userId: string | null;
+  name: string;
   classes: Array<{ id: string; name: string; left: number }>;
 }) {
   const { run, pending, said } = useAction();
-  const [picked, setPick] = useState(classes[0]?.id ?? "");
+  const { sure, sheet } = useSure();
+  const [picked, setPick] = useState("");
   // a class that filled up leaves the list: what is sent is always what the menu shows
-  const pick = classes.some((c) => c.id === picked) ? picked : (classes[0]?.id ?? "");
+  const to = classes.find((c) => c.id === picked);
   if (!userId) return <span className="kp-quiet">No account yet</span>;
   if (classes.length === 0) return <span>No open class</span>;
   return (
@@ -236,10 +255,13 @@ export function PlaceSeat({
       <select
         className={ui.select}
         style={{ width: "auto", maxWidth: 260, minHeight: 36, padding: "4px 36px 4px 12px" }}
-        value={pick}
+        value={to?.id ?? ""}
         onChange={(e) => setPick(e.target.value)}
         aria-label="Class"
       >
+        <option value="" disabled>
+          Choose a class
+        </option>
         {classes.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name} ({c.left})
@@ -250,11 +272,20 @@ export function PlaceSeat({
         type="button"
         className={ui.btn}
         data-kind="small"
-        disabled={pending}
-        onClick={() => run(() => placeInClass({ userId, cohortId: pick }))}
+        disabled={pending || !to}
+        onClick={async () => {
+          if (!to) return;
+          const yes = await sure({
+            title: `Place ${name} in ${to.name}?`,
+            say: "They are emailed about the class.",
+            yes: "Place them",
+          });
+          if (yes) run(() => placeInClass({ userId, cohortId: to.id }));
+        }}
       >
         Place
       </button>
+      {sheet}
       <Toast said={said} />
     </span>
   );

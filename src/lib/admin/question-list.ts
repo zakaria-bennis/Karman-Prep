@@ -41,6 +41,22 @@ export const DOMAINS = [
 
 export const STATUS_WORD = { ok: "Accepted", needs_review: "Needs review" } as const;
 
+/** What became of a question, in a word or two. Out of the bank comes before anything else. A generated one goes by
+ *  what the founder said of it in Review: it is in the bank from the moment it is made, so its status says nothing. */
+export function statusOf(q: {
+  import_status?: string | null;
+  archived_at?: string | null;
+  origin?: string | null;
+  verdict?: string | null;
+}): { word: string; good: boolean } {
+  if (q.archived_at) return { word: "Archived", good: false };
+  if (q.import_status === "needs_review") return { word: STATUS_WORD.needs_review, good: false };
+  if (q.origin !== "generated") return { word: STATUS_WORD.ok, good: true };
+  if (q.verdict === "approved") return { word: "Approved", good: true };
+  if (q.verdict === "rejected") return { word: "Rejected", good: false };
+  return { word: q.verdict === "needs_fixing" ? "Needs fixing" : "Not read yet", good: false };
+}
+
 export function pageNumber(value: unknown): number {
   const n = typeof value === "string" && /^\d{1,6}$/.test(value) ? Number(value) : 1;
   return Math.max(1, n);

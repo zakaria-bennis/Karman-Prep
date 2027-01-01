@@ -11,6 +11,7 @@ vi.mock("@/lib/supabase/server", async () => {
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { adb } from "./db";
 import { loadPrivate, waitingForTutor } from "./private";
+import { loadNextUp } from "./today";
 
 const NOW = Date.parse("2026-12-31T18:00:00Z");
 const DAY = 86_400_000;
@@ -118,4 +119,39 @@ it("tells two students of one name apart, on the page and on Today", async () =>
   expect(waiting.map((s) => s.name)).toEqual(both);
   expect(students.map((s) => s.name)).toEqual(["Maya Test"]);
   expect((await waitingForTutor()).map((s) => s.name)).toEqual(both);
+});
+
+it("tells two of one name apart in the calendar: students, and tutors", async () => {
+  const two = (n: number, role: string, first_name: string) => ({
+    id: id(n),
+    clerk_id: `c_${n}`,
+    role,
+    first_name,
+    last_name: "Test",
+    email: `${first_name.toLowerCase()}${n}@example.test`,
+  });
+  t.tables.users.push(
+    two(5, "student", "Colin"),
+    two(6, "student", "Colin"),
+    two(7, "tutor", "Ray"),
+    two(8, "tutor", "Ray")
+  );
+  t.tables.bookings = [
+    session(1, { student_id: id(5), tutor_id: id(7) }),
+    session(2, { student_id: id(6), tutor_id: id(8) }),
+    session(3),
+  ];
+  expect((await loadPrivate(NOW)).calendar.map((c) => [c.student, c.tutor])).toEqual([
+    ["Colin Test, colin5@example.test", "Ray Test, ray7@example.test"],
+    ["Colin Test, colin6@example.test", "Ray Test, ray8@example.test"],
+    ["Maya Test", "Tia Test"],
+  ]);
+  // and on Today, where the same student twice is one person
+  t.tables.live_events = [];
+  t.tables.bookings[2] = session(1.5, { student_id: id(5), tutor_id: id(7) });
+  expect((await loadNextUp(NOW)).map((n) => [n.title, n.what])).toEqual([
+    ["Colin Test, colin5@example.test", "With Ray Test, ray7@example.test"],
+    ["Colin Test, colin5@example.test", "With Ray Test, ray7@example.test"],
+    ["Colin Test, colin6@example.test", "With Ray Test, ray8@example.test"],
+  ]);
 });

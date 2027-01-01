@@ -24,6 +24,8 @@ import {
   selectRejectedQuestions,
   selectRejectedQuestionCount,
 } from "@/lib/supabase/queries/quiz/rejected";
+import { archivedRejects } from "@/lib/admin/reject-questions";
+import ArchivedList from "./ArchivedList";
 import RejectedClient from "./RejectedClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
@@ -31,23 +33,31 @@ export const metadata: Metadata = { title: "Rejected questions" };
 
 export default async function RejectedQuestionsPage() {
   await adminPage();
-  const [rows, total] = await Promise.all([
+  const [rows, total, archived] = await Promise.all([
     selectRejectedQuestions(200),
     selectRejectedQuestionCount(),
+    archivedRejects().catch((err) => {
+      console.error("[admin rejected] archived questions did not load", err);
+      return null;
+    }),
   ]);
 
   return (
     <WbPage
       title="Rejected questions"
-      summary="Questions you rejected. Put one back in the bank, or delete it for good."
+      summary="Questions you rejected. Put one back in the bank, or delete it for good. One that students answered or reported is archived instead, and listed at the end."
     >
       <WbStats
         items={[
           { label: "Rejected", value: total.toLocaleString("en-US") },
           { label: "Shown, newest first", value: Math.min(rows.length, total) },
+          ...(archived
+            ? [{ label: "Archived instead", value: archived.length.toLocaleString("en-US") }]
+            : []),
         ]}
       />
       <RejectedClient rows={rows} />
+      <ArchivedList rows={archived} />
     </WbPage>
   );
 }

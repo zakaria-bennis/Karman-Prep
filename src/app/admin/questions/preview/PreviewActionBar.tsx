@@ -35,6 +35,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CHOSEN } from "./DeviceFrame";
+import ui from "@/app/admin/_portal/admin.module.css";
+import { Room, tooLong } from "@/app/admin/_portal/long";
+
+/** As long as the actions take. */
+const NOTE = 2000;
 
 export type PanelKey = "desmos" | "hints" | "explanations" | "pdf" | "crop" | "expanded" | "grader";
 
@@ -112,10 +117,10 @@ export function PreviewActionBar({
 
   async function submitFlag() {
     const v = note.trim();
-    if (v && !anyBusy && (await onFlag(v))) cancelNote();
+    if (v && !anyBusy && !tooLong(v, NOTE) && (await onFlag(v))) cancelNote();
   }
   async function submitReject() {
-    if (!anyBusy && (await onReject(note.trim()))) cancelNote();
+    if (!anyBusy && !tooLong(note, NOTE) && (await onReject(note.trim()))) cancelNote();
   }
   function cancelNote() {
     setNote("");
@@ -150,13 +155,10 @@ export function PreviewActionBar({
           />
           <button
             onClick={flagMode ? submitFlag : submitReject}
-            disabled={anyBusy || (flagMode && !note.trim())}
-            className={cn(
-              "min-h-11 rounded-lg px-3 py-1.5 text-xs font-bold text-[color:var(--ink)] disabled:opacity-50",
-              flagMode
-                ? "bg-[color:var(--warn)] hover:bg-[color:var(--warn)] active:bg-[color:var(--warn)]"
-                : "bg-[color:var(--late)] hover:bg-[color:var(--late)] active:bg-[color:var(--late)]"
-            )}
+            disabled={anyBusy || tooLong(note, NOTE) || (flagMode && !note.trim())}
+            // the portal's own main button: the shell takes the color off any other
+            className={ui.btn}
+            data-kind="main"
           >
             {flagMode ? "Flag" : "Reject"}
           </button>
@@ -166,6 +168,7 @@ export function PreviewActionBar({
           >
             Cancel
           </button>
+          <Room words={note} most={NOTE} />
         </div>
       )}
 
@@ -178,10 +181,8 @@ export function PreviewActionBar({
           <button
             onClick={onApprove}
             disabled={anyBusy || flagMode || rejectMode}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-[color:var(--ink)] disabled:opacity-50",
-              "bg-[color:var(--good)] hover:bg-[color:var(--good)] active:bg-[color:var(--good)]"
-            )}
+            className={ui.btn}
+            data-kind="main"
           >
             {pending.approve ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

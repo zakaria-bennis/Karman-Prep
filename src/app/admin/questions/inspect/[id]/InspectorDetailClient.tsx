@@ -264,7 +264,7 @@ export default function InspectorDetailClient({
   async function acceptLive() {
     const yes = await sure({
       title: "Make this question live?",
-      say: "Students can get it, and every problem found is marked as fixed.",
+      say: "It goes back in the bank, and every problem found is marked as fixed.",
       yes: "Make it live",
     });
     if (!yes) return;
@@ -291,7 +291,7 @@ export default function InspectorDetailClient({
   async function flagForReview() {
     const yes = await sure({
       title: "Hold this question back?",
-      say: "Students stop getting it until you make it live again.",
+      say: "No student gets it while it is held back.",
       yes: "Hold it back",
     });
     if (!yes) return;
@@ -458,7 +458,9 @@ export default function InspectorDetailClient({
             <button
               onClick={acceptLive}
               disabled={blocking.length > 0 || topAction !== "idle"}
-              title={blocking.length > 0 ? "Fix what is blocking it first" : "Students can get it"}
+              title={
+                blocking.length > 0 ? "Fix what is blocking it first" : "Put it back in the bank"
+              }
               className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-3 py-1.5 text-xs font-semibold text-[color:var(--good)] hover:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_25%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {topAction === "accepting" ? (

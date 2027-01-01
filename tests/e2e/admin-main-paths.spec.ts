@@ -28,16 +28,17 @@ for (const [size, use] of SIZES) {
 
     test("a double press never answers the question it opens", async ({ page }) => {
       await openPerson(page);
-      const role = page.getByRole("combobox", { name: "Role" });
-      await role.selectOption("parent");
+      await page.getByText("Family, Notes, Account").click();
+      await page.getByRole("combobox", { name: "Role" }).selectOption("parent");
       const posts: string[] = [];
       page.on("request", (r) => r.method() === "POST" && posts.push(r.url()));
       await page.getByRole("button", { name: "Change role" }).dblclick();
       // still asking, and nothing was sent
-      await expect(page.getByRole("button", { name: "Make parent?" })).toBeVisible();
-      expect(posts.filter((u) => u.includes("/admin/"))).toEqual([]);
-      // left alone, it stops asking
-      await expect(page.getByRole("button", { name: "Change role" })).toBeVisible();
+      const question = page.getByRole("dialog", { name: /^Make .* a parent\?$/ });
+      await expect(question).toBeVisible();
+      // left without an answer, nothing happens
+      await page.keyboard.press("Escape");
+      await expect(question).toBeHidden();
       expect(posts.filter((u) => u.includes("/admin/"))).toEqual([]);
     });
 
@@ -50,11 +51,12 @@ for (const [size, use] of SIZES) {
       const sheet = page.getByRole("dialog", { name: "Add a workshop" });
       await expect(sheet).toBeVisible();
       const inside = () => sheet.evaluate((el) => el.contains(document.activeElement));
+      const onBody = () => page.evaluate(() => document.activeElement === document.body);
       await expect.poll(inside).toBe(true);
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 20; i++) {
         await page.keyboard.press("Tab");
-        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
-        expect(await inside()).toBe(true);
+        // after its last field comes the browser's own bar (the page then says "body"), never what is behind it
+        expect((await inside()) || (await onBody())).toBe(true);
       }
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();

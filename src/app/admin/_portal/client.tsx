@@ -42,12 +42,15 @@ export function useAction() {
     pressed.current = on instanceof HTMLElement && on !== document.body ? on : null;
     start(async () => {
       // one that never reached the server is an answer like any other: a window says it where he is looking
-      const r = await fn().catch(
-        (): Result => ({ ok: false, error: "That did not go through. Try again." })
-      );
+      let heard = true;
+      const r = await fn().catch((): Result => {
+        heard = false;
+        return { ok: false, error: "That did not go through. Try again." };
+      });
       setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
-      // refused too: what the page shows may be why (somebody else, or another tab, was first)
-      router.refresh();
+      // refused too: what the page shows may be why (somebody else, or another tab, was first). With no connection the
+      // page is left alone: the router answers a read that fails by loading the whole page again, and his words with it
+      if (heard) router.refresh();
       after?.(r);
     });
   };

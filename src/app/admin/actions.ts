@@ -25,6 +25,7 @@ import {
   uploadQuestionImage,
   removeQuestionImage,
   acceptFlaggedQuestion,
+  selectBankSlugs,
   type NewQuestionInput,
 } from "@/lib/supabase/queries/quiz";
 import {
@@ -248,25 +249,12 @@ export async function actionAcceptAllBank(): Promise<{
 
   const { nodeIdFromSlug } = await import("@/lib/question-bank/taxonomy");
   const { classifyBankRowsForAccept } = await import("@/lib/question-bank/classify-bank-accept");
-  const supabase = (await import("@/lib/supabase/server")).createAdminClient();
 
-  // Bank rows: status=ok AND node_id IS NULL, at most ACCEPT_AT_ONCE in one press (the button says
-  // so). We pull id+slug (cheap — just two columns) and process locally.
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("id, concept_slug")
-    .is("node_id", null)
-    .eq("is_live", true)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .limit(ACCEPT_AT_ONCE);
-  if (error) throw new Error(`Bank query failed: ${error.message}`);
+  // at most ACCEPT_AT_ONCE in one press (the button says so)
+  const waiting = await selectBankSlugs(ACCEPT_AT_ONCE);
 
   // ── Classification (pure, unit-tested) ────────────────────
-  const { toAccept, skippedIds } = classifyBankRowsForAccept(
-    (data ?? []) as Array<{ id: string; concept_slug: string | null }>,
-    nodeIdFromSlug
-  );
+  const { toAccept, skippedIds } = classifyBankRowsForAccept(waiting, nodeIdFromSlug);
 
   // ── Accept the matched rows in parallel ───────────────────
   // Was a sequential for-await loop — for a 50-row bank that's 50

@@ -61,7 +61,7 @@ it("archives a reported question, whose report and page would go with it", async
   const r = await rejectQuestions(["q1"], by);
   expect(r).toMatchObject({ done: ["q1"], binned: 0, archived: 1 });
   expect(r.say).toBe(
-    "Archived. It was reported, so it is kept with its report, but no student gets it again."
+    "Archived. It was reported, so it is kept with its report, but no student gets it again. You can bring it back from Rejected."
   );
   expect(soft).not.toHaveBeenCalled();
   expect(archived()).toEqual(["q1"]);
@@ -93,7 +93,7 @@ it("says what became of each of several", async () => {
   const r = await rejectQuestions(["q1", "q2", "q3", "q4"], by);
   expect(r.done.sort()).toEqual(["q1", "q2"]);
   expect(r.say).toBe(
-    "1 rejected. You can put it back from Rejected. 1 archived, because students have answered it. " +
+    "1 rejected. You can put it back from Rejected. 1 archived, because students have answered it. It is in Rejected too. " +
       "1 stays: it is in a practice exam. 1 did not go through. Try again."
   );
 });
@@ -105,7 +105,7 @@ describe("holding back", () => {
     const r = await holdBack(["q1"], why);
     expect(r).toEqual({
       held: ["q1"],
-      say: "Held back. Students do not get it until you make it live again.",
+      say: "Held back. No student gets it while it is held back.",
     });
     expect(heldAsked()).toEqual([["q1"]]);
   });
@@ -133,7 +133,7 @@ describe("holding back", () => {
     const r = await holdBack(["q1", "q2", "q3"], why);
     expect(heldAsked()).toEqual([["q1", "q3"]]);
     expect(r.say).toBe(
-      "2 held back. Students do not get them until you make them live again. 1 stays: it is in a practice exam."
+      "2 held back. No student gets them while they are held back. 1 stays: it is in a practice exam."
     );
   });
 });

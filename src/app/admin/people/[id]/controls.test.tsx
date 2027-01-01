@@ -34,7 +34,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("asks before it moves someone out of their class, and not before a first one", async () => {
+const pick = () => fireEvent.change(screen.getByLabelText("Class"), { target: { value: "tue" } });
+
+it("has no class chosen at first, and asks before it places or moves someone", async () => {
   const { rerender } = render(
     <ClassControls
       userId="u"
@@ -43,17 +45,36 @@ it("asks before it moves someone out of their class, and not before a first one"
       classes={classes}
     />
   );
+  expect(screen.getByLabelText<HTMLSelectElement>("Class").value).toBe("");
+  expect(screen.getByRole("button", { name: "Move" })).toBeDisabled();
+  pick();
   press("Move");
   await screen.findByText("They leave Monday, and are emailed about the new class.");
   expect(m.place).not.toHaveBeenCalled();
   await sayYes("Move Maya Reed to Tuesday?", "Move them");
   await waitFor(() => expect(m.place).toHaveBeenCalledWith({ userId: "u", cohortId: "tue" }));
-  rerender(<ClassControls userId="u" name="Maya Reed" current={null} classes={classes} />);
-  await waitFor(() =>
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Place" }).disabled).toBe(false)
-  );
+  rerender(<ClassControls key="2" userId="u" name="Maya Reed" current={null} classes={classes} />);
+  expect(screen.getByRole("button", { name: "Place" })).toBeDisabled();
+  pick();
   press("Place");
+  await screen.findByText("They are emailed about the class.");
+  expect(m.place).toHaveBeenCalledTimes(1);
+  await sayYes("Place Maya Reed in Tuesday?", "Place them");
   await waitFor(() => expect(m.place).toHaveBeenCalledTimes(2));
+});
+
+it("keeps every word of a note that is too long, says by how much, and does not send it", () => {
+  render(<NoteForm userId="u" />);
+  const field = screen.getByLabelText<HTMLTextAreaElement>("New note");
+  expect(field.maxLength).toBe(-1); // the browser would cut it without a word
+  fireEvent.change(field, { target: { value: "a".repeat(1500) } });
+  expect(screen.queryByText(/letters/)).toBeNull();
+  fireEvent.change(field, { target: { value: "a".repeat(1950) } });
+  expect(screen.getByText("1,950 of 2,000 letters.")).toBeInTheDocument();
+  fireEvent.change(field, { target: { value: "a".repeat(2012) } });
+  expect(screen.getByText("12 letters too many. It holds 2,000.")).toBeInTheDocument();
+  expect(field.value).toHaveLength(2012);
+  expect(screen.getByRole("button", { name: /note/i })).toBeDisabled();
 });
 
 it("says what ending a plan does", async () => {

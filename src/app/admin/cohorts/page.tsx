@@ -105,6 +105,7 @@ export default async function ClassesPage({
                   end={
                     <PlaceSeat
                       userId={s.userId}
+                      name={s.who}
                       classes={(fits.length ? fits : open).map((c) => ({
                         id: c.id,
                         name: c.label,

@@ -305,3 +305,37 @@ export async function reviewTotals(): Promise<
   ]);
   return { approved, rejected, needs_fixing };
 }
+
+export interface RejectedReview {
+  questionId: string;
+  text: string | null;
+  skill: string | null;
+  note: string | null;
+  at: string;
+}
+
+/** The generated questions he rejected, the last first. Null when unread. */
+export async function rejectedReviews(most: number): Promise<RejectedReview[] | null> {
+  const { data, error } = await adb()
+    .from("generated_question_reviews")
+    .select("question_id, skill_id, note, reviewed_at, quiz_questions!inner(question_text)")
+    .eq("verdict", "rejected")
+    .order("reviewed_at", { ascending: false })
+    .order("question_id")
+    .limit(most);
+  if (error) return null;
+  type Row = {
+    question_id: string;
+    skill_id: string | null;
+    note: string | null;
+    reviewed_at: string;
+    quiz_questions: { question_text: string | null } | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    questionId: r.question_id,
+    text: r.quiz_questions?.question_text ?? null,
+    skill: (r.skill_id && skill72(r.skill_id)?.name) ?? null,
+    note: r.note,
+    at: r.reviewed_at,
+  }));
+}

@@ -10,6 +10,7 @@ import { Problem, useSettle, type Done, type Of } from "../_today/settle";
 import QuestionHere from "../bank/QuestionHere";
 import { doubtedQuestion } from "./actions";
 import a from "./ai.module.css";
+import { LongText } from "../_portal/long";
 
 /** The question with its choices in the order that student had. */
 const theirs = (reportId: string) => doubtedQuestion({ reportId });
@@ -40,11 +41,11 @@ export default function AnswerBody({ need, onGone }: { need: Of<"answer">; onGon
       </dl>
       <label className={ui.field}>
         <span>What is right</span>
-        <textarea
+        <LongText
           className={ui.textarea}
           rows={3}
           value={words}
-          maxLength={600}
+          most={600}
           onChange={(e) => setWords(e.target.value)}
         />
       </label>

@@ -57,7 +57,13 @@ it("asks before an earlier last day, naming both days and what the students lose
   aMomentLater();
   press("End it sooner");
   await waitFor(() =>
-    expect(m.time).toHaveBeenCalledWith({ schoolId: "s", until: "2099-01-10", paid: false })
+    expect(m.time).toHaveBeenCalledWith({
+      schoolId: "s",
+      until: "2099-01-10",
+      paid: false,
+      was: "2099-06-30",
+      closed: false,
+    })
   );
 });
 

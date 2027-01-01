@@ -18,6 +18,7 @@ import {
   actionReopenScholarship,
   actionRerunScholarshipCheck,
 } from "../actions";
+import { LongLine, LongText } from "../../_portal/long";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -74,11 +75,11 @@ export default function Decision(p: Props) {
         <>
           <label className={ui.field}>
             <span>Why (the student sees this)</span>
-            <textarea
+            <LongText
               className={ui.textarea}
               rows={3}
               value={reason}
-              maxLength={2000}
+              most={2000}
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
@@ -110,11 +111,11 @@ export default function Decision(p: Props) {
           {!p.approveBlock && (
             <label className={ui.field}>
               <span>{needsNote ? "What you checked by hand" : "Note, if you want one"}</span>
-              <textarea
+              <LongText
                 className={ui.textarea}
                 rows={2}
                 value={note}
-                maxLength={2000}
+                most={2000}
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
@@ -229,10 +230,10 @@ export default function Decision(p: Props) {
             </label>
             <label className={ui.field}>
               <span>Bank reference</span>
-              <input
+              <LongLine
                 className={ui.input}
                 value={reference}
-                maxLength={120}
+                most={120}
                 onChange={(e) => setReference(e.target.value)}
               />
             </label>

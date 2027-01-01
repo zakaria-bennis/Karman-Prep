@@ -73,6 +73,17 @@ beforeEach(() => {
 });
 
 describe("changing a class", () => {
+  it("changes only what is sent, so a name saved here keeps the seats another window saved", async () => {
+    tables.cohorts[0].max_size = 9;
+    expect(await saveClass({ cohortId: CLASS, name: "Tuesday" })).toMatchObject({ ok: true });
+    expect(tables.cohorts[0]).toMatchObject({
+      name: "Tuesday",
+      max_size: 9,
+      tutor_user_id: THEO,
+      sat_date: "2027-05-01",
+    });
+  });
+
   it("gives the new tutor the days still to come, never one that was held", async () => {
     expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({ ok: true });
     expect(tables.sessions.map((s) => s.tutor_id)).toEqual([THEO, NINA, NINA]);

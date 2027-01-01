@@ -143,7 +143,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     const ids = [...selectedIds];
     const yes = await sure({
       title: `Make ${some(ids.length)} live?`,
-      say: `Students can get ${ids.length === 1 ? "it" : "them"}, and every problem found is marked as fixed.`,
+      say: `${ids.length === 1 ? "It goes" : "They go"} back in the bank, and every problem found is marked as fixed.`,
       yes: "Make live",
     });
     if (!yes) return;
@@ -175,7 +175,7 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
     const them = ids.length === 1 ? "it" : "them";
     const yes = await sure({
       title: `Hold back ${some(ids.length)}?`,
-      say: `Students stop getting ${them} until you make ${them} live again.`,
+      say: `No student gets ${them} while ${ids.length === 1 ? "it is" : "they are"} held back.`,
       yes: "Hold back",
     });
     if (!yes) return;

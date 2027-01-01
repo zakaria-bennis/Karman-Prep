@@ -53,13 +53,14 @@ export async function rejectImported(
 /** With a lesson it goes to students there; without one it is in the bank, for practice by its skill. */
 export async function acceptImported(
   raw: unknown
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<{ ok: true; reaches: boolean } | { ok: false; error: string }> {
   const input = Accept.safeParse(raw);
   if (!input.success) return { ok: false, error: FAIL };
   const admin = await requireAdmin();
   const { id, nodeId } = input.data;
+  let reaches: boolean;
   try {
-    await acceptFlaggedQuestion(id, { nodeId });
+    ({ reaches } = await acceptFlaggedQuestion(id, { nodeId }));
   } catch (err) {
     console.error("[admin] could not accept", err instanceof Error ? err.message : err);
     return { ok: false, error: FAIL };
@@ -72,5 +73,5 @@ export async function acceptImported(
   );
   revalidatePath("/admin/questions/review");
   if (nodeId) revalidatePath(`/admin/curriculum/${nodeId}`);
-  return { ok: true };
+  return { ok: true, reaches };
 }

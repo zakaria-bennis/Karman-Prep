@@ -6,8 +6,17 @@ import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
+/** A question of the bank, with what became of it (statusOf). */
+export type BankQuestion = QuizQuestionWithChoices & {
+  origin?: string | null;
+  /** When it was archived: no student gets it, and every past quiz still shows it. */
+  archived_at?: string | null;
+  /** What the founder said of a generated one in Review. */
+  verdict?: string | null;
+};
+
 export interface QuestionPage {
-  rows: QuizQuestionWithChoices[];
+  rows: BankQuestion[];
   total: number;
   page: number;
   pages: number;
@@ -61,7 +70,26 @@ export async function selectQuestionPage(list: QuestionList): Promise<QuestionPa
     .order("id", { ascending: true })
     .range(from, to);
   if (error) throw error;
-  return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
+  const found = (data ?? []) as BankQuestion[];
+  const said = await verdicts(found.flatMap((q) => (q.origin === "generated" ? [q.id] : [])));
+  const rows = found.map((q) => (said.has(q.id) ? { ...q, verdict: said.get(q.id) } : q));
+  return { rows, total, page, pages, from };
+}
+
+/** What the founder said of each generated question he read. */
+async function verdicts(ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await adb()
+    .from("generated_question_reviews")
+    .select("question_id, verdict")
+    .in("question_id", [...ids]);
+  if (error) throw error;
+  return new Map(
+    ((data ?? []) as { question_id: string; verdict: string }[]).map((r) => [
+      r.question_id,
+      r.verdict,
+    ])
+  );
 }
 
 /** The skill practice goes by for each of these questions, by its name. One with no tag yet is left out. */

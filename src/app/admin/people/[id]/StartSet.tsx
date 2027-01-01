@@ -9,6 +9,7 @@ import { Toast, useAction } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
 import { day } from "../../_portal/ui";
 import { actionSetStart } from "../start-actions";
+import { LongLine } from "../../_portal/long";
 
 const TYPED = "typed";
 
@@ -112,13 +113,13 @@ export function StartSet({
           )}
           <label className={ui.field}>
             <span>Why (kept in the start&apos;s log)</span>
-            <input
+            <LongLine
               className={ui.input}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="The report was checked by hand"
               minLength={10}
-              maxLength={500}
+              most={500}
               required
             />
           </label>

@@ -20,6 +20,8 @@ export interface Report {
   title: string;
   who: string | null;
   when: string;
+  /** Its own kind, where a list holds more than one: how it is marked as dealt with. */
+  kind?: ReportKind;
 }
 
 export default function ReportList({ kind, list }: { kind: ReportKind; list: Report[] }) {
@@ -50,11 +52,11 @@ export default function ReportList({ kind, list }: { kind: ReportKind; list: Rep
             lead={kind === "student" && r.who ? <Avatar name={r.who} /> : undefined}
             title={r.title}
             detail={[r.who, r.when].filter(Boolean).join(", ")}
-            end={kind === "generated" ? <Pill>Hidden</Pill> : undefined}
+            end={(r.kind ?? kind) === "generated" ? <Pill>Hidden</Pill> : undefined}
           >
             <Body
               r={r}
-              kind={kind}
+              kind={r.kind ?? kind}
               onGone={() => {
                 setGone((s) => new Set(s).add(r.id));
                 router.refresh();

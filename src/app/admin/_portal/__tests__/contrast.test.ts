@@ -89,3 +89,17 @@ it("a main button of an old tool keeps its own ink on its ground, past the same 
   for (const [, ground, ink] of pairs)
     expect(ratio(hex(ink), hex(ground))).toBeGreaterThanOrEqual(4.5);
 });
+
+it("Question preview's Approve and the button that sends a flag are the portal's main button, whose words can be read", () => {
+  // the shell takes the color off every other button, so a fill of its own came with words that were never meant for it
+  const bar = css("app/admin/questions/preview/PreviewActionBar.tsx");
+  expect(bar.match(/className=\{ui.btn\}\s*data-kind="main"/g)).toHaveLength(2);
+  expect(bar).not.toMatch(/bg-\[color:var\(--(good|late|warn)\)\]/);
+});
+
+it("an email on a row of Today wraps on a phone", () => {
+  const phone = css("app/admin/_portal/opens.module.css").split("@media (max-width")[1];
+  const title = find(phone, /\.words b \{([^}]*)\}/);
+  expect(title).toMatch(/white-space: normal;\s*overflow-wrap: anywhere/);
+  expect(title).not.toMatch(/line-clamp/);
+});

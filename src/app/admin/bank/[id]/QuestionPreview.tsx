@@ -13,6 +13,7 @@ import { Toast, useAction } from "../../_portal/client";
 import { holdPage } from "../../_portal/hold";
 import { flagQuestion, resolveFlag } from "../actions";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
+import { LongText } from "../../_portal/long";
 
 export default function QuestionPreview({
   question,
@@ -154,14 +155,14 @@ export default function QuestionPreview({
                 </option>
               ))}
             </select>
-            <textarea
+            <LongText
               className={ui.textarea}
               rows={1}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Where, and what"
               aria-label="Note"
-              maxLength={2000}
+              most={2000}
             />
             <span className={ui.actions}>
               <button className={ui.btn} data-kind="main" disabled={pending || !reason}>

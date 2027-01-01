@@ -31,7 +31,7 @@ export default function GeneratedMark({ questionId }: { questionId: string }) {
     return (
       <span className={styles.wrap}>
         <span className={styles.mark} role="status" tabIndex={-1} ref={land}>
-          Pulled out. No student gets it now. It is on Reports.
+          Pulled out. No student can get it. It is on Reports.
         </span>
         {undo && (
           <button

@@ -137,6 +137,16 @@ describe("rejecting", () => {
     await waitFor(() => expect(a.acceptImported).toHaveBeenCalledTimes(2));
   });
 
+  it.each([
+    [true, "Students can get it now."],
+    [false, "Students do not get it yet: it is not published."],
+  ])("says whether students get an accepted one (%s)", async (reaches, words) => {
+    a.acceptImported.mockResolvedValue({ ok: true, reaches });
+    render(<ReviewClient activeTab="flagged" {...props} questions={three} />);
+    fireEvent.click(screen.getAllByText("accept one")[0]);
+    await waitFor(() => expect(document.body).toHaveTextContent(words));
+  });
+
   it("says how many went when some did not, and keeps the rest", async () => {
     a.rejectImported.mockResolvedValue({
       ok: true,

@@ -27,6 +27,7 @@ import {
   type CrmResult,
 } from "../actions";
 import c from "./contact.module.css";
+import { LongLine, LongText, tooLong } from "../../_portal/long";
 
 /** Saves, then reads the page again. What was done, when `said` names it, or what went wrong comes back as words. */
 function useSave() {
@@ -106,6 +107,9 @@ export function StagePicker({
   );
 }
 
+/** As long as the action takes (../schemas.ts). */
+const NOTE = 4000;
+
 export function Notes({
   contactKey,
   notes,
@@ -130,18 +134,18 @@ export function Notes({
       >
         <label className={ui.field}>
           <span>New note</span>
-          <textarea
+          <LongText
             className={ui.textarea}
             rows={2}
             value={body}
-            maxLength={4000}
+            most={NOTE}
             onChange={(e) => setBody(e.target.value)}
           />
         </label>
         <div className={op.buttons}>
           <button
             className={kit.quiet}
-            disabled={!body.trim()}
+            disabled={!body.trim() || tooLong(body, NOTE)}
             aria-busy={busy === "note" || undefined}
           >
             Save note
@@ -240,10 +244,10 @@ export function FollowUps({
         <div className={c.add}>
           <label className={ui.field}>
             <span>What to do</span>
-            <input
+            <LongLine
               className={ui.input}
               value={title}
-              maxLength={200}
+              most={200}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>

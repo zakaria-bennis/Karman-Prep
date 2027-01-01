@@ -127,6 +127,7 @@ export function ManageSchool({
   const { id: schoolId, standing } = school;
   const closed = standing === "closed";
   const day = formatLongDate(school.until);
+  const was = school.until.slice(0, 10) || undefined;
   const lastDay = closed ? undefined : school.until.slice(0, 10);
   // the administrator he typed is a student or a parent here: it said so, and the next press adds them
   const [asked, setAsked] = useState(false);
@@ -171,7 +172,7 @@ export function ManageSchool({
           button="Mark paid"
           sure={(until) => `Paid until ${formatLongDate(until)}?`}
           pending={pending}
-          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: true }))}
+          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: true, was, closed }))}
         />
         <DayForm
           key={`same ${sameDay}`}
@@ -180,7 +181,7 @@ export function ManageSchool({
           now={lastDay}
           button={closed ? "Reopen" : "Change the day"}
           pending={pending}
-          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: false }))}
+          save={(until) => act(() => setSchoolTime({ schoolId, until, paid: false, was, closed }))}
         />
 
         <form
@@ -193,12 +194,7 @@ export function ManageSchool({
           <label className={ui.field}>
             <span>Name</span>
             <span className={st.line}>
-              <input
-                className={ui.input}
-                value={name}
-                maxLength={120}
-                onChange={(e) => setName(e.target.value)}
-              />
+              <input className={ui.input} value={name} onChange={(e) => setName(e.target.value)} />
               <button
                 className={ui.btn}
                 disabled={pending || !name.trim() || name.trim() === school.name}

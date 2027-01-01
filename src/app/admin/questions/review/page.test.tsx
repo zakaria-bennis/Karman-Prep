@@ -33,7 +33,7 @@ it("counts every flagged question once among its kinds", async () => {
   ]);
   const counts = Object.fromEntries(said) as Record<string, number>;
   expect(counts.Flagged).toBe(1530);
-  const { Flagged, "Live, in no lesson": bank, ...kinds } = counts;
+  const { Flagged, "In practice, in no lesson": bank, ...kinds } = counts;
   expect(bank).toBe(900);
   expect(Object.values(kinds).reduce((a, b) => a + b, 0)).toBe(Flagged);
   expect(kinds["Held at import"]).toBe(1503);

@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 import type { AnswerLetter, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
 import { DIFFICULTY_LEVEL_HEX } from "@/types/quiz";
 import { actionRemoveQuestionImage, actionUploadQuestionImage } from "@/app/admin/actions";
+import { QuestionText } from "./QuestionText";
 
 const LETTERS: AnswerLetter[] = ["A", "B", "C", "D"];
 
@@ -100,9 +101,7 @@ export function QuestionCard({
               />
             </div>
           )}
-          <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-[color:var(--ink)]">
-            <MathText text={question.question_text} />
-          </p>
+          <QuestionText text={question.question_text} />
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
             <span
               className="rounded-full border px-2 py-0.5 font-bold tabular-nums"

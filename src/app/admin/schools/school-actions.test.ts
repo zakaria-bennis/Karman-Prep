@@ -88,6 +88,26 @@ describe("a school's time", () => {
     });
     expect(t.rpc).not.toHaveBeenCalled();
   });
+  it("is refused when another window changed or closed it since this one opened", async () => {
+    const send = (over: object) =>
+      a.setSchoolTime({
+        schoolId: SCHOOL,
+        until: "2099-09-30",
+        paid: true,
+        was: "2099-06-30",
+        ...over,
+      });
+    world({ schools: { id: SCHOOL, name: "Lakeside High", free_until: "2099-08-31" } });
+    expect(await send({})).toEqual({
+      ok: false,
+      error: "The last day was changed to August 31, 2099 in the meantime. Look again.",
+    });
+    const shut = { free_until: "2099-06-30", closed_at: "2026-12-31T00:00:00Z" };
+    world({ schools: { id: SCHOOL, name: "Lakeside High", ...shut } });
+    expect((await send({ closed: false })).ok).toBe(false);
+    expect(t.rpc).not.toHaveBeenCalled();
+    expect((await send({ closed: true })).ok).toBe(true);
+  });
   it("says so when a school was closed already", async () => {
     t.rpc.mockResolvedValueOnce({ data: false, error: null });
     expect((await a.closeSchool({ schoolId: SCHOOL })).ok).toBe(false);
