@@ -107,6 +107,10 @@ const heldOf = async (ids: readonly string[]) =>
     ).map((h) => [h.event_id, h])
   );
 
+/** Who led each of these that was said to be held, by the workshop's id. Throws when it cannot be read. */
+export const heldBy = async (ids: readonly string[]) =>
+  new Map([...(await heldOf(ids))].map(([id, h]) => [id, h.led_by_user_id]));
+
 /** Which of these have their pay record. */
 const paidOf = async (ids: readonly string[]) =>
   new Set(
@@ -201,11 +205,13 @@ export async function unpaidWorkshops(since: string, now = Date.now()): Promise<
     held,
     now
   );
-  return without.map(({ e, by, start, verdict }) => ({
+  return without.map(({ e, by, start, marked, verdict }) => ({
     id: e.id,
     name: workshopName(e.title),
     tutorId: by ?? "",
     at: start,
+    // who led it can still be put right there
+    ...(!marked && verdict !== "called_off" && { href: `/admin/workshops?open=${e.id}` }),
     why:
       verdict === "pay" || !verdict
         ? "In pay within the hour"

@@ -130,6 +130,8 @@ export interface UnpaidClass {
   tutorId: string;
   at: string;
   why: string;
+  /** Where it can be put right, for a workshop. */
+  href?: string;
 }
 
 /** Every class of these days that is over and has no pay, with the reason, the newest first. Throws when it cannot
