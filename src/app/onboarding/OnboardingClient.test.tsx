@@ -68,7 +68,7 @@ vi.mock("./_steps/AccountStep", () => ({
 }));
 
 import OnboardingClient from "./OnboardingClient";
-import { FINDER, ONBOARDING_STEPS } from "./_steps/shared";
+import { FINDER, gapLine, ONBOARDING_STEPS } from "./_steps/shared";
 import { handOver } from "@/lib/onboarding/from-page";
 
 const PLAN = ONBOARDING_STEPS.indexOf("plan");
@@ -180,6 +180,19 @@ describe("back signed in, the account just made", () => {
     );
     await waitFor(() => expect(sessionStorage.getItem("karman:finder:next")).toBeNull());
     expect(sessionStorage.getItem("karman:finder:next")).toBeNull();
+  });
+
+  it("opens on the level check again when the page is loaded again there", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    sessionStorage.setItem("karman:finder:next", "/learn/diagnostic");
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
+    await waitFor(() => expect(sessionStorage.getItem("karman:finder:next")).toBeNull());
+    cleanup();
+    saveAnswers.mockClear();
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} who="student" />);
+    expect(await screen.findByRole("button", { name: FINDER.ready.start })).toBeInTheDocument();
+    // what is on the account already is not written over with nothing
+    expect(saveAnswers).not.toHaveBeenCalled();
   });
 
   it("shows the flow as it is when nowhere was kept to go", async () => {
@@ -326,5 +339,44 @@ describe("the browser's own Back", () => {
     await screen.findByTestId("account");
     fireEvent.popState(window);
     expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
+  });
+});
+
+describe("a browser used before", () => {
+  it("still asks who this is, so the other one can be picked", async () => {
+    localStorage.setItem("karman:known", JSON.stringify({ role: "student" }));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    expect(await screen.findByRole("radio", { name: /student/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /parent/i })).toBeInTheDocument();
+  });
+
+  it("goes back to the code that is on its way", async () => {
+    sessionStorage.setItem("karman:finder", JSON.stringify(answers("student")));
+    sessionStorage.setItem("karman:finder:next", "/learn/diagnostic");
+    sessionStorage.setItem("karman:code", JSON.stringify({ email: "maya@example.com" }));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    expect(await screen.findByTestId("account")).toBeInTheDocument();
+  });
+});
+
+it("never offers to push past the top score", () => {
+  expect(gapLine(1600, 1600)).not.toMatch(/past/);
+  expect(gapLine(1400, 1400)).toMatch(/past 1400/);
+});
+
+describe("with the keyboard alone", () => {
+  it("moves among the answers with the arrows, and is taken to each new question", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn={false} call={call} />);
+    const [student, parent] = await screen.findAllByRole("radio");
+    student.focus();
+    fireEvent.keyDown(student, { key: "ArrowDown" });
+    expect(parent).toHaveFocus();
+    fireEvent.keyDown(parent, { key: "ArrowRight" });
+    expect(student).toHaveFocus();
+    // moving is not answering
+    expect(student).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(student);
+    const title = await screen.findByRole("heading", { name: FINDER.month.headline });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });

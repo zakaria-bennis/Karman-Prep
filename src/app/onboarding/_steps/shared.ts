@@ -11,6 +11,8 @@ export const goalStart = (score: number | null): number =>
 
 /** Kept in the tab: the answers, and where the tap before the account was headed (a path on this site). */
 export const KEEP = "karman:finder";
+/** The answers are on the new account and its level check is next: a page loaded again opens there. */
+export const READY = "karman:finder:ready";
 export const GO_NEXT = "karman:finder:next";
 export const NOT_SURE = "not_sure";
 
@@ -190,6 +192,12 @@ export const FINDER = {
       password: "That password needs a little more. The list shows what's missing.",
       leaked: "That password has shown up in a data leak, so it isn't safe. Another one will work.",
       slow: "That was a lot of tries in a row. Give it a minute, then it will work again.",
+      // the sign-in service keeps its place in a cookie: with none allowed it never starts
+      cookies: "Your browser is blocking cookies. Allow them for this site, then try again.",
+      noEmail: "Type your email first.",
+      short: "Type all six digits of the code.",
+      // the same email was started again in another tab, or too long ago
+      gone: "That one was replaced or ran out. Press Continue for a fresh code.",
       offline: "We couldn't connect. Once your internet is back, this will work.",
       provider: "That didn't open. Your email works here too.",
       preview: "This computer's preview can't make accounts. The live site can.",
@@ -268,6 +276,7 @@ export const FINDER_PARENT = {
 export function gapLine(baseline: number | null, goal: number): string {
   if (baseline === null) return `A ${goal}. Love it. Next, we find where you start.`;
   const gap = goal - baseline;
+  if (baseline >= 1600) return `You're already at ${baseline}, the top score. Let's keep it there.`;
   if (gap <= 0) return `You're already at ${baseline}. Let's push past ${goal}.`;
   return `From ${baseline} to ${goal}. That's ${gap} points. Let's go get them.`;
 }

@@ -31,66 +31,16 @@ import {
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
-import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
-import { tidyName } from "@/lib/marketing/typed-name";
-import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
+import { formatPhone, okName } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
+import { INPUT, OK, WRONG, problem, tidied, type Field } from "./fields";
 
 type Who = "parent" | "student";
-type Field = "email" | "name" | "student" | "phone";
 type Pay = "full" | "installments";
 const STEPS = ["who", "email", "student", "parent", "date", "pay"] as const;
 const at = (step: (typeof STEPS)[number]) => STEPS.indexOf(step);
-
-/** Whether a field's answer will do. */
-const OK: Record<Field, (v: string) => boolean> = {
-  email: okEmail,
-  name: okName,
-  student: okName,
-  phone: okPhone,
-};
-const WRONG: Record<Field, string> = {
-  email: W.errors.email,
-  name: W.errors.name,
-  student: W.errors.name,
-  phone: W.errors.phone,
-};
-/** What to say of a field that will not do: a name left empty is missing, not mistyped. */
-const problem = (k: Field, value: string) =>
-  (k === "name" || k === "student") && !value.trim() ? W.errors.noName : WRONG[k];
-/** What a field shows of what is typed in it: a phone number set out, a name with nothing but its letters. */
-const tidied = (k: Field, field: HTMLInputElement, event?: Event) =>
-  k === "phone" ? tidyPhone(field, event) : k === "email" ? field.value : tidyName(field, event);
-const INPUT: Record<Field, Record<string, string | number | boolean>> = {
-  email: {
-    type: "email",
-    inputMode: "email",
-    autoComplete: "email",
-    autoCapitalize: "off",
-    autoCorrect: "off",
-    spellCheck: false,
-    maxLength: 254,
-  },
-  name: {
-    type: "text",
-    autoComplete: "name",
-    autoCapitalize: "words",
-    autoCorrect: "off",
-    spellCheck: false,
-    maxLength: 80,
-  },
-  student: {
-    type: "text",
-    autoComplete: "off",
-    autoCapitalize: "words",
-    autoCorrect: "off",
-    spellCheck: false,
-    maxLength: 40,
-  },
-  phone: PHONE_INPUT,
-};
 
 /** What the signed-in account already says (lib/reserve/buyer.ts). */
 export interface ReserveMe {
@@ -274,8 +224,14 @@ export default function ReserveForm({
   /** The arrow keys walk through the choices, so they only pick one; Space or Enter then goes on, as a
    *  tap does. Otherwise no one on a keyboard could get past the first choice. */
   const walking = useRef(false);
-  const onKeys = (e: KeyboardEvent) => {
+  const onKeys = (e: KeyboardEvent, goOn: () => void) => {
     walking.current = e.key.startsWith("Arrow");
+    // a browser sends no click for Space on a choice that is picked already, and none for Enter
+    const on = e.target;
+    if ((e.key !== "Enter" && e.key !== " ") || !(on instanceof HTMLInputElement) || !on.checked)
+      return;
+    e.preventDefault();
+    goOn();
   };
   const choose = (programId: string) => {
     setProgram(programId);
@@ -514,7 +470,7 @@ export default function ReserveForm({
         <fieldset
           className="rs-dates"
           data-n={programs.length}
-          onKeyDown={onKeys}
+          onKeyDown={(e) => onKeys(e, () => program && choose(program))}
           onKeyUp={() => (walking.current = false)}
         >
           <legend className="rs-trap">{W.score.headline}</legend>
@@ -546,6 +502,19 @@ export default function ReserveForm({
     pay: (
       <>
         {/* which cohort this is, with a way to change it: it may have been filled in for them */}
+        {who === "parent" && v.student ? (
+          <p className="rs-note rs-chosen">
+            {W.pay.seatFor.replace("{name}", v.student.trim())}{" "}
+            <button
+              type="button"
+              className="rs-change"
+              disabled={busy}
+              onClick={() => go(at("student"))}
+            >
+              {W.pay.change}
+            </button>
+          </p>
+        ) : null}
         <p className="rs-note rs-chosen">
           {picked
             ? W.pay.chosen
@@ -568,7 +537,7 @@ export default function ReserveForm({
         <fieldset
           className="rs-pay"
           disabled={busy}
-          onKeyDown={onKeys}
+          onKeyDown={(e) => onKeys(e, () => pay && choosePay(pay))}
           onKeyUp={() => (walking.current = false)}
         >
           <legend className="rs-trap">{W.pay.headline}</legend>

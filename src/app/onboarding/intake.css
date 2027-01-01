@@ -587,9 +587,14 @@
 .ks .ob-wheel > div::-webkit-scrollbar {
   display: none;
 }
-.ks .ob-wheel > div:focus-visible {
+/* the ring is the whole wheel's: the part that scrolls fades out at its edges, and its ring with it */
+.ks .ob-wheel:has(> div:focus-visible) {
+  border-radius: 18px;
   outline: var(--ring-w) solid rgb(var(--k-info));
   outline-offset: var(--ring-gap);
+}
+.ks.ks.ks .ob-wheel > div:focus-visible {
+  outline: 0;
 }
 .ks .ob-wheel > div > button {
   display: grid;

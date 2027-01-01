@@ -266,3 +266,40 @@
 .ks [data-held~="after"]::after {
   animation-play-state: paused !important;
 }
+/* a field with a problem, with the cursor in it: its red edge and a ring round it, so the two can be told apart */
+.ks .k-field :is(input, select, textarea)[aria-invalid="true"]:focus {
+  outline-color: #b3261e;
+}
+/* whatever the keyboard goes to stops clear of the top bar */
+.ks main :where(a, button, input, select, textarea, summary, [tabindex="0"]) {
+  scroll-margin-top: 96px;
+}
+/* a question the keyboard was taken to is a place to read from, not a control */
+.ks [tabindex="-1"]:focus {
+  outline: 0;
+}
+/* fields and the site's question bar are drawn with shadows, which a high-contrast screen leaves out */
+@media (forced-colors: active) {
+  .ks :is(.rs-pill, .askbar-box, .k-field input, .k-field select, .k-field textarea) {
+    border: 1px solid CanvasText;
+  }
+  .ks :is(.rs-pill, .askbar-box):focus-within {
+    outline: 3px solid Highlight;
+  }
+}
+/* said only with JavaScript switched off (SitePage.tsx): at the foot of the screen, clear of the top bar */
+.ks .no-js {
+  position: fixed;
+  z-index: 40;
+  inset: auto 12px 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 560px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #fffaf2;
+  color: #241d2c;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}

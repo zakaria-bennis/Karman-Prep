@@ -214,7 +214,7 @@
   font: inherit;
 }
 .ks .ct-detail input::placeholder {
-  color: rgb(255 255 255 / 0.86);
+  color: rgb(255 255 255 / 0.94);
   opacity: 1;
 }
 .ks .ct-detail input:-webkit-autofill {

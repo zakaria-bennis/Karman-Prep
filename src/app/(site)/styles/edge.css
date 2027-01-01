@@ -44,10 +44,10 @@
       0px 100000px,
       0px 80px;
   }
-  .ks.lit[data-foot]:not(:has(.hd:focus-within, .hd [aria-expanded="true"]))::before {
+  .ks.lit[data-foot]:not([data-bar])::before {
     opacity: 0;
   }
-  .ks.lit:has(.gl[data-walk])::before {
+  .ks.lit[data-walking]::before {
     content: none;
   }
 

@@ -188,13 +188,22 @@ export default function CallForm({
     sayTime(
       local
         ? centralInstant(d, h)
-            .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+            .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
             .toLowerCase()
         : fmtTime(h)
     );
+  /** "Sat ", before a time that falls on another day where the visitor is: 11 pm Central is the next morning
+   *  in London, and it stands under the Central day it was picked from. */
+  const otherDay = (d: Date, h: number) => {
+    if (!local) return "";
+    const at = centralInstant(d, h);
+    return at.getDate() === d.getUTCDate()
+      ? ""
+      : `${at.toLocaleDateString("en-US", { weekday: "short" })} `;
+  };
   const dayLabel = (d: Date, h: number) =>
     local
-      ? centralInstant(d, h).toLocaleDateString([], {
+      ? centralInstant(d, h).toLocaleDateString("en-US", {
           weekday: "long",
           month: "long",
           day: "numeric",
@@ -353,7 +362,7 @@ export default function CallForm({
             setErrors((e) => ({ ...e, slot: "" }));
           }}
           w={w}
-          timeLabel={timeLabel}
+          timeLabel={(d, h) => otherDay(d, h) + timeLabel(d, h)}
         />
         {/* the time picked reads under the calendar, where the slot's message goes too */}
         <p className="cf-note">{w.note.replace("{zone}", local ? zoneName() : "Central Time")}</p>

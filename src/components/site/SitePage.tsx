@@ -12,6 +12,7 @@ import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
+import { askYoungSerif } from "@/app/fonts/young-serif";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
 import { NEXT_PAGE_RULES } from "./next-page";
@@ -232,6 +233,7 @@ export default function SitePage({
   className?: string;
 }) {
   const lit = kind === "home" || kind === "lit";
+  if (lit) askYoungSerif();
   /* the first photograph: the valley, or the room for a page that begins in it */
   const still = visit === "desk" ? "village/still-desk" : "still";
   return (
@@ -252,6 +254,10 @@ export default function SitePage({
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
+        <p className="no-js">
+          JavaScript is switched off in this browser. You can read this page, but to fill in a form,
+          please switch JavaScript on.
+        </p>
       </noscript>
       <a className="skip" href="#main">
         Skip to content

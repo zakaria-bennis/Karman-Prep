@@ -25,6 +25,7 @@ describe("the cookie card", () => {
     "/reserve/welcome",
     "/reserve/pay",
     "/call",
+    "/contact",
     "/private-tutoring/start",
     "/auth/sign-in",
     "/auth/sign-up/verify-email-address",
@@ -113,4 +114,36 @@ describe("the cookie card and the page's opening", () => {
     render(<ReplayConsentBanner show />);
     expect(card()).not.toBeNull();
   });
+});
+
+it("answered with the keyboard, gives the place on the page back", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("{}"))
+  );
+  render(
+    <>
+      <button type="button">On the page</button>
+      <ReplayConsentBanner show />
+    </>
+  );
+  const here = screen.getByRole("button", { name: "On the page" });
+  here.focus();
+  const no = screen.getByRole("button", { name: "Essentials only" });
+  no.focus();
+  // the test's browser does not know a focus that came by key
+  const asked = vi.spyOn(no, "matches").mockReturnValue(true);
+  fireEvent.click(no);
+  expect(asked).toHaveBeenCalledWith(".kc :focus-visible");
+  await vi.waitFor(() => expect(card()).toBeNull());
+  expect(here).toHaveFocus();
+});
+
+it("keeps what the keyboard goes to above itself, and gives the room back", () => {
+  const room = () => document.documentElement.style.scrollPaddingBottom;
+  const { unmount } = render(<ReplayConsentBanner show />);
+  expect(room()).not.toBe("");
+  unmount();
+  expect(room()).toBe("");
 });

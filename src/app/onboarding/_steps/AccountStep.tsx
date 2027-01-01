@@ -12,7 +12,7 @@ import { LAST_USED, useLastWay } from "@/components/auth/last-way";
 import "@/components/auth/last-used.css";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
 import { PROVIDER_LOGO } from "@/components/auth/provider-logos";
-import { useAccountFlow } from "@/components/auth/use-account-flow";
+import { codeWait, useAccountFlow } from "@/components/auth/use-account-flow";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { Guide } from "./Guide";
 import { Progress } from "./Parts";
@@ -47,7 +47,7 @@ export function AccountStep({
   const { stage, busy, problem } = flow;
   const last = useLastWay();
   const badge = <span className="last-used">{LAST_USED}</span>;
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => codeWait.read().email ?? "");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
   const [code, setCode] = useState("");
@@ -60,6 +60,12 @@ export function AccountStep({
     if (arrived.current) card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
     arrived.current = true;
   }, [stage]);
+
+  // a field to put right has the cursor
+  useEffect(() => {
+    if (problem === "email" || problem === "noEmail" || problem === "code" || problem === "short")
+      card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+  }, [problem]);
 
   const say =
     stage === "code"
@@ -136,7 +142,7 @@ export function AccountStep({
                   <label
                     className="rs-pill"
                     data-filled={email ? true : undefined}
-                    data-bad={problem === "email" ? true : undefined}
+                    data-bad={problem === "email" || problem === "noEmail" ? true : undefined}
                   >
                     <span>{W.email}</span>
                     <input
@@ -147,7 +153,7 @@ export function AccountStep({
                       autoCapitalize="none"
                       spellCheck={false}
                       value={email}
-                      aria-invalid={problem === "email" || undefined}
+                      aria-invalid={problem === "email" || problem === "noEmail" || undefined}
                       aria-describedby={problem ? "ob-acct-msg" : undefined}
                       onChange={(e) => setEmail(e.target.value)}
                     />
@@ -235,7 +241,7 @@ export function AccountStep({
                 <label
                   className="rs-pill ob-code"
                   data-filled={code ? true : undefined}
-                  data-bad={problem === "code" ? true : undefined}
+                  data-bad={problem === "code" || problem === "short" ? true : undefined}
                 >
                   <span>{W.code.field}</span>
                   <input
@@ -246,7 +252,7 @@ export function AccountStep({
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={code}
-                    aria-invalid={problem === "code" || undefined}
+                    aria-invalid={problem === "code" || problem === "short" || undefined}
                     aria-describedby={problem ? "ob-acct-msg" : undefined}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, "").slice(0, 6);

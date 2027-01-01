@@ -28,7 +28,7 @@
 // ============================================================
 
 import { Fox } from "@/components/portal/Fox";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import { usePathname } from "next/navigation";
 import "./consent.css";
@@ -111,6 +111,8 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
   const [submitting, setSubmitting] = useState(false);
   const [seen, setSeen] = useState(openingSeen);
   const pathname = usePathname();
+  /** Where the keyboard was before it came to the card: it goes back there once the card is answered. */
+  const before = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!show || seen) return;
@@ -128,9 +130,23 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     };
   }, [show, seen]);
 
+  // the card lies over the foot of the screen: whatever the keyboard goes to stops above it
+  const cardRef = useRef<HTMLDivElement>(null);
+  const standing = show && seen && !dismissed && !cardHiddenOn(pathname);
+  useEffect(() => {
+    if (!standing || !cardRef.current) return;
+    const page = document.documentElement.style;
+    page.scrollPaddingBottom = `${cardRef.current.offsetHeight + 24}px`;
+    return () => {
+      page.scrollPaddingBottom = "";
+    };
+  }, [standing]);
+
   if (!show || !seen || dismissed || cardHiddenOn(pathname)) return null;
 
   async function submit(choice: "yes" | "no") {
+    // pressed with the keyboard: the buttons are switched off as it saves, which drops the place on the page
+    const byKeys = !!document.activeElement?.matches(".kc :focus-visible");
     setSubmitting(true);
     try {
       const res = await fetch("/api/consent", {
@@ -153,7 +169,13 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     // The cookie takes its bite and the card drops away; reduced motion skips straight to gone.
     setLeaving(true);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => setDismissed(true), still ? 0 : 380);
+    setTimeout(
+      () => {
+        if (byKeys) before.current?.focus({ preventScroll: true });
+        setDismissed(true);
+      },
+      still ? 0 : 380
+    );
   }
 
   return (
@@ -162,6 +184,11 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
       aria-labelledby="replay-consent-title"
       aria-describedby="replay-consent-body"
       className="kc"
+      ref={cardRef}
+      onFocus={(e) => {
+        const from = e.relatedTarget;
+        if (from instanceof HTMLElement && !e.currentTarget.contains(from)) before.current = from;
+      }}
       data-leaving={leaving ? "" : undefined}
     >
       <div className="kc-top">

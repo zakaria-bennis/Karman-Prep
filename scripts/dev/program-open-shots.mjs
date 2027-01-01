@@ -130,15 +130,19 @@ for (const [name, shot] of Object.entries(SHOTS))
       await page.clock.pauseAt(new Date(Date.parse(shot.at ?? NOW) + 60_000));
       await page.evaluate(SAME_DAY, phone && name === "class");
       await page.waitForTimeout(500);
+      const shown = await page.screenshot();
+      // a narrower one for phones with fewer dots (program/on-phone.ts)
+      if (phone)
+        await sharp(shown)
+          .resize(760)
+          .webp({ quality: 78 })
+          .toFile(`public/site/program/open-${name}-phone-narrow-${mode}.webp`);
       const file = `public/site/program/open-${name}-${size}-${mode}.webp`;
       const {
         width,
         height,
         size: bytes,
-      } = await sharp(await page.screenshot())
-        .resize(SAVED[size])
-        .webp({ quality: 78 })
-        .toFile(file);
+      } = await sharp(shown).resize(SAVED[size]).webp({ quality: 78 }).toFile(file);
       console.log(file, width, height, `${Math.round(bytes / 1024)} KB`);
       await ctx.close();
     }

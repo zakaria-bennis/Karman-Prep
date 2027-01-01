@@ -80,7 +80,8 @@
 }
 .ks .askbar-box:focus-within {
   box-shadow:
-    0 0 0 3px rgba(26, 134, 247, 0.35),
+    0 0 0 3px #1a66d8,
+    0 0 0 5px #fff,
     0 14px 30px -22px rgba(29, 26, 34, 0.7);
 }
 .ks .askbar-box input {

@@ -133,7 +133,8 @@ describe("the choices from a keyboard", () => {
     arrowTo(pay()[0], pay()[1]);
     await wait(300);
     expect(payForSeat).not.toHaveBeenCalled();
-    fireEvent.click(pay()[1]); // Space on the one already picked
+    // Space on the one already picked: a browser sends the key and no click
+    fireEvent.keyDown(pay()[1], { key: " " });
     await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
     expect(vi.mocked(payForSeat).mock.calls[0][0]).toMatchObject({ payment: "installments" });
   });
@@ -316,4 +317,17 @@ describe("when the payment page cannot open", () => {
     expect(await screen.findByText(RESERVE.errors.server)).toBeInTheDocument();
     await waitFor(() => expect(shown).toContain(RESERVE.errors.server));
   });
+});
+
+it("says whose seat is being paid for, to a parent coming back to it, with a way to change it", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "Sam", fullName: "Sam Doe", satDate: "2027-05-01" }}
+      open={{ ...open, who: "parent" }}
+    />
+  );
+  expect(screen.getByText("Maya's seat.")).toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole("button", { name: RESERVE.pay.change })[0]);
+  expect(screen.getByRole("heading").textContent).toBe(RESERVE.names.parent.headline);
 });

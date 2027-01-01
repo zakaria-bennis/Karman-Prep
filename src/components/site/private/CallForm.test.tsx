@@ -56,6 +56,22 @@ describe("the free-call form", () => {
     expect(screen.getByText(/^The call takes 20 minutes\. Times are in/)).toHaveTextContent(zone);
   });
 
+  it("names the day of a time that falls on the next one where the visitor is", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    open();
+    // 9 am Central is midnight or 11 pm in Tokyo, so an afternoon there is the next morning
+    expect(
+      screen.getAllByRole("radio", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) / }).length
+    ).toBeGreaterThan(0);
+    vi.stubEnv("TZ", "America/Chicago");
+    cleanup();
+    open();
+    expect(
+      screen.queryAllByRole("radio", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+(:\d+)? [ap]m/ })
+    ).toEqual([]);
+    vi.unstubAllEnvs();
+  });
+
   it("puts everything back after a reload", () => {
     open();
     fill();

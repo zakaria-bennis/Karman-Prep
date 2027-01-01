@@ -6,16 +6,32 @@ import type { ComponentProps } from "react";
 
 export const MODES = ["day", "night"] as const;
 
+/** A second, narrower file of the same picture (`<src>-narrow-day.webp`), for a screen with fewer dots. */
+export interface Narrow {
+  /** How wide the two files are, in dots: the narrow one, then the full one. */
+  wide: readonly [narrow: number, full: number];
+  /** How wide the picture stands on the page, as in an img's `sizes`. */
+  sizes: string;
+}
+export const srcSetOf = (src: string, when: string, { wide }: Narrow) =>
+  `${src}-narrow-${when}.webp ${wide[0]}w, ${src}-${when}.webp ${wide[1]}w`;
+
 export default function ByMode({
   src,
   alt,
+  narrow,
   ...img
-}: Omit<ComponentProps<"img">, "src" | "loading"> & { src: string; alt: string }) {
+}: Omit<ComponentProps<"img">, "src" | "srcSet" | "sizes" | "loading"> & {
+  src: string;
+  alt: string;
+  narrow?: Narrow;
+}) {
   return MODES.map((when) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       key={when}
       {...img}
+      {...(narrow && { srcSet: srcSetOf(src, when, narrow), sizes: narrow.sizes })}
       src={`${src}-${when}.webp`}
       alt={alt}
       data-when={when}

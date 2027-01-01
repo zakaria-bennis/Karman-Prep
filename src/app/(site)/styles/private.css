@@ -503,7 +503,7 @@
   scale: 0.94;
 }
 .ks .sp button:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {

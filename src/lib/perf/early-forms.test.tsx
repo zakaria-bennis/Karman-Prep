@@ -102,3 +102,12 @@ it("marks every form on the public site, sign-in and the plan-finder, and no for
   expect(site.filter((x) => !marked(x.tag) && !x.tag.includes("co-code"))).toEqual([]);
   expect(forms("src").filter((x) => marked(x.tag) && /\saction=/.test(x.tag))).toEqual([]);
 });
+
+it("sends nothing anywhere when no code ever comes: no name or number in the page's address", () => {
+  const form = serve(
+    <form {...NEEDS_CODE}>
+      <input name="phone" />
+    </form>
+  );
+  expect(form.method).toBe("dialog");
+});

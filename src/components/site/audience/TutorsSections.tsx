@@ -15,10 +15,15 @@ import { Check } from "./Check";
 import PhoneFilm from "./PhoneFilm";
 import PortalTour from "./PortalTour";
 
+/** The laptop's screen, far smaller on a phone. */
+const DESK = {
+  wide: [1040, 2232],
+  sizes: "(max-width: 430px) 83vw, (max-width: 820px) 545px, 708px",
+} as const;
 /** The opening's devices. On a phone the second one stands below the screen, and waits its turn. */
 const FIRST: readonly First[] = [
   { src: "/site/tutors/macbook" },
-  { src: "/site/tutors/prepare-desk" },
+  { src: "/site/tutors/prepare-desk", narrow: DESK },
   { src: "/site/tutors/film-phone", on: "(min-width: 641px)" },
 ];
 
@@ -54,7 +59,13 @@ export default function TutorsSections({ start }: { start: string }) {
           <div className="au-set">
             <figure className="au-desk">
               <MacFrame>
-                <ByMode src="/site/tutors/prepare-desk" alt={onMac} width={1240} height={802} />
+                <ByMode
+                  src="/site/tutors/prepare-desk"
+                  narrow={DESK}
+                  alt={onMac}
+                  width={1240}
+                  height={802}
+                />
               </MacFrame>
               <figcaption>{screens["laptop caption"]}</figcaption>
             </figure>

@@ -456,7 +456,11 @@ export default function CabinStage({
           <div className="cb-late" role="status">
             {late ? (
               <>
-                <p>This is taking longer than it should. Check your connection, then try again.</p>
+                <p>
+                  {navigator.cookieEnabled
+                    ? "This is taking longer than it should. Check your connection, then try again."
+                    : "Your browser is blocking cookies, and signing in needs them. Allow them for this site, then try again."}
+                </p>
                 <button type="button" className="cb-again" onClick={() => location.reload()}>
                   Try again
                 </button>

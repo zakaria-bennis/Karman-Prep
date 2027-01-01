@@ -58,3 +58,28 @@ it("a page brought back by the browser takes the choice made on the page after i
   expect(ks.dataset.mode).toBe("dark");
   expect(screen.getByText("Dark mode").getAttribute("aria-checked")).toBe("true");
 });
+
+it("says on the page that the top bar is in use, so it stays at the foot", async () => {
+  render(
+    <div id="ks" data-mode="light">
+      <div className="hd">
+        <a href="/program">Program</a>
+        <button aria-expanded="false">You</button>
+      </div>
+      <button>Below</button>
+      <ShellBehaviour />
+    </div>
+  );
+  const ks = document.getElementById("ks")!;
+  const inUse = (yes: boolean) => vi.waitFor(() => expect(ks.hasAttribute("data-bar")).toBe(yes));
+  await inUse(false);
+  act(() => screen.getByText("Program").focus());
+  await inUse(true);
+  act(() => screen.getByText("Below").focus());
+  await inUse(false);
+  // opened with a press that leaves the focus where it was, as in Safari
+  screen.getByText("You").setAttribute("aria-expanded", "true");
+  await inUse(true);
+  screen.getByText("You").setAttribute("aria-expanded", "false");
+  await inUse(false);
+});

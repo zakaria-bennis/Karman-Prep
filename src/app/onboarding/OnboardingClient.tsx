@@ -41,6 +41,7 @@ import {
   FINDER,
   GO_NEXT,
   KEEP,
+  READY,
   NOT_SURE,
   FINDER_PARENT,
   ONBOARDING_STEPS,
@@ -50,8 +51,10 @@ import {
   type Role,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
+import { codeWait } from "@/components/auth/use-account-flow";
 import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
+import { arrowKeys } from "./_steps/radio-keys";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress } from "./_steps/Parts";
 import { ClassStep } from "./_steps/ClassStep";
@@ -171,7 +174,9 @@ export default function OnboardingClient({
   useEffect(() => {
     try {
       // /onboarding?fresh=1 starts over: the kept answers are dropped (used when reviewing the flow)
-      if (new URLSearchParams(window.location.search).has("fresh")) sessionStorage.removeItem(KEEP);
+      if (new URLSearchParams(window.location.search).has("fresh"))
+        for (const key of [KEEP, READY]) sessionStorage.removeItem(key);
+      if (signedIn && who !== "parent" && sessionStorage.getItem(READY)) setMade(true);
       const k = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
       // Who this is: the account says, when there is one. Before an account exists, what this browser
       // was told. (A signed-in account never takes it from the browser: on a shared family computer
@@ -188,6 +193,9 @@ export default function OnboardingClient({
       if (before) {
         setRole(before);
         setSure(true);
+        // told only to this browser, maybe by someone else who uses it: the welcome asks with its two cards, one
+        // tap as before, so the other one is always there to pick
+        if (!who) setChose(true);
       }
       if (k && typeof k.step === "number") {
         if (!before) setRole(k.role);
@@ -202,6 +210,8 @@ export default function OnboardingClient({
         setPrior(k.prior);
         setStep(Math.min(k.step, STEPS.length - 1));
         setTold(k.told ?? []);
+        // loaded again while a code was on its way (a look at the mail): straight back to it
+        if (!signedIn && codeWait.read().email) setAccount(sessionStorage.getItem(GO_NEXT));
       }
       const page = takeOver();
       if (page.score) {
@@ -464,6 +474,19 @@ export default function OnboardingClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, step]);
 
+  // The next question comes in where the old one was, and the answer that was pressed is gone with it: the keyboard
+  // and a screen reader go to the new question, not back to the top of the page.
+  const shown = account ? "" : made ? "made" : at;
+  const first = useRef(shown);
+  useEffect(() => {
+    if (!shown || first.current === shown) return;
+    first.current = shown;
+    const title = document.querySelector<HTMLElement>(".ob h1, .ob-moment .ob-say");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }, [shown]);
+
   const said: Record<StepName, string> = {
     hello: W.hello,
     role: W.role.say,
@@ -558,7 +581,12 @@ export default function OnboardingClient({
             {moment ? (
               <Guide say={said[at]} big>
                 {askWho ? (
-                  <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                  <div
+                    className="ob-roles"
+                    role="radiogroup"
+                    aria-label={W.role.headline}
+                    onKeyDown={arrowKeys}
+                  >
                     {(["student", "parent"] as const).map((r) => (
                       <button
                         type="button"
@@ -591,7 +619,12 @@ export default function OnboardingClient({
                 {at === "role" && (
                   <>
                     <h1>{W.role.headline}</h1>
-                    <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                    <div
+                      className="ob-roles"
+                      role="radiogroup"
+                      aria-label={W.role.headline}
+                      onKeyDown={arrowKeys}
+                    >
                       {(["student", "parent"] as const).map((r) => (
                         <button
                           type="button"

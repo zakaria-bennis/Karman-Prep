@@ -161,6 +161,22 @@ export default function ShellBehaviour() {
       offs.push(() => foot.disconnect());
     }
 
+    /* ---------- the top bar in use (data-bar): the keyboard is in it, or one of its menus is open. Then it stays at the
+       foot of the page (foot.css, edge.css). Said on the page, because CSS asking with :has() restyled all of it ---------- */
+    const bar = ks.querySelector<HTMLElement>(".hd");
+    if (bar) {
+      const used = () =>
+        ks.toggleAttribute(
+          "data-bar",
+          bar.contains(document.activeElement) || !!bar.querySelector('[aria-expanded="true"]')
+        );
+      bar.addEventListener("focusin", used, { signal });
+      bar.addEventListener("focusout", () => queueMicrotask(used), { signal });
+      const opened = new MutationObserver(used);
+      opened.observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+      offs.push(() => opened.disconnect());
+    }
+
     /* ---------- phone menu ---------- */
     const sheet = ks.querySelector<HTMLElement>("#menu");
     const mbtn = ks.querySelector<HTMLButtonElement>(".hd .menu");

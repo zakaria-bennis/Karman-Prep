@@ -8,7 +8,7 @@ import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { okScore } from "@/lib/marketing/lead-rules";
 import { saveAnswersAction } from "../answers-action";
 import { Guide } from "./Guide";
-import { FINDER, GO_NEXT, KEEP, NOT_SURE } from "./shared";
+import { FINDER, GO_NEXT, KEEP, NOT_SURE, READY } from "./shared";
 
 const W = FINDER.ready;
 
@@ -25,13 +25,16 @@ async function finishAccount() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ role: "student" }),
   });
-  const { satDate = "", goal = "" } = kept ?? {};
+  // saved already, before the page was loaded again
+  if (!kept) return;
+  const { satDate = "", goal = "" } = kept;
   const saved = await saveAnswersAction({
     satDate: satDate === NOT_SURE ? "" : satDate,
     goal: okScore(goal, 400) ? goal : "",
   });
   if (!saved.ok) return;
   try {
+    sessionStorage.setItem(READY, "1");
     sessionStorage.removeItem(KEEP);
     sessionStorage.removeItem(GO_NEXT);
   } catch {

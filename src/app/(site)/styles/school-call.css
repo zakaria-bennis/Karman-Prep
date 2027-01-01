@@ -224,7 +224,7 @@
   cursor: pointer;
 }
 .ks .au-back:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
   border-radius: 8px;
 }

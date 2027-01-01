@@ -20,11 +20,13 @@ import SchoolCallForm from "./SchoolCallForm";
 /** Where every main button goes: the book-a-call card at the foot of the page. */
 const CALL = "#call";
 
+/** The phone's screen, in a file for fewer dots too. */
+const PHONE = { wide: [600, 900], sizes: "274px" } as const;
 /** The opening's devices: a phone screen has only the phone, the rest only the laptop (schools.css). */
 const FIRST: readonly First[] = [
   { src: "/site/tutors/macbook", on: "(min-width: 641px)" },
   { src: "/site/school/today-desk", on: "(min-width: 641px)" },
-  { src: "/site/school/today-phone", on: "(max-width: 640px)" },
+  { src: "/site/school/today-phone", on: "(max-width: 640px)", narrow: PHONE },
 ];
 
 export default function SchoolsSections() {
@@ -72,6 +74,7 @@ export default function SchoolsSections() {
                 <PhoneStatus />
                 <ByMode
                   src="/site/school/today-phone"
+                  narrow={PHONE}
                   alt={open["on phone"]}
                   width={375}
                   height={822}

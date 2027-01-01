@@ -1,5 +1,7 @@
 "use client";
 
+import { arrowKeys } from "./radio-keys";
+
 // The pieces every guided form on the landscape shares (the plan-finder and the registration flight):
 // the segmented progress with its back button, and a list of answers to pick one from. The score's wheel is
 // ScoreWheel.tsx, the frame they stand in StepFrame.tsx. Styles: app/onboarding/intake.css.
@@ -63,7 +65,12 @@ export function Options<T extends string | number>({
   row?: boolean;
 }) {
   return (
-    <div className={row ? "ob-opts ob-row" : "ob-opts"} role="radiogroup" aria-label={label}>
+    <div
+      className={row ? "ob-opts ob-row" : "ob-opts"}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={arrowKeys}
+    >
       {options.map(([id, text]) => {
         const dated = row ? /^(.+) (\d{4})$/.exec(text) : null;
         return (
