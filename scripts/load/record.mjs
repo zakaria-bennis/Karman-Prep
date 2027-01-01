@@ -37,20 +37,22 @@ const json = (body) => ({
   body: JSON.stringify(body),
 });
 
-await page("today-history", WHO.history, "/dashboard/student");
-await page("today-new", WHO.fresh, "/dashboard/student");
-await page("parent-home", WHO.parent, "/dashboard/parent");
-await page("tutor-home", WHO.tutor, "/tutor");
-await page("teacher-home", WHO.teacher, "/school");
-await page("chat-me", WHO.chat, "/api/chat/me");
-await page("chat-threads", WHO.chat, "/api/chat/dm/threads");
-await page("chat-dm", WHO.chat, `/api/chat/dm?withUserId=${WHO.chatTutor}&limit=60`);
-await page(
-  "chat-presence",
-  WHO.chat,
-  "/api/chat/presence",
-  json({ typing: null, watch: { withClerkId: WHO.chatTutor } })
-);
+if (!process.env.ONLY) {
+  await page("today-history", WHO.history, "/dashboard/student");
+  await page("today-new", WHO.fresh, "/dashboard/student");
+  await page("parent-home", WHO.parent, "/dashboard/parent");
+  await page("tutor-home", WHO.tutor, "/tutor");
+  await page("teacher-home", WHO.teacher, "/school");
+  await page("chat-me", WHO.chat, "/api/chat/me");
+  await page("chat-threads", WHO.chat, "/api/chat/dm/threads");
+  await page("chat-dm", WHO.chat, `/api/chat/dm?withUserId=${WHO.chatTutor}&limit=60`);
+  await page(
+    "chat-presence",
+    WHO.chat,
+    "/api/chat/presence",
+    json({ typing: null, watch: { withClerkId: WHO.chatTutor } })
+  );
+}
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? "/opt/pw-browsers/chromium",
@@ -81,49 +83,68 @@ const choose = async (p, n = 0) => {
   if (await choice.count()) await choice.click();
   else await p.locator("input[inputmode]").first().fill("1");
 };
-try {
-  const p = await as(WHO.history);
-  await p.goto(`${SITE}/dashboard/student?page=library`);
-  await p.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
-  await wait(2000);
-  await mark("set-start");
-  // another skill each time it is recorded: a set left open would be gone on with instead
-  await p
-    .getByRole("button", { name: /^Start/ })
-    .nth(Number(process.env.SKILL ?? 3))
-    .click();
-  await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
-  await wait(1500);
-  for (let i = 1; i <= 2; i++) {
-    await choose(p);
-    await mark("set-answer");
-    await p.getByRole("button", { name: "Submit" }).click();
-    await wait(1800);
-    await mark("set-next");
-    await p.getByRole("button", { name: /^Next/ }).last().click();
+if (!process.env.ONLY || process.env.ONLY === "set")
+  try {
+    const p = await as(WHO.history);
+    await p.goto(`${SITE}/dashboard/student?page=library`);
+    await p.locator("[data-ready]").getByRole("button", { name: /^Math/ }).first().click();
+    await wait(2000);
+    await mark("set-start");
+    // another skill each time it is recorded: a set left open would be gone on with instead
+    await p
+      .getByRole("button", { name: /^Start/ })
+      .nth(Number(process.env.SKILL ?? 3))
+      .click();
+    await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
     await wait(1500);
+    for (let i = 1; i <= 2; i++) {
+      await choose(p);
+      await mark("set-answer");
+      await p.getByRole("button", { name: "Submit" }).click();
+      await wait(1800);
+      await mark("set-next");
+      await p.getByRole("button", { name: /^Next/ }).last().click();
+      await wait(1500);
+      await mark(null);
+    }
+    // on to the end: the last answer closes the set and gives the points, the coins and the new levels
+    const end = p.getByRole("button", { name: "Finish", exact: true });
+    const submit = p.getByRole("button", { name: "Submit" });
+    for (let i = 0; i < 30 && !(await end.count()); i++) {
+      await choose(p);
+      await mark("set-finish"); // each answer writes over the one before, so the last one stays
+      await submit.click();
+      await wait(1500);
+      if (await end.count()) break;
+      await p.getByRole("button", { name: /^Next/ }).last().click();
+      await submit.waitFor();
+    }
+    await wait(1000);
     await mark(null);
+    if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  } catch (e) {
+    if (process.env.SHOT)
+      await browser.contexts()[0]?.pages()[0]?.screenshot({ path: process.env.SHOT });
+    console.log("the set stopped:", e.message.split("\n")[0]);
+    process.exitCode = 1;
   }
-} catch (e) {
-  console.log("the set stopped:", e.message.split("\n")[0]);
-  process.exitCode = 1;
-}
-try {
-  const p = await as(WHO.exam);
-  const page = `${SITE}/learn/exam/${process.env.FORM ?? 1}`;
-  await p.goto(page);
-  await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
-  await wait(800);
-  await mark("exam-open");
-  await p.goto(page);
-  await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
-  await wait(1000);
-  await choose(p, Number(process.env.CHOICE ?? 1));
-  await mark("exam-save"); // the exam saves by itself every 15 seconds
-  await wait(17_000);
-  await mark(null);
-} catch (e) {
-  console.log("the exam stopped:", e.message.split("\n")[0]);
-  process.exitCode = 1;
-}
+if (!process.env.ONLY || process.env.ONLY === "exam")
+  try {
+    const p = await as(WHO.exam);
+    const page = `${SITE}/learn/exam/${process.env.FORM ?? 1}`;
+    await p.goto(page);
+    await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
+    await wait(800);
+    await mark("exam-open");
+    await p.goto(page);
+    await p.locator("[data-choice-words], input[inputmode]").first().waitFor();
+    await wait(1000);
+    await choose(p, Number(process.env.CHOICE ?? 1));
+    await mark("exam-save"); // the exam saves by itself every 15 seconds
+    await wait(17_000);
+    await mark(null);
+  } catch (e) {
+    console.log("the exam stopped:", e.message.split("\n")[0]);
+    process.exitCode = 1;
+  }
 await browser.close();
