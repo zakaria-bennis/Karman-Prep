@@ -18,8 +18,7 @@ import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
-import { fraunces, youngSerif } from "@/components/plans/plan-fonts";
-import { hanken } from "@/components/site/hanken-font";
+import { FACE } from "@/components/shared/web-fonts";
 import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
@@ -173,7 +172,7 @@ export default function TrialOffer({
             {!note && (
               <>
                 <div
-                  className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+                  className={`kp-plans ${styles.card} ${FACE.hanken} ${FACE.youngSerif} ${FACE.fraunces}`}
                 >
                   <PlanCards
                     {...cards}

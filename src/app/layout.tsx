@@ -22,6 +22,7 @@ import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
 import ConsentGate from "@/components/consent/ConsentGate";
 import { SHARE_PICTURE } from "@/components/site/meta";
 import "./globals.css";
+import "./web-fonts.css";
 import "./tokens.css";
 import "./no-select.css";
 import "./touch.css";
@@ -30,7 +31,7 @@ import "./brand-buttons.css";
 import "./level-colors.css";
 
 // None of the faces in this file is preloaded: a preload here goes to every page, and the public pages and the
-// portals each preload the two they are set in (site/hanken-font.ts, site/home/fonts.ts, portal/fonts.ts). All of
+// portals each preload the two they are set in (web-fonts.css, components/shared/EarlyFaces.tsx). All of
 // them together were 560 KB before the first word on a phone (found 2026-12-23).
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

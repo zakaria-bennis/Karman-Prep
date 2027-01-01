@@ -6,8 +6,7 @@
 // Claude. Pages go by their plain names, with next and back; phone, tablet, laptop and desktop views; Undo for every
 // change; and a list of what you've done. Everything else is under "More". See docs/page-studio.md.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { hanken } from "@/components/site/hanken-font";
-import { youngSerif } from "@/components/site/home/fonts";
+import { FACE } from "@/components/shared/web-fonts";
 import { restoreText, findElement } from "@/lib/page-studio/dom";
 import {
   AREAS,
@@ -418,7 +417,7 @@ export default function HelperStudio({
 
   return (
     <div
-      className={`${styles.root} ${hanken.variable} ${youngSerif.variable}`}
+      className={`${styles.root} ${FACE.hanken} ${FACE.youngSerif}`}
       style={{ "--kb": `${kb}px` } as React.CSSProperties}
       data-keyboard={kb > 120 ? "" : undefined}
     >

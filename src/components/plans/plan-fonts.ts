@@ -3,32 +3,12 @@
 // Serif for the rest. They are not preloaded. A preload goes to every page that could ever show the cards,
 // so every portal, quiz and exam screen fetched both, 71 KB, ahead of its own first words (speed round,
 // 2026-12-31). They are fetched at a quiet moment instead, before anyone can have opened the cards.
-import localFont from "next/font/local";
 import { useEffect } from "react";
-
-export const fraunces = localFont({
-  src: "../../app/fonts/web/fraunces-latin-600-italic.woff2",
-  weight: "600",
-  style: "italic",
-  variable: "--font-fraunces",
-  display: "swap",
-  preload: false,
-});
-
-export const youngSerif = localFont({
-  src: "../../app/fonts/web/young-serif-latin-400-normal.woff2",
-  weight: "400",
-  variable: "--font-young-serif",
-  display: "swap",
-  preload: false,
-});
 
 /** Has both faces in the browser before the cards open. One that fails is fetched when it is drawn. */
 export function fetchPlanFonts() {
-  for (const { style } of [fraunces, youngSerif])
-    document.fonts
-      ?.load(`${style?.fontStyle ?? "normal"} 1em ${style?.fontFamily ?? "serif"}`)
-      .catch(() => {});
+  for (const face of ["italic 600 1em fraunces", "1em youngSerif"])
+    document.fonts?.load(face).catch(() => {});
 }
 
 /** The same, for a screen the cards can open over. */

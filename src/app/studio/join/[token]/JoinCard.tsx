@@ -4,8 +4,7 @@
 // doesn't work and what to do.
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { hanken } from "@/components/site/hanken-font";
-import { youngSerif } from "@/components/site/home/fonts";
+import { FACE } from "@/components/shared/web-fonts";
 import type { InviteState } from "@/lib/page-studio/access";
 import { actionJoinStudio } from "../../helper-actions";
 import styles from "../../_ui/helper/helper.module.css";
@@ -31,7 +30,7 @@ export default function JoinCard({
   const open = state.state === "open" && !admin;
 
   return (
-    <div className={`${styles.root} ${styles.joinPage} ${hanken.variable} ${youngSerif.variable}`}>
+    <div className={`${styles.root} ${styles.joinPage} ${FACE.hanken} ${FACE.youngSerif}`}>
       <main className={`${styles.glass} ${styles.joinCard}`}>
         {open ? (
           <>

@@ -15,7 +15,7 @@
 // ?gstate=sell.
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
-import { fraunces } from "@/components/plans/plan-fonts";
+import { FACE } from "@/components/shared/web-fonts";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { savedTestDate } from "@/lib/dates/test-day";
@@ -153,7 +153,7 @@ export function GuaranteeAd({ start, satDates }: { start: Start; satDates: reado
   return (
     // data-wide: the settings page gives this pane the rest of the screen's width
     <section
-      className={`${styles.ad} ${fraunces.variable}`}
+      className={`${styles.ad} ${FACE.fraunces}`}
       data-wide=""
       style={{ "--tint": program.tint } as CSSProperties}
     >

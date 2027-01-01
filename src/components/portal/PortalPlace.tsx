@@ -8,6 +8,7 @@
  * student.
  */
 import { useLayoutEffect, useRef } from "react";
+import { EarlyFaces } from "@/components/shared/EarlyFaces";
 import { showPlace } from "@/lib/places/stage";
 import "./places.css";
 
@@ -19,5 +20,11 @@ export default function PortalPlace() {
     if (!el) return;
     return showPlace(el);
   }, []);
-  return <div ref={host} className="kp-backdrop kp-place" aria-hidden="true" />;
+  return (
+    <>
+      {/* the portals' two faces, asked for here because every portal, quiz and exam draws this */}
+      <EarlyFaces faces={["hanken", "heading"]} />
+      <div ref={host} className="kp-backdrop kp-place" aria-hidden="true" />
+    </>
+  );
 }
