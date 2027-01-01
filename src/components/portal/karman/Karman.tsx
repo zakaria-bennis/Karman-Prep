@@ -1,14 +1,14 @@
 "use client";
 
-// Karman with a feeling: he acts it once with his face and ears, then rests at his everyday face. A student who asked
-// for less motion, or has pinched in to read, sees the feeling's best moment held still. He is never shown during a
+// Karman with a feeling: he acts it once with his face and ears, then rests at his everyday face. For a student
+// who asked for less motion, or has pinched in to read, he rests at that face from the start: his eyes open, calm. He is never shown during a
 // question, and never twice on one screen.
 import { useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { useStill } from "@/lib/painting/useStill";
 import type { MakeHat, Worn } from "../animals/kinds";
 import { FaceArt } from "./FaceArt";
-import { ACTS, lasts, poseAt, type Feeling } from "./acts";
+import { lasts, poseAt, type Feeling } from "./acts";
 import { face, swinging, type Swing } from "./face";
 import { hatOn, hatted, restingIn } from "./hat";
 import type { Pose } from "./pose";
@@ -72,8 +72,7 @@ export function Karman({
   useEffect(() => {
     if (!svg.current) return;
     const paint = painter(svg.current, id, hat);
-    if (still) return paint(poseAt(feeling, ACTS[feeling].held));
-    if (!start) return paint(poseAt(feeling, 0));
+    if (still || !start) return paint(poseAt(feeling, 0));
     const swing = swinging();
     const end = lasts(feeling);
     let t = -wait;

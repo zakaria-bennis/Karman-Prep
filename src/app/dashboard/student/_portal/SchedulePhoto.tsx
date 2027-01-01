@@ -15,6 +15,7 @@
 // plain behind.
 import { useEffect, useRef } from "react";
 import { calm } from "./homeworkMotion";
+import { MOTION_EVENT } from "@/lib/painting/motion";
 
 export type Life =
   | "ducks"
@@ -345,6 +346,7 @@ export default function PhotoScene({
     const sized = new ResizeObserver(wake);
     sized.observe(canvas);
     document.addEventListener("visibilitychange", wake);
+    window.addEventListener(MOTION_EVENT, wake);
     const stir = window.setInterval(wake, 400);
     return () => {
       gone = true;
@@ -353,6 +355,7 @@ export default function PhotoScene({
       watch.disconnect();
       sized.disconnect();
       document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener(MOTION_EVENT, wake);
       gl.deleteProgram(program);
     };
   }, [facts]);

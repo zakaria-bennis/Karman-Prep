@@ -5,6 +5,7 @@
 //   - The main buttons lean a little toward the pointer when it comes close, and spring back when it leaves.
 // Neither runs under reduced motion or on touch screens.
 import { useEffect } from "react";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 const PULL = 0.22;
 const NEAR = 90;
@@ -17,7 +18,6 @@ export default function SiteTouches() {
   useEffect(() => {
     const ks = document.getElementById("ks");
     if (!ks || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ac = new AbortController();
     const o = { signal: ac.signal, passive: true } as const;
 
@@ -34,7 +34,7 @@ export default function SiteTouches() {
         link.addEventListener(
           "pointerenter",
           () => {
-            if (!mark) return;
+            if (!mark || prefersStill()) return;
             clear();
             link.classList.add("hot");
             const right = nav.clientWidth - link.offsetLeft - link.offsetWidth;
@@ -55,10 +55,22 @@ export default function SiteTouches() {
     }
 
     const buttons = [...ks.querySelectorAll<HTMLElement>("main .btn")];
+    const upright = () =>
+      buttons.forEach((b) => {
+        b.style.removeProperty("--pull-x");
+        b.style.removeProperty("--pull-y");
+      });
     let raf = 0;
+    const off = onStill(() => {
+      cancelAnimationFrame(raf);
+      upright();
+      nav?.querySelectorAll(".hot").forEach((l) => l.classList.remove("hot"));
+      if (mark) mark.style.opacity = "0";
+    });
     addEventListener(
       "pointermove",
       (e) => {
+        if (prefersStill()) return;
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => {
           for (const b of buttons) {
@@ -82,12 +94,10 @@ export default function SiteTouches() {
     );
     return () => {
       ac.abort();
+      off();
       cancelAnimationFrame(raf);
       mark?.remove();
-      buttons.forEach((b) => {
-        b.style.removeProperty("--pull-x");
-        b.style.removeProperty("--pull-y");
-      });
+      upright();
     };
   }, []);
   return null;

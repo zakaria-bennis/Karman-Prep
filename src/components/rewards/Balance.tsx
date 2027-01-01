@@ -7,6 +7,7 @@ import { forwardRef, useEffect, useRef, useState } from "react";
 import { stillNow } from "./motion";
 import { TokenIcon } from "./RewardBox";
 import s from "./rewards.module.css";
+import { onStill } from "@/lib/painting/motion";
 
 export const Balance = forwardRef<HTMLSpanElement, { value: number; label?: string }>(
   function Balance({ value, label = "Tokens" }, ref) {
@@ -32,7 +33,14 @@ export const Balance = forwardRef<HTMLSpanElement, { value: number; label?: stri
         if (k < 1) raf = requestAnimationFrame(tick);
       };
       raf = requestAnimationFrame(tick);
-      return () => cancelAnimationFrame(raf);
+      const off = onStill(() => {
+        cancelAnimationFrame(raf);
+        setShown(value);
+      });
+      return () => {
+        off();
+        cancelAnimationFrame(raf);
+      };
     }, [value]);
     return (
       <span

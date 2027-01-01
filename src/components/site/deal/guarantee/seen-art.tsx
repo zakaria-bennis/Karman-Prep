@@ -37,12 +37,12 @@ export function EmailArt() {
     <svg className="gs-mail" viewBox="0 0 280 168" aria-hidden="true">
       <defs>
         <linearGradient id="gsBack" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3f6fd8" />
-          <stop offset="1" stopColor="#274ea9" />
+          <stop offset="0" stopColor="#b79a73" />
+          <stop offset="1" stopColor="#94774f" />
         </linearGradient>
         <linearGradient id="gsFront" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7fa6f5" />
-          <stop offset="1" stopColor="#4a7ae0" />
+          <stop offset="0" stopColor="#ecd9b6" />
+          <stop offset="1" stopColor="#d3b98d" />
         </linearGradient>
         <linearGradient id="gsLetter" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fffdf7" />
@@ -55,10 +55,10 @@ export function EmailArt() {
         <rect x="58" y="14" width="164" height="124" rx="7" fill="url(#gsLetter)" />
         {DONE.map((d, i) => (
           <g key={d.name} transform={`translate(74 ${40 + i * 27})`}>
-            <text fontSize="12.500" fill="#4c5672">
+            <text fontSize="12.500" fill="#5c4a3c">
               {d.name}
             </text>
-            <text x="132" textAnchor="end" fontSize="13.500" fill="#1d2a55">
+            <text x="132" textAnchor="end" fontSize="13.500" fill="#2b2018">
               {d.value}
             </text>
             {i < 2 && <path d="M0 9.500h132" stroke="#d9ccb2" strokeWidth="1.400" />}
@@ -68,7 +68,7 @@ export function EmailArt() {
       <path d="M36 80l104 56L244 80v74a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8z" fill="url(#gsFront)" />
       <path
         d="M38.500 159l84-33M241.500 159l-84-33"
-        stroke="#2f5cc0"
+        stroke="#8a6c45"
         strokeWidth="2.200"
         strokeLinecap="round"
         opacity="0.6"
@@ -76,7 +76,7 @@ export function EmailArt() {
       <path
         d="M36 80l104 56 104-56"
         fill="none"
-        stroke="#c4d7ff"
+        stroke="#fff4de"
         strokeWidth="2.400"
         strokeLinejoin="round"
       />

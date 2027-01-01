@@ -62,7 +62,7 @@ function Report({ score, label, up }: { score: number; label?: string; up?: stri
   return (
     <>
       <rect width="84" height="104" rx="4" className="gw-sheet" />
-      <path d="M0 4a4 4 0 0 1 4-4h76a4 4 0 0 1 4 4v10H0z" className="gw-blue" />
+      <path d="M0 4a4 4 0 0 1 4-4h76a4 4 0 0 1 4 4v10H0z" className="gw-mark" />
       <text x="42" y={label ? 32 : 40} textAnchor="middle" fontSize="11.500">
         {label}
       </text>
@@ -70,8 +70,8 @@ function Report({ score, label, up }: { score: number; label?: string; up?: stri
         {score}
       </text>
       {up ? (
-        <g className="gw-pop" style={at(1.9)}>
-          <rect x="17" y="74" width="50" height="19" rx="9.500" className="gw-blue" />
+        <g className="gw-pop" style={at(1.2)}>
+          <rect x="17" y="74" width="50" height="19" rx="9.500" className="gw-mark" />
           <text x="42" y="88" textAnchor="middle" fontSize="12.500" className="gw-on-text">
             {up}
           </text>
@@ -139,7 +139,7 @@ function Send({ w, who }: { w: SceneWords; who: Who }) {
       <g className="gw-let-go">
         <Thumb />
       </g>
-      <Tick x={282} y={162} r={10} s={2.3} />
+      <Tick x={282} y={162} r={10} s={1} />
     </>
   );
 }
@@ -209,7 +209,7 @@ const Count = ({
   y,
   value,
   share,
-  s = 1.2,
+  s = 0.3,
 }: {
   y: number;
   value: string;
@@ -230,7 +230,7 @@ const Count = ({
       fontSize="12"
       textAnchor="end"
       className="gw-pop gw-strong"
-      style={at(s + 1)}
+      style={at(s + 0.7)}
     >
       {value}
     </text>
@@ -246,7 +246,7 @@ function Session({ w }: { w: SceneWords }) {
         {Array.from({ length: 5 }, (_, i) => (
           <g key={i}>
             <circle cx={194 + i * 23} cy="156" r="8" className="gw-slot" />
-            <Tick x={194 + i * 23} y={156} r={8} s={0.9 + i * 0.45} />
+            <Tick x={194 + i * 23} y={156} r={8} s={0.3 + i * 0.25} />
           </g>
         ))}
       </Panel>
@@ -275,7 +275,7 @@ function Weekly({ w, counted }: { w: SceneWords; counted: boolean }) {
                 className="gw-rule"
                 strokeWidth="1.400"
               />
-              <Tick x={x + 13} y={y + 18} r={5} s={0.6 + i * 0.22} />
+              <Tick x={x + 13} y={y + 18} r={5} s={0.2 + i * 0.12} />
             </g>
           );
         })}
@@ -283,7 +283,7 @@ function Weekly({ w, counted }: { w: SceneWords; counted: boolean }) {
           <text x="184" y="139" fontSize="13">
             {w.names.practice}
           </text>
-          <Count y={157} s={2.2} {...w.practice} />
+          <Count y={157} s={1.3} {...w.practice} />
         </g>
       </Panel>
       <Writing />
@@ -318,8 +318,8 @@ function Days({ w }: { w: SceneWords }) {
                 width="9.400"
                 height="9.400"
                 rx="2.500"
-                className="gw-pop gw-blue"
-                style={at(0.5 + i * 0.03)}
+                className="gw-pop gw-mark"
+                style={at(0.1 + i * 0.02)}
               />
             </g>
           );
@@ -349,7 +349,7 @@ function Ten({ w }: { w: SceneWords }) {
           return (
             <g key={i}>
               <circle cx={x} cy={y} r="8.500" className="gw-slot" />
-              <Tick x={x} y={y} r={8.5} s={0.5 + i * 0.2} />
+              <Tick x={x} y={y} r={8.5} s={0.15 + i * 0.14} />
             </g>
           );
         })}
@@ -358,7 +358,7 @@ function Ten({ w }: { w: SceneWords }) {
           d={`M187 134h${(106 * w.dailyShare.share).toFixed(1)}`}
           pathLength={1}
           className="gw-fill"
-          style={at(2.5)}
+          style={at(1.6)}
         />
         <text
           x="240"
@@ -366,7 +366,7 @@ function Ten({ w }: { w: SceneWords }) {
           fontSize="13"
           textAnchor="middle"
           className="gw-pop gw-strong"
-          style={at(3.3)}
+          style={at(2.2)}
         >
           {w.dailyShare.value}
         </text>
@@ -389,7 +389,7 @@ function Exams({ w }: { w: SceneWords }) {
               <text x={x + 10} y={y + 17} fontSize="12" textAnchor="middle">
                 {i + 1}
               </text>
-              <Tick x={x + 10} y={y + 30} r={6} s={0.6 + i * 0.3} />
+              <Tick x={x + 10} y={y + 30} r={6} s={0.2 + i * 0.2} />
             </g>
           );
         })}
@@ -417,9 +417,9 @@ function Sat({ w, then }: { w: SceneWords; then: boolean }) {
               />
             </g>
           ))}
-          <g className="gw-fade" style={at(1.6)}>
+          <g className="gw-fade" style={at(0.15)}>
             <rect x="184" y="130" width="112" height="15" rx="5" className="gw-picked" />
-            <circle cx="193" cy="137.500" r="3.400" className="gw-blue" />
+            <circle cx="193" cy="137.500" r="3.400" className="gw-mark" />
             <path d="M202 137.500h54" className="gw-picked-line" />
           </g>
         </g>

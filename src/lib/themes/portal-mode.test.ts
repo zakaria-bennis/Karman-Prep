@@ -118,11 +118,16 @@ it("copies the portal's choice to the website, which then follows the student", 
   expect(keptMode("/pricing")).toBe("light");
 });
 
-it("marks Reduce motion before the first paint on a signed-in screen only", () => {
+it("marks Reduce motion before the first paint on every page, as either place wrote it", () => {
   localStorage.setItem("karman-motion", "still");
   boot("/learn/daily-ten");
   expect(root.hasAttribute("data-kp-still")).toBe(true);
   root.removeAttribute("data-kp-still");
+  localStorage.setItem("karman-motion", "off");
+  boot("/pricing");
+  expect(root.hasAttribute("data-kp-still")).toBe(true);
+  root.removeAttribute("data-kp-still");
+  localStorage.removeItem("karman-motion");
   boot("/pricing");
   expect(root.hasAttribute("data-kp-still")).toBe(false);
 });

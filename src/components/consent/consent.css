@@ -557,3 +557,6 @@ body:has(#ks[data-mode="dark"]) .kc {
     transition: none;
   }
 }
+:root[data-kp-still] .kc-cookie {
+  opacity: 1;
+}
