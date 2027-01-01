@@ -124,7 +124,10 @@ export default async function TutorPay({ now }: { now: number }) {
                 <p className={ui.note}>No bank set up yet, so this tutor cannot pay out.</p>
               )}
               {tutor.sessions.length === 0 ? (
-                <Empty title="No pay yet">A session shows here once its status has gone out.</Empty>
+                <Empty title="No pay yet">
+                  A session shows here once its status has gone out, and a class once its attendance
+                  is taken.
+                </Empty>
               ) : (
                 <Rows label={`${tutor.name}'s sessions`}>
                   {tutor.sessions.map((s) => (
@@ -137,11 +140,34 @@ export default async function TutorPay({ now }: { now: number }) {
         </div>
       )}
 
+      {d.unpaid === null ? (
+        <Pane title="Classes not in pay">
+          <p className={ui.note}>They could not be read. Try again in a minute.</p>
+        </Pane>
+      ) : (
+        d.unpaid.length > 0 && (
+          <Fold title="Classes not in pay" hint={show(d.unpaid.length)}>
+            <Rows label="Classes not in pay">
+              {d.unpaid.map((c) => (
+                <Row
+                  key={c.id}
+                  title={c.name}
+                  detail={[dayOf(c.at), d.tutors.find((p) => p.id === c.tutorId)?.name]
+                    .filter(Boolean)
+                    .join(", ")}
+                  end={<Chip>{c.why}</Chip>}
+                />
+              ))}
+            </Rows>
+          </Fold>
+        )
+      )}
+
       <p className={ui.note}>
         {d.needsApproval
-          ? "A session is ready once its status has gone to the parents. Nothing is paid until you approve it and the tutor presses Pay out."
-          : "A session can be paid out by its tutor once its status has gone to the parents."}{" "}
-        A new rate prices statuses sent from then on. Classes are not in pay yet.
+          ? "A session is ready once its status has gone to the parents, and a class once its attendance is taken. Nothing is paid until you approve it and the tutor presses Pay out."
+          : "A session can be paid out by its tutor once its status has gone to the parents, and a class once its attendance is taken."}{" "}
+        A new rate prices statuses sent and classes that begin from then on.
       </p>
     </div>
   );
