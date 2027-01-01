@@ -57,7 +57,7 @@ export default function Homework({ onGo }: { onGo: Go }) {
       </section>
     </div>
   );
-  if (planOff(data) && data.students.length > 0)
+  if (planOff(data))
     return (
       <div className={t.page}>
         <Head title="Homework" />

@@ -44,6 +44,7 @@ vi.mock("./tutorData", async (real) => ({
 
 import Code from "./Code";
 import Homework from "./Homework";
+import OwnStatuses from "./OwnStatuses";
 import StudentPage from "./StudentPage";
 import Students from "./Students";
 
@@ -60,6 +61,7 @@ describe("an outside tutor with no running plan", () => {
   it.each([
     ["a student's page", (go: () => void) => <StudentPage clerkId="k1" onGo={go} />],
     ["Homework", (go: () => void) => <Homework onGo={go} />],
+    ["Statuses", (go: () => void) => <OwnStatuses open={null} onGo={go} />],
   ])("%s says it is the plan, and leads to Code", async (_, page) => {
     const go = vi.fn();
     render(page(go));
@@ -67,6 +69,20 @@ describe("an outside tutor with no running plan", () => {
     expect(screen.queryByText(NOT_YOURS)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
     expect(go).toHaveBeenCalledWith({ page: "code" });
+  });
+
+  it.each([
+    ["Homework", () => <Homework onGo={() => {}} />],
+    ["Statuses", () => <OwnStatuses open={null} onGo={() => {}} />],
+  ])("%s offers nothing that would be refused, with or without students", (_, page) => {
+    for (const students of [h.tutor.students, []]) {
+      h.tutor.students = students;
+      render(page());
+      expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+      expect(screen.queryByText(/No (statuses|students) yet/)).toBeNull();
+      expect(screen.queryByRole("button", { name: /Add a session|Share your code/ })).toBeNull();
+      cleanup();
+    }
   });
 
   it("is not told so when the plan could not be read, or for a Karman tutor", async () => {

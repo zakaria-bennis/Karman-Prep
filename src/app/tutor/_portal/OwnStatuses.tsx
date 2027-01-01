@@ -91,15 +91,11 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
         <Blank />
       ) : (
         <section className={`${glass} ${s.panel}`}>
-          {planOff(data) ? (
-            <PlanOff onGo={onGo} />
-          ) : (
-            <Empty title="This status didn't open" line={got.error}>
-              <button type="button" className={kit.go} onClick={again}>
-                Try again
-              </button>
-            </Empty>
-          )}
+          <Empty title="This status didn't open" line={got.error}>
+            <button type="button" className={kit.go} onClick={again}>
+              Try again
+            </button>
+          </Empty>
         </section>
       )}
     </div>
@@ -118,9 +114,20 @@ function When({ of }: { of: TutorSession }) {
 }
 
 export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
-  const { sessions, students, readOnly } = useTutor();
+  const data = useTutor();
+  const { sessions, students, readOnly } = data;
   const mounted = useMounted();
   const [add, setAdd] = useState(false);
+  // none can be written or read while the plan is off, as on Homework
+  if (planOff(data))
+    return (
+      <div className={t.page}>
+        <Head title="Statuses" />
+        <section className={t.glass}>
+          <PlanOff onGo={onGo} />
+        </section>
+      </div>
+    );
   const chosen = open ? sessions.find((x) => x.id === open) : undefined;
   if (chosen) return <One key={chosen.id} of={chosen} onGo={onGo} />;
   const { write, sent } = ownStatuses(sessions, mounted ? Date.now() : 0);
