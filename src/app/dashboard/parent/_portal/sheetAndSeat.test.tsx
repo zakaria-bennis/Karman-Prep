@@ -159,15 +159,18 @@ describe("the parent's booking sheet", () => {
       ...data.child!,
       booking: { ...booking, tutor: booking.tutor && { ...booking.tutor, eventTypeId: null } },
     };
+    const ask = vi.fn();
     render(
-      <Ctx.Provider value={{ ...value, child }}>
+      <Ctx.Provider value={{ ...value, child, ask }}>
         <BookSheet ask={{ kind: "cancel", sessionId: "s1" }} onClose={() => {}} />
       </Ctx.Provider>
     );
     expect(
       await screen.findByText(/calendar isn\u2019t open yet\. Message \w+ to cancel\./)
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Write a message" })).toBeInTheDocument();
+    // the message is about that session, so the tutor is told which one
+    fireEvent.click(screen.getByRole("button", { name: "Write a message" }));
+    expect(ask).toHaveBeenCalledWith({ kind: "miss_class", sessionId: "s1" });
     expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
   });
 
