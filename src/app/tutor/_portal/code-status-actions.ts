@@ -88,7 +88,7 @@ const UNSURE = "We couldn't tell if it was sent. Press Send again: the parents g
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
-const NOT_ON_SCHEDULE = "This session isn't on your Schedule. Add it there, or send without it.";
+const NOT_ON_SCHEDULE = "The next session isn't on your Schedule. Add it there, or send without it.";
 const NO_TIME = "The session's day and time weren't saved, so nothing was sent. Try again.";
 
 /** Why the status can't go with the time it gives, or null once the Schedule says the same. */
