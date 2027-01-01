@@ -152,18 +152,39 @@ async function rowIdOf(clerkId: string): Promise<string | null> {
   return data?.id ?? null;
 }
 
-/** Asked as Pay is pressed: false when this checkout was closed (its plan was bought in another tab), or hours were
- *  added for the student since the page was made. The page then loads again, and says so. Throws when Stripe or the
- *  database does not answer: nothing is charged on a guess. */
+/** Asked as Pay is pressed: false when this checkout was closed (its plan was bought in another tab), hours were
+ *  added for the student since the page was made, or paying now does something to a plan that the page did not say
+ *  (`told`, its line): a Pro plan bought in another tab meanwhile was ended unsaid (2027-01-01). The page then loads
+ *  again, and says so. Throws when Stripe or the database does not answer: nothing is charged on a guess. */
 export async function stillPayable(
   userId: string,
   sessionId: string,
-  purchases: number
+  purchases: number,
+  told: string | null
 ): Promise<boolean> {
   const found = await mine(userId, sessionId);
   if (!found || found.session.status !== "open") return false;
+  const student = found.session.metadata?.userId ?? userId;
+  const { ends } = await saidBefore(student, found.spec, await payerSays(student, userId));
+  if (ends && ends !== told) return false;
   if (found.session.mode !== "payment") return true;
-  return (await hoursJustAdded(found.session.metadata?.userId ?? userId)).length <= purchases;
+  return (await hoursJustAdded(student)).length <= purchases;
+}
+
+/** The name the payer hears: null for the student, the student's for a parent. */
+const payerSays = async (student: string, userId: string) =>
+  student === userId ? null : ((await firstNameOf(student).catch(() => null)) ?? "Your student");
+
+/** What paying does to the plans the student has, said before it. Throws when they cannot be read. */
+async function saidBefore(student: string, spec: StripePriceSpec, name: string | null) {
+  const pro = spec.planId === PRO_PLAN.id;
+  // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
+  const besideSeat = pro ? await proBesideSeatLine(student, spec.term, name) : null;
+  const ends =
+    (await endsOnPaymentLine(student, spec.planId, name)) ??
+    besideSeat ??
+    (pro ? await givenProLine(student, name) : null);
+  return { besideSeat, ends };
 }
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
@@ -493,16 +514,11 @@ export async function planPayment(
     // said before paying, to the payer (a parent hears the student's name); a failed read says
     // nothing rather than stop the payment (the plan still ends once it is paid)
     const student = session.metadata?.userId ?? userId;
-    const byParent = student !== userId;
-    const name = byParent ? await firstNameOf(student).catch(() => null) : null;
-    const payerSays = byParent ? (name ?? "Your student") : null;
-    // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
-    const besideSeat =
-      spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null;
-    const ends =
-      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
-      besideSeat ??
-      (spec.planId === PRO_PLAN.id ? await givenProLine(student, payerSays) : null);
+    const { besideSeat, ends } = await saidBefore(
+      student,
+      spec,
+      await payerSays(student, userId)
+    ).catch(() => ({ besideSeat: null, ends: null }));
     // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
     const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
     const hours = await packageFor(session, userId);

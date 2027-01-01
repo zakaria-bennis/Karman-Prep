@@ -17,8 +17,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
     subscriptions: {
       retrieve: async (id: string) => m.subs.get(id),
-      update: async (id: string, change: object) =>
-        m.subs.set(id, { ...m.subs.get(id), ...change }),
+      update: async (id: string, change: object) => {
+        m.subs.set(id, { ...m.subs.get(id), ...change });
+        return m.subs.get(id);
+      },
       cancel: async (id: string) => {
         if (m.refuse) throw new Error("Stripe is down");
         m.canceled.push(id);
@@ -112,6 +114,16 @@ describe("a second plan still in its free days", () => {
     holds(plan("sub_free", { status: "trialing" }));
     expect(await endSecondTrial("c-maya", paid)).toBe(false);
     expect(m.canceled).toEqual(["sub_free"]);
+  });
+
+  it("is not stopped when it was paid since the page read it", async () => {
+    sub("sub_a", 1);
+    const read = sub("sub_b", 2);
+    m.subs.set("sub_b", { ...m.subs.get("sub_b"), status: "active" });
+    holds(plan("sub_a", { status: "trialing" }));
+    expect(await endSecondTrial("c-maya", read)).toBe(false);
+    expect(m.canceled).toEqual([]);
+    expect(m.subs.get("sub_b")?.metadata).toEqual({ second_pro: "" });
   });
 
   it("two paid ones are never ended here", async () => {

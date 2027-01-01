@@ -73,6 +73,37 @@ for (const [size, look] of Object.entries(SIZES))
       expect(await takenFrom(checkoutIn(page))).toEqual([pack.price]);
     });
 
+    test("hours on a page left open: a Pro plan bought meanwhile is not ended without a word", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const pack = PRIVATE_PACKAGES[0];
+      const who = await person(db!, "Theo");
+      await signIn(context, who, baseURL!);
+      await page.goto(`/checkout/start?plan=${pack.id}`);
+      const checkout = checkoutIn(page);
+      await fillCard(page);
+      const other = await context.newPage();
+      await other.goto("/checkout/start?plan=pro&term=month");
+      await fillCard(other);
+      await other.getByRole("button", { name: "Start my free trial" }).click();
+      await expect.poll(() => held(db!, who)).toEqual(["pro"]);
+
+      const pay = page.getByRole("button", { name: `Pay ${formatPrice(pack.price)}` });
+      await pay.click();
+      await expect(page.getByText(/^Nothing was charged\./)).toBeVisible();
+      await expect(page.getByText(/Your Pro plan ends once this is paid/).first()).toBeVisible();
+      expect(await takenFrom(checkout)).toEqual([]);
+      expect(await held(db!, who)).toEqual(["pro"]);
+      await expectNoSideScroll(page);
+      // told, they may still choose it
+      await fillCard(page);
+      await pay.click();
+      await expect.poll(() => held(db!, who)).toEqual([pack.id]);
+      expect(await takenFrom(checkout)).toEqual([pack.price]);
+    });
+
     test("the bank asks if it is you: nothing is paid after a no, and once after a yes", async ({
       page,
       context,

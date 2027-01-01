@@ -120,7 +120,7 @@ export const PRO_WORDS = {
   phase: {
     "no-start": `Upload your SAT score report to start. It must be from the last ${GUARANTEE.baselineMonths} months.`,
     review: "Your score report is in review. This will update once it has been reviewed.",
-    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
+    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no guarantee.`,
     working: "Everything here is counted for you as you practice.",
     ready: "Every box is ticked. Take the SAT, then upload your new score report here.",
     lapsed: `Pro stopped during the ${G.windowDays} days, so this guarantee ended.`,
@@ -132,7 +132,7 @@ export const PRO_WORDS = {
   parentPhase: {
     "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Account.`,
     review: "The score report is in review. This will update once it has been reviewed.",
-    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
+    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no guarantee.`,
     working: "Everything here is counted from your student's own practice.",
     ready:
       "Every box is ticked. Next is the SAT, then the new score report, sent from the student portal.",

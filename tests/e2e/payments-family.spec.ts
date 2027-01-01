@@ -109,9 +109,11 @@ for (const [size, look] of Object.entries(SIZES))
         await tab.getByRole("button", { name: "Start the free trial" }).click();
         await expect(tab).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
       }
+      // one card for both: its free days are used by the first, so the second would be charged at once
+      const card = newCard();
       const pay = async (tab: typeof page) => {
         await tab.getByLabel("Email").fill("parent.of.milo@karman.local");
-        await tab.getByLabel(/card/i).fill(newCard());
+        await tab.getByLabel(/card/i).fill(card);
         await tab.getByRole("button", { name: /^Pay/ }).click();
       };
       await pay(page);

@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   customer: vi.fn(async () => ({ id: "cus_new" })),
   alert: vi.fn(async () => {}),
   tell: vi.fn(async () => {}),
+  ends: vi.fn(async (): Promise<string | null> => null),
   db: null as unknown,
   tables: {} as Record<string, Record<string, unknown>[]>,
 }));
@@ -39,6 +40,7 @@ vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: async () => ({ ok: 
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => m.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => "kid" }));
+vi.mock("./ends-line", () => ({ seatEndsLine: m.ends }));
 vi.mock("./remember", () => ({ rememberOnAccount: async () => {} }));
 vi.mock("./notify", () => ({
   appUrl: () => "https://karman.test",
@@ -143,9 +145,9 @@ describe("a student with hours to use", () => {
   });
 
   it("two tabs: hours bought while the payment page is open stop its pay button and the next load", async () => {
-    expect(await stillPayable(SEAT, BY_KID)).toBe(true);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(true);
     m.hours["c-kid"] = { total: 1, booked: 1 };
-    expect(await stillPayable(SEAT, BY_KID)).toBe(false);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(false);
     expect(await paymentFor(SEAT)).toMatchObject({
       state: "hours",
       first: { href: "/dashboard/student?page=schedule" },
@@ -153,23 +155,30 @@ describe("a student with hours to use", () => {
     expect(m.create).not.toHaveBeenCalled();
   });
 
+  it("two tabs: a plan bought meanwhile, which the seat would end, is said before the seat is paid", async () => {
+    const line = "Your Pro plan ends once this is paid.";
+    m.ends.mockResolvedValueOnce(line).mockResolvedValueOnce(line);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(false);
+    expect(await stillPayable(SEAT, BY_KID, line)).toBe(true);
+  });
+
   it("nothing is sold when the hours cannot be read", async () => {
     m.hours["c-kid"] = "fail";
     expect(await checkoutReservation(pay, KID)).toEqual({ ok: false, error: "server" });
     expect(await paymentFor(SEAT)).toMatchObject({ state: "trouble" });
-    await expect(stillPayable(SEAT, BY_KID)).rejects.toThrow("Synthetic");
+    await expect(stillPayable(SEAT, BY_KID, null)).rejects.toThrow("Synthetic");
     expect(m.create).not.toHaveBeenCalled();
     // the names are kept all the same, so the family can be followed up
     expect(await saveDetails(names("Maya"), KID)).toMatchObject({ ok: true });
   });
 
   it("the pay button's question is answered as the page is: its account, or the parent's link", async () => {
-    expect(await stillPayable(SEAT, { clerkId: null, parentToken: LINK })).toBe(true);
+    expect(await stillPayable(SEAT, { clerkId: null, parentToken: LINK }, null)).toBe(true);
     // anyone else hears the same "no" whatever the hours, which are not even read
     for (const hours of [null, { total: 4, booked: 0 }, "fail" as const]) {
       m.hours = hours ? { "c-kid": hours } : {};
       for (const clerkId of [null, "c-other"])
-        expect(await stillPayable(SEAT, { clerkId, parentToken: "a-guess" })).toBe(false);
+        expect(await stillPayable(SEAT, { clerkId, parentToken: "a-guess" }, null)).toBe(false);
     }
   });
 
@@ -289,7 +298,7 @@ describe("one seat for each student (2027-01-01: a parent paid two deposits for 
     other();
     expect(await saveDetails(names(" maya"), DAD)).toEqual(no);
     expect(await checkoutReservation(pay, DAD)).toEqual(no);
-    expect(await stillPayable(SEAT, { clerkId: "c-dad", parentToken: "" })).toBe(false);
+    expect(await stillPayable(SEAT, { clerkId: "c-dad", parentToken: "" }, null)).toBe(false);
     expect(await paymentFor(SEAT)).toMatchObject({
       state: "hours",
       first: { headline: expect.stringMatching(/^maya already has a seat$/i) },

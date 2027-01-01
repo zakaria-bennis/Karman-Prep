@@ -670,16 +670,23 @@ describe("two people buying hours for one student", () => {
   });
   it("a page made before the other paid loads again instead of charging", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
-    expect(await stillPayable("user_1", ID, 0)).toBe(true);
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(true);
     twice.added.mockResolvedValue([{ hours: 10, at: Date.now() }]);
-    expect(await stillPayable("user_1", ID, 0)).toBe(false);
-    expect(await stillPayable("user_1", ID, 1)).toBe(true);
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(false);
+    expect(await stillPayable("user_1", ID, 1, null)).toBe(true);
     twice.added.mockRejectedValueOnce(new Error("made up"));
-    await expect(stillPayable("user_1", ID, 1)).rejects.toThrow();
+    await expect(stillPayable("user_1", ID, 1, null)).rejects.toThrow();
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(
       session({ status: "expired", metadata: pack().metadata, mode: "payment" })
     );
-    expect(await stillPayable("user_1", ID, 1)).toBe(false);
+    expect(await stillPayable("user_1", ID, 1, null)).toBe(false);
     twice.added.mockResolvedValue([]);
+  });
+  it("so does one that never said this payment ends a Pro plan bought meanwhile", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());
+    rules.ends = "Kim's Pro plan ends once this is paid.";
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(false);
+    expect(await stillPayable("user_1", ID, 0, rules.ends)).toBe(true);
+    rules.ends = null;
   });
 });

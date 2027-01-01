@@ -32,8 +32,7 @@ const leaving = (sub: Stripe.Subscription) =>
 export async function endSecondTrial(clerkId: string, sub: Stripe.Subscription): Promise<boolean> {
   if (wasSecondPro(sub)) {
     // marked, and then the cancel itself failed: it is asked for again
-    if (LIVE.has(sub.status)) await endNow(sub.id);
-    return true;
+    return LIVE.has(sub.status) ? endNow(sub.id) : true;
   }
   if (!LIVE.has(sub.status) || leaving(sub)) return false;
   const { data, error } = await createAdminClient()
@@ -60,15 +59,21 @@ export async function endSecondTrial(clerkId: string, sub: Stripe.Subscription):
   const [, ...rest] = running.sort(
     (a, b) => free(a) - free(b) || a.created - b.created || a.id.localeCompare(b.id)
   );
-  const ends = rest.filter((s) => s.status === "trialing");
-  for (const second of ends) await endNow(second.id);
-  return ends.some((s) => s.id === sub.id);
+  const ended: string[] = [];
+  for (const second of rest)
+    if (second.status === "trialing" && (await endNow(second.id))) ended.push(second.id);
+  return ended.includes(sub.id);
 }
 
-/** The page and the webhook can both get here at once: the other one's cancel is as good. */
-async function endNow(id: string) {
+/** The page and the webhook can both get here at once: the other one's cancel is as good. False for a plan paid
+ *  since it was read: it is never stopped here, and the founder is told of the two (alertSecondPro). */
+async function endNow(id: string): Promise<boolean> {
   try {
-    await stripe.subscriptions.update(id, { metadata: { [SECOND_PRO]: "1" } });
+    const now = await stripe.subscriptions.update(id, { metadata: { [SECOND_PRO]: "1" } });
+    if (now.status !== "trialing" && LIVE.has(now.status)) {
+      await stripe.subscriptions.update(id, { metadata: { [SECOND_PRO]: "" } });
+      return false;
+    }
     await stripe.subscriptions.cancel(id, {
       cancellation_details: { comment: "A second Pro plan for the same student, ended unpaid" },
     });
@@ -76,6 +81,7 @@ async function endNow(id: string) {
     const now = await stripe.subscriptions.retrieve(id);
     if (now.status !== "canceled") throw e;
   }
+  return true;
 }
 
 export async function alertSecondPro(clerkId: string, subscriptionId: string): Promise<void> {

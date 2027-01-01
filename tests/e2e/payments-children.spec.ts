@@ -124,3 +124,30 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByRole("button", { name: /^Pay \$/ })).toBeVisible();
     });
   });
+
+// 200% text on a laptop: the box grew over the conversation until nothing of it could be read (2027-01-01)
+test("the chat can still be read at 200% while three lines are typed", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  const parent = await person(db!, "Noor", "parent");
+  const kid = await person(db!, "Sami");
+  await follow(db!, parent, kid);
+  const { error } = await db!
+    .from("plan_grants")
+    .insert({ user_id: kid.clerkId, plan_id: "pro", source: "admin", source_ref: kid.clerkId });
+  expect(error).toBeNull();
+  await signIn(context, parent, baseURL!);
+  await page.goto("/dashboard/parent?page=chat");
+  const box = page.getByRole("textbox");
+  await box.fill("Which card is charged for the second child?");
+  await page.getByRole("button", { name: "Send" }).click();
+  const said = page.getByText("Which card is charged for the second child?");
+  await expect(said).toBeVisible();
+  await box.fill("One line of a long question. ".repeat(12));
+  await expect(said).toBeInViewport({ ratio: 1 });
+  await expect(box).toBeInViewport({ ratio: 1 });
+  await expectNoSideScroll(page);
+});

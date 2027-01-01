@@ -89,7 +89,11 @@ export default async function ReservePayPage({
           <PayStage
             flow="reserve"
             settle={seatPaid.bind(null, seat.id)}
-            payable={seatStillOpen.bind(null, { reservationId: seat.id, parentToken: p })}
+            payable={seatStillOpen.bind(null, {
+              reservationId: seat.id,
+              parentToken: p,
+              told: ends,
+            })}
             clientSecret={pay.clientSecret}
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}

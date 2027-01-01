@@ -15,6 +15,7 @@ import { PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
 import { alertOnce } from "./alerts";
+import { endSecondTrial } from "./two-pro";
 
 /** Set in the same request that ends the free days, so the paid page can say why something was charged. */
 const ENDED = { trial_ended: "card-had-one" } as const;
@@ -111,6 +112,10 @@ export async function oneTrialPerCard(sub: Stripe.Subscription): Promise<Stripe.
     // only a plan whose buyer was told the rule before paying, and that is still running on
     if (sub.metadata?.trial_rule !== TRIAL_RULE.trial_rule) return sub;
     if (sub.cancel_at_period_end || sub.cancel_at) return sub;
+    // a second Pro for the same student ends, and takes nothing. Asked here too, the last step before a payment:
+    // not every caller asks first, and $199 was taken for a plan that was then stopped (2027-01-01)
+    if (!tutor && (await endSecondTrial(sub.metadata?.userId ?? "", sub)))
+      return await stripe.subscriptions.retrieve(sub.id, { expand: ["latest_invoice"] });
   } catch (e) {
     console.error(`[one-trial] ${sub.id} was not checked`, e instanceof Error ? e.message : e);
     return sub;

@@ -222,6 +222,7 @@ export const RESERVE = {
       unasked:
         "We couldn't reach Karman, so nothing was charged. Check your connection and try again.",
       /** Pay pressed on a page that was out of date; the line above the payment follows. */
+      unpaid: "Nothing was charged.",
       changed:
         "Nothing was charged. Something changed after you opened this page, so read it again first.",
     },

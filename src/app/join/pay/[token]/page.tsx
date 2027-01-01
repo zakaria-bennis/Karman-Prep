@@ -25,7 +25,7 @@ import { heldPayer } from "@/lib/checkout/payer-here";
 import { ONE_TRIAL } from "@/app/dashboard/student/_portal/trial/words";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
-import { PRO_CARD_LINE, PRO_REMEDY } from "@/lib/pro-guarantee/words";
+import { PRO_CARD_LINE, PRO_REMEDY, PRO_WORDS } from "@/lib/pro-guarantee/words";
 import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -171,7 +171,14 @@ export default async function PayForStudentPage({
       includes={proForParents()}
       // a plan that ends the day the Cohort opens is over before its guarantee can be reached
       guarantee={
-        seat ? null : { line: PRO_CARD_LINE, remedy: PRO_REMEDY, href: `${ROUTES.guarantee}#pro` }
+        seat
+          ? null
+          : {
+              line: PRO_CARD_LINE,
+              // who has none is said before paying, not only in the portal after it
+              remedy: `${PRO_REMEDY} ${PRO_WORDS.parentPhase["no-target"]}`,
+              href: `${ROUTES.guarantee}#pro`,
+            }
       }
       seat={seat}
       given={given}

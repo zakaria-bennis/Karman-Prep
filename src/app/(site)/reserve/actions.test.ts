@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   signedIn: null as string | null,
-  payable: vi.fn(async (_id: string, _by: unknown) => true),
+  payable: vi.fn(async (_id: string, _by: unknown, _told: string | null) => true),
   profile: null as null | { clerkId: string; email: string; viewing: boolean },
 }));
 const service = vi.hoisted(() => ({
@@ -108,13 +108,12 @@ it("asks for the pay button as whoever is signed in, and looks nothing up for a 
     expect(await seatStillOpen(bad)).toBe(false);
   expect(m.payable).not.toHaveBeenCalled();
   await seatStillOpen({ reservationId });
-  expect(m.payable).toHaveBeenLastCalledWith(reservationId, { clerkId: null, parentToken: "" });
+  const nobody = { clerkId: null, parentToken: "" };
+  expect(m.payable).toHaveBeenLastCalledWith(reservationId, nobody, null);
   m.signedIn = "user_me";
-  await seatStillOpen({ reservationId, parentToken: "link" });
-  expect(m.payable).toHaveBeenLastCalledWith(reservationId, {
-    clerkId: "user_me",
-    parentToken: "link",
-  });
+  await seatStillOpen({ reservationId, parentToken: "link", told: "Pro ends" });
+  const me = { clerkId: "user_me", parentToken: "link" };
+  expect(m.payable).toHaveBeenLastCalledWith(reservationId, me, "Pro ends");
 });
 
 it("says of a payment only how it stands", async () => {
