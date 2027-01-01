@@ -5,9 +5,10 @@
 //     plan_id "tutor-affiliate"
 //   · the student's free Pro: public.plan_grants,
 //     source "tutor-affiliate", source_ref = our redemption id,
-//     sponsor_user_id = the tutor's Clerk id
+//     sponsor_user_id = the tutor's Clerk id. Given as the student
+//     joins, in the database (tutor_affiliate_join); taken back here.
 // Both tables key users by Clerk id. When src/lib/plans/ is on this
-// branch, swap these bodies for grantPlan / revokeGrant / getPlan.
+// branch, swap these bodies for revokeGrant / getPlan.
 // ============================================================
 
 import "server-only";
@@ -79,30 +80,6 @@ export const planBilling: AffiliateBilling = {
 };
 
 export const planGrants: AffiliateGrants = {
-  async grant({ studentUserId, tutorUserId, redemptionId }) {
-    const ids = await clerkIdsFor([studentUserId, tutorUserId]);
-    const { error } = await db()
-      .from("plan_grants")
-      .upsert(
-        {
-          user_id: ids.get(studentUserId),
-          plan_id: "practice",
-          source: "tutor-affiliate",
-          source_ref: redemptionId,
-          sponsor_user_id: ids.get(tutorUserId),
-          revoked_at: null,
-        },
-        { onConflict: "source,source_ref,user_id" }
-      );
-    if (missingPlanTables(error)) {
-      console.warn(
-        "[tutor-affiliate] plan_grants is not in this database yet; Practice not granted"
-      );
-      return;
-    }
-    if (error) throw new Error("Couldn't give this student Pro.");
-  },
-
   async revoke({ redemptionId }) {
     const { error } = await db()
       .from("plan_grants")

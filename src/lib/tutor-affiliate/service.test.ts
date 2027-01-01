@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryAffiliateDeps } from "@/test/tutor-affiliate-memory-store";
-import { SeatLimitReachedError } from "./types";
+import { CodeRetiredError, SeatLimitReachedError } from "./types";
 import {
   activateAffiliateTutor,
   getAffiliateOverview,
@@ -154,7 +154,7 @@ describe("redeeming a tutor code", () => {
   it("reports a seat race lost at the database as full", async () => {
     const { deps } = setup();
     const [student] = addStudents(deps, 1);
-    deps.store.failNextInsertWith(new SeatLimitReachedError());
+    deps.store.failNextJoinWith(new SeatLimitReachedError());
     expect(await join(deps, student.clerkId)).toEqual({
       ok: false,
       reason: "full",
@@ -163,14 +163,11 @@ describe("redeeming a tutor code", () => {
     expect(grantFor(deps, student.id)).toBeNull();
   });
 
-  it("undoes the link when the Pro grant can't be written", async () => {
-    const { deps, affiliate } = setup();
+  it("turns a student away when the tutor replaces the code as they join", async () => {
+    const { deps } = setup();
     const [student] = addStudents(deps, 1);
-    deps.grants.grant = async () => {
-      throw new Error("plan service down");
-    };
-    await expect(join(deps, student.clerkId)).rejects.toThrow("plan service down");
-    expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(0);
+    deps.store.failNextJoinWith(new CodeRetiredError());
+    expect(await join(deps, student.clerkId)).toEqual({ ok: false, reason: "invalid_code" });
   });
 
   it("treats a second redemption by the same student as already joined", async () => {
@@ -208,6 +205,47 @@ describe("redeeming a tutor code", () => {
     expect((await deps.store.liveLinksForAffiliate(affiliate.id)).length).toBe(1);
     expect(grantFor(deps, student.id)?.tutorUserId).toBe(tutor.id);
     expect(deps.activeGrants.size).toBe(1);
+  });
+
+  it("stays with the old tutor, and keeps Pro, when the new group fills as they switch", async () => {
+    const { deps } = setup();
+    const other = addOtherTutor(deps);
+    const [student] = addStudents(deps, 1);
+    await join(deps, student.clerkId, "WXYZ-2345");
+    deps.store.failNextJoinWith(new SeatLimitReachedError());
+    expect(
+      await redeemAffiliateCode(
+        deps,
+        { studentClerkId: student.clerkId, rawCode: "ABCD-EFGH", switchTutor: true },
+        NOW
+      )
+    ).toEqual({ ok: false, reason: "full", tutorName: "Maya R." });
+    expect((await deps.store.liveLinkForStudent(student.id))?.affiliateId).toBe(other.affiliate.id);
+    expect(grantFor(deps, student.id)?.tutorUserId).toBe(other.tutor.id);
+  });
+
+  it("a code made before the tutor removed a student doesn't let them back in, and one made after does", async () => {
+    const { deps, tutor } = setup();
+    const [student] = addStudents(deps, 1);
+    await join(deps, student.clerkId);
+    const code = (n: number, hour: string) =>
+      regenerateAffiliateCode(
+        deps,
+        { tutorClerkId: tutor.clerkId },
+        new Date(`2026-11-08T${hour}:00:00.000Z`),
+        fixedBytes(Array(8).fill(n))
+      );
+    await code(9, "13");
+    await removeAffiliateStudent(
+      deps,
+      { actorClerkId: tutor.clerkId, studentUserId: student.id },
+      new Date("2026-11-08T14:00:00.000Z")
+    );
+    expect(await join(deps, student.clerkId, "KKKK-KKKK")).toMatchObject({
+      reason: "removed_by_tutor",
+    });
+    await code(10, "15");
+    expect((await join(deps, student.clerkId, "LLLL-LLLL")).ok).toBe(true);
   });
 
   it("keeps a removed student out of the same code until the tutor makes a new one", async () => {

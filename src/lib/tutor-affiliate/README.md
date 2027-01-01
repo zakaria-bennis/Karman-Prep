@@ -7,13 +7,13 @@ and remove a student.
 
 ## Data (supabase/migrations/20261108043000 and 20261108043100)
 
-| Table                            | What it holds                                                                                                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users.role = 'affiliate_tutor'` | An outside tutor. Not `tutor`: staff tutor pools (cohort dropdowns, automatic 1:1 placement, payouts) pick `tutor`, and an outside tutor must never land in them. |
-| `tutor_affiliates`               | One row per affiliate tutor; `seat_limit` (50).                                                                                                                   |
-| `tutor_affiliate_codes`          | One live code per tutor, `XXXX-XXXX` without I, O, 0 or 1. A new code retires the old one; students stay.                                                         |
-| `tutor_affiliate_redemptions`    | The tutor-to-student link. One live link per student. A trigger caps live links at 50 per tutor, race-safe. Removed links stay for history.                       |
-| `tutor_homework`                 | Work a tutor assigned to one student (see below).                                                                                                                 |
+| Table                            | What it holds                                                                                                                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users.role = 'affiliate_tutor'` | An outside tutor. Not `tutor`: staff tutor pools (cohort dropdowns, automatic 1:1 placement, payouts) pick `tutor`, and an outside tutor must never land in them.                                                                                                  |
+| `tutor_affiliates`               | One row per affiliate tutor; `seat_limit` (50).                                                                                                                                                                                                                    |
+| `tutor_affiliate_codes`          | One live code per tutor, `XXXX-XXXX` without I, O, 0 or 1. A new code retires the old one; students stay.                                                                                                                                                          |
+| `tutor_affiliate_redemptions`    | The tutor-to-student link. One live link per student. A trigger caps live links at 50 per tutor, race-safe, and refuses a replaced code. `tutor_affiliate_join` leaves the old tutor, joins the new one and gives Pro in one step. Removed links stay for history. |
+| `tutor_homework`                 | Work a tutor assigned to one student (see below).                                                                                                                                                                                                                  |
 
 The $199 subscription and the students' Practice grant belong to the pricing
 work (`src/lib/plans/`): the subscription is a `subscriptions` row with

@@ -16,6 +16,7 @@ import {
 } from "./rules";
 import {
   AffiliateRefusal,
+  CodeRetiredError,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -79,7 +80,7 @@ type Checked =
       state: "open";
       tutorName: string;
       student: AffiliateUser;
-      affiliate: AffiliateRecord;
+      affiliateId: string;
       codeId: string;
       /** The other tutor's group the student is in now. */
       existing: AffiliateLink | null;
@@ -110,14 +111,21 @@ async function checkCode(
 
   const existing = await store.liveLinkForStudent(student.id);
   if (existing?.affiliateId === affiliate.id) return { state: "already", tutorName };
-  if (await store.tutorRemovedStudentFromCode(student.id, codeRow.id))
+  if (await store.tutorRemovedStudentSince(student.id, codeRow))
     return no({ ok: false, reason: "removed_by_tutor", tutorName });
   // Check the cap before touching any existing link, so a student never
   // leaves one tutor for a group that turns out to be full.
   const live = await store.liveLinksForAffiliate(affiliate.id);
   if (live.length >= affiliate.seatLimit) return no({ ok: false, reason: "full", tutorName });
 
-  return { state: "open", tutorName, student, affiliate, codeId: codeRow.id, existing };
+  return {
+    state: "open",
+    tutorName,
+    student,
+    affiliateId: affiliate.id,
+    codeId: codeRow.id,
+    existing,
+  };
 }
 
 /** What a tutor's link asks before anyone joins: whose group it is, that the student is in it
@@ -155,32 +163,27 @@ export async function redeemAffiliateCode(
   if (found.state === "refused") return found.result;
   const { tutorName } = found;
   if (found.state === "already") return { ok: true, status: "already_joined", tutorName };
-  const { student, affiliate, codeId, existing } = found;
+  const { student, affiliateId, codeId, existing } = found;
 
-  let status: "joined" | "switched" = "joined";
-  if (existing) {
-    if (!input.switchTutor) {
-      const current = await store.affiliateById(existing.affiliateId);
-      const currentTutorName = current ? await tutorNameFor(store, current) : "another tutor";
-      return { ok: false, reason: "linked_elsewhere", tutorName, currentTutorName };
-    }
-    await endLinkAndGrant(deps, existing, "student", now);
-    status = "switched";
+  if (existing && !input.switchTutor) {
+    const current = await store.affiliateById(existing.affiliateId);
+    const currentTutorName = current ? await tutorNameFor(store, current) : "another tutor";
+    return { ok: false, reason: "linked_elsewhere", tutorName, currentTutorName };
   }
 
-  let link: AffiliateLink;
   try {
-    link = await store.insertLink({
-      affiliateId: affiliate.id,
+    await store.join({
       codeId,
       studentUserId: student.id,
+      leavesLinkId: existing?.id ?? null,
       at: now.toISOString(),
     });
   } catch (error) {
+    if (error instanceof CodeRetiredError) return { ok: false, reason: "invalid_code" };
     if (error instanceof SeatLimitReachedError) return { ok: false, reason: "full", tutorName };
     if (error instanceof StudentAlreadyLinkedError) {
       const winner = await store.liveLinkForStudent(student.id);
-      if (winner?.affiliateId === affiliate.id) {
+      if (winner?.affiliateId === affiliateId) {
         return { ok: true, status: "already_joined", tutorName };
       }
       return {
@@ -192,19 +195,7 @@ export async function redeemAffiliateCode(
     }
     throw error;
   }
-
-  try {
-    await deps.grants.grant({
-      studentUserId: student.id,
-      tutorUserId: affiliate.tutorUserId,
-      redemptionId: link.id,
-    });
-  } catch (error) {
-    // Never leave a student linked (and holding a seat) without the plan.
-    await store.endLink(link.id, "student", now.toISOString());
-    throw error;
-  }
-  return { ok: true, status, tutorName };
+  return { ok: true, status: existing ? "switched" : "joined", tutorName };
 }
 
 export async function leaveAffiliateTutor(
