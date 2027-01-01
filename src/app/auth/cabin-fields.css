@@ -436,8 +436,18 @@
   display: none;
 }
 /* "Incorrect code" is not about the code just asked for (use-cabin-focus.ts) */
-.ks .cb [data-newcode] .cl-otpCodeFieldErrorText {
+.ks .cb :is([data-newcode], [data-short]) .cl-otpCodeFieldErrorText {
   display: none;
+}
+.ks .cb [data-short] .cl-otpCodeField::after {
+  content: "Enter all 6 digits.";
+  margin-top: 6px;
+  color: var(--alarm);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: var(--word-glow);
 }
 /* on sign-up Clerk speaks for its own rule only, and called a password fine that the list still misses a number in.
    The list and the reason for a refusal are spoken by us (PasswordHelp.tsx, CabinStage.tsx) */
@@ -450,6 +460,7 @@
   display: none;
 }
 /* a password Clerk refused: why stays until it is changed, in place of "meets all the requirements" (CabinStage.tsx) */
+.ks .cb [data-refused] > span[aria-live],
 .ks .cb [data-refused] :is(.cl-formFieldErrorText, .cl-formFieldSuccessText),
 .ks .cb [data-refused] > div:not(:has(.cl-formFieldInput)):has([class*="cl-formField"]) {
   display: none;

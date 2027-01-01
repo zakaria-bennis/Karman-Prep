@@ -560,6 +560,7 @@
     .cl-formFieldInputShowPasswordButton,
     .cl-selectButton,
     .cb-back,
+    .cb-form a,
     .cb-foot a
   ):focus-visible {
   outline: var(--ring-w) solid var(--words);

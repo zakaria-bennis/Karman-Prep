@@ -447,13 +447,13 @@ export default function CabinStage({
     };
   }, []);
 
-  // "That email address is taken" is about the address that was sent: once another is being typed it leaves
+  // "That email address is taken" and "Password is incorrect" are about what was sent: typed anew, they leave
   useEffect(() => {
     const root = form.current;
     if (!root) return;
     const typed = (e: Event) => {
       const field = (e.target as HTMLElement).closest<HTMLElement>(
-        ".cl-formField__emailAddress, .cl-formField__identifier"
+        ".cl-formField__emailAddress, .cl-formField__identifier, .cl-formField__password:has([autocomplete='current-password'])"
       );
       if (field?.querySelector(".cl-formFieldErrorText")) field.dataset.typed = "";
     };

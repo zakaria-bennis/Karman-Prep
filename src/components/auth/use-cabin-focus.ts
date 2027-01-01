@@ -7,6 +7,9 @@ import { useEffect, useState, type RefObject } from "react";
 
 const CODE = "[autocomplete='one-time-code']";
 const WRONG = ".cl-formFieldErrorText, .cl-otpCodeFieldErrorText";
+const WAITING = ".cl-spinner, .cl-loading";
+const OFFLINE = "You’re offline. Connect to the internet, then try again.";
+const EMAIL = "Enter an email address, like name@example.com.";
 const shown = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && el.getClientRects().length > 0;
 /** Where somebody goes on: the field to put right, else the first one, else the step's title. */
@@ -43,15 +46,24 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
     const wrong = () => [...root.querySelectorAll(WRONG)].find(shown)?.textContent?.trim() ?? "";
     const ask = () => {
       before = wrong();
-      busy = false;
+      // Clerk sends its form a moment after the sixth digit has sent the code: that is still the same try
+      busy = !!root.querySelector(WAITING);
     };
     /** The same words twice are two different ones to a screen reader. */
     const say = (words: string) => setSaid((was) => (was === words ? `${words}\u00a0` : words));
     let alert = "";
+    let step = "";
     const look = () => {
+      // what was said of the step before is not left for somebody reading down the next one
+      const title = root.querySelector(".cl-headerTitle")?.textContent ?? "";
+      if (title !== step) {
+        step = title;
+        delete root.dataset.short;
+        setSaid("");
+      }
       const now = root.querySelector(".cl-alert")?.textContent?.trim() ?? "";
       if (now !== alert) setSaid((alert = now));
-      if (root.querySelector(".cl-spinner, .cl-loading")) busy = true;
+      if (root.querySelector(WAITING)) busy = true;
       else if (busy) {
         busy = false;
         if (before && wrong() === before) say(before);
@@ -59,13 +71,37 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
       clearTimeout(wait);
       wait = setTimeout(back, 300);
     };
-    root.addEventListener("submit", ask, on);
+    root.addEventListener(
+      "submit",
+      (e) => {
+        if (navigator.onLine) return ask();
+        // Clerk would only put back what it said of the last try: that a good password is wrong
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        for (const el of root.querySelectorAll<HTMLElement>(WRONG))
+          el.closest<HTMLElement>(".cl-formField")?.setAttribute("data-typed", "");
+        say(OFFLINE);
+      },
+      on
+    );
+    // the browser's own words for a wrong address: "Please match the requested format."
+    root.addEventListener(
+      "invalid",
+      (e) => {
+        const el = e.target as HTMLInputElement;
+        if (/emailAddress|identifier/.test(el.name) && el.value && !el.validity.customError)
+          el.setCustomValidity(EMAIL);
+      },
+      on
+    );
     root.addEventListener(
       "keydown",
       (e) => {
         const el = e.target as HTMLInputElement;
-        if (e.key === "Enter" && el.matches(CODE) && el.value.length < 6)
-          say("Enter all 6 digits.");
+        if (e.key !== "Enter" || !el.matches(CODE) || el.value.length === 6) return;
+        // drawn under the boxes too (cabin-fields.css), in place of what was said of the code before
+        root.dataset.short = "";
+        say("Enter all 6 digits.");
       },
       on
     );
@@ -76,6 +112,7 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
         if (!(e.target as HTMLElement).closest(".cl-formResendCodeLink")) return;
         // on our own box: Clerk draws the field anew with the new code
         root.dataset.newcode = "";
+        delete root.dataset.short;
         say("We sent a new code.");
       },
       on
@@ -84,7 +121,9 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
       "input",
       (e) => {
         const el = e.target as HTMLInputElement;
+        if (el.validity?.customError) el.setCustomValidity("");
         if (!el.matches(CODE) || !el.value) return;
+        delete root.dataset.short;
         delete root.dataset.newcode;
         // the sixth digit sends it
         if (el.value.length === 6) ask();

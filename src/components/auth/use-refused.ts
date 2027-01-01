@@ -28,6 +28,8 @@ export function useRefused(form: RefObject<HTMLElement | null>): string {
       const input = field.dataset.refused && field.querySelector("input");
       if (input && input.getAttribute("aria-describedby") !== "cb-refused")
         input.setAttribute("aria-describedby", "cb-refused");
+      if (input && input.getAttribute("aria-invalid") !== "true")
+        input.setAttribute("aria-invalid", "true");
       // answered: words that stand there now are about the password just sent, also when they are the same as before
       if (root.querySelector(".cl-spinner")) busy = sent;
       else if (busy) {
@@ -50,13 +52,15 @@ export function useRefused(form: RefObject<HTMLElement | null>): string {
       old = field.dataset.refused;
       delete field.dataset.refused;
       setRefused("");
-      field.querySelector("input")?.removeAttribute("aria-describedby");
+      const input = field.querySelector("input");
+      input?.removeAttribute("aria-describedby");
+      input?.setAttribute("aria-invalid", "false");
     };
     keep.observe(root, {
       childList: true,
       subtree: true,
       characterData: true,
-      attributeFilter: ["aria-describedby"],
+      attributeFilter: ["aria-describedby", "aria-invalid"],
     });
     const again = () => void (sent = true);
     root.addEventListener("input", typed);
