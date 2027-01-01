@@ -1,6 +1,6 @@
 // The last look: everything they said, part by part, each with its own way back. They scroll down it, and the button is at
 // the end.
-import { ASKED, SECTIONS, type Field, type FieldKey, type Section } from "./ask";
+import { ASKED, SECTIONS, type Field, type Section } from "./ask";
 import { clock } from "./Video";
 import { asks, readBack, text, type Application } from "./useApplication";
 import { W } from "./words";
@@ -8,7 +8,7 @@ import s from "./form.module.css";
 
 export default function Review({ app, onSend }: { app: Application; onSend: () => void }) {
   const { a } = app;
-  const rows = (part: Section): [string, string, boolean?][] => {
+  const rows = (part: Section): [string, string][] => {
     if (part === "videos")
       return [
         [W.review.reading, a.reading ? clock(a.reading.seconds) : ""],
@@ -21,10 +21,10 @@ export default function Review({ app, onSend }: { app: Application; onSend: () =
     const said = ASKED.filter((x) => x.section === part)
       .flatMap((x): readonly Field[] => x.fields)
       .filter((f) => f.k !== "last" && asks(f, a))
-      .map((f): [string, string, boolean?] =>
+      .map((f): [string, string] =>
         f.k === "first"
           ? [W.review.name, `${text(a.first)} ${text(a.last)}`]
-          : [f.short, readBack(f, a), f.kind === "long" && !!a[f.k as FieldKey]]
+          : [f.short, readBack(f, a)]
       );
     return part === "files" ? [...files, ...said] : said;
   };
@@ -43,8 +43,8 @@ export default function Review({ app, onSend }: { app: Application; onSend: () =
             {W.review.change}
           </button>
           <dl>
-            {rows(part).map(([label, value, long]) => (
-              <div key={label} data-long={long || undefined}>
+            {rows(part).map(([label, value]) => (
+              <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value || W.review.none}</dd>
               </div>

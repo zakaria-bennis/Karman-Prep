@@ -113,7 +113,6 @@ export const W = {
     times: "Tap at least one time.",
     starts: "Choose a date.",
     one: "Choose one.",
-    long: "Write a few sentences.",
     score: "Add an image of your SAT score report.",
     scoreType: "That isn't an image. Upload a photo or a screenshot of your score report.",
     size: "That file is over 10 MB. Try a smaller one.",

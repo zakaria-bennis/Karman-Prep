@@ -26,7 +26,6 @@ interface Base {
 export type Field = Base &
   (
     | { kind: "text"; type?: "email" | "tel"; auto?: string; half?: boolean }
-    | { kind: "long"; hint: string }
     /** A drop-down. Its name sits inside it, or `beside` it (a short answer), or `above` it (a longer question). */
     | {
         kind: "pick";
@@ -188,14 +187,6 @@ export const ASKED = [
     section: "files",
     title: "Your score and resume",
     fields: [
-      {
-        k: "extra",
-        kind: "long",
-        label: "Anything your resume doesn't show?",
-        short: "Not on the resume",
-        hint: "",
-        optional: true,
-      },
       {
         k: "heard",
         kind: "pick",

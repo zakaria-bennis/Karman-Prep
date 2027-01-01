@@ -1,6 +1,6 @@
 "use client";
 
-// What is filled in: pills whose names rise, written answers, one tick, and the two files (the drop-downs are in Drop.tsx).
+// What is filled in: pills whose names rise, one tick, and the two files (the drop-downs are in Drop.tsx).
 // They stand in the scene itself, with nothing round them. Nothing is sent: an upload here is a short wait.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/site/parts";
@@ -21,14 +21,8 @@ export function Problem({ app, k }: { app: Application; k: Key }) {
   ) : null;
 }
 
-/** A typed answer: one line whose name rises, or a few lines for a written one. */
-export function Typed({
-  app,
-  f,
-}: {
-  app: Application;
-  f: Extract<Field, { kind: "text" | "long" }>;
-}) {
+/** A typed answer: one line whose name rises. */
+export function Typed({ app, f }: { app: Application; f: Extract<Field, { kind: "text" }> }) {
   const k = f.k as FieldKey;
   const v = (app.a[k] as string | undefined) ?? "";
   const bad = !!app.problems[k];
@@ -41,33 +35,10 @@ export function Typed({
       if (v) app.check(k);
     },
   };
-  const name = (
-    <>
-      {f.label}
-      {f.optional ? <em> ({W.form.optional})</em> : null}
-    </>
-  );
-  if (f.kind === "long")
-    return (
-      <div className={s.field}>
-        <label className={s.long}>
-          <span>{name}</span>
-          <textarea
-            {...asked}
-            data-small={f.optional || undefined}
-            rows={f.optional ? 2 : 5}
-            maxLength={1500}
-            placeholder={f.hint || undefined}
-            onChange={(e) => app.set(k, e.target.value)}
-          />
-        </label>
-        <Problem app={app} k={k} />
-      </div>
-    );
   return (
     <div className={s.field} data-half={f.half || undefined}>
       <label className="rs-pill" data-filled={v ? "" : undefined} data-bad={bad ? "" : undefined}>
-        <span>{name}</span>
+        <span>{f.label}</span>
         <input
           {...asked}
           type={f.type ?? "text"}

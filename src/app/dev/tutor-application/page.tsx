@@ -61,10 +61,7 @@ const MADE: [(typeof AT)[number], Answers][] = [
     },
   ],
   ["setup", { computer: "Yes", camera: "Yes", microphone: "Yes", internet: "Yes", tablet: "Yes" }],
-  [
-    "files",
-    { score: "score-report.png", resume: "wren-halloway-resume.pdf", extra: "", heard: "A friend" },
-  ],
+  ["files", { score: "score-report.png", resume: "wren-halloway-resume.pdf", heard: "A friend" }],
   ["reading", { reading: { url: null, seconds: 154 } }],
   ["math", { math: { url: null, seconds: 188 } }],
 ];

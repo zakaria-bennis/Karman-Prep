@@ -24,7 +24,7 @@ vec3 colour(float tone, float near) {
   vec3 line = mix(vec3(.60, .60, .84), vec3(.84, .86, .98), near);
   vec3 turned = mix(vec3(.90, .46, .56), vec3(1., .68, .62), near);
   vec3 faint = vec3(.44, .44, .64);
-  return tone < .5 ? ink : tone < 1.5 ? line : tone < 2.5 ? turned : faint;
+  return tone < .5 ? ink : tone < 1.5 ? line : tone < 2.5 ? turned : tone < 3.5 ? faint : vec3(1., .92, .97);
 }
 void main() {
   vec3 a = vec3(from.xy * was.x, from.z), b = vec3(to.xy * now.x, to.z);
@@ -65,8 +65,9 @@ void main() {
   vec3 col = mix(colour(from.w, lit), colour(to.w, lit), clamp(s, 0., 1.));
   // the light comes from low over the water: warm at the foot of a figure, cool at its head
   float low = smoothstep(.55, -.55, p.y + p.x * -.25);
-  col *= mix(vec3(.86, .88, 1.06), vec3(1.08, .95, .95), low);
-  float bright = (tone > 2.5 ? .42 : .8 + .2 * lit) * (1. - .55 * loose);
+  vec3 sky = mix(vec3(.86, .88, 1.06), vec3(1.08, .95, .95), low);
+  col *= mix(sky, vec3(1.), tone > 3.5 ? .75 : 0.);
+  float bright = (tone > 3.5 ? 1. : tone > 2.5 ? .42 : .8 + .2 * lit) * (1. - .55 * loose);
   bright *= .9 + .1 * sin(clock * (.6 + seed.x) + seed.y * 40.);
   bright /= 1. + blur * blur * .8;
   bright *= mix(1., smoothstep(0., .9, t - seed.y * .5), first);

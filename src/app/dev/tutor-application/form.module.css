@@ -301,45 +301,6 @@
   gap: 0 12px;
 }
 
-/* a written answer */
-.long {
-  display: grid;
-  gap: 9px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.long > span {
-  padding-left: 6px;
-}
-:global(#ks) .long textarea {
-  width: 100%;
-  min-height: 148px;
-  max-height: 300px;
-  field-sizing: content;
-  padding: 15px 19px;
-  border: 0;
-  border-radius: 26px;
-  color: #fffaf0;
-  background: rgb(14 18 40 / 0.62);
-  font: inherit;
-  font-weight: 500;
-  line-height: 1.45;
-  resize: none;
-  text-shadow: none;
-  transition: background-color 0.3s ease;
-}
-:global(#ks) .long textarea[data-small] {
-  min-height: 84px;
-}
-:global(#ks) .long textarea::placeholder {
-  color: rgb(255 250 240 / 0.72);
-  opacity: 1;
-}
-:global(#ks) .long textarea:focus {
-  outline: 0;
-  background: rgb(14 18 40 / 0.8);
-}
 .world em {
   font-style: normal;
   font-weight: 500;
@@ -429,10 +390,6 @@
   font-size: 16.5px;
   line-height: 1.38;
 }
-.review dl > div[data-long] {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-}
 .review dt {
   font-weight: 500;
 }
@@ -440,9 +397,6 @@
   margin: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
-}
-.review [data-long] dd {
-  font-weight: 600;
 }
 
 /* sent: the words stand in the sky, over the tern's way out */
@@ -494,9 +448,6 @@
   }
   .line {
     font-size: 16.5px;
-  }
-  :global(#ks) .long textarea:not([data-small]) {
-    min-height: 116px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

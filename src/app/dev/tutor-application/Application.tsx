@@ -128,12 +128,7 @@ export default function Application({
     from.current = now;
     window.scrollTo({ top: 0 });
     const first = askedAt(at)?.fields[0];
-    if (
-      first &&
-      at !== "files" &&
-      (first.kind === "text" || first.kind === "long") &&
-      matchMedia("(hover: hover)").matches
-    )
+    if (first && at !== "files" && first.kind === "text" && matchMedia("(hover: hover)").matches)
       return document.getElementById(`ta-${first.k}`)?.focus({ preventScroll: true });
     const h = root.current?.querySelector<HTMLElement>("h1");
     if (h) h.tabIndex = -1;
@@ -196,7 +191,7 @@ export default function Application({
       className={s.world}
       data-at={at}
       data-away={away || undefined}
-      onFocus={(e) => e.target.matches("input:not([type=checkbox]), textarea") && rest(true)}
+      onFocus={(e) => e.target.matches("input:not([type=checkbox])") && rest(true)}
       onBlur={() => rest(false)}
     >
       <div className={s.sky} aria-hidden="true">

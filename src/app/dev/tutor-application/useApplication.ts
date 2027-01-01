@@ -60,7 +60,7 @@ function wrong(f: Field, a: Answers): string {
   if (!v) {
     if (f.optional) return "";
     const own = W.errors[f.k as keyof typeof W.errors];
-    return own ?? (f.kind === "long" ? W.errors.long : W.errors.one);
+    return own ?? W.errors.one;
   }
   if (f.k === "email" && !okEmail(v)) return W.errors.email;
   // a number from the country they chose, or from any other when it starts with + and that country's code
@@ -129,7 +129,12 @@ export function useApplication(start: Start) {
     try {
       const was = JSON.parse(localStorage.getItem(KEEP) ?? "null") as { at: At; a: Answers } | null;
       if (!was || !firstOf(was.a) || !STEPS.includes(was.at) || was.at === "sent") return;
-      setA(was.a);
+      // only what is still asked: an answer to a question that has gone goes with it
+      const asked: string[] = [
+        ...ASKED.flatMap((x) => x.fields.map((f) => f.k)),
+        ...["adult", "zone", "score", "resume"],
+      ];
+      setA(Object.fromEntries(Object.entries(was.a).filter(([k]) => asked.includes(k))));
       setAt(was.at === "review" || was.at === "math" ? "reading" : was.at);
       setBack(true);
     } catch {

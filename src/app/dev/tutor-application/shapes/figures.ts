@@ -2,8 +2,9 @@
 // and signs), then given as many places as there are points. The mathematics is checked in figures.test.ts.
 import { INK } from "./ink";
 
-/** Cream for letters, a cooler light for the lines of a drawing, rose for the thing that matters, and the faint inside. */
-export const TONE = { ink: 0, line: 1, turn: 2, faint: 3 } as const;
+/** Cream for letters, a cooler light for the lines of a drawing, rose for the thing that matters, the faint inside, and the
+ *  brighter cream of a drawing's small letters. */
+export const TONE = { ink: 0, line: 1, turn: 2, faint: 3, label: 4 } as const;
 type Tone = (typeof TONE)[keyof typeof TONE];
 
 interface Part {
@@ -12,6 +13,8 @@ interface Part {
   tone: Tone;
   /** How much of it there is to fill. */
   ink: number;
+  /** How closely it is filled, against the rest of its figure. */
+  dense?: number;
   at: (i: number, n: number, rnd: () => number) => [number, number, number];
   /** How late it comes, in seconds, and how far it swings out on the way, to its side. */
   late?: number;
@@ -164,7 +167,7 @@ function triangle(name: string, angles: [string, string], up: number, along: num
     line([0, m], [m, m], 0.016, { role: "square", tone: TONE.turn, z: deep, weight: 1.7 })
   );
   const text = 0.27;
-  const small = 0.17;
+  const small = 0.18;
   const label = (x: number, y: number, role: string, after: string, before = "") => {
     const first = run("m", before, 0, 0, text, { role });
     const wide = first.x + widthOf("i", "x", text) + (after ? 0.05 + 0.6 * text + 0.5 * text : 0);
@@ -203,7 +206,10 @@ function triangle(name: string, angles: [string, string], up: number, along: num
     name,
     w: along + 0.34,
     h: up + 0.4,
-    parts,
+    // its lengths and angles are as bright as the formula that comes after it
+    parts: parts.map((p) =>
+      /^(label|angle)/.test(p.role) ? { ...p, tone: TONE.label, dense: 3.4 } : p
+    ),
     says: [...angles.map((x) => `${x}°`), "x", steep ? "x√3" : "x", steep ? "2x" : "x√2"],
   };
 }
@@ -341,7 +347,7 @@ export function random(seed: number) {
 export function fill(f: Figure, n: number): Filled {
   const rnd = random(5);
   // small signs get more than their share: they have to be read too
-  const share = f.parts.map((p) => Math.pow(p.ink, 0.8));
+  const share = f.parts.map((p) => Math.pow(p.ink, 0.8) * (p.dense ?? 1));
   const sum = share.reduce((a, b) => a + b, 0);
   const at = new Float32Array(n * 4);
   const way = new Float32Array(n * 2);
