@@ -1,5 +1,5 @@
 // Pay for workshops, by the rules of a class (./class-rules.ts; founder, 2027-01-01: "The usual hourly rate, like a
-// class"). A workshop is paid once somebody says it was held (sayHeld): who led it and its planned time are fixed at
+// class"). A workshop is paid once its tutor says it was held (sayHeld, on their Pay page): who led it and its planned time are fixed at
 // that moment, so changing the workshop afterwards changes no pay. The pay is a sessions row of its own, made then or
 // by the hourly look, and from there it is paid as a Private session is. Server only.
 import "server-only";
@@ -14,6 +14,8 @@ import { tutorsThen } from "./tutors-then";
 const db = () => createAdminClient() as unknown as SupabaseClient;
 /** Postgres: a unique key refused it. */
 const TAKEN = "23505";
+/** The tutor's Pay page goes back as far (tutor-portal/load.ts). */
+const SHOWN_MS = 98 * 86_400_000;
 
 type Event = {
   id: string;
@@ -35,11 +37,10 @@ const NO_WORKSHOP_PAY: Partial<Record<NoClassPay, string>> = {
   not_ours: "Not led by a Karman tutor",
 };
 
-/** Says that a workshop was held, and makes its pay. Only whoever leads it, or an admin, once it is over. Saying it
- *  again changes nothing. Answers null, or why not, in words for the person who pressed. Throws when it could not be
- *  saved. Nothing calls it yet. */
+/** Says that a workshop was held, and makes its pay. Only whoever leads it, once it is over. Saying it again changes
+ *  nothing. Answers null, or why not, in words for the person who pressed. Throws when it could not be saved. */
 export async function sayHeld(
-  by: { userId: string; role: string },
+  userId: string,
   eventId: string,
   now = Date.now()
 ): Promise<string | null> {
@@ -51,16 +52,14 @@ export async function sayHeld(
     .eq("kind", "workshop")
     .maybeSingle<Event>();
   if (error) throw new Error(error.message);
-  if (!data || (by.role !== "admin" && data.host_user_id !== by.userId))
-    return "That workshop is not yours.";
-  if (!data.host_user_id) return "Choose who led it first.";
+  if (data?.host_user_id !== userId) return "That workshop isn't yours.";
   if (data.cancelled_at) return "That workshop was called off.";
-  if (Date.parse(data.ends_at) > now) return "That workshop is not over yet.";
+  if (Date.parse(data.ends_at) > now) return "That workshop isn't over yet.";
   const { error: unsaved } = await d.from("workshop_held").insert({
     event_id: data.id,
     held_at: new Date(now).toISOString(),
-    held_by_user_id: by.userId,
-    led_by_user_id: data.host_user_id,
+    held_by_user_id: userId,
+    led_by_user_id: userId,
     starts_at: data.starts_at,
     ends_at: data.ends_at,
   });
@@ -216,16 +215,35 @@ export async function unpaidWorkshops(since: string, now = Date.now()): Promise<
   }));
 }
 
-/** The workshops this tutor led that were held and have no pay record yet, for their Pay page. Never throws: a page
- *  that can't read them is shown without them. */
+/** The workshops this tutor led that are over and have no pay record yet, for their Pay page: one nobody said was held
+ *  ("unmarked") is theirs to say. Never throws: a page that can't read them is shown without them. */
 export async function ledUnpaid(tutorId: string, now = Date.now()) {
   try {
     const from = await classesFrom();
     if (!from) return [];
-    const { held, events } = await heldUnpaid({ ledBy: tutorId }, from);
-    return (await judged(events, held, now)).map(({ e, start, end, verdict }) => ({
+    const [said, led] = await Promise.all([
+      heldUnpaid({ ledBy: tutorId }, from),
+      readAll<Event>((a, b) =>
+        db()
+          .from("live_events")
+          .select(EVENT)
+          .eq("kind", "workshop")
+          .eq("host_user_id", tutorId)
+          .is("cancelled_at", null)
+          .gte("starts_at", from)
+          .gte("starts_at", new Date(now - SHOWN_MS).toISOString())
+          .lte("ends_at", new Date(now).toISOString())
+          .order("id")
+          .range(a, b)
+          .returns<Event[]>()
+      ),
+    ]);
+    const heard = await heldOf(led.map((e) => e.id));
+    const events = [...said.events, ...led.filter((e) => !heard.has(e.id))];
+    return (await judged(events, said.held, now)).map(({ e, start, end, verdict }) => ({
       id: e.id,
       kind: "class" as const,
+      workshop: true,
       sessionId: null,
       who: workshopName(e.title),
       start,

@@ -30,8 +30,6 @@ type Row = Record<string, unknown>;
 let tables: Record<string, Row[]>;
 /** An hour after the workshop below. */
 const NOW = Date.parse("2027-02-08T01:00:00Z");
-const HOST = { userId: "t1", role: "tutor" };
-const FOUNDER = { userId: "a1", role: "admin" };
 const event = (over: Row = {}): Row => ({
   id: "w1",
   kind: "workshop",
@@ -70,7 +68,7 @@ const has = (over: Record<string, Row[]> = {}, options: MemoryOptions = {}) => {
   };
   h.client = memorySupabase(tables, options).client;
 };
-const say = (by = HOST, id = "w1", now = NOW) => sayHeld(by, id, now);
+const say = (by = "t1", id = "w1", now = NOW) => sayHeld(by, id, now);
 const records = () =>
   tables.sessions.map((s) => [s.workshop_id, s.tutor_id, s.tutor_hours, s.payout_amount]);
 const why = async () =>
@@ -98,7 +96,7 @@ describe("a workshop that was held", () => {
   });
 
   it("is paid once, however often and by however many it is said at the same moment", async () => {
-    const said = await Promise.all([say(), say(), say(FOUNDER), payWorkshops(undefined, NOW)]);
+    const said = await Promise.all([say(), say(), say(), payWorkshops(undefined, NOW)]);
     expect(said.slice(0, 3)).toEqual([null, null, null]);
     await say();
     await payWorkshopsHour(undefined, NOW);
@@ -106,16 +104,16 @@ describe("a workshop that was held", () => {
     expect(records()).toHaveLength(1);
   });
 
-  it("is said only by whoever leads it or an admin, and only once it is over and not called off", async () => {
-    expect(await say({ userId: "t2", role: "tutor" })).toBe("That workshop is not yours.");
-    expect(await say(HOST, "w9")).toBe("That workshop is not yours.");
-    expect(await say(HOST, "w1", Date.parse("2027-02-08T00:14:00Z"))).toMatch(/not over yet/);
+  it("is said only by whoever leads it and only once it is over and not called off", async () => {
+    expect(await say("t2")).toBe("That workshop isn't yours.");
+    expect(await say("t1", "w9")).toBe("That workshop isn't yours.");
+    expect(await say("t1", "w1", Date.parse("2027-02-08T00:14:00Z"))).toMatch(/isn't over yet/);
     has({ live_events: [event({ cancelled_at: "2027-02-06T00:00:00Z" })] });
     expect(await say()).toMatch(/called off/);
     has({ live_events: [event({ kind: "office_hours" })] });
-    expect(await say()).toBe("That workshop is not yours.");
+    expect(await say()).toBe("That workshop isn't yours.");
     has({ live_events: [event({ host_user_id: null })] });
-    expect(await say(FOUNDER)).toBe("Choose who led it first.");
+    expect(await say("a1")).toBe("That workshop isn't yours.");
     expect(await why()).toEqual([["w1", "Nobody was set to lead it"]]);
     expect(tables.workshop_held).toEqual([]);
     expect(tables.sessions).toEqual([]);
@@ -124,12 +122,12 @@ describe("a workshop that was held", () => {
   it("is paid to whoever led it when it was said, and not to one put in afterwards", async () => {
     // changed before it is said: the new one leads it
     tables.live_events[0].host_user_id = "t2";
-    expect(await say()).toBe("That workshop is not yours.");
-    expect(await say(FOUNDER)).toBeNull();
-    expect(tables.workshop_held[0]).toMatchObject({ held_by_user_id: "a1", led_by_user_id: "t2" });
+    expect(await say()).toBe("That workshop isn't yours.");
+    expect(await say("t2")).toBeNull();
+    expect(tables.workshop_held[0]).toMatchObject({ held_by_user_id: "t2", led_by_user_id: "t2" });
     // changed afterwards
     tables.live_events[0].host_user_id = "t1";
-    expect(await say()).toBeNull();
+    await say();
     await payWorkshops(undefined, NOW);
     expect(records()).toEqual([["w1", "t2", 1.25, 68.75]]);
   });
@@ -181,7 +179,7 @@ describe("a workshop that was held", () => {
 
   it("led by an admin pays nothing, and says so", async () => {
     has({ live_events: [event({ host_user_id: "a1" })] });
-    expect(await say(FOUNDER)).toBeNull();
+    expect(await say("a1")).toBeNull();
     expect(tables.sessions).toEqual([]);
     expect(await why()).toEqual([["w1", "Led by an admin"]]);
   });
@@ -215,6 +213,46 @@ describe("a workshop that was held", () => {
     await say();
     expect(tables.sessions).toEqual([]);
     expect(await why()).toEqual([["w1", "On a school's staff, so the site doesn't pay them"]]);
+  });
+});
+
+describe("the button on the tutor's Pay", () => {
+  const rows = async () => payRows(await ledUnpaid("t1", NOW), [], 40, true, NOW);
+
+  it("is on a workshop they lead that is over, and gone once it is said", async () => {
+    expect(await rows()).toMatchObject([
+      { id: "w1", who: "Workshop: Reading for structure", sayHeld: true, amount: null },
+    ]);
+    expect((await rows())[0].attend).toBeUndefined();
+    await say();
+    expect(await rows()).toEqual([]);
+  });
+
+  it("is not on one that is not over, called off, before workshop pay, or led by somebody else", async () => {
+    for (const over of [
+      { ends_at: "2027-02-08T01:00:01Z" },
+      { cancelled_at: "2027-02-06T00:00:00Z" },
+      { starts_at: "2027-01-01T11:59:59Z" },
+      { host_user_id: "t2" },
+      { host_user_id: null },
+      { kind: "office_hours" },
+    ]) {
+      has({ live_events: [event(over)] });
+      expect(await rows(), JSON.stringify(over)).toEqual([]);
+    }
+  });
+
+  it("is not there for somebody on a school's staff: the site doesn't pay them", async () => {
+    tables.school_members = [{ user_id: "t1" }];
+    const [row] = await rows();
+    expect(row).toMatchObject({ why: "Ask Karman" });
+    expect(row.sayHeld).toBeUndefined();
+  });
+
+  it("comes back to nobody when the workshop changes hands after it was said", async () => {
+    await say();
+    tables.live_events[0].host_user_id = "t2";
+    expect(await ledUnpaid("t2", NOW)).toEqual([]);
   });
 });
 
@@ -272,14 +310,4 @@ describe("a workshop's pay", () => {
     await actionPayOut("standard");
     expect(h.transfer.mock.calls.map(([t]) => t.amount)).toEqual([50]);
   });
-});
-
-it("nothing anyone can reach says a workshop was held yet", async () => {
-  const { execSync } = await import("node:child_process");
-  const users = execSync("grep -rlE 'tutor-pay/workshops\"' src --include=*.ts --include=*.tsx")
-    .toString()
-    .trim()
-    .split("\n")
-    .sort();
-  expect(users).toEqual(["src/lib/tutor-portal/load.ts", "src/lib/tutor-portal/zoom-hour.ts"]);
 });

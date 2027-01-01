@@ -52,6 +52,8 @@ export interface PayRow {
   missed: boolean;
   /** A class whose attendance makes its pay: its row opens the sheet. */
   attend?: boolean;
+  /** A workshop that is paid once its tutor says it was held: its row has the button. `id` is the workshop's. */
+  sayHeld?: boolean;
 }
 
 /** A sessions row with a pay record. */
@@ -82,6 +84,8 @@ export interface Taught {
   minutes: number;
   status: string;
   noteSent: boolean;
+  /** It is a workshop. */
+  workshop?: boolean;
   /** A class: whether it is paid (lib/tutor-pay/class-rules.ts). */
   classPay?: "pay" | NoClassPay | null;
 }
@@ -227,7 +231,11 @@ export function payRows(
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
       ...(step === "none" ? { why: whyNone(t, now) } : {}),
-      ...(t.kind === "class" && t.classPay === "unmarked" ? { attend: true } : {}),
+      ...(t.kind === "class" && t.classPay === "unmarked"
+        ? t.workshop
+          ? { sayHeld: true }
+          : { attend: true }
+        : {}),
       missed,
     });
   }

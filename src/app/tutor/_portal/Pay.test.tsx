@@ -14,6 +14,7 @@ const row = (id: string, step: string) => ({
   amount: 70,
   step,
 });
+vi.mock("./workshop-actions", () => ({ actionWorkshopHeld: vi.fn() }));
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
 vi.mock("./AttendSheet", () => ({
   AttendSheet: ({ of }: { of: { id: string } | null }) => (of ? <p>sheet of {of.id}</p> : null),

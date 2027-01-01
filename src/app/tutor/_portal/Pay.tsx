@@ -13,6 +13,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
+import { WorkshopHeld } from "./WorkshopHeld";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { money } from "./money";
@@ -173,7 +174,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 <ul>
                   {m.rows.map((r, i) => (
                     <li key={r.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
-                      <Row r={r} onGo={onGo} onAttend={() => setAttend(r)} />
+                      <Row r={r} readOnly={readOnly} onGo={onGo} onAttend={() => setAttend(r)} />
                     </li>
                   ))}
                 </ul>
@@ -197,7 +198,17 @@ export default function Pay({ onGo }: { onGo: Go }) {
   );
 }
 
-function Row({ r, onGo, onAttend }: { r: PayRow; onGo: Go; onAttend: () => void }) {
+function Row({
+  r,
+  readOnly,
+  onGo,
+  onAttend,
+}: {
+  r: PayRow;
+  readOnly: boolean;
+  onGo: Go;
+  onAttend: () => void;
+}) {
   const d = new Date(r.start);
   const inside = (
     <>
@@ -212,9 +223,13 @@ function Row({ r, onGo, onAttend }: { r: PayRow; onGo: Go; onAttend: () => void 
           {r.missed && ", didn't come"}
         </small>
       </span>
-      <span className={s.step}>
-        {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
-      </span>
+      {r.sayHeld ? (
+        <WorkshopHeld id={r.id} name={r.who} readOnly={readOnly} />
+      ) : (
+        <span className={s.step}>
+          {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
+        </span>
+      )}
       <span className={s.amount}>{r.amount === null ? "" : money(r.amount)}</span>
     </>
   );
