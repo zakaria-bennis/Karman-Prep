@@ -4,10 +4,17 @@
 //   noteDue      how long is left to send a finished session's status
 //   statusLeft   the same, when that status is still asked for
 import { notTaught } from "@/lib/attendance/rules";
+import { savedTestDate } from "@/lib/dates/test-day";
+import { realSatDate } from "@/lib/dates/upcoming-sat-dates";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import type { Slip, Track, TutorSession } from "./types";
 
 const DAY = 86_400_000;
+
+/** The saved SAT date while it is still ahead or today, as the student's own page reads it (sat-dates.ts):
+ *  one that has passed is no date, in the list as on the student's page. */
+export const satDateOf = (saved: string | null, now: number): string | null =>
+  saved ? savedTestDate(realSatDate(saved.slice(0, 10)), now) : null;
 
 /** This many homeworks late, or this many days with no work, and a student is slipping (founder, 2026-12-30).
  *  The one rule: Today, Students, the class, the student's page and the tutor's email all read slipOf. */

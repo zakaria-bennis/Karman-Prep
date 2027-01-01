@@ -45,6 +45,7 @@ export interface RosterStudent {
   away: string | null;
   /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
+  /** Their next SAT, today or ahead; null once it has passed. */
   testDate: string | null;
 }
 

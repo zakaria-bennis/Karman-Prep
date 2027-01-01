@@ -41,3 +41,16 @@ it.each([
 ])("%s", async (_, who, cohortId) => {
   expect((await loadStudentView(who, "c_kid"))?.cohortId).toBe(cohortId);
 });
+
+it("gives no SAT date once the saved one has passed, also when the list of their dates can't be read", async () => {
+  m.db = memorySupabase(
+    {
+      users: [{ id: "kid", clerk_id: "c_kid", role: "student", sat_test_date: "2026-11-07" }],
+    },
+    { fails: (table) => table === "student_test_dates" }
+  );
+  const on = async (day: string) =>
+    (await loadStudentView(caller("other"), "c_kid", Date.parse(`${day}T18:00:00Z`)))?.sat.chosen;
+  expect(await on("2026-11-06")).toEqual(["2026-11-07"]);
+  expect(await on("2026-11-08")).toEqual([]);
+});

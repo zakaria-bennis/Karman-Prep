@@ -42,7 +42,7 @@ import { payRows, taughtClasses, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
 import { firstNameOr, fullNameOr } from "./person-name";
-import { slipOf, trackFor } from "./rules";
+import { satDateOf, slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type {
   FlaggedQuestion,
@@ -244,7 +244,7 @@ export async function glance(
           today
         ),
         nextAt: next,
-        testDate: p.sat_test_date,
+        testDate: satDateOf(p.sat_test_date, nowMs),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

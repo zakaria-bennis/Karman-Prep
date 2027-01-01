@@ -24,7 +24,7 @@ import { loadFindings } from "./findings-server";
 import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
 import { firstNameOr, fullNameOr } from "./person-name";
-import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
+import { buildBrief, focusFrom, noteDue, satDateOf, trackFor, type BriefAnswer } from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import { isExam } from "@/lib/portal/still-missed";
@@ -389,7 +389,7 @@ export async function loadStudentView(
         satDays.map((x) => x.test_date),
         nowMs
       ),
-      chosen: satHeld?.chosen ?? (person.sat_test_date ? [person.sat_test_date.slice(0, 10)] : []),
+      chosen: satHeld?.chosen ?? [satDateOf(person.sat_test_date, nowMs)].filter((x) => x !== null),
     },
     plan: startPlan(saved[0]?.items ?? null, focus),
     weeks: summary.weeks,
