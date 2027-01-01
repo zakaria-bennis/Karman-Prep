@@ -7,7 +7,7 @@
 import { notTaught } from "@/lib/attendance/rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { classMoney, classPayOf, type NoClassPay } from "@/lib/tutor-pay/class-rules";
-import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
+import { payStateOf, workshopName, type PayRecord } from "@/lib/tutor-pay/rules";
 
 export type PayStep =
   /** Taught, and its status has not gone out, which is what makes its pay. */
@@ -67,9 +67,11 @@ export interface PaidSession extends PayRecord {
   recap_email_sent: boolean | null;
   /** The class it was, for one. */
   cohort?: { name: string } | null;
+  /** The workshop it was, for one. */
+  workshop?: { title: string } | null;
 }
 
-/** A session on the tutor's calendar, Private (a booking) or a class. */
+/** A session on the tutor's calendar, Private (a booking) or a class. A workshop that was held is as a class. */
 export interface Taught {
   id: string;
   kind: "private" | "class";
@@ -190,13 +192,14 @@ export function payRows(
     const state = payStateOf(r, needsApproval);
     if (state === "none") continue;
     const missed = r.status === "no_show";
-    // Pay out sends only a class, a session whose status went out, or one the student missed (payout-actions.ts)
-    if (state === "approved" && !r.recap_email_sent && !missed && !r.cohort) continue;
+    const other = r.cohort?.name ?? (r.workshop && workshopName(r.workshop.title));
+    // Pay out sends only a class, a workshop, a session whose status went out, or one the student missed (payout-actions.ts)
+    if (state === "approved" && !r.recap_email_sent && !missed && !other) continue;
     made.add(r.id);
     out.push({
       id: r.id,
       bookingId: null,
-      who: r.cohort?.name ?? names.get(r.id)?.join(" and ") ?? "Private session",
+      who: other ?? names.get(r.id)?.join(" and ") ?? "Private session",
       start: r.scheduled_start,
       hours:
         r.tutor_hours === null

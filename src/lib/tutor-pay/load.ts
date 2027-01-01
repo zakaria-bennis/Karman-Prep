@@ -8,18 +8,26 @@ import "server-only";
 import { adb, fullName } from "@/lib/admin/portal/db";
 import { must } from "@/lib/admin/portal/needs-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
-import { payStateOf, payTotals, rateOf, type PayState, type PayTotals } from "./rules";
+import {
+  payStateOf,
+  payTotals,
+  rateOf,
+  workshopName,
+  type PayState,
+  type PayTotals,
+} from "./rules";
 import { attendanceOf } from "@/lib/tutor-portal/attendance-of";
 import { unpaidClasses, type UnpaidClass } from "./classes";
 import { allSchoolStaff } from "./school-staff";
 import { payNeedsApproval } from "./setting";
+import { unpaidWorkshops } from "./workshops";
 
 const WINDOW_DAYS = 120;
 
 export interface PaySession {
   id: string;
-  kind: "private" | "class";
-  /** The student of a Private session, or the class's name. */
+  kind: "private" | "class" | "workshop";
+  /** The student of a Private session, the class's name, or the workshop's topic. */
   who: string;
   at: string;
   hours: number | null;
@@ -52,7 +60,7 @@ export interface TutorPay {
   /** The admin's setting: pay waits for his approval. */
   needsApproval: boolean;
   tutors: PayTutor[];
-  /** Classes that are over and have no pay, and why. Null when they could not be read. */
+  /** Classes and workshops that are over and have no pay, and why. Null when they could not be read. */
   unpaid: UnpaidClass[] | null;
   totals: PayTotals;
 }
@@ -61,6 +69,8 @@ type SessionRow = {
   id: string;
   tutor_id: string;
   cohort_id: string | null;
+  /** The workshop it is the pay of. */
+  workshop: { title: string } | null;
   scheduled_start: string;
   duration_minutes: number | null;
   status: string;
@@ -94,7 +104,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       db
         .from("sessions")
         .select(
-          "id, tutor_id, cohort_id, scheduled_start, duration_minutes, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
+          "id, tutor_id, cohort_id, workshop:live_events (title), scheduled_start, duration_minutes, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
         )
         // an older one that has not been paid out stays: it still waits on someone
         .or(`scheduled_start.gte.${since},payout_status.eq.pending`)
@@ -102,15 +112,18 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         .order("scheduled_start", { ascending: false })
         .order("id")
         .range(f, t)
+        .returns<SessionRow[]>()
     ),
-    unpaidClasses(since, now).catch((e: unknown) => {
-      console.error("[tutor-pay] the classes without pay were not read:", e);
-      return null;
-    }),
+    Promise.all([unpaidClasses(since, now), unpaidWorkshops(since, now)])
+      .then((all) => all.flat().sort((a, b) => Date.parse(b.at) - Date.parse(a.at)))
+      .catch((e: unknown) => {
+        console.error("[tutor-pay] the classes and workshops without pay were not read:", e);
+        return null;
+      }),
     allSchoolStaff(),
   ]);
 
-  const privateIds = sessions.filter((s) => !s.cohort_id).map((s) => s.id);
+  const privateIds = sessions.filter((s) => !s.cohort_id && !s.workshop).map((s) => s.id);
   const cohortIds = [...new Set(sessions.map((s) => s.cohort_id).filter((c): c is string => !!c))];
   const inPay = sessions.filter((s) => payStateOf(s, needsApproval) !== "none");
   const classIds = inPay.filter((s) => s.cohort_id).map((s) => s.id);
@@ -145,33 +158,40 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   const classOf = new Map(cohorts.map((c) => [c.id, c.name]));
 
   const came = new Set(marks.filter((m) => m.present).map((m) => m.session_id));
-  // an admin's own Private sessions are not in this list; a class is only ever paid to a tutor
+  // an admin's own Private sessions are not in this list; a class or a workshop is only ever paid to a tutor
   const left = former.filter(
-    (p) => p.role !== "admin" || inPay.some((s) => s.tutor_id === p.id && s.cohort_id)
+    (p) =>
+      p.role !== "admin" || inPay.some((s) => s.tutor_id === p.id && (s.cohort_id || s.workshop))
   );
 
   const out: PayTutor[] = [...tutors, ...left].map((t) => {
     const mine: PaySession[] = sessions
       .filter((s) => s.tutor_id === t.id)
-      .map((s) => ({
-        id: s.id,
-        kind: s.cohort_id ? ("class" as const) : ("private" as const),
-        who: s.cohort_id
-          ? (classOf.get(s.cohort_id) ?? "Class")
-          : (studentOf.get(s.id) ?? "Private session"),
-        at: s.scheduled_start,
-        hours: num(s.tutor_hours),
-        amount: num(s.payout_amount),
-        // a class is paid by the minute; Private pay by its hours, which are whole quarters
-        rate: rateOf({
+      .map(
+        (s): PaySession => ({
+          id: s.id,
+          kind: s.workshop ? "workshop" : s.cohort_id ? "class" : "private",
+          who: s.cohort_id
+            ? (classOf.get(s.cohort_id) ?? "Class")
+            : s.workshop
+              ? workshopName(s.workshop.title)
+              : (studentOf.get(s.id) ?? "Private session"),
+          at: s.scheduled_start,
+          hours: num(s.tutor_hours),
           amount: num(s.payout_amount),
-          minutes: (s.cohort_id && s.duration_minutes) || Number(s.tutor_hours ?? 0) * 60,
-          now: num(t.hourly_rate),
-        }),
-        state: payStateOf(s, needsApproval),
-        missed: s.status === "no_show",
-        nobody: !!s.cohort_id && !came.has(s.id),
-      }))
+          // a class and a workshop are paid by the minute; Private pay by its hours, which are whole quarters
+          rate: rateOf({
+            amount: num(s.payout_amount),
+            minutes:
+              ((s.cohort_id || s.workshop) && s.duration_minutes) ||
+              Number(s.tutor_hours ?? 0) * 60,
+            now: num(t.hourly_rate),
+          }),
+          state: payStateOf(s, needsApproval),
+          missed: s.status === "no_show",
+          nobody: !!s.cohort_id && !came.has(s.id),
+        })
+      )
       // only sessions with a pay record: a Private session whose status has not gone out has nothing to approve
       // or pay, and the classes that have none are said for themselves (`unpaid`)
       .filter((s) => s.state !== "none");

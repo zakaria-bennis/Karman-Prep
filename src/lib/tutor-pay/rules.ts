@@ -8,7 +8,8 @@
 //   - the tutor's own Pay out button moves the money through Stripe ('requested', then 'approved'
 //     while it is at Stripe, then 'paid' when it reaches their bank);
 //   - a class that was held is paid once, for its planned time, at the same rate (founder, 2027-01-01: "One hour
-//     of class is paid like one hour of private tutoring"): ./classes.ts, made by its attendance.
+//     of class is paid like one hour of private tutoring"): ./classes.ts, made by its attendance;
+//   - a workshop that was held is paid as a class is, on a sessions row of its own: ./workshops.ts.
 // What this adds: the admin's approval and a hold (sessions.pay_approved_at, pay_held_at), and his
 // setting for whether pay waits for approval at all (./setting.ts).
 import { z } from "zod";
@@ -57,6 +58,10 @@ export function payStateOf(s: PayRecord, needsApproval: boolean): PayState {
       return "none";
   }
 }
+
+/** How a workshop is named beside Private sessions and classes. */
+export const workshopName = (title: string | null | undefined) =>
+  title ? `Workshop: ${title}` : "Workshop";
 
 /** The words for a state, as the admin reads them on a row. */
 export const PAY_WORDS: Record<PayState, string> = {

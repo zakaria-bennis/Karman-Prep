@@ -1,21 +1,14 @@
 // Pay for Cohort classes: one record for each class held, for the tutor on its sessions row, at their rate of that
 // day, for its planned length (./class-rules.ts says which). Made when the attendance is saved, and every hour for
 // the ones marked before they ended or missed by a failure (tutor-portal/zoom-hour.ts). From there it is paid as a
-// Private session is. The weekly live session (tier "group") and the workshops are not in it. Server only.
+// Private session is. The weekly live session (tier "group") is not in it; a workshop is in ./workshops.ts. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { readAll, readByIds } from "@/lib/db/read-all";
+import { readAll } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
 import { attendanceOf } from "@/lib/tutor-portal/attendance-of";
-import {
-  classMoney,
-  classPayOf,
-  NO_CLASS_PAY,
-  rateAt,
-  roleAt,
-  type NoClassPay,
-  type TutorChange,
-} from "./class-rules";
+import { classMoney, classPayOf, NO_CLASS_PAY, type NoClassPay } from "./class-rules";
+import { tutorsThen } from "./tutors-then";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -51,52 +44,26 @@ export async function classesFrom(): Promise<string | null> {
 
 /** Each class with whether it is paid, and the rate of its day. Throws when it cannot be read. */
 async function judged(classes: readonly Row[], now: number) {
-  const d = db();
-  const tutors = [...new Set(classes.map((c) => c.tutor_id))];
-  const of = <T>(table: string, columns: string, key: string, order: string) =>
-    readByIds(tutors, (some) =>
-      readAll<T>((a, b) =>
-        d.from(table).select(columns).in(key, some).order(order).range(a, b).returns<T[]>()
-      )
-    );
-  const [from, marks, people, changes, staff] = await Promise.all([
+  const [from, marks, then] = await Promise.all([
     classesFrom(),
     attendanceOf(classes.map((c) => c.id)),
-    of<{ id: string; role: string | null; hourly_rate: number | string | null }>(
-      "users",
-      "id, role, hourly_rate",
-      "id",
-      "id"
-    ),
-    of<TutorChange & { tutor_user_id: string }>(
-      "tutor_rate_changes",
-      "tutor_user_id, was, role_was, changed_at",
-      "tutor_user_id",
-      "id"
-    ),
-    of<{ user_id: string }>("school_members", "user_id", "user_id", "user_id"),
+    tutorsThen(classes.map((c) => c.tutor_id)),
   ]);
   const marked = new Set(marks.map((m) => m.session_id));
-  const who = new Map(people.map((p) => [p.id, p]));
-  const school = new Set(staff.map((s) => s.user_id));
   return classes.map((c) => {
-    const tutor = who.get(c.tutor_id);
-    const theirs = changes.filter((r) => r.tutor_user_id === c.tutor_id);
-    const rate = rateAt(tutor?.hourly_rate ?? null, theirs, c.scheduled_start);
+    const tutor = then(c.tutor_id, c.scheduled_start);
     const verdict = classPayOf(
       {
+        ...tutor,
         status: c.status,
         start: c.scheduled_start,
         end: c.scheduled_end,
         marked: !!c.held_at || marked.has(c.id),
-        role: roleAt(tutor?.role ?? null, theirs, c.scheduled_start),
-        school: school.has(c.tutor_id),
-        rate,
         from,
       },
       now
     );
-    return { c, rate, verdict };
+    return { c, rate: tutor.rate, verdict };
   });
 }
 

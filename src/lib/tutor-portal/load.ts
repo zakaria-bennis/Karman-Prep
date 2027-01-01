@@ -3,7 +3,7 @@
 // (Karman tutors) or seats (affiliate tutors). One student's full page is read by student.ts.
 import { familiesOf } from "@/lib/tutor-parent/server";
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient as Db } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
 import { recordingViews } from "@/lib/recordings/read";
 import { asksOf } from "@/lib/bookings/move-asks";
@@ -32,6 +32,7 @@ import { closedClassStudents, unreadChats } from "./unread-chats";
 import { classesFrom } from "@/lib/tutor-pay/classes";
 import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
+import { ledUnpaid } from "@/lib/tutor-pay/workshops";
 import { payoutsOf } from "./payouts";
 import { pastDays } from "./class-day";
 import { payRows, taughtClasses, type PaidSession } from "./pay";
@@ -51,7 +52,6 @@ import type {
 } from "./types";
 
 const DAY = 86_400_000;
-type Db = SupabaseClient;
 const db = () => createAdminClient() as unknown as Db;
 
 export type Person = {
@@ -267,6 +267,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const paying = payoutsOf(d, caller.userId);
   const paidFrom = classesFrom();
   const school = onSchoolStaff(caller.userId).catch(() => null);
+  const led = ledUnpaid(caller.userId, nowMs);
   const pastClasses = pastDays(caller.userId, cohortIds, from, nowMs);
   const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
@@ -349,7 +350,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at, cohort:cohorts (name)"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at, cohort:cohorts (name), workshop:live_events (title)"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")
@@ -508,6 +509,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             status: b.status,
             noteSent: !!b.recap_email_sent,
           })),
+          ...(await led),
           ...taughtClasses(
             [...classSessions, ...past.days],
             [...scope.cohorts, ...past.classes],

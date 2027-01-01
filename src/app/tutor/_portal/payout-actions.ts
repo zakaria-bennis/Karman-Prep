@@ -384,8 +384,9 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
 // Helpers
 // ──────────────────────────────────────────────────────────
 /** A session with pay: its status went out, the student didn't come (src/lib/tutor-pay/missed.ts), or it is a class
- *  that was held (classes.ts there). */
-const OWED = "recap_email_sent.eq.true,status.eq.no_show,cohort_id.not.is.null";
+ *  or a workshop that was held (classes.ts and workshops.ts there). */
+const OWED =
+  "recap_email_sent.eq.true,status.eq.no_show,cohort_id.not.is.null,workshop_id.not.is.null";
 
 /** A write that must not be lost, tried once more when it fails. Null when it was kept, or what went wrong. */
 async function notKept(

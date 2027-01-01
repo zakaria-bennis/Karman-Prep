@@ -39,6 +39,7 @@ export const EMBEDS: Record<string, Join> = {
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
+  "sessions.live_events": oneOf("live_events", "workshop_id"),
   "class_attendance.sessions": oneOf("sessions", "session_id"),
   "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
   "payout_requests.users": oneOf("users", "tutor_user_id"),
