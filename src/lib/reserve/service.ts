@@ -661,7 +661,7 @@ export async function claimReservation(
   }
   if (!paid || (await seatWentBack(seat))) return "unpaid";
   const { boughtCohort } = await import("@/lib/checkout/cohort-now");
-  const second = await boughtCohort(clerkUserId).catch(() => false);
+  const second = await boughtCohort(clerkUserId, new Date(), r.id).catch(() => false);
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })

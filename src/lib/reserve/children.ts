@@ -1,13 +1,7 @@
 import "server-only";
 // The connected students of a parent account with the first name the parent typed on Reserve.
-import { plainName } from "@/lib/marketing/lead-rules";
+import { sameName } from "./same-name";
 import { createAdminClient } from "@/lib/supabase/server";
-
-/** A first name as it is compared: two ways of typing it are one. */
-export const sameName = (name: string | null) =>
-  plainName(name ?? "")
-    .trim()
-    .toLowerCase();
 
 export interface Child {
   /** users.id */

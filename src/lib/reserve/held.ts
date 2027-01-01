@@ -7,9 +7,10 @@ import "server-only";
  */
 import { boughtCohort, programEnded } from "@/lib/checkout/cohort-now";
 import { centralDay } from "@/lib/dates/test-day";
+import { sameName } from "./same-name";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { createAdminClient } from "@/lib/supabase/server";
-import { childrenNamed, sameName } from "./children";
+import { childrenNamed } from "./children";
 import { seatHoursFirst, type HoursFirst } from "./hours-first";
 import type { Reservation } from "./types";
 

@@ -1,7 +1,7 @@
 // A parent of several buys Private hours from the website: the child is always asked for, and the hours reach that
 // child only (2027-01-01: two packages went to a child nobody had picked).
 import { expect, test } from "@playwright/test";
-import { FIRST_COHORT } from "@/lib/marketing/offer";
+import { FIRST_COHORT, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import {
   SIZES,
   cohortFor,
@@ -87,6 +87,13 @@ for (const [size, look] of Object.entries(SIZES))
       );
       await expect(page).toHaveURL(/\/reserve$/);
       await expectNoSideScroll(page);
+      // nor Private hours, which can't be used beside the seat, though the child hasn't opened it yet
+      await follow(parent, await person(db!, "Mid"));
+      await page.goto(`/checkout/start?plan=${PRIVATE_PACKAGES[0].id}`);
+      await expect(
+        page.getByText("Private hours aren't offered with the Cohort.").first()
+      ).toBeVisible();
+      await page.goto("/reserve");
       // another child's seat is sold as before
       const begun = data!.find((r) => r.student_first_name === " mid")!.id;
       await db!.from("seat_reservations").update({ student_first_name: "Leo" }).eq("id", begun);
