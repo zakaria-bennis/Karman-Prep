@@ -8,7 +8,7 @@
 // Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28). The skills'
 // rows are mirrored glass with only their number colored (Mirror.tsx; his pick, 2026-12-25).
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
@@ -111,6 +111,12 @@ export function ExamEnding({
   const trial = QUESTIONS - counted;
   const gain = result.improvement;
   const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const showAll = () => {
+    // the button moves a long way down the page: the keyboard goes to the first skill it brought
+    if (!all) requestAnimationFrame(() => list.current?.querySelectorAll("a")[3]?.focus());
+    setAll(!all);
+  };
   // the result sits under a settled sky: full night in dark mode, full day in light (founder,
   // 2026-11-28), whatever hour the landscape had reached
   useEffect(() => {
@@ -151,7 +157,7 @@ export function ExamEnding({
         {result.reinforce.length > 0 && (
           <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
             <h2 className={s.label}>What cost you the most points</h2>
-            <ul className={s.steps}>
+            <ul className={s.steps} ref={list}>
               {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill, i) => (
                 <li key={skill.skillId}>
                   <Link
@@ -177,7 +183,7 @@ export function ExamEnding({
             {/* Free's questions used up: a review asks some, so it is not offered (as in the Mistake Log) */}
             {(left === 0 || !student.out) && <ExamFix left={left} onFix={onFix} />}
             {result.reinforce.length > 3 && (
-              <button type="button" className={s.quiet} onClick={() => setAll(!all)}>
+              <button type="button" className={s.quiet} onClick={showAll}>
                 {all ? "Show 3" : `See all ${result.reinforce.length}`}
               </button>
             )}
