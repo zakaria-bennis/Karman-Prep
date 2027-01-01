@@ -17,13 +17,17 @@ export interface FeedBookingRow {
   scheduled_end: string;
   zoom_join_url: string | null;
   tutor_name: string | null;
+  /** What it is called, for what is no 1:1 session or class of Karman's. */
+  title?: string;
 }
 
 export interface FeedDueRow {
   id: string;
   title: string;
   body: string | null;
-  due_at: string;
+  due_at: string | null;
+  /** Its day (YYYY-MM-DD), for work due by the day and not by the hour. */
+  due_on?: string;
   /** Cohort name for homework; null for individually assigned practice. */
   context: string | null;
   href: string | null;
@@ -36,7 +40,7 @@ export interface StudentFeedRows {
   timeZone: string;
   /** The student's own is not known, so it is named beside a time. */
   zoneNamed?: boolean;
-  /** One-on-one sessions and live classes (classes are per-student bookings too). */
+  /** One-on-one sessions, live classes, saved workshops and an outside tutor's sessions. */
   bookings: FeedBookingRow[];
   homework: FeedDueRow[];
   practice: FeedDueRow[];
@@ -94,7 +98,7 @@ export function studentFeedEvents(rows: StudentFeedRows, siteUrl: string): FeedE
     events.push({
       kind: "timed",
       uid: uid("session", booking.id, rows.studentId),
-      summary: `${prefix}${bookingTitle(booking.plan_tier)}${withTutor}`,
+      summary: `${prefix}${booking.title ?? bookingTitle(booking.plan_tier)}${withTutor}`,
       description: joinLines(
         booking.zoom_join_url ? `Join on Zoom: ${booking.zoom_join_url}` : null,
         `Details in Karman: ${scheduleUrl}`
@@ -110,17 +114,20 @@ export function studentFeedEvents(rows: StudentFeedRows, siteUrl: string): FeedE
     ...rows.practice.map((row) => ({ row, kind: "practice", label: "Practice due" })),
   ];
   for (const { row, kind, label } of dueEvents) {
-    if (!Number.isFinite(Date.parse(row.due_at))) continue;
+    const day = row.due_on ?? (row.due_at && dateKeyAt(row.due_at, rows.timeZone));
+    if (!day || !Number.isFinite(Date.parse(day))) continue;
     events.push({
       kind: "allDay",
       uid: uid(kind, row.id, rows.studentId),
       summary: `${prefix}${label}: ${row.title}`,
       description: joinLines(
-        `Due at ${dueTimeLabel(row.due_at, rows.timeZone, rows.zoneNamed)}${row.context ? ` · ${row.context}` : ""}`,
+        row.due_at
+          ? `Due at ${dueTimeLabel(row.due_at, rows.timeZone, rows.zoneNamed)}${row.context ? ` · ${row.context}` : ""}`
+          : row.context,
         row.body
       ),
       url: absolute(siteUrl, row.href),
-      date: dateKeyAt(row.due_at, rows.timeZone),
+      date: day,
     });
   }
 

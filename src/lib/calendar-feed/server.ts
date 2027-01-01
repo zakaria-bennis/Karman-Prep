@@ -2,16 +2,26 @@
 // Calendar feed: secret links and the data behind them.
 //
 // A link belongs to one Karman user. A student's feed lists their own
-// sessions, classes and due dates; a parent's feed lists the same for
+// sessions, classes, saved workshops and due dates; a parent's feed lists the same for
 // every linked student; a tutor's, what they teach (./tutor.ts). Nothing else is reachable through a token.
 // ============================================================
 
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { getPlan } from "@/lib/plans";
 import { CLASS_BOOKING, hasClassSeat } from "@/lib/plans/class-seat";
+import { loadStudentHomework } from "@/lib/student/homework";
+import { showsCalendar, studentPlan } from "@/lib/student/plan-gate";
 import { createAdminClient } from "@/lib/supabase/server";
 import { zoneFor } from "@/lib/mail/session-at";
+import {
+  OWN_SESSION_COLUMNS,
+  ownSessionsOfStudent,
+  type OwnSessionRow,
+} from "@/lib/tutor-portal/own-sessions";
+import { needed } from "@/lib/tutor-portal/paged";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { buildIcsCalendar } from "./ics";
 import { noteRead, tutorFeedEvents, type TutorOwner } from "./tutor";
 import {
@@ -110,6 +120,140 @@ function firstName(join: unknown): string | null {
   return row?.first_name?.trim() || null;
 }
 
+/** The time a feed covers. */
+interface Window {
+  from: string;
+  to: string;
+}
+
+/** An outside tutor's sessions with this student, while they are on that tutor's code. */
+async function outsideSessions(
+  db: SupabaseClient,
+  studentId: string,
+  { from, to }: Window
+): Promise<FeedBookingRow[]> {
+  const rows = await needed<OwnSessionRow>(() =>
+    db
+      .from("tutor_own_sessions")
+      .select(OWN_SESSION_COLUMNS)
+      .eq("student_user_id", studentId)
+      .is("canceled_at", null)
+      .gte("starts_at", from)
+      .lte("starts_at", to)
+      .order("starts_at", { ascending: true })
+      .limit(MAX_ROWS_PER_SOURCE)
+  );
+  return (await ownSessionsOfStudent(studentId, rows)).map((s) => ({
+    id: s.id,
+    plan_tier: "own",
+    title: "Session",
+    scheduled_start: s.start,
+    scheduled_end: s.end,
+    zoom_join_url: s.join,
+    tutor_name: s.tutor,
+  }));
+}
+
+/** The workshops they saved a spot in, while their plan has workshops. */
+async function savedWorkshops(
+  db: SupabaseClient,
+  student: StudentProfile,
+  { from, to }: Window
+): Promise<FeedBookingRow[]> {
+  const spots = await needed<{ event_id: string }>(() =>
+    db
+      .from("live_event_rsvps")
+      .select("event_id")
+      .eq("user_id", student.id)
+      .order("created_at", { ascending: false })
+      .limit(MAX_ROWS_PER_SOURCE)
+  );
+  if (!spots.length) return [];
+  const plan = await getPlan(student.clerk_id);
+  if (!showsCalendar(studentPlan(plan.planId, plan.entitlements))) return [];
+  const events = await needed<{
+    id: string;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    join_url: string | null;
+  }>(() =>
+    db
+      .from("live_events")
+      .select("id, title, starts_at, ends_at, join_url")
+      .in(
+        "id",
+        spots.map((s) => s.event_id)
+      )
+      .eq("kind", "workshop")
+      .is("cancelled_at", null)
+      .gte("starts_at", from)
+      .lte("starts_at", to)
+  );
+  return events.map((e) => ({
+    id: e.id,
+    plan_tier: "workshop",
+    title: `Workshop: ${e.title}`,
+    scheduled_start: e.starts_at,
+    scheduled_end: e.ends_at,
+    zoom_join_url: e.join_url,
+    tutor_name: null,
+  }));
+}
+
+/** The live classes of these cohorts. */
+async function classSessions(
+  db: SupabaseClient,
+  cohortIds: readonly string[],
+  { from, to }: Window
+): Promise<TaughtRow[]> {
+  if (!cohortIds.length) return [];
+  return needed<TaughtRow>(() =>
+    db
+      .from("sessions")
+      .select(
+        "id, tutor_id, scheduled_start, scheduled_end, zoom_join_url, tutor:users!sessions_tutor_id_fkey ( first_name )"
+      )
+      .in("cohort_id", cohortIds)
+      .in("status", ["scheduled", "completed"])
+      .gte("scheduled_start", from)
+      .lte("scheduled_start", to)
+      .order("scheduled_start", { ascending: true })
+      .limit(MAX_ROWS_PER_SOURCE)
+  ).then((rows) => rows.map((row) => ({ ...row, plan_tier: CLASS_BOOKING })));
+}
+
+/** A 1:1 session or a class, with who teaches it. */
+interface TaughtRow extends Omit<FeedBookingRow, "tutor_name"> {
+  tutor_id: string;
+  tutor: unknown;
+}
+
+/** What a tutor or a school set them, by its day, as Homework lists it. Posts of a class and practice with an hour
+ *  are read on their own. */
+async function setWork(student: StudentProfile, now: Date, window: Window): Promise<FeedDueRow[]> {
+  const { items, failed } = await loadStudentHomework(
+    { userId: student.id, clerkId: student.clerk_id },
+    { withResults: false, nowMs: now.getTime() }
+  );
+  if (failed) throw new Error("the student's homework could not be read");
+  return items.flatMap((item) =>
+    item.dueOn && item.dueOn >= window.from.slice(0, 10) && item.dueOn <= window.to.slice(0, 10)
+      ? [
+          {
+            id: item.key.slice(item.key.indexOf(":") + 1),
+            title: item.title,
+            body: item.note,
+            due_at: null,
+            due_on: item.dueOn,
+            context: item.source === "school" ? item.from : null,
+            href: "/dashboard/student?page=homework",
+          },
+        ]
+      : []
+  );
+}
+
 async function loadStudentRows(
   supabase: ReturnType<typeof createAdminClient>,
   student: StudentProfile,
@@ -119,10 +263,13 @@ async function loadStudentRows(
   const from = new Date(now.getTime() - PAST_DAYS * 86_400_000).toISOString();
   const to = new Date(now.getTime() + FUTURE_DAYS * 86_400_000).toISOString();
 
+  const window = { from, to };
+  const untyped = supabase as unknown as SupabaseClient;
+
   const bookingsQuery = supabase
     .from("bookings")
     .select(
-      "id, plan_tier, scheduled_start, scheduled_end, zoom_join_url, status, tutor:users!bookings_tutor_id_fkey ( first_name )"
+      "id, tutor_id, plan_tier, scheduled_start, scheduled_end, zoom_join_url, status, tutor:users!bookings_tutor_id_fkey ( first_name )"
     )
     .eq("student_id", student.id)
     .in("status", ["scheduled", "completed"])
@@ -139,7 +286,7 @@ async function loadStudentRows(
 
   // catalog_assignments is not in the generated Database types yet (see
   // src/lib/catalog-assignments/store.ts), so read it through an untyped client.
-  const practiceQuery = (supabase as unknown as SupabaseClient)
+  const practiceQuery = untyped
     .from("catalog_assignments")
     .select("id, title, catalog_skill_id, due_at")
     .eq("student_clerk_id", student.clerk_id)
@@ -149,11 +296,14 @@ async function loadStudentRows(
     .lte("due_at", to)
     .limit(MAX_ROWS_PER_SOURCE);
 
-  const [bookings, memberships, practice, seat] = await Promise.all([
+  const [bookings, memberships, practice, seat, work, outside, workshops] = await Promise.all([
     bookingsQuery,
     membershipQuery,
     practiceQuery,
     hasClassSeat(student.clerk_id),
+    setWork(student, now, window),
+    outsideSessions(untyped, student.id, window),
+    savedWorkshops(untyped, student, window),
   ]);
   if (bookings.error) throw bookings.error;
   if (memberships.error) throw memberships.error;
@@ -194,6 +344,16 @@ async function loadStudentRows(
     );
   }
 
+  const taught: TaughtRow[] = [
+    ...(bookings.data ?? []).filter((row) => seat || row.plan_tier !== CLASS_BOOKING),
+    ...(await classSessions(untyped, [...cohortNames.keys()], window)),
+  ];
+  // one with no meeting of its own is held in the tutor's own room, as in the portal
+  const links = await personalZoomLinks(
+    untyped,
+    taught.map((row) => row.tutor_id)
+  );
+
   const practiceRows = (practice.data ?? []) as {
     id: string;
     title: string;
@@ -207,19 +367,21 @@ async function loadStudentRows(
     studentLabel,
     timeZone,
     zoneNamed,
-    bookings: (bookings.data ?? [])
-      .filter((row) => seat || row.plan_tier !== CLASS_BOOKING)
-      .map(
+    bookings: [
+      ...taught.map(
         (row): FeedBookingRow => ({
           id: row.id,
           plan_tier: row.plan_tier,
           scheduled_start: row.scheduled_start,
           scheduled_end: row.scheduled_end,
-          zoom_join_url: row.zoom_join_url,
+          zoom_join_url: row.zoom_join_url ?? links.get(row.tutor_id) ?? null,
           tutor_name: firstName(row.tutor),
         })
       ),
-    homework,
+      ...workshops,
+      ...outside,
+    ],
+    homework: [...homework, ...work],
     practice: practiceRows.map((row) => ({
       id: row.id,
       title: row.title,

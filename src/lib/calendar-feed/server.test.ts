@@ -32,6 +32,8 @@ function fakeDb(tables: Record<string, Record<string, unknown>[]>) {
         return builder;
       },
       is: () => builder,
+      neq: () => builder,
+      or: () => builder,
       not: () => builder,
       gte: () => builder,
       lte: () => builder,
