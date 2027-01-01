@@ -17,6 +17,7 @@ import {
   endTime,
   finishedOn,
   hasTimeLeft,
+  minutesUsed,
   moduleOf,
   newPlan,
   routeModule2,
@@ -149,12 +150,6 @@ const early = <T>(read: Promise<T>): Promise<T> => (read.catch(() => undefined),
 // ---------------------------------------------------------------------------------------------------
 // Moving the sitting on
 
-const minutesUsed = (part: PlannedModule) =>
-  part.startedAt && part.endedAt
-    ? Math.round((new Date(part.endedAt).getTime() - new Date(part.startedAt).getTime()) / 6000) /
-      10
-    : 0;
-
 async function finish(
   sitting: SittingRecord,
   plan: SittingPlan,
@@ -187,12 +182,19 @@ async function finish(
   });
   const held = heldSkills(answers, notes, last && dayKey(last.at));
   if (held.length) result.held = held;
-  await completeSitting(sitting.id, result, result.coins);
+  // another tab saved its result first: that one stands, and that tab did the rest
+  if (!(await completeSitting(sitting.id, result, result.coins))) return null;
   // a tutor's choice of this exam is homework: it ticks itself off here
   await completePicks(userId, sitting.form, ended);
   // an exam can meet a character's challenge, and the next score could undo it
   rememberSoon(sitting.studentId);
   return result;
+}
+
+async function again(id: string): Promise<SittingRecord> {
+  const fresh = await sittingById(id);
+  if (!fresh) throw new ExamError("This exam is not available", "missing");
+  return fresh;
 }
 
 /**
@@ -245,10 +247,9 @@ export async function advance(
   if (changed) {
     const saved = await savePlan(sitting.id, sitting.plan, plan);
     if (!saved) {
-      // Another tab moved it on first: read what it saved.
-      const fresh = await sittingById(sitting.id);
-      if (!fresh) throw new ExamError("This exam is not available", "missing");
-      return { sitting: fresh, finishedNow: false };
+      // Another tab moved it on first: go on from what it saved. It may have ended the exam with its
+      // result still on the way, and then this call scores it too (the first result saved stands).
+      return advance(await again(sitting.id), now, userId, undefined, read);
     }
     plan = { ...plan, rev: sitting.plan.rev + 1 };
   }
@@ -256,6 +257,7 @@ export async function advance(
   let finishedNow = false;
   if (stageOf(plan, now).stage === "done" && !sitting.completedAt) {
     const result = await finish(current, plan, userId, now, read);
+    if (!result) return { sitting: await again(sitting.id), finishedNow: false };
     current = { ...current, result, coins: result.coins, completedAt: result.completedAt };
     finishedNow = true;
   }

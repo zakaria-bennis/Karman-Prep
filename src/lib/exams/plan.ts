@@ -253,3 +253,10 @@ export function finishedOn(plan: SittingPlan, now: Date): Date {
   const ended = Math.max(endsAt(plan)?.getTime() ?? now.getTime(), start ? ms(start) : 0);
   return new Date(Math.min(ended, now.getTime()));
 }
+
+/** How long a module was open, in minutes, to one decimal. */
+export const minutesUsed = (part: PlannedModule) =>
+  part.startedAt && part.endedAt
+    ? Math.round((new Date(part.endedAt).getTime() - new Date(part.startedAt).getTime()) / 6000) /
+      10
+    : 0;
