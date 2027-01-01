@@ -129,3 +129,21 @@ it("lists a workshop with no pay by its topic, and why", async () => {
   expect(screen.getByText("Workshop: Grammar")).toBeInTheDocument();
   expect(screen.getByText("Nobody said it was held")).toBeInTheDocument();
 });
+
+it("says on held pay why the site held it", async () => {
+  const totals = { ready: 0, approved: 0, held: 40, sending: 0, paid: 0, waiting: 0 };
+  const held = {
+    ...{ id: "s", kind: "private", who: "Sam", at: "2027-02-09T23:30:00Z", hours: 1, amount: 40 },
+    ...{ state: "held", missed: false, nobody: false, heldFor: "canceled" },
+  };
+  h.unpaid = [];
+  h.tutors = [
+    {
+      ...{ id: "a", name: "Ana", rate: 40, bank: true, school: false, left: false, totals },
+      sessions: [held],
+    },
+  ];
+  await page();
+  expect(screen.getByText(/, 1 hour, canceled after its pay was made$/)).toBeInTheDocument();
+  h.tutors = [];
+});

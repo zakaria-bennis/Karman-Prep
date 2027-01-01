@@ -119,6 +119,7 @@ export async function holdSessionPay(input: unknown): Promise<Result> {
       .from("sessions")
       .update({
         pay_held_at: new Date().toISOString(),
+        pay_held_for: null,
         pay_approved_at: null,
         pay_approved_by_user_id: null,
       })
@@ -140,7 +141,7 @@ export async function releaseSessionPay(input: unknown): Promise<Result> {
   return guarded(async () => {
     const { data, error } = await adb()
       .from("sessions")
-      .update({ pay_held_at: null })
+      .update({ pay_held_at: null, pay_held_for: null })
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
       .not("pay_held_at", "is", null)

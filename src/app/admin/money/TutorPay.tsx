@@ -2,7 +2,7 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
-import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
+import { HELD_WORDS, PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
 import {
   Avatar,
   Chip,
@@ -65,6 +65,7 @@ function SessionRow({ s }: { s: PaySession }) {
             hoursOf(s.hours),
             s.missed && "didn't come",
             s.nobody && "nobody came",
+            s.heldFor && HELD_WORDS[s.heldFor],
           ]
             .filter(Boolean)
             .join(", ")}

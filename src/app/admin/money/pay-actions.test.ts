@@ -182,6 +182,8 @@ describe("holding", () => {
     const [op] = db.ops;
     expect(op.payload).toMatchObject({ pay_approved_at: null, pay_approved_by_user_id: null });
     expect((op.payload as { pay_held_at: string }).pay_held_at).toBeTruthy();
+    // his own, so nothing takes it off but him
+    expect(op.payload).toMatchObject({ pay_held_for: null });
     expect(has(op, "eq", "payout_status", "pending")).toBe(true);
   });
 
@@ -193,7 +195,7 @@ describe("holding", () => {
   it("releases a hold, leaving the session to be approved again", async () => {
     expect(await releaseSessionPay({ sessionId: S1 })).toEqual({ ok: true, message: "Released." });
     const [op] = db.ops;
-    expect(op.payload).toEqual({ pay_held_at: null });
+    expect(op.payload).toEqual({ pay_held_at: null, pay_held_for: null });
     expect(has(op, "not", "pay_held_at", "is", null)).toBe(true);
   });
 });
