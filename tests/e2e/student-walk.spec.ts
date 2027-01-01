@@ -20,10 +20,13 @@ async function open(page: Page, tab: string) {
   const welcome = page.getByRole("dialog", { name: /^Welcome/ });
   // the trial line stands on every page, and waits for the welcome: one or the other is always there
   await expect(welcome.or(bar(page)).first()).toBeVisible();
+  // it asks a student with no SAT date for theirs first: that is answered, and then the button does not come
+  const close = welcome
+    .getByRole("button", { name: "Let's go" })
+    .or(welcome.getByRole("radio", { name: "Not sure yet" }));
   // pressed until it answers: a press before the page is awake is heard by nobody
   await expect(async () => {
-    if (await welcome.isVisible())
-      await welcome.getByRole("button", { name: "Let's go" }).click({ timeout: 2000 });
+    if (await welcome.isVisible()) await close.click({ timeout: 2000 });
     await expect(welcome).toBeHidden({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await expect(bar(page)).toBeVisible();
