@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LEAVING } from "./cleared";
 import { AFTER_SIGN_OUT, isLeaving, signOutFully, stayHere } from "./sign-out";
 
 const assign = vi.fn();
@@ -36,7 +35,6 @@ describe("signOutFully", () => {
     await signOutFully(clerk);
     expect(order).toEqual(["session ended", "home page loads"]);
     expect(assign).toHaveBeenCalledWith(AFTER_SIGN_OUT);
-    expect(localStorage.getItem(LEAVING)).toBeNull();
   });
 
   it("never hands the move to Clerk's in-page router", async () => {

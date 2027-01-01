@@ -6,7 +6,12 @@
 // layout: read here, it would bring every theme Clerk sells to each signed-in page (9 KB as it travels).
 import { useEffect, type ReactNode } from "react";
 import { AFTER_SIGN_OUT, isLeaving, signOutFully, stayHere } from "@/lib/auth/sign-out";
-import { useClerk, useUser, type ClerkProvider as PublicClerkProvider } from "@clerk/nextjs";
+import {
+  useAuth,
+  useClerk,
+  useUser,
+  type ClerkProvider as PublicClerkProvider,
+} from "@clerk/nextjs";
 // Clerk's provider for this kind of app (the App Router), by its file. The package's own way in for a "use client"
 // file is one provider for both kinds of Next.js app, and it brings the other kind's router with it: 27 KB more, as
 // it travels, on every signed-in page (measured 2026-12-29). This is the provider the root layout's server-side
@@ -28,12 +33,12 @@ function TellWho() {
   }, [isLoaded, isSignedIn, user, clerk]);
   useEffect(() => forgetWho, []);
   // Sign out was pressed on a page that was left before it had ended: ended here (lib/auth/sign-out.ts)
-  const session = clerk.session?.id;
+  const { sessionId: session } = useAuth();
   useEffect(() => {
     if (!isLoaded || window.karmanLeaves) return;
     if (isLeaving(session)) void signOutFully(clerk, AFTER_SIGN_OUT, () => {});
-    else if (document.documentElement.dataset.leaving) stayHere();
-  }, [isLoaded, session, clerk]);
+    else if (!isSignedIn && document.documentElement.dataset.leaving) stayHere();
+  }, [isLoaded, isSignedIn, session, clerk]);
   return null;
 }
 

@@ -67,17 +67,14 @@ export function signOutFully(
       removeEventListener("offline", cover);
       done();
     };
+    // the note stays: cut off by Back, Clerk answers as if it had ended. A session that did end is never seen again
     const leave = () => {
       if (over) return;
       end();
       window.location.assign(to);
     };
-    const ended = () => {
-      note(null);
-      leave();
-    };
     const ask = () =>
-      clerk.signOut(ended).then(
+      clerk.signOut(leave).then(
         () => over || end(),
         () => {
           // no connection: asked again when there is one
