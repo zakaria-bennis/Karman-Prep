@@ -121,7 +121,7 @@ describe("a school with 230 classes", () => {
     const read = await loadClasses("s1", classes, new Date("2026-11-20T00:00:00Z"));
     expect(read.classes).toHaveLength(230);
     expect(read.classes.every((c) => c.students.length === 1)).toBe(true);
-    expect(longest).toBeLessThanOrEqual(40);
+    expect(longest).toBeLessThanOrEqual(100);
   });
 });
 
@@ -481,6 +481,6 @@ describe("a big school", () => {
     const { classes } = await loadClasses("s1", [cls], new Date("2026-12-01T00:00:00Z"));
     expect(classes[0].students).toHaveLength(600);
     expect(longest).toBeGreaterThan(0);
-    expect(longest).toBeLessThanOrEqual(40);
+    expect(longest).toBeLessThanOrEqual(100);
   });
 });

@@ -49,6 +49,8 @@
   }
 
   .sheet[data-wide] {
+    /* one height, so it does not jump as what it holds changes */
+    height: min(88dvh, 760px);
     width: min(920px, 100%);
   }
 

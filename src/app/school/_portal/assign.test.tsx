@@ -28,6 +28,7 @@ const kit = (names: string[]): AssignKit => ({
     },
   ],
   examNote: null,
+  lastDay: "2099-06-30",
 });
 const open = (names: string[]) =>
   render(

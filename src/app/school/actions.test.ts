@@ -679,7 +679,7 @@ describe("removing a student", () => {
     };
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
-      message: expect.stringMatching(/^Kai left Period 3\. The class's new code is \w{6}\.$/),
+      message: expect.stringMatching(/^Kai is out of Period 3\. The class's new code is \w{6}\.$/),
     });
     expect(steps).toEqual([
       {

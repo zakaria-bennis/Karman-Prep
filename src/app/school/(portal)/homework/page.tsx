@@ -13,14 +13,7 @@ import { NewClass } from "../../_portal/NewClass";
 import { Pieces } from "../../_portal/Pieces";
 import { Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import {
-  assignKit,
-  isOver,
-  loadMine,
-  pieceOf,
-  practicePiece,
-  teachersFor,
-} from "../../_portal/load";
+import { assignKit, loadMine, pieceOf, practicePiece, teachersFor } from "../../_portal/load";
 import h from "../../_portal/homework.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -82,7 +75,7 @@ export default async function HomeworkPage({
     );
   }
   return (
-    <AssignRoom kit={assignKit(read, now, isOver(ctx, now))}>
+    <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
         <Head
           title="Homework"

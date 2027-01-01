@@ -36,6 +36,12 @@ const WHAT = [
   { id: "full_length_test", label: "Test" },
 ] as const;
 
+/** A week from today, or the school's last day when that comes first. */
+const firstDue = ({ today, lastDay }: AssignKit): string => {
+  const week = addDays(today, 7);
+  return lastDay > today && lastDay < week ? lastDay : week;
+};
+
 type Whom = "all" | "learning" | "pick";
 
 export default function AssignSheet({
@@ -65,7 +71,7 @@ export default function AssignSheet({
   const [domain, setDomain] = useState<string | null>(null);
   const [whom, setWhom] = useState<Whom>(start.seatIds ? "pick" : "all");
   const [seats, setSeats] = useState<string[]>(start.seatIds ?? []);
-  const [due, setDue] = useState(addDays(kit.today, 7));
+  const [due, setDue] = useState(() => firstDue(kit));
   const [own, setOwn] = useState(false);
   const [find, setFind] = useState("");
   const [sent, setSent] = useState(false);
@@ -380,7 +386,7 @@ export default function AssignSheet({
                 <small>
                   {own
                     ? "Each student gets their own questions, at their level"
-                    : "Off: everyone gets the same questions and the same letters"}
+                    : "Off: everyone gets the same questions, with the answers in the same order"}
                 </small>
               </span>
               <i aria-hidden="true" />
@@ -424,6 +430,11 @@ export default function AssignSheet({
                 onChange={(e) => e.target.value && setDue(e.target.value)}
               />
             </label>
+            {due > kit.lastDay && kit.lastDay >= kit.today && (
+              <p className={s.says} role="status">
+                That is after your school&apos;s last day, {dayWords(kit.lastDay, kit.today)}.
+              </p>
+            )}
           </section>
 
           <section className={a.group}>

@@ -125,11 +125,13 @@ const examNote = (over: boolean): string | null =>
       : `Each seat includes ${SCHOOL_EXAM_LIMIT}`;
 
 /** Everything the Assign sheet needs: the classes, their students' levels, and what to suggest. */
-export function assignKit(read: SchoolRead, now: Date, over: boolean): AssignKit {
+export function assignKit(read: SchoolRead, now: Date, until: string): AssignKit {
+  const over = timeIsOver(until, dayToday(now));
   return {
     today: dayToday(now),
     domains: DOMAIN_LIST,
     examNote: examNote(over),
+    lastDay: until.slice(0, 10),
     classes: read.classes.map((v) => ({
       id: v.cls.id,
       name: v.cls.name,

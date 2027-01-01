@@ -490,7 +490,8 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
   const code = await freshCode(cls.id);
   if (!code) console.error("[school] no new code after a removal", { classId: cls.id });
   refresh();
-  const said = `${student?.first_name ?? "The student"} left ${cls.name}.`;
+  const who = [student?.first_name, student?.last_name].filter(Boolean).join(" ") || "The student";
+  const said = `${who} is out of ${cls.name}.`;
   return {
     ok: true,
     message: code

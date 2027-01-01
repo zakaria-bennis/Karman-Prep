@@ -203,10 +203,10 @@ function OneStudent({
     ...(homework.length ? [["Homework", ...homework] as [string, string, ...string[]]] : []),
     ...(x.stuck
       ? [
-          ["Keeps missing", `${x.stuck.name}, ${outOf(x.stuck.right, x.stuck.total)} right`] as [
-            string,
-            string,
-          ],
+          [
+            "Keeps missing",
+            `${x.stuck.name}, ${outOf(x.stuck.total - x.stuck.right, x.stuck.total)} missed`,
+          ] as [string, string],
         ]
       : []),
     ...(x.ends

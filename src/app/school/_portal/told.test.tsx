@@ -19,8 +19,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 it.each([
-  "Mia left Period 3. The class's new code is KRMN42.",
-  "Mia left Period 3. Its code did not change: make a new one so they can't come back with it.",
+  "Mia Lopez is out of Period 3. The class's new code is KRMN42.",
+  "Mia Lopez is out of Period 3. Its code did not change: make a new one so they can't come back with it.",
 ])("says what became of the class's code: %s", async (message) => {
   render(
     <Told>
