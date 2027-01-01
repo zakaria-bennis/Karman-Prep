@@ -340,6 +340,37 @@ describe("a session still booked with the earlier tutor, after a change of tutor
   });
 });
 
+describe("started by an admin, for its tutor", () => {
+  const admin = { ...staff, userId: ADMIN, clerkId: "c_admin", role: "admin" as const };
+  const press = async () => {
+    who.caller = admin;
+    try {
+      return await start();
+    } finally {
+      who.caller = staff;
+    }
+  };
+  const THEIRS = "https://us02web.zoom.us/j/66666666666";
+  const own = () => t.tutor_settings.push({ tutor_user_id: ADMIN, zoom_link: THEIRS });
+
+  it("opens the tutor's room, never the admin's own", async () => {
+    world([booking()], MINE);
+    own();
+    expect(await press()).toBe(MINE);
+    expect(await rooms()).toEqual(all(MINE));
+  });
+
+  it("with none, makes it with the tutor's Zoom, and keeps the host's link for the tutor", async () => {
+    world([booking()]);
+    own();
+    const join = "https://us02web.zoom.us/j/70000000001";
+    h.make.mockResolvedValue({ id: "70000000001", join, start: `${join}?host=1` });
+    expect(await press()).toBe(join);
+    expect(h.make).toHaveBeenCalledExactlyOnceWith(TUTOR, expect.anything());
+    expect(await rooms()).toEqual(all(join));
+  });
+});
+
 describe("a tutor's own link that cannot be read", () => {
   const read = async (times: number) => {
     let failed = 0;

@@ -10,6 +10,7 @@ import { zoomMeeting } from "./zoom";
 import { personalZoomLinks } from "./zoom-links";
 
 type Row = {
+  tutor_id: string;
   student_id: string;
   scheduled_start: string;
   scheduled_end: string;
@@ -25,7 +26,8 @@ const LOOKS = 24;
  *  a room nobody else is shown is never opened. */
 export async function startLink(
   d: SupabaseClient,
-  tutorUserId: string,
+  /** users.id of who pressed: the session's tutor, or an admin. The room is always its tutor's. */
+  callerUserId: string,
   bookingId: string,
   /** An admin looking on makes nothing. */
   mayMake: boolean
@@ -34,7 +36,9 @@ export async function startLink(
     const [row] = await needed<Row>(() =>
       d
         .from("bookings")
-        .select("student_id, scheduled_start, scheduled_end, zoom_start_url, zoom_join_url")
+        .select(
+          "tutor_id, student_id, scheduled_start, scheduled_end, zoom_start_url, zoom_join_url"
+        )
         .eq("id", bookingId)
     );
     return row;
@@ -46,7 +50,7 @@ export async function startLink(
     const shown =
       row.zoom_start_url ??
       withoutRegistrant(row.zoom_join_url) ??
-      (await personalZoomLinks(d, [tutorUserId])).get(tutorUserId);
+      (await personalZoomLinks(d, [row.tutor_id])).get(row.tutor_id);
     if (shown || !mayMake) return shown ?? null;
 
     // one press at a time makes it, and never while the session is being moved
@@ -57,7 +61,7 @@ export async function startLink(
       const now = await own();
       if (!now) return null;
       if (now.zoom_join_url) return withoutRegistrant(now.zoom_join_url);
-      const made = await zoomMeeting(tutorUserId, {
+      const made = await zoomMeeting(now.tutor_id, {
         topic: "Karman session",
         start: now.scheduled_start,
         minutes: Math.round(
@@ -73,8 +77,8 @@ export async function startLink(
           .select("id")
       );
       // Zoom's host link works for two hours only and signs in whoever opens it, so it is used once and not kept:
-      // after that the tutor starts the meeting by its join link, as its host
-      return made.start;
+      // after that the tutor starts the meeting by its join link, as its host. Nobody else is signed in as them
+      return callerUserId === now.tutor_id ? made.start : made.join;
     } finally {
       await dropLock(d, row.student_id, lock);
     }
