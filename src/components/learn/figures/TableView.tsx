@@ -42,10 +42,11 @@ const RULE = "border-[color:var(--figure-ink-muted)]";
 const SURFACE = "bg-[color:var(--figure-surface)]";
 const TEXT = cn("py-2.5 leading-snug text-[color:var(--figure-ink)]", RULE, WORD_WRAP);
 const CAPTION = cn(TEXT, "text-base md:text-lg");
-/** A cell's text and side padding shrink together where the table is fitted (table-fit.ts). */
+/** A cell's text and side padding shrink together where the table is fitted (table-fit.ts). The text
+ *  follows the quiz's Text size. */
 const CELL = cn(
   TEXT,
-  "px-[var(--table-pad,1rem)] text-[length:calc(1rem*var(--table-text,1))] md:text-[length:calc(1.125rem*var(--table-text,1))]"
+  "px-[var(--table-pad,1rem)] text-[length:calc(1rem*var(--table-text,1)*var(--quiz-text-scale,1))] md:text-[length:calc(1.125rem*var(--table-text,1)*var(--quiz-text-scale,1))]"
 );
 /** The one header style, for column headings and merged headings alike. */
 const HEAD = cn(CELL, "border-b text-center align-bottom font-semibold");

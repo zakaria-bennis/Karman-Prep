@@ -189,3 +189,18 @@ export function useQuestionMarks(id: string | undefined, loading: boolean | unde
     speedEndAfterPaint("next_question");
   }, [id, loading]);
 }
+
+/** Restored answers (after a reload) are reported to the host once, so it submits what is shown. */
+export function useReportRestored(
+  attemptKey: string,
+  kept: { loadedFor: string | null; workspaces: Record<string, { answer: string | null }> },
+  report?: (questionId: string, answer: string | null) => void
+) {
+  const reported = useRef<string | null>(null);
+  useEffect(() => {
+    if (kept.loadedFor !== attemptKey || reported.current === attemptKey) return;
+    reported.current = attemptKey;
+    for (const [id, ws] of Object.entries(kept.workspaces)) if (ws.answer) report?.(id, ws.answer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kept.loadedFor, attemptKey]);
+}

@@ -65,6 +65,7 @@ import {
   useNotice,
   useJustGraded,
   useQuestionMarks,
+  useReportRestored,
   useStartedAt,
 } from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
@@ -153,15 +154,7 @@ export function QuizShell(props: QuizShellProps) {
   usePenHand(s.routing);
   useFiguresAhead(questions, props.loading);
   const startedAt = useStartedAt(props, mode.clock.kind === "up");
-  // Restored answers (after a reload) are reported to the host once, so it submits what is shown.
-  const reported = useRef<string | null>(null);
-  useEffect(() => {
-    if (s.loadedFor !== attemptKey || reported.current === attemptKey) return;
-    reported.current = attemptKey;
-    for (const [id, ws] of Object.entries(s.workspaces))
-      if (ws.answer) props.onSelectAnswer?.(id, ws.answer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.loadedFor, attemptKey]);
+  useReportRestored(attemptKey, s, props.onSelectAnswer);
   const { header, barH } = useBarHeight();
   const lastIndex = useRef(index);
   const direction: 1 | -1 = index >= lastIndex.current ? 1 : -1;
@@ -267,17 +260,20 @@ export function QuizShell(props: QuizShellProps) {
   const exit = () =>
     mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
+  const onLetter = useRef<{ id: string; letter: string } | null>(null);
   const keys: ShortcutHandlers = {
     pick: (letter) => {
       if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
       if (!q.answer_choices.some((c) => c.letter === letter)) return false;
       if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
         answerWith(letter);
+      onLetter.current = { id: q.id, letter };
       return true;
     },
     bookmark: toggleBookmark,
-    pencil: togglePencil,
+    pencil: () => !checking && togglePencil(),
     eraser: () => {
+      if (checking) return;
       s.setPencilOn(true);
       s.setTool("eraser");
     },
@@ -285,19 +281,20 @@ export function QuizShell(props: QuizShellProps) {
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
     next: () => canNext && !checking && !holding && !just && goNext(),
-    highlight: toggleHighlighter,
+    highlight: () => !checking && toggleHighlighter(),
     calculator: () =>
       document
         .querySelector<HTMLButtonElement>("[data-quiz-shell] [data-calculator-trigger]")
         ?.click(),
     reference: () => q?.subject === "math" && openReference(),
-    // the answer the keyboard is on is crossed out, or brought back
+    // the answer the keyboard is on, or whose letter was pressed last, is crossed out or brought back
     crossOut: () => {
       const el = document.activeElement?.closest<HTMLElement>(
         "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
       );
-      const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
-      if (letter) cross(letter);
+      const pressed = onLetter.current?.id === q?.id ? onLetter.current?.letter : undefined;
+      const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice ?? pressed;
+      if (letter && !checking) cross(letter);
     },
     submit: () => {
       if (!q || checking) return;
@@ -473,6 +470,7 @@ export function QuizShell(props: QuizShellProps) {
                     !props.hideClock && (
                       <Timer
                         clock={mode.clock}
+                        attemptKey={attemptKey}
                         startedAtMs={startedAt}
                         heldAt={props.clockHeldAt}
                         accommodation={props.accommodation}
@@ -489,6 +487,7 @@ export function QuizShell(props: QuizShellProps) {
                         math={math}
                         dialog={dialog}
                         bookmarkHere={layout === "wide"}
+                        checking={checking}
                         moreOpen={moreOpen}
                         setMoreOpen={setMoreOpen}
                         onShortcuts={() => setDialog("shortcuts")}

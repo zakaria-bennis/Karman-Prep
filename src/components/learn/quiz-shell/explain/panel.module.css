@@ -126,6 +126,10 @@
   line-height: 1.4;
   text-wrap: pretty;
 }
+/* set in pixels throughout, so Text size grows it whole */
+.body > * {
+  zoom: var(--quiz-text-scale, 1);
+}
 @keyframes shown {
   from {
     opacity: 0;

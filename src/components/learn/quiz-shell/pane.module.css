@@ -40,8 +40,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  height: 36px;
+  /* a label, not the question's words: it grows a little with Text size, and its number stays inside */
+  --tile: min(var(--quiz-text-scale, 1), 1.25);
+  min-width: calc(36px * var(--tile));
+  height: calc(36px * var(--tile));
+  padding: 0 4px;
+  font-size: calc(1rem * var(--tile));
   border-radius: 6px;
   background: var(--quiz-text);
   color: var(--quiz-bg);
@@ -188,13 +192,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  /* grows with Text size, half as much again at most, and stays level with the answer's first line */
+  --letter: min(var(--quiz-text-scale, 1), 1.5);
+  width: calc(30px * var(--letter));
+  height: calc(30px * var(--letter));
+  margin-top: calc(12.5px * (var(--quiz-text-scale, 1) - 1) - 15px * (var(--letter) - 1));
   overflow: hidden;
   border: 1.5px solid var(--quiz-text-muted);
   border-radius: 50%;
   font-weight: 750;
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--letter));
+}
+.choice[data-tall] .badge {
+  margin-top: 0;
 }
 .choice[data-tall] {
   align-items: center;
@@ -387,14 +397,15 @@
 .numericInput {
   display: block;
   width: 100%;
-  height: 54px; /* a fifth shorter (founder, 2026-11-19) */
+  /* 54px, a fifth shorter (founder, 2026-11-19), and taller with Text size */
+  height: calc(18px + 36px * var(--quiz-text-scale, 1));
   padding: 18px 18px 0;
   border: 0;
   border-radius: inherit;
   background: transparent;
   color: var(--quiz-text);
   font: inherit;
-  font-size: 1.5rem;
+  font-size: calc(1.5rem * var(--quiz-text-scale, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -423,7 +434,7 @@
   margin: 0;
   padding: 2px 18px 12px;
   color: var(--quiz-text);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--quiz-text-scale, 1));
   font-weight: 500;
   line-height: 1.4;
   text-wrap: pretty;
@@ -450,7 +461,7 @@
 /* A fraction is shown as one, over the typed text: the top over the bottom, a bar between. */
 .numeric[data-fraction] .numericInput {
   /* a stacked fraction is taller than a line: the box grows so it sits under "Your answer" */
-  height: 82px;
+  height: calc(18px + 64px * var(--quiz-text-scale, 1));
   color: transparent;
   caret-color: transparent;
 }
@@ -462,7 +473,7 @@
   align-items: center;
   gap: 6px;
   color: var(--quiz-text);
-  font-size: 1.15rem;
+  font-size: calc(1.15rem * var(--quiz-text-scale, 1));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -557,8 +568,8 @@
    and height at most. A table keeps its own width, centred. The wide screen's left pane sets
    these limits larger (quiz-shell.module.css). */
 .figure {
-  --figure-max-w: 36rem;
-  --figure-max-h: min(28rem, 55vh);
+  --figure-max-w: calc(36rem * var(--quiz-text-scale, 1));
+  --figure-max-h: min(calc(28rem * var(--quiz-text-scale, 1)), 55vh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -614,6 +625,7 @@
   margin-top: 28px;
   padding-top: 18px;
   border-top: 1px solid var(--quiz-line);
+  font-size: calc(1rem * var(--quiz-text-scale, 1));
   line-height: 1.6;
 }
 /* The title with an action at its right (the second chance); on a narrow page the action drops
