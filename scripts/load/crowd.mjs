@@ -98,6 +98,18 @@ for (const name of ["set-answer", "set-finish"])
     for (const m of (s.body ?? "").matchAll(/"(?:question_id|p_question)":"([^"]+)"/g))
       asked.add(m[1]);
 
+/** The ids a recorded start gave its new rows: each start of the crowd makes its own. */
+const made = Object.fromEntries(
+  Object.entries(actions).map(([name, steps]) => [
+    name,
+    steps.flatMap((s) =>
+      s.method === "POST" && /^\/quiz_runs\?/.test(s.path) && s.body
+        ? [JSON.parse(s.body)].flat().map((r) => r.id)
+        : []
+    ),
+  ])
+);
+
 /** The recorded request as person n sends it, for the turn-th time. */
 function as(text, role, n, turn) {
   if (!role || !text) return text;
@@ -114,9 +126,14 @@ const bad = {};
 let requests = 0;
 let bytes = 0;
 const live = { on: false };
-function send(step, role, n, turn) {
+function send(step, role, n, turn, fresh) {
   return new Promise((done) => {
     let body = as(step.body, role, n, turn);
+    let path = as(step.path, role, n, turn);
+    for (const [was, now] of fresh) {
+      body = body?.replaceAll(was, now).replace(/"run_key":"/g, `"run_key":"crowd:${now}:`);
+      path = path.replaceAll(was, now);
+    }
     if (body && step.path.includes("/quiz_run_responses") && step.method === "POST")
       body = body.replace(/"ordinal":\d+/g, `"ordinal":${10 + (turn % 180)}`);
     if (body && step.path.includes("/quiz_response_signals"))
@@ -131,7 +148,7 @@ function send(step, role, n, turn) {
         host: TARGET.hostname,
         port: TARGET.port,
         method: step.method,
-        path: as(step.path, role, n, turn),
+        path,
         headers: {
           ...step.headers,
           authorization: `Bearer ${TOKEN}`,
@@ -149,9 +166,8 @@ function send(step, role, n, turn) {
         res.on("end", () => {
           if (live.on) requests++;
           if (res.statusCode < 400) return done(true);
-          const path = step.path.split("?")[0];
           fail(
-            `${res.statusCode} ${path} ${Buffer.concat(parts).toString().slice(0, 140).replace(UUID, "<id>")}`
+            `${res.statusCode} ${step.path.split("?")[0]} ${Buffer.concat(parts).toString().slice(0, 140).replace(UUID, "<id>")}`
           );
         });
         res.on("error", () => fail("cut off"));
@@ -166,6 +182,7 @@ function send(step, role, n, turn) {
 function act(name, role, n, turn) {
   const steps = actions[name];
   const state = steps.map(() => 0); // 0 waits, 1 asked, 2 answered
+  const fresh = made[name].map((id) => [id, crypto.randomUUID()]);
   let open = 0;
   let ok = true;
   return new Promise((done) => {
@@ -175,7 +192,7 @@ function act(name, role, n, turn) {
         if (state[i] === 0 && steps[i].after.every((j) => state[j] === 2)) {
           state[i] = 1;
           open++;
-          send(steps[i], role, n, turn).then((fine) => {
+          send(steps[i], role, n, turn, fresh).then((fine) => {
             ok &&= fine;
             open--;
             state[i] = 2;

@@ -57,7 +57,7 @@ const todo = [];
 for (const [role, who] of Object.entries(WHO)) {
   const mine = [who, uuidOf[who]];
   const has = owned.filter(
-    ([table, column]) =>
+    ([table]) =>
       !["booking_requests", "bookings", "cohort_members"].includes(table) || role === "chat"
   );
   const counts = lines(
@@ -136,6 +136,7 @@ fs.writeFileSync(
   `set session_replication_role = replica;
 delete from quiz_run_responses where ordinal >= 10 and run_id in (select md5('${openRun}:' || n)::uuid from generate_series(1, ${count}) n);
 delete from quiz_response_signals where position >= 10 and run_id in (select md5('${openRun}:' || n)::uuid from generate_series(1, ${count}) n);
+delete from quiz_runs where run_key like 'crowd:%';
 `
 );
 fs.writeFileSync(`${out}/ids.json`, JSON.stringify(ids));
