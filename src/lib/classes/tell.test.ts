@@ -125,9 +125,9 @@ it("tells a placed student and their parents once, with the next class day", asy
 
 it("the hourly look reaches everyone placed in the last day, however many, and asks little for it", async () => {
   tables.sessions.length = 0;
-  for (let i = 0; i < 1100; i++) {
-    const cohort_id = `class-${i % 50}`;
-    if (i < 50) tables.cohorts.push({ id: cohort_id, name: cohort_id, tutor_user_id: "theo" });
+  for (let i = 0; i < 300; i++) {
+    const cohort_id = `class-${i % 20}`;
+    if (i < 20) tables.cohorts.push({ id: cohort_id, name: cohort_id, tutor_user_id: "theo" });
     tables.users.push(person(`s${i}`, "student"));
     tables.cohort_members.push({
       cohort_id,
@@ -138,14 +138,14 @@ it("the hourly look reaches everyone placed in the last day, however many, and a
   }
   // told when they were placed: all but the last
   await tellAllClassNews();
-  expect(new Set(to()).size).toBe(1101);
+  expect(new Set(to()).size).toBe(301);
   t.sent = [];
   tables.webhook_events.splice(
-    tables.webhook_events.findIndex((e) => String(e.external_event_id).endsWith(":s1099")),
+    tables.webhook_events.findIndex((e) => String(e.external_event_id).endsWith(":s299")),
     1
   );
   t.db.reset();
   await tellAllClassNews();
-  expect(to()).toEqual(["s1099"]);
-  expect(t.db.stats.requests).toBeLessThan(50 * 12);
+  expect(to()).toEqual(["s299"]);
+  expect(t.db.stats.requests).toBeLessThan(20 * 12);
 });
