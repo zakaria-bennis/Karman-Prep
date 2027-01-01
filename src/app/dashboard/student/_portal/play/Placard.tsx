@@ -212,7 +212,8 @@ function Daily({ half }: { half: Begun | null }) {
         {Array.from({ length: 10 }, (_, i) => (
           <i
             key={i}
-            data-ahead={(half && i >= half.answered) || undefined}
+            // answered ones are lit, so before the first none is
+            data-ahead={i >= (half?.answered ?? 0) || undefined}
             style={{ animationDelay: `${0.25 + i * 0.045}s` }}
           />
         ))}

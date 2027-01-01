@@ -16,6 +16,7 @@
 // Start opens the piece's activity over the page. Left before its end, the piece stays and says how far
 // they got (useBegun.ts); finished, its check is drawn and it slips away to Completed (`settle`).
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
+import { CHALLENGE_MINUTES, DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -31,17 +32,7 @@ import { useFreeDay } from "./flame/useFreeDay";
 import { DAILY, schoolWaits, startOf } from "./homeworkStart";
 import { firstAhead, weakestFromExam } from "./ahead";
 import { Tomorrow } from "./Tomorrow";
-import {
-  CHALLENGE,
-  CHALLENGE_MINUTES,
-  DAILY_MINUTES,
-  held,
-  minutesOf,
-  stepTo,
-  tasksLeft,
-  tookTask,
-  useAskedTask,
-} from "./nextTask";
+import { CHALLENGE, held, minutesOf, stepTo, tasksLeft, tookTask, useAskedTask } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock, useLate } from "./homeworkMotion";
 import { FromClass } from "./ClassMeetings";

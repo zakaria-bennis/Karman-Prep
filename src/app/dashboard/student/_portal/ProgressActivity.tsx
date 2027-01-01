@@ -401,7 +401,7 @@ export function Calendar({
               data-mark={mark}
               title={marked ? marked.slice(2, 3).toUpperCase() + marked.slice(3) : undefined}
               aria-pressed={day === picked && day >= 0}
-              aria-label={`${month.toLocaleDateString("en-US", { month: "long" })} ${date}${day >= 0 ? `, ${done} questions` : ""}${marked}`}
+              aria-label={`${month.toLocaleDateString("en-US", { month: "long" })} ${date}${day >= 0 ? `, ${done} ${done === 1 ? "question" : "questions"}` : ""}${marked}`}
               disabled={day < 0}
               onClick={() => {
                 setPicked(day);
@@ -437,7 +437,7 @@ export function Calendar({
           <dl>
             <div>
               <dd>{log.questions}</dd>
-              <dt>questions</dt>
+              <dt>{log.questions === 1 ? "question" : "questions"}</dt>
             </div>
             <div>
               <dd>{clock(log.minutes)}</dd>

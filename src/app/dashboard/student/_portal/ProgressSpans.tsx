@@ -29,9 +29,12 @@ export function Spans({
   onPick: (key: SpanKey) => void;
 }) {
   const still = useStill();
+  const open = spansFor(history, all, skip);
+  // one span is nothing to choose: on a first day it was one wide button that did nothing
+  if (open.length < 2) return null;
   return (
     <div className={`${lib.filter} ${styles.spans}`} role="group" aria-label="Span of time">
-      {spansFor(history, all, skip).map((s) => (
+      {open.map((s) => (
         <button
           key={s.key}
           type="button"

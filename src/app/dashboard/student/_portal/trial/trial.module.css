@@ -267,6 +267,23 @@
   }
 }
 
+/* the narrowest phones: two lines, as on any other, where three split "3-day" and lay on the page's name */
+@media (max-width: 359px) {
+  .bar {
+    gap: 8px;
+    padding-left: 14px;
+  }
+
+  .bar p {
+    font-size: 12.5px;
+  }
+
+  .bar :is(button[type], a[href]) {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bar :is(button[type], a[href]) {
     transition: none;

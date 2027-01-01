@@ -327,3 +327,16 @@
     min-width: 50px;
   }
 }
+
+/* narrower still: "Placement exam" ran under its button, so the name may take two lines */
+@media (max-width: 359px) {
+  .banner.banner h2 {
+    white-space: normal;
+    font-size: 18px;
+  }
+
+  .banner.banner .early.early {
+    padding: 0 12px;
+    font-size: 15px;
+  }
+}

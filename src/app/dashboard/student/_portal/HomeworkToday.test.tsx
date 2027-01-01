@@ -664,7 +664,7 @@ describe("Today", () => {
     show();
     const banner = () => screen.getByRole("region", { name: "Full-length exam" });
     expect(screen.getByText(/Due Saturday/)).toBeTruthy();
-    expect(screen.getByText("3d 13h")).toBeTruthy();
+    expect(screen.getByText("4d 13h")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start anyway" })).toBeTruthy();
     // named as the exam list names it; with no word on which one it is, no number is made up
     expect(within(banner()).getByRole("heading").textContent).toBe("Full-length examExam");

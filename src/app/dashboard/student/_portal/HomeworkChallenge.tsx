@@ -22,7 +22,8 @@ import { about } from "@/lib/study-plan/summary";
 import { strained } from "@/lib/flight/strain";
 import { sure } from "./sure";
 import { BIG, LeadStart, TIME } from "./LeadStart";
-import { CHALLENGE, CHALLENGE_MINUTES, tookTask, useAskedTask } from "./nextTask";
+import { CHALLENGE_MINUTES } from "@/lib/study-plan/minutes";
+import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
@@ -237,7 +238,7 @@ export function ChallengeFlight({
             <span className={styles.shade} aria-hidden="true" />
             {/* the words stand in the sky at the top, and the choice at the foot, over the rooftops */}
             <h2 data-rise>Challenge question</h2>
-            <p data-rise>1 question per subject to get the ball rolling</p>
+            <p data-rise>1 question per section to get the ball rolling</p>
             <span className={styles.room} />
             <p className={styles.streak} data-rise>
               {streak > 0 ? (

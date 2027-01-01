@@ -13,7 +13,7 @@ import { KINDS, SORTS, type Work } from "./homeworkData";
 import { calm, stir, useClock } from "./homeworkMotion";
 import { SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
 import { BIG, LeadStart, TIME } from "./LeadStart";
-import { DAILY_MINUTES } from "./nextTask";
+import { DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { Clock, SceneBanner } from "./SceneBanner";
 import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";

@@ -7,6 +7,7 @@ import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { isLocked } from "@/lib/portal/locks";
+import { addDays } from "@/lib/dates/calendar-days";
 import { waitingLines } from "@/lib/portal/placement-pending";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
@@ -134,14 +135,15 @@ export function MoreEndless({
   );
 }
 
-/** "Due Saturday 4d 13h", under the exam's name. */
+/** "Due Saturday 4d 13h", under the exam's name: the time left runs to the end of that day, since an exam taken
+ *  on the day it is due is on time. */
 export function ExamDue({ due, now }: { due: Date; now: number }) {
-  const t = cut(due.getTime() - now);
+  const t = cut(addDays(due, 1).getTime() - now);
   return (
     <p className={styles.due}>
       <span>
         Due{" "}
-        {t.days >= 6
+        {t.days >= 7
           ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
           : due.toLocaleDateString("en-US", { weekday: "long" })}
       </span>{" "}

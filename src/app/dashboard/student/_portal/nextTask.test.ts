@@ -2,7 +2,8 @@ import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { withBegun, workOfTask } from "@/lib/study-plan/work";
 import { keyOf, startOf } from "./homeworkStart";
-import { stepTo, tasksLeft } from "./nextTask";
+import { minutesOf, stepTo, tasksLeft } from "./nextTask";
+import { taskMinutes } from "@/lib/study-plan/minutes";
 
 vi.mock("server-only", () => ({}));
 
@@ -92,4 +93,15 @@ it("starts a Domain quiz and a section's time trial set as homework over the pag
     kind: "trial",
     scope: { kind: "section", section: "Math" },
   });
+});
+
+it("counts a piece as long as the Library, the plan and the emails do", () => {
+  // Today said "About 30 minutes" over a Challenge, a Daily 10 and two lessons that add up to 45
+  for (const w of plan) expect(minutesOf(w)).toBe(w.task && taskMinutes(w.task));
+  const day = tasksLeft({
+    dailyDone: false,
+    challengeDone: false,
+    work: [work("lesson", "rw-main-idea"), work("set", "m-percentages")],
+  });
+  expect(day.map((t) => t.minutes)).toEqual([5, 15, 10, 15]);
 });

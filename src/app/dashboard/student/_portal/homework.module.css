@@ -883,3 +883,20 @@
   font-weight: 600;
   opacity: 0.65;
 }
+
+/* the narrowest phones: the ten dots keep clear of the button */
+@media (max-width: 359px) {
+  .daily {
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+  }
+
+  .dots {
+    gap: 4px;
+  }
+
+  .dots i {
+    width: 8px;
+    height: 8px;
+  }
+}
