@@ -239,6 +239,8 @@
 
 /* ---- what was picked: a sitting's overview, its questions, or one question ---- */
 .sheet {
+  /* holds the keyboard as it opens, and is no control */
+  outline: none;
   display: flex;
   flex-direction: column;
   gap: 16px;

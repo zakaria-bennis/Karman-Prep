@@ -17,6 +17,10 @@ vi.mock("./portalData", async (real) => ({
 }));
 const askUpgrade = vi.fn();
 vi.mock("./upgradeStore", () => ({ askUpgrade: (why: string) => askUpgrade(why) }));
+vi.mock("./keepFocus", async (real) => ({
+  ...(await real<typeof import("./keepFocus")>()),
+  usesKeys: () => true,
+}));
 import MistakeLog from "./MistakeLog";
 
 const CIRCLES = "Circles and radians";
@@ -234,4 +238,28 @@ it("a key's first press on Preview leaves it open", async () => {
   await press(/^Preview, /);
   expect(preview.getAttribute("aria-expanded")).toBe("false");
   matches.mockRestore();
+});
+
+it("by key: into the mistake it opened, on the arrow it pressed, and back to a menu's button", async () => {
+  show([
+    sitting(200, CIRCLES, "a"),
+    sitting(199, PERCENT, "b"),
+    sitting(198, "Linear functions", "c"),
+  ]);
+  await act(async () => void fireEvent.click(screen.getByText(CIRCLES)));
+  const inPane = () => {
+    const at = document.activeElement!;
+    return at.getAttribute("role") === "group" && !!at.closest("section");
+  };
+  expect(inPane()).toBe(true);
+  expect(document.activeElement!.textContent).toContain(CIRCLES);
+  await press("Question after");
+  expect(screen.getByRole("button", { name: "Question after" })).toHaveFocus();
+  // the last one: that arrow cannot be pressed any more
+  await press("Question after");
+  expect(inPane()).toBe(true);
+  expect(document.activeElement!.textContent).toContain("Linear functions");
+  await press("To fix");
+  await press("Missed twice");
+  expect(screen.getByRole("button", { name: "Missed twice" })).toHaveFocus();
 });

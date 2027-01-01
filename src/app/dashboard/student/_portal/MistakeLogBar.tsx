@@ -18,6 +18,7 @@ import {
 } from "./mistakeLogData";
 import styles from "./mistakeLogBar.module.css";
 import { SECTIONS, SKILLS, type Section } from "./skills72";
+import { usesKeys } from "./keepFocus";
 
 export type Filter = { span: Span; shown: Shown; sift: Sift };
 
@@ -255,6 +256,9 @@ export function MistakeLogBar({
                 aria-pressed={shown === name}
                 onClick={() => {
                   onFilter({ ...filter, shown: name });
+                  // the choice goes away with its menu: the keyboard goes back to the menu's button
+                  if (usesKeys())
+                    root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
                   setOpen(null);
                 }}
               >

@@ -153,6 +153,9 @@ function MistakeLog({
     };
   });
   const { span, shown: what, sift } = filter;
+  /** What is open, and which arrow was pressed in it: 1 after, -1 before. */
+  const sheet = useRef<HTMLDivElement>(null);
+  const stepped = useRef(0);
   const [openSession, setOpenSession] = useState<string | null>(null);
   /** Whether the open sitting shows its questions, not its overview. */
   const [listing, setListing] = useState(false);
@@ -245,6 +248,7 @@ function MistakeLog({
   const step = (by: number) =>
     place >= 0 && around[place + by]
       ? () => {
+          stepped.current = by;
           setOpenQuestion(around[place + by].id);
         }
       : undefined;
@@ -269,9 +273,18 @@ function MistakeLog({
   }, [back, rail, onTrail]);
   useEffect(() => {
     if (!back) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && back.go();
+    // a word's meaning that is open over the question closes first, alone (explain/Meanings.tsx). Looked at on the
+    // key's way down: on its way up the meaning is closed already
+    let meaning = false;
+    const look = () =>
+      void (meaning = !!sheet.current?.querySelector('[data-meaning][aria-expanded="true"]'));
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !meaning && back.go();
+    window.addEventListener("keydown", look, true);
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", look, true);
+      window.removeEventListener("keydown", key);
+    };
   }, [back]);
 
   const close = () => {
@@ -334,6 +347,22 @@ function MistakeLog({
     }, 60);
     return () => clearTimeout(id);
   }, [openQuestion]);
+  // and goes into what it opened: that stands beside the list, behind every later row of it. The arrows keep it, though
+  // each question is drawn anew
+  const sheetShown =
+    question?.id ?? (session ? `${session.id} ${listing ? "questions" : "overview"}` : null);
+  useEffect(() => {
+    const by = stepped.current;
+    stepped.current = 0;
+    const pane = sheet.current;
+    if (!sheetShown || !pane || !usesKeys()) return;
+    const arrow =
+      by &&
+      pane.querySelector<HTMLElement>(
+        `button[aria-label="Question ${by > 0 ? "after" : "before"}"]:not(:disabled)`
+      );
+    (arrow || pane).focus({ preventScroll: true });
+  }, [sheetShown]);
   // beside the log, the list draws in and its rows grow taller: the one opened is brought back into sight
   useEffect(() => {
     if (!rail || !open) return;
@@ -513,7 +542,11 @@ function MistakeLog({
           >
             {/* the glass stays; only what is on it turns */}
             <div
-              key={question?.id ?? `${session?.id} ${listing ? "questions" : "overview"}`}
+              key={sheetShown}
+              ref={sheet}
+              tabIndex={-1}
+              role="group"
+              aria-label={question ? numbered(question) : session?.name}
               className={styles.sheet}
             >
               {question ? (
