@@ -21,7 +21,9 @@ import { waitingAsks } from "@/lib/bookings/move-asks";
 import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
+import { opening } from "@/lib/integrity/opening";
 import { settledAt } from "./activity";
+import { beyondOf } from "./beyond";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
 import { adb, DAY } from "./db";
@@ -362,11 +364,24 @@ async function questions(): Promise<Need[]> {
       .order("id")
       .range(from, to)
   );
+  const about = new Map(
+    (
+      await readByIds(
+        [...new Set(flags.map((f) => f.question_id))],
+        (part) =>
+          must<{ id: string; question_text: string | null }>(
+            db.from("quiz_questions").select("id, question_text").in("id", part)
+          )
+        // without their words the reports are still there to settle
+      ).catch(() => [])
+    ).map((q) => [q.id, opening(q.question_text ?? "", 14)])
+  );
   return flags.map((f) => ({
     kind: "question",
     id: `question:${f.id}`,
-    title: f.flag_note?.trim() || "Something is wrong with this one",
-    detail: "A student reported it",
+    // which question it is, in its own first words; then what the student said of it
+    title: about.get(f.question_id) || "A reported question",
+    detail: f.flag_note?.trim() || "A student says something is wrong with it",
     at: f.created_at,
     reportId: f.id,
     questionId: f.question_id,
@@ -453,5 +468,5 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     unread.push(lists[i][0]);
     return [];
   });
-  return { list: inOrder(list, settled), unread };
+  return { list: inOrder(list, settled), unread, beyond: await beyondOf(list, now) };
 }

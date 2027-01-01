@@ -115,6 +115,7 @@ export function OpenRow({
       className={op.item}
       style={{ "--i": Math.min(i, 8) } as CSSProperties}
       data-open={is || undefined}
+      data-row={id}
     >
       <div ref={card} className={op.card} data-beside={beside ? "" : undefined}>
         {beside && <span className={op.beside}>{beside}</span>}

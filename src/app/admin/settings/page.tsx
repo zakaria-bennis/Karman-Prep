@@ -4,6 +4,7 @@
 // the plans testers picked, seeing the app as someone else, health (failed emails and webhooks), and
 // the older question and chat tools.
 import type { Metadata } from "next";
+import Link from "next/link";
 import { adb, rows } from "@/lib/admin/portal/db";
 import { GIVEN_UP, whoAndWhat, type GivenUp } from "@/lib/admin/portal/failed-emails";
 import { adminPage } from "@/lib/admin/portal/guard";
@@ -170,8 +171,9 @@ export default async function SettingsPage() {
         </Pane>
         <Pane title="View as" id="view-as">
           <p className={ui.note}>
-            See a portal with made-up people. Nothing you press there changes data. To see a real
-            person, open their page in People.
+            Opens a portal on your own account, so it is empty, and what you press there is saved to
+            your account. To see what a real person sees, open their page in{" "}
+            <Link href="/admin/people">People</Link> and press &ldquo;See the app as them&rdquo;.
           </p>
           <ViewAs />
         </Pane>

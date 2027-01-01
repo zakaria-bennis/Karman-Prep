@@ -4,7 +4,7 @@
 // went, a toast, a confirm-twice button, and a sheet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
@@ -102,21 +102,20 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
 export const DOUBLE_MS = 600;
 
 /** A question that opens in a window or a panel of its own, where a button beside it cannot ask by itself: `sure` runs
- *  the answer, unless it is the second half of the press that opened the question. */
+ *  the answer, unless it is the second half of the press that opened the question. All three stay the same between
+ *  draws. */
 export function useAsk() {
   const [asking, setAsking] = useState(false);
   const since = useRef(0);
-  return {
-    asking,
-    ask: () => {
-      since.current = Date.now();
-      setAsking(true);
-    },
-    shut: () => setAsking(false),
-    sure: (act: () => void) => {
-      if (Date.now() - since.current >= DOUBLE_MS) act();
-    },
-  };
+  const ask = useCallback(() => {
+    since.current = Date.now();
+    setAsking(true);
+  }, []);
+  const shut = useCallback(() => setAsking(false), []);
+  const sure = useCallback((act: () => void) => {
+    if (Date.now() - since.current >= DOUBLE_MS) act();
+  }, []);
+  return { asking, ask, shut, sure };
 }
 
 /** A button that asks once more before it acts ("Unlink" then "Sure?"). */

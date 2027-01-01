@@ -200,6 +200,18 @@
   transform: scale(0.985);
 }
 
+.folds {
+  display: grid;
+  gap: 8px;
+}
+
+.beyond {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;

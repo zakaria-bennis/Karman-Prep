@@ -164,3 +164,54 @@ it("offers the rest of what is coming up, which a phone hides", () => {
   expect(list.hasAttribute("data-all")).toBe(true);
   expect(screen.queryByRole("button", { name: /more coming up/ })).toBeNull();
 });
+
+const many = (kind: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    ...claim,
+    kind: kind as "claim",
+    id: `${kind}:${i}`,
+    title: `${kind} ${i}.`,
+  }));
+const press = (name: string | RegExp) => {
+  const b = screen.getByRole("button", { name });
+  b.focus();
+  fireEvent.click(b);
+};
+const listed = () => screen.getAllByRole("button", { name: /(claim|call) \d+\./ }).length;
+
+it("opens a long kind twenty at a time, keeps the keyboard there, says so, and folds again", () => {
+  render(page(many("claim", 60)));
+  expect(listed()).toBe(3);
+  press("57 more scholarship claims");
+  expect(listed()).toBe(23);
+  // on the first one that is new
+  expect(document.activeElement?.textContent).toContain("claim 3.");
+  expect(screen.getByRole("status").textContent).toBe("20 more scholarship claims listed");
+  press("37 more scholarship claims");
+  expect(listed()).toBe(43);
+  expect(document.activeElement?.textContent).toContain("claim 23.");
+  press("17 more scholarship claims");
+  expect(listed()).toBe(60);
+  expect(screen.getByRole("status").textContent).toBe("17 more scholarship claims listed");
+  press("Show fewer scholarship claims");
+  expect(listed()).toBe(3);
+  expect(document.activeElement?.textContent).toBe("57 more scholarship claims");
+});
+
+it("opens the rest of the day and folds it, with the keyboard on it", () => {
+  render(page([...many("claim", 12), ...many("call", 12), ...many("message", 12)]));
+  press(/^\d+ more$/);
+  expect(screen.getByRole("status").textContent).toBe("The rest is listed");
+  expect(document.activeElement).not.toBe(document.body);
+  press("Show fewer");
+  expect(document.activeElement?.textContent).toMatch(/^\d+ more$/);
+});
+
+it("counts what its lists could not hold", () => {
+  const beyond = [{ kind: "score" as const, what: "Score reports", n: 63 }];
+  const { container } = render(
+    <Waiting needs={{ list: [claim], unread: [], beyond }} doneToday={[]} next={[]} />
+  );
+  expect(screen.getByText("Score reports not listed here: 63")).toBeTruthy();
+  expect(container.querySelector("[aria-label='At a glance']")!.textContent).toContain("64");
+});

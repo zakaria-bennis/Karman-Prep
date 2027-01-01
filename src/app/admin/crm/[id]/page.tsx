@@ -11,6 +11,7 @@ import { formAnswers, sourceKey, sourceLabel } from "@/lib/admin/crm/model";
 import { TYPE_LABEL } from "@/lib/admin/crm/types";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { contactName, titled } from "@/lib/admin/portal/titles";
 import { slotWords } from "@/lib/admin/portal/slot";
 import { formatPhone } from "@/lib/marketing/lead-rules";
 import { kit } from "@/components/portal-kit/kit";
@@ -19,7 +20,14 @@ import op from "../../_portal/opens.module.css";
 import { FollowUps, Notes, OwnerPicker, StagePicker, Tags } from "./Editors";
 import c from "./contact.module.css";
 
-export const metadata: Metadata = { title: "Contact" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Contact", () => contactName(p.id));
+}
 export const dynamic = "force-dynamic";
 
 const ROLE: Record<string, string> = {

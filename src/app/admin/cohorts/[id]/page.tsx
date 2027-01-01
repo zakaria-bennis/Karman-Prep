@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { nameIn, titled } from "@/lib/admin/portal/titles";
 import { loadClass, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
@@ -25,7 +26,14 @@ import {
 import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
 import { AddStudent, BringBack, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
-export const metadata: Metadata = { title: "Class" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Class", () => nameIn("cohorts", p.id));
+}
 export const dynamic = "force-dynamic";
 
 /** "Mon, Mar 1, 5:00 PM", Central. */

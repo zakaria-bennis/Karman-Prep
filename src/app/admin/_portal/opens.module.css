@@ -58,6 +58,11 @@
   }
 }
 
+/* open, its words go on right under it: the keyboard's ring stands inside the button and cuts through none of them */
+.item[data-open] .head.head:focus-visible {
+  outline-offset: -3px;
+}
+
 .words {
   display: grid;
   flex: 1 1 auto;

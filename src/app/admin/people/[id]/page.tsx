@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { personName, titled } from "@/lib/admin/portal/titles";
 import { schoolWord } from "@/lib/admin/portal/school-staff";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
@@ -45,7 +46,14 @@ import {
   UnlinkButton,
 } from "./PersonControls";
 
-export const metadata: Metadata = { title: "Person" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Person", () => personName(p.id));
+}
 export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = {

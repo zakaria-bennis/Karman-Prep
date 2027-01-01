@@ -6,6 +6,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { personName, titled } from "@/lib/admin/portal/titles";
 import { isAssistantOn, loadDrafts, loadTriage } from "@/lib/message-assistant/server";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { getPlan } from "@/lib/plans/resolve";
@@ -14,7 +15,14 @@ import { supportContext } from "@/lib/tutor-parent/server";
 import { familyNames, isLinkedFamily, loadFamilyThread } from "@/lib/parent/messages";
 import Conversation from "./Conversation";
 
-export const metadata: Metadata = { title: "Conversation" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ parentId: string; studentId: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Conversation", () => personName(p.parentId));
+}
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

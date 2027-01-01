@@ -72,7 +72,7 @@ async function unsettled(
 /** Parent conversations waiting on him: the ones the assistant marked "needs you", and any with an
  *  open message the assistant has not read (it can be off, over its daily limit, or fail). The list
  *  itself is built the same way in ./inbox.ts. Null when it cannot be read. */
-async function messagesWaiting(): Promise<number | null> {
+export async function messagesWaiting(): Promise<number | null> {
   const db = adb();
   type Key = { parent_user_id: string; student_user_id: string };
   const all = await Promise.all([

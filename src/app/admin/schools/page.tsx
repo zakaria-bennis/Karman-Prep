@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { loadSchoolRequests, loadSchoolsOnFile } from "@/lib/admin/school-requests";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { nameIn, titled } from "@/lib/admin/portal/titles";
 import { schoolCounts } from "@/lib/admin/portal/school-counts";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import {
@@ -24,7 +25,16 @@ import { NewSchool } from "./NewSchool";
 import { ScrollHere } from "./ScrollHere";
 import { oneYearOut } from "./schemas";
 
-export const metadata: Metadata = { title: "Schools" };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { school } = await searchParams;
+  return titled("Schools", async () =>
+    typeof school === "string" ? nameIn("schools", school) : null
+  );
+}
 export const dynamic = "force-dynamic";
 
 const BILLING: Record<string, [string, Tone]> = {

@@ -14,7 +14,8 @@ import Days from "./_today/Days";
 import Waiting from "./_today/Waiting";
 import t from "./_today/today.module.css";
 
-export const metadata: Metadata = { title: "Today" };
+// the layout's template is for the pages under it: this one, beside it, would get the site's ("| Karman")
+export const metadata: Metadata = { title: { absolute: "Today | Karman admin" } };
 export const dynamic = "force-dynamic";
 
 export default async function TodayPage() {

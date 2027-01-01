@@ -5,7 +5,7 @@ import "server-only";
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
 import { NOT_ERASED } from "@/lib/account/erased";
-import { readAllOf, readByIds } from "@/lib/db/read-all";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 import { tellApart } from "./apart";
 import { adb, DAY, fullName, rows } from "./db";
@@ -80,13 +80,17 @@ export async function loadWorkshops(
   const db = adb();
   const nowIso = new Date(now).toISOString();
   const [ahead, past, hosts] = await Promise.all([
-    db
-      .from("live_events")
-      .select(COLUMNS)
-      .eq("kind", "workshop")
-      .gt("ends_at", nowIso)
-      .order("starts_at")
-      .limit(60),
+    // every one that is coming, however many
+    readAllCounted<EventRow>((from, to, count) =>
+      db
+        .from("live_events")
+        .select(COLUMNS, count)
+        .eq("kind", "workshop")
+        .gt("ends_at", nowIso)
+        .order("starts_at")
+        .order("id")
+        .range(from, to)
+    ).catch(() => null),
     db
       .from("live_events")
       .select(COLUMNS)
@@ -96,8 +100,8 @@ export async function loadWorkshops(
       .limit(30),
     hostsList(),
   ]);
-  if (ahead.error || past.error) return null;
-  const events = [...(ahead.data ?? []), ...(past.data ?? [])] as EventRow[];
+  if (!ahead || past.error) return null;
+  const events = [...ahead, ...((past.data ?? []) as EventRow[])];
   const saved = await readAllOf<{ event_id: string; user_id: string; created_at: string }>(
     events.filter(about).map((e) => e.id),
     (some, from, to, count) =>
@@ -137,7 +141,7 @@ export async function loadWorkshops(
       .filter((s) => s.event_id === e.id)
       .map((s) => ({ id: s.user_id, name: known.get(s.user_id) ?? "Someone", at: s.created_at })),
   });
-  const list = ((ahead.data ?? []) as EventRow[]).map(drawn);
+  const list = ahead.map(drawn);
   const there = new Set(events.map((e) => e.series_key));
   for (const w of weeklyWorkshops(now))
     if (!there.has(w.key))

@@ -3,12 +3,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { titled } from "@/lib/admin/portal/titles";
 import { STATUS_WORD, clock } from "@/lib/apply/rules";
 import { fileLink, filesOf, getApplication } from "@/lib/apply/store";
 import { Chip, Empty, Facts, Pane, ui, when } from "../../_portal/ui";
 import Decide, { DeleteApplication } from "./Decide";
 
-export const metadata: Metadata = { title: "Application" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Application", async () =>
+    z.uuid().safeParse(p.id).success ? (await getApplication(p.id))?.name : null
+  );
+}
 export const dynamic = "force-dynamic";
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {

@@ -19,6 +19,7 @@ import {
 import type { NextUp } from "@/lib/admin/portal/today";
 import { useStill } from "@/lib/painting/useStill";
 import { DayTile, Follows, OpenList, OpenRow, op } from "../_portal/opens";
+import ui from "../_portal/admin.module.css";
 import { Avatar } from "../_portal/ui";
 import { unsettleNeed } from "../today-actions";
 import NeedBody from "./NeedBody";
@@ -31,6 +32,8 @@ const SHOWN = 3;
 /** How many rows of every kind show before the rest wait behind "12 more": a day's list reads at a
  *  glance, and a pane much taller than the screen loses its frost at a Mac's sharpness. */
 const FIRST = 8;
+/** How many more of a kind one press adds: 200 reported questions at once make a page nobody can get around. */
+const STEP = 20;
 const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "renewal",
   "private",
@@ -73,14 +76,44 @@ export default function Waiting({
     });
   }, [needs]);
   const [said, setSaid] = useState<Gone | null>(null);
-  const [wide, setWide] = useState<ReadonlySet<NeedKind>>(new Set());
+  // how many of a kind he opened
+  const [wide, setWide] = useState<ReadonlyMap<NeedKind, number>>(new Map());
   const [whole, setWhole] = useState(false);
+  // what a press on "6 more messages" did, for a screen reader
+  const [told, setTold] = useState("");
+  // the row the keyboard goes to once it is drawn: the button he pressed is gone or has moved
+  const main = useRef<HTMLElement>(null);
+  const goTo = useRef<string | null>(null);
+  useEffect(() => {
+    const id = goTo.current;
+    if (!id) return;
+    goTo.current = null;
+    const rows = main.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [];
+    for (const row of rows)
+      if (row.dataset.row === id) (row.querySelector("button") ?? row).focus();
+  }, [wide, whole]);
+  const widen = (k: NeedKind, to: number | null, row: string, words: string) => {
+    goTo.current = row;
+    setTold(words);
+    setWide((s) => {
+      const next = new Map(s);
+      if (to === null) next.delete(k);
+      else next.set(k, to);
+      return next;
+    });
+  };
+  const open = (all: boolean, row: string, words: string) => {
+    goTo.current = row;
+    setTold(words);
+    setWhole(all);
+  };
   const [reading, reread] = useTransition();
   const list = useMemo(() => needs.list.filter((n) => !gone.has(n.id)), [needs, gone]);
   // settled here and not read again yet: they count, and are listed, before the ones the server knows of
   const did = [...needs.list.flatMap((n) => gone.get(n.id) ?? []).reverse(), ...doneToday];
   const done = did.length;
-  const left = list.length;
+  const beyond = needs.beyond ?? [];
+  const left = list.length + beyond.reduce((n, b) => n + b.n, 0);
 
   // The menu's numbers and the day under this follow once he pauses: reading the page again after every
   // press would make the next press wait behind it.
@@ -101,15 +134,21 @@ export default function Waiting({
     return () => window.clearTimeout(timer);
   }, [said]);
 
-  const kinds = [...new Set(list.map((n) => n.kind))];
+  const kinds = [...new Set([...list.map((n) => n.kind), ...beyond.map((b) => b.kind)])];
   let i = 0;
-  // what each "4 more calls" stands for, by its row's key
-  const folded = new Map<string, number>();
+  // what a row that is not one thing stands for ("4 more calls"), by its key
+  const stands = new Map<string, number>();
+  // a kind he opened makes the first screen longer, and pushes nothing off it
+  let opened = 0;
   const rows = kinds.flatMap((k) => {
     const all = list.filter((n) => n.kind === k);
+    const to = wide.get(k) ?? SHOWN;
     // one more is shown, never hidden behind a button as tall as itself
-    const shown = wide.has(k) || all.length <= SHOWN + 1 ? all : all.slice(0, SHOWN);
-    folded.set(`more-${k}`, all.length - shown.length);
+    const shown = all.length <= to + 1 ? all : all.slice(0, to);
+    const rest = all.length - shown.length;
+    const key = `more-${k}`;
+    stands.set(key, rest);
+    if (wide.has(k)) opened += Math.max(0, shown.length - SHOWN);
     return [
       ...shown.map((n) => (
         <OpenRow
@@ -124,30 +163,61 @@ export default function Waiting({
           <NeedBody need={n} onGone={(g) => leave(n.id, n.title, g)} />
         </OpenRow>
       )),
-      ...(all.length > shown.length
+      ...(rest > 0 || wide.has(k)
         ? [
-            <li key={`more-${k}`} className={op.item}>
-              <button
-                type="button"
-                className={t.more}
-                onClick={() => setWide((s) => new Set(s).add(k))}
-              >
-                {all.length - shown.length} more {KIND_MANY[k]}
-              </button>
+            <li key={key} className={`${op.item} ${t.folds}`} data-row={key}>
+              {rest > 0 && (
+                <button
+                  type="button"
+                  className={t.more}
+                  onClick={() => {
+                    const next = shown.length + STEP;
+                    const now = all.length <= next + 1 ? all.length : next;
+                    widen(
+                      k,
+                      next,
+                      all[shown.length].id,
+                      `${now - shown.length} more ${KIND_MANY[k]} listed`
+                    );
+                  }}
+                >
+                  {rest} more {KIND_MANY[k]}
+                </button>
+              )}
+              {wide.has(k) && (
+                <button
+                  type="button"
+                  className={t.more}
+                  onClick={() => widen(k, null, key, "Fewer listed")}
+                >
+                  Show fewer {KIND_MANY[k]}
+                </button>
+              )}
             </li>,
           ]
         : []),
+      ...beyond
+        .filter((b) => b.kind === k)
+        .map((b) => {
+          stands.set(`beyond-${k}`, b.n);
+          return (
+            <li
+              key={`beyond-${k}`}
+              className={`${op.item} ${t.beyond}`}
+              data-row={`beyond-${k}`}
+              tabIndex={-1}
+            >
+              {b.what} not listed here: {b.n.toLocaleString("en-US")}
+            </li>
+          );
+        }),
     ];
   });
-  // a kind he opened is shown whole: what it adds makes the first screen longer, and pushes nothing off it
-  const opened = kinds
-    .filter((k) => wide.has(k))
-    .reduce((n, k) => n + Math.max(0, list.filter((x) => x.kind === k).length - SHOWN - 1), 0);
   const fits = FIRST + opened;
   const first = rows.slice(0, fits);
   // the rows on screen and what their own "more" buttons stand for: the last button is for the rest, so the page
   // adds up to the number in the ring
-  const seen = first.reduce((n, r) => n + (folded.get(String(r.key)) ?? 1), 0);
+  const seen = first.reduce((n, r) => n + (stands.get(String(r.key)) ?? 1), 0);
   return (
     <div className={t.today}>
       <section className={`${glass} ${t.side}`} aria-label="At a glance">
@@ -155,7 +225,10 @@ export default function Waiting({
         <ComingUp next={next} />
       </section>
 
-      <section className={`${glass} ${t.main}`} aria-label="Needs you">
+      <section ref={main} className={`${glass} ${t.main}`} aria-label="Needs you">
+        <p className={ui.srOnly} role="status">
+          {told}
+        </p>
         <header className={t.head}>
           <h2>Needs you</h2>
         </header>
@@ -180,13 +253,30 @@ export default function Waiting({
           )
         ) : (
           <OpenList label="What needs you">
-            {whole || rows.length <= fits + 1 ? (
+            {rows.length <= fits + 1 ? (
               rows
+            ) : whole ? (
+              <>
+                {rows}
+                <li key="more" className={op.item} data-row="more">
+                  <button
+                    type="button"
+                    className={t.more}
+                    onClick={() => open(false, "more", "Fewer listed")}
+                  >
+                    Show fewer
+                  </button>
+                </li>
+              </>
             ) : (
               <>
                 {first}
-                <li key="more" className={op.item}>
-                  <button type="button" className={t.more} onClick={() => setWhole(true)}>
+                <li key="more" className={op.item} data-row="more">
+                  <button
+                    type="button"
+                    className={t.more}
+                    onClick={() => open(true, String(rows[fits].key), "The rest is listed")}
+                  >
                     {left - seen} more
                   </button>
                 </li>

@@ -253,7 +253,27 @@ describe("what waits on him on Today", () => {
       problem: "Two right answers",
       given_at: ago(10),
     }));
-    const { list } = await loadNeeds(NOW);
+    m.tables.quiz_questions = [
+      {
+        id: m.tables.flagged_questions[0].question_id,
+        question_text: "If $x^2 = 9$, what is $x$?",
+      },
+    ];
+    // more reports and claims than their own stores hand over
+    m.tables.score_reports = many(263, (i) => ({
+      id: pad(i),
+      kind: "before",
+      review_verdict: null,
+      reviewed_at: null,
+      storage_path: "x",
+      created_at: ago(10),
+    }));
+    const { list, beyond } = await loadNeeds(NOW);
+    const listed = list.filter((n) => n.kind === "score").length;
+    expect(listed + beyond!.find((b) => b.kind === "score")!.n).toBe(263);
+    expect(list.filter((n) => n.kind === "question").map((n) => n.title)).toContain(
+      "If x² = 9, what is x?"
+    );
     const of = (kind: string) => list.filter((n) => n.kind === kind).length;
     expect([of("call"), of("question"), of("remix")]).toEqual([1250, 270, 270]);
     expect(m.mostIds).toBeLessThanOrEqual(200);
@@ -488,6 +508,16 @@ describe("Workshops", () => {
   it("are not shown as empty when who signed up could not be read", async () => {
     m.down = "live_event_rsvps";
     expect(await loadWorkshops(NOW)).toBeNull();
+  });
+  it("lists every one that is coming, past the sixtieth", async () => {
+    m.tables.live_events = many(75, (i) => ({
+      id: pad(i),
+      kind: "workshop",
+      starts_at: ago(-24 * (i + 1)),
+      ends_at: ago(-24 * (i + 1) - 1),
+    }));
+    const ids = new Set((await loadWorkshops(NOW))!.ahead.map((w) => w.id));
+    expect(Array.from({ length: 75 }, (_, i) => pad(i)).filter((id) => !ids.has(id))).toEqual([]);
   });
   it("still to set: the same count, without reading the others'", async () => {
     const { list } = await workshopsToSet(NOW);

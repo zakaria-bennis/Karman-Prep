@@ -13,7 +13,12 @@ import { fetchNodeContent } from "@/lib/supabase/queries/content";
 import NodeTabs from "@/components/admin/NodeTabs";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Edit lesson" };
+/** The lesson's own name, from the list in the code. */
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { nodeId } = await params;
+  const node = [...getNodes("reading"), ...getNodes("math")].find((n) => n.id === nodeId);
+  return { title: node?.topic ?? "Edit lesson" };
+}
 
 interface Params {
   params: Promise<{ nodeId: string }>;

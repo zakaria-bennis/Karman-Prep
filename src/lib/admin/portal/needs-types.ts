@@ -279,10 +279,20 @@ export type Need = Base &
       }
   );
 
+/** Things that wait and are on no row: the store they come from hands over only so many. */
+export interface Beyond {
+  kind: NeedKind;
+  /** "Score reports". */
+  what: string;
+  n: number;
+}
+
 export interface Needs {
   list: Need[];
   /** Lists that could not be read, in plain words: said on the page, never shown as nothing. */
   unread: string[];
+  /** Counted, so the ring holds them too. */
+  beyond?: Beyond[];
 }
 
 /** Without what he marked done (unless it happened again since), the most pressing kind first; within a
