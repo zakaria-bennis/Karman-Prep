@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // After a deposit, the last page says what the student has until the seat opens: never the Free plan to a
 // student with Pro.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,7 +42,9 @@ it("tells a student and a parent what the account has until the seat opens", () 
 describe("answers that are on the seat already", () => {
   const save = vi.mocked(saveStart);
   const SAID = /These are saved already/;
-  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  /** Once it can be pressed: after a failed save the words come a moment before the button is back. */
+  const press = async (name: string) =>
+    fireEvent.click(await screen.findByRole("button", { name }));
   const last = () => screen.findByText("Ava's own link");
 
   beforeEach(async () => {
@@ -63,7 +65,7 @@ describe("answers that are on the seat already", () => {
     fireEvent.submit(document.querySelector("form")!);
     fireEvent.click((await screen.findAllByRole("radio"))[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Saturdays" }));
-    press("Continue");
+    await press("Continue");
     await screen.findByRole("button", { name: "Finish" });
   });
   afterEach(() => {
@@ -74,17 +76,17 @@ describe("answers that are on the seat already", () => {
   it("goes on by itself when the same answers were sent here and no reply came", async () => {
     save.mockRejectedValueOnce(new Error("lost"));
     save.mockResolvedValueOnce({ ok: false, error: "student" });
-    press("Finish");
+    await press("Finish");
     await screen.findByText(/That didn't save/);
-    press("Finish");
+    await press("Finish");
     await last();
   });
 
   it("says so when it was not from here, and the next press goes on", async () => {
     save.mockResolvedValue({ ok: false, error: "student" });
-    press("Finish");
+    await press("Finish");
     await screen.findByText(SAID);
-    press("Continue");
+    await press("Continue");
     await last();
     expect(save).toHaveBeenCalledTimes(1);
   });
@@ -92,11 +94,10 @@ describe("answers that are on the seat already", () => {
   it("says so when an answer was changed after the press that got no reply", async () => {
     save.mockRejectedValueOnce(new Error("lost"));
     save.mockResolvedValue({ ok: false, error: "student" });
-    press("Finish");
+    await press("Finish");
     await screen.findByText(/That didn't save/);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Soccer in spring" } });
-    await waitFor(() => screen.getByRole("button", { name: "Finish" }));
-    press("Finish");
+    await press("Finish");
     await screen.findByText(SAID);
   });
 });
