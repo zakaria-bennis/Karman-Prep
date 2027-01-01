@@ -47,19 +47,19 @@ export function SessionRow({ of, onGo, skill }: { of: TutorSession; onGo: Go; sk
 
 export function TodaySessions({
   rest,
-  nextIsToday,
+  anyToday,
   onGo,
   skillOf,
 }: {
   rest: readonly TutorSession[];
-  /** The one on the banner is today's, so there is one, and no more after it. */
-  nextIsToday: boolean;
+  /** One is on the banner, or is over: there are no more after it. */
+  anyToday: boolean;
   onGo: Go;
   skillOf: (x: TutorSession) => string | undefined;
 }) {
   if (rest.length === 0)
     return (
-      <p className={s.noMore}>{nextIsToday ? "No more sessions today." : "No sessions today."}</p>
+      <p className={s.noMore}>{anyToday ? "No more sessions today." : "No sessions today."}</p>
     );
   return (
     <ul>

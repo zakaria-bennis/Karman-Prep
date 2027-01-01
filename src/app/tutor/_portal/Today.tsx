@@ -264,7 +264,10 @@ export default function Today({ onGo }: { onGo: Go }) {
           <h2 id="sessions">Sessions</h2>
           <TodaySessions
             rest={rest}
-            nextIsToday={!!next && daysFrom(next.start, minute) <= 0}
+            anyToday={
+              (!!next && daysFrom(next.start, minute) <= 0) ||
+              sessions.some((x) => daysFrom(x.start, minute) === 0)
+            }
             onGo={onGo}
             skillOf={(x) => teach(x)?.[0]?.name}
           />

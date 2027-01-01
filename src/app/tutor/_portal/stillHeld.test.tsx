@@ -117,6 +117,14 @@ describe("Today", () => {
   });
 });
 
+it("Today says no more once today's are over, and none on a day without any", async () => {
+  await open(200, [session(1, 0, "Ada")]);
+  expect(screen.getByText("No more sessions today.")).toBeInTheDocument();
+  cleanup();
+  await open(200, [session(1, -24 * 60, "Ada"), session(2, 48 * 60, "Ben")]);
+  expect(screen.getByText("No sessions today.")).toBeInTheDocument();
+});
+
 it("the class's page keeps Start on Zoom while the class runs over", async () => {
   h.view.mockResolvedValue({
     ok: true,
