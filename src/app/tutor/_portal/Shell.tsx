@@ -133,6 +133,8 @@ function Shell({ data }: { data: TutorData }) {
   /** Every move is a new address, so Back in the browser steps back through the portal. */
   /** Pressing Homework opens it afresh: from Assign, which it opens in its own place, it leads back. */
   const [visits, setVisits] = useState(0);
+  /** Pressed to, and still to be read afresh. */
+  const stale = useRef(false);
   const go = useCallback(
     (to: Where) => {
       if (to.page === "homework") setVisits((n) => n + 1);
@@ -152,15 +154,23 @@ function Shell({ data }: { data: TutorData }) {
       if (q.get("night") === "0") next.set("night", "0");
       const s = next.toString();
       const url = s ? `${path}?${s}` : path;
-      // the page opens at the press, from what is already here, and is read afresh behind it: a push
-      // through the router waited for the server first, and on a slow line the menu seemed dead
-      if (url !== `${window.location.pathname}${window.location.search}`)
+      // the page opens at the press, from what is already here, and is read afresh once it is on the screen
+      // (below): a read asked for with the new address held the page back until the server had answered
+      if (url === `${window.location.pathname}${window.location.search}`) refresh();
+      else {
+        stale.current = true;
         window.history.pushState(null, "", url);
-      refresh();
+      }
       window.scrollTo({ top: 0 });
     },
     [refresh, q, menu.home, path]
   );
+  const address = q.toString();
+  useEffect(() => {
+    if (!stale.current) return;
+    stale.current = false;
+    refresh();
+  }, [address, refresh]);
 
   // a chat read on this page loses its mark at once: the live chat holds its newest message, and none unread
   const chats = useChat();

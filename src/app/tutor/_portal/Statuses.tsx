@@ -7,6 +7,7 @@
 //   Sent       the last two weeks
 // On a desktop the first to review opens beside the list. On a phone the list fills the page and a
 // status opens on its own, with the way back in Chat's heading (TutorChat.tsx).
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { useCallback, useEffect, useState } from "react";
 import { Pill } from "@/components/portal-kit/kit";
 import type { StatusItem, StatusLists } from "@/lib/tutor-portal/status-list";
@@ -168,7 +169,10 @@ export default function Statuses({
     );
 
   const list = !lists ? (
-    <div className={t.skeleton} style={{ height: 420 }} />
+    <>
+      <div className={t.skeleton} data-wait-fade style={{ height: 420 }} />
+      <LoadingLogo />
+    </>
   ) : (
     <section className={`${t.glass} ${st.list}`} aria-labelledby="statuses">
       {/* the first list there is names the panel: what is owed, or, with none owed, what went out */}

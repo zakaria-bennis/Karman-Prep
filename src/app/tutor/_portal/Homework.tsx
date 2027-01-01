@@ -5,6 +5,7 @@
 // folders, what is incomplete and what came in late. It opens on the students with none; once they have theirs it
 // shows everyone. One who is away, paused or finished is listed with what they still have, and is never called
 // unassigned. What is chosen comes from the study plan and the last session (lib/tutor-portal/homework-offers.ts).
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
@@ -254,8 +255,9 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
           </section>
         ) : (
           <div aria-busy="true" aria-label="Loading homework" className={s.page}>
-            <div className={t.skeleton} />
-            <div className={t.skeleton} style={{ height: 420 }} />
+            <div className={t.skeleton} data-wait-fade />
+            <div className={t.skeleton} data-wait-fade style={{ height: 420 }} />
+            <LoadingLogo />
           </div>
         )}
       </div>
