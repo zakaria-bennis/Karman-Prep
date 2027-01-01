@@ -118,13 +118,17 @@ export default async function AdminQuestionPreviewPage({ searchParams }: PagePro
               href={listHref("/admin/questions/preview", {
                 ...list,
                 id: undefined,
-                archive: includeArchived ? undefined : "with",
+                archive: includeArchived || archivedOnly ? undefined : "with",
                 page: 1,
               })}
               className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] bg-[color:var(--card)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:border-[color:var(--line)] active:border-[color:var(--line)]"
             >
               <Archive className="h-3.5 w-3.5" />
-              {includeArchived ? "Hide archived" : "Show archived"}
+              {archivedOnly
+                ? "Back to all questions"
+                : includeArchived
+                  ? "Hide archived"
+                  : "Show archived"}
             </Link>
           </div>
         </div>

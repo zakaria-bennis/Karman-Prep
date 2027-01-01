@@ -16,6 +16,7 @@
 // the old preview page).
 // ============================================================
 
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
 export type DeviceWidth = "mobile" | "tablet" | "desktop" | "full";
@@ -57,6 +58,14 @@ export function DeviceFrame({
   );
 }
 
+/** The look of the chosen one, as the other tools' tabs have it (.wb-tab). Written on the button itself: the shell
+ *  takes the ground and the border off every button, whatever its classes say. */
+export const CHOSEN: CSSProperties = {
+  color: "var(--ink)",
+  background: "color-mix(in srgb, var(--ink) 16%, transparent)",
+  boxShadow: "inset 0 0 0 2px var(--ink)",
+};
+
 /** Segmented control used in the top toolbar. */
 export function DeviceFrameToggle({
   value,
@@ -65,14 +74,18 @@ export function DeviceFrameToggle({
   value: DeviceWidth;
   onChange: (v: DeviceWidth) => void;
 }) {
-  const opts: Array<{ value: DeviceWidth; label: string; px: string }> = [
-    { value: "mobile", label: "Mobile", px: "375" },
-    { value: "tablet", label: "Tablet", px: "768" },
-    { value: "desktop", label: "Desktop", px: "1440" },
-    { value: "full", label: "Full", px: "—" },
+  const opts: Array<{ value: DeviceWidth; label: string; title: string }> = [
+    { value: "mobile", label: "Mobile", title: "Mobile, 375px" },
+    { value: "tablet", label: "Tablet", title: "Tablet, 768px" },
+    { value: "desktop", label: "Desktop", title: "Desktop, 1440px" },
+    { value: "full", label: "Full", title: "Full width" },
   ];
   return (
-    <div className="inline-flex items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] p-0.5">
+    <div
+      role="group"
+      aria-label="Width"
+      className="inline-flex items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] p-0.5"
+    >
       {opts.map((o) => {
         const active = value === o.value;
         return (
@@ -81,12 +94,12 @@ export function DeviceFrameToggle({
             onClick={() => onChange(o.value)}
             className={cn(
               "min-h-11 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
-              active
-                ? "bg-[color:var(--raised)] text-[color:var(--ink)]"
-                : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
+              !active &&
+                "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
             )}
             aria-pressed={active}
-            title={`${o.label} (${o.px}px)`}
+            style={active ? CHOSEN : undefined}
+            title={o.title}
           >
             {o.label}
           </button>

@@ -182,8 +182,8 @@ export default function InspectorClient({ rows, filterOptions, activeFilters }: 
       try {
         const r = await actionBulkFlagQuestions({ questionIds: ids });
         setBulkFeedback({
-          kind: "success",
-          message: `${r.flagged} question${r.flagged === 1 ? "" : "s"} held back. Students do not see ${r.flagged === 1 ? "it" : "them"}.`,
+          kind: r.held.length === ids.length ? "success" : "error",
+          message: r.say,
         });
         setSelectedIds(new Set());
         router.refresh();

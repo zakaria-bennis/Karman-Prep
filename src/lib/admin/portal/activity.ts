@@ -44,6 +44,15 @@ export const ONLY_KEPT = [
   "questions accepted",
   "questions imported",
   "lesson video deleted",
+  "questions held back",
+  "question edited",
+  "chart changed",
+  "question pulled",
+  "graded questions",
+  "flag closed",
+  "remix pulled",
+  "remix put back",
+  "ai switch",
 ] as const;
 export type OnlyKept = (typeof ONLY_KEPT)[number];
 const HIDDEN: ReadonlySet<string> = new Set(ONLY_KEPT);

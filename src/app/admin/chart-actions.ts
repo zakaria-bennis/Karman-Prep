@@ -18,6 +18,7 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { logByClerk } from "@/lib/admin/portal/act-log";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { z } from "zod";
 import type { Database } from "@/types/supabase";
@@ -65,6 +66,12 @@ export async function actionApproveChart(input: { questionId: string }): Promise
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Turned a question’s picture into a chart"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")
@@ -141,6 +148,12 @@ export async function actionEditChart(input: {
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Edited a question’s chart"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")
@@ -194,6 +207,12 @@ export async function actionRejectChart(input: {
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Took a question back to its picture"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")

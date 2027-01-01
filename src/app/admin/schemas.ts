@@ -14,21 +14,10 @@
 
 import { z } from "zod";
 
-import { isValidNodeId } from "@/lib/question-bank/taxonomy";
 import { COHORT_CAP } from "@/lib/scheduling/tiers";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
 import { explanationFigureSchema } from "@/lib/figures/explanation-figure";
 import type { QuestionTableData } from "@/types/question-table";
-
-/** A curriculum node id — must match a real node in the curriculum.
- *  Used by every admin schema where a `nodeId` lands on
- *  `quiz_questions.node_id` to prevent orphan writes (CRIT-6). */
-const nodeIdSchema = z
-  .string()
-  .min(1)
-  .refine((v) => isValidNodeId(v), {
-    message: "nodeId must match a real curriculum node",
-  });
 
 // ── Primitive enums (kept in sync with @/types/quiz) ────────
 
@@ -136,21 +125,6 @@ export const newQuestionInputSchema = z.object({
   image_alt: z.string().nullable().optional(),
 });
 
-// ── Update-question patch (used by actionUpdateQuestion) ────
-
-export const updateQuestionPatchSchema = z
-  .object({
-    question_text: z.string(),
-    difficulty: quizDifficultySchema,
-    correct_answer: z.string(),
-    explanation_text: z.string(),
-    explanation_per_choice: z.record(answerLetterSchema, z.string()),
-    hint: z.string().nullable(),
-    topic_cluster: z.string(),
-    desmos_strategy: z.string().nullable(),
-  })
-  .partial();
-
 // ── Bulk import row (used by actionBulkImport) ──────────────
 
 export const bulkImportRowSchema = z.object({
@@ -210,12 +184,6 @@ export const updateQuestionDifficultyLevelInputSchema = z.object({
   level: quizDifficultyLevelSchema,
 });
 
-export const updateQuestionInputSchema = z.object({
-  questionId: nonEmptyString,
-  patch: updateQuestionPatchSchema,
-  nodeId: nonEmptyString,
-});
-
 export const saveTextbookInputSchema = z.object({
   nodeId: nonEmptyString,
   textbook: z.string(),
@@ -247,31 +215,6 @@ export const removeQuestionImageInputSchema = z.object({
   questionId: nonEmptyString,
   nodeId: nonEmptyString,
   storagePath: z.string().nullable(),
-});
-
-export const acceptFlaggedQuestionInputSchema = z.object({
-  questionId: nonEmptyString,
-  opts: z
-    .object({
-      // nodeId is OPTIONAL (undefined = leave node_id untouched),
-      // NULLABLE (explicit null = clear the assignment), and when
-      // provided as a string MUST match a real curriculum node
-      // (CRIT-6 — no orphan writes).
-      nodeId: nodeIdSchema.nullable().optional(),
-    })
-    .default({}),
-});
-
-export const rejectFlaggedQuestionInputSchema = z.object({
-  questionId: nonEmptyString,
-});
-
-export const bulkRejectQuestionsInputSchema = z.object({
-  // Cap at 200 — the Flagged list is paginated visually but not in
-  // the API, so we limit the per-call size to keep one DELETE round
-  // trip bounded. A bad PDF should never produce more than that
-  // many flags anyway.
-  questionIds: z.array(nonEmptyString).min(1).max(200),
 });
 
 // FormData-based actions (actionUploadVideo, actionUploadQuestionImage)
@@ -353,11 +296,6 @@ export const linkParentStudentInputSchema = z
     message: "parent and student cannot be the same user",
     path: ["studentUserId"],
   });
-
-export const unlinkParentStudentInputSchema = z.object({
-  parentUserId: nonEmptyString,
-  studentUserId: nonEmptyString,
-});
 
 // ── cohorts/[id]/members-actions.ts ───────────────────────
 // Same shape for add + remove — kept as one schema (used twice).

@@ -34,6 +34,7 @@ import {
   Vote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CHOSEN } from "./DeviceFrame";
 
 export type PanelKey = "desmos" | "hints" | "explanations" | "pdf" | "crop" | "expanded" | "grader";
 
@@ -257,11 +258,11 @@ export function PreviewActionBar({
                 key={key}
                 onClick={() => onTogglePanel(key)}
                 aria-pressed={open}
+                style={open ? CHOSEN : undefined}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors",
-                  open
-                    ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--accent)_20%,transparent)] text-[color:var(--accent-text)]"
-                    : "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
+                  !open &&
+                    "border-[color:var(--line)] bg-[color:var(--card)] text-[color:var(--mute)] hover:border-[color:var(--line)] hover:text-[color:var(--ink)] active:border-[color:var(--line)] active:text-[color:var(--ink)]"
                 )}
               >
                 <Icon className="h-3 w-3" />

@@ -18,6 +18,7 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { logByClerk } from "@/lib/admin/portal/act-log";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import type { Database } from "@/types/supabase";
 import type { Json } from "@/types/supabase";
@@ -181,6 +182,15 @@ export async function actionUpdateInspectedQuestion(
     if (r2) throw r2;
   }
 
+  const answerMoved =
+    input.correct_answer !== undefined && input.correct_answer !== beforeRow.correct_answer;
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${input.questionId}`,
+    answerMoved ? "Edited a question and its right answer" : "Edited a question"
+  );
+
   // Snapshot AFTER state and record the history row.
   const { data: afterRow, error: afterErr } = await supabase
     .from("quiz_questions")
@@ -225,7 +235,9 @@ export async function actionUpdatePreviewQuestion(input: InspectedQuestionEdit):
  *  restore action itself is auditable + further reversible).
  *
  *  Restores quiz_questions row fields AND answer_choices in lockstep
- *  with the snapshot's `choices` array. */
+ *  with the snapshot's `choices` array. Whether students get the question is
+ *  not part of an edit and stays as it is now: an old version saved while the
+ *  question was held back must not take it out of a practice exam. */
 export async function actionRestoreQuestionVersion(input: {
   questionId: string;
   historyId: string;
@@ -283,7 +295,6 @@ export async function actionRestoreQuestionVersion(input: {
     concept_slug: target.concept_slug,
     domain: target.domain,
     topic_cluster: target.topic_cluster ?? undefined,
-    import_status: target.import_status,
     updated_at: new Date().toISOString(),
   } as unknown as QQUpdate;
   const { error: qErr } = await supabase
@@ -307,11 +318,18 @@ export async function actionRestoreQuestionVersion(input: {
     if (cErr) throw cErr;
   }
 
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${input.questionId}`,
+    "Took an edit to a question back"
+  );
+
   // 5. Record the restore as its own history entry.
   await insertHistoryRow({
     questionId: input.questionId,
     beforeState: currentSnapshot,
-    afterState: target,
+    afterState: { ...target, import_status: currentSnapshot.import_status },
     editedBy: userId,
     source: "inspector",
     note: `Restored to snapshot ${input.historyId}`,

@@ -270,8 +270,8 @@ export default function PreviewClient({
     setPending((p) => ({ ...p, flag: true }));
     setBanner(null);
     try {
-      await actionFlagQuestion(current.id, note);
-      setBanner({ kind: "ok", text: `Flagged: "${note.slice(0, 80)}"` });
+      const r = await actionFlagQuestion(current.id, note);
+      setBanner({ kind: r.held.length ? "ok" : "err", text: r.say });
       refresh();
     } catch (err) {
       console.error(err);

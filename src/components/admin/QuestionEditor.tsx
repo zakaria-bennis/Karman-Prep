@@ -38,6 +38,8 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   // a failed delete says so with the admin portal's failure line (_portal/client.tsx useAction)
   const [failed, setFailed] = useState(false);
+  // what a delete did, in the server's words: a question in a practice exam stays
+  const [taken, setTaken] = useState<{ out: boolean; say: string } | null>(null);
   const [imageMissed, setImageMissed] = useState(false);
   const [, startTransition] = useTransition();
 
@@ -100,14 +102,21 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
   }
 
   async function handleDelete(qid: string) {
-    if (!confirm("Delete this question? This cannot be undone.")) return;
-    setQuestions((qs) => qs.filter((q) => q.id !== qid));
+    if (
+      !confirm(
+        "Delete this question? You can put it back from Rejected. One that students have answered is archived instead."
+      )
+    )
+      return;
     setFailed(false);
+    setTaken(null);
     try {
-      await actionDeleteQuestion(qid, nodeId);
+      const r = await actionDeleteQuestion(qid, nodeId);
+      const out = r.done.includes(qid);
+      if (out) setQuestions((qs) => qs.filter((q) => q.id !== qid));
+      setTaken({ out, say: r.say });
     } catch (err) {
       console.error(err);
-      setQuestions(initialQuestions);
       setFailed(true);
     }
   }
@@ -125,6 +134,15 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
           That did not go through. Try again.
         </p>
       )}
+      {/* always here, so a screen reader hears the words when they arrive */}
+      <p
+        role="status"
+        className={
+          taken ? (taken.out ? "mb-4 text-sm text-[color:var(--ink)]" : "wb-alert mb-4") : "sr-only"
+        }
+      >
+        {taken?.say}
+      </p>
       {imageMissed && (
         <p className="wb-alert mb-4" role="alert">
           The question was saved, but its image did not go through. Attach it from the question.

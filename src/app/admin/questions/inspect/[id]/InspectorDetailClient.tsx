@@ -292,11 +292,8 @@ export default function InspectorDetailClient({
     setFeedback(null);
     startTransition(async () => {
       try {
-        await actionFlagInspectedQuestion({ questionId: question.id });
-        setFeedback({
-          kind: "success",
-          message: "Held back. Students do not see it until you make it live.",
-        });
+        const r = await actionFlagInspectedQuestion({ questionId: question.id });
+        setFeedback({ kind: r.held.length ? "success" : "error", message: r.say });
         router.refresh();
       } catch (err) {
         console.error(err);

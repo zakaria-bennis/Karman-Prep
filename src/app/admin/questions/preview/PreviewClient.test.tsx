@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PreviewQuestionWithLineage } from "./types";
@@ -7,6 +7,7 @@ import type { PreviewQuestionWithLineage } from "./types";
 const actions = vi.hoisted(() => ({
   approve: vi.fn(),
   reject: vi.fn(),
+  flag: vi.fn(),
   back: vi.fn(),
   changes: vi.fn().mockResolvedValue([]),
 }));
@@ -14,7 +15,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push }) }));
 vi.mock("@/app/admin/actions", () => ({
   actionApproveQuestion: actions.approve,
-  actionFlagQuestion: vi.fn(),
+  actionFlagQuestion: actions.flag,
   actionBulkApproveQuestions: vi.fn(),
   actionGetChangedFieldsSet: actions.changes,
 }));
@@ -176,8 +177,39 @@ describe("full preview selected-question navigation", () => {
   });
 });
 
+it("the width that is on looks chosen, and so does an open panel", async () => {
+  const user = userEvent.setup();
+  render(<Page rows={rows} />);
+  await screen.findByRole("heading", { name: "Question fixture 1" });
+  const chosen = () =>
+    within(screen.getByRole("group", { name: "Width" }))
+      .getAllByRole("button")
+      .filter((b) => b.style.boxShadow)
+      .map((b) => [b.textContent, b.getAttribute("aria-pressed")]);
+  await user.click(screen.getByRole("button", { name: "Full" }));
+  expect(chosen()).toEqual([["Full", "true"]]);
+  await user.click(screen.getByRole("button", { name: "Mobile" }));
+  expect(chosen()).toEqual([["Mobile", "true"]]);
+  const hints = screen.getByRole("button", { name: "Hints" });
+  const wasOpen = hints.getAttribute("aria-pressed") === "true";
+  expect(!!hints.style.boxShadow).toBe(wasOpen);
+  await user.click(hints);
+  expect(!!hints.style.boxShadow).toBe(!wasOpen);
+});
+
 describe("what a press did is said beside it", () => {
   const say = "Archived. Students have answered it, so it can’t be deleted.";
+
+  it("says that a flagged question of a practice exam stays", async () => {
+    actions.flag.mockResolvedValue({ held: [], say: "It stays. It is in a practice exam." });
+    const user = userEvent.setup();
+    render(<Page rows={rows} />);
+    await screen.findByRole("heading", { name: "Question fixture 1" });
+    await user.click(screen.getByRole("button", { name: "Flag" }));
+    await user.type(screen.getByLabelText("Flag note"), "Odd{Enter}");
+    expect(await screen.findByText("It stays. It is in a practice exam.")).toBeVisible();
+    expect(screen.queryByText(/^Flagged/)).toBeNull();
+  });
 
   it.each([
     [{ done: ["q-1"], say }, "Question fixture 2"],

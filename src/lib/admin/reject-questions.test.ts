@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase } from "@/test/fake-supabase";
 
 const { soft, db } = vi.hoisted(() => ({
@@ -8,15 +8,24 @@ const { soft, db } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
 vi.mock("@/lib/supabase/queries/quiz/rejected", () => ({ softRejectQuestion: soft }));
-import { rejectQuestions } from "./reject-questions";
+import { holdBack, rejectQuestions } from "./reject-questions";
 
 const fake = fakeSupabase((op) =>
   op.table !== "exam_form_items"
-    ? {}
+    ? {
+        data: op.filters
+          .flatMap(([f, , ids]) => (f === "in" ? (ids as string[]) : []))
+          .map((id) => ({ id })),
+      }
     : db.examFails
       ? { error: { message: "down" } }
       : { data: db.exam.map((question_id) => ({ question_id })) }
 );
+/** The ids each write on the questions asked for. */
+const heldAsked = () =>
+  fake.ops
+    .filter((o) => o.table === "quiz_questions" && o.action === "update")
+    .map((o) => o.filters.find(([f]) => f === "in")?.[2]);
 const by = { clerkId: "admin" };
 /** What the database answers when a student's answer points at the question. */
 const answered = { code: "23503", message: "still referenced" };
@@ -71,4 +80,36 @@ it("says what became of each of several", async () => {
     "1 rejected. You can put it back from Rejected. 1 archived, because students have answered it. " +
       "1 stays: it is in a practice exam. 1 did not go through. Try again."
   );
+});
+
+describe("holding back", () => {
+  const why = { type: "manual", reason: "Two right answers" } as const;
+
+  it("holds a question back, and says students stop getting it", async () => {
+    const r = await holdBack(["q1"], why);
+    expect(r).toEqual({
+      held: ["q1"],
+      say: "Held back. Students do not get it until you make it live again.",
+    });
+    expect(heldAsked()).toEqual([["q1"]]);
+  });
+
+  it("leaves one in a practice exam live, and holds nothing when that could not be read", async () => {
+    db.exam = ["q1"];
+    const r = await holdBack(["q1"], why);
+    expect(r.held).toEqual([]);
+    expect(r.say).toMatch(/^It stays\. It is in a practice exam/);
+    db.examFails = true;
+    await expect(holdBack(["q2"], why)).rejects.toBeTruthy();
+    expect(heldAsked()).toEqual([]);
+  });
+
+  it("holds the others of several", async () => {
+    db.exam = ["q2"];
+    const r = await holdBack(["q1", "q2", "q3"], why);
+    expect(heldAsked()).toEqual([["q1", "q3"]]);
+    expect(r.say).toBe(
+      "2 held back. Students do not get them until you make them live again. 1 stays: it is in a practice exam."
+    );
+  });
 });

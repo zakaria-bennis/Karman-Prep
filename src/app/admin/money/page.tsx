@@ -132,7 +132,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
         {anyMoney ? (
           <BarChart
             tall
-            bars={p.buckets.map((b) => ({ label: b.short, value: b.net }))}
+            bars={p.buckets.map((b) => ({ label: b.short, full: b.label, value: b.net }))}
             label={`Net revenue by ${p.grain}`}
             format={(n) => money(n)}
           />

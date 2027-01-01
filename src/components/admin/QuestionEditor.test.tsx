@@ -49,4 +49,23 @@ describe("question editor", () => {
     );
     expect(screen.getByText("delete q1")).toBeInTheDocument();
   });
+
+  it.each([
+    [["q1"], "Archived. Students have answered it.", false],
+    [[], "It stays. It is in a practice exam.", true],
+  ])("says what became of it, and keeps one that stays", async (done, say, kept) => {
+    a.actionDeleteQuestion.mockResolvedValue({ done, say });
+    render(
+      <QuestionEditor
+        nodeId="n1"
+        subject={"math" as never}
+        topicCluster="t"
+        initialQuestions={[q]}
+      />
+    );
+    fireEvent.click(screen.getByText("delete q1"));
+    expect(await screen.findByText(say)).toHaveAttribute("role", "status");
+    expect(screen.queryByText("delete q1") !== null).toBe(kept);
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("put it back"));
+  });
 });
