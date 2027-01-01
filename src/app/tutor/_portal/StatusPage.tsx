@@ -55,6 +55,7 @@ const EARLIER = "Your earlier press had gone out. These are the words the parent
 const EARLIER_UNSURE =
   "The email had gone out from an earlier press, maybe in other words. The portal has these words.";
 const ELSEWHERE = "It had gone out already. These are the words the parents have.";
+const NO_PARENT = "No parent is connected yet. They will see it in their portal when they connect.";
 /** Skills offered as homework before "Show more". */
 const SHOW = 3;
 /** Edits on their way to being kept, by session: a draft opened again is read after them. */
@@ -260,6 +261,9 @@ export default function StatusPage({
     (c) => c === "portal" || !!draft.can[c]
   );
 
+  /** No parent is connected, and it reached none before. */
+  const nobody = !draft.can.chat && !(sent && sent.some((c) => c !== "portal"));
+
   /** The session's day, by the tutor's clock: a student has one status a session. */
   const day = new Date(draft.start).toLocaleDateString("en-US", {
     weekday: "short",
@@ -374,24 +378,28 @@ export default function StatusPage({
             {unsure
               ? "This status went out"
               : missed.length === 0
-                ? `${draft.first}'s parents have it`
+                ? nobody
+                  ? `${draft.first}'s status is kept`
+                  : `${draft.first}'s parents have it`
                 : missed.length === 1
                   ? "One email didn't go"
                   : `${missed.length} emails didn't go`}
           </h2>
           <p>
-            {[
-              "In their portal",
-              sent.includes("chat") ? "in Messages" : null,
-              sent.includes("email") || sent.includes("linked")
-                ? missed.length > 0
-                  ? "by email to the others"
-                  : "by email"
-                : null,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            .{set && ` ${set}`}
+            {nobody
+              ? NO_PARENT
+              : [
+                  "In their portal",
+                  sent.includes("chat") ? "in Messages" : null,
+                  sent.includes("email") || sent.includes("linked")
+                    ? missed.length > 0
+                      ? "by email to the others"
+                      : "by email"
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ") + "."}
+            {set && ` ${set}`}
           </p>
           {unsure && (
             <p>
@@ -410,7 +418,7 @@ export default function StatusPage({
               </button>
             </div>
           ))}
-          {said && <Say tone={said.tone}>{said.text}</Say>}
+          {said && !nobody && <Say tone={said.tone}>{said.text}</Say>}
           <div className={s.go}>{onward}</div>
         </section>
       )}
@@ -511,6 +519,7 @@ export default function StatusPage({
                 </div>
               </div>
             )}
+            {nobody && <p className={s.quiet}>{NO_PARENT}</p>}
             {none && <p className={s.quiet}>{NONE_NAMED}</p>}
             {pressed && unnamed && (
               <Unnamed

@@ -201,6 +201,31 @@ describe("sending a status", () => {
     });
   });
 
+  it("says that no parent is connected yet, before Send and after it", async () => {
+    const line =
+      /No parent is connected yet\. They will see it in their portal when they connect\./;
+    await open();
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+    const can = { chat: false, email: false, linked: null };
+    calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, can } });
+    const { button } = await open();
+    expect(screen.getByText(line)).toBeInTheDocument();
+    fireEvent.click(button);
+    expect(await screen.findByText("Ana's status is kept")).toBeInTheDocument();
+    expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.queryByText(/parents have it|In their portal/)).toBeNull();
+    cleanup();
+    // it reached some who aren't connected any more
+    const sentTo = ["portal", "chat"];
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, can, alreadySent: true, missed: [], sentTo },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText("Ana's parents have it")).toBeInTheDocument();
+  });
+
   it("shows as sent, with no Send, when another page had sent it", async () => {
     const error = "This session's status already went out.";
     calls.send.mockResolvedValue({ ok: false, error, over: "sent" });
