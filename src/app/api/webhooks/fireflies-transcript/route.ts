@@ -25,6 +25,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -403,12 +404,12 @@ async function findMatchingBooking(
 
 /** The tutors whose personal Zoom link (Account) is this room: a session with no meeting of its own is held there. */
 async function tutorsOf(supabase: Supabase, room: string): Promise<string[]> {
-  const { data, error } = await supabase
+  const { data, error } = await (supabase as unknown as SupabaseClient)
     .from("tutor_settings")
     .select("tutor_user_id, zoom_link")
     .ilike("zoom_link", `%/${room}%`);
   if (error) throw new Error(`tutors' rooms not read: ${error.message}`);
-  return (data ?? [])
+  return ((data ?? []) as { tutor_user_id: string; zoom_link: string }[])
     .filter((t) => parseZoomMeetingId(t.zoom_link) === room)
     .map((t) => t.tutor_user_id);
 }
