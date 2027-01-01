@@ -141,6 +141,29 @@ for (const [name, width, height, touch] of [
       await expect(page.getByRole("heading", { name: "Linear functions" }).first()).toBeVisible();
     });
 
+    test("the strategy quiz at a lesson's end opens", async ({ page }) => {
+      await open(page, "library&skill=rw-inferring-from-findings");
+      await page.getByRole("button", { name: "On your own" }).click();
+      const lesson = page.getByRole("dialog");
+      const live = lesson.locator("button:not([inert]):enabled");
+      const over = lesson.getByRole("link", { name: "Strategy quiz" });
+      const asked = lesson.getByRole("list", { name: "Answer choices" });
+      await expect(async () => {
+        // each question is a step of its own: an answer, then on
+        if (await asked.isVisible()) {
+          const words = (await lesson.getByRole("main").textContent()) ?? "";
+          await live.filter({ hasText: /^A/ }).first().click({ timeout: 2000 });
+          await live.filter({ hasText: /^(Next|Finish)$/ }).click({ timeout: 2000 });
+          await expect(lesson.getByRole("main")).not.toHaveText(words, { timeout: 2000 });
+        }
+        await expect(over).toBeVisible({ timeout: 500 });
+      }).toPass({ timeout: 40_000, intervals: [100] });
+      await over.click();
+      // closing the lesson used to take the way to the quiz back with it, and the skill's page stood there again
+      await expect(page).toHaveURL(/\/learn\/strategy\//);
+      await expect(page.getByText("You did it")).toHaveCount(0);
+    });
+
     test("a picked day's work is on the screen, above the bottom bar", async ({ page }) => {
       await open(page, "progress");
       if (width < 1000) await page.getByText("Calendar", { exact: true }).first().click();
