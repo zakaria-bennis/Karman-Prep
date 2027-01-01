@@ -215,7 +215,9 @@ async function loadStudentRows(
           plan_tier: row.plan_tier,
           scheduled_start: row.scheduled_start,
           scheduled_end: row.scheduled_end,
-          zoom_join_url: row.zoom_join_url,
+          // only the student joins a 1:1 session: a parent's calendar has its time (founder, 2026-12-31)
+          zoom_join_url:
+            studentLabel !== null && row.plan_tier !== CLASS_BOOKING ? null : row.zoom_join_url,
           tutor_name: firstName(row.tutor),
         })
       ),

@@ -1,5 +1,5 @@
 // The emails about one session: booked, moved, canceled. The student gets the student's words and each
-// parent their own (src/lib/mail), all with the calendar invite. The caller looks up the people, so nothing
+// parent their own (src/lib/mail), each with a calendar invite. The caller looks up the people, so nothing
 // here reads the database. Server only.
 import { buildBookingIcs } from "@/lib/ics/builder";
 import type { Mail } from "@/lib/mail/mail";
@@ -26,6 +26,9 @@ interface BaseCtx {
   start: Date;
   end: Date;
   meetingUrl?: string | null;
+  /** A live class: its link is in a parent's calendar invite too. A 1:1 session's is only ever in the
+   *  student's own email and invite (founder, 2026-12-31). */
+  isClass?: boolean;
   /** The student's time zone, "America/New_York"; null when it is not known. */
   timeZone: string | null;
 }
@@ -40,27 +43,32 @@ async function sendAll(
   mine: Mail,
   theirs: (when: When) => Mail
 ) {
-  const ics = buildBookingIcs(
-    {
-      uid: ctx.uid,
-      studentName: ctx.studentFullName,
-      tutorName: ctx.tutorName,
-      start: ctx.start,
-      end: ctx.end,
-      meetingUrl: ctx.meetingUrl,
-      organizerEmail: ORGANIZER_EMAIL,
-    },
-    how
-  );
-  const attachments = [
-    {
-      filename: how === "CANCEL" ? "cancellation.ics" : "session.ics",
-      content: Buffer.from(ics).toString("base64"),
-    },
-  ];
+  const invite = (meetingUrl: string | null) => {
+    const ics = buildBookingIcs(
+      {
+        uid: ctx.uid,
+        studentName: ctx.studentFullName,
+        tutorName: ctx.tutorName,
+        start: ctx.start,
+        end: ctx.end,
+        meetingUrl,
+        organizerEmail: ORGANIZER_EMAIL,
+      },
+      how
+    );
+    return [
+      {
+        filename: how === "CANCEL" ? "cancellation.ics" : "session.ics",
+        content: Buffer.from(ics).toString("base64"),
+      },
+    ];
+  };
+  const link = ctx.meetingUrl ?? null;
   // switched off is not sent: it stays in the queue
-  if (!(await sendMail(ctx.studentEmail, mine, { attachments }))) throw new Error("email is off");
+  if (!(await sendMail(ctx.studentEmail, mine, { attachments: invite(link) })))
+    throw new Error("email is off");
   const parents = new Set(ctx.parentEmails.filter((e) => e && e !== ctx.studentEmail));
+  const attachments = invite(ctx.isClass ? link : null);
   for (const to of parents) {
     await sendMail(to, theirs(whenFor(ctx, ctx.parentZones?.[to], ctx.timeZone)), {
       attachments,

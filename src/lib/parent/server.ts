@@ -144,7 +144,8 @@ export interface SessionGlance {
   came?: Times;
   /** A 1:1 session's recording; a class's is never shown (lib/recordings). */
   recording?: RecordingView;
-  /** The Zoom meeting, joined from the account at session time. */
+  /** A class's Zoom meeting, joined from the account at its time. A 1:1 session's is never here: only the
+   *  student joins it (founder, 2026-12-31), so its link isn't sent to a parent. */
   joinUrl: string | null;
   endsAt: string;
 }
@@ -281,14 +282,16 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     id: string;
     tutor_id: string | null;
   };
-  // a session with no meeting of its own joins on the tutor's personal Zoom link
+  // a class with no meeting of its own joins on the tutor's personal Zoom link
+  const classBookings = bookings.filter((b) => b.plan_tier === CLASS_BOOKING);
   const links = await personalZoomLinks(
     supabase as unknown as SupabaseClient,
-    (bookings as unknown as BookingRow[]).map((b) => b.tutor_id)
+    (classBookings as unknown as BookingRow[]).map((b) => b.tutor_id)
   ).catch(() => new Map<string, string>());
   type Mine = {
     id: string;
     tutor_id: string | null;
+    plan_tier: string;
     scheduled_start: string;
     scheduled_end: string | null;
     duration_minutes: number | null;
@@ -314,7 +317,10 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     with: pick(b.tutor)?.first_name ?? null,
     status: b.status,
     recording: recordings.get(b.id),
-    joinUrl: safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null),
+    joinUrl:
+      b.plan_tier === CLASS_BOOKING
+        ? safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null)
+        : null,
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
   if (seat && member?.cohort_id) {

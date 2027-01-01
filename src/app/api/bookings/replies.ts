@@ -40,8 +40,9 @@ export function calSays(err: unknown, action: "book" | "move" | "cancel") {
   return say(502, `The ${what} did not go through. Please try again in a minute.`);
 }
 
-/** A session as its family may read it: when it is, how it stands and how to join. The row itself also
- *  holds what is the tutor's alone (Zoom's Start link, a status not yet sent, their pay). */
+/** A session as its family may read it: when it is and how it stands. The row itself also holds what is the
+ *  tutor's alone (Zoom's Start link, a status not yet sent, their pay) and the student's own link to join,
+ *  which a parent who books or moves the session isn't given (founder, 2026-12-31). */
 export const shownBooking = (b: BookingRow) => ({
   id: b.id,
   status: b.status,
@@ -49,7 +50,6 @@ export const shownBooking = (b: BookingRow) => ({
   scheduled_end: b.scheduled_end,
   duration_minutes: b.duration_minutes,
   reschedule_count: b.reschedule_count,
-  zoom_join_url: b.zoom_join_url,
   work_on: b.work_on,
   note: b.note,
 });

@@ -1,8 +1,8 @@
 "use client";
 
 // The next session or class, on the full-length exam's own banner (SceneBanner.tsx; founder, 2026-12-30): the
-// day, the time, the tutor's first name and a clock. In the ten minutes before it and while it runs, Join
-// stands in the clock's place. The scenes here have no animal in them: animals are the student's.
+// day, the time, the tutor's first name and a clock. In the ten minutes before a class and while it
+// runs, Join stands in the clock's place; a 1:1 session is joined by the student alone (founder, 2026-12-31). The scenes here have no animal in them: animals are the student's.
 import { SceneBanner, Clock } from "@/app/dashboard/student/_portal/SceneBanner";
 import scene from "@/app/dashboard/student/_portal/sceneBanner.module.css";
 import { SCENES } from "@/app/dashboard/student/_portal/exam-scenes/scenes";

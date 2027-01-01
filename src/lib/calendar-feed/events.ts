@@ -84,7 +84,13 @@ function bookingTitle(tier: string): string {
 
 export function studentFeedEvents(rows: StudentFeedRows, siteUrl: string): FeedEvent[] {
   const prefix = rows.studentLabel ? `${rows.studentLabel}: ` : "";
-  const scheduleUrl = absolute(siteUrl, "/dashboard/student?page=schedule");
+  // a parent's opens their own portal, on this child
+  const scheduleUrl = absolute(
+    siteUrl,
+    rows.studentLabel
+      ? `/dashboard/parent?child=${rows.studentId}&page=schedule`
+      : "/dashboard/student?page=schedule"
+  );
   const events: FeedEvent[] = [];
 
   for (const booking of rows.bookings) {

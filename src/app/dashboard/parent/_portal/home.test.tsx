@@ -78,11 +78,11 @@ describe("what is next", () => {
     }
   });
 
-  it("is Join in the clock's place while the session is open", () => {
+  it("is Join in the clock's place while a class is open", () => {
     const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
     const base = sampleView("private", undefined).child!.upcoming[0];
     const session = {
-      ...base,
+      ...{ ...base, kind: "Class" as const },
       startsAt: from(5),
       endsAt: from(65),
       joinUrl: "https://zoom.us/j/1",
@@ -90,6 +90,23 @@ describe("what is next", () => {
     show("private", { upcoming: [session] });
     expect(within(next()!).getByRole("link", { name: "Join" })).toBeTruthy();
     expect(within(next()!).queryByRole("timer")).toBeNull();
+  });
+
+  it("has the time and no way in while a 1:1 session runs: the student joins it alone", () => {
+    const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+    const base = sampleView("private", undefined).child!.upcoming[0];
+    const session = { ...base, startsAt: from(-5), endsAt: from(55), joinUrl: null };
+    show("private", { upcoming: [session] });
+    expect(next()!.textContent).toMatch(/Session with .*Now/);
+    expect(within(next()!).queryByRole("link")).toBeNull();
+    cleanup();
+    const later = { ...session, startsAt: from(30), endsAt: from(90) };
+    show("private", { upcoming: [later] }, <Schedule />);
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    cleanup();
+    show("private", { upcoming: [session] }, <Schedule />);
+    expect(screen.queryByRole("link", { name: /Join/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 
   it("goes to the one after when a session ends while the page is open", () => {
@@ -110,23 +127,21 @@ describe("what is next", () => {
     }
   });
 
-  it("brings Join on Schedule at its time, in the place of Move and Cancel", () => {
+  it("brings Join on Schedule at a class's time", () => {
     vi.useFakeTimers();
     try {
       const from = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
       const base = sampleView("private", undefined).child!.upcoming[0];
       const session = {
-        ...base,
+        ...{ ...base, kind: "Class" as const },
         startsAt: from(11),
         endsAt: from(71),
         joinUrl: "https://zoom.us/j/1",
       };
       show("private", { upcoming: [session] }, <Schedule />);
       expect(screen.queryByRole("link", { name: "Join now" })).toBeNull();
-      expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
       act(() => void vi.advanceTimersByTime(2 * 60_000));
       expect(screen.getByRole("link", { name: "Join now" })).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
     } finally {
       vi.useRealTimers();
     }

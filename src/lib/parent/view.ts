@@ -45,6 +45,7 @@ export interface SessionView {
   endsAt: string;
   with: string | null;
   status: string;
+  /** A class's only: a 1:1 session is joined by the student alone. */
   joinUrl: string | null;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
