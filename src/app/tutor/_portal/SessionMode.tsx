@@ -14,6 +14,7 @@ import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import { toTeach } from "@/lib/tutor-portal/brief";
 import { mistakesOf } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { actionAnswerFlag } from "./actions";
@@ -210,6 +211,8 @@ function Teach({
   };
 
   const last = !next;
+  /** To teach all the same when nothing was missed. */
+  const picked = toTeach(plan).map((p) => p.skill);
   const main =
     q && !open
       ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
@@ -237,8 +240,8 @@ function Teach({
       {groups.length === 0 ? (
         <section className={`${glass} ${s.pane}`}>
           <Empty
-            title="Nothing to go through yet"
-            line={`What ${view.first} misses in practice lines up here, flagged questions too.`}
+            title={picked.length > 0 ? "No missed questions yet" : "Nothing to go through yet"}
+            line={`${picked.length > 0 ? `Next lesson: ${picked.join(" · ")}. ` : ""}What ${view.first} misses in practice lines up here, flagged questions too.`}
           />
         </section>
       ) : (
