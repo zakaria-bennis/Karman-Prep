@@ -6,11 +6,20 @@ import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-mo
 import { useEffect, useRef, useState } from "react";
 import type { SortStep } from "@/lib/lessons/steps";
 import { LessonText } from "../LessonText";
-import { HOLD, feel, useLater, useSprings } from "./kit";
+import { HOLD, feel, inWords, useLater, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
 type Side = 0 | 1;
+
+/** A tray with math on it or in it, in words: its name, then the cards it holds. */
+function binWords(step: SortStep, bin: Side, n: number): string | undefined {
+  const all = [
+    step.bins[bin],
+    ...step.cards.slice(0, n).flatMap((c) => (c.bin === bin ? c.text : [])),
+  ];
+  return all.some((t) => t.includes("$")) ? all.map(inWords).join(", ") : undefined;
+}
 
 export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
   const { still, slide, pop } = useSprings();
@@ -154,6 +163,7 @@ export function Sort({ step, right, wrong, say }: StepProps<SortStep>) {
             ref={(el) => void (trays.current[k] = el)}
             type="button"
             className={s.bin}
+            aria-label={binWords(step, k as Side, n)}
             data-near={toward === k || undefined}
             data-bad={bad === k || undefined}
             disabled={done}

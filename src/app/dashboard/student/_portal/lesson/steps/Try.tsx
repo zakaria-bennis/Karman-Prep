@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TryStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
-import { SHAKE, feel, useNumberKeys, useSprings } from "./kit";
+import { SHAKE, feel, spoken, useNumberKeys, useSprings } from "./kit";
 import s from "./steps.module.css";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -53,6 +53,10 @@ export function Try({ q, onPick }: { q: TryStep["q"]; onPick(ok: boolean): void 
               <motion.button
                 type="button"
                 className={s.letter}
+                aria-label={
+                  spoken(c) &&
+                  `${LETTERS[i]} ${spoken(c)}${!done ? "" : i === q.right ? ", right answer" : i === picked ? ", not right" : ""}`
+                }
                 data-state={
                   !done ? undefined : i === q.right ? "right" : i === picked ? "wrong" : "out"
                 }

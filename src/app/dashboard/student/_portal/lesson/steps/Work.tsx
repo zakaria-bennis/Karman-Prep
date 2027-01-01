@@ -8,7 +8,7 @@ import type { WorkStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
 import { mixed } from "../words";
-import { HOLD, SHAKE, feel, useLater, useNumberKeys, useSprings } from "./kit";
+import { HOLD, SHAKE, feel, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -113,6 +113,7 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
               layoutId={c === 0 ? `${id}${n}` : undefined}
               layout="position"
               data-tile={i + 1}
+              aria-label={spoken(choices[c])}
               data-state={c === bad ? "wrong" : out.includes(c) ? "out" : undefined}
               disabled={out.includes(c)}
               onClick={() => pick(c)}

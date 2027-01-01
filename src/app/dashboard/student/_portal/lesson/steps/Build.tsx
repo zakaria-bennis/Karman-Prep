@@ -8,7 +8,7 @@ import { useId, useMemo, useState } from "react";
 import type { BuildStep } from "@/lib/lessons/steps";
 import { LessonText } from "../LessonText";
 import { mixed } from "../words";
-import { HOLD, SHAKE, Tile, feel, useLater, useNumberKeys, useSprings } from "./kit";
+import { HOLD, SHAKE, Tile, feel, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -82,6 +82,7 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
               layout="position"
               transition={slide}
               className={s.set}
+              aria-label={spoken(step.tiles[line[i]])}
               disabled={done || bad}
               onClick={() => back(line[i])}
             >

@@ -3,7 +3,8 @@
 // nothing between them, and could not know where the answer goes (found 2027-01-01).
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { FillStep } from "@/lib/lessons/steps";
+import type { ChooseStep, FillStep } from "@/lib/lessons/steps";
+import { Choose } from "./Choose";
 import { Fill } from "./Fill";
 
 afterEach(cleanup);
@@ -29,4 +30,19 @@ it("says blank where the gap is, until it is filled", () => {
   expect(heard(sentence)).toBe("The lamp has a brass base blank it weighs nine pounds.");
   fireEvent.click(screen.getByRole("button", { name: "so" }));
   expect(heard(sentence)).not.toContain("blank");
+});
+
+it("says the math of an answer: a button's name leaves it out", () => {
+  const choose: ChooseStep = {
+    do: "choose",
+    say: "Pick.",
+    options: ["$\\frac{3}{4}$", "No change", "**$-2x$** feet"],
+    right: 0,
+    no: [null, "No.", "No."],
+    why: "So.",
+  };
+  render(<Choose step={choose} right={vi.fn()} wrong={vi.fn()} say={vi.fn()} />);
+  expect(screen.getByRole("button", { name: "3 over 4" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "No change" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "minus 2 x feet" })).toBeTruthy();
 });
