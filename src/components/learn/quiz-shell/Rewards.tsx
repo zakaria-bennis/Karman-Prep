@@ -114,6 +114,7 @@ export function ProgressDots({
       role="group"
       aria-label="Questions"
       data-run=""
+      data-many={endless ? undefined : manyOf(states.length + (count ? 1 : 0))}
       data-endless={endless ? "" : undefined}
       data-still={reduced || undefined}
     >
@@ -140,6 +141,11 @@ export function ProgressDots({
     </div>
   );
 }
+
+/** How full the row is, for rewards.module.css: each of these it has reached. (A rule that counted the dots by itself
+ *  had the browser look through the whole quiz at every change.) */
+const manyOf = (children: number) =>
+  [6, 7, 8, 10, 12].filter((n) => children >= n).join(" ") || undefined;
 
 /** Endless's strip: bare dots, one at the start and one more with each question, ten in the row
  *  at most (founder, 2026-12-01: "the dots at the end disappear or fade out as they keep

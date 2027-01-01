@@ -8,6 +8,7 @@ import { redirect, notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { getNode, getNodes, type Subject, type NodeStatus } from "@/data/curriculum";
+import { LearnBar } from "@/components/learn/LearnBar";
 import NodeDetail from "@/components/learn/NodeDetail";
 
 interface Params {
@@ -70,13 +71,16 @@ export default async function NodePage({ params }: Params) {
     .map((n) => ({ ...n, status: statusMap.get(n.id)?.status ?? ("locked" as NodeStatus) }));
 
   return (
-    <NodeDetail
-      node={node}
-      subject={sub}
-      currentStatus={currentStatus}
-      currentScore={currentScore}
-      prereqs={prereqs}
-      unlocks={unlocks}
-    />
+    <>
+      <LearnBar />
+      <NodeDetail
+        node={node}
+        subject={sub}
+        currentStatus={currentStatus}
+        currentScore={currentScore}
+        prereqs={prereqs}
+        unlocks={unlocks}
+      />
+    </>
   );
 }

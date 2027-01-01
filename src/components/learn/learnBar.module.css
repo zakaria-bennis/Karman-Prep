@@ -1,4 +1,4 @@
-/* the top bar's glass on the Learn pages' plain ground, dark or light (LearnLayout.tsx) */
+/* the top bar's glass on the Learn pages' plain ground, dark or light (LearnBar.tsx) */
 .top {
   --ink: #f6f1e7;
   --glass: rgb(30 33 52 / 0.72);
