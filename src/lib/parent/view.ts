@@ -142,6 +142,8 @@ export interface ChildView {
     payments: Payment[];
     /** The Cohort payments still to come, to the parent who pays them. */
     toCome?: string;
+    /** "For the May 1 SAT. Classes start the week of March 1." A paid seat not in a class yet. */
+    classWords?: string;
     /** The seat those payments are for, whose card is its own. */
     seatId?: string;
     /** The last day of a plan that was canceled or never renews. */

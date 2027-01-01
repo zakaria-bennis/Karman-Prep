@@ -606,11 +606,8 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, renewing, customerId, payer, paid, toCome, seatId, endsAt } = await billingSource(
-    db,
-    child.clerkId,
-    viewer
-  );
+  const { status, renewing, customerId, payer, paid, toCome, seatId, endsAt, classWords } =
+    await billingSource(db, child.clerkId, viewer);
   let payments: Payment[] = [];
   if (paid.length && process.env.STRIPE_SECRET_KEY) {
     const { stripe } = await import("@/lib/integrations/stripe/client");
@@ -654,6 +651,7 @@ async function billingOf(
     canManage: payer,
     payments,
     endsAt,
+    ...(classWords ? { classWords } : {}),
     ...(toCome ? { toCome } : {}),
     ...(seatId ? { seatId } : {}),
   };

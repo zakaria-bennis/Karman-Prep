@@ -1,5 +1,6 @@
 // Whose money a connected student's plan is: the parent who paid sees payments and opens Stripe, and
 // no other connected parent does, for a subscription and for a Cohort seat alike.
+import { FIRST_COHORT } from "@/lib/marketing/offer";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -62,6 +63,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
   });
 
@@ -83,6 +85,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
     expect(payerOf).toHaveBeenCalledWith("cus_1", PAT);
   });
@@ -102,6 +105,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
     expect(payerOf).not.toHaveBeenCalled();
   });
@@ -165,6 +169,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
     // Pro still running, or its payment failing, comes first: it is what the parent must see to
     expect(await paid("past_due", "placed")).toMatchObject({
@@ -175,6 +180,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
     // a refunded seat does not take the place of the plan before it
     expect((await paid("canceled", "cancelled")).customerId).toBe("cus_pro");
@@ -206,6 +212,21 @@ describe("billingSource", () => {
     expect(await toCome({ status: "cancelled" })).toBeNull();
   });
 
+  it("says which class a paid seat is for until the student is in it", async () => {
+    const seat = { stripe_customer_id: "cus_seat", program_id: FIRST_COHORT.id };
+    const words = async (status: string) =>
+      (
+        await billingSource(
+          db({ seat_reservations: [{ ...seat, status, details: null }] }).client,
+          "kid",
+          PAT,
+          vi.fn()
+        )
+      ).classWords;
+    expect(await words("paid")).toContain(`Classes start ${FIRST_COHORT.startLabel}`);
+    expect(await words("placed")).toBeNull();
+  });
+
   it("says so when a read fails, never that there is no plan", async () => {
     for (const table of ["subscriptions", "seat_reservations"] as const)
       await expect(billingSource(db({}, table).client, "kid", PAT, vi.fn())).rejects.toThrow(
@@ -225,6 +246,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      classWords: null,
     });
   });
 

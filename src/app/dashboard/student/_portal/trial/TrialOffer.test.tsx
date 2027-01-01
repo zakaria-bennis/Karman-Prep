@@ -36,4 +36,8 @@ it("says when a waiting Cohort seat opens, and does not sell another", () => {
   render(<TrialOffer open cohortOpens={{ at: null }} onClose={() => {}} />);
   expect(screen.getByText(/^Your Cohort opens two weeks before/)).toBeInTheDocument();
   expect(screen.queryByText(TRIAL_WORDS.more)).toBeNull();
+  // and, before they press, that this plan ends that day, without a guarantee it cannot reach (2027-01-01)
+  expect(screen.getByText(/This plan ends that day/)).toBeInTheDocument();
+  expect(screen.getByText(/^\$0 today\. Then up to \$/)).toBeInTheDocument();
+  expect(document.querySelector(".pz-promise")).toBeNull();
 });

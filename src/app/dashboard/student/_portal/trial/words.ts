@@ -24,25 +24,25 @@ export function chargeDay(now: Date, timeZone?: string): string {
 const trialEndMark = (now: Date) => dayMark(now.getTime() + PRO_TRIAL.days * DAY);
 
 /** What is charged once the free days are up, on which day, and how it ends. */
-export function thenLine(term: ProTerm, now: Date, timeZone?: string): string {
+export function thenLine(term: ProTerm, now: Date, timeZone?: string, seat = false): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const price = formatPrice(t.price);
   const day = chargeDay(now, timeZone);
   if (!t.renews) return `Then ${price} once on ${day}, for 12 months. It doesn't renew.`;
   const every = t.months === 1 ? "a month" : `every ${t.months} months`;
-  return `Then ${price} ${every}, starting ${day}. ${PLAN_RENEWAL}`;
+  return `Then ${upTo(seat)}${price} ${every}, starting ${day}. ${PLAN_RENEWAL}`;
 }
 
 /** Under the terms: nothing today, then what is charged, on which day, and how it ends. */
-export const chargeLine = (term: ProTerm, now: Date, timeZone?: string): string =>
-  `$0 today. ${thenLine(term, now, timeZone)}`;
+export const chargeLine = (term: ProTerm, now: Date, timeZone?: string, seat = false): string =>
+  `$0 today. ${thenLine(term, now, timeZone, seat)}`;
 
 /** Under the terms for a student who has had a plan before: no free days, so what is paid today. */
-export function payLine(term: ProTerm): string {
+export function payLine(term: ProTerm, seat = false): string {
   const t = PRO_TERMS.find((x) => x.term === term) ?? PRO_TERMS[0];
   const price = formatPrice(t.price);
   if (!t.renews) return `${price} today, for 12 months. It doesn't renew.`;
-  return `${price} today, then ${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
+  return `${price} today, then ${upTo(seat)}${price} ${t.months === 1 ? "a month" : `every ${t.months} months`}. ${PLAN_RENEWAL}`;
 }
 
 /** What a renewing plan goes on until: a waiting Cohort seat ends it the day it opens (plans/opening-words.ts),

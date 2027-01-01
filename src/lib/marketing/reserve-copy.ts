@@ -178,7 +178,7 @@ export const RESERVE = {
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",
-    later: "Then {count} payments, {days}",
+    later: "Then {count} automatic payments, {days}",
     each: "{each} each",
     total: "Total today",
     subtotal: "Subtotal",

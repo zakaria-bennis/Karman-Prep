@@ -226,7 +226,12 @@ function Plan() {
   );
   const extras = (
     <>
-      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
+      {child.cohortOpens && (
+        <Row
+          name="Cohort"
+          note={[b.classWords, `${childWaitsLine(child.cohortOpens)}.`].filter(Boolean).join(" ")}
+        />
+      )}
       {b.toCome && !child.paused && <Row name="Cohort payments" note={b.toCome} />}
       {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
       {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (

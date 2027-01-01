@@ -43,7 +43,7 @@ export const CHECKOUT_NOTICES = {
   /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
   /** Pro bought again by a student who pays for it, on or paused: nothing was charged. */
-  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here.`,
+  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here. If you canceled it, press "Keep my plan" first.`,
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
   /** A Cohort seat paid for a moment ago, before Stripe's message about it arrived (cohort-twice.ts). */

@@ -3,12 +3,17 @@
 // Settings, Plan: a student who paid for their own Cohort seat sees what is still to come and opens the card it is
 // taken from. Nothing for anyone else (seat-payment-actions.ts).
 import { useEffect, useState, useTransition } from "react";
-import { actionSeatBilling, actionSeatPayments } from "@/lib/portal/seat-payment-actions";
+import {
+  actionSeatBilling,
+  actionSeatPayments,
+  type SeatReceipt,
+} from "@/lib/portal/seat-payment-actions";
 import kit from "@/components/portal-kit/kit.module.css";
+import { dayOf, money } from "./words";
 import { Group, Row, Say } from "../settingsControls";
 
 export function SeatPayments() {
-  const [seat, setSeat] = useState<{ toCome: string | null } | null>(null);
+  const [seat, setSeat] = useState<{ toCome: string | null; receipts: SeatReceipt[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [opening, start] = useTransition();
   useEffect(() => {
@@ -46,6 +51,15 @@ export function SeatPayments() {
           </button>
         </Row>
       )}
+      {seat?.receipts.map((r) => (
+        <Row key={r.id} name={money(r.cents)} note={dayOf(r.at)}>
+          {r.url && (
+            <a className={kit.quiet} href={r.url} target="_blank" rel="noreferrer">
+              Receipt
+            </a>
+          )}
+        </Row>
+      ))}
       {problem && <Say tone="problem">{problem}</Say>}
     </Group>
   );

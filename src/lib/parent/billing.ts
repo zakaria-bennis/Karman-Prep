@@ -21,7 +21,7 @@ import {
   pickSubscription,
 } from "@/lib/billing/subscription-pick";
 import { stillToCome } from "@/lib/reserve/later-words";
-import { paidBy } from "./seats";
+import { classWords, paidBy } from "./seats";
 
 export interface BillingSource {
   /** The renewing plan's state ("active", "past_due", ...); null when there is none, or when the plan is a
@@ -39,6 +39,8 @@ export interface BillingSource {
   paid: string[];
   /** The Cohort payments still to come after the deposit, for the parent who paid it. */
   toCome: string | null;
+  /** Which class a paid seat is for, and when it starts. */
+  classWords: string | null;
   /** The seat those payments are for: its card is not the Pro plan's, and is changed by itself. */
   seatId: string | null;
   /** The last day of a renewing plan that was canceled or never renews; null while it goes on. */
@@ -113,7 +115,14 @@ export async function billingSource(
   );
   const toCome = owed ? stillToCome(owed.paid_at ?? null, owed.program_id ?? null) : null;
 
-  const more = { toCome, seatId: owed?.id ?? null, endsAt };
+  // a seat not in a class yet says which one it is for; once placed, the Schedule has its days
+  const inClass = held.find((s) => s.status === "paid");
+  const more = {
+    toCome,
+    seatId: owed?.id ?? null,
+    endsAt,
+    classWords: inClass ? classWords(inClass.program_id ?? null) : null,
+  };
 
   const paidPlan = paysPlan && planCustomer && !placeholder ? [planCustomer] : [];
   const paidSeats = held.filter((s) => paidBy(s, viewer.clerkId)).map((s) => s.stripe_customer_id!);

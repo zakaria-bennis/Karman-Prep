@@ -30,7 +30,7 @@ export interface ParentSeat {
 }
 
 /** "For the May 1 SAT. Classes start the week of March 1, 2027." */
-function classWords(programId: string | null): string {
+export function classWords(programId: string | null): string {
   const p = allPrograms().find((x) => x.id === programId);
   if (p && notRunning(p.id)) return "";
   if (!p) return "The SAT date isn't set yet. We'll agree on it with you.";

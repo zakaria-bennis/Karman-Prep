@@ -7,6 +7,10 @@ const m = vi.hoisted(() => ({
   open: vi.fn(async (_customer: string) => "https://stripe.test/p"),
 }));
 vi.mock("server-only", () => ({}));
+const charge = { id: "ch_1", created: 1_800_000_000, amount: 9500, paid: true, receipt_url: "r" };
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: { charges: { list: async () => ({ data: [charge, { ...charge, paid: false }] }) } },
+}));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => m.db }));
 vi.mock("@/lib/billing-portal/stripe", () => ({ customerPortalUrl: m.open }));
 const who = { ok: true, student: { clerkId: "c-ines" } };
@@ -26,7 +30,10 @@ beforeEach(() => vi.clearAllMocks());
 it("says what is still to come after the deposit, and opens that seat's own card", async () => {
   holds(seat());
   expect(await actionSeatPayments()).toMatchObject({
-    seat: { toCome: expect.stringMatching(/^3 payments of \$300 to come/) },
+    seat: {
+      toCome: expect.stringMatching(/^3 payments of \$300 to come/),
+      receipts: [{ cents: 9500, url: "r" }],
+    },
   });
   expect(await actionSeatBilling()).toMatchObject({ ok: true });
   expect(m.open.mock.calls[0][0]).toBe("cus_seat");
@@ -34,7 +41,9 @@ it("says what is still to come after the deposit, and opens that seat's own card
 
 it("paid in full: nothing is to come, and the receipts still open", async () => {
   holds(seat({ payment_option: "full" }));
-  expect(await actionSeatPayments()).toEqual({ ok: true, seat: { toCome: null } });
+  expect(await actionSeatPayments()).toMatchObject({
+    seat: { toCome: null, receipts: [{ id: "ch_1" }] },
+  });
 });
 
 it("a seat a parent paid for is theirs: nothing is shown or opened", async () => {
