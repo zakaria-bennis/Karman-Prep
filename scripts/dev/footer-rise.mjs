@@ -110,8 +110,12 @@ function heldClock() {
     }
     if (left !== undefined) {
       const h = innerHeight;
-      scrollTo(0, document.documentElement.scrollHeight - h - left * h);
-      dispatchEvent(new Event("scroll"));
+      const to = Math.round(document.documentElement.scrollHeight - h - left * h);
+      /* a page that stands still says nothing: the lake is made ready only then */
+      if (Math.abs(to - scrollY) >= 1) {
+        scrollTo(0, to);
+        dispatchEvent(new Event("scroll"));
+      }
     }
     const now = queue;
     queue = new Map();
@@ -144,6 +148,12 @@ async function film(browser, name, size, out) {
     clock += 0.5;
     await page.evaluate(() => window.__step(500));
     await page.waitForTimeout(150);
+  }
+  /* by then a graphics card has the lake ready; without one it takes longer than the film's clock says */
+  for (let i = 0; i < 600; i++) {
+    if (await page.evaluate(() => document.getElementById("ks").dataset.lake === "up")) break;
+    await page.evaluate(() => window.__step(0));
+    await page.waitForTimeout(200);
   }
   const frames = join(out, `.${name}-${size}`);
   rmSync(frames, { recursive: true, force: true });
