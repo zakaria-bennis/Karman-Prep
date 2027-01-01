@@ -321,8 +321,9 @@ def moments(P, N, C, k, far=24):
     """As `few`, but for cloth, whose folds are never twice the same: a sum of shapes would iron them out. Keeps k whole moments of the film, and in every
     picture two of them, the one it comes from and the one it goes to."""
     n, m = P.shape[:2]
-    big = np.concatenate([P, N * 0.02, C[:, :, None] * 0.004], 2).reshape(n, -1).astype(np.float32)
-    Q = (big @ big.T).astype(float)
+    some = [slice(a, a + 4000) for a in range(0, m, 4000)]         # a part of it at a time: all of it at once fills the computer
+    big = lambda i: np.concatenate([P[:, i], N[:, i] * 0.02, C[:, i, None] * 0.004], 2).reshape(n, -1).astype(np.float32)
+    Q = sum((b @ b.T).astype(float) for b in map(big, some))
     xx = np.diag(Q).copy()
     d = np.maximum(xx[:, None] + xx[None] - 2 * Q, 0)
     ids = [int(d.sum(0).argmin())]
@@ -340,7 +341,7 @@ def moments(P, N, C, k, far=24):
         amount[at, a] += 1 - u
         amount[at, b] += u
         t, b = t1, a
-    off = np.linalg.norm(((amount @ big[ids].astype(float)) - big).reshape(n, m, 7)[:, :, :3], axis=2)
+    off = np.concatenate([np.linalg.norm((amount.astype(np.float32) @ b[ids] - b).reshape(n, -1, 7)[:, :, :3], axis=2) for b in map(big, some)], 1)
     print(f"      {k} moments: off by {1000 * off.mean():.1f} mm, {1000 * np.quantile(off, 0.99):.1f} at worst but one in a hundred", flush=True)
     return np.concatenate([P[ids], N[ids], C[ids][:, :, None]], 2), amount
 

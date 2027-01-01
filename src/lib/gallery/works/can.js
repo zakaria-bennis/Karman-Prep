@@ -23,7 +23,7 @@ MADE.stem = { defines: {}, base: V(0.115, 0.185, 0.045), rough: [0.5, 0.6], bump
 MADE.brass = { ...MADE.gold, base: V(0.86, 0.6, 0.27), deep: V(0.3, 0.15, 0.05), rough: [0.22, 0.42] };
 
 export default async function make(stage) {
-  const [rockA, tree, roots, sprigs, glass, fill, brass, can, a, b, run, whole, bitten, ...pieces] = await Promise.all([
+  const [rockA, tree, roots, sprigs, glass, fill, brass, can, a, aWorn, b, bWorn, run, whole, bitten, ...pieces] = await Promise.all([
     stage.shape("water-rock-a"),
     stage.shape("water-tree"),
     stage.shape("water-roots"),
@@ -33,7 +33,9 @@ export default async function make(stage) {
     stage.shape("water-brass"),
     stage.film("water-can"),
     stage.shape("water-once"),
+    stage.shape("water-once-worn"),
     stage.shape("water-again"),
+    stage.shape("water-again-worn"),
     stage.film("water-film"),
     stage.shape("water-apple"),
     stage.shape("water-bitten"),
@@ -267,9 +269,23 @@ export default async function make(stage) {
 
   /* ---- the two of them */
   const who = [
-    [a, run.once],
-    [b, run.again],
-  ].map(([g, t]) => [stage.body(g, "bronze"), t]);
+    stage.person(
+      [
+        [a, "bronze"],
+        [aWorn, "bronze"],
+      ],
+      run.once,
+      run.soft_once
+    ),
+    stage.person(
+      [
+        [b, "bronze"],
+        [bWorn, "bronze"],
+      ],
+      run.again,
+      run.soft_again
+    ),
+  ];
 
   /* ---- the sky in the frame */
   const pane = stage.pane();
@@ -426,9 +442,9 @@ export default async function make(stage) {
       const x = Math.sin(i * 127.1 + k * 311.7 + 5.3) * 43758.5453;
       return x - Math.floor(x);
     };
-  /* when each lets go of it: most of the leaves, one after the other, and all but three of the petals */
-  const SHED = [9.1, 99, 12.6, 10.9, 16.9, 99, 14.3, 11.42, 99, 20.6, 15.4, 99, 13.2, 18.6, 99],
-    DROP = [8.7, 9.9, 99, 10.6, 11.45, 99, 11.62, 13.8, 99];
+  /* when each lets go of it: some of the leaves, one after the other, and three of the petals: what stays must still be a flower */
+  const SHED = [9.1, 99, 12.6, 99, 99, 99, 14.3, 99, 99, 20.6, 99, 99, 99, 18.6, 99],
+    DROP = [99, 9.9, 99, 99, 11.45, 99, 99, 13.8, 99];
   /* the rock's own face: a little hollow round the seed */
   const ground = (x, z) => FLOOR - 0.03 * Math.exp(-((x - SA.x) ** 2 + (z - SA.z) ** 2) / 0.018);
   /* let go at `from`, it rocks its way down through the air, and lies where it came down. Leaves P, Y and F */
@@ -458,12 +474,15 @@ export default async function make(stage) {
   const stand = (t) => {
     const h = tall(t),
       b = bow(t),
+      /* let go for good, it stays up to its middle and hangs its head from there */
+      last = smooth(t, LETGO2, LETGO2 + 1.1),
+      crook = [mix(0.34, 0.47, last), mix(0.98, 0.8, last)],
       sway = 0.05 * Math.sin(t * 1.9) * (1 - b) + (t > RISE && t < 5 ? 0.16 * Math.sin((t - RISE) * 7) * Math.exp(-(t - RISE) * 1.1) : 0);
     c0.set(SA.x, FLOOR - 0.03, SA.z);
     for (let i = 0; i < LINKS; i++) {
       const x = i / (LINKS - 1),
         /* what held it up was water: it gives way high up first, and the head hangs from the crook */
-        bend = 0.1 * Math.sin(x * 5.0) + sway * x + b * (0.3 * x + 2.62 * smooth(x, 0.34, 0.98));
+        bend = 0.1 * Math.sin(x * 5.0) + sway * x + b * (0.3 * x + mix(2.62, 2.45, last) * smooth(x, ...crook));
       T.set(0, Math.cos(bend), 0).addScaledVector(LEAN, Math.sin(bend));
       if (i) c0.addScaledVector(T, (LONG * Math.max(h, 0.002)) / (LINKS - 1));
       pts.set([c0.x, c0.y, c0.z], i * 3);
@@ -490,7 +509,7 @@ export default async function make(stage) {
         /* the lowest go first */
         begin = DROOP - 0.3 + 1.5 * x + 1.1 * chance(i, 9),
         limp = smooth(t, begin, begin + 2.0),
-        dry_ = smooth(t, begin + 0.3, begin + 4.6),
+        dry_ = 0.7 * smooth(t, begin + 0.3, begin + 6.5),
         big = (0.205 - 0.152 * Math.abs(x - 0.42)) * (1 - 0.38 * dry_);
       if (t < SHED[i]) {
         R.set(Math.cos(az), 0, Math.sin(az));
@@ -510,7 +529,7 @@ export default async function make(stage) {
     }
     broad.done();
     const o = smooth(t, 3.75, 4.5),
-      spent = smooth(t, 9.0, 13.5),
+      spent = 0.6 * smooth(t, 9.0, 16),
       end = node[LINKS - 1][1]
         .clone()
         .add(at0.set(0.12, 0, 0.75 * (1 - b)))
@@ -554,7 +573,7 @@ export default async function make(stage) {
     play(t, day, all) {
       const now = all <= END ? all : END + ((all - END) % LOOP),
         f = now * FPS;
-      for (const [m, track] of who) row(track, f, m.userData.bones);
+      for (const w of who) w(f);
       /* the days: the sun until it has set and glowed out, then the one that rises next */
       const d = day_(all),
         c = d - Math.floor(d),
@@ -644,7 +663,7 @@ export default async function make(stage) {
       /* the quick one */
       const wilt = smooth(all, DROOP - 0.2, 12.2);
       quick(all);
-      stalk.material.uniforms.uBase.value.set(mix(0.115, 0.33, wilt), mix(0.185, 0.245, wilt), mix(0.045, 0.115, wilt));
+      stalk.material.uniforms.uBase.value.set(mix(0.115, 0.215, wilt), mix(0.185, 0.215, wilt), mix(0.045, 0.06, wilt));
       put(seedling, at3.set(SB.x, FLOOR + 0.03, SB.z), 1.0, 0.62, 0.18, gold * mix(0.55, 0.3, day));
       shared.uGlowAt.value.set(SB.x, FLOOR + 0.02, SB.z + 0.05);
       shared.uGlowIs.value.set(1.0, 0.58, 0.18).multiplyScalar(gold * mix(0.55, 0.4, day));

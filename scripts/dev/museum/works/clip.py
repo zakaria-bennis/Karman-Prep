@@ -5,7 +5,7 @@
 
 A point is inside another part when it lies behind that part's nearest skin. How deep is given in millimeters of the hall, where one
 dot of a laptop's screen is about 4. A hand may hold a thing and a foot may stand: those get a little room (GRIP, GROUND). What lies in
-another part nearly all the time is sewn on (a cloak at its collar, a neck in its shirt) and does not count. A body is meant to be inside
+another part nearly all the time is sewn on (a cloak at its collar), and a shoe stands in its trouser leg, and that does not count. A body is meant to be inside
 what it wears; there it counts when it comes out through it."""
 import base64, json, sys, time
 from concurrent.futures import ProcessPoolExecutor
@@ -29,6 +29,7 @@ MOST = (700, 2600)      # points asked, points of skin they are asked against
 SEWN = 0.88             # of the time
 WEARS = {"knight-a": ("plate-a",), "knight-b": ("plate-b",), "bat-skin": ("bat-shirt", "bat-pants", "bat-gloves", "bat-mitt", "bat-shoes", "bat-helmet"), "bat-pants": ("bat-shirt", "bat-shoes"), "bat-shirt": ("bat-shoes",), "spotter-body": ("spotter-trunks", "spotter-belt"), "spotter-trunks": ("spotter-belt",)}
 # these are built into each other: a joint in its socket, a beard on its chin
+INTO = {(2, 1), (1, 1), (1, 4), (1, 10), (2, 4), (2, 10), (6, 5), (12, 11), (9, 8), (15, 14), (5, 4), (5, 5), (11, 10), (11, 11), (8, 8), (14, 14)}
 JOINED = [{"spotter-arm", "spotter-stand"}, {"spotter-arm", "spotter-fore"}, {"spotter-fore", "spotter-hand"}, {"spotter-beard", "spotter-body"}, {"spotter-screen", "spotter-stand"}]
 
 
@@ -130,6 +131,10 @@ def allowed(a, ga, b, gb):
         return GROUND
     if a.name == b.name == "spotter-body" and {ga, gb} & {0, 1} and {ga, gb} & {7, 13}:
         return FOLD
+    if b.name + "-worn" == a.name or a.name + "-worn" == b.name:          # one person: his neck goes down into the collar, his hood hangs on it, a hand comes out of a sleeve, a bare forearm out of a rolled one, a leg goes into a boot
+        bare, cloth = (ga, gb) if b.name.endswith("-worn") else (gb, ga)
+        if (bare, cloth) in INTO:
+            return None
     if a is not b and (ga in HANDS and b.name.startswith(HELD) or gb in HANDS and a.name.startswith(HELD)):
         return GRIP
     if a is b and len(a.groups) == 16 and {ga, gb} in ({1, 7}, {1, 13}, {0, 8}, {0, 14}):

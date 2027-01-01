@@ -546,15 +546,15 @@ def acted(kind, times):
     B = [stand(p) for p in P]
     M, much = moon.play(P, O, times, B, "water-" + ("once" if kind == "a" else "again"), gardener, S)
     # the hands were laid on the can; where an arm is too short or late, the can comes to the hands
-    want, off, much = [], [], []
+    want, off, held_ = [], [], []
     for i, t in enumerate(times):
         m, R, a, b = who.where(float(t))
         g = who.grips(m, R)
         hands = (who.BARHAND, "l" if who.BARHAND == "r" else "r")
         gap = [B[i][s + "_hand"][:3, 3] + O[i] / S - [0, FLOOR / S, 0] - w[0] for s, w in zip(hands, g)]
         want.append((m, R, gap, (a, b)))
-        off.append((gap[0] * a + gap[1] * b * 0.35) / max(a + 0.35 * b, 1e-6)), much.append(min(1, max(a, b)))
-    off = np.array(off) * np.array(much)[:, None]
+        off.append((gap[0] * a + gap[1] * b * 0.35) / max(a + 0.35 * b, 1e-6)), held_.append(min(1, max(a, b)))
+    off = np.array(off) * np.array(held_)[:, None]
     can_, slack = [], []
     for i, t in enumerate(times):
         m, R, gap, w = want[i]

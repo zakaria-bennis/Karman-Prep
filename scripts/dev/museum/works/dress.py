@@ -135,10 +135,10 @@ def wear(kit, name, strong, B16, D, times, scale, procs=4, again=()):
     for k in kit:                                          # the dressing takes minutes: what comes after it can be done again without it
         path, ends = os.path.join(TEX, f"worn-{name}-{k}.npy"), np.cumsum([len(q["V"]) for q in sets[k]])[:-1]
         if k in again:
-            films |= {(k, i): x for i, x in enumerate(np.split(np.load(path), ends, 1))}
+            films |= {(k, i): x for i, x in enumerate(np.split(np.load(path, mmap_mode="r"), ends, 1))}
         else:
             np.save(path, np.concatenate([films[k, i] for i in range(len(sets[k]))], 1))
-    return {k: finish(f"{name}-{k}", sets[k], [films[k, i] for i in range(len(sets[k]))], D, many, how, scale, 0.35 if k == "skin" else 1.0) for k, (_, many, how) in kit.items()}
+    return {k: finish(f"{name}-{k}", sets[k], [films.pop((k, i)) for i in range(len(sets[k]))], D, many, how, scale, 0.35 if k == "skin" else 1.0) for k, (_, many, how) in kit.items()}
 
 
 def finish(name, pieces, films, D, many, how, scale, dark=1.0):
@@ -161,7 +161,9 @@ def finish(name, pieces, films, D, many, how, scale, dark=1.0):
             return Y + M * q["raised"][ids][:, None] * (np.arange(len(ids)) < len(V))[:, None], M, d[ids]
 
         Y0, N0, C0 = shown(V)
-        Y, N, C = [np.array(a, np.float32) for a in zip(*[shown(x) for x in X])]
+        Y, N, C = np.empty((len(X), len(ids), 3), np.float32), np.empty((len(X), len(ids), 3), np.float32), np.empty((len(X), len(ids)), np.float32)
+        for i, x in enumerate(X):
+            Y[i], N[i], C[i] = shown(np.array(x))
         dP, dN = before_bones(Y, N, D, J, W, Y0, N0)
         whole_.append(dict(V=Y0, N=N0, T=T2 + n, ao=q["ao"][ids], cav=np.clip(0.62 - 0.38 * C0, 0, 1), J=J, W=W, dP=dP, dN=dN, dC=(C - C0) * dark))
         n += len(ids)

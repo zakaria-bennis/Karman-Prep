@@ -124,7 +124,7 @@ def hoodie(c, over=None, work=False, armed=False):
     wide = 0.115 - 0.35 * np.clip(n[:, 1] - 0.0, 0, 0.1)
     pocket = np.minimum(np.minimum(n[:, 1] + 0.075, 0.075 - n[:, 1]), wide - np.abs(n[:, 0])) * (n[:, 2] > 0)
     raised = 0.0035 * np.clip(pocket / 0.006 + 0.5, 0, 1) * (n[:, 2] > 0) * (not work and not armed) + 0.0015 * np.maximum(band, cuff)
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=0.0055 + 0.009 * (not armed) * sm((0.05 - y) / 0.05), far=0.013 if armed else 0.028 + 0.020 * along_ + 0.010 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=w, room=0.0055 + 0.009 * (not armed) * sm((0.05 - y) / 0.05), far=np.full(len(V), 0.013) if armed else 0.028 + 0.020 * along_ + 0.010 * np.clip((0.16 - n[:, 1]) / 0.2, 0, 1),
                 threads=threads(V, T, 3e-6, 5e-5, more), rounds=8, thick=5, raised=raised, seen=lambda r: c.into("chest", V[r]).mean(0)[1] < 0.28, side=c.sides(V, J, W))
 
 
@@ -176,7 +176,7 @@ def jeans(c, work=False, armed=False):
             out += (sx * a[:, 0] > 0) * e * (0.045 * np.exp(-((q + 0.04) / 0.11) ** 2) + 0.035 * np.exp(-((h + 0.05) / 0.06) ** 2) + 0.070 * np.exp(-((q - ANKLE - 0.05) / 0.07) ** 2))
         return out
 
-    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), 0.0040), far=0.011 if armed else 0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 1.2e-4, more), rounds=8, thick=2,
+    return dict(V=V, T=T, ao=ao, J=J, W=W, w=np.where((y > 0.0) | (work & (end < 0.012)), 0, 1.0), room=np.full(len(V), 0.0040), far=np.full(len(V), 0.011) if armed else 0.016 + 0.022 * down, threads=threads(V, T, 2e-6, 1.2e-4, more), rounds=8, thick=2,
                 raised=0.0012 * np.clip((0.013 - end) / 0.004 + 0.5, 0, 1), seen=lambda r: work or c.into("pelvis", V[r]).mean(0)[1] < -0.2, side=c.sides(V, J, W))
 
 
@@ -206,7 +206,7 @@ def sneakers(k):
         k.add(cone((0, 0.055, -0.006), (0, -0.02, -0.006), 0.0385, 0.0425), f, 0.02).add(egg((0, -0.018, -0.020), (0.040, 0.055, 0.050)), f, 0.02)
         k.add(cone((0, -0.010, 0.020), (-sx * 0.003, -0.038, 0.095), 0.0385, 0.0310), f, 0.02).add(egg((0, 0.014, 0.045), (0.027, 0.028, 0.048)), f, 0.012)
         k.add(egg((-sx * 0.004, 0.018, 0.020), (0.0425, 0.0290, 0.058)), t, 0.018)
-        k.add(brick((0, -0.0655, 0.020), (0.0425, 0.0145, 0.085), 0.012), f, 0.004).add(brick((-sx * 0.003, -0.0055, 0.034), (0.0420, 0.0145, 0.050), 0.012), t, 0.004)
+        k.add(sole([(0, -0.026, 0.0390), (0, 0.030, 0.0385), (-sx * 0.002, 0.066, 0.0430)], -0.0655, 0.0145), f, 0.004).add(sole([(-sx * 0.002, 0.0, 0.0430), (-sx * 0.006, 0.046, 0.0365)], -0.0055, 0.0145), t, 0.004)
         for i in range(4):
             z, y = 0.040 + 0.020 * i, 0.036 - 0.0100 * i
             k.add(cone((-0.023, y - 0.004, z), (0.023, y - 0.004, z + 0.005), 0.0055, 0.0055), f, 0.004)
