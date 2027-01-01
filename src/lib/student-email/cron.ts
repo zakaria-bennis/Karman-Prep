@@ -13,6 +13,7 @@ import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { studentHtml, studentSubject } from "./html";
 import { quietSince, studentEmail } from "./model";
+import { mailRoomToday } from "@/lib/mail/allowance";
 import { timedEnv } from "@/lib/mail/timed";
 import { runStudentEmails, type StudentEmailDeps, type StudentEmailResult } from "./run";
 
@@ -63,6 +64,8 @@ export const studentEmailDeps: StudentEmailDeps = {
     return [...students.values()];
   },
   async claim(student, now) {
+    // tells of today only, so it does not wait for tomorrow: tomorrow has its own
+    if (!(await mailRoomToday(now))) return false;
     const { error } = await untypedAdmin()
       .from("student_daily_email_log")
       .insert({ student_user_id: student.userId, day: dayKey(now.getTime()) });

@@ -15,7 +15,10 @@ vi.mock("@/lib/school/db", async () => {
   return { untypedAdmin: () => f.client };
 });
 vi.mock("./send", () => ({ sendMail: t.send }));
-vi.mock("@/lib/integrations/resend/email-queue", () => ({ enqueueFailedEmail: t.queue }));
+vi.mock("@/lib/integrations/resend/email-queue", () => ({
+  enqueueFailedEmail: t.queue,
+  HeldForTomorrow: class extends Error {},
+}));
 
 import { sendAgain } from "./again";
 import type { Mail } from "./mail";
@@ -56,7 +59,7 @@ describe("one email", () => {
       action: "insert",
       payload: { key: "student/week:sunday:1:u1" },
     });
-    expect(log[1]).toMatchObject({ action: "update", payload: { status: "sent" } });
+    expect(log.at(-1)).toMatchObject({ action: "update", payload: { status: "sent" } });
   });
   it("never goes twice", async () => {
     t.answer = (op) =>

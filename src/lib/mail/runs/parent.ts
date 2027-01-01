@@ -148,7 +148,7 @@ export const guaranteeOn: Reader = async (run) => {
       start: s.score,
       target: g.target,
       needs,
-      back: "half your money back, or all of it if the score rose less than half way.",
+      back: "half your money back, or all of it if the score rose less than halfway.",
       url: links.parent(student.id, "guarantee"),
     });
     return (parents.get(student.id) ?? []).map((p) => to(p, `start:${s.id}`, mail));

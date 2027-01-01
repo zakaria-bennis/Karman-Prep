@@ -32,10 +32,10 @@ export const classMoved = (p: DayNews & { was: string }): Mail => ({
 });
 
 export const classOff = (p: DayNews & { next: string | null }): Mail => ({
-  subject: `No class on ${p.session.day}`,
+  subject: `${whose(p)} on ${p.session.day} is called off`,
   peek: p.next ? `The next one is ${p.next}.` : "The next one will be on the calendar.",
   picture: "river-night",
-  title: `${whose(p)} is called off that day`,
+  title: `${whose(p)} is called off`,
   body: [
     { session: { ...p.session, who: who(p) } },
     p.next

@@ -46,6 +46,24 @@ export function backoffDelayMs(prevAttempts: number): number {
   return BACKOFF_MS[idx];
 }
 
+/** Held back by us, not refused by the provider. The founder reads it when he presses Send again. */
+export class HeldForTomorrow extends Error {
+  constructor() {
+    super("Most of today's emails are used. This one goes out tomorrow.");
+  }
+}
+
+/** The day's or the month's emails are used up (the provider's words), or the rest of the day is kept for more urgent
+ *  ones (mail/allowance.ts). Trying again the same day is no use, and it is no fault of the email: it waits for
+ *  the next day, counted from midnight UTC, and keeps its tries. The urgent ones go first then too. */
+function nextDay(error: unknown, now: number): string | null {
+  const why = (error as { cause?: { name?: string } } | null)?.cause?.name ?? "";
+  const held = error instanceof HeldForTomorrow;
+  if (!held && why !== "daily_quota_exceeded" && why !== "monthly_quota_exceeded") return null;
+  const midnight = new Date(now).setUTCHours(24, 0, 0, 0);
+  return new Date(midnight + (held ? 15 : 2) * 60_000).toISOString();
+}
+
 /** Serialize email-send args for JSONB storage. Date instances become
  *  ISO strings; everything else passes through. The cron dispatcher
  *  reverses this when calling the send function. */
@@ -88,7 +106,8 @@ export async function enqueueFailedEmail(args: {
   const errMsg = args.error instanceof Error ? args.error.message : String(args.error);
   const now = args.now ? args.now() : Date.now();
   const nowIso = new Date(now).toISOString();
-  const nextAttemptIso = new Date(now + backoffDelayMs(0)).toISOString();
+  const nextAttemptIso =
+    nextDay(args.error, now) ?? new Date(now + backoffDelayMs(0)).toISOString();
 
   // Try update-then-insert (partial unique index on dedupe_key means
   // we can have AT MOST one active row per key). UPDATE first:
@@ -193,6 +212,16 @@ export async function recordFailedEmailRetryOutcome(args: {
   const errMsg = args.error instanceof Error ? args.error.message : String(args.error);
   const nextAttempts = args.priorAttempts + 1;
   const nowIso = new Date().toISOString();
+
+  const tomorrow = nextDay(args.error, Date.now());
+  if (tomorrow) {
+    const { error } = await supabase
+      .from("failed_emails")
+      .update({ last_error: errMsg, last_attempt_at: nowIso, next_attempt_at: tomorrow })
+      .eq("id", args.id);
+    if (error) throw error;
+    return;
+  }
 
   if (nextAttempts >= MAX_ATTEMPTS) {
     const { error } = await supabase

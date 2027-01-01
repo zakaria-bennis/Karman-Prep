@@ -1,3 +1,4 @@
+import { addDayKey } from "@/lib/dates/calendar-days";
 import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import "server-only";
@@ -331,15 +332,18 @@ export const weekAhead: Reader = async ({ db, now }) => {
   return tutors.flatMap((id) => {
     const p = who.get(id);
     if (!p || !isSunday(now, p.time_zone) || !between(now, p.time_zone, 17, 21)) return [];
+    // up to and with next Sunday where the tutor lives: a day only has its name here, so a second Monday would
+    // read as tomorrow
+    const last = addDayKey(today(now, p.time_zone), 7);
+    const mine = (s: { tutor_id: string; scheduled_start: string }) =>
+      s.tutor_id === id && today(new Date(s.scheduled_start), p.time_zone) <= last;
     const sessions = [
-      ...one
-        .filter((b) => b.tutor_id === id)
-        .map((b) => ({
-          at: b.scheduled_start,
-          student: nameOf(who.get(b.student_id), "A student"),
-        })),
+      ...one.filter(mine).map((b) => ({
+        at: b.scheduled_start,
+        student: nameOf(who.get(b.student_id), "A student"),
+      })),
       ...classes
-        .filter((c) => c.tutor_id === id)
+        .filter(mine)
         .map((c) => ({ at: c.scheduled_start, student: c.cohort?.name ?? "Class" })),
     ]
       .sort((a, b) => a.at.localeCompare(b.at))
@@ -351,6 +355,7 @@ export const weekAhead: Reader = async ({ db, now }) => {
           time: momentAt(new Date(at), p.time_zone).split(", ")[2],
         };
       });
+    if (!sessions.length) return [];
     const mail = say.weekAhead({
       first: p.first_name,
       sessions,
