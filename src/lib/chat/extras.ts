@@ -115,16 +115,25 @@ export async function tutorOf(
     });
     if (!closed) return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
   }
-  const { data: own, error: ownError } = await supa
+  const own = await privateTutorOf(studentUuid).catch((cause: unknown) => {
+    if (strict) throw cause;
+    return null;
+  });
+  if (own) return { tutorUuid: own, cohortId: null };
+  if (unread) throw (unread as { cause: unknown }).cause;
+  return null;
+}
+
+/** The student's Private tutor now, also beside a class with another tutor (tutorOf then names the class's). */
+export async function privateTutorOf(studentUuid: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", studentUuid)
     .is("ended_at", null)
     .maybeSingle();
-  if (strict && ownError) throw ownError;
-  if (own?.tutor_user_id) return { tutorUuid: own.tutor_user_id, cohortId: null };
-  if (unread) throw (unread as { cause: unknown }).cause;
-  return null;
+  if (error) throw error;
+  return data?.tutor_user_id ?? null;
 }
 
 /** The Private tutor of the two, when one teaches the other now: a student in one tutor's class can have

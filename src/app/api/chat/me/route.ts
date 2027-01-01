@@ -2,13 +2,20 @@
 // GET /api/chat/me
 //
 // What the chat page needs to begin, and to keep its marks right: who the caller is, the chat
-// channel of their class (or of every class they teach), their tutor, what is unread, and whether their chats are paused.
+// channel of their class (or of every class they teach), their tutor (and a Private one beside the class's), what is unread, and whether their chats are paused.
 // 401 when signed out.
 // ============================================================
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { chatBeat, classUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
+import {
+  chatBeat,
+  classUnread,
+  isHere,
+  privateTutorOf,
+  shortName,
+  tutorOf,
+} from "@/lib/chat/extras";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { ensureClassChats } from "@/lib/chat/provisioning";
 import { hasClassSeat } from "@/lib/plans/class-seat";
@@ -22,6 +29,25 @@ import { createAdminClient } from "@/lib/supabase/server";
 const notRead = () =>
   NextResponse.json({ error: "Your chats could not be read." }, { status: 500 });
 
+/** A tutor as the chat names them; null for none, and for one who has left. */
+async function asTutor(
+  tutorUuid: string | null
+): Promise<{ clerkId: string; name: string; here: boolean } | null> {
+  if (!tutorUuid || !(await stillTeaches(tutorUuid))) return null;
+  const [{ data: person, error }, here] = await Promise.all([
+    createAdminClient()
+      .from("users")
+      .select("clerk_id, first_name, last_name")
+      .eq("id", tutorUuid)
+      .maybeSingle(),
+    isHere(tutorUuid),
+  ]);
+  if (error) throw error;
+  return person?.clerk_id
+    ? { clerkId: person.clerk_id, name: shortName(person, "Your tutor"), here }
+    : null;
+}
+
 export async function GET() {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -29,24 +55,27 @@ export async function GET() {
   if (!selfUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
 
   const supa = createAdminClient();
-  const [{ data: member, error: membershipError }, standing, mine, seat, beat] = await Promise.all([
-    supa
-      .from("cohort_members")
-      .select("cohort_id")
-      .eq("user_id", selfUuid)
-      .is("left_at", null)
-      .order("joined_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    getStanding(selfUuid),
-    tutorOf(selfUuid, { strict: true }).catch(() => "unread" as const),
-    hasClassSeat(userId).catch(() => "unread" as const),
-    chatBeat(selfUuid, null, null).catch(() => null),
-  ]);
+  const [{ data: member, error: membershipError }, standing, mine, own, seat, beat] =
+    await Promise.all([
+      supa
+        .from("cohort_members")
+        .select("cohort_id")
+        .eq("user_id", selfUuid)
+        .is("left_at", null)
+        .order("joined_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      getStanding(selfUuid),
+      tutorOf(selfUuid, { strict: true }).catch(() => "unread" as const),
+      privateTutorOf(selfUuid).catch(() => "unread" as const),
+      hasClassSeat(userId).catch(() => "unread" as const),
+      chatBeat(selfUuid, null, null).catch(() => null),
+    ]);
 
   // a class or a tutor that could not be read is a failure, never "no class" (the page then says it
   // didn't load rather than "No chats yet"; sweep, 2026-12-09)
-  if (membershipError || mine === "unread" || seat === "unread") return notRead();
+  if (membershipError || mine === "unread" || own === "unread" || seat === "unread")
+    return notRead();
   // their class, while it is open to them
   const membership = seat ? member : null;
   // A student has their one class; a tutor has every class they teach. A tutor who has left is still
@@ -99,20 +128,13 @@ export async function GET() {
     );
   }
 
-  let tutor: { clerkId: string; name: string; here: boolean } | null = null;
-  if (mine && (await stillTeaches(mine.tutorUuid))) {
-    const [{ data: person, error }, here] = await Promise.all([
-      supa
-        .from("users")
-        .select("clerk_id, first_name, last_name")
-        .eq("id", mine.tutorUuid)
-        .maybeSingle(),
-      isHere(mine.tutorUuid),
-    ]);
-    if (error) return notRead();
-    if (person?.clerk_id)
-      tutor = { clerkId: person.clerk_id, name: shortName(person, "Your tutor"), here };
-  }
+  // the Private tutor is named by themselves when the class has another
+  const beside = own && own !== mine?.tutorUuid ? own : null;
+  const named = await Promise.all([asTutor(mine?.tutorUuid ?? null), asTutor(beside)]).catch(
+    () => null
+  );
+  if (!named) return notRead();
+  const [tutor, privateTutor] = named;
 
   // their Cohort was refunded, and they have no tutor of their own: the page says who to email
   const tutorClosed =
@@ -127,6 +149,7 @@ export async function GET() {
     // a tutor: may post announcements, and writes to their students
     staff,
     tutor,
+    ...(privateTutor ? { privateTutor } : {}),
     ...(tutorClosed ? { tutorClosed } : {}),
     // what is unread in each class; `unread` is the first class's, for a page opened before this
     marks,

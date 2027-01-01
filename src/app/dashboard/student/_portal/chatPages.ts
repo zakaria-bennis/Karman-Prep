@@ -31,3 +31,10 @@ export function layOlder<T extends Row>(held: Page<T>, page: Page<T>): Page<T> {
     more: page.more,
   };
 }
+
+/** A page of messages as the server sends it. */
+export type Found<T> = { messages?: T[]; nextBefore?: string | null; closed?: boolean };
+export const pageOf = <T>(body: Found<T>): Page<T> => ({
+  rows: body.messages ?? [],
+  more: body.nextBefore ?? null,
+});

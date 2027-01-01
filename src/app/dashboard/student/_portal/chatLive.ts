@@ -2,10 +2,8 @@
 // When a student is signed in and has a class chat or a tutor, the page's store is filled from the
 // live chat's own routes, and what is sent goes through them, so the real checks run on every
 // message, picture and question. Signed out, the page keeps its stand-ins.
-//   Live: Announcements, the class chat, the chat with the tutor (answered by the assistant after
-//   hours), private chats with classmates, photos, questions, reactions, replies, typing dots,
-//   unread marks, Delivered and Read, and the check's own words when a message is stopped (with the
-//   warning and the pause).
+//   Live: Announcements, the class chat, the tutor's (answered by the assistant after hours), classmates', photos,
+//   questions, reactions, replies, typing, unread marks, Delivered and Read, and the check's own words.
 // Every few seconds while it is open and in view the page asks one small question: is there anything new, and who
 // is typing? Only then are the chats read (founder's crowd, 2027-01-01: five thousand at once). A server that does
 // not answer is asked less and less often, so a crowd does not hold it down.
@@ -15,11 +13,12 @@ import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { follow, withLocal } from "./chatCopies";
 import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
-import { layNewest, layOlder, type Page } from "./chatPages";
+import { layNewest, layOlder, pageOf, type Found, type Page } from "./chatPages";
 import { meet, newId, store, type Msg, type Remote, type Thread } from "./chatStore";
 import {
   json,
   post,
+  presenceOf,
   quietly,
   shown,
   UUID,
@@ -108,13 +107,7 @@ export async function connectLive(
   let loadedAt = 0;
 
   const tutorId = () => me.tutor?.clerkId ?? null;
-  const presence = () => (me.afterHours ? "after" : me.tutor?.here ? "online" : "offline");
 
-  type Found<T> = { messages?: T[]; nextBefore?: string | null; closed?: boolean };
-  const pageOf = <T>(body: Found<T>): Page<T> => ({
-    rows: body.messages ?? [],
-    more: body.nextBefore ?? null,
-  });
   /** The address of a chat's messages: the newest, or those before a page. */
   const from = (thread: Pick<Thread, "kind" | "channelId" | "peerId">, before?: string | null) =>
     (thread.channelId
@@ -214,7 +207,7 @@ export async function connectLive(
       }
       meAt = now;
     }
-    if (me.tutor) know(me.tutor.clerkId, me.tutor.name, "tutor");
+    for (const t of [me.tutor, me.privateTutor]) if (t) know(t.clerkId, t.name, "tutor");
     // a tutor has people to write to without a class as well
     if ((classes.length > 0 || me.staff) && now - peersAt > PEERS_MS) {
       const res = await json<{ peers?: Peer[] }>("/api/chat/cohort-members");
@@ -370,8 +363,14 @@ export async function connectLive(
         unread: 0,
         msgs: helping(kept("tutor")),
       });
+    const beside = me.privateTutor;
+    if (beside)
+      threads.push({
+        ...fromEntry("private-tutor", "tutor", beside.name, beside.clerkId),
+        ...{ presence: presenceOf(me, beside), parentReads: false },
+      });
     for (const entry of entries) {
-      if (entry.otherClerkId === tutorId()) continue;
+      if ([tutorId(), beside?.clerkId].includes(entry.otherClerkId)) continue;
       know(entry.otherClerkId, entry.displayName);
       threads.push(
         fromEntry(`dm-${entry.otherClerkId}`, "dm", entry.displayName, entry.otherClerkId)
@@ -379,13 +378,14 @@ export async function connectLive(
     }
     // a chat begun here and not yet written in is kept
     for (const t of before)
-      if (t.kind === "dm" && t.peerId && !threads.some((x) => x.id === t.id)) threads.push(t);
+      if (t.kind === "dm" && t.peerId && !threads.some((x) => x.peerId === t.peerId))
+        threads.push(t);
 
     own.set({
       live: true,
       threads,
       peers: peers.map((p) => p.clerkId),
-      presence: presence(),
+      presence: presenceOf(me),
       // the server's answer on each read is the truth: a pause the tutor lifted ends here too
       paused: !!me.paused,
       ...(me.paused ? { tutorReviews: me.tutorReviews !== false } : {}),
