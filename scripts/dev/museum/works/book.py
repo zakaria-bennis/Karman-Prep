@@ -291,28 +291,36 @@ class Again(Reader):
         b.key(12.72, P, yaw, LOW, turned(62), 1.0)
         slam(13.20, 1.2)
         # shut, under one arm. Now without it: an open hand, thrown up. Nothing comes
-        hug = dict(lh=(-0.05, 1.12, 0.330), ly=(-1, 0.10, 0.02), lz=(0, 0.05, 1), le=(0.85, -0.55, 0.15))
-        b.key(13.70, P, yaw, (0.10, 1.10, 0.30), turned(70, -40), 0.0, 0.9, 0.7).key(14.05, P, yaw, (0.15, 1.12, 0.235), HUG, 0.0, 0.0, 0.0)
-        k.key(13.75, P, yaw, **stand_, **gaze(-10, 10, 0, -2), **{**hug, "rh": (-0.22, 1.05, 0.30)})
-        k.key(14.12, P, yaw, hips=(0, 0.87, 0), **FEET, **gaze(-14, 0, 0, 10), **hug, rh=(-0.34, 0.80, 0.02), ry=(-0.2, -0.9, 0.3))
+        def hug(t, lean, up, hips=0.905, on=0.0):
+            """The book lies on his chest and goes with it, and the arm goes round its back: one piece, however he leans."""
+            tip, base = rot(0, lean - up * 0.18, 0), np.array([0, hips + 0.08, 0])
+            on_him = lambda *v: tuple(base + tip @ (np.array(v) - [0, 0.985, 0]))
+            b.key(t, P, yaw, on_him(0.060, 1.13, 0.262), tip @ HUG, 0.0, on, on)
+            return dict(lh=on_him(0.010, 1.13, 0.362), ly=tuple(tip @ [-1, 0.10, -0.06]), lz=tuple(tip @ [0, 0.05, 1]), le=(0.75, -0.30, 0.62))
+
+        b.key(13.55, P, yaw, (0.06, 1.10, 0.36), turned(70, -25), 0.0, 1.0, 0.7)
+        k.key(13.80, P, yaw, **stand_, **gaze(-10, 10, 0, -2), **{**hug(13.90, -2, 10), "rh": (-0.35, 1.00, 0.24)})
+        k.key(14.12, P, yaw, hips=(0, 0.87, 0), **FEET, **gaze(-14, 0, 0, 10), **hug(14.14, 10, 0, 0.87), rh=(-0.34, 0.80, 0.02), ry=(-0.2, -0.9, 0.3))
         flung = {**{n: v for n, v in UP.items() if n[0] == "r"}, "rh": (-0.34, 1.78, 0.26)}
-        k.key(14.42, P, yaw, hips=(0, 0.93, 0.02), **FEET, **gaze(-6, 42, 0, -12), **hug, **flung)
-        k.key(14.95, P, yaw, hips=(0, 0.925, 0.02), **FEET, **gaze(-4, 40, 6, -11), **hug, **flung)
-        k.key(15.22, P, yaw, hips=(0, 0.86, 0), **FEET, **gaze(-14, 8, 0, 10), **hug, rh=(-0.36, 0.92, 0.10), ry=(-0.3, -0.8, 0.3))
-        k.key(15.46, P, yaw, hips=(0, 0.935, 0.02), **FEET, **gaze(-6, 44, 0, -14), **hug, **{**flung, "rh": (-0.30, 1.84, 0.24)})
-        k.key(15.78, P, yaw, hips=(0, 0.915, 0.0), **FEET, **gaze(-4, 34, -8, -6), **hug, **{**flung, "rh": (-0.34, 1.62, 0.34)})
+        k.key(14.42, P, yaw, hips=(0, 0.93, 0.02), **FEET, **gaze(-6, 42, 0, -12), **hug(14.42, -12, 42, 0.93), **flung)
+        k.key(14.95, P, yaw, hips=(0, 0.925, 0.02), **FEET, **gaze(-4, 40, 6, -11), **hug(14.95, -11, 40, 0.925), **flung)
+        k.key(15.22, P, yaw, hips=(0, 0.86, 0), **FEET, **gaze(-14, 8, 0, 10), **hug(15.22, 10, 8, 0.86), rh=(-0.36, 0.92, 0.10), ry=(-0.3, -0.8, 0.3))
+        k.key(15.46, P, yaw, hips=(0, 0.935, 0.02), **FEET, **gaze(-6, 44, 0, -14), **hug(15.46, -14, 44, 0.935), **{**flung, "rh": (-0.30, 1.84, 0.24)})
+        k.key(15.78, P, yaw, hips=(0, 0.915, 0.0), **FEET, **gaze(-4, 34, -8, -6), **hug(15.78, -6, 34, 0.915), **{**flung, "rh": (-0.34, 1.62, 0.34)})
         # the hand comes down empty, and the head follows it
-        k.key(16.30, P, yaw, hips=(0, 0.89, 0), **FEET, **gaze(-10, -30, 4, 14), **hug, rh=(-0.15, 1.12, 0.42), ry=(0.1, 0.5, 0.8), rz=(0, -0.9, 0.3))
-        b.key(DROP, P, yaw, (0.15, 1.10, 0.240), HUG, 0.0, 0.0, 0.0)
+        k.key(16.30, P, yaw, hips=(0, 0.89, 0), **FEET, **gaze(-10, -30, 4, 14), **hug(16.30, 14, -30, 0.89), rh=(-0.36, 1.08, 0.36), ry=(0.1, 0.5, 0.8), rz=(0, -0.9, 0.3))
+        # the arm opens, and there is nothing under it any more
+        k.key(DROP - 0.04, P, yaw, hips=(0, 0.89, 0), **FEET, **gaze(-8, -32, 2, 15), lh=(0.28, 1.06, 0.44), ly=(-0.8, 0.1, 0.5), lz=(0.5, 0.2, 0.8), le=(0.75, -0.30, 0.50), rh=(-0.33, 1.06, 0.35), ry=(0.2, 0.3, 0.9), rz=(-0.2, 0.8, -0.3))
+        b.key(DROP, P, yaw, (0.07, 1.08, 0.36), rot(0, 14, 0) @ HUG, 0.0, 0.0, 0.0)
         low = (0.12, 0.055, 0.46)
         for i in range(1, 6):                                                   # it falls as a book falls, lands on an edge, tips over
             f = i / 5
-            b.key(DROP + 0.44 * f, P, yaw, (0.15, 1.10 - (1.10 - 0.235) * f * f, 0.24 + 0.17 * f), rot(0, 34 * f, 8 * f) @ HUG, 0.0, 0.0, 0.0)
+            b.key(DROP + 0.44 * f, P, yaw, (0.07 + 0.08 * f, 1.08 - (1.08 - 0.235) * f * f, 0.36 + 0.06 * f), rot(0, 14 + 20 * f, 8 * f) @ HUG, 0.0, 0.0, 0.0)
         b.key(DROP + 0.62, P, yaw, (0.15, 0.17, 0.44), rot(4, 62, 8) @ HUG, 0.10, 0.0, 0.0)
         b.key(DROP + 0.80, P, yaw, low, rot(6, 90, 0) @ HUG, 0.0, 0.0, 0.0).key(60, P, yaw, low, rot(6, 90, 0) @ HUG, 0.0, 0.0, 0.0)
         self.hits += [(DROP + 0.46, *self.place(P, yaw, (0.15, 0.02, 0.44)), 0.7), (DROP + 0.80, *self.place(P, yaw, (0.12, 0.02, 0.50)), 0.45)]
         limp = dict(lh=(0.27, 0.86, 0.10), rh=(-0.27, 0.86, 0.10))
-        k.key(DROP + 0.10, P, yaw, hips=(0, 0.89, 0), **FEET, **gaze(-4, -34, 0, 16), lh=(0.10, 1.02, 0.36), ly=(-0.6, -0.4, 0.6), lz=(0.4, 0.4, 0.8), rh=(-0.20, 1.02, 0.36), ry=(0.2, 0.2, 0.9), rz=(-0.3, -0.7, 0.2))
+        k.key(DROP + 0.10, P, yaw, hips=(0, 0.89, 0), **FEET, **gaze(-4, -34, 0, 16), lh=(0.34, 1.02, 0.34), ly=(-0.3, 0.1, 0.9), lz=(0.3, 0.8, -0.2), rh=(-0.30, 1.02, 0.34), ry=(0.3, 0.1, 0.9), rz=(-0.3, 0.8, -0.2))
         k.key(DROP + 0.55, P, yaw, hips=(0, 0.88, 0), **FEET, **gaze(0, -36, 0, 18), **limp)
         # then the other sun comes up, whole, and it is as bright as noon
         t = WHOLE
