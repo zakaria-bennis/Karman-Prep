@@ -18,6 +18,7 @@ import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
+import { leftoverOf, sendLeftover } from "./leftover";
 import { saveOutcome } from "./save-outcome";
 import { SubmitRefused, endBreak, readExam, saveLeaving, sendSubmit } from "./send-submit";
 import s from "./exam.module.css";
@@ -134,7 +135,11 @@ export function ExamFlow({
 
   // read once, as the page opens
   useEffect(() => {
-    if (opened.has(page) && initial?.stage !== "done") refresh();
+    const again = opened.has(page) && initial?.stage !== "done";
+    if (initial && leftoverOf(initial).length) {
+      setOld(true);
+      void sendLeftover(initial).then(refresh);
+    } else if (again) refresh();
     opened.add(page);
     if (!ledBack) return;
     // a moment later: Next's router listens to replaceState only once the whole page's effects have run, and

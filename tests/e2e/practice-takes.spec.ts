@@ -126,7 +126,12 @@ test.describe("practice, from start to end", () => {
 
       played("a skill set", async (page, student) => {
         await openMath(page);
-        await press(page, "Start Linear equations in one variable");
+        // on a phone the skills of a group are folded away until it is pressed
+        const skill = page.getByRole("button", { name: "Start Linear equations in one variable" });
+        await expect(skill).toBeVisible();
+        const group = page.getByRole("button", { name: /^Linear equations, \d+ skills/ });
+        if (await group.isVisible()) await group.click();
+        await skill.click();
         const start = page.getByRole("button", { name: "Start skill set" });
         await start.last().click();
         await expect(place(page, 1)).toBeVisible();

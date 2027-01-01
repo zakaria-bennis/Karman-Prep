@@ -1,3 +1,4 @@
+import { blockOf, lettersIn, wordsOf } from "@/lib/quiz/annotations/blocks";
 import type { AnchorHit, AnchorLayout } from "@/lib/quiz/ink/anchor";
 
 /** Blank space in a pane: `__pane:<pane name>`, so it resolves only in its own pane. */
@@ -112,14 +113,18 @@ export function createDomLayout(pane: HTMLElement): AnchorLayout {
       };
     },
     char(blockId, offset) {
-      const block = find(`[data-ink-block="${CSS.escape(blockId)}"]`);
-      const hit = block && locateChar(block, offset);
+      const found = blockOf(pane, blockId);
+      const split = found && found.block.getAttribute("data-ink-block") !== blockId;
+      // one letter is in one of the two panes, never in both
+      if (!found || offset < found.from) return null;
+      if (split && offset >= lettersIn(found.block)) return null;
+      const hit = locateChar(found.block, offset - found.from);
       if (!hit) return null;
       const o = origin();
       return {
         left: hit.box[hit.edge] - o.left,
         top: hit.box.top - o.top,
-        em: px(hit.node.parentElement ?? block!),
+        em: px(hit.node.parentElement ?? found.block),
       };
     },
     choice(letter) {
@@ -134,7 +139,9 @@ export function createDomLayout(pane: HTMLElement): AnchorLayout {
         ? blockId === paneBlock(pane)
           ? pane
           : null
-        : find(`[data-ink-block="${CSS.escape(blockId)}"]`);
+        : // the passage has no block of its own on one page: it is where the whole begins
+          (find(`[data-ink-block="${CSS.escape(blockId)}"]`) ??
+          (blockId === "lead" ? blockOf(pane, "stem")?.block : null));
       if (!el) return null;
       const r = el.getBoundingClientRect();
       const o = origin();
@@ -178,9 +185,30 @@ export function hitTest(
     const caret = caretAt(clientX, clientY);
     if (caret && caret.node.nodeType === Node.TEXT_NODE && block.contains(caret.node)) {
       if (caret.node.parentElement?.closest(".katex")) return { kind: "block", blockId };
-      return { kind: "text", blockId, charOffset: charOffsetIn(block, caret.node, caret.offset) };
+      return letterAt(block, caret.node, caret.offset);
     }
     return { kind: "block", blockId };
   }
+  // Beside the words, or between them: it goes along with the nearest words (or answer, or drawing), so it
+  // keeps its place among them when the pane gets another width.
+  const near = caretAt(clientX, clientY)?.node;
+  const by = near && (near instanceof Element ? near : near.parentElement);
+  if (by && pane.contains(by) && !by.closest(".katex")) {
+    const answer = by.closest("[data-ink-choice]");
+    if (answer) return { kind: "choice", letter: answer.getAttribute("data-ink-choice")! };
+    const words = by.closest("[data-ink-block]");
+    const caret = caretAt(clientX, clientY)!;
+    if (words && caret.node.nodeType === Node.TEXT_NODE)
+      return letterAt(words, caret.node, caret.offset);
+  }
   return { kind: "block", blockId: paneBlock(pane) };
+}
+
+/** A letter of a block, counted as in the question's whole text. Past the last letter of a passage that
+ *  stands apart it is that last letter: one more would be the first of the question. */
+function letterAt(block: Element, node: Node, offset: number): AnchorHit {
+  const { id, from } = wordsOf(block);
+  const at = charOffsetIn(block, node, offset);
+  const last = block.getAttribute("data-ink-block") !== id ? lettersIn(block) - 1 : at;
+  return { kind: "text", blockId: id, charOffset: from + Math.max(0, Math.min(at, last)) };
 }

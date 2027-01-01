@@ -17,6 +17,7 @@ import {
   endTime,
   finishedOn,
   hasTimeLeft,
+  startsAfter,
   minutesUsed,
   moduleOf,
   newPlan,
@@ -30,6 +31,7 @@ import {
 } from "./plan";
 import { rowsFor, saveOpen } from "./answers";
 import { gradedAnswers, gradeModule } from "./grading";
+import { keepLate } from "./keep-late";
 import { leftToFix } from "./left-to-fix";
 import { questionReader, type ReadQuestions } from "./question-reader";
 import { unservableIds, type ExamQuestion } from "./questions";
@@ -206,11 +208,14 @@ export async function advance(
   sitting: SittingRecord,
   now: Date,
   userId: string | null,
-  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[] },
+  /** `timeUp`: handed in by a screen that stayed open until the time ran out. */
+  submitted?: { key: ModuleKey; at: Date; latest?: readonly ResponseRow[]; timeUp?: boolean },
   read: ReadQuestions = questionReader()
 ): Promise<{ sitting: SittingRecord; finishedNow: boolean }> {
   let plan = sitting.plan;
   let changed = false;
+  // when the part after one that ran out starts, for a screen that could only hand it in later
+  let from: Date | undefined;
   for (let step = 0; step < 12; step++) {
     const stage = stageOf(plan, now);
     if (stage.stage === "module" && submitted && stage.module.key === submitted.key) {
@@ -222,7 +227,10 @@ export async function advance(
     }
     if (stage.stage === "close") {
       await gradeModule(sitting, stage.module, read);
-      plan = closeModule(plan, stage.module.key, stage.at);
+      from = undefined;
+      if (submitted?.timeUp && submitted.key === stage.module.key)
+        from = startsAfter(stage.module, now);
+      plan = closeModule(plan, stage.module.key, stage.at, from);
       changed = true;
       continue;
     }
@@ -233,7 +241,13 @@ export async function advance(
       // A plan keeps both Module 2s from its start; only an older plan reads the stored exam.
       const form = plan.module2 ? null : await loadForm(sitting.form);
       if (!plan.module2 && !form) throw new ExamError("This exam is not available", "missing");
-      plan = routeModule2(plan, key, chooseRoute(MODULE_INFO[key].section, answers), form?.items);
+      plan = routeModule2(
+        plan,
+        key,
+        chooseRoute(MODULE_INFO[key].section, answers),
+        form?.items,
+        from
+      );
       changed = true;
       continue;
     }
@@ -641,7 +655,10 @@ export async function saveAnswers(input: {
 }): Promise<{ saved: number }> {
   const sitting = await owned(input.studentId, input.sittingId);
   const part = moduleOf(sitting.plan, input.module);
-  if (!acceptsAnswers(part, input.now)) throw new ExamError("Time is up for this part.", "late");
+  if (!acceptsAnswers(part, input.now)) {
+    await keepLate(sitting, part, input.answers, input.now);
+    throw new ExamError("Time is up for this part.", "late");
+  }
   // checked again in the write's own statement: a stalled save landing after grading changes nothing
   const rows = rowsFor(part, input.answers, input.now);
   const out = await saveOpen(sitting, part, rows, input.now);
@@ -671,12 +688,15 @@ export async function submitModule(input: {
   const read = questionReader();
   const last = input.module === "m2";
   early(read(last ? sitting.plan.modules.flatMap((m) => m.questionIds) : part.questionIds));
-  const latest = acceptsAnswers(part, input.now) ? rowsFor(part, input.answers, input.now) : [];
+  const inTime = acceptsAnswers(part, input.now);
+  const latest = inTime ? rowsFor(part, input.answers, input.now) : [];
+  // the connection was gone as the time ran out: what was answered before that counts
+  if (!inTime) await keepLate(sitting, part, input.answers, input.now, read);
   if (latest.length) await saveOpen(sitting, part, latest, input.now);
   // read again: if another tab closed this module meanwhile, advance does not grade it again, so
   // that grading stands and nothing is laid over it
   const fresh = (await sittingById(sitting.id)) ?? sitting;
-  const submitted = { key: input.module, at: input.now, latest };
+  const submitted = { key: input.module, at: input.now, latest, timeUp: input.timeUp };
   const open = input.timeUp && hasTimeLeft(part, input.now);
   const moved = await advance(fresh, input.now, input.userId, open ? undefined : submitted, read);
   return { view: await viewOf(moved.sitting, input.now, read), finishedNow: moved.finishedNow };

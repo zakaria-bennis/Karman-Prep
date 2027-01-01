@@ -174,6 +174,7 @@ export function useShellState({
     penSeen,
     pickOffer,
     pencil,
+    routing,
     annotations,
     textSize,
     setTextSize(size: number) {

@@ -93,7 +93,7 @@ export function QuestionContent(p: QuestionContentProps) {
           <MathStem text={q.question_text} calculator={p.hasCalculator} />
         </h2>
       ) : (
-        <div data-ink-block="stem" className={shell.stemRead}>
+        <div data-ink-block="stem" data-ink-part={p.stemPart} className={shell.stemRead}>
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
         </div>
       )}

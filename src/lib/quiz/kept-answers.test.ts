@@ -19,6 +19,7 @@ function start(over: Partial<Parameters<typeof keepAnswers>[0]> = {}) {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
 });
@@ -74,6 +75,25 @@ describe("a timed section's answers", () => {
     expect(send.mock.calls[1][0]).toEqual([
       { questionId: "q1", answer: "A", at: new Date(NOW).toISOString() },
     ]);
+  });
+
+  it("a tab that died with no connection: the device still has its answers, and sends them", async () => {
+    const dead = start({ send: vi.fn().mockRejectedValue(new Error("offline")) });
+    dead.kept.pick("q1", "A");
+    dead.kept.pick("q2", "B");
+    dead.kept.stop();
+    sessionStorage.clear();
+    // the server had an older answer to the first
+    const { kept, send } = start({
+      picked: { q1: { answer: "D", at: "2026-12-12T15:05:00+00:00" } },
+    });
+    expect(kept.answers()).toEqual({ q1: "A", q2: "B" });
+    expect(loadWorkspaces(KEY).q2.answer).toBe("B");
+    kept.flush();
+    await flush();
+    expect(send.mock.calls[0][0].map((a: SentAnswer) => a.answer)).toEqual(["A", "B"]);
+    kept.forget();
+    expect(localStorage.length).toBe(0);
   });
 
   it("opened on another device, starts from what the server kept", () => {

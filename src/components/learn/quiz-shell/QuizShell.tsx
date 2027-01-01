@@ -34,6 +34,8 @@ import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
 import { useStrayPress } from "./use-stray-press";
+import { usePenHand } from "./use-pen-hand";
+import { useFiguresAhead } from "../figures/engine-loader";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
@@ -156,6 +158,8 @@ export function QuizShell(props: QuizShellProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q?.id, props.loading]);
   useStrayPress();
+  usePenHand(s.routing);
+  useFiguresAhead(questions, props.loading);
   const startedAt = useStartedAt(props, mode.clock.kind === "up");
   // Restored answers (after a reload) are reported to the host once, so it submits what is shown.
   const reported = useRef<string | null>(null);

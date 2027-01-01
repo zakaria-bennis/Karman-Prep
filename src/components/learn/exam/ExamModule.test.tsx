@@ -108,6 +108,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   nav.push.mockReset();
   sessionStorage.clear();
+  localStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -304,7 +305,7 @@ describe("a reload when another device was used (reliability A9)", () => {
     vi.setSystemTime(NOW);
     // what the tab kept: A, with a choice crossed out
     saveWorkspaces(KEY, { [QID]: { ...emptyWorkspace(), answer: "A", crossedOut: ["D"] } });
-    if (tabAt) keepAnswerTime(KEY, QID, tabAt);
+    if (tabAt) keepAnswerTime(KEY, QID, tabAt, "A");
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
       <ExamModule

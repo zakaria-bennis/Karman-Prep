@@ -402,7 +402,7 @@ export function ExamModule({
           if (e.answer !== answer) {
             e.changes = Math.min(999, e.changes + 1);
             e.answeredAt = givenAfter(Date.now() - drift, e.answeredAt);
-            keepAnswerTime(attemptKey, id, e.answeredAt);
+            keepAnswerTime(attemptKey, id, e.answeredAt, answer);
           }
           e.answer = answer;
           dirty.current = true;

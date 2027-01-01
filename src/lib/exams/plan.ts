@@ -152,6 +152,23 @@ export function hasTimeLeft(module: PlannedModule, now: Date): boolean {
   return acceptsAnswers(module, now) && !!deadline && deadline.getTime() - now.getTime() > AHEAD_MS;
 }
 
+/** A module whose time ran out (it was not handed in before): answers given in time are still taken. */
+export function ranOut(module: PlannedModule, now: Date): boolean {
+  const deadline = deadlineOf(module);
+  if (!deadline) return false;
+  return module.endedAt ? ms(module.endedAt) === deadline.getTime() : isOverdue(module, now);
+}
+
+/** The longest the next part waits for a screen that could not send the one before it. */
+export const WAITS_FOR_SCREEN_MS = 10 * 60_000;
+
+/** When the part after `module` starts for a screen that stayed open and could not reach Karman as the
+ *  time ran out: once it has, for it showed nothing but "Saving" until then. */
+export function startsAfter(module: PlannedModule, now: Date): Date {
+  const deadline = deadlineOf(module)!;
+  return new Date(Math.min(now.getTime(), deadline.getTime() + WAITS_FOR_SCREEN_MS));
+}
+
 /** When a module ended: the moment it was submitted, never later than its deadline. */
 export function endTime(module: PlannedModule, submittedAt: Date): Date {
   const deadline = deadlineOf(module);
@@ -184,21 +201,28 @@ export function stageOf(plan: SittingPlan, now: Date): Stage {
   return { stage: "module", module: current, deadline: deadlineOf(current)! };
 }
 
-/** Ends `key` at `at`; ending Reading and Writing Module 2 starts the break. */
-export function closeModule(plan: SittingPlan, key: ModuleKey, at: Date): SittingPlan {
+/** Ends `key` at `at`; ending Reading and Writing Module 2 starts the break (at `from`). */
+export function closeModule(
+  plan: SittingPlan,
+  key: ModuleKey,
+  at: Date,
+  from: Date = at
+): SittingPlan {
   const next = structuredClone(plan);
   next.modules[MODULE_ORDER.indexOf(key)].endedAt = at.toISOString();
-  if (key === "rw2") next.breakEndsAt = new Date(at.getTime() + BREAK_SECONDS * 1000).toISOString();
+  if (key === "rw2")
+    next.breakEndsAt = new Date(from.getTime() + BREAK_SECONDS * 1000).toISOString();
   return next;
 }
 
-/** Sets a Module 2 to the easier or harder module; it starts when its Module 1 ended. */
+/** Sets a Module 2 to the easier or harder module; it starts when its Module 1 ended, or at `from`. */
 /** The plan's own copy of a Module 2 when it has one; `items` (the stored exam) only for an older plan. */
 export function routeModule2(
   plan: SittingPlan,
   key: "rw2" | "m2",
   route: "easier" | "harder",
-  items?: FormItems
+  items?: FormItems,
+  from?: Date
 ): SittingPlan {
   const next = structuredClone(plan);
   const index = MODULE_ORDER.indexOf(key);
@@ -210,7 +234,7 @@ export function routeModule2(
     kind: route,
     questionIds: stored.questionIds,
     trialIds: stored.trialIds,
-    startedAt: module1.endedAt,
+    startedAt: from?.toISOString() ?? module1.endedAt,
   };
   return next;
 }

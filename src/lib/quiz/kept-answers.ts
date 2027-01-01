@@ -77,7 +77,7 @@ export function keepAnswers({
       if ((held.get(questionId)?.answer ?? null) === value) return;
       const at = now(held.get(questionId)?.at);
       held.set(questionId, { answer: value, at });
-      keepAnswerTime(attemptKey, questionId, at);
+      keepAnswerTime(attemptKey, questionId, at, value);
       waiting.set(questionId, { questionId, answer: value, at });
       void flush();
     },

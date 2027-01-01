@@ -124,6 +124,7 @@ const handlers = () => ({
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.clearAllMocks();
   runs.submit.mockReset();
   vi.stubGlobal("fetch", net);
