@@ -167,7 +167,7 @@ function PlanView({
   const planned = ids(toTeach(plan).map((p) => p.skill));
   // session mode is for a Private booking; a class student's next session is the class's, which has
   // no booking, so their questions are gone through without one
-  const booking = v.track === "private" ? v.next : null;
+  const booking = v.track === "private" ? (v.ended ?? v.next?.id) : undefined;
   const questions = v.brief.queue.length > 0;
   return (
     <div className={s.columns}>
@@ -190,7 +190,7 @@ function PlanView({
             <button
               type="button"
               className={kit.go}
-              onClick={() => onGo({ student: v.clerkId, session: booking?.id ?? "review" })}
+              onClick={() => onGo({ student: v.clerkId, session: booking ?? "review" })}
             >
               {booking ? "Start session" : "Go through mistakes"}
             </button>

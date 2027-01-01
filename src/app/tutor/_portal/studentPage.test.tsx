@@ -74,6 +74,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("Start session opens the one that was ended, while its time is not past", async () => {
+  const go = vi.fn();
+  cleanup();
+  h.view.mockResolvedValue({ ok: true, value: { ...v, track: "private", ended: "b-ended" } });
+  await act(async () => void render(<StudentPage clerkId={v.clerkId} onGo={go} />));
+  await press("Start session");
+  expect(go).toHaveBeenCalledWith({ student: v.clerkId, session: "b-ended" });
+});
+
 const away = {
   "another view": async () => {
     await press("Skills", "radio");

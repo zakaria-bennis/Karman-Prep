@@ -54,3 +54,22 @@ it("gives no SAT date once the saved one has passed, also when the list of their
   expect(await on("2026-11-06")).toEqual(["2026-11-07"]);
   expect(await on("2026-11-08")).toEqual([]);
 });
+
+it("says which session was ended early, until the time it was booked to", async () => {
+  const now = Date.parse("2027-01-05T20:20:00Z");
+  const booking = (id: string, start: string, end: string) => ({
+    ...{ id, student_id: "kid", tutor_id: "other", cohort_id: null, plan_tier: "private" },
+    ...{ status: "scheduled", scheduled_start: start, scheduled_end: end, recap_email_sent: false },
+  });
+  m.db = memorySupabase({
+    users: [{ id: "kid", clerk_id: "c_kid", role: "student", first_name: "Kid" }],
+    bookings: [
+      booking("today", "2027-01-05T20:00:00Z", "2027-01-05T21:00:00Z"),
+      booking("later", "2027-01-12T20:00:00Z", "2027-01-12T21:00:00Z"),
+    ],
+    session_ends: [{ booking_id: "today", ended_at: "2027-01-05T20:10:00Z" }],
+  });
+  const view = async (at: number) => (await loadStudentView(caller("other"), "c_kid", at))!;
+  expect(await view(now)).toMatchObject({ ended: "today", next: { id: "later" } });
+  expect((await view(now + 3_600_000)).ended).toBeUndefined();
+});

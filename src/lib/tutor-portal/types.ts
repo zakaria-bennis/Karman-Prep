@@ -314,6 +314,8 @@ export interface StudentView {
   notes: { at: string; body: string }[];
   /** The last session held with this tutor, and the next one booked. */
   last: { id: string; at: string } | null;
+  /** A Private session the tutor ended before the time it was booked to: until then it is the one Start opens. */
+  ended?: string;
   next: {
     id: string;
     at: string;

@@ -291,6 +291,14 @@ export async function loadStudentView(
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
   const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  // one its tutor ended, with the time it was booked for not past
+  const ended = held.find(
+    (h) =>
+      h.status === "scheduled" &&
+      !h.sent &&
+      Date.parse(h.end) <= nowMs &&
+      bookings.some((b) => b.id === h.id && Date.parse(b.scheduled_end) > nowMs)
+  );
   const booked = next && bookings.find((b) => b.id === next.id);
   const asked =
     booked && (booked.work_on?.length || booked.note)
@@ -399,6 +407,7 @@ export async function loadStudentView(
     homework: work,
     notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
     last: last ? { id: last.id, at: last.start } : null,
+    ...(ended && { ended: ended.id }),
     next: next
       ? {
           id: next.id,
