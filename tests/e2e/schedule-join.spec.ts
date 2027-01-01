@@ -106,6 +106,8 @@ async function sessionSoon() {
 
 /** Zoom, and the tutor's booking calendar with every half hour of the next days open, answer from here. */
 async function stub(context: BrowserContext) {
+  // the placement exam a new Private student is asked for is put away, as "Later" does (entryAsk.ts)
+  await context.addInitScript(() => sessionStorage.setItem("kp-entry-later", "1"));
   await context.route(/^https:\/\/([\w-]+\.)?zoom\.us\//, (route) =>
     route.fulfill({ contentType: "text/html", body: "<title>Zoom</title>" })
   );
