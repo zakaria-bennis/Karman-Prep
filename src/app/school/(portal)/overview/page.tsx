@@ -4,7 +4,7 @@
  * teachers and the bill. Admins only.
  */
 import type { Metadata } from "next";
-import { requireSchoolAdmin } from "@/lib/school/access";
+import { closedClasses, requireSchoolAdmin } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
 import { timeLeft } from "@/lib/school/terms";
 import { loadInvites, loadMembers, toPickFrom } from "@/lib/school/teachers";
@@ -39,6 +39,7 @@ export default async function OverviewPage() {
     loadMembers(ctx.school.id),
     loadInvites(ctx.school.id),
   ]);
+  const closed = !read.classes.length && (await closedClasses(ctx)).length > 0;
   const people = new Map(
     read.classes.flatMap((x) => x.students.map((st) => [st.userId, st] as const))
   );
@@ -88,13 +89,15 @@ export default async function OverviewPage() {
               />
               {latest && (
                 <Stat
-                  value={count(latest.average)}
+                  value={String(latest.average)}
                   label={`Practice test average, ${MONTH(latest.month)}`}
                 />
               )}
             </>
           ) : (
-            <Empty title="No students yet">Each week&apos;s practice shows here.</Empty>
+            <Empty title={closed ? "No students in a class" : "No students yet"}>
+              Each week&apos;s practice shows here.
+            </Empty>
           )}
         </Panel>
 
@@ -116,7 +119,7 @@ export default async function OverviewPage() {
                   return (
                     <li key={cls.id}>
                       <Way href={`/school/classes/${cls.id}`} className={p.row}>
-                        <Done done={went} of={n} did="practiced" />
+                        <Done done={went} of={n} quiet />
                         <span className={s.rowText}>
                           <b>{cls.name}</b>
                           <small data-late={!cls.teacherName || undefined}>
@@ -138,10 +141,12 @@ export default async function OverviewPage() {
             </div>
           ) : (
             <Empty
-              title="No classes yet"
+              title={closed ? "No open classes" : "No classes yet"}
               action={<NewClass label="New class" teachers={toPickFrom(members)} />}
             >
-              Teachers make their own, or make one here.
+              {closed
+                ? "Make a new one, or open one again in Classes."
+                : "Teachers make their own, or make one here."}
             </Empty>
           )}
         </Panel>

@@ -106,7 +106,18 @@
   overscroll-behavior: contain;
 }
 
+/* a small one holds names and emails: one without a break in it goes over to the next line, not out of the sheet */
+.sheet[data-small] > :is(.body, .foot) {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
 /* below what scrolls, on the sheet's own glass: nothing passes under it, so it needs no ground of its own */
 .foot {
   padding: 4px 20px 8px;
+}
+
+/* not yet ready for a press: the sheet has only just opened under the finger (useReady) */
+.sheet button[aria-disabled="true"] {
+  opacity: 0.5;
 }

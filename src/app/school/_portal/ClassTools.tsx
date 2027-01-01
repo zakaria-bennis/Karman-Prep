@@ -21,20 +21,25 @@ import list from "@/components/portal-kit/select.module.css";
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [said, setSaid] = useState<string | null>(null);
   return (
-    <button
-      type="button"
-      className={QUIET}
-      onClick={async () => {
-        const ok = await navigator.clipboard.writeText(text).then(
-          () => true,
-          () => false
-        );
-        setSaid(ok ? "Copied" : "Select it to copy");
-        window.setTimeout(() => setSaid(null), 1800);
-      }}
-    >
-      {said ?? label}
-    </button>
+    <>
+      <button
+        type="button"
+        className={QUIET}
+        onClick={async () => {
+          const ok = await navigator.clipboard.writeText(text).then(
+            () => true,
+            () => false
+          );
+          setSaid(ok ? "Copied" : "Select it to copy");
+          window.setTimeout(() => setSaid(null), 1800);
+        }}
+      >
+        {said ?? label}
+      </button>
+      <span className="sr-only" role="status">
+        {said}
+      </span>
+    </>
   );
 }
 
@@ -78,11 +83,14 @@ function NameForm({ classId, name }: { classId: string; name: string }) {
   const act = useAct();
   const tell = useTell();
   const [value, setValue] = useState(name);
+  // not switched off: the keyboard stands on it as the new name is saved, and stays there
+  const same = value.trim() === name || !value.trim();
   return (
     <form
       className={s.field}
       onSubmit={(e) => {
         e.preventDefault();
+        if (same) return;
         act.run(
           () => renameClass({ classId, name: value }),
           (r) => r.ok && tell(r.message)
@@ -95,7 +103,7 @@ function NameForm({ classId, name }: { classId: string; name: string }) {
         <button
           type="submit"
           className={QUIET}
-          disabled={value.trim() === name || !value.trim()}
+          aria-disabled={same || undefined}
           aria-busy={act.pending || undefined}
         >
           Rename
@@ -113,18 +121,21 @@ function TeacherPick({
 }: {
   classId: string;
   teacherUserId: string | null;
-  teachers: { userId: string; name: string }[];
+  teachers: { userId: string; name: string; email?: string }[];
 }) {
   const act = useAct();
   const tell = useTell();
   const [value, setValue] = useState(teacherUserId ?? "");
+  const same = value === (teacherUserId ?? "");
+  const email = teachers.find((t) => t.userId === value)?.email;
   return (
     <form
       className={s.field}
       onSubmit={(e) => {
         e.preventDefault();
+        if (same) return;
         act.run(
-          () => handClass({ classId, teacherUserId: value || null }),
+          () => handClass({ classId, teacherUserId: value || null, from: teacherUserId }),
           (r) => r.ok && tell(r.message)
         );
       }}
@@ -147,11 +158,13 @@ function TeacherPick({
         <button
           type="submit"
           className={QUIET}
-          disabled={value === (teacherUserId ?? "")}
+          aria-disabled={same || undefined}
           aria-busy={act.pending || undefined}
         >
           Change teacher
         </button>
+        {/* a closed list cuts it short, and it is what tells two of one name apart */}
+        {email && <small className={s.full}>{email}</small>}
       </span>
       <Problem of={act} />
     </form>
@@ -176,7 +189,7 @@ export function ClassSheet({
   link: string;
   teacherUserId: string | null;
   /** The school's people a class can go to; null for a teacher (only admins hand classes over). */
-  teachers: { userId: string; name: string }[] | null;
+  teachers: { userId: string; name: string; email?: string }[] | null;
   /** How many sit in it: closing it lets them all go. */
   students: number;
   meeting: Meeting | null;
@@ -196,15 +209,10 @@ export function ClassSheet({
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Class settings">
         <JoinCard classId={classId} code={code} link={link} over={over} />
-        <NameForm key={name} classId={classId} name={name} />
+        <NameForm classId={classId} name={name} />
         <ZoomForm classId={classId} meeting={meeting} />
         {teachers && (
-          <TeacherPick
-            key={teacherUserId}
-            classId={classId}
-            teacherUserId={teacherUserId}
-            teachers={teachers}
-          />
+          <TeacherPick classId={classId} teacherUserId={teacherUserId} teachers={teachers} />
         )}
         <div className={s.rare}>
           <a className={s.minor} href={`/school/report/${classId}`}>
@@ -237,8 +245,10 @@ export function ClassSheet({
               </button>
             )}
           >
-            {students > 0 &&
-              `${students === 1 ? "Its student is" : `Its ${count(students)} students are`} removed from the class and its homework. Pro access ends for each student who is in no other class at your school. Their scores and progress stay in their accounts. `}
+            {students === 1 &&
+              "Its student is removed from the class and its homework. Their Pro access ends if they are in no other class at your school. Their scores and progress stay in their account. "}
+            {students > 1 &&
+              `Its ${count(students)} students are removed from the class and its homework. Pro access ends for each student who is in no other class at your school. Their scores and progress stay in their accounts. `}
             The class code stops working. The results stay in Classes, where you can reopen the
             class.
           </Ask>

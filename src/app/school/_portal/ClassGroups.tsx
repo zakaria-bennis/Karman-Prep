@@ -101,7 +101,7 @@ export function ClassGroups({
         <div className={g.groups} data-by={by}>
           {groups.map((x) => (
             <section key={x.name}>
-              <h3>
+              <h3 aria-label={`${x.name}, ${count(x.pieces.length)}`}>
                 {x.name} <span>{count(x.pieces.length)}</span>
               </h3>
               <ul>

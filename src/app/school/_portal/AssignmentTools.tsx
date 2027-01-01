@@ -29,6 +29,7 @@ export function AssignmentTools({
   const [due, setDue] = useState(dueOn);
   const act = useAct();
   const tell = useTell();
+  const gone = !!due && due < today;
   const ask = () => {
     act.clear();
     setDue(dueOn);
@@ -70,10 +71,10 @@ export function AssignmentTools({
           <button
             type="submit"
             className={GO}
-            disabled={!due || due === dueOn}
+            disabled={!due || gone || due === dueOn}
             aria-busy={act.pending || undefined}
           >
-            Save
+            {gone ? "Pick a later day" : "Save"}
           </button>
         </form>
       </Sheet>

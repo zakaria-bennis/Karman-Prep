@@ -35,6 +35,7 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
     <T,>(set: (value: T) => void) =>
     (value: T) => {
       setSaid(null);
+      act.clear();
       set(value);
     };
   const save = () => {
@@ -145,6 +146,7 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
                   setUrl("");
                   setDays([]);
                   setSaid(null);
+                  act.clear();
                 }}
                 trigger={(ask) => (
                   <button type="button" className={s.minor} onClick={ask}>

@@ -29,8 +29,8 @@ export default async function ClassesPage() {
     closedClasses(ctx),
     teachersFor(ctx),
   ]);
-  const past = <ClosedClasses classes={closed} readOnly={ctx.readOnly} />;
   const over = isOver(ctx, now);
+  const past = <ClosedClasses classes={closed} readOnly={ctx.readOnly} over={over} />;
   const admin = ctx.role === "admin";
   if (!read.classes.length)
     return (
@@ -83,7 +83,8 @@ export default async function ClassesPage() {
                 )}
                 <span className={c.foot}>
                   {n > 0 ? (
-                    <span>
+                    // the circles above are read as the same count
+                    <span aria-hidden="true">
                       <b>{went}</b> of {n} practiced
                     </span>
                   ) : (

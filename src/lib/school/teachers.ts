@@ -68,17 +68,15 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
   return members.sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
-/** As a list to pick from names them: with the email where two share a name. */
+/** As a list to pick from names them: with the email where two share a name, which a closed list may cut short. */
 export const toPickFrom = (
   members: readonly Pick<Member, "userId" | "name" | "email">[]
-): { userId: string; name: string }[] =>
-  members.map((m) => ({
-    userId: m.userId,
-    name:
-      m.email && members.some((x) => x.userId !== m.userId && x.name === m.name)
-        ? `${m.name} (${m.email})`
-        : m.name,
-  }));
+): { userId: string; name: string; email?: string }[] =>
+  members.map((m) =>
+    m.email && members.some((x) => x.userId !== m.userId && x.name === m.name)
+      ? { userId: m.userId, name: `${m.name} (${m.email})`, email: m.email }
+      : { userId: m.userId, name: m.name }
+  );
 
 /** Open invites, newest first; null when they could not be read (never shown as "no invites"). */
 export async function loadInvites(schoolId: string): Promise<OpenInvite[] | null> {

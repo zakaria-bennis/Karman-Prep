@@ -46,6 +46,7 @@ vi.mock("@/lib/school/access", () => ({
   closedClasses: vi.fn(async () => [{ ...myClass, id: CLOSED, closedAt: "2026-06-01T00:00:00Z" }]),
 }));
 
+const HAND = { classId: MINE, teacherUserId: OTHER_USER, from: null };
 /** Every write that reaches the database is recorded; reads answer from `rows`. */
 const writes: { table: string; op: string }[] = [];
 /** What the last insert held. */
@@ -343,7 +344,7 @@ describe("homework for some of a class", () => {
     lists.school_seats = [{ id: SEAT, student_user_id: OTHER_USER }];
     const r = await few();
     expect(r.ok).toBe(true);
-    expect(r.message).toMatch(/^Sent to 1 student, due /);
+    expect(r.message).toMatch(/^Linear functions sent to 1 student, due /);
     expect(writes).toEqual([{ table: "school_assignments", op: "insert" }]);
   });
 
@@ -380,7 +381,7 @@ describe("admin actions refuse teachers", () => {
     expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(ONLY);
     expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(ONLY);
     expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(ONLY);
-    expect(await admin.handClass({ classId: MINE, teacherUserId: ME })).toEqual(ONLY);
+    expect(await admin.handClass(HAND)).toEqual(ONLY);
     expect(writes).toEqual([]);
   });
 });
@@ -424,7 +425,7 @@ describe("nothing changes while a Karman admin is viewing as a member", () => {
       expect(await admin.revokeInvite({ inviteId: OTHER_USER })).toEqual(REFUSED);
       expect(await admin.removeMember({ userId: OTHER_USER })).toEqual(REFUSED);
       expect(await admin.changeRole({ userId: OTHER_USER, role: "admin" })).toEqual(REFUSED);
-      expect(await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER })).toEqual(REFUSED);
+      expect(await admin.handClass(HAND)).toEqual(REFUSED);
     }
     expect(writes).toEqual([]);
   });
@@ -610,7 +611,7 @@ describe("a closed class", () => {
   it("opens again when it is theirs, and no other does", async () => {
     expect(await actions.reopenClass({ classId: CLOSED })).toEqual({
       ok: true,
-      message: "Period 3 is open again.",
+      message: expect.stringContaining("Period 3 is open again with 3 students."),
     });
     expect(steps[0].args).toEqual({ p_school_id: "school-1", p_class_id: CLOSED });
     expect(await actions.reopenClass({ classId: THEIRS })).toEqual(NOT_FOUND);
@@ -622,7 +623,7 @@ describe("homework's due date", () => {
   const change = (dueOn: string) => actions.changeDue({ assignmentId: OTHER_USER, dueOn });
   it("moves within the coming year, for a class of theirs", async () => {
     rows.school_assignments = { id: OTHER_USER, class_id: MINE, title: "x", due_on: SOON };
-    expect((await change(SOON)).ok).toBe(true);
+    expect((await change(SOON)).message).toMatch(/^x is now due [A-Z][a-z]+ \d+\.$|, \d{4}\.$/);
     expect(writes).toEqual([{ table: "school_assignments", op: "update" }]);
     expect((await change("2020-01-01")).ok).toBe(false);
     rows.school_assignments = { id: OTHER_USER, class_id: THEIRS, title: "x", due_on: SOON };

@@ -11,6 +11,8 @@ import { untypedAdmin } from "./db";
 export type JoinClassResult = { ok: true; joined: string } | { ok: false; error: string };
 
 const NOT_NOW = "We couldn't add you just now. Try again in a moment.";
+/** Neither the class nor its school is named: whoever types the code may be a stranger to both. */
+const CLOSED = "This class is closed. Check with your teacher.";
 const TIME_OVER =
   "This school's Karman license has ended, and its classes are closed to new students. Contact your school's IT department.";
 
@@ -31,8 +33,8 @@ export async function joinSchoolClass(
     console.error("[school] the class could not be read:", unread.message);
     return { ok: false, error: NOT_NOW };
   }
-  if (!cls || cls.archived_at)
-    return { ok: false, error: "No class has that code. Check it with your teacher." };
+  if (!cls) return { ok: false, error: "No class has that code. Check it with your teacher." };
+  if (cls.archived_at) return { ok: false, error: CLOSED };
   // read before it is written: a code typed again says so, and is not a second welcome. Not read, they are welcomed
   const { data: had } = await supabase
     .from("school_seats")
@@ -52,8 +54,7 @@ export async function joinSchoolClass(
     console.error("[school] seat insert failed:", error.message);
     return { ok: false, error: NOT_NOW };
   }
-  if (seated === "closed")
-    return { ok: false, error: "No class has that code. Check it with your teacher." };
+  if (seated === "closed") return { ok: false, error: CLOSED };
   if (seated !== "seated") return { ok: false, error: TIME_OVER };
   const school = (Array.isArray(cls.school) ? cls.school[0] : cls.school) as {
     name?: string;

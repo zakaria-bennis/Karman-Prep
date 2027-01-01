@@ -75,8 +75,14 @@ const demote = (me: string, them: string) => {
 };
 
 it("each makes the other a teacher at once, and an administrator is left", async () => {
-  await Promise.all([demote(A, B), demote(B, A)]);
+  const answers = await Promise.all([demote(A, B), demote(B, A)]);
   expect(admins()).toBeGreaterThan(0);
+  // whoever kept a place, neither is told that the other lost it
+  const meanwhile = "Someone changed the roles at the same moment. Look at the list again.";
+  expect(answers).toEqual([
+    { ok: false, message: meanwhile },
+    { ok: false, message: meanwhile },
+  ]);
 });
 
 it("one after the other, only the one asked for changes", async () => {

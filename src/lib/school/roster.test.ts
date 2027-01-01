@@ -125,6 +125,33 @@ describe("a school with 230 classes", () => {
   });
 });
 
+it("an answer given this week is practice, though its set was never finished", async () => {
+  const at = "2026-11-19T10:00:00Z";
+  const cls = { id: "c1", name: "P", joinCode: "X", meeting: null, teacherUserId: null };
+  tables.school_seats = [
+    {
+      ...seat(1, "u1"),
+      joined_at: "2026-09-01T00:00:00Z",
+      student: { id: "u1", clerk_id: "k1", first_name: "A", last_name: "B" },
+    },
+  ];
+  const last = async (finished: string | null) => {
+    const act = {
+      answers: [{ at, correct: true, skillId: "x", subSkillId: null }],
+      lastPracticedAt: finished,
+      secondsSince: 0,
+      stored: new Map(),
+    };
+    vi.mocked(glance.loadPracticeActivity).mockResolvedValueOnce(new Map([["k1", act]]) as never);
+    const now = new Date("2026-11-20T00:00:00Z");
+    const read = await loadClasses("s1", [{ ...cls, teacherName: null, createdAt: "" }], now);
+    return read.classes[0].students[0].lastPracticedAt;
+  };
+  expect(await last(null)).toBe(at);
+  expect(await last("2026-11-01T00:00:00Z")).toBe(at);
+  expect(await last("2026-11-19T12:00:00Z")).toBe("2026-11-19T12:00:00Z");
+});
+
 describe("finished homework", () => {
   it("leaves out a student moved here after it was due, who did the same for their last class", async () => {
     const at = (i: number, joined_at: string) => ({
@@ -158,6 +185,86 @@ describe("finished homework", () => {
     const [view] = (await loadClasses("s1", [cls], new Date("2026-12-18T00:00:00Z"))).classes;
     expect(view.students).toHaveLength(2);
     expect(view.assignments[0]).toMatchObject({ done: 1, of: 1 });
+  });
+  it("keeps the past homework of a student who was moved away and came back", async () => {
+    const at = (i: number, joined_at: string, removed_at: string | null = null, cls = "c1") => ({
+      ...seat(i, "u1", cls),
+      joined_at,
+      removed_at,
+      student: { id: "u1", clerk_id: "k1", first_name: "Xavier", last_name: "Reed" },
+    });
+    const work = (id: string, due_on: string, created_at: string) => ({
+      id,
+      class_id: "c1",
+      kind: "skill_practice",
+      target_id: "m-linear-functions",
+      title: id,
+      due_on,
+      created_at,
+      cancelled_at: null,
+    });
+    tables.school_seats = [
+      at(1, "2026-10-01T15:00:00Z", "2026-11-10T15:00:00Z"),
+      at(2, "2026-11-10T15:00:00Z", "2026-11-20T15:00:00Z", "c2"),
+      at(3, "2026-11-20T15:00:00Z"),
+    ];
+    tables.school_assignments = [
+      work("before they ever came", "2026-09-20", "2026-09-10T00:00:00Z"),
+      work("while they sat here", "2026-10-20", "2026-10-10T00:00:00Z"),
+      work("set and due while they were away", "2026-11-18", "2026-11-12T00:00:00Z"),
+      work("out as they came back", "2026-11-25", "2026-11-12T00:00:00Z"),
+    ];
+    const cls = { id: "c1", name: "P", joinCode: "X", meeting: null, teacherUserId: null };
+    // long after: the seat they came back to is not a new one
+    const [view] = (
+      await loadClasses(
+        "s1",
+        [{ ...cls, teacherName: null, createdAt: "" }],
+        new Date("2027-03-01T00:00:00Z")
+      )
+    ).classes;
+    // completionFor is told here: everyone did it
+    expect(view.assignments.map((a) => [a.title, a.done, a.of])).toEqual([
+      ["before they ever came", 0, 0],
+      ["while they sat here", 1, 1],
+      ["set and due while they were away", 0, 0],
+      ["out as they came back", 1, 1],
+    ]);
+    // what the report's "Homework finished" counts
+    expect(Object.keys(view.students[0].done)).toHaveLength(2);
+    // and their own list has the same two
+    tables.school_seats = tables.school_seats.map((x) => ({
+      ...x,
+      class: { id: x.class_id, name: "P", archived_at: null },
+      school: { id: "s1", name: "S", status: "active", subscription_status: "active" },
+    }));
+    const { listSchoolHomeworkForStudent } = await import("./homework");
+    const live = tables.school_seats.filter((x) => !x.removed_at) as never;
+    const own = await listSchoolHomeworkForStudent(
+      { userId: "u1", clerkId: "k1" },
+      undefined,
+      live
+    );
+    expect(own.map((x) => x.title)).toEqual(["while they sat here", "out as they came back"]);
+  });
+  it("lists the class in name order, whoever joined first", async () => {
+    const at = (i: number, first_name: string) => ({
+      ...seat(i, `u${i}`),
+      joined_at: `2026-10-0${i}T15:00:00Z`,
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name, last_name: "Lee" },
+    });
+    tables.school_seats = [at(1, "Zoe"), at(2, "Ana"), at(3, "Ana")];
+    const cls = { id: "c1", name: "P", joinCode: "X", meeting: null, teacherUserId: null };
+    const read = await loadClasses(
+      "s1",
+      [{ ...cls, teacherName: null, createdAt: "" }],
+      new Date()
+    );
+    expect(read.classes[0].students.map((x) => x.name)).toEqual([
+      "Ana Lee 1",
+      "Ana Lee 2",
+      "Zoe Lee",
+    ]);
   });
   it("sees every finished practice of the class, past 1,000", async () => {
     tables.school_seats = [

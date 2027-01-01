@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { moveStudent } from "../actions";
 import { Problem, useAct } from "./act";
-import Sheet, { useJustOpened } from "./Sheet";
+import Sheet, { useReady } from "./Sheet";
 import { useTell } from "./Told";
 import s from "./school.module.css";
 
@@ -24,7 +24,7 @@ export function MoveStudent({
   const [open, setOpen] = useState(false);
   const act = useAct();
   const tell = useTell();
-  const justOpened = useJustOpened(open);
+  const ready = useReady(open);
   return (
     <>
       <button type="button" className={s.minor} onClick={() => (act.clear(), setOpen(true))}>
@@ -47,8 +47,9 @@ export function MoveStudent({
               type="button"
               className={s.chip}
               disabled={act.pending}
+              aria-disabled={!ready || act.pending || undefined}
               onClick={() =>
-                !justOpened() &&
+                ready &&
                 act.run(
                   () => moveStudent({ seatId, toClassId: c.id }),
                   (r) => {

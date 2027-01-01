@@ -9,12 +9,14 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
+import { LEVELS } from "@/app/dashboard/student/_portal/skills72";
 import work from "@/app/dashboard/student/_portal/homework.module.css";
 import { addDays } from "@/lib/student/homework-model";
 import { PIECE_QUESTIONS, dayWords, pieceLine, type PieceKind } from "@/lib/school/piece";
 import { assignWork } from "../actions";
 import { Problem, useAct } from "./act";
 import { levelOf, skillPlaces, stillLearning, type AssignKit, type AssignStart } from "./assignKit";
+import { Found } from "./bits";
 import { GO } from "./btn";
 import Sheet from "./Sheet";
 import { useTell } from "./Told";
@@ -178,7 +180,15 @@ export default function AssignSheet({
             {name}
             {small && <small>{small}</small>}
           </span>
-          {level > 0 && <CardMark level={level} size={26} />}
+          {level > 0 && (
+            <span
+              role="img"
+              aria-label={`Most are at ${LEVELS[level]}`}
+              title={`Most are at ${LEVELS[level]}`}
+            >
+              <CardMark level={level} size={26} />
+            </span>
+          )}
         </button>
       </li>
     );
@@ -237,6 +247,7 @@ export default function AssignSheet({
                   value={find}
                   onChange={(e) => setFind(e.target.value)}
                 />
+                <Found n={q ? lists.reduce((n, d) => n + d.skills.length, 0) : null} />
                 <div className={a.list} data-lenis-prevent>
                   {!q && leading.length > 0 && (
                     <section>

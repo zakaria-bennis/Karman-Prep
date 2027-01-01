@@ -50,6 +50,6 @@ it("a new class with a name that is taken is made, and says so", async () => {
 
 it("so does a class renamed as another is, and not one that keeps its own", async () => {
   const to = (name: string) => renameClass({ classId: MINE, name });
-  expect(await to("Period 3")).toEqual({ ok: true, message: `Renamed. ${TWIN}` });
-  expect(await to("Period 2")).toEqual({ ok: true, message: "Renamed." });
+  expect(await to("Period 3")).toEqual({ ok: true, message: `Renamed to Period 3. ${TWIN}` });
+  expect(await to("Period 2")).toEqual({ ok: true, message: "Renamed to Period 2." });
 });

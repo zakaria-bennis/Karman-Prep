@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { sharesOf } from "@/lib/school/insights";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, plainTitle } from "@/lib/school/piece";
 import { placesIn, practiceOf, restOf, resultsOf } from "@/lib/school/practice";
 import {
   beforeOf,
@@ -17,6 +17,7 @@ import {
   practiceEnds,
   settlesIn,
   shareOf,
+  type Place,
 } from "@/lib/school/practice-rules";
 import { loadClasses } from "@/lib/school/roster";
 import { target72 } from "@/lib/school/skills72";
@@ -24,7 +25,7 @@ import { ownersOf } from "@/lib/skills/own-levels";
 import { PracticeResults } from "../../../../../_portal/PracticeResults";
 import { PracticeWatch } from "../../../../../_portal/PracticeWatch";
 import { today } from "../../../../../_portal/dates";
-import { plainTitle, suggestionsFor } from "../../../../../_portal/load";
+import { suggestionsFor } from "../../../../../_portal/load";
 import { isUuid } from "../../../../../_portal/uuid";
 
 /** The practice of a class this member may see: read once for the page and its title. */
@@ -102,11 +103,16 @@ export default async function OnePracticePage({
     at
   );
   // the question on a student's screen as it ended may still come in: read again until then
-  const settles = places.some((x) => x.at === "going") ? settlesIn(p, now) : 0;
+  const standing = (place: Place) => places.filter((x) => x.at === place).length;
+  const going = standing("going");
+  const settles = going ? settlesIn(p, now) : 0;
   const after = move && {
     move,
     finishing: settles > 0,
-    left: places.filter((x) => x.at !== "done").length,
+    left: places.length - standing("done"),
+    waiting: standing("waiting"),
+    going,
+    size: places.length,
     sent: rest && dueWords(rest.dueOn, today(at)),
     again: missedMost(results.questions).map((q) => ({ no: q.no, share: shareOf(q) ?? 0 })),
     next: suggestionsFor(view, read, at, 5)
@@ -121,6 +127,7 @@ export default async function OnePracticePage({
       skillId={skillId}
       after={after}
       settles={settles}
+      going={going}
     />
   );
 }

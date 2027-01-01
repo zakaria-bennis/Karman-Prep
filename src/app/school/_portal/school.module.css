@@ -86,6 +86,25 @@
 
 /* ---- the page ---- */
 /* what a page's panels reach down to on a desktop: the window, less the title and the edge */
+/* a phone held sideways is too low for a menu that floats over the page: it stands at the page's end */
+@media (max-height: 500px) and (pointer: coarse) {
+  .frame:has(> nav) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .frame > nav {
+    position: static;
+    order: 1;
+    width: calc(100% - 24px);
+    margin: 0 auto 12px;
+  }
+
+  .frame > .main {
+    padding-bottom: 12px;
+  }
+}
+
 .main {
   --reach: calc(var(--win-h, 100dvh) - 108px);
 }
@@ -141,6 +160,12 @@
   margin-block: 5px;
   max-width: 100%;
   min-width: 0;
+}
+
+/* a long name over two lines stands as close as in the bar */
+.head > h1 {
+  padding-block: 7px;
+  line-height: 20px;
 }
 
 /* beside a class's long name, the page's own stays whole and the way back is the one cut short. Not for a page
@@ -386,6 +411,12 @@
   font-weight: 500;
 }
 
+/* under the field and its button, not between them */
+.inline .full {
+  flex: 1 0 100%;
+  order: 1;
+}
+
 .problem {
   color: color-mix(in srgb, var(--down) var(--say), var(--ink));
   font-size: 13px;
@@ -575,42 +606,10 @@
   font-weight: 600;
 }
 
-/* the student Library's tray of choices, laid on a panel instead of the sky. What does not fit in one line goes
-   on in a second: a choice past the edge is one nobody knows of */
-.frame .tray {
-  flex: none;
-  flex-wrap: wrap;
-  align-self: flex-start;
-  justify-self: start;
-  max-width: 100%;
-  overflow: visible;
-  background: var(--hover);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.frame .tray button {
-  max-width: 100%;
-  height: auto;
-  min-height: 44px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-  text-align: left;
-  white-space: normal;
-}
-
-/* they stand side by side: their focus ring is drawn just inside them (the selector outranks the lit look's
-   ring, portal-lit.css) */
-.frame .tray.tray button:focus-visible {
+/* a page's name beside the way back: its focus ring stays off the word before it */
+.head.head [data-page-bar] h1:focus-visible {
+  border-radius: 11px;
   outline-offset: -3px;
-}
-
-.trayCount {
-  margin-left: 8px;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
 }
 
 /* ---- fields ---- */

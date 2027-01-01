@@ -125,7 +125,7 @@ export interface ClassMove {
   now: number;
   /** Percent right on the skill before it; null when there is too little to compare fairly. */
   before: number | null;
-  /** How many of `of` students did better than before; `of` finished it when there is no before. */
+  /** How many of `of` students did better than before; `of` answered in it when there is no before. */
   up: number | null;
   of: number;
 }
@@ -169,7 +169,7 @@ export function classMove(students: readonly Marked[]): ClassMove | null {
       now: Math.round((sum("right") / sum("asked")) * 100),
       before: null,
       up: null,
-      of: here.filter((x) => x.done).length,
+      of: here.length,
     };
   }
   const mean = (of: (x: Marked) => number) =>

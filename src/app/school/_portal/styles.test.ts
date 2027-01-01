@@ -1,6 +1,7 @@
 // What a screen needs of its style sheets and a test cannot draw: what is in them, rule by rule.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import katex from "katex";
 import { expect, it } from "vitest";
 
 const sheet = (name: string) =>
@@ -29,10 +30,10 @@ it("the button under a sheet has no ground of its own, in either look", () => {
 });
 
 it("choices that do not fit in one line go on in the next", () => {
-  const css = sheet("school");
-  expect(rule(css, ".frame .tray")).toContain("flex-wrap: wrap");
-  expect(rule(css, ".frame .tray")).not.toContain("overflow-x");
-  expect(rule(css, ".frame .tray button")).toContain("white-space: normal");
+  const css = sheet("tray");
+  expect(rule(css, ".tray.tray")).toContain("flex-wrap: wrap");
+  expect(rule(css, ".tray.tray")).not.toContain("overflow-x");
+  expect(rule(css, ".tray.tray button")).toContain("white-space: normal");
 });
 
 it("a list that goes on fades at its foot", () => {
@@ -70,6 +71,59 @@ it("what went wrong has a line of its own beside a student's buttons", () => {
 
 it("six classes stand on a phone's School page", () => {
   expect(rule(sheet("overview"), ".few > li:nth-child(n + 7)")).toContain("display: none");
+});
+
+it("the keyboard's ring is whole: inside what would cut it, and on the report's buttons too", () => {
+  const ring = (name: string, selector: string) =>
+    rule(sheet(name), `${selector}:focus-visible`).match(/outline-offset: (-?\d+)px/)?.[1];
+  // each selector outranks the lit look's own ring (four classes, portal-lit.css)
+  expect(Number(ring("practice", ".lists.lists.lists h2 button"))).toBeLessThan(0);
+  expect(Number(ring("people", ".list.list.list.list"))).toBeLessThan(0);
+  expect(Number(ring("school", ".head.head [data-page-bar] h1"))).toBeLessThan(0);
+  expect(rule(sheet("report"), ".btn:focus-visible")).toContain("outline: 3px solid var(--ink)");
+  // an opened question's words stand clear of the ring of the row above them
+  expect(rule(sheet("review"), ".body")).toContain("padding: 10px");
+});
+
+it("the chosen one of a tray is ringed in ink, and a switch that is off has an edge's strength", () => {
+  const lens = '[aria-pressed="true"] > span:first-child';
+  expect(rule(sheet("tray"), `.tray.tray button${lens}`)).toContain("0 0 0 2px var(--ink)");
+  expect(rule(sheet("practiceBoard"), `.list ${lens}`)).toContain("0 0 0 2px currentColor");
+  expect(rule(sheet("assign"), ".own i")).toContain("background: var(--field-edge)");
+});
+
+it("an equation on a phone breaks between its parts, never inside one", () => {
+  // the part's name is KaTeX's own, and has changed with its version: it is looked up in what it draws
+  const part = /class="katex-html"[^>]*><span class="([\w-]+)"/.exec(
+    katex.renderToString("x+1")
+  )![1];
+  const css = sheet("practice").replace(/\s+/g, " ");
+  expect(css).toContain(
+    `.line :global(.${part}), .line :global(.${part}) * { white-space: nowrap; }`
+  );
+});
+
+it("on a phone the report's names stay as its table slides, and a phone held sideways hides nothing", () => {
+  expect(rule(sheet("report"), ".table :is(thead, tbody) th:first-child")).toContain(
+    "position: sticky; left: 0; background: #fffdf8"
+  );
+  expect(rule(sheet("school"), ".frame > nav")).toContain("position: static");
+  expect(rule(sheet("practice"), ".lists h2")).toContain("position: static");
+});
+
+it("a button that waits looks as if it does, and the note under a name has a line of its own", () => {
+  expect(rule(sheet("sheet"), '.sheet button[aria-disabled="true"]')).toContain("opacity: 0.5");
+  expect(rule(sheet("school"), ".inline .full")).toContain("flex: 1 0 100%");
+});
+
+it("a long name or email stays in its window, and a list of teachers in its panel", () => {
+  expect(rule(sheet("sheet"), ".sheet[data-small] > :is(.body, .foot)")).toContain(
+    "overflow-wrap: anywhere"
+  );
+  expect(rule(sheet("people"), ".hand select")).toContain("min-width: 0");
+  expect(rule(sheet("people"), ".waits")).toContain("order: -1");
+  expect(rule(sheet("school"), ".head > h1")).toContain("line-height: 20px");
+  expect(rule(sheet("account"), ".account .said")).toContain("scroll-margin-bottom");
 });
 
 it("the report has a margin on paper", () => {

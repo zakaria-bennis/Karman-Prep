@@ -19,10 +19,11 @@ export interface Act {
 export function useAct(): Act {
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState<string | null>(null);
-  // the second tap of a double tap comes before the page knows of the first
+  // the second tap of a double tap comes before the page knows of the first. Once the answer is here the next press
+  // is taken, though the page may still be loading what changed (`pending`): it waits its turn, and shows that
   const busy = useRef(false);
   const run: Act["run"] = (fn, after) => {
-    if (pending || busy.current) return;
+    if (busy.current) return;
     busy.current = true;
     setProblem(null);
     start(async () => {

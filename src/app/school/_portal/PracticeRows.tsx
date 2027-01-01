@@ -10,6 +10,7 @@ import { MathFractions } from "@/components/learn/math-fractions-context";
 import { pct } from "@/components/portal-kit/format";
 import { ranked, shareOf, type Order, type Scored } from "@/lib/school/practice-rules";
 import { Tray } from "./Tray";
+import { spoken } from "./spoken";
 import { Way } from "./Way";
 import p from "./practice.module.css";
 
@@ -81,10 +82,17 @@ export function PracticeRows({
                 } as CSSProperties
               }
             />
-            <b>{share === null ? "–" : pct(share)}</b>
+            <b>
+              {share === null ? "–" : pct(share)}
+              {share !== null && (
+                <small>
+                  {q.right} of {q.asked}
+                </small>
+              )}
+            </b>
           </>
         );
-        const label = `Question ${q.no}, ${share === null ? "not answered" : `${pct(share)} right`}`;
+        const label = `Question ${q.no}, ${share === null ? "not answered" : `${pct(share)} right, ${q.right} of ${q.asked}`}. ${spoken(q.line)}`;
         return (
           <li key={q.id}>
             {href ? (

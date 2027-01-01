@@ -24,6 +24,7 @@ import { target72 } from "@/lib/school/skills72";
 import { addDays } from "@/lib/student/homework-model";
 import { dayKey } from "@/lib/student/streak";
 import type { Result } from "./actions";
+import { classGone } from "./class-gone";
 
 const uuid = z.string().uuid();
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
@@ -69,7 +70,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
   const title = homeworkTitle("skill_practice", skillId);
   if (!title) return fail("Pick a skill.");
   const cls = await classForMember(ctx, classId);
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, classId);
   try {
     const db = untypedAdmin();
     const open = await openPractice(cls.id);
@@ -115,7 +116,7 @@ export async function startPractice(input: z.input<typeof startSchema>): Promise
     }
     if (made.error) throw made.error;
     revalidatePath("/school", "layout");
-    return { ok: true, message: "", id: made.data.id as string };
+    return { ok: true, message: "Practice started.", id: made.data.id as string };
   } catch (e) {
     console.error("[school] practice not started", e);
     return fail("We couldn't start it. Try again.");
@@ -159,7 +160,7 @@ export async function endPractice(input: z.input<typeof oneSchema>): Promise<Res
   if (!p.practice_ended_at && !(await close(p.id, p)))
     return fail("We couldn't end it. Try again.");
   revalidatePath("/school", "layout");
-  return { ok: true, message: "" };
+  return { ok: true, message: "Practice ended." };
 }
 
 /** Homework is due this many days on, as the Assign sheet starts. */

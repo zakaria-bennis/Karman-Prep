@@ -16,6 +16,7 @@ import { Problem, useAct } from "./act";
 import { Ask } from "./Ask";
 import { Head } from "./bits";
 import { GO, ON_SKY } from "./btn";
+import { useTell } from "./Told";
 import p from "./practice.module.css";
 import s from "./school.module.css";
 
@@ -70,6 +71,7 @@ export function PracticeWatch({
 }) {
   const router = useRouter();
   const { run, pending, problem } = useAct();
+  const tell = useTell();
   const [places, setPlaces] = useState(first);
   // the end, by this device's own clock: what is left is the server's
   const ends = useRef<number | null>(null);
@@ -132,7 +134,7 @@ export function PracticeWatch({
                 type="button"
                 className={GO}
                 aria-busy={pending || undefined}
-                onClick={() => run(end)}
+                onClick={() => run(end, (r) => r.ok && tell(r.message))}
               >
                 Results
               </button>

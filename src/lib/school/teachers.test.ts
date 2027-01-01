@@ -57,8 +57,8 @@ describe("the school's people", () => {
   it("carry their email in a list to pick from when two share a name", () => {
     const one = (userId: string, name: string) => ({ userId, name, email: `${userId}@b.org` });
     expect(toPickFrom([one("1", "Ana Ode"), one("2", "Ana Ode"), one("3", "Ben Ode")])).toEqual([
-      { userId: "1", name: "Ana Ode (1@b.org)" },
-      { userId: "2", name: "Ana Ode (2@b.org)" },
+      { userId: "1", name: "Ana Ode (1@b.org)", email: "1@b.org" },
+      { userId: "2", name: "Ana Ode (2@b.org)", email: "2@b.org" },
       { userId: "3", name: "Ben Ode" },
     ]);
   });

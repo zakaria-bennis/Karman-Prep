@@ -8,6 +8,11 @@ const MINE = "11111111-1111-4111-8111-111111111111";
 const OTHER_USER = "33333333-3333-4333-8333-333333333333";
 const ME = "44444444-4444-4444-8444-444444444444";
 
+/** The school's classes as they are when a press arrives. */
+const now = vi.hoisted(() => ({
+  classes: [] as { id: string; teacherUserId: string | null; teacherName: string | null }[],
+  closed: [] as { id: string }[],
+}));
 vi.mock("@/lib/school/access", () => ({
   VIEWING_AS: "",
   requireSchoolContext: async () => ({
@@ -16,6 +21,8 @@ vi.mock("@/lib/school/access", () => ({
     role: "admin",
     readOnly: false,
   }),
+  visibleClasses: async () => now.classes,
+  closedClasses: async () => now.closed,
 }));
 
 /** Every write that reaches the database is recorded; reads answer from `rows` (one) and `lists` (many). */
@@ -78,7 +85,7 @@ describe("admin actions stay inside the school", () => {
   });
   it("cannot hand a class to someone outside the school, or remove a stranger", async () => {
     const stranger = "55555555-5555-4555-8555-555555555555";
-    expect(await admin.handClass({ classId: MINE, teacherUserId: stranger })).toEqual({
+    expect(await admin.handClass({ classId: MINE, teacherUserId: stranger, from: null })).toEqual({
       ok: false,
       message: "That teacher is not part of your school.",
     });
@@ -156,15 +163,52 @@ describe("invites", () => {
 describe("who a change is about is told", () => {
   it("a class handed over, but not one the admin takes", async () => {
     lists.school_classes = [{ name: "Period 3" }];
-    expect((await admin.handClass({ classId: MINE, teacherUserId: null })).ok).toBe(true);
+    expect((await admin.handClass({ classId: MINE, teacherUserId: null, from: ME })).ok).toBe(true);
     expect(told.tellHanded).not.toHaveBeenCalled();
-    expect((await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER })).ok).toBe(true);
+    expect(
+      (await admin.handClass({ classId: MINE, teacherUserId: OTHER_USER, from: null })).ok
+    ).toBe(true);
     expect(told.tellHanded).toHaveBeenCalledExactlyOnceWith(OTHER_USER, {
       from: "Thomas",
       classId: MINE,
       className: "Period 3",
       fresh: false,
     });
+  });
+  it("an old page does not take a class from the teacher it was given since", async () => {
+    const give = () => admin.handClass({ classId: MINE, teacherUserId: OTHER_USER, from: null });
+    const said = async () => (await give()).message;
+    // no row was as the page had it
+    now.classes = [{ id: MINE, teacherUserId: "someone", teacherName: "Joan Pike" }];
+    expect(await give()).toEqual({
+      ok: false,
+      message: "This class already has a teacher: Joan Pike. Reload the page.",
+    });
+    now.classes = [{ id: MINE, teacherUserId: null, teacherName: null }];
+    expect(await said()).toBe("This class no longer has a teacher. Reload the page.");
+    // the same press again
+    now.classes = [{ id: MINE, teacherUserId: OTHER_USER, teacherName: "Joan Pike" }];
+    expect(await said()).toBe("The class has a new teacher.");
+    now.classes = [];
+    now.closed = [{ id: MINE }];
+    expect(await said()).toBe("That class is closed.");
+    now.closed = [];
+    expect(await said()).toBe("That class was not found.");
+    expect(told.tellHanded).not.toHaveBeenCalled();
+  });
+  it.each([
+    [0, "Access removed."],
+    [1, "Access removed. Their class needs a new teacher."],
+    [2, "Access removed. Their classes need a new teacher."],
+  ])("who leaves %s classes behind", async (n, message) => {
+    lists.school_members = [{ user_id: ME }];
+    now.classes = Array.from({ length: n }, () => ({
+      id: MINE,
+      teacherUserId: OTHER_USER,
+      teacherName: null,
+    }));
+    expect(await admin.removeMember({ userId: OTHER_USER })).toEqual({ ok: true, message });
+    now.classes = [];
   });
   it("a new role, only once it is saved", async () => {
     expect((await admin.changeRole({ userId: OTHER_USER, role: "admin" })).ok).toBe(false);

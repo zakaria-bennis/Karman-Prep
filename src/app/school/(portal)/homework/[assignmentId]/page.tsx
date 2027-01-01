@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { requireSchoolContext, visibleClasses } from "@/lib/school/access";
 import { untypedAdmin } from "@/lib/school/db";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, plainTitle } from "@/lib/school/piece";
 import { loadReview, loadTestReview } from "@/lib/school/review";
 import { loadClasses } from "@/lib/school/roster";
 import { count, outOf } from "@/components/portal-kit/format";
@@ -24,7 +24,7 @@ import { Head } from "../../../_portal/bits";
 import { ON_SKY } from "../../../_portal/btn";
 import { agoIn, today } from "../../../_portal/dates";
 import { isShared } from "@/lib/school/homework";
-import { canNudge, plainTitle } from "../../../_portal/load";
+import { canNudge } from "../../../_portal/load";
 import { isUuid } from "../../../_portal/uuid";
 import h from "../../../_portal/homework.module.css";
 import s from "../../../_portal/school.module.css";
@@ -150,7 +150,7 @@ export default async function AssignmentPage({
             <p className={h.sort}>
               {isShared(a)
                 ? "Same questions for everyone"
-                : "Personalized: each student gets their own"}
+                : "Each student gets their own questions"}
             </p>
           )}
           <Way href={`/school/classes/${cls.id}`} className={h.class}>

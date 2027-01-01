@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The admin's people page: a new invite starts as a teacher's, one sent again can be sent once more, a class
 // handed on is said, and each name is read apart from the word beside it.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { startTransition } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => ({ invite: vi.fn(), resend: vi.fn(), hand: vi.fn() }));
@@ -17,6 +18,7 @@ vi.mock("../admin-actions", () => ({
   removeMember: vi.fn(),
   revokeInvite: vi.fn(),
 }));
+import { useAct } from "./act";
 import { AddTeacher, HandOn, Invited, Team } from "./Team";
 import { Told } from "./Told";
 
@@ -66,7 +68,15 @@ it("reads a name apart from the word beside it", () => {
   render(
     <Team
       members={[
-        { userId: "u", name: "Joan Pike", email: null, role: "teacher", you: true, classes: [] },
+        {
+          userId: "u",
+          name: "Joan Pike",
+          email: null,
+          role: "teacher",
+          you: true,
+          classes: [],
+          students: 0,
+        },
       ]}
     />
   );
@@ -74,7 +84,7 @@ it("reads a name apart from the word beside it", () => {
 });
 
 it("shows the email of two with one name, and says plainly that one has no classes", () => {
-  const one = { name: "Joan Pike", role: "teacher" as const, you: false, classes: [] };
+  const one = { name: "Joan Pike", role: "teacher" as const, you: false, classes: [], students: 0 };
   render(
     <Team
       members={[
@@ -87,4 +97,65 @@ it("shows the email of two with one name, and says plainly that one has no class
   expect(screen.getByText("a@b.org, no classes")).toBeTruthy();
   expect(screen.getByText("b@b.org, no classes")).toBeTruthy();
   expect(screen.getByText("No classes")).toBeTruthy();
+});
+
+it("what was wrong with one address is not said of the next", async () => {
+  calls.invite.mockResolvedValueOnce({ ok: false, message: "This account already has access." });
+  render(<AddTeacher />);
+  press("Add a teacher");
+  const box = screen.getByLabelText("Their school email");
+  fireEvent.change(box, { target: { value: "a@b.org" } });
+  press("Send invite");
+  await screen.findByRole("alert");
+  fireEvent.change(box, { target: { value: "c@b.org" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("two of one name: what is asked says which, and so does the closed list", () => {
+  const liam = (n: number) => ({
+    userId: `u${n}`,
+    name: "Liam Gray",
+    email: `liam${n}@school.test`,
+    role: "teacher" as const,
+    you: false,
+    classes: [],
+    students: 0,
+  });
+  render(<Team members={[liam(1), liam(2)]} />);
+  fireEvent.click(screen.getAllByRole("button")[1]);
+  press("Remove");
+  expect(screen.getByRole("dialog").textContent).toContain(
+    "Liam Gray (liam2@school.test) will no longer have access"
+  );
+  cleanup();
+  const teachers = [{ userId: "u", name: "Liam Gray (l@school.test)", email: "l@school.test" }];
+  render(<HandOn classId="c" name="Period 1" teachers={teachers} />);
+  expect(screen.queryByText("l@school.test")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Teacher for Period 1"), { target: { value: "u" } });
+  expect(screen.getByText("l@school.test")).toBeTruthy();
+});
+
+it("the next press is taken while the last change is still loading", async () => {
+  const held: (() => void)[] = [];
+  const Hold = () => {
+    const act = useAct();
+    return (
+      <button
+        type="button"
+        aria-busy={act.pending || undefined}
+        onClick={() =>
+          act.run(calls.invite, () => startTransition(() => new Promise<void>((r) => held.push(r))))
+        }
+      >
+        Go
+      </button>
+    );
+  };
+  calls.invite.mockClear();
+  render(<Hold />);
+  press("Go");
+  await waitFor(() => expect(held).toHaveLength(1));
+  press("Go");
+  await waitFor(() => expect(calls.invite).toHaveBeenCalledTimes(2));
+  await act(async () => held.forEach((done) => done()));
 });

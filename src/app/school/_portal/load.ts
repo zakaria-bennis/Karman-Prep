@@ -1,13 +1,15 @@
 import "server-only";
 // What several school pages read the same way: the member's classes with their students and homework,
 // what to assign each class next, and the shapes the screens draw.
-import { visibleClasses, type SchoolContext } from "@/lib/school/access";
+import { visibleClasses, type ClassRecord, type SchoolContext } from "@/lib/school/access";
+import { count } from "@/components/portal-kit/format";
 import { SCHOOL_EXAM_LIMIT } from "@/lib/school/homework";
 import { classMap, suggest, type Suggestion } from "@/lib/school/insights";
 import { lessonFor } from "@/lib/school/teach";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, plainTitle } from "@/lib/school/piece";
 import {
   loadClasses,
+  seatCounts,
   type ClassAssignment,
   type ClassView,
   type SchoolRead,
@@ -30,6 +32,34 @@ export async function loadMine(ctx: SchoolContext, now = new Date()): Promise<Sc
 /** The people a class can go to, for an admin; null for a teacher, whose new class is their own. */
 export const teachersFor = async (ctx: SchoolContext) =>
   ctx.role === "admin" ? toPickFrom(await loadMembers(ctx.school.id)) : null;
+
+/** The names of classes in one list, by their id. Two of one name are told apart: by who teaches them, or else by
+ *  how many students they have. */
+export function namedApart(
+  classes: readonly (Pick<ClassRecord, "id" | "name" | "teacherName"> & { students: number })[]
+): Map<string, string> {
+  return new Map(
+    classes.map((c) => {
+      const same = classes.filter((x) => x.name === c.name);
+      const byTeacher = new Set(same.map((x) => x.teacherName)).size === same.length;
+      const apart = byTeacher
+        ? (c.teacherName ?? "no teacher")
+        : `${count(c.students)} ${c.students === 1 ? "student" : "students"}`;
+      return [c.id, same.length > 1 ? `${c.name}, ${apart}` : c.name];
+    })
+  );
+}
+
+/** The classes a student can be moved to. */
+export async function placesToMove(
+  ctx: SchoolContext,
+  classes: readonly ClassRecord[]
+): Promise<{ id: string; name: string }[]> {
+  const twins = new Set(classes.map((c) => c.name)).size < classes.length;
+  const sizes = twins ? await seatCounts(ctx.school.id) : null;
+  const names = namedApart(classes.map((c) => ({ ...c, students: sizes?.get(c.id) ?? 0 })));
+  return classes.map(({ id }) => ({ id, name: names.get(id)! }));
+}
 
 /** A nudge is sent at most once in 20 hours (claim_school_nudges). */
 const NUDGE_GAP = 20 * 3600_000;
@@ -126,11 +156,6 @@ export function kindOfWork(a: Pick<ClassAssignment, "kind" | "target_id">): Piec
 }
 
 const capital = (words: string): string => words[0].toUpperCase() + words.slice(1);
-
-/** "Linear functions" for "Practice: Linear functions": among homework, a skill set needs no label. The quiz on
- *  an area has the students' name for it in its own title, and the teacher's here. */
-export const plainTitle = (title: string): string =>
-  title.replace(/^Practice: /, "").replace(/^Domain quiz: /, "Area quiz: ");
 
 /** One piece of homework as a list draws it. */
 export function pieceOf(

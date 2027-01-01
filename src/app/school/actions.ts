@@ -24,10 +24,11 @@ import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
 import { tellHanded } from "@/lib/school/member-news";
-import { nudgeLine } from "@/lib/school/piece";
+import { longDay, nudgeLine, plainTitle } from "@/lib/school/piece";
 import { isMember } from "@/lib/school/teachers";
-import { CLASS_NAME_MAX, formatLongDate, makeJoinCode } from "@/lib/school/terms";
+import { CLASS_NAME_MAX, makeJoinCode } from "@/lib/school/terms";
 import { today } from "./_portal/dates";
+import { classGone } from "./class-gone";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -106,7 +107,7 @@ export async function renameClass(input: { classId: string; name: string }): Pro
   if (!id.success) return fail("That class was not found.");
   if (!name.success) return fail(name.error.issues[0].message);
   const cls = await classForMember(ctx, id.data);
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, id.data);
   const twin = await hasTwin(ctx, name.data, cls.id);
   const { error } = await untypedAdmin()
     .from("school_classes")
@@ -114,7 +115,7 @@ export async function renameClass(input: { classId: string; name: string }): Pro
     .eq("id", cls.id);
   if (error) return fail("We couldn't rename it. Try again.");
   refresh();
-  return { ok: true, message: `Renamed.${twin ? TWIN : ""}` };
+  return { ok: true, message: `Renamed to ${name.data}.${twin ? TWIN : ""}` };
 }
 
 const saveMeetingSchema = z.object({ classId: uuid, meeting: meetingSchema.nullable() }).strict();
@@ -126,7 +127,7 @@ export async function saveMeeting(input: z.input<typeof saveMeetingSchema>): Pro
   const parsed = saveMeetingSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check the link.");
   const cls = await classForMember(ctx, parsed.data.classId);
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, parsed.data.classId);
   const { error } = await untypedAdmin()
     .from("school_classes")
     .update({ meeting: parsed.data.meeting })
@@ -144,7 +145,7 @@ export async function archiveClass(input: { classId: string }): Promise<Result> 
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, input?.classId);
   // its students leave and it closes in one guarded step (close_school_class locks the class row), so a
   // student joining in between never sits in a closed class. One who sits in another class of the school
   // keeps the school's Pro
@@ -172,6 +173,12 @@ export async function reopenClass(input: { classId: string }): Promise<Result> {
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? (await closedClasses(ctx)).find((c) => c.id === id.data) : null;
   if (!cls) return fail("That class was not found.");
+  // those who left with the class, counted before it opens: not all of them may come back
+  const { count: had } = await untypedAdmin()
+    .from("school_seats")
+    .select("id", { count: "exact", head: true })
+    .eq("class_id", cls.id)
+    .eq("removed_at", cls.closedAt);
   const { data: back, error } = await untypedAdmin().rpc("reopen_school_class", {
     p_school_id: ctx.school.id,
     p_class_id: cls.id,
@@ -182,7 +189,17 @@ export async function reopenClass(input: { classId: string }): Promise<Result> {
   }
   if (typeof back !== "number") return fail("That class was not found.");
   refresh();
-  return { ok: true, message: `${cls.name} is open again.` };
+  const away = Math.max(0, (had ?? back) - back);
+  return {
+    ok: true,
+    message: [
+      `${cls.name} is open again${back || away ? ` with ${count(back)} ${back === 1 ? "student" : "students"}` : ""}.`,
+      away &&
+        `${count(away)} ${away === 1 ? "was" : "were"} not added because they joined another school or left yours.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
 }
 
 /** Gives a class a new join code, or null when it could not be saved. */
@@ -204,7 +221,7 @@ export async function newJoinCode(input: { classId: string }): Promise<Result> {
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
-  if (!cls) return fail("That class was not found.");
+  if (!cls) return classGone(ctx, input?.classId);
   const code = await freshCode(cls.id);
   if (!code) return fail("We couldn't make a new code. Try again.");
   refresh();
@@ -282,7 +299,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
   if (!inTheComingYear(dueOn)) return fail(COMING_YEAR);
   const mine = new Map((await visibleClasses(ctx)).map((c) => [c.id, c]));
   const classes = [...new Set(classIds)].map((id) => mine.get(id));
-  if (classes.some((c) => !c)) return fail("That class was not found.");
+  if (classes.some((c) => !c)) return classGone(ctx, ...classIds);
   let few: string[] | null = null;
   if (parsed.data.seatIds) {
     try {
@@ -337,7 +354,7 @@ export async function assignWork(input: z.input<typeof assignSchema>): Promise<R
       : `${classes.length} classes`;
   return {
     ok: true,
-    message: `Sent to ${to}, due ${formatLongDate(dueOn).replace(/, \d{4}$/, "")}.`,
+    message: `${plainTitle(title)} sent to ${to}, due ${longDay(dueOn, today())}.`,
   };
 }
 
@@ -377,7 +394,10 @@ export async function changeDue(input: z.input<typeof dueInput>): Promise<Result
     .eq("id", a.id);
   if (error) return fail("We couldn't change the date. Try again.");
   refresh();
-  return { ok: true, message: "Saved." };
+  return {
+    ok: true,
+    message: `${plainTitle(a.title)} is now due ${longDay(parsed.data.dueOn, today())}.`,
+  };
 }
 
 export async function cancelAssignment(input: { assignmentId: string }): Promise<Result> {
@@ -392,7 +412,7 @@ export async function cancelAssignment(input: { assignmentId: string }): Promise
     .eq("id", a.id);
   if (error) return fail("We couldn't take it off. Try again.");
   refresh();
-  return { ok: true, message: `${a.title} is off ${a.cls.name}'s Homework.` };
+  return { ok: true, message: `${plainTitle(a.title)} is off ${a.cls.name}'s Homework.` };
 }
 
 /** Moved, removed or let go with their class since the page was read. */
@@ -403,7 +423,7 @@ async function seatFor(ctx: Awaited<ReturnType<typeof requireSchoolContext>>, se
   const { data: seat } = await untypedAdmin()
     .from("school_seats")
     .select(
-      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (first_name)"
+      "id, class_id, student_user_id, student:users!school_seats_student_user_id_fkey (first_name, last_name)"
     )
     .eq("id", seatId)
     .eq("school_id", ctx.school.id)
@@ -412,6 +432,13 @@ async function seatFor(ctx: Awaited<ReturnType<typeof requireSchoolContext>>, se
   const cls = seat ? await classForMember(ctx, seat.class_id as string) : null;
   return seat && cls ? { seat, cls } : null;
 }
+
+/** Who sits in it. */
+const studentOf = ({ student }: { student: unknown }) =>
+  (Array.isArray(student) ? student[0] : student) as {
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
 
 const moveSchema = z.object({ seatId: uuid, toClassId: uuid }).strict();
 
@@ -424,7 +451,7 @@ export async function moveStudent(input: z.input<typeof moveSchema>): Promise<Re
   const found = parsed.success ? await seatFor(ctx, parsed.data.seatId) : null;
   if (!parsed.success || !found) return fail(NOT_HERE);
   const to = await classForMember(ctx, parsed.data.toClassId);
-  if (!to) return fail("That class was not found.");
+  if (!to) return classGone(ctx, parsed.data.toClassId);
   const { data: moved, error } = await untypedAdmin().rpc("move_school_student", {
     p_school_id: ctx.school.id,
     p_seat_id: parsed.data.seatId,
@@ -436,7 +463,9 @@ export async function moveStudent(input: z.input<typeof moveSchema>): Promise<Re
     return fail("We couldn't move them. Try again.");
   }
   refresh();
-  return { ok: true, message: `Moved to ${to.name}.` };
+  const who = studentOf(found.seat);
+  const name = [who?.first_name, who?.last_name].filter(Boolean).join(" ") || "The student";
+  return { ok: true, message: `${name} moved to ${to.name}.` };
 }
 
 export async function removeStudent(input: { seatId: string }): Promise<Result> {
@@ -456,8 +485,7 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
     if (error) console.error("[school] student not removed", error.message);
     return fail("We couldn't remove them. Try again.");
   }
-  const raw = seat.student as unknown;
-  const student = (Array.isArray(raw) ? raw[0] : raw) as { first_name: string | null } | null;
+  const student = studentOf(seat);
   // they know the class's code, so it changes with them
   const code = await freshCode(cls.id);
   if (!code) console.error("[school] no new code after a removal", { classId: cls.id });
@@ -498,7 +526,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Check who to nudge.");
   const { to, assignmentId } = parsed.data;
   const mine = new Set((await visibleClasses(ctx)).map((c) => c.id));
-  if (to.some((x) => !mine.has(x.classId))) return fail("That class was not found.");
+  if (to.some((x) => !mine.has(x.classId))) return classGone(ctx, ...to.map((x) => x.classId));
   const a = assignmentId ? await assignmentFor(ctx, assignmentId) : null;
   if (assignmentId && (!a || to.some((x) => x.classId !== a.class_id)))
     return fail("That assignment was not found.");

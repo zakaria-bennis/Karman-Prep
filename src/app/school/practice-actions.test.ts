@@ -86,6 +86,7 @@ vi.mock("@/lib/school/access", () => ({
   classForMember: vi.fn(async (_c: unknown, id: string) =>
     id === CLASS ? { id, name: "Period 2" } : null
   ),
+  closedClasses: async () => [],
 }));
 const questionsForClass = vi.fn(async () => ["q1", "q2"] as string[] | null);
 vi.mock("@/lib/school/class-questions", () => ({ questionsForClass }));
@@ -125,7 +126,11 @@ beforeEach(() => {
 });
 
 it("starts one, with the questions its length holds", async () => {
-  expect(await startPractice(start)).toMatchObject({ ok: true, id: NEW });
+  expect(await startPractice(start)).toMatchObject({
+    ok: true,
+    message: "Practice started.",
+    id: NEW,
+  });
   expect(questionsForClass).toHaveBeenCalledWith("skill_practice", "m-percentages", new Set(), 10);
   expect(tables.school_assignments[0]).toMatchObject({ class_id: CLASS, practice_minutes: 15 });
 });

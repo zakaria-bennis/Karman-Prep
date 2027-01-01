@@ -2,7 +2,7 @@
 // A sheet: rises from the bottom of a phone, settles in the middle of a desktop. Escape, the way out
 // and a press outside close it; focus moves in when it opens and goes back when it closes.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -15,14 +15,20 @@ import c from "./sheet.module.css";
 const OPENED: object[] = [];
 
 /** The second press of a double press lands on what has just opened under the finger. */
-const SAME_PRESS_MS = 600;
-/** Whether it opened so little time ago that a press on it was meant for what it covers. */
-export function useJustOpened(open: boolean): () => boolean {
-  const at = useRef(0);
+const SAME_PRESS_MS = 400;
+/** Whether a press on it can be meant for it: not in the first moment, when it was meant for what it covers. A
+ *  button that waits for this looks as if it does (aria-disabled, sheet.module.css), and wakes by itself. */
+export function useReady(open: boolean): boolean {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (open) at.current = performance.now();
+    if (!open) return;
+    const t = window.setTimeout(() => setReady(true), SAME_PRESS_MS);
+    return () => {
+      window.clearTimeout(t);
+      setReady(false);
+    };
   }, [open]);
-  return () => performance.now() - at.current < SAME_PRESS_MS;
+  return ready;
 }
 
 export default function Sheet({
@@ -47,7 +53,7 @@ export default function Sheet({
   const still = useCalm();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
-  const justOpened = useJustOpened(open);
+  const ready = useReady(open);
   // The latest onClose, read when Escape is pressed. It is a new function on every render of the
   // page, so the effect below must not depend on it: it would run again on each keystroke in a field,
   // hand focus back to the button behind and take it again 60 ms later (walk, 2026-12-01: quick
@@ -109,7 +115,7 @@ export default function Sheet({
         <div className={`${kitRoot} ${c.layer}`}>
           <motion.div
             className={c.veil}
-            onClick={() => !justOpened() && onClose()}
+            onClick={() => ready && onClose()}
             initial={still ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={still ? undefined : { opacity: 0 }}
