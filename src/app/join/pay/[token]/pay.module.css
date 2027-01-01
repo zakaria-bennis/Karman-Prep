@@ -226,6 +226,15 @@
 }
 
 /* ---- what is due today and the one button: always in reach, over the page while it scrolls ---- */
+/* a control reached with the keyboard stops above it, and the lengths with the price under them */
+:global(html):has(.bar) {
+  scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 88px);
+}
+
+.terms input {
+  scroll-margin-bottom: 96px;
+}
+
 .bar {
   position: sticky;
   bottom: max(12px, env(safe-area-inset-bottom));
