@@ -20,7 +20,6 @@ import { readMoves } from "@/lib/skills/moves-server";
 import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { dailyEmail, dailyHtml, dailySubject, type DailyEmail } from "./daily-email";
-import { readDailyEmailTimes } from "./daily-email-settings";
 import { timedEnv } from "@/lib/mail/timed";
 import {
   runDailyParentEmails,
@@ -43,6 +42,27 @@ type One<T> = T | T[] | null;
 const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 const USER_COLUMNS = "id, clerk_id, email, first_name, last_name, time_zone";
 
+function linkOf(
+  parent: Pick<User, "id" | "email" | "first_name" | "time_zone">,
+  student: Omit<User, "email">
+): DailyEmailLink {
+  const name = [student.first_name, student.last_name].filter(Boolean).join(" ") || "Your student";
+  return {
+    parentUserId: parent.id,
+    parentEmail: parent.email,
+    parentFirstName: parent.first_name,
+    parentTimeZone: parent.time_zone,
+    student: {
+      id: student.id,
+      clerkId: student.clerk_id,
+      // "Your student" whole, never its first word
+      firstName: student.first_name || student.last_name || name,
+      name,
+      timeZone: student.time_zone,
+    },
+  };
+}
+
 export async function loadLinks(): Promise<DailyEmailLink[]> {
   // every link, a page at a time: one read stops at 1,000 rows, so past 1,000 families some would
   // never get the email (data audit, 2026-12-04). A failed page throws, as the single read did.
@@ -60,24 +80,7 @@ export async function loadLinks(): Promise<DailyEmailLink[]> {
     const parent = pick(row.parent);
     const student = pick(row.student);
     if (!parent || !student) return [];
-    const name =
-      [student.first_name, student.last_name].filter(Boolean).join(" ") || "Your student";
-    return [
-      {
-        parentUserId: parent.id,
-        parentEmail: parent.email,
-        parentFirstName: parent.first_name,
-        parentTimeZone: parent.time_zone,
-        student: {
-          id: student.id,
-          clerkId: student.clerk_id,
-          // "Your student" whole, never its first word
-          firstName: student.first_name || student.last_name || name,
-          name,
-          timeZone: student.time_zone,
-        },
-      },
-    ];
+    return [linkOf(parent, student)];
   });
 }
 
@@ -101,10 +104,35 @@ export async function loadDailyEmail(
   return { email, day: report.day };
 }
 
+type Waiting = {
+  day: string;
+  parent_id: string;
+  email: string;
+  first_name: string | null;
+  time_zone: string | null;
+  student: Omit<User, "email">;
+};
+
 const deps: DailyEmailDeps = {
-  loadLinks,
-  loadTimes: (ids) => readDailyEmailTimes(ids),
-  hasDailyReport: (link) => childHasDailyReport(link.student),
+  async takeDue(now, most) {
+    const { data, error } = await untypedAdmin().rpc("parent_reports_due", {
+      p_now: now.toISOString(),
+      p_most: most,
+      p_take: most > 0,
+    });
+    if (error) throw error;
+    const row = ((data ?? []) as { waiting: number; families: Waiting[] }[])[0];
+    const families = (row?.families ?? []).map((f) => ({
+      day: f.day,
+      ...linkOf({ ...f, id: f.parent_id }, f.student),
+    }));
+    return { waiting: Number(row?.waiting ?? 0), families };
+  },
+  async hasDailyReport(link) {
+    // a plan that can not be read throws here, and the family is tried again: below it would count as none
+    await getPlan(link.student.clerkId);
+    return childHasDailyReport(link.student);
+  },
   async isStudyDay(link, now) {
     const { planIds } = await getPlan(link.student.clerkId);
     // a class or a tutor sets the days, so every day counts
@@ -132,35 +160,30 @@ const deps: DailyEmailDeps = {
       day,
     };
   },
-  async claim(link, day) {
-    const { error } = await untypedAdmin().from("parent_daily_email_log").insert({
-      parent_user_id: link.parentUserId,
-      student_user_id: link.student.id,
-      report_day: day,
-    });
-    if (!error) return true;
-    if (error.code === "23505") return false;
-    throw error;
-  },
-  async send(email) {
+  async send(email, key) {
     // Loaded only on a real send: the client refuses to start without a key.
     const { FROM, resend } = await import("@/lib/integrations/resend/client");
-    const { error } = await resend.emails.send({
-      from: FROM,
-      to: email.to,
-      subject: email.subject,
-      html: email.html,
-      headers: email.headers,
-    });
-    if (error) throw new Error(error.message);
+    const { error } = await resend.emails.send(
+      {
+        from: FROM,
+        to: email.to,
+        subject: email.subject,
+        html: email.html,
+        headers: email.headers,
+      },
+      { idempotencyKey: key }
+    );
+    // this family's email for the day went out before, with words from a few minutes earlier
+    if (error && error.name !== "invalid_idempotent_request") throw new Error(error.message);
   },
-  async markSent(link, day, ok) {
-    await untypedAdmin()
+  async mark(family, status) {
+    const { error } = await untypedAdmin()
       .from("parent_daily_email_log")
-      .update({ status: ok ? "sent" : "failed" })
-      .eq("parent_user_id", link.parentUserId)
-      .eq("student_user_id", link.student.id)
-      .eq("report_day", day);
+      .update({ status })
+      .eq("parent_user_id", family.parentUserId)
+      .eq("student_user_id", family.student.id)
+      .eq("report_day", family.day);
+    if (error) throw error;
   },
   log: (message, data) => console.info(message, data),
 };
