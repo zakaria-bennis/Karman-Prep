@@ -6,9 +6,11 @@ import "server-only";
  */
 import { clerkClient } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError, readAccount } from "@/lib/auth/account-read";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
@@ -25,10 +27,10 @@ export interface SchoolViewer {
 export interface SchoolRecord {
   id: string;
   name: string;
-  freeUntil: string;
-  billingStatus: "free_year" | "renewal_set" | "active" | "past_due" | "canceled";
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
+  /** The school's last day, YYYY-MM-DD, free or paid. */
+  until: string;
+  /** Whether that time is paid for, or still the free time a school starts with. */
+  paid: boolean;
 }
 
 export interface SchoolContext {
@@ -52,10 +54,15 @@ export interface ClassRecord {
   /** The teacher's first and last name, or null for a class with no teacher. */
   teacherName: string | null;
   createdAt: string;
+  /** When it was closed; only closedClasses gives one. */
+  closedAt?: string;
 }
 
-/** The signed-in school member and their school, or null when they are not one. */
-export async function loadSchoolContext(): Promise<SchoolContext | null> {
+/** The signed-in school member and their school, or null when they are not one. Read once for a page, its frame
+ *  and its title. */
+export const loadSchoolContext = cache(readContext);
+
+async function readContext(): Promise<SchoolContext | null> {
   const { userId: realUserId } = await safeAuth();
   if (!realUserId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
@@ -73,36 +80,41 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       .eq("clerk_id", clerkId)
       .maybeSingle()
   );
-  if (!user) return null;
-  const { data: membership, error: membershipError } = await supabase
-    .from("school_members")
-    .select(
-      "role, school:schools!school_members_school_id_fkey (id, name, free_until, billing_status, stripe_customer_id, stripe_subscription_id)"
-    )
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (membershipError) throw new AccountReadError(membershipError);
-  if (!membership) {
-    // an open invite to this person's verified email becomes a membership the first time they open
-    // the portal; never while an admin is only viewing as them
-    if (isImpersonating) return null;
-    if (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId)))
-      return loadSchoolContext();
+  if (!user) {
+    // someone invited who has never had an account: this is the first page they open
+    if (!isImpersonating && (await ensureUserRow(clerkId))) return readContext();
     return null;
   }
-  type SchoolRow = {
+  const { data: memberships, error: membershipError } = await supabase
+    .from("school_members")
+    .select(
+      "role, school:schools!school_members_school_id_fkey (id, name, free_until, paid_at, closed_at)"
+    )
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+  if (membershipError) throw new AccountReadError(membershipError);
+  type School = {
     id: string;
     name: string;
     free_until: string;
-    billing_status: SchoolRecord["billingStatus"];
-    stripe_customer_id: string | null;
-    stripe_subscription_id: string | null;
+    paid_at: string | null;
+    closed_at: string | null;
   };
-  const raw = (membership as { school: SchoolRow | SchoolRow[] | null }).school;
-  const s = Array.isArray(raw) ? raw[0] : raw;
-  if (!s) return null;
+  const mine = (
+    (memberships ?? []) as { role: "admin" | "teacher"; school: School | School[] | null }[]
+  ).flatMap((m) => {
+    const school = Array.isArray(m.school) ? m.school[0] : m.school;
+    return school ? [{ role: m.role, school }] : [];
+  });
+  const open = mine.find((m) => !m.school.closed_at);
+  if (!open) {
+    // an open invite to this person's verified email becomes a membership the first time they open
+    // the portal; never while an admin is only viewing as them
+    if (!isImpersonating && (await acceptInvite(user.id as string, await verifiedEmailOf(clerkId))))
+      return readContext();
+    return null;
+  }
+  const s = open.school;
   return {
     viewer: {
       userId: user.id as string,
@@ -110,15 +122,8 @@ export async function loadSchoolContext(): Promise<SchoolContext | null> {
       firstName: (user.first_name as string | null) ?? null,
       email: (user.email as string | null) ?? null,
     },
-    school: {
-      id: s.id,
-      name: s.name,
-      freeUntil: s.free_until,
-      billingStatus: s.billing_status,
-      stripeCustomerId: s.stripe_customer_id,
-      stripeSubscriptionId: s.stripe_subscription_id,
-    },
-    role: (membership as { role: "admin" | "teacher" }).role,
+    school: { id: s.id, name: s.name, until: s.free_until, paid: !!s.paid_at },
+    role: open.role,
     readOnly: isImpersonating,
   };
 }
@@ -166,12 +171,12 @@ export async function acceptInvite(
     .gt("expires_at", at)
     .select("id");
   if (claimError || claimed?.length !== 1) return false;
-  const { error: memberError } = await supabase
-    .from("school_members")
-    .upsert(
-      { school_id: invite.school_id, user_id: userId, role: invite.role },
-      { onConflict: "school_id,user_id", ignoreDuplicates: true }
-    );
+  const { error: memberError } = await supabase.from("school_members").upsert(
+    { school_id: invite.school_id, user_id: userId, role: invite.role },
+    // one who teaches there already becomes the admin they were asked to be; a teacher's invite takes no
+    // admin's place away
+    { onConflict: "school_id,user_id", ignoreDuplicates: invite.role !== "admin" }
+  );
   if (memberError) {
     console.error("[school] invite could not be taken up", memberError.message);
     // give the invite back, so the next visit can try again
@@ -187,8 +192,42 @@ export async function acceptInvite(
 
 export async function requireSchoolContext(): Promise<SchoolContext> {
   const ctx = await loadSchoolContext();
-  if (!ctx) redirect("/dashboard/student");
+  if (!ctx) redirect("/school/no-school");
   return ctx;
+}
+
+/** For someone the school portal did not open for: who they are here, and the school that was closed, if one was. */
+export async function loadNoSchool(): Promise<{
+  email: string | null;
+  role: string | null;
+  closed: { name: string; admin: boolean } | null;
+  /** A Karman admin looking as them: never offered their sign out. */
+  viewing: boolean;
+} | null> {
+  const { userId: realUserId } = await safeAuth();
+  if (!realUserId) return null;
+  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
+  const supabase = untypedAdmin();
+  const user = await readAccount<{ id: string; email: string | null; role: string | null }>(() =>
+    supabase.from("users").select("id, email, role").eq("clerk_id", clerkId).maybeSingle()
+  );
+  const { data } = user
+    ? await supabase
+        .from("school_members")
+        .select("role, school:schools!school_members_school_id_fkey (name)")
+        .eq("user_id", user.id)
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const read = data?.school as { name: string } | { name: string }[] | null | undefined;
+  const school = Array.isArray(read) ? read[0] : read;
+  return {
+    // the address an invite is checked against
+    email: (await verifiedEmailOf(clerkId)) ?? user?.email ?? null,
+    role: user?.role ?? null,
+    closed: school ? { name: school.name, admin: data?.role === "admin" } : null,
+    viewing: isImpersonating,
+  };
 }
 
 /** A school admin's context; anyone else is sent to Today. */
@@ -199,16 +238,26 @@ export async function requireSchoolAdmin(): Promise<SchoolContext> {
 }
 
 /** The classes this member may see: all of the school's for an admin, their own for a teacher. */
-export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]> {
+export const visibleClasses = cache(
+  (ctx: SchoolContext): Promise<ClassRecord[]> => classesOf(ctx, false)
+);
+
+/** The closed ones among them, the last to close first: their results can be read, and they can be opened again. */
+export const closedClasses = async (ctx: SchoolContext): Promise<ClassRecord[]> =>
+  (await classesOf(ctx, true)).sort((a, b) => b.closedAt!.localeCompare(a.closedAt!));
+
+async function classesOf(ctx: SchoolContext, closed: boolean): Promise<ClassRecord[]> {
   const supabase = untypedAdmin();
-  let query = supabase
+  const all = supabase
     .from("school_classes")
     .select(
-      "id, name, join_code, meeting, teacher_user_id, created_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
+      "id, name, join_code, meeting, teacher_user_id, created_at, archived_at, teacher:users!school_classes_teacher_user_id_fkey (first_name, last_name)"
     )
-    .eq("school_id", ctx.school.id)
-    .is("archived_at", null)
-    .order("created_at", { ascending: true });
+    .eq("school_id", ctx.school.id);
+  let query = (closed ? all.not("archived_at", "is", null) : all.is("archived_at", null)).order(
+    "created_at",
+    { ascending: true }
+  );
   if (ctx.role === "teacher") query = query.eq("teacher_user_id", ctx.viewer.userId);
   const { data, error } = await query;
   if (error) throw error;
@@ -221,6 +270,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       meeting: unknown;
       teacher_user_id: string | null;
       created_at: string;
+      archived_at: string | null;
       teacher: Teacher | Teacher[] | null;
     }[]
   ).map((c) => {
@@ -234,6 +284,7 @@ export async function visibleClasses(ctx: SchoolContext): Promise<ClassRecord[]>
       teacherUserId: c.teacher_user_id,
       teacherName: c.teacher_user_id ? (teacherName ?? "A teacher") : null,
       createdAt: c.created_at,
+      ...(c.archived_at ? { closedAt: c.archived_at } : {}),
     };
   });
   // by name, as a teacher keeps them: Period 2 before Period 10

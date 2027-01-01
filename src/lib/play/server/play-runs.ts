@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadAdmittedBank, loadAdmittedByIds, type AdmittedBank } from "@/lib/assembler/bank";
-import { FREE_QUESTIONS_MESSAGE, PlanLimitError } from "@/lib/assembler/plan-limit";
+import { PlanLimitError, usedQuestionsMessage } from "@/lib/assembler/plan-limit";
 import { oneOfEachVariantFamily } from "@/lib/assembler/variant-family";
 import { assertNotProOnly, assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { examName } from "@/lib/exams/placement";
@@ -540,7 +540,8 @@ export async function startReview(
         heldElsewhere
       )
     : null;
-  if (askable.length && room?.size === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+  if (askable.length && room?.size === 0)
+    throw new PlanLimitError(usedQuestionsMessage(access.questionLimit));
   const found = askable.filter((m) => !room || room.has(m.id)).slice(0, size);
   const ids = (mistakeSet ? mixSkills(found, skillOf) : found).map((m) => m.id);
   // it stays while all it asks is still to put right, it asks as many as one made now would, and the plan still

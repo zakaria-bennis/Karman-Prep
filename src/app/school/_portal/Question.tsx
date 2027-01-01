@@ -7,11 +7,13 @@ import FigureChoices from "@/components/learn/figures/FigureChoices";
 import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
 import QuestionTable from "@/components/learn/QuestionTable";
+import { ExplanationBody } from "@/components/learn/quiz-shell/ExplanationBody";
 import { ExplanationFigure } from "@/components/learn/quiz-shell/ExplanationFigure";
 import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import { useDrawnChoices } from "@/app/dashboard/student/_portal/MistakeLogFigure";
-import { raisePowers } from "@/lib/quiz/tidy-math";
+import { wordsOf } from "@/app/dashboard/student/_portal/mistakeLogData";
 import type { ReviewQuestion } from "@/lib/school/review";
+import type { AnswerLetter } from "@/types/quiz";
 import r from "./review.module.css";
 
 const LETTERS = "ABCDEFGH";
@@ -34,8 +36,8 @@ export function Question({
   q: ReviewQuestion;
   /** Each student's name by seat; without it the picks are counted, not named. */
   nameOf?: ReadonlyMap<string, string>;
-  /** The wrong choice many picked, from 0. */
-  same?: number | null;
+  /** The wrong answer many gave: a choice, from 0, or what they typed. */
+  same?: { picked: number; given: string } | null;
   /** Nothing gives the answer away: no right choice, no picks, no reason. */
   asking?: boolean;
   /** On the board, where the teacher says why. */
@@ -51,11 +53,11 @@ export function Question({
     return them.length ? [students(them.length)] : [];
   };
   const right = q.asked - q.missed.length;
-  /** Beside a choice: who picked it, and in words that it is the right one where nobody is named. */
+  /** Beside the right one: that it is, in words, and how many had it where nobody is named. */
+  const correct = ["Right answer", ...(right > 0 && !nameOf ? [students(right)] : [])];
+  /** Beside a choice: who picked it. */
   const beside = (i: number): string[] =>
-    asking || nameOf || i !== sample.answer
-      ? who((m) => m.picked === i)
-      : ["Right answer", ...(right > 0 ? [students(right)] : [])];
+    asking || i !== sample.answer ? who((m) => m.picked === i) : correct;
   // typed answers: each wrong one with who typed it
   const typed = [...new Set(q.missed.map((m) => m.given.trim()))];
   return (
@@ -63,16 +65,17 @@ export function Question({
       <div className={`figure-glass ${r.body}`}>
         {sample.figure && <FigureSlot q={sample.figure} calculator={false} />}
         <div className={r.prompt}>
-          <MathText text={sample.prompt} serializedFunctionLines={math} equationLines={math} />
+          <MathText text={wordsOf(sample)} serializedFunctionLines={math} equationLines={math} />
         </div>
         {sample.typed ? (
           <ol className={r.choices}>
             <li data-right={!asking || undefined}>
               <i>=</i>
               <span>{asking ? "Students type the answer" : sample.typed.correct}</span>
+              {!asking && <Names who={correct} />}
             </li>
             {(asking ? [] : typed).map((given) => (
-              <li key={given}>
+              <li key={given} data-same={given === same?.given || undefined}>
                 <i>=</i>
                 <span>{given || "No answer"}</span>
                 <Names who={who((m) => m.given.trim() === given)} />
@@ -109,7 +112,7 @@ export function Question({
                 <li
                   key={i}
                   data-right={(!asking && i === sample.answer) || undefined}
-                  data-same={i === same || undefined}
+                  data-same={i === same?.picked || undefined}
                 >
                   <i>{LETTERS[i]}</i>
                   <span>
@@ -133,7 +136,17 @@ export function Question({
         {sample.why && !asking && !board && (
           <div className={r.why}>
             <ExplanationFigure spec={sample.whyFigure} />
-            <MathText text={raisePowers(sample.why)} />
+            <ExplanationBody
+              q={{
+                answer_choices: sample.choices.map((choice, i) => ({
+                  id: LETTERS[i],
+                  question_id: q.id,
+                  letter: LETTERS[i] as AnswerLetter,
+                  choice_text: choice,
+                })),
+              }}
+              text={sample.why}
+            />
           </div>
         )}
       </div>
