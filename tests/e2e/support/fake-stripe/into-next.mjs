@@ -1,4 +1,4 @@
-// Loaded into the site's server by a test (NODE_OPTIONS=--require): calls to Stripe go to the made-up one.
+// Loaded into the site's server by a test (NODE_OPTIONS=--import): calls to Stripe go to the made-up one.
 // It refuses to run with a real key.
 if (/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || ""))
   throw new Error("The made-up Stripe never runs with a live key.");

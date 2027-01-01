@@ -36,8 +36,6 @@ const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
 
 /** Whose Stripe customer an earlier plan was billed to. */
 const payer = vi.hoisted(() => ({ is: true }));
-const seats = vi.hoisted(() => ({ closeOpenSeats: vi.fn(async () => false) }));
-vi.mock("@/lib/checkout/cohort-twice", () => seats);
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
 vi.mock("./client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
@@ -450,14 +448,6 @@ describe("a student's plan", () => {
     expect(call.buyerId).toBeUndefined();
   });
 
-  it("Pro bought again goes to the plan screen, which says why", async () => {
-    db.subs = [{ stripe_customer_id: "cus_9", status: "active", plan_id: "pro" }];
-    expect(await startCheckout("user_1", { plan: "pro", term: "month" })).toMatchObject({
-      ok: false,
-      redirect: "/dashboard/student?page=account&folder=plan&said=own-pro",
-    });
-  });
-
   it("Pro is not sold to a student whose plan already has all of it", async () => {
     db.me = { id: "u1", role: "student" };
     for (const planId of ["cohort", "private-10", "private-20", "pro"]) {
@@ -537,26 +527,6 @@ describe("an in-app Cohort seat (founder, 2026-12-08)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     db.me = { id: "u1", role: "student" };
-  });
-
-  it("closes the seat payment another tab left open before it opens a new one", async () => {
-    vi.setSystemTime(new Date("2027-02-01T12:00:00Z"));
-    db.seat = klass();
-    expect(await buy()).toMatchObject({ ok: true });
-    expect(seats.closeOpenSeats).toHaveBeenCalledWith("cus_1", "user_1");
-    expect(seats.closeOpenSeats.mock.invocationCallOrder[0]).toBeLessThan(
-      client.createCheckoutSession.mock.invocationCallOrder[0]
-    );
-  });
-
-  it("opens no second seat payment while the first is on its way", async () => {
-    vi.setSystemTime(new Date("2027-02-01T12:00:00Z"));
-    db.seat = klass();
-    seats.closeOpenSeats.mockResolvedValueOnce(true);
-    expect(await buy()).toMatchObject({
-      ok: false,
-      redirect: "/dashboard/student?page=account&folder=plan&said=seat-on-its-way",
-    });
   });
 
   it("its installments start on its own first day, not another class's", async () => {

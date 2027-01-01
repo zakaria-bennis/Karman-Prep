@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const s = vi.hoisted(() => ({
-  open: [] as { id: string; metadata: Record<string, string> }[],
+  /** every seat payment at Stripe, open or not */
+  open: [] as Record<string, unknown>[],
   closed: [] as string[],
   grants: [] as Record<string, unknown>[],
   deleted: [] as string[],

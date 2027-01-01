@@ -181,7 +181,7 @@ export default defineConfig({
       env: {
         DEV_IMPERSONATE_CLERK_ID: "dev_seed_admin",
         FAKE_STRIPE_URL: FAKE_STRIPE,
-        NODE_OPTIONS: `--require ${path.join(__dirname, "tests/e2e/support/fake-stripe/into-next.cjs")}`,
+        NODE_OPTIONS: `--import ${path.join(__dirname, "tests/e2e/support/fake-stripe/into-next.mjs")}`,
         STRIPE_SECRET_KEY: "sk_test_made_up",
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_made_up",
         STRIPE_WEBHOOK_SECRET: "whsec_made_up",
