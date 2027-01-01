@@ -33,6 +33,7 @@ import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
 import { useQuietRefresh } from "./useQuietRefresh";
+import { useStillHeld } from "./useStillHeld";
 import { DOOR_MS, clock, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
 import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
@@ -342,6 +343,7 @@ function Session({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
+  const held = useStillHeld([of], now).length > 0;
   const door = !over && Date.parse(of.start) - now < DOOR_MS;
   const ahead = Date.parse(of.start) > now;
 
@@ -473,21 +475,22 @@ function Session({
       </>
     );
 
-  const zoom: ReactNode = over ? null : of.kind === "private" ? (
-    <StartZoom key="zoom" bookingId={of.id} quiet={!door} />
-  ) : of.kind === "own" ? (
-    <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
-  ) : of.joinUrl ? (
-    <a
-      key="zoom"
-      className={door ? kit.go : kit.quiet}
-      href={of.joinUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      Start on Zoom
-    </a>
-  ) : null;
+  const zoom: ReactNode =
+    over && !held ? null : of.kind === "private" ? (
+      <StartZoom key="zoom" bookingId={of.id} quiet={!door} />
+    ) : of.kind === "own" ? (
+      <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
+    ) : of.joinUrl ? (
+      <a
+        key="zoom"
+        className={door ? kit.go : kit.quiet}
+        href={of.joinUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Start on Zoom
+      </a>
+    ) : null;
   const main = door || wants ? kit.quiet : kit.go;
   return (
     <>

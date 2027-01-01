@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ only: null as string[] | null }));
+vi.mock("./session-actions", () => ({ sessionEnded: async () => null }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn(async () => null) }));
 vi.mock("./SchedulePay", () => ({ default: () => null }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));

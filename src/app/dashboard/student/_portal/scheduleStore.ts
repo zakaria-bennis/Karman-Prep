@@ -127,10 +127,18 @@ export const schedule = {
       !!live &&
       state.live?.eventTypeId === live.eventTypeId &&
       state.times === "ready";
+    // the server never knows who pressed Join: what this page knows is kept
+    const inIt = new Set(
+      state.child === child ? state.account?.sessions.flatMap((s) => (s.joined ? s.id : [])) : []
+    );
+    const account = changed.get(real) ?? real.account;
     on = real;
     set({
       ...state,
-      account: changed.get(real) ?? real.account,
+      account: {
+        ...account,
+        sessions: account.sessions.map((s) => (inIt.has(s.id) ? { ...s, joined: true } : s)),
+      },
       sync: keptSync(),
       full: false,
       fresh: [],

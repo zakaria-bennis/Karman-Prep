@@ -4,7 +4,7 @@
 // to teach next (the skills the most of it still misses, with who) and its homework at the left; its
 // students and its classes held at the right. Attendance is one sheet with everyone down as here
 // (AttendSheet.tsx); the guarantee counts it, so a student near the limit shows as slipping.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -19,6 +19,8 @@ import { actionClassView } from "./actions";
 import type { Go } from "./go";
 import { land } from "./keptFocus";
 import { Blank, TeachList } from "./TeachList";
+import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { useStillHeld } from "./useStillHeld";
 import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import s from "./student.module.css";
@@ -98,6 +100,18 @@ function Class({
   const [assign, setAssign] = useState<string[] | null>(null);
   const [attend, setAttend] = useState<Held | null>(null);
   const [all, setAll] = useState(false);
+  const now = useClock();
+  const stillHeld = useStillHeld(
+    useMemo(
+      () =>
+        view.sessions.map((x) => ({
+          ...{ id: x.id, start: x.start, end: x.end, joinUrl: x.joinUrl },
+          ...{ kind: "class" as const, cohortId: view.id, status: "scheduled", noteSent: false },
+        })),
+      [view]
+    ),
+    now
+  );
   // "Show all" goes as it is pressed: on to the first class it brought
   const classesHeld = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -118,12 +132,13 @@ function Class({
       />
     );
 
-  const now = Date.now();
   const size = view.members.length;
   const held = view.sessions.filter((x) => Date.parse(x.start) <= now).reverse();
   const last = held[0];
   const next = view.sessions.find((x) => Date.parse(x.end) > now);
   const door = !!next && Date.parse(next.start) - now < DOOR_MS;
+  /** The next one from ten minutes before it, else one still going past its end. */
+  const room = (door ? next : stillHeld.at(-1))?.joinUrl;
   const toMark = !!last && !marked(last) && size > 0;
   const planned = plan.map((p) => ID_OF.get(p.skill)).filter((x): x is string => !!x);
   const practiced = view.members.filter((m) => m.week > 0).length;
@@ -131,13 +146,8 @@ function Class({
   return (
     <div className={t.page}>
       <Head title={view.name} back={back}>
-        {door && next?.joinUrl && (
-          <a
-            className={toMark ? kit.quiet : kit.go}
-            href={next.joinUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
+        {room && (
+          <a className={toMark ? kit.quiet : kit.go} href={room} target="_blank" rel="noreferrer">
             Start on Zoom
           </a>
         )}

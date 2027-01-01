@@ -8,6 +8,7 @@ import type { RosterStudent, TutorSession } from "@/lib/tutor-portal/types";
 
 const calls = vi.hoisted(() => ({ own: vi.fn(), booked: vi.fn(), scroll: vi.fn() }));
 const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("./dishonesty-actions", () => ({

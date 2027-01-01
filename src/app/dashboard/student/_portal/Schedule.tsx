@@ -30,6 +30,7 @@ import {
   MIN,
   clock,
   doorOf,
+  endOf,
   hours,
   meetingOf,
   skyOf,
@@ -38,10 +39,15 @@ import {
   type Session,
 } from "./scheduleData";
 import { schedule, split, useReadAgain, useSchedule } from "./scheduleStore";
+import { sessionEnded } from "./session-actions";
 import { useFreshPage } from "./useFreshPage";
+import { useRunningOver } from "./useRunningOver";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
+
+const NONE: Session[] = [];
+const askEnded = (s: Session) => sessionEnded(s.id);
 
 type Pane = { kind: "book" } | { kind: "move"; id: string } | { kind: "past"; id: string };
 
@@ -203,7 +209,15 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   /* a real student's own schedule is put in place after the first paint; until then the made-up
      one is never drawn */
   const waiting = real !== null && !loaded;
-  const { upcoming, past } = split(account, now);
+  const { upcoming, past: gone } = split(account, now);
+  // past its end and maybe still being held: its card and its Join stay, and it is behind once they go
+  const late = useRunningOver(
+    loaded ? gone.filter((s) => s.state === "done") : NONE,
+    endOf,
+    now,
+    askEnded
+  ).filter((s) => meetingOf(s));
+  const past = gone.filter((s) => !late.some((l) => l.id === s.id));
   const h = hours(account);
   const [pane, setPane] = useState<Pane>({ kind: "book" });
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
@@ -231,25 +245,30 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
 
   const next = upcoming[0];
   // a page left open still holds what it read long ago: it is read again when Join opens, for a session the tutor
-  // moved, canceled or gave a link since, and every minute while there is no link to join by
+  // moved, canceled or gave a link since, and every minute until it is joined: the room may change till then
   const door = loaded && next ? doorOf(next, now) : "early";
   const begins = door === "early" || door === "over" ? null : next.id;
-  const noLink = begins !== null && !meetingOf(next);
+  const looks = begins !== null && !next.joined;
   useEffect(() => {
     if (begins) readAgain();
   }, [begins, readAgain]);
   useEffect(() => {
-    if (!noLink) return;
+    if (!looks) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible" && navigator.onLine) readAgain();
     }, MIN);
     return () => window.clearInterval(timer);
-  }, [noLink, readAgain]);
+  }, [looks, readAgain]);
   const moving =
     pane.kind === "move" ? (account.sessions.find((s) => s.id === pane.id) ?? null) : null;
   const viewed = pane.kind === "past" ? account.sessions.find((s) => s.id === pane.id) : undefined;
   const move = (session: Session) => show({ kind: "move", id: session.id });
-  const rest = next && doorOf(next, now) !== "over" ? upcoming.slice(1) : upcoming;
+  /** One still being held has the card; the next joins it there when its own Join opens. */
+  const cards = [
+    ...late,
+    ...(next && doorOf(next, now) !== "over" && (!late.length || door !== "early") ? [next] : []),
+  ];
+  const rest = upcoming.filter((s) => !cards.includes(s));
   const list = tab === "upcoming" ? rest : past;
   // the rows come in as a wave when the list is switched
   const items = useRef<HTMLUListElement>(null);
@@ -271,25 +290,30 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
         />
       </section>
 
-      <section
-        className={`${lib.glass} ${styles.next}`}
-        aria-label="Next session"
-        data-sky={sky ?? skyOf(next ? next.start : now)}
-        data-arrive
-      >
-        {next ? (
-          <Next
-            account={account}
-            session={next}
-            now={now}
-            sky={sky}
-            onMove={move}
-            onChat={() => onGo("chat")}
-          />
-        ) : (
-          <Idle now={now} sky={sky} />
-        )}
-      </section>
+      <div className={styles.cards}>
+        {(cards.length ? cards : [null]).map((of) => (
+          <section
+            key={of?.id ?? "none"}
+            className={`${lib.glass} ${styles.next}`}
+            aria-label="Next session"
+            data-sky={sky ?? skyOf(of ? of.start : now)}
+            data-arrive
+          >
+            {of ? (
+              <Next
+                account={account}
+                session={of}
+                now={now}
+                sky={sky}
+                onMove={move}
+                onChat={() => onGo("chat")}
+              />
+            ) : (
+              <Idle now={now} sky={sky} />
+            )}
+          </section>
+        ))}
+      </div>
 
       <section
         className={`${lib.glass} ${styles.pane}`}

@@ -29,6 +29,7 @@ import { Slipping, Urgent } from "./Urgent";
 import { daysFrom, useStudentById, useTutor } from "./tutorData";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
+import { useStillHeld } from "./useStillHeld";
 import s from "./today.module.css";
 import t from "./tutor.module.css";
 
@@ -56,12 +57,20 @@ export default function Today({ onGo }: { onGo: Go }) {
     () => data.sessions.filter((x) => !doneIds.has(`ended ${x.id}`)),
     [data.sessions, doneIds]
   );
-  const next = useMemo(
-    () => sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
-    [sessions, minute]
-  );
+  const held = useStillHeld(sessions, now);
+  const heldIds = held.map((x) => x.id).join(" ");
+  // one still held past its end keeps the banner, until the next has begun: then it stands in the list, with its Join
+  const next = useMemo(() => {
+    const on = heldIds.split(" ");
+    const ahead = sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute);
+    if (ahead && Date.parse(ahead.start) <= minute) return ahead;
+    return sessions.find((x) => on.includes(x.id)) ?? ahead ?? null;
+  }, [sessions, minute, heldIds]);
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
-  const rest = useMemo(() => restOfToday(sessions, next, minute), [sessions, next, minute]);
+  const rest = useMemo(
+    () => restOfToday(sessions, next, minute, heldIds.split(" ")),
+    [sessions, next, minute, heldIds]
+  );
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
     const ids = [...(nextStudent ? [nextStudent.clerkId] : []), ...meets];

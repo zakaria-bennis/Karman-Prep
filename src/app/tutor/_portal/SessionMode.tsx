@@ -203,7 +203,7 @@ function Teach({
   const [early, setEarly] = useState<{ left: number; begun: boolean } | null>(null);
   const ended = () => {
     if (!bookingId) return back.go();
-    if (early) markDone({ id: `ended ${bookingId}`, kind: "ended" });
+    markDone({ id: `ended ${bookingId}`, kind: "ended" });
     onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size });
   };
   const end = () => {

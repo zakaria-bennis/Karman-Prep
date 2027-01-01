@@ -47,7 +47,9 @@ export function NextBanner({
         {next && (
           <p>
             {begun
-              ? `Now, until ${clock(next.end)}`
+              ? Date.parse(next.end) <= now
+                ? `${clock(next.start)} to ${clock(next.end)}`
+                : `Now, until ${clock(next.end)}`
               : `${dayWord(next.start, now)}, ${clock(next.start)}`}
           </p>
         )}

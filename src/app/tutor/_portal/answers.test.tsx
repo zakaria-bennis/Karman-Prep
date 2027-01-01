@@ -12,6 +12,7 @@ const tutor = vi.hoisted(() => ({
   classes: [] as unknown[],
   seats: null as unknown,
 }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("./actions", () => ({
   actionClassView: calls.classView,
   actionAssignClass: vi.fn(),

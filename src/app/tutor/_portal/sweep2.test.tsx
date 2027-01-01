@@ -16,6 +16,7 @@ const tutor = vi.hoisted(() => ({
   chatMarks: [] as unknown[],
   setup: null,
 }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("../affiliate-actions", () => ({}));
 vi.mock("./connection-actions", () => ({
   actionCheckConnections: vi.fn(async () => ({ ok: false })),

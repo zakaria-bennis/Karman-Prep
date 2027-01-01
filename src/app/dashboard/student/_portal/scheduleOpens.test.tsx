@@ -2,9 +2,10 @@
 // A page left open reads the sessions again when Join opens, so a session the tutor moved or canceled, or a link they
 // added, is there at its hour; while there is no link it looks every minute. Made-up people.
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ read: vi.fn(), real: null as unknown }));
+const h = vi.hoisted(() => ({ read: vi.fn(), real: null as unknown, ended: vi.fn() }));
+vi.mock("./session-actions", () => ({ sessionEnded: h.ended }));
 vi.mock("./useFreshPage", () => ({ useFreshPage: () => h.read }));
 vi.mock("./portalData", () => ({
   usePortalData: () => ({ schedule: h.real }),
@@ -26,14 +27,16 @@ import Schedule from "./Schedule";
 
 const START = Date.parse("2027-01-06T22:00:00Z");
 const MIN = 60_000;
-const page = (joinUrl?: string) => ({
+let made = 0;
+/** Each its own session: the page remembers which were joined. */
+const page = (joinUrl?: string, id = `b${(made += 1)}`) => ({
   account: {
     pack: "private-20",
     bought: 20,
     bonusMinutes: 0,
     latePass: true,
     moves: [],
-    sessions: [{ id: "b1", start: START, minutes: 60, focus: [], state: "booked", joinUrl }],
+    sessions: [{ id, start: START, minutes: 60, focus: [], state: "booked", joinUrl }],
   },
   tutor: { name: "Priya Shah", clerkId: "t", eventTypeId: null },
   satDay: null,
@@ -46,6 +49,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(START - 8 * MIN);
   h.read.mockClear();
+  h.ended.mockReset().mockResolvedValue(false);
   window.matchMedia = ((media: string) => ({
     matches: true,
     media,
@@ -55,30 +59,106 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-it("reads the sessions again once, when Join opens", () => {
+it("reads the sessions again when Join opens, and each minute until it is pressed", () => {
   h.real = page("https://zoom.us/j/1");
   render(<Schedule onGo={() => {}} />);
   pass(2);
   expect(h.read).not.toHaveBeenCalled();
   pass(2);
-  expect(screen.getByRole("button", { name: "Join" })).toBeEnabled();
-  expect(h.read).toHaveBeenCalledOnce();
+  const join = screen.getByRole("button", { name: "Join" });
+  expect(join).toBeEnabled();
+  pass(3);
+  const looks = h.read.mock.calls.length;
+  expect(looks).toBeGreaterThanOrEqual(3);
+  vi.spyOn(window, "open").mockReturnValue(null);
+  act(() => join.click());
   pass(20);
-  expect(h.read).toHaveBeenCalledOnce();
+  expect(h.read).toHaveBeenCalledTimes(looks);
 });
 
-it("looks every minute for a link that is not there, until it is", () => {
-  h.real = page();
+const room = (n: number) => `https://zoom.us/j/${n}`;
+const settle = async (minutes: number) => {
+  for (let i = 0; i < minutes; i += 1)
+    await act(async () => void (await vi.advanceTimersByTimeAsync(MIN)));
+};
+/** How many Join buttons can be pressed. */
+const joins = () =>
+  screen
+    .queryAllByRole("button", { name: "Join" })
+    .filter((b) => !(b as HTMLButtonElement).disabled).length;
+
+describe("past its end", () => {
+  const at = async (minutes: number) => {
+    vi.setSystemTime(START + minutes * MIN);
+    render(<Schedule onGo={() => {}} />);
+    await settle(0);
+    await act(async () => {});
+  };
+
+  it("Join stays at each minute while it is still held, 15 at most, and the hours do not change", async () => {
+    h.ended.mockResolvedValue(false);
+    h.real = page(room(1));
+    await at(58);
+    const seen: number[] = [];
+    for (let m = 58; m < 80; m += 1) {
+      seen.push(joins());
+      await settle(1);
+    }
+    expect(seen).toEqual([...Array(17).fill(1), ...Array(5).fill(0)]);
+    expect(screen.getByLabelText("Hours")).toHaveTextContent("19");
+  });
+
+  it("Join goes once the tutor has ended it", async () => {
+    h.ended.mockResolvedValue(false);
+    h.real = page(room(1));
+    await at(59);
+    await settle(4);
+    expect(joins()).toBe(1);
+    h.ended.mockResolvedValue(true);
+    await settle(1);
+    expect(joins()).toBe(0);
+  });
+
+  it("a page opened after the end shows Join only when it is known to go on", async () => {
+    h.ended.mockResolvedValue(true);
+    h.real = page(room(1));
+    await at(65);
+    expect(joins()).toBe(0);
+    cleanup();
+    h.ended.mockResolvedValue(false);
+    await at(65);
+    expect(joins()).toBe(1);
+  });
+
+  it("the next one is reached beside it, as its own Join opens", async () => {
+    h.ended.mockResolvedValue(false);
+    const two = page(room(1));
+    two.account.sessions.push({
+      ...two.account.sessions[0],
+      ...{ id: "second", start: START + 65 * MIN, joinUrl: room(2) },
+    });
+    h.real = two;
+    await at(62);
+    expect(joins()).toBe(2);
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    act(() => screen.getAllByRole("button", { name: "Join" }).forEach((b) => b.click()));
+    expect(opened.mock.calls.map((c) => c[0])).toEqual([room(1), room(2)]);
+    await settle(14);
+    expect(joins()).toBe(1);
+  });
+});
+
+it("looks every minute for a link that is not there", () => {
+  h.real = page(undefined, "late link");
   const { rerender } = render(<Schedule onGo={() => {}} />);
   pass(6);
   const looks = h.read.mock.calls.length;
   expect(looks).toBeGreaterThanOrEqual(3);
-  h.real = page("https://zoom.us/j/1");
+  h.real = page("https://zoom.us/j/1", "late link");
   rerender(<Schedule onGo={() => {}} />);
-  pass(5);
   expect(screen.getByRole("button", { name: "Join" })).toBeEnabled();
-  expect(h.read).toHaveBeenCalledTimes(looks);
 });

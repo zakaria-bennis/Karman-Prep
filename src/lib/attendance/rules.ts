@@ -107,6 +107,14 @@ export function timesOf(visits: readonly Visit[], slot: Slot): Times {
   return { student: came("student"), tutor: came("tutor"), other: came("other") };
 }
 
+/** The room was closed after the session began, and nobody has come into it since. */
+export function roomClosed(visits: readonly Visit[], start: string): boolean {
+  const last = (is: (v: Visit) => boolean) =>
+    Math.max(0, ...visits.filter(is).map((v) => Date.parse(v.at)));
+  const closed = last((v) => v.who === "room");
+  return closed > Date.parse(start) && closed >= last((v) => v.what === "in");
+}
+
 export function judge(
   visits: readonly Visit[],
   slot: Slot,

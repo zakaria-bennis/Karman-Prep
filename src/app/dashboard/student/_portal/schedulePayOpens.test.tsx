@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ loadStripe: vi.fn(() => new Promise(() => {})) }));
+vi.mock("./session-actions", () => ({ sessionEnded: async () => null }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({}));
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));

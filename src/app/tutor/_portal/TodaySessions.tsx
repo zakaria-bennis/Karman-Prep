@@ -13,13 +13,15 @@ import s from "./today.module.css";
 export function restOfToday(
   all: readonly TutorSession[],
   next: TutorSession | null,
-  now: number
+  now: number,
+  /** Past their end and still being held. */
+  held: readonly string[] = []
 ): TutorSession[] {
   return all.filter(
     (x) =>
       x !== next &&
       x.status === "scheduled" &&
-      Date.parse(x.end) > now &&
+      (Date.parse(x.end) > now || held.includes(x.id)) &&
       daysFrom(x.start, now) <= 0
   );
 }

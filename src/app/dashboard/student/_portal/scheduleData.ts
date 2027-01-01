@@ -20,6 +20,7 @@
 // shown, the tutor's open times are the ones their booking calendar gives (`setCalendarTimes`).
 // The rules the booking endpoints enforce live in src/lib/bookings/rules.ts and are used here too,
 // so the page and the server agree.
+import { JOIN_EARLY_MINUTES } from "@/lib/bookings/join-window";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import {
   BOOKING,
@@ -46,7 +47,7 @@ export const HOUR = 3_600_000;
 export const RULES = {
   noticeHours: BOOKING.noticeHours,
   aheadDays: BOOKING.aheadDays,
-  joinMinutes: 5,
+  joinMinutes: JOIN_EARLY_MINUTES,
   graceMinutes: 10,
   movesAMonth: BOOKING.movesAMonth,
   tutorMissMinutes: 30,
