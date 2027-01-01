@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 // Classmates write to each other while the class is open to both of them.
 const seats = vi.hoisted(() => ({ closed: new Set<string>(), fails: false }));
 const members: Record<string, string[]> = { "u-ana": ["c1"], "u-ben": ["c1"], "u-cy": ["c2"] };
