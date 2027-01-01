@@ -145,7 +145,7 @@ export function Seg<T extends string>({
 }
 
 /** While it is there, the browser's Back (or a swipe on a phone) closes what it is in instead of leaving the page. */
-function BackCloses({ onBack }: { onBack: () => void }) {
+function BackCloses({ onBack }: { onBack: () => "stay" | void }) {
   useBackCloses(onBack);
   return null;
 }
@@ -169,7 +169,8 @@ export function Sheet({
   title: string;
   /** Room for a picture beside a list. */
   wide?: boolean;
-  onClose: () => void;
+  /** Answers "stay" when it asked something first: then Back can be pressed again. */
+  onClose: () => "stay" | void;
   children: ReactNode;
 }) {
   const still = useStill();

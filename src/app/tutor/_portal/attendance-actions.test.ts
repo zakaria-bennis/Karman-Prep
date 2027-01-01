@@ -70,3 +70,14 @@ it("takes a day nobody came to the largest class there can be, and no longer a l
     ok: false,
   });
 });
+
+it("keeps what another page saved since the sheet opened, but for whoever was changed on it", async () => {
+  tables.cohort_members[1].joined_at = at(-900);
+  // both pages were opened before anything was saved
+  await actionSaveAttendance({ sessionId: CLASS, missed: [EARLY], changed: [EARLY] });
+  await actionSaveAttendance({ sessionId: CLASS, missed: [LATE], changed: [LATE] });
+  const now = new Map(tables.class_attendance.map((r) => [r.student_user_id, r.present]));
+  expect(Object.fromEntries(now)).toEqual({ [EARLY]: false, [LATE]: false });
+  await actionSaveAttendance({ sessionId: CLASS, missed: [LATE], changed: [EARLY] });
+  expect(marks().filter(([id, present]) => id === EARLY && present)).not.toHaveLength(0);
+});

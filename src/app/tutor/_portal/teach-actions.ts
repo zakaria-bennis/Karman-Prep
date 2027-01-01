@@ -21,6 +21,9 @@ const attendSchema = z.object({
   sessionId: z.string().uuid(),
   /** users.id of the students who missed it; everyone else in the class was there. */
   missed: z.array(z.string().uuid()).max(LARGEST_CLASS),
+  /** Whoever they changed on the sheet. Someone else's mark may have been saved on another page since it
+   *  opened, and stands. */
+  changed: z.array(z.string().uuid()).max(LARGEST_CLASS).optional(),
 });
 
 /** The whole class at once: everyone was there but the ones named. */
@@ -29,7 +32,7 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   if (!parsed.success) return { ok: false, error: "That class wasn't found." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { sessionId, missed } = parsed.data;
+  const { sessionId, missed, changed } = parsed.data;
   const d = db();
   const { data } = await d
     .from("sessions")
@@ -66,9 +69,12 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   const end = Date.parse(session.scheduled_end);
   const there = all.filter((m) => was.has(m.user_id) || Date.parse(m.joined_at) <= end);
   if (there.length === 0) return { ok: false, error: "Nobody was in this class yet." };
+  const toMark = there.filter(
+    (m) => !changed || changed.includes(m.user_id) || !was.has(m.user_id)
+  );
   const now = new Date().toISOString();
   const { error } = await d.from("class_attendance").upsert(
-    there.map(({ user_id: id }) => ({
+    toMark.map(({ user_id: id }) => ({
       session_id: sessionId,
       student_user_id: id,
       present: !missed.includes(id),

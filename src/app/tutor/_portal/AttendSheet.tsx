@@ -1,8 +1,8 @@
 "use client";
 
 // Who came to a class: everyone is down as here, so the tutor presses only those who missed it, then
-// Save. Opened from Today, the class's page and Schedule.
-import { useState } from "react";
+// Save. Opened from Today, the class's page and Schedule. Left with marks not saved, it asks first.
+import { useEffect, useRef, useState } from "react";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -31,13 +31,36 @@ export function AttendSheet({
   onClose: () => void;
   onSaved: (missed: string[]) => void;
 }) {
+  /** Marks changed and not saved. */
+  const unsaved = useRef(false);
+  const [asking, setAsking] = useState(false);
+  const close = () => {
+    unsaved.current = false;
+    setAsking(false);
+    onClose();
+  };
   return (
     <Sheet
       open={of !== null}
       title={of ? `${dayWord(of.start)}, ${clock(of.start)}` : "Attendance"}
-      onClose={onClose}
+      onClose={() => {
+        if (!unsaved.current) return close();
+        setAsking(true);
+        return "stay";
+      }}
     >
-      {of && <Who key={of.id} of={of} readOnly={readOnly} onClose={onClose} onSaved={onSaved} />}
+      {of && (
+        <Who
+          key={of.id}
+          of={of}
+          readOnly={readOnly}
+          asking={asking}
+          onKeep={() => setAsking(false)}
+          onChanged={(changed) => (unsaved.current = changed)}
+          onClose={close}
+          onSaved={onSaved}
+        />
+      )}
     </Sheet>
   );
 }
@@ -45,11 +68,18 @@ export function AttendSheet({
 function Who({
   of,
   readOnly,
+  asking,
+  onKeep,
+  onChanged,
   onClose,
   onSaved,
 }: {
   of: AttendClass;
   readOnly: boolean;
+  /** They are leaving with marks not saved. */
+  asking: boolean;
+  onKeep: () => void;
+  onChanged: (changed: boolean) => void;
   onClose: () => void;
   onSaved: (missed: string[]) => void;
 }) {
@@ -58,6 +88,24 @@ function Who({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Whoever is not as they were when the sheet opened. */
+  const changed = of.members
+    .map((m) => m.id)
+    .filter((id) => missed.has(id) !== (of.marks?.[id] === false));
+  const some = changed.length > 0;
+  useEffect(() => {
+    onChanged(some);
+    if (!some) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- told only when it changes
+  }, [some]);
+  // why it did not save stands over Save, which it must not push out of sight
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (error) go.current?.scrollIntoView?.({ block: "nearest" });
+  }, [error]);
   const flip = (id: string) =>
     setMissed((was) => {
       const next = new Set(was);
@@ -68,12 +116,48 @@ function Who({
     setBusy(true);
     setError(null);
     const list = [...missed];
-    const r = await actionSaveAttendance({ sessionId: of.id, missed: list }).catch(() => null);
+    const r = await actionSaveAttendance({ sessionId: of.id, missed: list, changed }).catch(
+      () => null
+    );
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't save. Try again.");
     onSaved(list);
     onClose();
   };
+  const foot = (
+    <>
+      {error && <Say tone="problem">{error}</Say>}
+      <button
+        ref={go}
+        type="button"
+        className={`${kit.go} ${s.sheetGo}`}
+        disabled={readOnly || busy}
+        onClick={() => void save()}
+      >
+        Save
+      </button>
+    </>
+  );
+  if (asking)
+    return (
+      <>
+        <p className={s.sheetLine} role="alert">
+          Who missed it isn&apos;t saved yet.
+        </p>
+        {foot}
+        <button
+          type="button"
+          className={`${kit.quiet} ${s.sheetGo}`}
+          disabled={busy}
+          onClick={onClose}
+        >
+          Leave without saving
+        </button>
+        <button type="button" className={`${kit.quiet} ${s.sheetGo}`} onClick={onKeep}>
+          Go back
+        </button>
+      </>
+    );
   return (
     <>
       <p className={s.sheetLine}>Press anyone who missed it.</p>
@@ -105,15 +189,7 @@ function Who({
           );
         })}
       </ul>
-      {error && <Say tone="problem">{error}</Say>}
-      <button
-        type="button"
-        className={`${kit.go} ${s.sheetGo}`}
-        disabled={readOnly || busy}
-        onClick={() => void save()}
-      >
-        Save
-      </button>
+      {foot}
     </>
   );
 }
