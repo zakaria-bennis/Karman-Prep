@@ -39,6 +39,13 @@ const TONE: Record<PayState, Tone> = {
   paid: "good",
 };
 
+/** The rates that Approve all says yes to. */
+const ratesOf = (sessions: readonly PaySession[]) => {
+  const rates = new Set(sessions.flatMap((s) => (s.state === "ready" ? (s.rate ?? []) : [])));
+  const words = [...rates].sort((a, b) => a - b).map((r) => money(r));
+  return words.length ? `At ${new Intl.ListFormat("en-US").format(words)} an hour` : null;
+};
+
 /** One session. Its buttons sit beside it on a wide screen and drop under it on a phone. */
 function SessionRow({ s }: { s: PaySession }) {
   return (
@@ -63,6 +70,7 @@ function SessionRow({ s }: { s: PaySession }) {
             .join(", ")}
           end={
             <>
+              {s.rate !== null && <small>{money(s.rate)} an hour</small>}
               {s.amount !== null && <b>{money(s.amount)}</b>}
               <Chip tone={TONE[s.state]}>{PAY_WORDS[s.state]}</Chip>
             </>
@@ -122,7 +130,10 @@ export default async function TutorPay({ now }: { now: number }) {
                   <RateEditor tutorId={tutor.id} rate={tutor.rate} />
                 </span>
                 {tutor.totals.waiting > 0 && (
-                  <ApproveAll tutorId={tutor.id} count={tutor.totals.waiting} />
+                  <span className={ui.actions}>
+                    <small>{ratesOf(tutor.sessions)}</small>
+                    <ApproveAll tutorId={tutor.id} count={tutor.totals.waiting} />
+                  </span>
                 )}
               </div>
               {tutor.school ? (

@@ -80,6 +80,30 @@ it("says on a class when nobody came, and beside one who is no longer a tutor th
   h.tutors = [];
 });
 
+it("shows the hourly rate by each amount, and by Approve all every rate it approves", async () => {
+  const totals = { ready: 85, approved: 0, held: 0, sending: 0, paid: 30, waiting: 2 };
+  const one = (id: string, rate: number, state: string) => ({
+    ...{ id, kind: "private", who: `Of ${id}`, at: "2027-02-09T23:30:00Z", hours: 1 },
+    ...{ amount: rate, rate, state, missed: false, nobody: false },
+  });
+  const sessions = [one("x", 45, "ready"), one("y", 40, "ready"), one("z", 30, "paid")];
+  h.unpaid = [];
+  h.tutors = [
+    {
+      ...{ id: "a", name: "Ana", rate: 45, bank: true },
+      school: false,
+      left: false,
+      totals,
+      sessions,
+    },
+  ];
+  await page();
+  for (const rate of ["$45 an hour", "$40 an hour", "$30 an hour"])
+    expect(screen.getByText(rate)).toBeInTheDocument();
+  expect(screen.getByText("At $40 and $45 an hour")).toBeInTheDocument();
+  h.tutors = [];
+});
+
 it("says so when they could not be read, and nothing when there are none", async () => {
   h.unpaid = null;
   const { unmount } = await page();
