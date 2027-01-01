@@ -70,6 +70,9 @@ export function passFocus(to: () => HTMLElement | null | undefined) {
   });
 }
 
+/** The name page.tsx gives every page of the portal. */
+export const SERVER_NAME = "Your portal";
+
 /** Follows both for the whole portal. `place` changes with the page shown; its heading takes a focus that is lost, and
  *  names the tab: every page was called "Your portal", so a screen reader heard no page come. */
 export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string) {
@@ -116,10 +119,19 @@ export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string
     };
     // named as it comes: the router reads the tab's name aloud right after, and said the page before
     name();
+    // the server's own name for the portal comes later than the page on a first visit, and again after a save: the
+    // page's goes back over it
+    const again = new MutationObserver(() => {
+      if (document.title.startsWith(SERVER_NAME)) name();
+    });
+    again.observe(document.head, { childList: true, subtree: true, characterData: true });
     // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
     const later = setTimeout(() => {
       catchFocus(name());
     }, 400);
-    return () => clearTimeout(later);
+    return () => {
+      again.disconnect();
+      clearTimeout(later);
+    };
   }, [shell, place]);
 }

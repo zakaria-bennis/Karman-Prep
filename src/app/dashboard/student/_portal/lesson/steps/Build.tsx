@@ -24,6 +24,8 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
   const [line, setLine] = useState<number[]>([]);
   const [bad, setBad] = useState(false);
   const [done, setDone] = useState(false);
+  // what the eye sees in the line, for who listens: how full it is, and what fell out of it
+  const [heard, setHeard] = useState("");
   // two tiles that read the same are the same tile
   const same = (a: number, b: number) => step.tiles[a] === step.tiles[b];
 
@@ -41,7 +43,9 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
     held.current = !!tray.current?.contains(document.activeElement);
     const next = [...line, tile];
     setLine(next);
+    setHeard(`${next.length} of ${step.use} placed`);
     if (next.length < step.use) return;
+    setHeard("");
     if (answers.some((a) => a.every((t, i) => same(t, next[i])))) {
       feel(true);
       setDone(true);
@@ -60,9 +64,14 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
         })
       );
       setLine(next.slice(0, keep));
+      setHeard(keep ? `Your answer keeps the first ${keep}` : "Your answer is empty again");
     });
   };
-  const back = (tile: number) => !done && !bad && setLine((l) => l.filter((t) => t !== tile));
+  const back = (tile: number) => {
+    if (done || bad) return;
+    setHeard("");
+    setLine((l) => l.filter((t) => t !== tile));
+  };
   useNumberKeys((i) => order[i] !== undefined && add(order[i]), !done);
 
   return (
@@ -101,6 +110,9 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
           )
         )}
       </motion.div>
+      <p className="sr-only" role="status">
+        {heard}
+      </p>
       <div ref={tray} className={s.tray} role="group" aria-label="Pieces">
         {order.map((t, i) => (
           <Tile

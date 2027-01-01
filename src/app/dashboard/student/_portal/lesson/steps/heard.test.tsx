@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What a student who uses the keyboard or listens meets in the steps of several parts (round 9).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Build } from "./Build";
 import { Sort } from "./Sort";
@@ -87,4 +87,25 @@ it("a card put wrong takes the last card's Right away", async () => {
   const at = screen.getByRole("status").textContent!.match(/card (\d)/)![1];
   put(at === "0" ? 1 : 0);
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
+});
+
+it("a piece laid is said, and so is an answer that fell out", () => {
+  vi.useFakeTimers();
+  const step = {
+    do: "build" as const,
+    say: "",
+    why: "",
+    ask: "",
+    tiles: ["one", "two"],
+    use: 2,
+    no: "",
+  };
+  render(<Build {...on} step={step} />);
+  const tray = screen.getByRole("group", { name: "Pieces" });
+  press(within(tray).getByRole("button", { name: "two" }));
+  expect(screen.getByRole("status").textContent).toBe("1 of 2 placed");
+  press(within(tray).getByRole("button", { name: "one" }));
+  act(() => void vi.advanceTimersByTime(3000));
+  expect(screen.getByRole("status").textContent).toBe("Your answer is empty again");
+  vi.useRealTimers();
 });
