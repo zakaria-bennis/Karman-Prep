@@ -81,11 +81,14 @@ export default function Account({
     if (staff) load();
   }, [staff, load]);
 
-  const open = async (key: string, job: () => Promise<{ url: string }>) => {
+  const open = async (key: string, job: () => Promise<{ url: string | null }>) => {
     setBusy(key);
     setError(null);
     try {
-      window.location.assign((await job()).url);
+      const { url } = await job();
+      if (url) return window.location.assign(url);
+      setError({ at: "pay", text: "Ask Karman about your payouts." });
+      setBusy(null);
     } catch {
       setError({ at: "pay", text: "Stripe didn't open. Try again in a moment." });
       setBusy(null);

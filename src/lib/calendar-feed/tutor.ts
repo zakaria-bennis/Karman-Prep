@@ -5,6 +5,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { eventOf } from "@/lib/tutor-calendar/plan";
 import { calendarStore } from "@/lib/tutor-calendar/store";
@@ -103,7 +104,7 @@ async function staff(owner: TutorOwner, now: Date): Promise<Shown[]> {
     title,
     start: r.scheduled_start,
     end: r.scheduled_end,
-    link: r.zoom_join_url ?? personal.get(owner.id) ?? null,
+    link: withoutRegistrant(r.zoom_join_url) ?? personal.get(owner.id) ?? null,
   });
   return [
     ...bookings.map((b) => {

@@ -141,7 +141,14 @@ describe("a tutor's pay, session by session", () => {
       status: "scheduled",
       ...over,
     });
-    const by = { tutorId: "me", role: "tutor", rate: 40, from: "2026-12-01T00:00:00Z", now: NOW };
+    const by = {
+      tutorId: "me",
+      role: "tutor",
+      school: false as boolean | null,
+      rate: 40,
+      from: "2026-12-01T00:00:00Z",
+      now: NOW,
+    };
     const classes = [
       { id: "c", name: "March", tier: "small_group" },
       { id: "g", name: "Weekly", tier: "group" },
@@ -155,6 +162,10 @@ describe("a tutor's pay, session by session", () => {
       ["w", "Weekly", "not_ours"],
     ]);
     expect(of(null)[0][2]).toBe("unread");
+    by.school = true;
+    expect(of(new Set(["a"]))[0][2]).toBe("school");
+    by.school = null;
+    expect(of(new Set(["a"]))[0][2]).toBe("unread");
   });
 
   it("groups by month, newest first, and counts a missed session's hours", () => {

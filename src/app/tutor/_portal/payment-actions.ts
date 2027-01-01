@@ -62,7 +62,8 @@ async function publicBaseUrl(): Promise<string> {
 // ──────────────────────────────────────────────────────────
 // Start (or resume) onboarding
 // ──────────────────────────────────────────────────────────
-export async function actionStartOnboarding(): Promise<{ url: string }> {
+/** No address for someone on a school's staff: the site pays them nothing. */
+export async function actionStartOnboarding(): Promise<{ url: string | null }> {
   // Info logs intentionally removed — they leaked Stripe account ids
   // and tutor emails into prod stdout (audit S15). Errors below still
   // surface via Sentry (server actions auto-capture unhandled throws);
@@ -70,7 +71,7 @@ export async function actionStartOnboarding(): Promise<{ url: string }> {
   // in the Sentry UI.
   const { caller, supabase } = await callerRow();
 
-  if (await onSchoolStaff(caller.id)) throw new Error("forbidden");
+  if (await onSchoolStaff(caller.id)) return { url: null };
   let accountId = caller.stripe_connect_account_id as string | null;
 
   if (!accountId) {

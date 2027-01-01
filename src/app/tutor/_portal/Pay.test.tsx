@@ -124,6 +124,13 @@ describe("Pay out", () => {
     );
   });
 
+  it("sends a tutor on a school's staff to Karman, and not to try again", async () => {
+    calls.payOut.mockResolvedValue({ ok: false, code: "school_staff" });
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Ask Karman about this payout.");
+  });
+
   it("falls back to plain words when the call itself fails", async () => {
     calls.payOut.mockRejectedValue(new Error("network"));
     render(<Pay onGo={go} />);

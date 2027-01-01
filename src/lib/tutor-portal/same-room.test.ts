@@ -162,6 +162,8 @@ async function rooms() {
   ];
 }
 const all = (link: string | null) => Array(5).fill(link);
+/** One meeting, where the student is registered: the family has the student's own way in, the tutor the meeting's. */
+const registered = [CAL, CAL, ...Array(3).fill(`${CAL}&tk=maya`)];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -207,7 +209,7 @@ describe("a session of Karman's", () => {
   it("booked with a meeting", async () => {
     world([], MINE);
     await book();
-    expect(await rooms()).toEqual(all(`${CAL}&tk=maya`));
+    expect(await rooms()).toEqual(registered);
   });
 
   it("booked while Zoom refuses, or with no meeting at all", async () => {
@@ -227,7 +229,7 @@ describe("a session of Karman's", () => {
   it("moved: to a new meeting, while Zoom refuses, and to none", async () => {
     world([booking({ zoom_join_url: NEW, zoom_meeting_id: "55555555555" })], MINE);
     await move(CAL);
-    expect(await rooms()).toEqual(all(`${CAL}&tk=maya`));
+    expect(await rooms()).toEqual(registered);
     h.register.mockRejectedValue(new Error("refused"));
     await move(CAL);
     expect(await rooms()).toEqual(all(CAL));

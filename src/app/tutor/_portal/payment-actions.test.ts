@@ -78,10 +78,10 @@ it("goes on with the account another press saved first", async () => {
 
 it("opens none for a school's staff", async () => {
   world({ school_members: [{ user_id: "u-dana", school_id: "s1", role: "teacher" }] });
-  await expect(actionStartOnboarding()).rejects.toThrow("forbidden");
+  expect(await actionStartOnboarding()).toEqual({ url: null });
   expect(m.create).not.toHaveBeenCalled();
   // nor is one begun before finished
   m.db.tables.users[0].stripe_connect_account_id = "acct_old";
-  await expect(actionStartOnboarding()).rejects.toThrow("forbidden");
+  expect(await actionStartOnboarding()).toEqual({ url: null });
   expect(m.link).not.toHaveBeenCalled();
 });

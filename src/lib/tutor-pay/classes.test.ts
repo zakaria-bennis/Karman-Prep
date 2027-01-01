@@ -23,6 +23,7 @@ vi.mock("@/lib/integrations/stripe/connect", () => ({
 
 import { actionPayOut } from "@/app/tutor/_portal/payout-actions";
 import { payClasses, payClassesHour, unpaidClasses } from "./classes";
+import { loadTutorPay } from "./load";
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]>;
@@ -125,6 +126,17 @@ describe("a class that was held", () => {
     expect(records()).toEqual([["s1", "t1", 1, 42.5, "pending"]]);
   });
 
+  it("is not in pay while its tutor is on a school's staff, and Money says so beside them", async () => {
+    has({ school_members: [{ user_id: "t1" }] });
+    await pay();
+    expect(records()).toEqual([]);
+    expect(await why()).toEqual([["s1", "On a school's staff, so the site doesn't pay them"]]);
+    expect((await loadTutorPay(NOW)).tutors.map((t) => [t.id, t.school])).toEqual([
+      ["t1", true],
+      ["t2", false],
+    ]);
+  });
+
   it("is paid by the next hour when the first try failed", async () => {
     let down = true;
     has({}, { refuses: (action, table) => down && action === "update" && table === "sessions" });
@@ -141,7 +153,7 @@ describe("a class with no pay says why", () => {
     ["No attendance taken", { class_attendance: [] }],
     ["The tutor has no rate", { users: [tutor("t1", { hourly_rate: null })] }],
     ["Taught by an admin", { users: [tutor("t1", { role: "admin" })] }],
-    ["Not taught by a Karman tutor", { school_members: [{ user_id: "t1" }] }],
+    ["Not taught by a Karman tutor", { users: [tutor("t1", { role: "affiliate_tutor" })] }],
     [
       "Held before class pay began",
       { tutor_pay_settings: [{ id: true, classes_from: "2027-02-10T00:00:00Z" }] },

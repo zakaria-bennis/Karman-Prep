@@ -12,8 +12,8 @@ export interface ClassFacts {
   marked: boolean;
   /** The role of whoever taught it. */
   role: string | null;
-  /** On a school's staff: the school pays them. */
-  school?: boolean;
+  /** On a school's staff now: the site pays them nothing (./school-staff.ts). */
+  school: boolean;
   /** The rate of the class's day. Null when none was ever set. */
   rate: number | null;
   /** Classes that begin from here on are paid. Null when it could not be read: then none is. */
@@ -26,6 +26,7 @@ export type NoClassPay =
   | "unmarked"
   | "admin"
   | "not_ours"
+  | "school"
   | "no_rate"
   | "unread";
 
@@ -36,6 +37,7 @@ export const NO_CLASS_PAY: Record<NoClassPay, string> = {
   unmarked: "No attendance taken",
   admin: "Taught by an admin",
   not_ours: "Not taught by a Karman tutor",
+  school: "On a school's staff, so the site doesn't pay them",
   no_rate: "The tutor has no rate",
   unread: "Could not be read",
 };
@@ -47,7 +49,8 @@ export function classPayOf(c: ClassFacts, now: number): "pay" | NoClassPay | nul
   if (!c.from) return "unread";
   if (Date.parse(c.start) < Date.parse(c.from)) return "before";
   if (c.role === "admin") return "admin";
-  if (c.role !== "tutor" || c.school) return "not_ours";
+  if (c.role !== "tutor") return "not_ours";
+  if (c.school) return "school";
   if (!c.marked) return "unmarked";
   return c.rate === null ? "no_rate" : "pay";
 }

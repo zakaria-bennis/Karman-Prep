@@ -84,7 +84,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   if (callerError) throw callerError;
   if (!caller) throw new Error("user_not_found");
   if (caller.role !== "tutor" && caller.role !== "admin") throw new Error("forbidden");
-  if (await onSchoolStaff(caller.id)) throw new Error("forbidden");
+  if (await onSchoolStaff(caller.id)) throw new Error("school_staff");
   if (!caller.stripe_connect_account_id) throw new Error("not_onboarded");
   if (!caller.stripe_payouts_enabled) throw new Error("payouts_not_enabled");
 
@@ -536,6 +536,7 @@ const REFUSALS = new Set([
   "not_signed_in",
   "user_not_found",
   "forbidden",
+  "school_staff",
   "not_onboarded",
   "payouts_not_enabled",
   "instant_not_available",

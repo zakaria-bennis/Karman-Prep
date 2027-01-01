@@ -457,7 +457,10 @@ export function SyncOffer({ sync }: { sync: Sync }) {
   const opening = real && links === null;
   // before the first paint, so it is never seen in its place and then again on its way there
   useLayoutEffect(() => {
-    if (!showing || !el.current || calm()) return;
+    const pane = el.current?.parentElement?.querySelector(`:scope > .${styles.pane}`);
+    // once the banner is gone the style sheet says the same
+    const gone = () => void (pane && gsap.set(pane, { clearProps: "marginTop" }));
+    if (!showing || !el.current || calm()) return gone;
     gsap.fromTo(el.current, floats() ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
       x: 0,
       y: 0,
@@ -466,10 +469,14 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       ease: "expo.out",
       clearProps: "transform,opacity",
     });
+    return gone;
   }, [showing]);
   if (!showing) return null;
   const away = (then: () => void) => {
     if (!el.current || calm()) return then();
+    // the Book card comes up into the banner's place as it leaves
+    const pane = floats() && el.current.parentElement?.querySelector(`:scope > .${styles.pane}`);
+    if (pane) gsap.to(pane, { marginTop: 0, duration: 0.22, ease: "power2.out" });
     gsap.to(el.current, {
       ...(floats() ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
       opacity: 0,

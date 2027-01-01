@@ -10,6 +10,7 @@ import { must } from "@/lib/admin/portal/needs-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
 import { unpaidClasses, type UnpaidClass } from "./classes";
+import { allSchoolStaff } from "./school-staff";
 import { payNeedsApproval } from "./setting";
 
 const WINDOW_DAYS = 120;
@@ -34,6 +35,8 @@ export interface PayTutor {
   rate: number | null;
   /** Whether the tutor has set up their bank with Stripe (Pay out needs it). */
   bank: boolean;
+  /** On a school's staff too: the site pays them nothing (./school-staff.ts). */
+  school: boolean;
   totals: PayTotals;
   sessions: PaySession[];
 }
@@ -65,7 +68,7 @@ const num = (v: number | string | null) => (v === null ? null : Number(v));
 export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
   const db = adb();
   const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
-  const [needsApproval, tutors, sessions, unpaid] = await Promise.all([
+  const [needsApproval, tutors, sessions, unpaid, staff] = await Promise.all([
     payNeedsApproval(),
     must<{
       id: string;
@@ -98,6 +101,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       console.error("[tutor-pay] the classes without pay were not read:", e);
       return null;
     }),
+    allSchoolStaff(),
   ]);
 
   const privateIds = sessions.filter((s) => !s.cohort_id).map((s) => s.id);
@@ -150,6 +154,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       name: fullName(t),
       rate: num(t.hourly_rate),
       bank: !!t.stripe_payouts_enabled,
+      school: staff.has(t.id),
       totals: payTotals(mine),
       sessions: mine,
     };

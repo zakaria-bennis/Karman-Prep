@@ -4,6 +4,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { dropLock, takeLock } from "@/lib/bookings/state";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { needed } from "./paged";
 import { zoomMeeting } from "./zoom";
 import { personalZoomLinks } from "./zoom-links";
@@ -44,7 +45,7 @@ export async function startLink(
     if (!row) return null;
     const shown =
       row.zoom_start_url ??
-      row.zoom_join_url ??
+      withoutRegistrant(row.zoom_join_url) ??
       (await personalZoomLinks(d, [tutorUserId])).get(tutorUserId);
     if (shown || !mayMake) return shown ?? null;
 
@@ -55,7 +56,7 @@ export async function startLink(
     try {
       const now = await own();
       if (!now) return null;
-      if (now.zoom_join_url) return now.zoom_join_url;
+      if (now.zoom_join_url) return withoutRegistrant(now.zoom_join_url);
       const made = await zoomMeeting(tutorUserId, {
         topic: "Karman session",
         start: now.scheduled_start,

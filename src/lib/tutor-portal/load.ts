@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
 import { recordingViews } from "@/lib/recordings/read";
 import { asksOf } from "@/lib/bookings/move-asks";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
@@ -29,6 +30,7 @@ import { offNow } from "./homework-off";
 import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
 import { closedClassStudents, unreadChats } from "./unread-chats";
 import { classesFrom } from "@/lib/tutor-pay/classes";
+import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
 import { payRows, taughtClasses, type PaidSession } from "./pay";
@@ -263,6 +265,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const to = new Date(nowMs + 35 * DAY).toISOString();
   const paying = payoutsOf(d, caller.userId);
   const paidFrom = classesFrom();
+  const school = onSchoolStaff(caller.userId).catch(() => null);
   const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
@@ -403,8 +406,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         who: nameOf(byId.get(b.student_id)),
         studentId: b.student_id,
         cohortId: null,
-        // the tutor's own link starts the meeting; the student's joins it
-        joinUrl: b.zoom_start_url ?? b.zoom_join_url ?? own ?? null,
+        joinUrl: b.zoom_start_url ?? withoutRegistrant(b.zoom_join_url) ?? own ?? null,
         status: b.status,
         noteSent: !!b.recap_email_sent,
         marked: false,
@@ -505,6 +507,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
           ...taughtClasses(classSessions, scope.cohorts, marks && taken, {
             tutorId: caller.userId,
             role: caller.role,
+            school: await school,
             rate,
             from: await paidFrom,
             now: nowMs,

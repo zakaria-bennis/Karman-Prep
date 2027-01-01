@@ -8,6 +8,7 @@ const held: ClassFacts = {
   end: "2027-02-10T00:30:00Z",
   marked: true,
   role: "tutor",
+  school: false,
   rate: 40,
   from: "2027-01-01T12:00:00Z",
 };
@@ -26,7 +27,7 @@ describe("whether a class is paid", () => {
     expect(of({ rate: null })).toBe("no_rate");
     expect(of({ role: "admin" })).toBe("admin");
     expect(of({ role: "affiliate_tutor" })).toBe("not_ours");
-    expect(of({ school: true })).toBe("not_ours");
+    expect(of({ school: true })).toBe("school");
     expect(of({ from: "2027-02-09T23:31:00Z" })).toBe("before");
     expect(of({ from: null })).toBe("unread");
   });

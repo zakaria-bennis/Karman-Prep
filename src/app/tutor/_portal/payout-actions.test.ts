@@ -98,7 +98,8 @@ beforeEach(() => {
 describe("actionRequestPayout", () => {
   it("pays nothing to a school's staff, whose school pays them, whatever account they have", async () => {
     db.school = [{ user_id: "t1" }];
-    await expect(actionRequestPayout("standard")).rejects.toThrow("forbidden");
+    // said for what it is: trying again never helps
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "school_staff" });
     expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
     expect(db.updates).toEqual([]);
   });

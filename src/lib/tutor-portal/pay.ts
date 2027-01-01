@@ -89,6 +89,7 @@ const NO_CLASS_PAY: Record<NoClassPay, string> = {
   unmarked: "Take attendance to be paid",
   admin: "Not in pay",
   not_ours: "Not in pay",
+  school: "Ask Karman",
   no_rate: "No rate yet, ask Karman",
   unread: "Not in pay yet",
 };
@@ -109,7 +110,15 @@ export function taughtClasses(
   classes: readonly { id: string; name: string; tier: string }[],
   /** The ones whose attendance was taken. Null when it couldn't be read. */
   marked: ReadonlySet<string> | null,
-  by: { tutorId: string; role: string; rate: number | null; from: string | null; now: number }
+  by: {
+    tutorId: string;
+    role: string;
+    /** On a school's staff. Null when it couldn't be read. */
+    school: boolean | null;
+    rate: number | null;
+    from: string | null;
+    now: number;
+  }
 ): Taught[] {
   const of = new Map(classes.map((c) => [c.id, c]));
   return sessions
@@ -130,8 +139,8 @@ export function taughtClasses(
         classPay:
           c?.tier !== "small_group"
             ? "not_ours"
-            : marked
-              ? classPayOf({ ...facts, marked: marked.has(s.id) }, by.now)
+            : marked && by.school !== null
+              ? classPayOf({ ...facts, school: by.school, marked: marked.has(s.id) }, by.now)
               : "unread",
       };
     });

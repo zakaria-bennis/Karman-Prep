@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAttendance } from "@/lib/attendance/read";
 import { notTaught } from "@/lib/attendance/rules";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { createAdminClient } from "@/lib/supabase/server";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
@@ -254,7 +255,8 @@ export async function loadStudentView(
     end: b.scheduled_end,
     status: b.status,
     sent: !!b.recap_email_sent,
-    join: b.zoom_start_url ?? b.zoom_join_url ?? links.get(caller.userId) ?? null,
+    join:
+      b.zoom_start_url ?? withoutRegistrant(b.zoom_join_url) ?? links.get(caller.userId) ?? null,
   }));
   if (own)
     held = own.map((s) => ({
