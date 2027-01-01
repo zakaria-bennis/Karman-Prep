@@ -347,3 +347,30 @@ it("says at the button that a plan renews, and shows a code that lowers the paym
     "Your code lasts 6 months. Renews every 3 months for $199"
   );
 });
+
+it("once paid, no longer offers to send the seat to a parent", async () => {
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: {
+      ...actions,
+      confirm: async () => ({
+        type: "success",
+        session: { id: "cs_test_1", total: { total: { minorUnitsAmount: 9500 } } },
+      }),
+    },
+  }));
+  vi.useFakeTimers();
+  const { container } = render(
+    <PayStage
+      {...props}
+      phone="5125550142"
+      settle={async () => ({ state: "paid" as const })}
+      below={<p>Send this to my parent</p>}
+    />
+  );
+  await wait(4_000);
+  expect(container).toHaveTextContent("Send this to my parent");
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(container).not.toHaveTextContent("Send this to my parent");
+});
