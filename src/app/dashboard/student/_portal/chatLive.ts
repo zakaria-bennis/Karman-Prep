@@ -16,12 +16,14 @@ import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
 import { layNewest, layOlder, pageOf, type Found, type Page } from "./chatPages";
 import { meet, newId, store, type Msg, type Remote, type Thread } from "./chatStore";
 import {
-  urlOf,
+  heldOf,
   json,
   post,
   presenceOf,
   quietly,
   shown,
+  stampOf,
+  urlOf,
   UUID,
   type ClassMessage,
   type DirectMessage,
@@ -85,10 +87,8 @@ export async function connectLive(
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
-  /** Where each private chat stood when it was last fetched: its newest message, and how many are unread. The count
-   *  tells of a message let through after a review: it is older than the newest one, which stays the same. */
+  /** Where each private chat stood when it was last fetched (stampOf). */
   const stamps = new Map<string, string>();
-  const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
   /** Class messages already counted, so a new one from someone else adds to the unread mark. */
   const seen = new Set<string>();
   const unread: Record<string, number> = {};
@@ -257,9 +257,7 @@ export async function connectLive(
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
-      const was = (kind: Thread["kind"]) =>
-        before.find((t) => t.kind === kind && t.channelId === channel.id);
-      const [board, talks] = [was("news"), was("class")];
+      const [board, talks] = heldOf(before, channel.id);
       // a read that failed keeps what was shown, rather than emptying the chat until the next poll
       const missed = !classRes;
       if (classRes) {

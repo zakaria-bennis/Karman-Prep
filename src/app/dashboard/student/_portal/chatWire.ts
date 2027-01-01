@@ -130,3 +130,14 @@ export const urlOf = (
       (thread.kind === "news" ? "&only=announcements" : "")
     : `/api/chat/dm?withUserId=${encodeURIComponent(thread.peerId ?? "")}&limit=60`) +
   (before ? `&before=${encodeURIComponent(before)}` : "");
+
+/** Where a private chat stands: its newest message, and how many are unread. The count tells of a message let
+ *  through after a review: it is older than the newest one, which stays the same. */
+export const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
+
+/** What the page holds of a class: its announcements and its chat. By the class, not by the chat's id: a student
+ *  moved to another class has the same two ids there. */
+export const heldOf = (threads: Thread[], channelId: string) =>
+  (["news", "class"] as const).map((kind) =>
+    threads.find((t) => t.kind === kind && t.channelId === channelId)
+  );
