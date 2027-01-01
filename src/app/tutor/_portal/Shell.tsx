@@ -30,6 +30,7 @@ import { EarlyTaps } from "@/components/portal-kit/EarlyTaps";
 import PortalPlace from "@/components/portal/PortalPlace";
 import { portalFontVars } from "@/components/portal/fonts";
 import styles from "@/app/dashboard/student/_portal/shell.module.css";
+import { useChat } from "@/app/dashboard/student/_portal/chatStore";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
@@ -158,9 +159,16 @@ function Shell({ data }: { data: TutorData }) {
     [refresh, q, menu.home, path]
   );
 
+  // a chat read on this page loses its mark at once: the live chat holds its newest message, and none unread
+  const chats = useChat();
+  const readHere = (c: TutorData["unread"][number]) => {
+    const who = [...data.students, ...(data.closed ?? [])].find((x) => x.id === c.studentId);
+    const open = who && chats.threads.find((x) => x.peerId === who.clerkId);
+    return !!open && open.unread === 0 && (open.msgs.at(-1)?.at ?? 0) >= Date.parse(c.at);
+  };
   /** Messages not read yet, on Chat's picture. */
   const unread =
-    data.unread.reduce((n, c) => n + c.count, 0) +
+    data.unread.reduce((n, c) => n + (readHere(c) ? 0 : c.count), 0) +
     (data.families ?? []).reduce((n, f) => n + f.unread, 0);
   // the tour's practice class is on Students, whichever page it was started from
   const lit: TutorPage = tour === "run" || student || klass ? "students" : page;

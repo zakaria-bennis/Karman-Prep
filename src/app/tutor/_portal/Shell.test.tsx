@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A double tap opens a box and presses nothing in it, and does not close it again. The tour lights the page it
 // is on in the menu, and its last step is not skipped by a double tap.
-import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -38,6 +38,7 @@ vi.mock("./Assign", () => ({
 vi.mock("./settings-actions", () => ({ actionTour: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/app/dashboard/student/_portal/More", () => ({ AccountMenu: () => null }));
 
+import { store } from "@/app/dashboard/student/_portal/chatStore";
 import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
@@ -175,4 +176,45 @@ it("the tour lights Students, where it is, and a double tap on Next leaves the l
   wait();
   tap(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByText("Bring your students")).toBeNull();
+});
+
+it("the count on Chat goes down as soon as a chat is read, and up again when more is written", () => {
+  const wrote = "2026-12-31T20:00:00.000Z";
+  const ana = { id: "u1", clerkId: "c1", name: "Ana Test", first: "Ana" };
+  const staff = (at: string) =>
+    ({
+      ...data,
+      kind: "staff",
+      students: [ana],
+      unread: [
+        { studentId: "u1", count: 29, last: "Hi", at },
+        { studentId: "u2", count: 2, last: "Hi", at },
+      ],
+    }) as unknown as TutorData;
+  const chat = (unread: number) =>
+    act(() =>
+      store.set({
+        live: true,
+        threads: [
+          {
+            id: "t1",
+            kind: "dm",
+            name: "Ana Test",
+            peerId: "c1",
+            unread,
+            msgs: [{ id: "m1", from: "c1", at: Date.parse(wrote), text: "Hi", reactions: {} }],
+          },
+        ],
+      })
+    );
+  const { rerender } = render(<TutorPortal data={staff(wrote)} />);
+  const count = (n: number) => screen.getAllByRole("button", { name: `Chat, ${n} new` });
+  chat(29);
+  expect(count(31)).not.toHaveLength(0);
+  chat(0);
+  expect(count(2)).not.toHaveLength(0);
+  // written after that chat was last looked at
+  rerender(<TutorPortal data={staff("2026-12-31T20:05:00.000Z")} />);
+  expect(count(31)).not.toHaveLength(0);
+  act(() => store.set({ live: false, threads: [] }));
 });
