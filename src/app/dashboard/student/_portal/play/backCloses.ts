@@ -4,6 +4,7 @@
 // One quiz is up at a time (quizUp.ts); the offer, a mistake's preview and the phone's second menu do the same, and can
 // lie over one. They share the one step, so what is known here is known once for the page.
 import { useEffect, useRef } from "react";
+import { onTheWayOut } from "@/lib/student/moving";
 
 export const MARK = "kpPlay";
 const marked = () => !!(window.history.state as Record<string, unknown> | null)?.[MARK];
@@ -108,7 +109,9 @@ export function useBackCloses(onBack: () => "stay" | void) {
       if (stack.length) return; // the step serves what is still up
       goingBack = setTimeout(() => {
         goingBack = undefined;
-        if (goingOn) here = null;
+        // on the way to another page the step stays behind too: a browser tells the router of the way back before
+        // it tells `off`, and the router then drops that move (seen in Chromium, 2027-01-01)
+        if (goingOn || onTheWayOut()) here = null;
         else if (here !== null) stepOff();
         goingOn = false;
       });

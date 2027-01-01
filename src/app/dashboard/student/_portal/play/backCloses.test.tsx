@@ -4,6 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { moveBegins } from "@/lib/student/moving";
 import { useBackSteps } from "../backSteps";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
 
@@ -176,4 +177,19 @@ it("the page stays where it is scrolled to while it is up, and finds its place a
   expect(window.history.scrollRestoration).toBe("manual");
   await back();
   expect(window.history.scrollRestoration).toBe("auto");
+});
+
+it("takes no step back while the student is on the way to another page: that would drop the move", async () => {
+  const quiz = render(<Quiz onBack={() => {}} />);
+  const back = vi.spyOn(window.history, "back");
+  moveBegins("/learn/strategy/rw-transitions");
+  quiz.unmount();
+  await settle();
+  expect(back).not.toHaveBeenCalled();
+  moveBegins(window.location.href);
+  const next = render(<Quiz onBack={() => {}} />);
+  next.unmount();
+  await settle();
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
 });
