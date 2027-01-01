@@ -274,7 +274,7 @@ function Plan() {
 
 /** One connected student. Disconnecting is asked once, as everywhere in Settings. */
 function Student({ id, name }: { id: string; name: string }) {
-  const { say, refresh } = useParent();
+  const { child, say, refresh } = useParent();
   const [sure, setSure] = useState(false);
   const [busy, start] = useTransition();
   const disconnect = () =>
@@ -282,7 +282,7 @@ function Student({ id, name }: { id: string; name: string }) {
       const r = await disconnectStudentAction(id).catch(failed);
       // the address no longer names the child just disconnected, so the page that follows does not
       // say they aren't connected
-      if (r.ok) {
+      if (r.ok && child?.id === id) {
         const url = new URL(window.location.href);
         url.searchParams.delete("child");
         window.history.replaceState(null, "", url);
@@ -415,7 +415,7 @@ function Parents() {
 }
 
 function Updates() {
-  const { data, child, say } = useParent();
+  const { data, child, say, refresh } = useParent();
   const [time, setTime] = useState<string>(data.settings.dailyTime ?? "off");
   // switched off and on again, it goes back to the time they had
   const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
@@ -430,7 +430,9 @@ function Updates() {
     const before = { time, zone };
     const r = await saveDailyEmailAction(next).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) {
+    // Account opened again starts from the page's data, so that must hold what was saved
+    if (r.ok) refresh();
+    else {
       setTime(before.time);
       setZone(before.zone);
     }
@@ -440,7 +442,8 @@ function Updates() {
     setAlerts(next);
     const r = await saveAlertsAction(next).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) setAlerts(before);
+    if (r.ok) refresh();
+    else setAlerts(before);
   };
   const choose = async (id: ParentChoice, on: boolean) => {
     const without = (all: readonly ParentChoice[]) => all.filter((x) => x !== id);
@@ -448,7 +451,8 @@ function Updates() {
     put(on);
     const r = await chooseMailAction({ id, on }).catch(failed);
     say(r.text, r.ok);
-    if (!r.ok) put(!on);
+    if (r.ok) refresh();
+    else put(!on);
   };
   // the choices shown would be a guess, and saving one would keep it
   if (data.failed.includes("settings"))

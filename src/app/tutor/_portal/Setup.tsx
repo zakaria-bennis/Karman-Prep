@@ -139,12 +139,10 @@ export default function Setup({
                   key={c.service}
                   type="button"
                   className={kit.quiet}
-                  disabled={c.health === "soon"}
                   onClick={() => x.choose(c.service)}
                 >
                   <Logo of={c.service} size={32} />
                   {NAME[c.service]}
-                  {c.health === "soon" && <small>Coming soon</small>}
                 </button>
               ))}
             </div>

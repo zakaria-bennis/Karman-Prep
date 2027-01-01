@@ -17,9 +17,10 @@
 //      (posts to Slack + flips to approved) or rejects.
 //   7. If rejected: insert a rejected row and return the rejection.
 //
-// One email goes out from here, after the answer has gone: when a
+// Two emails can go out from here, after the answer has gone: when a
 // student's words may mean they are in danger, the team is told at
-// once, whether or not the message was stopped.
+// once, whether or not the message was stopped; and when a class
+// message did not reach Slack, the team is told once a day.
 // ============================================================
 
 import { after, NextRequest, NextResponse } from "next/server";
@@ -45,7 +46,7 @@ import {
   type InsertChatMessageInput,
 } from "@/lib/supabase/queries/chat";
 import { getUserUuidByClerkId } from "@/lib/supabase/queries/bookings";
-import { alertChatDanger } from "@/lib/chat-assistant/alert";
+import { alertChatDanger, alertSlackMissing } from "@/lib/chat-assistant/alert";
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
 import { accountName } from "@/lib/moderation/names";
 import { moderateMessage } from "@/lib/moderation/pipeline";
@@ -262,6 +263,7 @@ async function handle(req: NextRequest) {
     channelId: channel.id,
     content: checkedText,
     mediaUrls: pictures,
+    sendKey: body.sendKey,
   });
 
   // ─── Rejected: persist as 'rejected' for the moderation queue ─
@@ -376,9 +378,8 @@ async function handle(req: NextRequest) {
     return NextResponse.json({ message: sentRow(kept) }, { status: 201 });
   }
 
-  let slackTs: string;
-  try {
-    const result = await slackPostMessage({
+  const toSlack = async () =>
+    slackPostMessage({
       channelId: channel.slack_channel_id,
       displayName,
       content:
@@ -388,16 +389,18 @@ async function handle(req: NextRequest) {
       imageUrls: await mustOpen(pictures, SLACK_LINK_SECONDS),
       clientMsgId,
     });
-    slackTs = result.ts;
+  let slackTs: string;
+  try {
+    // tried twice: Slack drops the second by its client_msg_id if the first did arrive
+    slackTs = (await toSlack().catch(toSlack)).ts;
   } catch (err) {
     const isAdapter = err instanceof SlackAdapterError;
     console.error("[api/chat/send] slack post failed:", isAdapter ? err.toString() : err);
-    // Row stays with the pending ts so a retry can re-attempt Slack
-    // (Slack will dedupe via client_msg_id if it secretly received).
-    return NextResponse.json(
-      { error: "Failed to deliver message — please retry" },
-      { status: 502 }
-    );
+    // The class already reads it here: the message is saved, and only its copy in Slack is missing. Saying "not
+    // sent" made the student send it again, and the class read it twice. The row keeps its pending ts, and the
+    // team is told: nothing posts it later, since by then Slack no longer knows a second post for the same one.
+    after(() => alertSlackMissing(channel.display_name));
+    return NextResponse.json({ message: sentRow(row) }, { status: 201 });
   }
 
   const updated = await updateChatMessageSlackTs(row.id, slackTs);

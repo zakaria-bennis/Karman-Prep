@@ -244,6 +244,7 @@ export function startPortalReads(
       : undefined
   );
   let byAccount: AccountReads | undefined;
+  const ownZone = rows.account.catch(() => null).then((a) => safeTimeZone(a?.time_zone));
   let past: Promise<DrawSittings> | undefined;
   // Progress and the Schedule, when a read failed: the page says it didn't load, never "0 of 2 taken"
   const unread = new Set<Unread>();
@@ -319,14 +320,14 @@ export function startPortalReads(
     }),
     satDates: satDatesFrom(db, today),
     /** The past sittings: started when they are first asked for, since they are the largest read by far
-     *  and the first screen draws without them. */
-    sittings: () => (past ??= quiet(readSittings(db, clerkId))),
+     *  and the first screen draws without them. `light`: without the questions' words (mistakes.ts). */
+    sittings: (light = false) => (past ??= quiet(readSittings(db, clerkId, undefined, { light }))),
     // the student's own load: a run's coins kept unpaid (its multiplier unread when it finished) are
     // banked first, so the balance read after holds them (play/server/unpaid-coins.ts); never waited
     // on longer than PAY_WAIT_MS: slower, they finish behind the page and show on the next
     rewards: quiet(
       (async () => {
-        const read = loadRewards(db, clerkId, nowMs, rewardSources);
+        const read = loadRewards(db, clerkId, nowMs, rewardSources, ownZone);
         read.catch(() => undefined);
         // nothing owed, as on nearly every load: the balance is already being read
         if (
@@ -338,7 +339,7 @@ export function startPortalReads(
         )
           return read;
         await within(payUnpaidRunCoins(clerkId), PAY_WAIT_MS, 0);
-        return loadRewards(db, clerkId, nowMs, rewardSources);
+        return loadRewards(db, clerkId, nowMs, rewardSources, ownZone);
       })()
     ),
     // admins only (users.role): original and generated counts per skill for the Library; slower
@@ -632,9 +633,10 @@ export async function loadPortalData(
     ),
   };
   const dayOf = (at: string) => student.days - between(dayKey(at, zone), ownDay.day);
-  const sittings = drawSittings?.(dayOf);
+  const sittings = drawSittings?.(dayOf, zone);
   // a read that fails is told to the Mistake Log as "didn't load", as `unread` tells it below
-  const later = want === "later" ? sittingsLater(db, rows, early.sittings(), dayOf) : undefined;
+  const later =
+    want === "later" ? sittingsLater(db, rows, early.sittings(true), dayOf, zone) : undefined;
   const working = NAMES.filter((n) => skills[n].tried && skills[n].level <= 2);
   const workshops = (calendar?.workshops ?? []).map((w) =>
     workshopOf(w, working, calendar?.zoneKnown ? calendar.timeZone : null)

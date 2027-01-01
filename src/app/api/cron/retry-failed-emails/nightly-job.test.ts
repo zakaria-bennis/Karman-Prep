@@ -23,7 +23,7 @@ vi.mock("@/lib/integrations/resend/email-queue", () => ({
       kind: "booking_confirmation",
       attempts: 1,
       booking_id: null,
-      payload: {},
+      payload: { start: new Date("2026-12-18T20:00:00Z") },
     },
   ],
   deserializeEmailArgs: (args: unknown) => args,

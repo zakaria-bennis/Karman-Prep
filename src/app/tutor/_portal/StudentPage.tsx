@@ -143,12 +143,18 @@ export const teachItems = (v: Pick<StudentView, "findings">): TeachItem[] =>
 
 function PlanView({
   v,
+  plan: [plan, save, error],
+  note,
+  onNote,
   onGo,
   onAssign,
   onStatus,
   onChanged,
 }: {
   v: StudentView;
+  plan: ReturnType<typeof usePlan>;
+  note: string;
+  onNote: (words: string) => void;
   onGo: Go;
   onAssign: (skillIds: string[]) => void;
   /** Opens the status to the parents: an outside tutor's only. */
@@ -156,7 +162,6 @@ function PlanView({
   onChanged: () => void;
 }) {
   const data = useTutor();
-  const [plan, save, error] = usePlan(v.plan, { studentClerkId: v.clerkId });
   const planned = ids(toTeach(plan).map((p) => p.skill));
   // session mode is for a Private booking; a class student's next session is the class's, which has
   // no booking, so their questions are gone through without one
@@ -199,7 +204,7 @@ function PlanView({
             </button>
           )}
         </TeachList>
-        <MyNotes key={v.clerkId} v={v} />
+        <MyNotes key={v.clerkId} v={{ ...v, myNote: note }} onSaved={onNote} />
       </div>
       <div>
         <LastExam exam={v.exam} />
@@ -244,9 +249,6 @@ export default function StudentPage({
 }) {
   const data = useTutor();
   const [got, again] = useStudentView(clerkId);
-  const [assign, setAssign] = useState<string[] | null>(null);
-  const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
-  const [add, setAdd] = useState(false);
   const known = data.students.find((x) => x.clerkId === clerkId);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
@@ -275,7 +277,34 @@ export default function StudentPage({
         </section>
       </div>
     );
-  const v = got.view;
+  return (
+    <Open key={clerkId} v={got.view} again={again} back={back} onGo={onGo} statuses={statuses} />
+  );
+}
+
+/** The page once it is read. What the tutor changes is kept here, since the views and Assign come and go
+ *  over a reading made before it. */
+function Open({
+  v,
+  again,
+  back,
+  onGo,
+  statuses,
+}: {
+  v: StudentView;
+  again: () => void;
+  back: { label: string; go: () => void };
+  onGo: Go;
+  statuses: boolean;
+}) {
+  const data = useTutor();
+  const [assign, setAssign] = useState<string[] | null>(null);
+  const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
+  const [add, setAdd] = useState(false);
+  const plan = usePlan(v.plan, { studentClerkId: v.clerkId });
+  const [note, setNote] = useState(v.myNote);
+  const [sat, setSat] = useState(v.sat.chosen);
+  const known = data.students.find((x) => x.clerkId === v.clerkId);
 
   // Assign is a page of its own. A class student opens their class's list with them chosen; a
   // Private or code student opens the tutor's other students of the same kind.
@@ -291,7 +320,7 @@ export default function StudentPage({
                 clerkIds: [
                   v.clerkId,
                   ...data.students
-                    .filter((x) => !x.cohortId && x.clerkId !== v.clerkId)
+                    .filter((x) => x.track !== "cohort" && x.clerkId !== v.clerkId)
                     .map((x) => x.clerkId),
                 ].slice(0, ASSIGN_MAX),
               }
@@ -318,11 +347,14 @@ export default function StudentPage({
       </Head>
       <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
       {data.kind === "staff" && <ChatPause clerkId={v.clerkId} />}
-      <StudentFacts v={v} onGo={onGo} onAdd={() => setAdd(true)} />
+      <StudentFacts v={v} sat={sat} onSat={setSat} onGo={onGo} onAdd={() => setAdd(true)} />
       <Seg label="Show" options={VIEWS} value={view} onChange={setView} />
       {view === "plan" ? (
         <PlanView
           v={v}
+          plan={plan}
+          note={note}
+          onNote={setNote}
           onGo={onGo}
           onAssign={setAssign}
           onStatus={() => setView("statuses")}

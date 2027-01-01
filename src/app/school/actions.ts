@@ -21,9 +21,10 @@ import { questionsForClass } from "@/lib/school/class-questions";
 import { SCHOOL_HOMEWORK_KINDS, homeworkTitle } from "@/lib/school/homework";
 import { meetingSchema } from "@/lib/school/meeting";
 import { tellHanded } from "@/lib/school/member-news";
+import { nudgeLine } from "@/lib/school/piece";
 import { isMember } from "@/lib/school/teachers";
 import { formatLongDate, makeJoinCode } from "@/lib/school/terms";
-import { today } from "./_portal/dates";
+import { today } from "@/lib/student/homework-model";
 
 export type Result = { ok: true; message: string; id?: string } | { ok: false; message: string };
 
@@ -169,26 +170,30 @@ export async function reopenClass(input: { classId: string }): Promise<Result> {
   return { ok: true, message: `${cls.name} is open again.` };
 }
 
+/** Gives a class a new join code, or null when it could not be saved. */
+async function freshCode(classId: string): Promise<string | null> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const code = makeJoinCode();
+    const { error } = await untypedAdmin()
+      .from("school_classes")
+      .update({ join_code: code })
+      .eq("id", classId);
+    if (!error) return code;
+    if (error.code !== "23505") break;
+  }
+  return null;
+}
+
 export async function newJoinCode(input: { classId: string }): Promise<Result> {
   const ctx = await requireSchoolContext();
   if (ctx.readOnly) return fail(VIEWING_AS);
   const id = uuid.safeParse(input?.classId);
   const cls = id.success ? await classForMember(ctx, id.data) : null;
   if (!cls) return fail("That class was not found.");
-  const supabase = untypedAdmin();
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const code = makeJoinCode();
-    const { error } = await supabase
-      .from("school_classes")
-      .update({ join_code: code })
-      .eq("id", cls.id);
-    if (!error) {
-      refresh();
-      return { ok: true, message: `New code: ${code}. The old one no longer works.` };
-    }
-    if (error.code !== "23505") break;
-  }
-  return fail("We couldn't make a new code. Try again.");
+  const code = await freshCode(cls.id);
+  if (!code) return fail("We couldn't make a new code. Try again.");
+  refresh();
+  return { ok: true, message: `New code: ${code}. The old one no longer works.` };
 }
 
 const dueSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a due date.");
@@ -431,8 +436,17 @@ export async function removeStudent(input: { seatId: string }): Promise<Result> 
   }
   const raw = seat.student as unknown;
   const student = (Array.isArray(raw) ? raw[0] : raw) as { first_name: string | null } | null;
+  // they know the class's code, so it changes with them
+  const code = await freshCode(cls.id);
+  if (!code) console.error("[school] no new code after a removal", { classId: cls.id });
   refresh();
-  return { ok: true, message: `${student?.first_name ?? "The student"} left ${cls.name}.` };
+  const said = `${student?.first_name ?? "The student"} left ${cls.name}.`;
+  return {
+    ok: true,
+    message: code
+      ? `${said} The class's new code is ${code}.`
+      : `${said} Its code did not change: make a new one so they can't come back with it.`,
+  };
 }
 
 const nudgeSchema = z
@@ -497,7 +511,7 @@ export async function nudgeStudents(input: z.input<typeof nudgeSchema>): Promise
   if (!go.length) return { ok: true, message: "Already nudged today. You can send one a day." };
   const teacher = ctx.viewer.firstName ? `${ctx.viewer.firstName}` : "Your teacher";
   const about = a
-    ? `${a.title} is due ${formatLongDate(a.due_on).replace(/, \d{4}$/, "")}.`
+    ? nudgeLine(a.title, a.due_on, today())
     : "Ten minutes of practice today keeps your skills moving.";
   const sent = await Promise.all(
     go.map((r) => {

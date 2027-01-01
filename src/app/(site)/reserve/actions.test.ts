@@ -11,7 +11,6 @@ const service = vi.hoisted(() => ({
   startReservation: vi.fn(async () => ({ ok: true, value: { id: "r1" } })),
   saveDetails: vi.fn(async () => ({ ok: true, value: null })),
   checkoutReservation: vi.fn(async () => ({ ok: true, value: { url: "/reserve/pay?id=r1" } })),
-  saveRegistration: vi.fn(async () => ({ ok: true, value: null })),
   paymentFor: vi.fn(),
 }));
 const limit = vi.hoisted(() => ({
@@ -28,13 +27,29 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
 }));
 vi.mock("@/lib/reserve/hours-first", () => ({ stillPayable: m.payable }));
 vi.mock("@/lib/reserve/service", () => service);
+const saveRegistration = vi.hoisted(() => vi.fn(async () => ({ ok: true, value: null })));
+vi.mock("@/lib/reserve/registration", () => ({ saveRegistration }));
 vi.mock("@/lib/security/rate-limit", () => limit);
 
-import { payForSeat, saveEmail, saveNames, saveStart, seatPaid, seatStillOpen } from "./actions";
+const day = vi.hoisted(() => ({ take: vi.fn(), giveBack: vi.fn(async () => {}) }));
+vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: day.take }));
+const sendSeatToParent = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/reserve/to-parent", () => ({ sendSeatToParent }));
+
+import {
+  payForSeat,
+  saveEmail,
+  saveNames,
+  saveStart,
+  seatPaid,
+  seatStillOpen,
+  sendToParent,
+} from "./actions";
 
 const me = { clerkId: "user_me", email: "me@example.com" };
 beforeEach(() => {
   vi.clearAllMocks();
+  day.take.mockResolvedValue({ ok: true, left: 1, giveBack: day.giveBack });
   m.profile = null;
   m.signedIn = null;
 });
@@ -69,7 +84,7 @@ it("stops a stream of payments or of answers", async () => {
     ["form", "203.0.113.7"],
   ]);
   expect(service.checkoutReservation).not.toHaveBeenCalled();
-  expect(service.saveRegistration).not.toHaveBeenCalled();
+  expect(saveRegistration).not.toHaveBeenCalled();
 });
 
 it("passes on why a seat must wait for Private hours", async () => {
@@ -107,4 +122,41 @@ it("says of a payment only how it stands", async () => {
   expect(await seatPaid("r1", "cs_1")).toEqual({ state: "open" });
   service.paymentFor.mockResolvedValueOnce({ state: "paid" });
   expect(await seatPaid("r1", "cs_1")).toEqual({ state: "paid" });
+});
+
+it("sends a seat to a parent a few times a day", async () => {
+  m.profile = { ...me, viewing: false };
+  limit.withinLimit.mockResolvedValue(true);
+  const reservationId = "11111111-1111-4111-8111-111111111111";
+  expect(await sendToParent({ reservationId })).toBe("sent");
+  expect(day.take).toHaveBeenCalledWith("seat-parent:user_me", 5);
+  expect(day.giveBack).not.toHaveBeenCalled();
+  day.take.mockResolvedValueOnce({ ok: false, why: "limit" });
+  expect(await sendToParent({ reservationId })).toBe("many");
+  day.take.mockResolvedValueOnce({ ok: false, why: "error" });
+  expect(await sendToParent({ reservationId })).toBe("failed");
+  expect(sendSeatToParent).toHaveBeenCalledTimes(1);
+});
+
+it("saves the first answers with whoever is signed in", async () => {
+  limit.withinLimit.mockResolvedValue(true);
+  await saveStart({ a: 1 });
+  m.signedIn = "user_me";
+  await saveStart({ a: 2 });
+  expect(saveRegistration.mock.calls).toEqual([
+    [{ a: 1 }, null],
+    [{ a: 2 }, "user_me"],
+  ]);
+});
+
+it("does not count an email to a parent that did not go", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  m.profile = { ...me, viewing: false };
+  limit.withinLimit.mockResolvedValue(true);
+  const reservationId = "11111111-1111-4111-8111-111111111111";
+  sendSeatToParent.mockResolvedValueOnce(false);
+  expect(await sendToParent({ reservationId })).toBe("failed");
+  sendSeatToParent.mockRejectedValueOnce(new Error("down"));
+  expect(await sendToParent({ reservationId })).toBe("failed");
+  expect(day.giveBack).toHaveBeenCalledTimes(2);
 });

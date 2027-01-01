@@ -82,4 +82,11 @@ describe("deriveClientMsgId", () => {
     const dm = deriveClientMsgId({ ...baseCtx, channelId: null, recipientUuid: "r1" });
     expect(channel).not.toBe(dm);
   });
+
+  it("with a key of its own, a message keeps one id however late it is sent again", () => {
+    const first = deriveClientMsgId({ ...baseCtx, sendKey: "k1", now: () => FIXED_NOW });
+    const late = { ...baseCtx, now: () => FIXED_NOW + 3_600_000 };
+    expect(deriveClientMsgId({ ...late, sendKey: "k1" })).toBe(first);
+    expect(deriveClientMsgId({ ...late, sendKey: "k2" })).not.toBe(first);
+  });
 });

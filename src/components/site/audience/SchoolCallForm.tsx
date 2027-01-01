@@ -25,7 +25,9 @@ import {
   SCHOOL_STARTS,
   type CallField,
 } from "@/lib/marketing/school-call";
-import { SITE } from "@/lib/marketing/site-copy";
+import { CONTACT } from "@/lib/marketing/offer";
+import { ERROR_RETRY, FORM_NETWORK, FORM_SENDING, formServer } from "@/lib/marketing/site-words";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
@@ -107,7 +109,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
     );
     const button = ref.current.querySelector<HTMLButtonElement>('button[type="submit"]');
     sending.current = true;
-    if (button) busy(button, true, SITE["form sending"]);
+    if (button) busy(button, true, FORM_SENDING);
     let result: Awaited<ReturnType<typeof submitSchoolCall>> | null = null;
     try {
       result = await submitSchoolCall(data);
@@ -116,8 +118,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
     }
     if (button) busy(button, false);
     sending.current = false;
-    if (!result)
-      return setBanner(navigator.onLine ? SITE["form error server"] : SITE["form error network"]);
+    if (!result) return setBanner(navigator.onLine ? formServer(CONTACT.general) : FORM_NETWORK);
     if (!result.ok) {
       if ("fields" in result) {
         setErrors(result.fields);
@@ -127,7 +128,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
         else focus(bad);
         return;
       }
-      return setBanner(SITE["form error server"]);
+      return setBanner(formServer(CONTACT.general));
     }
     setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
   }
@@ -210,7 +211,14 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
             <i data-on="" />
             <i data-on={step > 0 ? "" : undefined} />
           </span>
-          <form className="k-form" id={`${ID}f`} noValidate ref={ref} onSubmit={onSubmit}>
+          <form
+            {...NEEDS_CODE}
+            className="k-form"
+            id={`${ID}f`}
+            noValidate
+            ref={ref}
+            onSubmit={onSubmit}
+          >
             {[0, 1].map((n) => (
               <fieldset key={n} className="au-step" hidden={step !== n}>
                 <legend className="au-progress">
@@ -311,7 +319,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
                   <Icon name="alert" />
                   <span>{banner}</span>
                   <button type="button" onClick={() => ref.current?.requestSubmit()}>
-                    {SITE["error retry"]}
+                    {ERROR_RETRY}
                   </button>
                 </div>
               ) : null}

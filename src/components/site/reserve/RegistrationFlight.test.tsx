@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 // After a deposit, the last page says what the student has until the seat opens: never the Free plan to a
 // student with Pro.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/app/(site)/reserve/actions", () => ({ saveStart: vi.fn() }));
 vi.mock("@/components/score-report/EntryStep", () => ({ default: () => null }));
 
+import { saveStart } from "@/app/(site)/reserve/actions";
 import RegistrationFlight from "./RegistrationFlight";
 import type { StudentHas } from "@/lib/reserve/types";
 
@@ -35,4 +37,66 @@ it("tells a student and a parent what the account has until the seat opens", () 
   expect(page("pro", "parent")).toContain("Ava's account has everything in Pro today.");
   for (const html of [pro, page("pro", "parent"), page("unknown", "parent")])
     expect(html).not.toContain("Free plan");
+});
+
+describe("answers that are on the seat already", () => {
+  const save = vi.mocked(saveStart);
+  const SAID = /These are saved already/;
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const last = () => screen.findByText("Ava's own link");
+
+  beforeEach(async () => {
+    save.mockReset();
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(
+      <RegistrationFlight
+        token="t"
+        parentToken="p"
+        name="Ava"
+        filledBy="parent"
+        claimed={false}
+        known={{ score: "1200", goal: "1400" }}
+      />
+    );
+    fireEvent.submit(document.querySelector("form")!);
+    await screen.findByText("Change the scores");
+    fireEvent.submit(document.querySelector("form")!);
+    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    fireEvent.click(await screen.findByRole("button", { name: "Saturdays" }));
+    press("Continue");
+    await screen.findByRole("button", { name: "Finish" });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes on by itself when the same answers were sent here and no reply came", async () => {
+    save.mockRejectedValueOnce(new Error("lost"));
+    save.mockResolvedValueOnce({ ok: false, error: "student" });
+    press("Finish");
+    await screen.findByText(/That didn't save/);
+    press("Finish");
+    await last();
+  });
+
+  it("says so when it was not from here, and the next press goes on", async () => {
+    save.mockResolvedValue({ ok: false, error: "student" });
+    press("Finish");
+    await screen.findByText(SAID);
+    press("Continue");
+    await last();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when an answer was changed after the press that got no reply", async () => {
+    save.mockRejectedValueOnce(new Error("lost"));
+    save.mockResolvedValue({ ok: false, error: "student" });
+    press("Finish");
+    await screen.findByText(/That didn't save/);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Soccer in spring" } });
+    await waitFor(() => screen.getByRole("button", { name: "Finish" }));
+    press("Finish");
+    await screen.findByText(SAID);
+  });
 });

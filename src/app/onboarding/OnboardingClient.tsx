@@ -35,6 +35,7 @@ import {
   type PriorPrepResult,
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
+import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { track } from "@/lib/analytics/client";
 import {
   FINDER,
@@ -539,6 +540,7 @@ export default function OnboardingClient({
             ref={card}
             className="rs-start"
             style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
+            {...NEEDS_CODE}
             noValidate
             onSubmit={(e) => {
               e.preventDefault();

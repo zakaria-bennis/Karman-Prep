@@ -16,6 +16,7 @@ const m = vi.hoisted(() => ({
   name: vi.fn(),
   soon: vi.fn(),
   tell: vi.fn(),
+  mails: vi.fn(),
 }));
 vi.mock("@/lib/tutor-calendar/connection", () => ({ calendarSoon: m.soon }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -28,12 +29,13 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 vi.mock("@/lib/tutor-portal/code-student", () => ({ codeStudent: m.student }));
 vi.mock("@/lib/tutor-portal/own-sessions", () => ({
   addOwnSessions: m.add,
-  cancelOwnSession: m.cancel,
   ownSessionById: m.byId,
   ownSessionClash: m.clash,
 }));
 vi.mock("@/lib/tutor-portal/own-session-told", () => ({ tellMoved: m.tell }));
+vi.mock("@/lib/tutor-portal/own-session-mails", () => ({ ownMailsFor: m.mails }));
 vi.mock("@/lib/tutor-portal/own-session-move", () => ({
+  cancelOwnSessions: m.cancel,
   moveOwnSessions: m.move,
   moveClash: m.moveClash,
 }));
@@ -42,6 +44,7 @@ import {
   actionAddOwnSession,
   actionCancelOwnSession,
   actionMoveOwnSession,
+  actionOwnMails,
   actionOwnSessionFits,
 } from "./own-session-actions";
 
@@ -74,10 +77,10 @@ beforeEach(() => {
   m.writer.mockResolvedValue(caller);
   m.dates.mockResolvedValue({ chosen: [] });
   m.add.mockResolvedValue(1);
-  m.cancel.mockResolvedValue(true);
+  m.cancel.mockResolvedValue([ID]);
   m.clerk.mockResolvedValue("c-leo");
   m.tell.mockResolvedValue({ student: true, parents: "sent" });
-  m.move.mockResolvedValue({ moved: 1, zoomLate: false });
+  m.move.mockResolvedValue({ ids: [ID], zoomLate: false });
   m.name.mockResolvedValue("Mia Park");
   m.clash.mockResolvedValue(null);
   m.moveClash.mockResolvedValue(null);
@@ -118,14 +121,49 @@ describe("adding a session", () => {
 
 describe("canceling", () => {
   it("cancels only the tutor's own", async () => {
-    expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(true);
-    expect(m.cancel).toHaveBeenCalledWith("u-priya", ID);
-    m.cancel.mockResolvedValue(false);
-    expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(false);
+    const held = { id: ID, studentId: "u-leo", start: inDays(3), minutes: 60 };
+    const one = { sessionId: ID, from: held.start, count: 1, following: false, zone: "UTC" };
+    m.byId.mockResolvedValue(held);
+    expect(await actionCancelOwnSession(one)).toEqual({ ok: true, value: [ID] });
+    expect(m.byId).toHaveBeenCalledWith("u-priya", ID);
+    expect(m.cancel).toHaveBeenCalledWith(expect.objectContaining({ zone: "UTC" }), held, false, 1);
+    await actionCancelOwnSession({ ...one, count: 2, following: true });
+    expect(m.cancel.mock.lastCall![2]).toBe(true);
+    m.cancel.mockResolvedValue("failed");
+    expect((await actionCancelOwnSession(one)).ok).toBe(false);
+    m.byId.mockResolvedValue(null);
+    m.cancel.mockClear();
+    expect((await actionCancelOwnSession(one)).ok).toBe(false);
+    expect(m.cancel).not.toHaveBeenCalled();
     m.writer.mockResolvedValue("You are viewing as this tutor.");
     m.cancel.mockClear();
-    expect((await actionCancelOwnSession({ sessionId: ID })).ok).toBe(false);
+    expect((await actionCancelOwnSession(one)).ok).toBe(false);
     expect(m.cancel).not.toHaveBeenCalled();
+  });
+
+  it("refuses with a plain line when the time or the count is not what was shown", async () => {
+    const start = inDays(3);
+    m.byId.mockResolvedValue({ id: ID, studentId: "u-leo", start, minutes: 60 });
+    const one = { sessionId: ID, from: start, count: 3, following: true, zone: "UTC" };
+    const error = "This session has changed. Close this and look at your Schedule again.";
+    expect(await actionCancelOwnSession({ ...one, from: inDays(2) })).toEqual({ ok: false, error });
+    expect(m.cancel).not.toHaveBeenCalled();
+    m.cancel.mockResolvedValue("changed");
+    expect(await actionCancelOwnSession(one)).toEqual({ ok: false, error });
+    expect(m.cancel.mock.lastCall![3]).toBe(3);
+    expect(m.soon).not.toHaveBeenCalled();
+  });
+
+  it("never takes the later weeks of a session that has started, only the session itself", async () => {
+    const start = inDays(-15);
+    m.byId.mockResolvedValue({ id: ID, studentId: "u-leo", start, minutes: 60 });
+    const one = { sessionId: ID, from: start, count: 2, following: true, zone: "UTC" };
+    expect(await actionCancelOwnSession(one)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/already started/),
+    });
+    expect(m.cancel).not.toHaveBeenCalled();
+    expect((await actionCancelOwnSession({ ...one, count: 1, following: false })).ok).toBe(true);
   });
 });
 
@@ -149,7 +187,7 @@ describe("moving", () => {
       value: { moved: 1, zoomLate: false, told: { student: true, parents: "sent" } },
     });
     expect(m.tell).toHaveBeenCalledWith(
-      expect.objectContaining({ studentUserId: "u-leo", from: start, moved: 1 })
+      expect.objectContaining({ studentUserId: "u-leo", from: start, sessionIds: [ID] })
     );
     expect(m.move.mock.calls[0][3]).toBe(false);
     await move({ following: true });
@@ -222,14 +260,34 @@ it("brings the tutor's own calendar up to date after each change that was saved,
         following: false,
         zone: "UTC",
       }),
-    () => actionCancelOwnSession({ sessionId: ID }),
+    () =>
+      actionCancelOwnSession({
+        sessionId: ID,
+        from: start,
+        count: 1,
+        following: false,
+        zone: "UTC",
+      }),
   ];
   for (const act of all) await act();
   expect(m.soon.mock.calls).toEqual([["u-priya"], ["u-priya"], ["u-priya"]]);
   m.soon.mockClear();
   m.add.mockResolvedValue({ clash });
   m.move.mockResolvedValue({ clash });
-  m.cancel.mockResolvedValue(false);
+  m.cancel.mockResolvedValue("changed");
   for (const act of all) await act();
   expect(m.soon).not.toHaveBeenCalled();
+});
+
+it("says who is emailed only about a student on the tutor's code", async () => {
+  const is = { added: { student: true, parents: "none" } };
+  m.mails.mockResolvedValue(is);
+  m.student.mockResolvedValue({ caller, studentUserId: "u-leo" });
+  expect(await actionOwnMails({ studentClerkId: "c-leo" })).toEqual({ ok: true, value: is });
+  expect(m.mails).toHaveBeenCalledWith("u-leo");
+  m.mails.mockClear();
+  m.student.mockResolvedValue("This student isn't on your code.");
+  expect((await actionOwnMails({ studentClerkId: "c-mia" })).ok).toBe(false);
+  expect((await actionOwnMails({ studentClerkId: "" })).ok).toBe(false);
+  expect(m.mails).not.toHaveBeenCalled();
 });

@@ -20,17 +20,22 @@ import type { UntypedAdmin } from "@/lib/school/db";
 import { billingSource } from "./billing";
 
 type Rows = Record<string, unknown>[];
-/** A database that answers each table with the rows given, whatever is asked of it. */
-function db(tables: { subscriptions?: Rows; seat_reservations?: Rows }) {
-  const chain = (rows: Rows) => {
+/** `failing` could not be read. A database that answers each table with the rows given, whatever is asked of it. */
+function db(
+  tables: { subscriptions?: Rows; seat_reservations?: Rows },
+  failing?: keyof typeof tables
+) {
+  const chain = (rows: Rows, error: Error | null) => {
     const q: Record<string, unknown> = {
-      then: (done: (r: { data: Rows }) => unknown) => done({ data: rows }),
+      then: (done: (r: { data: Rows | null; error: Error | null }) => unknown) =>
+        done({ data: error ? null : rows, error }),
     };
     for (const step of ["select", "eq", "in", "order", "limit"]) q[step] = () => q;
     return q;
   };
   const client = {
-    from: (table: "subscriptions" | "seat_reservations") => chain(tables[table] ?? []),
+    from: (table: "subscriptions" | "seat_reservations") =>
+      chain(tables[table] ?? [], table === failing ? new Error("down") : null),
   };
   return { client: client as unknown as UntypedAdmin };
 }
@@ -127,6 +132,13 @@ describe("billingSource", () => {
     expect((await paid("canceled", "cancelled")).customerId).toBe("cus_pro");
     // someone else's Pro: never its payments
     expect((await paid("canceled", "placed", false)).paid).toEqual(["cus_seat"]);
+  });
+
+  it("says so when a read fails, never that there is no plan", async () => {
+    for (const table of ["subscriptions", "seat_reservations"] as const)
+      await expect(billingSource(db({}, table).client, "kid", PAT, vi.fn())).rejects.toThrow(
+        "down"
+      );
   });
 
   it("has no customer for a free student", async () => {

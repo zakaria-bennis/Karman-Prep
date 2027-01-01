@@ -2,6 +2,7 @@ import "server-only";
 // Applications to teach: the row, and the resume and video in the private bucket. The files never pass
 // through our server: the browser sends each one straight to storage with a link made here, good for one
 // place only. Migration: 20261224090100_tutor_applications.sql.
+import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ApplyFile, ApplyStatus } from "./rules";
 
@@ -22,9 +23,11 @@ export interface Application {
   note: string;
   submitted_at: string | null;
   created_at: string;
+  /** An accepted applicant has opened their tutor account. */
+  account_opened_at: string | null;
 }
 const COLUMNS =
-  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at";
+  "id, status, name, email, phone, occupation, subjects, sat_score, experience, video_seconds, note, submitted_at, created_at, account_opened_at";
 
 export interface Own {
   id: string;
@@ -136,22 +139,58 @@ export async function getApplication(id: string): Promise<Application | null> {
   return data as Application | null;
 }
 
+/** The account opened from an application: "tutor" while it is still one, "closed" once it is not. Null: none was. */
+export async function openedAccount(id: string): Promise<"tutor" | "closed" | null> {
+  const db = untypedAdmin();
+  const { data, error } = await db
+    .from(TABLE)
+    .select("email, account_opened_at, account_user_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`application: ${error.message}`);
+  if (!data?.account_opened_at) return null;
+  const tutors = db.from("users").select("id").eq("role", "tutor").is("erased_at", null).limit(1);
+  const still = await (data.account_user_id
+    ? tutors.eq("id", data.account_user_id)
+    : tutors.ilike("email", exactly(data.email)));
+  if (still.error) throw new Error(`application: ${still.error.message}`);
+  return still.data?.length ? "tutor" : "closed";
+}
+
 /** A link to one file, good for two hours; null when it is not there. */
 export async function fileLink(id: string, kind: ApplyFile): Promise<string | null> {
   const { data } = await files().createSignedUrl(pathOf(id, kind), 2 * 3600);
   return data?.signedUrl ?? null;
 }
 
-export async function decide(id: string, status: ApplyStatus, by: string): Promise<string | null> {
-  const { data, error } = await untypedAdmin()
+/** Null when there is nothing to change: it is gone, or it stands there already (two presses, one email), or it is
+ *  a no to someone who opened their tutor account from it. */
+export async function decide(
+  id: string,
+  status: ApplyStatus,
+  by: string
+): Promise<{ name: string; email: string; at: string } | null> {
+  const at = now();
+  const change = untypedAdmin()
     .from(TABLE)
-    .update({ status, decided_by: by, decided_at: now(), updated_at: now() })
+    .update({
+      status,
+      decided_by: by,
+      decided_at: at,
+      updated_at: at,
+      ...(status === "accepted" ? { account_opened_at: null } : {}),
+    })
     .eq("id", id)
     .neq("status", "started")
-    .select("name")
+    .neq("status", status);
+  const { data, error } = await (
+    status === "declined" ? change.is("account_opened_at", null) : change
+  )
+    .select("name, email")
     .maybeSingle();
   if (error) throw new Error(`decide: ${error.message}`);
-  return (data as { name: string } | null)?.name ?? null;
+  const who = data as { name: string; email: string } | null;
+  return who && { ...who, at };
 }
 
 export async function saveNote(id: string, note: string): Promise<void> {
@@ -162,10 +201,32 @@ export async function saveNote(id: string, note: string): Promise<void> {
   if (error) throw new Error(`note: ${error.message}`);
 }
 
-/** Gone for good: the files first, so a row never disappears and leaves its video behind. */
-export async function remove(id: string): Promise<void> {
+/** Throws unless both are gone: storage can answer without an error and leave a file. */
+async function removeFiles(id: string): Promise<void> {
   const gone = await files().remove([pathOf(id, "resume"), pathOf(id, "video")]);
   if (gone.error) throw new Error(`delete files: ${gone.error.message}`);
+  if ((await filesOf(id)).size) throw new Error("delete files: one is still there");
+}
+
+/** The files of a tutor who is being deleted: of the application that opened their account, and of any sent with
+ *  exactly their email. The rows go after, with the rest of theirs (erase_staff). */
+export async function removeFilesOfTutor(userId: string, email: string): Promise<void> {
+  const mine = () => untypedAdmin().from(TABLE).select("id");
+  const found = await Promise.all([
+    mine().eq("account_user_id", userId),
+    mine().ilike("email", exactly(email)),
+  ]);
+  const ids = new Set<string>();
+  for (const { data, error } of found) {
+    if (error) throw new Error(`their application: ${error.message}`);
+    for (const r of (data ?? []) as { id: string }[]) ids.add(r.id);
+  }
+  for (const id of ids) await removeFiles(id);
+}
+
+/** Gone for good: the files first, so a row never disappears and leaves its video behind. */
+export async function remove(id: string): Promise<void> {
+  await removeFiles(id);
   const { error } = await untypedAdmin().from(TABLE).delete().eq("id", id);
   if (error) throw new Error(`delete: ${error.message}`);
 }

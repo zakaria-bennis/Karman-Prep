@@ -3,7 +3,7 @@
 // move and cancel also goes to the booking endpoints (/api/bookings/*, through Cal.com), and is put
 // back if the server refuses it, with the server's own sentence said to the student. A parent books, moves
 // and cancels for their child with the same store (`schedule.load(real, child)`).
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { RealSchedule } from "@/lib/portal/schedule";
 import {
   TUTOR,
@@ -18,6 +18,7 @@ import {
   type Pack,
   type Session,
 } from "./scheduleData";
+import { ownKey } from "./browserKeys";
 import { say } from "./say";
 
 export type Sync = "ask" | "apple" | "google" | "later";
@@ -43,6 +44,8 @@ type State = {
   /** The tutor's open times: being asked for, here, or not to be had just now. "none" where nothing is
    *  asked (the design page, or a tutor with no booking calendar). */
   times: "none" | "loading" | "ready" | "failed";
+  /** How many changes got no answer: each time, the page asks the server what it holds. */
+  unsure: number;
 };
 
 const SYNC_KEY = "kp-schedule-sync";
@@ -57,14 +60,27 @@ let state: State = {
   satDay: null,
   child: null,
   times: "none",
+  unsure: 0,
 };
 const listeners = new Set<() => void>();
 const set = (next: State) => {
   state = next;
   listeners.forEach((l) => l());
 };
-const edit = (with_: (a: Account) => Account, fresh: string[] = []) => {
-  if (state.account) set({ ...state, account: with_(state.account), fresh });
+/** What was booked, moved or bought here since the server's copy (`real`) was read. Leaving the tab and coming
+ *  back starts from this, so a session just booked is still there; a newer read of the server starts anew. */
+const changed = new WeakMap<RealSchedule, Account>();
+/** The server's copy the page is on now; null on the design page. */
+let on: RealSchedule | null = null;
+/** Puts an account in place for `real`, on the page only while that is still the one open (a parent may have
+ *  gone on to another child while a booking was on its way). */
+const put = (real: RealSchedule | null, account: Account, fresh: string[] = []) => {
+  if (real) changed.set(real, account);
+  if (real === on) set({ ...state, account, fresh });
+};
+const edit = (with_: (a: Account) => Account, fresh: string[] = [], real = on) => {
+  const now = real === on ? state.account : real && (changed.get(real) ?? real.account);
+  if (now) put(real, with_(now), fresh);
 };
 
 export const schedule = {
@@ -78,11 +94,12 @@ export const schedule = {
   ) => {
     let sync: Sync = "ask";
     try {
-      const kept = window.localStorage.getItem(SYNC_KEY);
+      const kept = window.localStorage.getItem(ownKey(SYNC_KEY));
       if (kept === "apple" || kept === "google" || kept === "later") sync = kept;
     } catch {
       // private windows keep nothing: the banner is simply offered again
     }
+    on = null;
     set({
       ...state,
       account: standIn(pack, now, opts),
@@ -103,9 +120,12 @@ export const schedule = {
     const t = real.tutor;
     const live =
       t && t.eventTypeId !== null ? { eventTypeId: t.eventTypeId, tutorClerkId: t.clerkId } : null;
+    // the same page opened again: its open times stay up while they are asked for again
+    const again = on === real && state.child === child && state.times === "ready";
+    on = real;
     set({
       ...state,
-      account: real.account,
+      account: changed.get(real) ?? real.account,
       sync: keptSync(),
       full: false,
       fresh: [],
@@ -114,15 +134,15 @@ export const schedule = {
       tutorName: t?.name ?? null,
       satDay: real.satDay,
       child,
-      times: live ? "loading" : "none",
+      times: live ? (again ? "ready" : "loading") : "none",
     });
     // with no booking calendar yet, nothing can be booked
-    setCalendarTimes(new Set());
+    if (!again || !live) setCalendarTimes(new Set());
     if (live) void openTimes(live.eventTypeId);
   },
   sync: (choice: Sync) => {
     try {
-      window.localStorage.setItem(SYNC_KEY, choice);
+      window.localStorage.setItem(ownKey(SYNC_KEY), choice);
     } catch {
       // nothing kept; the choice holds for this visit
     }
@@ -141,6 +161,7 @@ export const schedule = {
     };
     edit((a) => ({ ...a, sessions: [...a.sessions, made] }), [made.id]);
     if (!state.live) return true;
+    const real = on;
     const row = await send(
       "/api/bookings/create",
       {
@@ -156,10 +177,14 @@ export const schedule = {
     // the booking's own id, so it can be moved or canceled
     const id = (row as { booking?: { id?: string } } | null)?.booking?.id;
     if (id)
-      edit((a) => ({
-        ...a,
-        sessions: a.sessions.map((s) => (s.id === made.id ? { ...s, id } : s)),
-      }));
+      edit(
+        (a) => ({
+          ...a,
+          sessions: a.sessions.map((s) => (s.id === made.id ? { ...s, id } : s)),
+        }),
+        [],
+        real
+      );
     return row !== null;
   },
   /** Moves a session, keeping its length. Inside 24 hours it spends the free pass; either way it is
@@ -195,7 +220,9 @@ export const schedule = {
   cancel: async (id: string, now: number) => {
     const before = state.account;
     if (!before || cannot()) return false;
-    const sent = state.live ? send("/api/bookings/cancel", { bookingId: id }, before) : null;
+    const sent = state.live
+      ? send("/api/bookings/cancel", { bookingId: id, timeZone: zone() }, before)
+      : null;
     edit((a) => {
       const session = a.sessions.find((s) => s.id === id);
       if (!session) return a;
@@ -228,7 +255,7 @@ export const schedule = {
 
 function keptSync(): Sync {
   try {
-    const kept = window.localStorage.getItem(SYNC_KEY);
+    const kept = window.localStorage.getItem(ownKey(SYNC_KEY));
     if (kept === "apple" || kept === "google" || kept === "later") return kept;
   } catch {
     // private windows keep nothing
@@ -243,6 +270,18 @@ const zone = () => {
     return "America/Chicago";
   }
 };
+
+/** A change whose answer was lost: whoever shows the sessions reads the page again, once, also when it was
+ *  opened only after the answer was lost. */
+export function useReadAgain(read: () => void): void {
+  const { unsure } = useSchedule();
+  useEffect(() => {
+    if (!state.unsure) return;
+    set({ ...state, unsure: 0 });
+    // once the menu has written the address: a tab just opened still stands at the one before (useFreshPage)
+    setTimeout(read);
+  }, [unsure, read]);
+}
 
 let toldBlocked = false;
 /** The booking screen has no times to offer because the tutor has no booking calendar yet: Karman is
@@ -281,6 +320,7 @@ const tell = (text: string) =>
 /** Sends a change to the booking endpoints. If it is refused, the page goes back to how it was and
  *  says the server's own sentence (every refusal is one short plain sentence). */
 async function send(path: string, body: unknown, before: Account): Promise<unknown> {
+  const real = on;
   try {
     const res = await fetch(path, {
       method: "POST",
@@ -295,12 +335,15 @@ async function send(path: string, body: unknown, before: Account): Promise<unkno
     return json ?? {};
   } catch (e) {
     console.error(`[schedule] ${path} failed`, e);
-    set({ ...state, account: before, fresh: [] });
-    tell(
-      e instanceof Refused && e.plain
-        ? e.message
-        : "That change did not go through. Nothing was booked or changed. Please try again, or message your tutor."
-    );
+    put(real, before);
+    if (e instanceof Refused && e.plain) tell(e.message);
+    else {
+      // no answer came back: it may have been booked all the same, so the page is read again
+      tell(
+        "We couldn't confirm that change. Check the sessions here before you try again, or message your tutor."
+      );
+      if (real === on) set({ ...state, unsure: state.unsure + 1 });
+    }
     return null;
   }
 }
@@ -368,7 +411,12 @@ export const split = (account: Account, now: number) => {
   const live = account.sessions.filter(
     (s) => s.state === "booked" && now < s.start + s.minutes * 60_000
   );
-  const gone = account.sessions.filter((s) => s.state !== "booked" && s.state !== "canceled");
+  // one that has just ended is still "booked" until its outcome is written down: it is behind all the same
+  const gone = account.sessions.flatMap((s) =>
+    s.state === "canceled" || live.includes(s)
+      ? []
+      : [s.state === "booked" ? { ...s, state: "done" as const } : s]
+  );
   return {
     upcoming: [...live].sort((a, b) => a.start - b.start),
     past: [...gone].sort((a, b) => b.start - a.start),

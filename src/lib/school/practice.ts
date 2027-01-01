@@ -13,7 +13,7 @@ import {
   toCatalogStudentQuestion,
   type CatalogDeliverySnapshot,
 } from "@/lib/catalog-practice/delivery-contract";
-import { readAll, readAllIn } from "@/lib/db/read-all";
+import { readAll, readAllOf, readByIds } from "@/lib/db/read-all";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { classScope } from "@/lib/play/class-scope";
 import { untypedAdmin } from "@/lib/school/db";
@@ -99,18 +99,18 @@ type RunRow = { id: string; student_id: string; completed_at: string | null };
 
 /** Each student's run of it. */
 const runsOf = (p: PracticeRow, clerkIds: readonly string[]): Promise<RunRow[]> =>
-  clerkIds.length
-    ? readAll<RunRow>((from, to) =>
-        untypedAdmin()
-          .from("quiz_runs")
-          .select("id, student_id, completed_at")
-          .in("student_id", [...clerkIds])
-          .eq("kind", "practice-set")
-          .eq("scope", classScope(p.id))
-          .order("id", { ascending: true })
-          .range(from, to)
-      )
-    : Promise.resolve([]);
+  readByIds(clerkIds, (part) =>
+    readAll<RunRow>((from, to) =>
+      untypedAdmin()
+        .from("quiz_runs")
+        .select("id, student_id, completed_at")
+        .in("student_id", part)
+        .eq("kind", "practice-set")
+        .eq("scope", classScope(p.id))
+        .order("id", { ascending: true })
+        .range(from, to)
+    )
+  );
 
 /** Who has not started, who is in it and who is done, by name. */
 export async function placesIn(p: PracticeRow): Promise<Placed[]> {
@@ -276,10 +276,10 @@ export async function pastPractices(
   if (!classIds.length) return [];
   try {
     const db = untypedAdmin();
-    const rows = await readAllIn<AssignmentRow>(classIds, (part, from, to) =>
+    const rows = await readAllOf<AssignmentRow>(classIds, (part, from, to, count) =>
       db
         .from("school_assignments")
-        .select(ASSIGNMENT_COLUMNS)
+        .select(ASSIGNMENT_COLUMNS, count)
         .in("class_id", part)
         .not("practice_started_at", "is", null)
         .is("cancelled_at", null)

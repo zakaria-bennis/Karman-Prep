@@ -6,6 +6,7 @@ import { readAccount } from "@/lib/auth/account-read";
 import { createAdminClient } from "@/lib/supabase/server";
 import { GRANT_PLAN_IDS } from "./catalog";
 import { GRANT_SOURCES, type PlanDataSource, type PlanGrant } from "./plan-data";
+import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
 import { SAT_DATE_PATTERN } from "./purchase-access";
 import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
@@ -189,6 +190,7 @@ export function supabasePlanDataSource(
     ).then((rows) => rows.map(toGrant));
 
   return {
+    tutorPlanStoppedAt: (sub) => tutorPlanStoppedAt({ ...sub, id: sub.stripeSubscriptionId }),
     async subscriptions(userIds) {
       if (!userIds.length) return [];
       const rows = await readAll(

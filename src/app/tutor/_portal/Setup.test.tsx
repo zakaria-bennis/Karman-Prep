@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// The setup, step by step, from a tutor's real connections: what is open, what is Coming soon, and where it ends.
+// The setup, step by step, from a tutor's real connections: what is open and where it ends.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   appleHealth,
   calendarHealth,
-  soon,
   zoomHealth,
   type Connection,
   type ZoomKept,
@@ -49,7 +48,7 @@ const google = calendarHealth("google", {
   checkedAt: now,
 });
 /** As the live site is: no keys for Google and Outlook, and Zoom's app not published. */
-const LIVE = [soon("zoom"), soon("google"), soon("microsoft"), appleHealth(null)];
+const LIVE = [appleHealth(null)];
 
 const go = vi.fn();
 const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -80,15 +79,13 @@ afterEach(() => {
 it("opens on the calendars when Zoom can't be used yet, and only Apple's can be chosen", async () => {
   await show(LIVE);
   expect(name()).toBe("Your calendar");
-  expect(screen.getByRole("button", { name: /Google Calendar/ })).toBeDisabled();
-  expect(screen.getByRole("button", { name: /Outlook/ })).toBeDisabled();
-  expect(screen.getAllByText("Coming soon")).toHaveLength(2);
+  expect(screen.queryByRole("button", { name: /Google Calendar|Outlook/ })).toBeNull();
   press(/Apple Calendar/);
   expect(name()).toBe("Apple Calendar");
   expect(step()).toBe("Subscribe to your sessions");
 });
 
-it("never opens one that is Coming soon, whatever the address says", async () => {
+it("never opens one that can't be connected yet, whatever the address says", async () => {
   await show(LIVE, "google");
   expect(name()).toBe("Your calendar");
 });
@@ -145,7 +142,7 @@ it("adds Apple Calendar by its link, and is done once Apple reads it", async () 
   expect(m.apple).toHaveBeenCalledWith({ do: "show" });
   m.check.mockResolvedValue({
     ok: true,
-    value: [...LIVE.slice(0, 3), appleHealth({ fetchedAt: now, by: "apple" })],
+    value: [appleHealth({ fetchedAt: now, by: "apple" })],
   });
   fireEvent(document, new Event("visibilitychange"));
   await settle();
@@ -172,7 +169,7 @@ it("says both when both are connected", async () => {
 
 it("says a failed connection on its own step, once", async () => {
   window.history.replaceState(null, "", "/tutor?page=account&setup=google&calendar=unticked");
-  await show([soon("zoom"), calendarHealth("google", null), appleHealth(null)], "google");
+  await show([calendarHealth("google", null), appleHealth(null)], "google");
   expect(screen.getByRole("alert").textContent).toMatch(/check the calendar box/);
   expect(window.location.search).toBe("?page=account&setup=google");
   press("Another calendar");

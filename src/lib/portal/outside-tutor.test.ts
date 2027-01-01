@@ -136,6 +136,20 @@ describe("Homework for an outside tutor's student", () => {
   });
 });
 
+describe("where their Pro comes from", () => {
+  it("is known only for one on the tutor's code with no better plan", async () => {
+    expect((await open(student("practice"))).data.proFromTutor).toBe(true);
+    for (const own of ["pro", "free"] as const)
+      expect((await open(student(own, { code: false }))).data.proFromTutor).toBeUndefined();
+    // on the code, with a Pro of their own beside it
+    expect((await open(student("pro"))).data.proFromTutor).toBeUndefined();
+    // a school's Pro is not a tutor's
+    const school = await open(taughtStudent("school", now));
+    expect(school.data.planId).toBe("practice");
+    expect(school.data.proFromTutor).toBeUndefined();
+  });
+});
+
 describe("everyone else", () => {
   it.each(["pro", "free"] as const)("%s with no tutor is as before", async (plan) => {
     const { ctx, data, menu } = await open(memoryStudent({ nowMs: now, plan }));

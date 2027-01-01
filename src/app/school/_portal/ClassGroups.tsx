@@ -250,7 +250,7 @@ function OneStudent({
         >
           {x.firstName} will be removed from {className} and its homework. Their Pro access ends if
           they are in no other class at your school. Their scores and progress stay in their
-          account.
+          account. The class gets a new code.
         </Ask>
       </div>
     </>

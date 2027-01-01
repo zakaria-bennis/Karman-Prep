@@ -652,7 +652,7 @@ describe("removing a student", () => {
     };
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: true,
-      message: "Kai left Period 3.",
+      message: expect.stringMatching(/^Kai left Period 3\. The class's new code is \w{6}\.$/),
     });
     expect(steps).toEqual([
       {
@@ -660,6 +660,9 @@ describe("removing a student", () => {
         args: { p_school_id: "school-1", p_seat_id: OTHER_USER, p_actor_id: ME },
       },
     ]);
+    // its code changes with them, and only when they are out
+    expect(writes).toEqual([{ table: "school_classes", op: "update" }]);
+    writes.length = 0;
     stuck = true;
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({

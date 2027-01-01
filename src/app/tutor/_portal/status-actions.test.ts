@@ -27,6 +27,7 @@ vi.mock("@/lib/tutor-portal/access", () => ({
 }));
 vi.mock("@/lib/tutor-portal/status-server", () => ({
   sendStatus: vi.fn(),
+  sendMissed: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/lib/tutor-portal/links", () => ({ linkReady: () => false, zoomOpenTo: () => false }));
 vi.mock("@/lib/tutor-portal/zoom", () => ({
@@ -47,7 +48,7 @@ import {
   tutorWriter,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
-import { sendStatus } from "@/lib/tutor-portal/status-server";
+import { sendMissed, sendStatus } from "@/lib/tutor-portal/status-server";
 import { zoomMeeting } from "@/lib/tutor-portal/zoom";
 import { actionSavePlan } from "./plan-actions";
 import {
@@ -56,7 +57,7 @@ import {
   actionTutorLinks,
   actionUnlink,
 } from "./settings-actions";
-import { actionSendStatus, actionStartLink } from "./status-actions";
+import { actionSendMissed, actionSendStatus, actionStartLink } from "./status-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const tutor: TutorCaller = {
@@ -83,6 +84,7 @@ const nothingWritten = () => {
   expect(writes.update).not.toHaveBeenCalled();
   expect(writes.upsert).not.toHaveBeenCalled();
   expect(sendStatus).not.toHaveBeenCalled();
+  expect(sendMissed).not.toHaveBeenCalled();
   expect(zoomMeeting).not.toHaveBeenCalled();
 };
 
@@ -101,6 +103,7 @@ describe("refusals", () => {
     vi.mocked(tutorWriter).mockResolvedValue("Sign in as a tutor to do that.");
     const results = await Promise.all([
       actionSendStatus(status),
+      actionSendMissed({ bookingId: ID, email: "sam@example.com" }),
       actionStartLink({ bookingId: ID }),
       actionSavePlan(plan),
       actionSaveZoomLink({ link: "https://us02web.zoom.us/j/123" }),
@@ -130,6 +133,7 @@ describe("refusals", () => {
   it("refuses a session that is not this tutor's", async () => {
     const results = await Promise.all([
       actionSendStatus(status),
+      actionSendMissed({ bookingId: ID, email: "sam@example.com" }),
       actionStartLink({ bookingId: ID }),
     ]);
     for (const r of results)
@@ -229,7 +233,10 @@ describe("the send paths", () => {
       status: "completed",
     });
     vi.mocked(sendStatus).mockResolvedValue({ ok: true, sent: ["portal", "chat"] });
-    expect(await actionSendStatus(status)).toEqual({ ok: true, value: ["portal", "chat"] });
+    expect(await actionSendStatus(status)).toEqual({
+      ok: true,
+      value: { sent: ["portal", "chat"], missed: [] },
+    });
     expect(sendStatus).toHaveBeenCalledWith(
       tutor,
       ID,
@@ -237,6 +244,8 @@ describe("the send paths", () => {
       { subject: status.subject, text: status.text },
       ["portal", "chat"]
     );
+    expect((await actionSendMissed({ bookingId: ID, email: "sam@example.com" })).ok).toBe(true);
+    expect(sendMissed).toHaveBeenCalledWith(tutor, ID, ID, "sam@example.com");
   });
 
   it("opens the tutor's own Zoom link when the session has no meeting", async () => {

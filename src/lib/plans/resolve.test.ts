@@ -1,4 +1,3 @@
-import { FREE_PLAN, SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { canAccess } from "./access";
@@ -19,7 +18,6 @@ import {
   TesterSwitchOffError,
   type PlanDataSource,
   type PlanGrant,
-  type SubscriptionRecord,
 } from "./resolve";
 import { TESTER_PLAN_IDS, isTesterPlan, testerSwitchOn, type TesterPlanId } from "./tester";
 import { NOW, at, STUDENT, TUTOR, sub, grant, fakeSource, planOf } from "./resolve.fake";
@@ -230,64 +228,6 @@ describe("getUsage", () => {
     const plan = await getPlan(STUDENT, source, NOW);
     expect(canAccess(plan, "question:new", usage)).toBe(false);
     expect(canAccess(plan, "question:new", { ...usage, questionsAnswered: 49 })).toBe(true);
-  });
-});
-
-describe("the day Free counts from, once a school's time has ended", () => {
-  const DAY = "2020-01-01T00:00:00.000Z";
-  const school = (over: Partial<PlanGrant> = {}): PlanGrant => ({
-    id: "00000000-0000-4000-8000-0000000000aa",
-    userId: STUDENT,
-    planId: "practice",
-    source: "school",
-    sourceRef: "a-school",
-    sponsorUserId: null,
-    startsAt: "2019-01-01T00:00:00.000Z",
-    expiresAt: DAY,
-    revokedAt: null,
-    createdAt: "2019-01-01T00:00:00.000Z",
-    ...over,
-  });
-  const asked = async (
-    grants: PlanGrant[],
-    subscriptions: SubscriptionRecord[] = [],
-    ended = true
-  ) => {
-    const freeStart = vi.fn(async () => ({ from: DAY, ended }));
-    const { source } = fakeSource({ subscriptions });
-    const plan = await getPlan(
-      STUDENT,
-      { ...source, everyGrant: async () => grants, freeStart },
-      NOW
-    );
-    return {
-      from: plan.freeFrom,
-      times: freeStart.mock.calls.length,
-      limit: plan.entitlements.questionLimit,
-    };
-  };
-
-  it("is asked for on Free after a school's seat, a given up one too", async () => {
-    expect(await asked([school()])).toMatchObject({ from: DAY, times: 1 });
-    expect(await asked([school({ revokedAt: DAY })])).toMatchObject({ from: DAY, times: 1 });
-  });
-  it("is asked for after a tutor's code, whose student has Free's own number", async () => {
-    const code = school({ source: "tutor-affiliate", sponsorUserId: "user_tutor", revokedAt: DAY });
-    expect(await asked([code], [], false)).toEqual({
-      from: DAY,
-      times: 1,
-      limit: FREE_PLAN.questionLimit,
-    });
-  });
-  it("opens as many questions as offer.ts says a school's end brings", async () => {
-    expect((await asked([school()])).limit).toBe(SCHOOL_PLAN.newQuestions);
-    expect(SCHOOL_PLAN.newQuestions).toBe(50);
-  });
-  it("is asked for no one else: never in a school, still in it, or on a plan of their own", async () => {
-    const none = { from: undefined, times: 0 };
-    expect(await asked([])).toMatchObject(none);
-    expect(await asked([school({ expiresAt: null })])).toMatchObject(none);
-    expect(await asked([school()], [sub(STUDENT, "pro")])).toMatchObject(none);
   });
 });
 

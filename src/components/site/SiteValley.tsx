@@ -8,7 +8,8 @@
 // place on the route, from 0 to 1, and leave it on the page as data-flown.
 // At the foot of a page the camera comes down to a half-frozen lake where Karman's name stands in solid letters
 // (lib/valley/lake; founder, 2026-12-24). The footer keeps an empty place for it (.ft-lake) with the drawn logo in
-// it, which shows only where the lake cannot be drawn (data-lake="no" on #ks, foot.css).
+// it, which shows only where the lake cannot be drawn (data-lake="no" on #ks, foot.css), or when the page's scripts were
+// so late that it is on the screen already: then it stays, and nothing rises over it.
 // The sign-in and sign-up pages (`visit`) begin at the same first place and come down to our cabin in the village on
 // the valley's floor (lib/valley/village; founder, 2026-12-28). A visitor who has just seen it, or who asked for less
 // movement, starts there: arrive.ts decides before the first paint (data-arrive on #ks), so the photograph is the
@@ -30,6 +31,16 @@ import styles from "./SiteValley.module.css";
 
 /** Where a page other than home rests on the route: the first place, the one in the photograph. */
 const REST_AT = 0;
+
+/** Our cabin is a megabyte. A wide screen asks for it with the page (SitePage.tsx); a phone asks here, once the
+ *  sign-in form's own scripts have come, which used to share a slow connection with it (2026-12-31). */
+function cabinNow() {
+  const ahead = document.querySelector<HTMLLinkElement>("link[data-cabin]");
+  if (!ahead || matchMedia(ahead.media).matches) return;
+  const now = document.createElement("link");
+  Object.assign(now, { rel: "preload", as: "fetch", crossOrigin: "", href: ahead.href });
+  document.head.append(now);
+}
 
 export default function SiteValley({
   rest = false,
@@ -82,7 +93,16 @@ export default function SiteValley({
     const lake = (drawn: boolean) => {
       ks.dataset.lake = drawn ? "up" : "no";
     };
-    if (!room) lake(false);
+    /* from here the drawn logo waits for word from the valley. (After nine seconds at the footer it came up by itself, and
+       went again when the lake was ready at last; 2026-12-31.) */
+    const flat = room?.querySelector(".k-logo");
+    const seen =
+      !!flat &&
+      ks.dataset.lake !== "up" &&
+      Number(getComputedStyle(flat).opacity) > 0 &&
+      flat.getBoundingClientRect().top < innerHeight;
+    if (!room || seen) lake(false);
+    else ks.dataset.lake = "wait";
     const there = () => {
       if (!visit) return;
       ks.dataset.arrive = "there";
@@ -94,6 +114,7 @@ export default function SiteValley({
       const p = Number(ks.dataset.flown);
       return ks.dataset.flown && Number.isFinite(p) ? p : HELLO_AT;
     };
+    if (visit) cabinNow();
     void Promise.all([import("@/lib/valley/engine"), afterIntro()]).then(([{ Flight }]) => {
       if (gone) return;
       const flight = new Flight(el, {
@@ -118,7 +139,7 @@ export default function SiteValley({
           if (!drawn) there();
           ks.dataset.cabin = drawn ? "up" : "no";
         },
-        room,
+        room: seen ? null : room,
         onLake: lake,
         onDown: (down) => stage.current?.style.setProperty("--veil", String(1 - down)),
       });

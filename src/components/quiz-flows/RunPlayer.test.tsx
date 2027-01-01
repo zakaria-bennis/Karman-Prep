@@ -279,6 +279,10 @@ describe("a level check's section handed in", () => {
     await pass(600_000);
     await act(async () => screen.getByText(/^Start /).click());
     await pass(50_000);
+    // a reload in the middle of Math goes back to its question, never to the break: its clock is running
+    cleanup();
+    render(player({ ...first, sections: [{ ...a, done: true }, math], current: 1, picked: {} }));
+    expect(screen.queryByText(/^Start /)).toBeNull();
     await act(async () => button().click());
     expect(submit.mock.calls.at(-1)![0].seconds).toBe(50);
     cleanup();

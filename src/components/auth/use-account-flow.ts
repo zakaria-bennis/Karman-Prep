@@ -59,12 +59,18 @@ const DEV = process.env.NODE_ENV !== "production";
 const LOAD_WAIT_MS = DEV ? 1500 : 8000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Clerk's own code for what went wrong. An answer from its server carries the code in a list
+ *  (`errors`), under one general code that is the same for every refusal ("api_response_error"). */
+function clerkCode(error: unknown): string {
+  if (!error || typeof error !== "object") return "";
+  const { code, errors } = error as { code?: unknown; errors?: { code?: unknown }[] };
+  return String((Array.isArray(errors) ? errors[0]?.code : undefined) ?? code ?? "");
+}
+const HAS_ACCOUNT = "form_identifier_exists";
+
 /** Clerk's error code, said as one of our problems. */
 export function accountProblem(error: unknown): AccountProblem {
-  const code =
-    error && typeof error === "object" && "code" in error
-      ? String((error as { code: unknown }).code)
-      : "";
+  const code = clerkCode(error);
   if (code === "form_code_incorrect") return "code";
   if (code === "verification_expired") return "expired";
   if (code === "verification_failed" || code === "too_many_attempts") return "tries";
@@ -119,7 +125,8 @@ export function useAccountFlow({
       try {
         const until = Date.now() + LOAD_WAIT_MS;
         while (!clerk.loaded && Date.now() < until) await new Promise((r) => setTimeout(r, 150));
-        if (!clerk.loaded && !DEV) setProblem("offline");
+        // with no connection Clerk answers as if all went well, and a code never sent would be asked for
+        if (!navigator.onLine || (!clerk.loaded && !DEV)) setProblem("offline");
         else leaving = (await work(clerk.loaded)) === "done";
       } catch (error) {
         setProblem(accountProblem(error));
@@ -189,7 +196,7 @@ export function useAccountFlow({
           return "done";
         }
         const { error } = await signUp.create({ emailAddress: address });
-        if (error?.code === "form_identifier_exists") return signInByCode(address);
+        if (clerkCode(error) === HAS_ACCOUNT) return signInByCode(address);
         if (error) return void setProblem(accountProblem(error));
         if (signUp.missingFields.includes("password")) {
           setReturning(false);
@@ -210,7 +217,7 @@ export function useAccountFlow({
         if (!loaded) return setStage("code");
         const { error } = await signUp.password({ emailAddress: email, password });
         // the account was made elsewhere in the meantime
-        if (error?.code === "form_identifier_exists") return signInByCode(email);
+        if (clerkCode(error) === HAS_ACCOUNT) return signInByCode(email);
         if (error) return void setProblem(accountProblem(error));
         const sent = await signUp.verifications.sendEmailCode();
         if (sent.error) return void setProblem(accountProblem(sent.error));

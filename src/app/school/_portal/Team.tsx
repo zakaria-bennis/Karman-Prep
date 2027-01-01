@@ -164,6 +164,7 @@ export function AddTeacher() {
   const show = () => {
     setSent(null);
     setEmail("");
+    setRole("teacher");
     act.clear();
     setOpen(true);
   };
