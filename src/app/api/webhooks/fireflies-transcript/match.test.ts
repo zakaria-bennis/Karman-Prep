@@ -132,7 +132,8 @@ it("with no room noted, takes the session of the tutor whose own link is the roo
   expect((await send(all, {}, link("jo", ROOM))).got).toEqual(["hers"]);
   expect((await send(all, {}, link("jo", `${ROOM}1`))).got).toEqual([]);
   // two of hers that could both be it, and one that has another room: none
-  expect((await send([...all, session("next", 15, noRoom)], {}, link("jo", ROOM))).got).toEqual([]);
+  const two = [session("a", -15, noRoom), session("b", 15, noRoom)];
+  expect((await send(two, {}, link("jo", ROOM))).got).toEqual([]);
   const elsewhere = { zoom_meeting_id: "82222222222", zoom_join_url: null };
   expect((await send([session("else", 0, elsewhere)], {}, link("jo", ROOM))).got).toEqual([]);
 });
