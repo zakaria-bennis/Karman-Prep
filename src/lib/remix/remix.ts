@@ -1,3 +1,4 @@
+import { questionOf } from "@/lib/assembler/run-questions";
 import { withBlanks } from "@/lib/assembler/mistake-set-run";
 import "server-only";
 /*
@@ -74,10 +75,11 @@ export async function startRemix(
   const now = deps.now ?? new Date();
   const run = await getOwnedRun(input.runId, studentId);
   if (!run || (run.form.grading !== "instant" && !run.completedAt)) return { state: "closed" };
-  const snap = run.snapshots.find((s) => s.student?.id === input.questionId);
-  const answered = withBlanks(run, await loadResponses(run.id)).find(
-    (r) => r.questionId === input.questionId
-  );
+  const [snap, saved] = await Promise.all([
+    questionOf(run, input.questionId),
+    loadResponses(run.id),
+  ]);
+  const answered = withBlanks(run, saved).find((r) => r.questionId === input.questionId);
   if (!snap || !answered || answered.isCorrect) return { state: "closed" };
 
   const [tries, made] = await Promise.all([

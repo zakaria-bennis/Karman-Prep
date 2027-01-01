@@ -7,6 +7,8 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { readAllWords } from "@/lib/assembler/run-questions";
+import { questionsOfRow } from "@/lib/portal/mistakes";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { questionBrief } from "@/lib/question-ask/model";
 import { shuffleQuestion } from "@/lib/quiz/shuffle";
@@ -18,7 +20,9 @@ type RunAnswer = Answered & {
   quiz_runs: {
     completed_at: string | null;
     form: { grading?: string } | null;
-    snapshots: CatalogDeliverySnapshot[] | null;
+    started_at: string;
+    snapshots: unknown;
+    cards?: unknown;
   };
 };
 type SetAnswer = Answered & {
@@ -51,7 +55,9 @@ export async function briefOfSent(
     const [runs, sets] = await Promise.all([
       db
         .from("quiz_run_responses")
-        .select(`${ANSWER}, quiz_runs!inner(completed_at, form, snapshots:answered_snapshots)`)
+        .select(
+          `${ANSWER}, quiz_runs!inner(completed_at, form, started_at, snapshots:answered_snapshots, cards:answered_cards)`
+        )
         .eq("question_id", questionId)
         .eq("student_id", studentClerkId)
         .order("answered_at", { ascending: false })
@@ -71,8 +77,19 @@ export async function briefOfSent(
     );
     // met before, and asked again in a test still open: the test comes first
     if (open) return null;
+    const given = ((runs.data ?? []) as unknown as RunAnswer[]).map((a) => {
+      const row = questionsOfRow({ ...a, ...a.quiz_runs });
+      return {
+        ...row,
+        snapshots: row.snapshots.filter((x) =>
+          [(x as { q?: string }).q, (x as { student?: { id?: string } }).student?.id].includes(
+            questionId
+          )
+        ),
+      };
+    });
     const answers = [
-      ...((runs.data ?? []) as unknown as RunAnswer[]).map((a) => ({ ...a, ...a.quiz_runs })),
+      ...(await readAllWords(db, given)),
       ...((sets.data ?? []) as unknown as SetAnswer[]).map((a) => ({
         ...a,
         ...a.catalog_practice_sessions,

@@ -13,6 +13,7 @@ import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
 import { hintsOpen } from "@/lib/hints/of-run";
+import { isRead, type RunQuestion } from "./run-cards";
 import type { RunRecord, RunResponse, RunResult, RunReview, RunView, SkillMove } from "./run-types";
 
 const skillLabel = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
@@ -51,8 +52,13 @@ export function reviewOf(
   };
 }
 
+/** Every question of the run, its words read or not. */
+export const cardMap = (run: RunRecord): Map<string, RunQuestion> =>
+  new Map(run.snapshots.map((s) => [s.binding.questionId, s]));
+
+/** The run's questions whose words have been read (run-questions.ts withQuestions). */
 export function snapshotMap(run: RunRecord): Map<string, CatalogDeliverySnapshot> {
-  return new Map(run.snapshots.map((s) => [s.binding.questionId, s]));
+  return new Map(run.snapshots.filter(isRead).map((s) => [s.binding.questionId, s]));
 }
 
 /** The questions a section holds right now (routed or served so far). */
@@ -79,8 +85,9 @@ export function isSectionDone(
   return ids.length >= total && ids.every((id) => answered.has(id));
 }
 
-export function buildView(run: RunRecord, responses: readonly RunResponse[]): RunView {
-  const snapshots = snapshotMap(run);
+/** What a view shows: each section's questions, and the answers it reviews. `from`: the screen has the
+ *  questions before that place already, and every review but the last one's. */
+function shownOf(run: RunRecord, responses: readonly RunResponse[], from: number) {
   const answered = new Set(responses.map((r) => r.questionId));
   let current: number | null = null;
   const sections = run.form.sections.map((section, index) => {
@@ -94,16 +101,47 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
       ids = next === -1 ? ids : ids.slice(0, next + 1);
     }
     const visible = done || open || !!run.completedAt;
-    const questions: StudentQuizQuestion[] = visible
-      ? ids.flatMap((id) => {
-          const snap = snapshots.get(id);
-          return snap ? [toCatalogStudentQuestion(snap)] : [];
-        })
-      : [];
+    return { section, index, done, ids: visible ? ids : [] };
+  });
+  const had = new Set(sections[0]?.ids.slice(0, Math.max(0, from - 1)));
+  // Timed tests keep every key and explanation back until the whole test is submitted.
+  const showReviews = run.form.grading === "instant" || !!run.completedAt;
+  const reviewed = showReviews ? responses.filter((r) => !had.has(r.questionId)) : [];
+  return { answered, current: current as number | null, sections, reviewed };
+}
+
+/** Only an instant run is sent in part: it has one section, asked in order. */
+const partOf = (run: RunRecord, from: number) =>
+  run.form.grading === "instant" && run.form.sections.length === 1 ? from : 0;
+
+/** The questions whose words a view needs. */
+export function wordsShown(run: RunRecord, responses: readonly RunResponse[], from = 0): string[] {
+  const at = partOf(run, from);
+  const { sections, reviewed } = shownOf(run, responses, at);
+  return [...sections.flatMap(({ ids }) => ids.slice(at)), ...reviewed.map((r) => r.questionId)];
+}
+
+/** The run as its screen draws it. Every question it shows must have its words (run-draw.ts drawRun reads
+ *  them): one that has not is a mistake in the code, never a question quietly missing. */
+export function buildView(run: RunRecord, responses: readonly RunResponse[], from = 0): RunView {
+  const at = partOf(run, from);
+  const cards = cardMap(run);
+  const read = (id: string): CatalogDeliverySnapshot | undefined => {
+    const q = cards.get(id);
+    if (q && !isRead(q)) throw new Error("A question is shown whose words were not read");
+    return q;
+  };
+  const shown = shownOf(run, responses, at);
+  const { answered, current } = shown;
+  const sections = shown.sections.map(({ section, index, done, ids }) => {
+    const questions: StudentQuizQuestion[] = ids.slice(at).flatMap((id) => {
+      const snap = read(id);
+      return snap ? [toCatalogStudentQuestion(snap)] : [];
+    });
     const topics: Record<string, string> = {};
-    for (const id of visible ? ids : []) {
-      const snap = snapshots.get(id);
-      if (snap) topics[id] = labelForSkill(snap.binding.catalogSkillId);
+    for (const id of ids) {
+      const q = cards.get(id);
+      if (q) topics[id] = labelForSkill(q.binding.catalogSkillId);
     }
     return {
       key: section.key,
@@ -118,14 +156,12 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     };
   });
   const reviews: Record<string, RunReview> = {};
-  // Timed tests keep every key and explanation back until the whole test is submitted.
-  const showReviews = run.form.grading === "instant" || !!run.completedAt;
-  for (const response of showReviews ? responses : []) {
-    const snap = snapshots.get(response.questionId);
+  for (const response of shown.reviewed) {
+    const snap = read(response.questionId);
     if (snap) reviews[response.questionId] = reviewOf(snap, response);
   }
   const asked = current === null ? undefined : sections[current].questions.at(-1)?.id;
-  const askedSnap = asked && !answered.has(asked) ? snapshots.get(asked) : undefined;
+  const askedSnap = asked && !answered.has(asked) ? read(asked) : undefined;
   const hints = askedSnap && hintsOpen(run, askedSnap);
   return {
     id: run.id,
@@ -138,6 +174,7 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     sections,
     current: run.completedAt ? null : current,
     reviews,
+    ...(at ? { from: at } : {}),
     answered: responses.length,
     total: sections.reduce((n, s) => n + s.total, 0),
     result: run.result,

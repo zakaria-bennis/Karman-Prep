@@ -17,7 +17,7 @@ import {
 import { insertOneStart } from "@/lib/assembler/one-start";
 import { openView } from "@/lib/assembler/run-picks";
 import type { RunView } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { drawRun } from "@/lib/assembler/run-draw";
 import {
   abandonStaleTrial,
   loadBaselineAnswers,
@@ -248,5 +248,5 @@ export async function startTrial(
     `time-trial:${key}`,
     { open, answered: history }
   );
-  return made ? buildView(run, []) : openView(run, await loadResponses(run.id));
+  return made ? drawRun(run, []) : openView(run, await loadResponses(run.id));
 }

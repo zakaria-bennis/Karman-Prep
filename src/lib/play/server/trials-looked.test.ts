@@ -28,7 +28,7 @@ vi.mock("@/lib/assembler/one-start", () => ({
     { run: { ...input, id: "new" }, made: true }
   ),
 }));
-vi.mock("@/lib/assembler/run-view", () => ({ buildView: (r: unknown) => r }));
+vi.mock("@/lib/assembler/run-draw", () => ({ drawRun: (r: unknown) => r }));
 vi.mock("@/lib/assembler/time-trial-run", () => ({
   // the round was set aside: these are its questions
   abandonStaleTrial: async (run: { form: { sections: { questionIds: string[] }[] } }) =>

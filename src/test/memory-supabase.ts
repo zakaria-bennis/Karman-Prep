@@ -644,15 +644,41 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     return chain;
   }
 
+  /** public.questions_as_asked: here a question never changed since it was asked. */
+  const asAsked = (args: Record<string, unknown>) =>
+    (args.p_ids as string[]).flatMap((id, i) => {
+      const question = (tables.quiz_questions ?? []).find((q) => q.id === id);
+      const choices = (tables.answer_choices ?? []).filter((c) => c.question_id === id);
+      return question ? [{ n: i + 1, question: { answer_choices: choices, ...question } }] : [];
+    });
+
+  /** public.run_with_question */
+  const withQuestion = (args: Record<string, unknown>) => {
+    const run = (tables.quiz_runs ?? []).find(
+      (r) => r.id === args.p_run && r.student_id === args.p_student
+    );
+    const [found] = asAsked({ p_ids: [args.p_question] });
+    const answers = (tables.quiz_run_responses ?? [])
+      .filter((a) => a.run_id === args.p_run)
+      .sort((a, b) => Number(a.ordinal) - Number(b.ordinal));
+    return run ? structuredClone({ ...run, question: found?.question ?? null, answers }) : null;
+  };
+  const runReads: Record<string, (args: Record<string, unknown>) => unknown> = {
+    questions_as_asked: asAsked,
+    run_with_question: withQuestion,
+  };
+
   async function rpc(
     name: string,
     args: Record<string, unknown> = {}
   ): Promise<{ data: unknown; error: { message: string; code?: string } | null }> {
+    // sent when it is awaited, as a table's read is: not before one asked for in the same moment
+    await Promise.resolve();
     await turn();
     try {
       stats.requests++;
       stats.byTable[`rpc:${name}`] = (stats.byTable[`rpc:${name}`] ?? 0) + 1;
-      const handler = options.rpc?.[name];
+      const handler = options.rpc?.[name] ?? runReads[name];
       let result: { data: unknown; error: { message: string; code?: string } | null };
       try {
         result = handler

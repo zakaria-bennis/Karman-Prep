@@ -30,7 +30,7 @@ vi.mock("./run-store", () => ({
   answeredInRuns: vi.fn(async () => new Map()),
   insertRunOnce: async (input: unknown) => ({ run: await m2.insertRun(input), made: true }),
 }));
-vi.mock("./run-view", () => ({ buildView: (run: { id: string }) => ({ runId: run.id }) }));
+vi.mock("./run-draw", () => ({ drawRun: (run: { id: string }) => ({ runId: run.id }) }));
 const own = vi.hoisted(() => ({ zone: "America/Chicago" }));
 vi.mock("@/lib/student/own-day", () => ({ dayZoneOf: async () => own.zone }));
 vi.mock("./plan-gate", () => ({

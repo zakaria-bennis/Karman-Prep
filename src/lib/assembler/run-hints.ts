@@ -5,7 +5,8 @@ import { z } from "zod";
 import { MOST_HINTS, type HintsGiven } from "@/lib/hints/hints";
 import { givesHints, hintsIn } from "@/lib/hints/of-run";
 import { getOwnedRun, loadResponses, noteHintTaken } from "./run-store";
-import { sectionQuestionIds, snapshotMap } from "./run-view";
+import { questionOf } from "./run-questions";
+import { sectionQuestionIds } from "./run-view";
 
 export const hintSchema = z
   .object({
@@ -28,7 +29,7 @@ export async function takeHint(
     throw new Error("Practice session is unavailable");
   const done = new Set((await answered).map((r) => r.questionId));
   const open = sectionQuestionIds(run, 0).find((id) => !done.has(id));
-  const snap = open === questionId ? snapshotMap(run).get(questionId) : undefined;
+  const snap = open === questionId ? await questionOf(run, questionId) : null;
   if (!snap) throw new Error("Question is not next in this session");
   const hints = hintsIn(snap);
   if (!hints.length) throw new Error("Question has no hint");

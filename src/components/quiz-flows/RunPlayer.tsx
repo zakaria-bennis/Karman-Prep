@@ -26,6 +26,7 @@ import {
   actionResumeRun,
   type RunActionResult,
 } from "@/app/learn/quiz-run-actions";
+import { joinView } from "@/lib/assembler/join-view";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import type { LevelChange } from "./LevelBanner";
 import { FlowFrame, Message } from "./FlowFrame";
@@ -287,12 +288,13 @@ function InstantRun({
         answer,
         seconds: time.seconds(Date.now()),
         usedHint: hints.used(questionId),
+        have: questions.length,
       })
     ).then((saved) => {
       if (!saved) return;
       if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
-      setAfter({ view: saved.view, change: saved.change });
+      setAfter({ view: joinView(shown, saved.view), change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);
     });
   }
