@@ -11,17 +11,25 @@ import { withAttendance } from "@/lib/attendance/read";
 import { begun, DOOR_MINUTES, notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
-import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import { clerkIdOf, ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
 import { startLink } from "@/lib/tutor-portal/start";
 import type { Done } from "./actions";
+import { homeworkWith, type HomeworkDone } from "./homework-with";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
 const bookingId = z.string().uuid();
+
+const withHomework = z
+  .object({
+    skillIds: z.array(z.string().min(1).max(80)).min(1).max(3),
+    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+  .optional();
 
 const keepSchema = z.object({
   bookingId,
@@ -51,11 +59,13 @@ const sendSchema = z.object({
     .array(z.enum(["portal", "chat", "email", "linked"]))
     .min(1)
     .max(4),
+  /** Ticked on the same page, set with it. */
+  homework: withHomework,
 });
 
 export async function actionSendStatus(
   input: z.infer<typeof sendSchema>
-): Promise<Done<{ sent: Channel[]; missed: string[] }>> {
+): Promise<Done<{ sent: Channel[]; missed: string[]; homework: HomeworkDone | null }>> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
@@ -71,9 +81,19 @@ export async function actionSendStatus(
   // once the student is another tutor's it goes through Karman, and the parents' addresses stay here
   const teaches = await stillTeaches(caller, booking.studentId);
   const via = parsed.data.via.map((way) => (way === "linked" && !teaches ? "email" : way));
-  const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
+  const work = parsed.data.homework;
+  const clerkId = (work && (await clerkIdOf(booking.studentId))) ?? "";
+  const homework = homeworkWith(caller.userId, { id: booking.studentId, clerkId }, work);
+  const res = await sendStatus(
+    caller,
+    parsed.data.bookingId,
+    booking,
+    { subject, text },
+    via,
+    homework
+  );
   const missed = (teaches && res.ok && res.missed) || [];
-  return res.ok ? { ok: true, value: { sent: res.sent, missed } } : res;
+  return res.ok ? { ok: true, value: { sent: res.sent, missed, homework: homework.done() } } : res;
 }
 
 const againSchema = z.object({ bookingId, email: z.string().email().max(254) });

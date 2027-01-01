@@ -19,7 +19,11 @@ const m = vi.hoisted(() => ({
   emailed: vi.fn(),
   reopen: vi.fn(),
   untold: vi.fn(async () => true),
+  assign: vi.fn(),
+  takeBack: vi.fn(async () => {}),
 }));
+vi.mock("./actions", () => ({ actionAssign: m.assign }));
+vi.mock("@/lib/tutor-portal/give", () => ({ takeBackPress: m.takeBack }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
   FROM: "hello@karmanprep.com",
@@ -95,6 +99,7 @@ beforeEach(() => {
   m.reopen.mockResolvedValue(true);
   m.marked.mockResolvedValue(true);
   m.emailed.mockResolvedValue(false);
+  m.assign.mockResolvedValue({ ok: true, value: 1 });
 });
 
 describe("keeping the changes to a status not sent yet", () => {
@@ -397,5 +402,50 @@ describe("sending a status", () => {
     m.rights.mockResolvedValue({ allowed: false, capabilities: new Set() });
     expect((await mail()).ok).toBe(false);
     expect(m.mail).not.toHaveBeenCalled();
+  });
+});
+
+describe("the homework an email names", () => {
+  const homework = { skillIds: [SKILLS72[0].id], dueOn: "2027-01-11" };
+  const mail = () =>
+    actionSendCodeStatus({
+      ...{ studentClerkId: "c-leo", text: "Leo worked on circles.", sessionId: SESSION },
+      ...{ email: "parent@example.com", homework },
+    });
+
+  it("is set with it", async () => {
+    expect(await mail()).toEqual({ ok: true, value: { value: 1 } });
+    expect(m.assign).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ studentClerkId: "c-leo", ...homework })
+    );
+    expect(m.takeBack).not.toHaveBeenCalled();
+  });
+
+  it("is not set when the email is refused before it goes", async () => {
+    m.emailed.mockResolvedValue(true);
+    expect((await mail()).ok).toBe(false);
+    m.emailed.mockResolvedValue(false);
+    m.take.mockResolvedValue({ ok: false });
+    expect((await mail()).ok).toBe(false);
+    expect(m.assign).not.toHaveBeenCalled();
+  });
+
+  it("is taken back when the email did not go", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "", message: "down" } });
+    expect((await mail()).ok).toBe(false);
+    const { send } = m.assign.mock.calls[0][0];
+    expect(m.takeBack).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: "u-leo", send })
+    );
+  });
+
+  it("sends nothing when it was not set, and says so", async () => {
+    m.assign.mockResolvedValue({ ok: false, error: "The homework wasn't saved. Try again." });
+    expect(await mail()).toEqual({
+      ok: false,
+      error: "The homework wasn't saved. Try again. Nothing was sent.",
+    });
+    expect(m.mail).not.toHaveBeenCalled();
+    expect(m.giveBack).toHaveBeenCalledOnce();
   });
 });

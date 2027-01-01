@@ -353,3 +353,23 @@ export async function giveHomework({
     return null;
   return { given: gets.size, got, left };
 }
+
+/** Takes back the skills one press gave one student: the status they went with was not sent. */
+export async function takeBackPress({
+  by,
+  to,
+  work,
+  send,
+}: {
+  by: string;
+  /** users.id */
+  to: string;
+  work: Pick<GiveWork, "skillIds" | "dueOn">;
+  send: string;
+}): Promise<void> {
+  const ids = [...new Set(work.skillIds)].map((id) =>
+    rowId([by, send, to, "skill_practice", id, null, work.dueOn])
+  );
+  const { error } = await db().from("tutor_homework").delete().in("id", ids);
+  if (error) console.error("[homework] not taken back:", error.message);
+}

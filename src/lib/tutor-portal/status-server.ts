@@ -37,6 +37,7 @@ import { holdUnheld } from "@/lib/tutor-pay/hold";
 import { cutShort } from "@/lib/attendance/ended";
 import { outcomesOf } from "@/lib/attendance/read";
 import { begun, notTaught, shownStatus } from "@/lib/attendance/rules";
+import type { Homework } from "@/app/tutor/_portal/homework-with";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, tutorById, type TutorCaller } from "./access";
 import { formerView } from "./former-view";
@@ -66,6 +67,7 @@ import {
   type MailWay,
 } from "./status-mail";
 import { dueFor } from "./tasks";
+import { keepAsNote } from "./status-note";
 import { parentsOf, startOfNext, wentTo } from "./status-reads";
 import { loadStudentView } from "./student";
 import { draftTurn, modelChoice } from "./status-turns";
@@ -452,7 +454,9 @@ export async function sendStatus(
   bookingId: string,
   booking: Booking,
   status: Status,
-  via: readonly Channel[]
+  via: readonly Channel[],
+  /** Set with it: both go, or neither. */
+  homework?: Homework
 ): Promise<{ ok: true; sent: Channel[]; missed?: string[] } | { ok: false; error: string }> {
   const d = db();
   const { data: state } = await d
@@ -488,6 +492,7 @@ export async function sendStatus(
   if ((claim ?? []).length === 0)
     return { ok: false, error: "This session was canceled, or its status already went out." };
   const release = async (error: string) => {
+    await homework?.undo();
     await d.from("bookings").update({ recap_email_sent: false }).eq("id", bookingId);
     return { ok: false as const, error };
   };
@@ -516,6 +521,8 @@ export async function sendStatus(
     }
     st.session_id = made;
   }
+  const unset = await homework?.set();
+  if (unset) return release(unset);
   const now = new Date().toISOString();
   const tutorId = st.tutor_id ?? caller.userId;
   const [parents, rate] = await Promise.all([
@@ -600,21 +607,12 @@ export async function sendStatus(
     .delete()
     .eq("tutor_user_id", caller.userId)
     .eq("student_user_id", booking.studentId);
-  const { data: kept } = await d
-    .from("tutor_notes")
-    .select("id")
-    .eq("tutor_user_id", caller.userId)
-    .eq("student_user_id", booking.studentId)
-    .maybeSingle();
-  if (kept)
-    await d
-      .from("tutor_notes")
-      .update({ body, updated_at: now })
-      .eq("id", (kept as { id: string }).id);
-  else
-    await d
-      .from("tutor_notes")
-      .insert({ tutor_user_id: caller.userId, student_user_id: booking.studentId, body });
+  await keepAsNote(
+    d,
+    { tutor_user_id: caller.userId, student_user_id: booking.studentId },
+    body,
+    now
+  );
   const sent: Channel[] = ["portal"];
 
   // chat: the tutor's own chat with each linked parent

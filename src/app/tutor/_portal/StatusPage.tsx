@@ -16,7 +16,6 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { setWords } from "@/lib/tutor-portal/give-words";
-import { actionAssign } from "./actions";
 import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
@@ -78,7 +77,7 @@ export default function StatusPage({
   const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
   const [busy, setBusy] = useState(false);
   const [ways, setWays] = useState(false);
-  /** What became of the homework set from here: never set twice when Send is pressed again after an error. */
+  /** What became of the homework that went with it. */
   const [set, setSet] = useState<string | null>(null);
   const [sent, setSent] = useState<Channel[] | null>(null);
   /** The parents' addresses the email did not reach. */
@@ -245,23 +244,16 @@ export default function StatusPage({
   const send = async (to: Channel[]) => {
     setBusy(true);
     setSaid(null);
-    if (picks.length > 0 && !set) {
-      const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
-      const a = await actionAssign({
-        studentClerkId: draft.studentClerkId,
-        skillIds,
-        dueOn,
-      }).catch(() => null);
-      if (!a?.ok) {
-        setBusy(false);
-        return problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
-      }
-      const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
-      setSet(setWords(draft.first, skillIds, a, due));
-    }
-    const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
+    const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
+    // one press, one answer: the homework is set with the status, or neither goes
+    const r = await actionSendStatus({
+      ...{ bookingId, subject, text, via: to },
+      ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
+    }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
+    if (r.value.homework) setSet(setWords(draft.first, skillIds, r.value.homework, due));
     gone.current = true;
     setSent(r.value.sent);
     setMissed(r.value.missed);
@@ -392,9 +384,7 @@ export default function StatusPage({
                           type="button"
                           aria-pressed={on}
                           data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}
-                          disabled={
-                            readOnly || busy || set !== null || (!on && picks.length >= MOST)
-                          }
+                          disabled={readOnly || busy || (!on && picks.length >= MOST)}
                           onClick={() => flip(p.skill)}
                         >
                           <i aria-hidden="true">
@@ -451,7 +441,7 @@ export default function StatusPage({
                 disabled={readOnly || busy}
                 onClick={() => void send([...via])}
               >
-                {picks.length > 0 && !set ? "Send and set homework" : "Send"}
+                {picks.length > 0 ? "Send and set homework" : "Send"}
               </button>
               <button
                 type="button"

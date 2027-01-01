@@ -1,20 +1,16 @@
 // @vitest-environment jsdom
-// Sending a status: the homework ticked is set first, so the parents are never told of homework that
-// was not; and a failed send never sets it twice. Invented
-// names only.
+// Sending a status: the homework ticked goes with it in one ask, so both are done or neither
+// (statusHomework.test.ts). Invented names only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const calls = vi.hoisted(() => ({
-  assign: vi.fn(),
   send: vi.fn(),
   again: vi.fn(),
   draft: vi.fn(),
   fetch: vi.fn(),
   keep: vi.fn(),
-  order: [] as string[],
 }));
-vi.mock("./actions", () => ({ actionAssign: calls.assign }));
 vi.mock("./askStatus", () => ({ askDraft: calls.draft, askTranscript: calls.fetch }));
 vi.mock("./status-actions", () => ({
   actionKeepStatus: calls.keep,
@@ -61,15 +57,12 @@ const open = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  calls.order.length = 0;
   calls.draft.mockResolvedValue({ ok: true, value: DRAFT });
   calls.keep.mockResolvedValue({ ok: true });
-  calls.assign.mockImplementation(
-    async () => (calls.order.push("homework"), { ok: true, value: 1 })
-  );
-  calls.send.mockImplementation(
-    async () => (calls.order.push("status"), { ok: true, value: { sent: ["portal"], missed: [] } })
-  );
+  calls.send.mockResolvedValue({
+    ok: true,
+    value: { sent: ["portal"], missed: [], homework: { value: 1 } },
+  });
 });
 afterEach(cleanup);
 
@@ -106,18 +99,20 @@ describe("which session it is about", () => {
 });
 
 describe("sending a status", () => {
-  it("sets the ticked homework, then sends", async () => {
+  it("sends the ticked homework with it", async () => {
     const { button, onSent } = await open();
     fireEvent.click(button);
     await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(calls.order).toEqual(["homework", "status"]);
-    expect(calls.assign).toHaveBeenCalledWith(
-      expect.objectContaining({ studentClerkId: "s1", skillIds: ["m-linear-functions"] })
-    );
+    const { skillIds } = calls.send.mock.calls[0][0].homework;
+    expect(skillIds).toEqual(["m-linear-functions"]);
+    expect(screen.getByText(/Homework is set, due/)).toBeInTheDocument();
   });
 
   it("says what the student had already, and not that it is set", async () => {
-    calls.assign.mockResolvedValue({ ok: true, value: 0 });
+    calls.send.mockResolvedValue({
+      ok: true,
+      value: { sent: ["portal"], missed: [], homework: { value: 0 } },
+    });
     const { button } = await open();
     fireEvent.click(button);
     expect(await screen.findByText(/Ana already has Linear functions/)).toBeInTheDocument();
@@ -194,22 +189,15 @@ describe("sending a status", () => {
     expect(screen.queryByText("Ana's parents have it")).not.toBeInTheDocument();
   });
 
-  it("sends nothing when the homework was not set, and says so", async () => {
-    calls.assign.mockResolvedValue({ ok: false, error: "The homework wasn't saved. Try again." });
+  it("says why it was refused, and the next press asks for both again", async () => {
+    calls.send.mockResolvedValueOnce({ ok: false, error: "That didn't send. Try again." });
     const { button } = await open();
     fireEvent.click(button);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Nothing was sent/);
-    expect(calls.send).not.toHaveBeenCalled();
-  });
-
-  it("does not set the homework again when only the send failed", async () => {
-    calls.send.mockResolvedValueOnce({ ok: false, error: "That didn't send. Try again." });
-    const { button, onSent } = await open();
-    fireEvent.click(button);
-    await screen.findByRole("alert");
-    fireEvent.click(screen.getByRole("button", { name: "Send" }));
-    await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(calls.assign).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That didn't send. Try again.");
+    expect(screen.queryByText(/Homework is set/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
+    await screen.findByText("Ana's parents have it");
+    expect(calls.send.mock.calls[1]).toEqual(calls.send.mock.calls[0]);
   });
 
   it("never lets a slow earlier read undo what the tutor changed", async () => {

@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   days: 120,
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("./actions", () => ({ actionAssign: vi.fn() }));
 vi.mock("@/lib/attendance/read", () => ({ outcomesOf: async () => new Map() }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "c-old" }) }));
@@ -115,7 +116,7 @@ describe("statuses", () => {
     m.send.mockResolvedValue({ ok: true, sent: ["portal"], missed: ["parent@example.com"] });
     const words = { bookingId: ID, subject: "Hello there", text: "x".repeat(60) };
     const r = await actionSendStatus({ ...words, via: ["portal", "linked"] });
-    expect(r).toEqual({ ok: true, value: { sent: ["portal"], missed: [] } });
+    expect(r).toEqual({ ok: true, value: { sent: ["portal"], missed: [], homework: null } });
     expect(m.send.mock.calls[0][4]).toEqual(["portal", "email"]);
     m.mine = ["c-kid"];
     const still = await actionSendStatus({ ...words, via: ["portal", "linked"] });

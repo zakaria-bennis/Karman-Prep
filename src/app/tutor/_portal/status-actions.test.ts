@@ -238,14 +238,15 @@ describe("the send paths", () => {
     vi.mocked(sendStatus).mockResolvedValue({ ok: true, sent: ["portal", "chat"] });
     expect(await actionSendStatus(status)).toEqual({
       ok: true,
-      value: { sent: ["portal", "chat"], missed: [] },
+      value: { sent: ["portal", "chat"], missed: [], homework: null },
     });
     expect(sendStatus).toHaveBeenCalledWith(
       tutor,
       ID,
       expect.objectContaining({ studentId: ID }),
       { subject: status.subject, text: status.text },
-      ["portal", "chat"]
+      ["portal", "chat"],
+      expect.anything()
     );
     expect((await actionSendMissed({ bookingId: ID, email: "sam@example.com" })).ok).toBe(true);
     expect(sendMissed).toHaveBeenCalledWith(tutor, ID, ID, "sam@example.com");

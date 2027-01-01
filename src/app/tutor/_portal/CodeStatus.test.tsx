@@ -150,7 +150,7 @@ it("opens a sent one as the words that went out, with nothing to send", () => {
 });
 
 it("once sent, shows what went and leaves no Send", async () => {
-  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: undefined });
+  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: null });
   const v = student(null, [one({ draft: { text: "Ken did well.", homework: [] } })]);
   v.code!.sends = true;
   v.code!.parentEmail = "dana@example.invalid";
@@ -202,8 +202,9 @@ const homework = (skill: string, due = "") =>
   `Ken did well.\n\nFor homework, Ken was assigned a practice set on ${skillTitle(skill)} in the Karman portal${due}.`;
 
 it("sets the homework the email names, whatever fits the week by then", async () => {
-  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: undefined });
-  vi.mocked(actionAssign).mockClear();
+  vi.mocked(actionSendCodeStatus)
+    .mockClear()
+    .mockResolvedValue({ ok: true, value: { value: 1 } });
   // kept before the ticks were kept with the words
   const draft = { text: homework(B, ", due Friday, December 1"), homework: [A], by: "x", n: 1 };
   const v = student(null, [one({ draft })]);
@@ -215,7 +216,7 @@ it("sets the homework the email names, whatever fits the week by then", async ()
   expect(said).toContain(skillTitle(B));
   fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
   await screen.findByText(/Sent to/);
-  const { skillIds, dueOn } = vi.mocked(actionAssign).mock.calls[0][0];
+  const { skillIds, dueOn } = vi.mocked(actionSendCodeStatus).mock.calls[0][0].homework!;
   expect(skillIds).toEqual([SKILLS72.find((k) => k.name === B)!.id]);
   // the day it is due is the one the email says, and not one long gone
   const day = new Date(`${dueOn}T12:00:00`).toLocaleDateString("en-US", {
@@ -275,8 +276,8 @@ const sending = (draft: object, more = {}) => {
 };
 const ids = (...names: string[]) => names.map((n) => SKILLS72.find((k) => k.name === n)!.id);
 
-it("sets the homework again when the words name another since, and only then", async () => {
-  vi.mocked(actionAssign).mockClear();
+it("asks for the homework the words name each time it is sent, until it goes", async () => {
+  for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
   vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: false, error: "It didn't send." });
   render(
     <CodeStatus
@@ -284,20 +285,19 @@ it("sets the homework again when the words name another since, and only then", a
       onKept={() => {}}
     />
   );
-  const press = async (name: string) => {
-    fireEvent.click(screen.getByRole("button", { name }));
+  const press = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
     await vi.waitFor(() => expect(box()).not.toHaveAttribute("readonly"));
   };
-  await press("Send and set homework");
-  await press("Send");
-  expect(actionAssign).toHaveBeenCalledOnce();
-  type(homework(B));
-  await press("Send and set homework");
+  await press();
+  await press();
   type(homework(B, ", due December 1"));
-  await press("Send and set homework");
-  const asked = vi.mocked(actionAssign).mock.calls.map(([a]) => a);
-  expect(asked.map((a) => a.skillIds)).toEqual([ids(A), ids(B), ids(B)]);
+  await press();
+  const asked = vi.mocked(actionSendCodeStatus).mock.calls.map(([a]) => a.homework!);
+  expect(asked.map((a) => a.skillIds)).toEqual([ids(A), ids(A), ids(B)]);
   expect(asked[2].dueOn).toMatch(/-12-01$/);
+  // never by itself: the email may not go
+  expect(actionAssign).not.toHaveBeenCalled();
 });
 
 it("keeps words that name four skills, and says three is the most before it sends", async () => {

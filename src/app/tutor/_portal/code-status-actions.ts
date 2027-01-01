@@ -32,6 +32,7 @@ import {
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { OwnDraft, OwnSent } from "@/lib/tutor-portal/types";
 import type { Done } from "./actions";
+import { homeworkWith, type HomeworkDone } from "./homework-with";
 
 const studentClerkId = z.string().min(1).max(64);
 const text = z.string().trim().min(1).max(3800);
@@ -66,6 +67,13 @@ const sendInput = z.object({
   start: z.string().datetime().optional().catch(undefined),
   zone: z.string().refine(isTimeZone).optional().catch(undefined),
   email: z.string().trim().toLowerCase().email().max(254),
+  /** What the email names, set with it. */
+  homework: z
+    .object({
+      skillIds: z.array(z.string().min(1).max(80)).min(1).max(3),
+      dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    })
+    .optional(),
 });
 const SENT_ALREADY = "This status has already been sent.";
 const MISSED =
@@ -156,7 +164,9 @@ export async function actionReopenCodeStatus(raw: z.infer<typeof reopenInput>): 
     : { ok: false, error: "That didn't save. Try again." };
 }
 
-export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<Done> {
+export async function actionSendCodeStatus(
+  raw: z.infer<typeof sendInput>
+): Promise<Done<HomeworkDone | null>> {
   const parsed = sendInput.safeParse(raw);
   if (!parsed.success)
     return {
@@ -184,6 +194,16 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     await taken.giveBack();
     return { ok: false, error: refused };
   }
+  const homework = homeworkWith(
+    caller.userId,
+    { id: studentUserId, clerkId: student },
+    parsed.data.homework
+  );
+  const unset = await homework.set();
+  if (unset) {
+    await taken.giveBack();
+    return { ok: false, error: unset };
+  }
   const id = parsed.data.sessionId;
   const subject = await subjectOf(who, parsed.data);
   // about no session, the same words to the same address are the same email
@@ -193,6 +213,8 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
   const sent = await mailParents(caller, { email, subject, text: body, once });
   if (!sent.data?.id) {
     await taken.giveBack();
+    // the other page's email names this homework too
+    if (sent.error?.name !== "concurrent_idempotent_requests") await homework.undo();
     // other words went out under its name, and it wasn't marked: it is now, so it can't go again tomorrow
     if (id && sent.error?.name === "invalid_idempotent_request") {
       await markOwnStatusSent(caller.userId, id, null, "karman").catch(() => false);
@@ -208,5 +230,5 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     if (!(await mark()) && !(await mark())) console.error("[tutor] a sent status was not marked");
   }
   await keep(caller.userId, studentUserId, body);
-  return { ok: true, value: undefined };
+  return { ok: true, value: homework.done() };
 }

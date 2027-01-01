@@ -338,10 +338,17 @@ export function CodeStatus({
     setOwn((was) => was && withHomework(was, v.first, now, due));
   };
 
-  /** Sets the homework the email names. True once it is set. */
-  const assign = async (how: OwnSent["how"]) => {
+  const skillIds = homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x);
+  const nowSet = (done: { value: number; had?: string[] }) => {
+    setSet(setting);
+    became.current = setWords(v.first, skillIds, done, HOMEWORK_SET);
+    // the email keeps naming what was set: read again, the student's page would offer other skills
+    setPicked(homework);
+  };
+
+  /** Sets the homework the words name, when they go out by hand. True once it is set. */
+  const assign = async (how: "copy" | "mail") => {
     if (homework.length === 0 || isSet) return true;
-    const skillIds = homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x);
     const a = await actionAssign({
       studentClerkId: v.clerkId,
       skillIds,
@@ -351,12 +358,7 @@ export function CodeStatus({
       problem(
         `${a?.error ?? "The homework wasn't set."} ${how === "copy" ? "Only the words were copied." : "Nothing was sent."}`
       );
-    else {
-      setSet(setting);
-      became.current = setWords(v.first, skillIds, a, HOMEWORK_SET);
-      // the email keeps naming what was set: read again, the student's page would offer other skills
-      setPicked(homework);
-    }
+    else nowSet(a);
     return !!a?.ok;
   };
   const andHomework = () => (homework.length > 0 ? ` ${became.current}` : "");
@@ -389,7 +391,7 @@ export function CodeStatus({
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
     setBusy(true);
-    if ((await save()) && (await assign("karman"))) {
+    if (await save()) {
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
         email,
@@ -397,8 +399,11 @@ export function CodeStatus({
         sessionId: held?.id,
         start: start ?? undefined,
         zone: zoneHere(),
+        // set with the email, or neither goes
+        ...(skillIds.length > 0 && !isSet && { homework: { skillIds, dueOn: due } }),
       }).catch(() => null);
       if (r?.ok) {
+        if (r.value) nowSet(r.value);
         setTo(email.trim());
         gone("karman", `Sent to ${email.trim()}.${andHomework()}`);
         onKept();
