@@ -80,6 +80,7 @@ import { POST as bookRoute } from "@/app/api/bookings/create/route";
 import { loadCalendar } from "@/components/student-portal/calendar/load";
 import { carryOutMove } from "@/lib/bookings/move";
 import { sessionsFor } from "@/lib/parent/server";
+import { loadPortalData } from "@/lib/portal/load";
 import { loadSchedule } from "@/lib/portal/schedule";
 import { studentContextFor } from "@/lib/student/context";
 import { loadClassView } from "./class";
@@ -134,7 +135,10 @@ const student = async () => {
   const calendar = await loadCalendar(ctx, now);
   const mine = await loadSchedule(d(), ctx, calendar, now);
   const session = mine!.account.sessions.find((s) => s.state === "booked");
-  return { schedule: session && meetingOf(session), calendar: calendar.booked[0]?.joinUrl ?? null };
+  return {
+    schedule: (session && meetingOf(session)) ?? null,
+    calendar: calendar.booked[0]?.joinUrl ?? null,
+  };
 };
 const parent = async () => {
   const child = {
@@ -161,9 +165,11 @@ async function rooms() {
     (await parent())[0]?.joinUrl ?? null,
   ];
 }
-const all = (link: string | null) => Array(5).fill(link);
+/** The tutor's two, the student's two and, last, the parent's. */
+const PAGES = 5;
+const all = (link: string | null) => Array(PAGES).fill(link);
 /** One meeting, where the student is registered: the family has the student's own way in, the tutor the meeting's. */
-const registered = [CAL, CAL, ...Array(3).fill(`${CAL}&tk=maya`)];
+const registered = [CAL, CAL, ...Array(PAGES - 2).fill(`${CAL}&tk=maya`)];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -293,6 +299,44 @@ describe("a session of Karman's", () => {
   });
 });
 
+describe("a session still booked with the earlier tutor, after a change of tutor", () => {
+  const change = (earlier: string | null) => {
+    world([booking()], earlier);
+    const next = { id: "00000000-0000-4000-8000-0000000000bb", clerk_id: "c_next", role: "tutor" };
+    t.users.push({ ...next, first_name: "Noor", last_name: "Hale", email: "noor@example.com" });
+    t.tutor_assignments[0].ended_at = at(-1);
+    t.tutor_assignments.push({
+      ...{ student_user_id: MADE_UP.userId, tutor_user_id: next.id, ended_at: null },
+    });
+    t.tutor_settings.push({ tutor_user_id: next.id, zoom_link: NEW });
+    h.db = memorySupabase(t);
+  };
+  const made = "https://us02web.zoom.us/j/70000000001";
+
+  it("is in the earlier tutor's room, for that tutor and the student", async () => {
+    change(MINE);
+    expect(await start()).toBe(MINE);
+    expect(await student()).toEqual({ schedule: MINE, calendar: MINE });
+    expect(h.make).not.toHaveBeenCalled();
+  });
+
+  it("is never in the new tutor's when the earlier one has no link: none, until Start makes one", async () => {
+    change(null);
+    expect(await student()).toEqual({ schedule: null, calendar: null });
+    expect(await start()).toBe(made);
+    expect(await student()).toEqual({ schedule: made, calendar: made });
+  });
+
+  it("and the parent is shown the same", async () => {
+    change(MINE);
+    expect((await parent())[0].joinUrl).toBe(MINE);
+    change(null);
+    expect((await parent())[0].joinUrl).toBeNull();
+    await start();
+    expect((await parent())[0].joinUrl).toBe(made);
+  });
+});
+
 describe("a tutor's own link that cannot be read", () => {
   const read = async (times: number) => {
     let failed = 0;
@@ -307,6 +351,19 @@ describe("a tutor's own link that cannot be read", () => {
     const ctx = (await studentContextFor(MADE_UP.clerkId))!;
     await expect(loadCalendar(ctx, now)).rejects.toBeTruthy();
     await expect(loadTutorData(staff as never, now)).rejects.toBeTruthy();
+  });
+
+  it("leaves the student's Schedule told as not loaded, never a session with no link", async () => {
+    let down = false;
+    world([booking()], MINE, (table) => down && table === "tutor_settings");
+    const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+    const calendar = await loadCalendar(ctx, now);
+    down = true;
+    // the Schedule's own read, and then the whole page's, whose calendar needs the link too
+    await expect(loadSchedule(d(), ctx, calendar, now)).rejects.toBeTruthy();
+    const page = await loadPortalData(ctx, undefined, { sittings: "none" });
+    expect(page.schedule).toBeNull();
+    expect(page.unread).toContain("schedule");
   });
 });
 
