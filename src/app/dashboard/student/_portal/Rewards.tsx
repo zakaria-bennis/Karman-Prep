@@ -26,6 +26,7 @@
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
+import { useSureTap } from "./useSureTap";
 import kit from "@/components/portal-kit/kit.module.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Face, type FaceKind } from "./characters";
@@ -283,6 +284,7 @@ export default function Rewards({
   const tomorrow = paid
     ? Math.min(MULTIPLIER_CAP, Math.round((paid.now + 2 * MULTIPLIER_STEP.right) * 100) / 100)
     : multiplierFor(streak + 1);
+  const sure = useSureTap<string>();
   const buy = (pass: Pass) => {
     setCoins(coins - pass.price);
     setHeld({
@@ -532,11 +534,18 @@ export default function Rewards({
                           className={styles.price}
                           data-now
                           disabled={wait > 0 || full || coins < pass.price}
-                          aria-label={`Buy ${pass.name} for ${pass.price} coins`}
-                          onClick={() => buy(pass)}
+                          aria-label={`${sure.asked === pass.name ? "Press again to buy" : "Buy"} ${pass.name} for ${pass.price} coins`}
+                          onClick={() => sure.tap(pass.name, () => buy(pass))}
+                          onBlur={sure.drop}
                         >
-                          <Coin size={20} />
-                          {count(pass.price)}
+                          {sure.asked === pass.name ? (
+                            "Tap to buy"
+                          ) : (
+                            <>
+                              <Coin size={20} />
+                              {count(pass.price)}
+                            </>
+                          )}
                         </button>
                         <small>{wait > 0 ? `Next ${waitWords(wait)}` : pass.limit}</small>
                         <small>

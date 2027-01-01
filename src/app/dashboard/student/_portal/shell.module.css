@@ -1084,7 +1084,9 @@
      the icons at the top and one around the profile at the foot (founder, 2026-12-17). Open, it is one
      panel, as before. The glass is drawn behind the rail (pseudo-elements), never on the rows, so the icons
      stay exactly where they are and only the glass changes; the gap between the pills takes no pointer. */
-  .nav[data-rail] {
+  .nav.nav {
+    /* from the first paint, not from when the rail runs in the browser (data-rail): until then it was one tall
+       panel, which then fell into two */
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1095,14 +1097,14 @@
     animation-fill-mode: backwards;
   }
 
-  .nav[data-rail] > *,
-  .nav[data-rail][data-open] {
+  .nav.nav > *,
+  .nav.nav[data-open] {
     pointer-events: auto;
   }
 
-  .nav[data-rail]::before,
-  .nav[data-rail] .items::before,
-  .nav[data-rail] .who::before {
+  .nav.nav::before,
+  .nav.nav .items::before,
+  .nav.nav .who::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -1119,18 +1121,18 @@
   }
 
   /* open: the one panel */
-  .nav[data-rail]::before {
+  .nav.nav::before {
     inset: 0;
     opacity: 0;
   }
 
-  .nav[data-rail][data-open]::before {
+  .nav.nav[data-open]::before {
     opacity: 1;
   }
 
   /* closed: the two pills, each the closed rail's width, so a --pad of glass lies round every icon */
-  .nav[data-rail] .items::before,
-  .nav[data-rail] .who::before {
+  .nav.nav .items::before,
+  .nav.nav .who::before {
     top: calc(-1 * var(--pad));
     bottom: calc(-1 * var(--pad));
     left: calc(-1 * var(--pad));
@@ -1138,12 +1140,12 @@
     border-radius: calc(var(--r-lens) + var(--pad));
   }
 
-  .nav[data-rail] .who {
+  .nav.nav .who {
     position: relative;
   }
 
-  .nav[data-rail][data-open] .items::before,
-  .nav[data-rail][data-open] .who::before {
+  .nav.nav[data-open] .items::before,
+  .nav.nav[data-open] .who::before {
     opacity: 0;
   }
 

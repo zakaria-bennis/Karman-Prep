@@ -1,8 +1,8 @@
 "use client";
 
 // Glass: the tints of the quiz's frosted glass (founder, 2026-11-17), a row of small panes of the
-// real glass. One that is the student's is picked in a tap; one that is not shows its price and is
-// bought, and put on, in a tap. Names, colors and the price are in src/lib/portal/glass-tints.ts.
+// real glass. One that is the student's is picked in a tap; one that is not shows its price, asks at
+// the first tap and is bought, and put on, at the second (useSureTap.ts). Names, colors and the price are in src/lib/portal/glass-tints.ts.
 // Every swatch keeps its size and its three lines whatever its state, so nothing moves on a press.
 import { useState, type CSSProperties } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -19,6 +19,7 @@ import { heldWith, markBought } from "./glassStore";
 import styles from "./rewardsGlass.module.css";
 import { setSetting, useSettings } from "./settingsStore";
 import { say } from "./say";
+import { useSureTap } from "./useSureTap";
 
 export default function RewardsGlass({
   coins,
@@ -39,6 +40,7 @@ export default function RewardsGlass({
   const picked = useSettings().glass;
   const [buying, setBuying] = useState<TintId | null>(null);
   const held = heldWith(passes);
+  const sure = useSureTap<TintId>();
   const on = activeTint(picked, held);
 
   const put = (id: TintId) => {
@@ -89,10 +91,13 @@ export default function RewardsGlass({
                 aria-label={
                   mine
                     ? `${t.name} glass${isOn ? ", on" : ""}`
-                    : `Buy ${t.name} glass for ${TINT_PRICE} coins`
+                    : sure.asked === t.id
+                      ? `Press again to buy ${t.name} glass for ${TINT_PRICE} coins`
+                      : `Buy ${t.name} glass for ${TINT_PRICE} coins`
                 }
                 disabled={!mine && (coins < TINT_PRICE || buying !== null)}
-                onClick={() => press(t.id)}
+                onClick={() => (mine ? press(t.id) : sure.tap(t.id, () => press(t.id)))}
+                onBlur={sure.drop}
               >
                 <span
                   className={styles.pane}
@@ -117,6 +122,8 @@ export default function RewardsGlass({
                     "On"
                   ) : mine ? (
                     "Owned"
+                  ) : sure.asked === t.id ? (
+                    "Tap to buy"
                   ) : (
                     <>
                       <Coin size={14} />
