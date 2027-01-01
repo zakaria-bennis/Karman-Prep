@@ -38,7 +38,7 @@
   margin: 0;
   padding: 0 14px 0 10px;
   border-radius: 11px;
-  --flame: 0.8;
+  --flame: 0.74;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -46,7 +46,7 @@
 }
 
 .streak > span {
-  translate: 0 1px;
+  translate: 0 0;
 }
 
 .homework .streak b {
@@ -930,11 +930,11 @@
   }
 
   .dots {
-    gap: 4px;
+    gap: 3px;
   }
 
   .dots i {
-    width: 8px;
-    height: 8px;
+    width: 6.5px;
+    height: 6.5px;
   }
 }
