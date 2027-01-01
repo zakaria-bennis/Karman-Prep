@@ -1,6 +1,7 @@
 "use client";
 
-// What a student on Free, or on Pro from their school, sees under Settings, Guarantee (founder, 2026-12-19).
+// What a student on Free sees under Settings, Guarantee (founder, 2026-12-19): not one in a school's class, nor one
+// whose Pro comes from an outside tutor.
 // It copies the screen a student sees when they open their scores online (founder's own
 // screenshot, 2026-12-19): the top bar with "Hi, name", the blue band "Your Latest Test" with the
 // sitting and the test day, and the white card on it: TOTAL SCORE with the big number at the left,
@@ -102,7 +103,7 @@ export function GoChip() {
     const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 3000);
     return () => window.clearInterval(t);
   }, []);
-  // a student on Free, or on Pro from their school; the design page shows it beside the advertisement (?gstate=sell)
+  // a student who is sold the guarantee; the design page shows it beside the advertisement (?gstate=sell)
   const real = usePortalData();
   const asked = useSearchParams()?.get("gstate") === "sell";
   // nor to one who holds a Cohort seat already: it would offer them the Cohort

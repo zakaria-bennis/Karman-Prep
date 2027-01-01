@@ -1,4 +1,4 @@
-// A renewing plan's own news (Pro, a tutor's plan, a school's year): a payment that failed or then went through, and
+// A renewing plan's own news (Pro, a tutor's plan): a payment that failed or then went through, and
 // a Pro that was canceled. The founder is told, and whoever pays. Safe to run twice: every alert and email has a
 // key of its own. Server only.
 import type Stripe from "stripe";
@@ -6,7 +6,7 @@ import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { renewalDeclined } from "@/lib/mail/billing";
 import { day } from "@/lib/mail/money-kit";
-import { canceledTold, schoolDeclined } from "@/lib/mail/plan-told";
+import { canceledTold } from "@/lib/mail/plan-told";
 import { PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { yearPlanRunning } from "@/lib/portal/billing-model";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -23,7 +23,6 @@ interface Payment {
   buyer: Buyer;
   student: string | null;
   effect: string;
-  school?: { id: string; name: string };
 }
 
 /** Who pays for a student's Pro, and the student when that is someone else. */
@@ -38,27 +37,8 @@ async function payerOfPro(clerkId: string, customerId: string | null, subscripti
     : { buyer: student, student: null };
 }
 
-async function paymentOf(invoice: Stripe.Invoice, subId: string): Promise<Payment | null> {
+async function paymentOf(subId: string): Promise<Payment | null> {
   const db = createAdminClient();
-  const schoolId = invoice.parent?.subscription_details?.metadata?.school_id;
-  if (schoolId) {
-    // the school tables are not in the generated types, and are loaded only here (as in stripe-events.ts)
-    const { untypedAdmin } = await import("@/lib/school/db");
-    const { data, error } = await untypedAdmin()
-      .from("schools")
-      .select("id, name, contact_name, contact_email")
-      .eq("id", schoolId)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) return null;
-    return {
-      what: `${data.name}, a year of Karman for schools`,
-      buyer: { name: data.contact_name, email: data.contact_email, phone: null, role: null },
-      student: null,
-      effect: "Its students keep Pro while Stripe still tries.",
-      school: { id: data.id, name: data.name },
-    };
-  }
   const { data: sub, error } = await db
     .from("subscriptions")
     .select("user_id, plan_id, billing_term, stripe_customer_id")
@@ -89,13 +69,12 @@ export async function onRenewalInvoice(invoice: Stripe.Invoice, subId: string, p
   if (paid && (invoice.attempt_count ?? 0) < 2) return;
   if (!paid) await renewalDeclined(invoice, subId);
   try {
-    const p = await paymentOf(invoice, subId);
+    const p = await paymentOf(subId);
     if (!p) return;
     if (paid) {
       const text = renewalPaidText({ ...p, amount: money(invoice.amount_paid) });
       return await alertOnce(`renewal-paid:${invoice.id}`, "renewal-paid", text);
     }
-    if (p.school) await schoolDeclined(invoice, p.school);
     const retryOn = invoice.next_payment_attempt ? day(invoice.next_payment_attempt) : null;
     await alertOnce(
       `renewal-failed:${invoice.id}:${retryOn ? "retry" : "last"}`,

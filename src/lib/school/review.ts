@@ -109,15 +109,33 @@ export async function loadReview(
   ).filter((r) => matches(a, finishedRuns([r])[0]));
   // the set that finished it: the first one done after it was assigned
   const first = new Map<string, RunRow>();
-  const open = new Set<string>();
+  const open: RunRow[] = [];
   for (const r of runs) {
     if (!r.completed_at) {
-      open.add(r.student_id);
+      open.push(r);
       continue;
     }
     const had = first.get(r.student_id);
     if (!had || r.completed_at < had.completed_at!) first.set(r.student_id, r);
   }
+  // a set is made ready before Start, so an open one is begun only with an answer in it
+  const answered = new Set(
+    (
+      await readByIds(
+        open.map((r) => r.id),
+        (part) =>
+          readAll<{ run_id: string }>((from, to) =>
+            supabase
+              .from("quiz_run_responses")
+              .select("run_id")
+              .in("run_id", part)
+              .order("id", { ascending: true })
+              .range(from, to)
+          )
+      )
+    ).map((r) => r.run_id)
+  );
+  const begun = new Set(open.filter((r) => answered.has(r.id)).map((r) => r.student_id));
   const ids = [...first.values()].map((r) => r.id);
   const full: FullRow[] = [];
   for (let i = 0; i < ids.length; i += 60) {
@@ -175,7 +193,7 @@ export async function loadReview(
       : new Map<string, string>();
   return {
     students: out,
-    started: [...open].filter((c) => !first.has(c)).map((c) => seatOf.get(c)!),
+    started: [...begun].filter((c) => !first.has(c)).map((c) => seatOf.get(c)!),
     questions: most.map(([id, who]) => {
       const copy = copies.get(id)!;
       const letters = [...(copy.student.answer_choices ?? [])].map((c) => String(c.letter)).sort();

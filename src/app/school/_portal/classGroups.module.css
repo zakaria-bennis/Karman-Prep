@@ -113,8 +113,13 @@
   }
 }
 
-.work {
-  justify-self: start;
+/* a long name goes on in a second line, never past the panel */
+.does .work {
+  max-width: 100%;
+  height: auto;
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
 }
 
 /* ---- a student, an area: in their sheet ---- */
@@ -180,6 +185,12 @@
 
 .does .last {
   margin-left: auto;
+}
+
+/* why something did not go through, under the buttons */
+.does > p {
+  flex: 1 0 100%;
+  order: 1;
 }
 
 @media (max-width: 479px) {

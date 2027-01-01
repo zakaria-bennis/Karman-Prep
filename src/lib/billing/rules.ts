@@ -8,7 +8,6 @@
 //   installmentsEnd   an installment plan that ends before every installment is paid pauses the
 //                     Cohort plan once the paid time runs out
 //   bankFailureRule   a bank payment that failed after the plan was already on takes it back
-//   schoolSeatEndsAt  a school seat's Pro lasts the free year, then while the renewal is paid
 //   bankFailed        a finished bank checkout whose money never arrived
 // ============================================================
 
@@ -172,8 +171,6 @@ export function bankFailed(session: {
   );
 }
 
-/** Renewal subscription states that keep a school's seats open. */
-const SCHOOL_PAYING = new Set(["trialing", "active", "past_due"]);
 const HOUR = 3_600_000;
 
 /** The end of a date everywhere (12:00 UTC the next day), as purchase-access.ts counts an SAT day. */
@@ -181,21 +178,6 @@ export function endOfDayEverywhere(date: string): string {
   const midnight = Date.parse(`${date.slice(0, 10)}T00:00:00.000Z`);
   if (Number.isNaN(midnight)) throw new Error(`Not a date: ${date}`);
   return new Date(midnight + 36 * HOUR).toISOString();
-}
-
-/**
- * When a school seat's Pro ends, from the school's own record: the free year runs to
- * `free_until` (the whole day); a renewal that is trialing, active or past due carries it to the end
- * of the period paid for, whichever is later. A cancelled renewal, or none, ends it with the free year.
- */
-export function schoolSeatEndsAt(school: {
-  freeUntil: string;
-  renewal: { status: string; currentPeriodEnd: string | null } | null;
-}): string {
-  const freeEnd = endOfDayEverywhere(school.freeUntil);
-  const r = school.renewal;
-  if (!r || !SCHOOL_PAYING.has(r.status) || !r.currentPeriodEnd) return freeEnd;
-  return Date.parse(r.currentPeriodEnd) > Date.parse(freeEnd) ? r.currentPeriodEnd : freeEnd;
 }
 
 /** Stripe answered that it has no such thing (a made-up id, another account's), as opposed to not
