@@ -340,14 +340,16 @@ export const seatEnds: LateReader = async ({ db, since }) => {
 };
 
 /** A parent whose request a student said no to: the link they sent, by the name they gave it, or the one that waited in
- *  the student's Settings. */
+ *  the student's Settings. Not once they are connected after all: "You can't see their practice" came with "Leo said
+ *  yes". The link's name goes as they connect (closeRequestsFor). */
 export const declined: Reader = async ({ db, since }) => {
   const [links_, asked] = await Promise.all([
-    pages<{ id: string; parent_user_id: string; student_label: string | null }>((from, to) =>
+    pages<{ id: string; parent_user_id: string; student_label: string }>((from, to) =>
       db
         .from("student_invites")
         .select("id, parent_user_id, student_label")
         .gte("declined_at", since)
+        .not("student_label", "is", null)
         .order("id")
         .range(from, to)
     ),
@@ -373,20 +375,38 @@ export const declined: Reader = async ({ db, since }) => {
     })),
     who
   );
+  const pair = (parent: string | null, student: string) => `${parent} ${student}`;
+  const now = new Set(
+    (
+      await rowsOf<{ parent_user_id: string; student_user_id: string }>(
+        asked.map((a) => a.student_user_id),
+        (part, from, to) =>
+          db
+            .from("parent_student_links")
+            .select("parent_user_id, student_user_id")
+            .in("student_user_id", part)
+            .order("student_user_id")
+            .order("parent_user_id")
+            .range(from, to)
+      )
+    ).map((l) => pair(l.parent_user_id, l.student_user_id))
+  );
   const all = [
     ...links_.map((l) => ({
       about: `link:${l.id}`,
       parent: who.get(l.parent_user_id),
       student: l.student_label,
     })),
-    ...asked.map((a) => ({
-      about: `asked:${a.id}`,
-      parent: who.get(a.claimed_by_user_id!),
-      student:
-        who.get(a.student_user_id)?.first_name ??
-        typed.get(`${a.claimed_by_user_id} ${a.student_user_id}`) ??
-        null,
-    })),
+    ...asked
+      .filter((a) => !now.has(pair(a.claimed_by_user_id, a.student_user_id)))
+      .map((a) => ({
+        about: `asked:${a.id}`,
+        parent: who.get(a.claimed_by_user_id!),
+        student:
+          who.get(a.student_user_id)?.first_name ??
+          typed.get(`${a.claimed_by_user_id} ${a.student_user_id}`) ??
+          null,
+      })),
   ];
   return all.flatMap(({ about, parent, student }) =>
     parent ? [to(parent, about, requestDeclined({ student, url: links.parentAccount() }))] : []

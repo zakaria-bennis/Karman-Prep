@@ -273,11 +273,13 @@ export const FINDER_PARENT = {
 } as const;
 
 /** Karman's answer to the scores: the distance, said plainly. */
-export function gapLine(baseline: number | null, goal: number): string {
-  if (baseline === null) return `A ${goal}. Love it. Next, we find where you start.`;
+export function gapLine(baseline: number | null, goal: number, parent = false): string {
+  const at = parent ? "They're already at" : "You're already at";
+  if (baseline === null)
+    return `A ${goal}. Love it. Next, we find where ${parent ? "they start" : "you start"}.`;
   const gap = goal - baseline;
-  if (baseline >= 1600) return `You're already at ${baseline}, the top score. Let's keep it there.`;
-  if (gap <= 0) return `You're already at ${baseline}. Let's push past ${goal}.`;
+  if (baseline >= 1600) return `${at} ${baseline}, the top score. Let's keep it there.`;
+  if (gap <= 0) return `${at} ${baseline}. Let's push past ${goal}.`;
   return `From ${baseline} to ${goal}. That's ${gap} points. Let's go get them.`;
 }
 

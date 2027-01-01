@@ -64,6 +64,15 @@ it("only the closed account's calendar address and parent links go", async () =>
   expect(t.tables.parent_student_links).toEqual([{ parent_user_id: "u2", student_user_id: "kid" }]);
 });
 
+it("no email by the clock goes to an account that is gone", async () => {
+  const student = { id: "u1", clerk_id: "c1", role: "student", email: "s@example.com" };
+  t.tables = { users: [student], subscriptions: [] };
+  await closeClerkUser("c1");
+  expect(t.tables.mail_stops[0].mails).toContain("closed");
+  expect(t.tables.student_email_settings[0].daily_email).toBe(false);
+  expect(t.tables.session_reminder_stops).toHaveLength(1);
+});
+
 it("a student who leaves is gone from a parent's portal, and stays with the one who pays", async () => {
   const both = () => [
     { parent_user_id: "mom", student_user_id: "u1" },

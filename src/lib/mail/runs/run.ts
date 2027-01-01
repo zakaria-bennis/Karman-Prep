@@ -6,7 +6,7 @@ import "server-only";
  */
 import { atOnce } from "../at-once";
 import { keyOf, mailsOn, markSaid, post } from "../post";
-import { isStopped } from "../stops";
+import { CLOSED, isStopped } from "../stops";
 import { untypedAdmin } from "@/lib/school/db";
 import { SWITCHED, type MailId } from "../switches";
 import {
@@ -116,7 +116,7 @@ async function unsent(db: Run["db"], all: readonly Waiting[]): Promise<Waiting[]
       db.from("mail_log").select("key").in("key", part).order("key").range(from, to)
     ),
     rowsOf<{ user_id: string; mails: string[] | null }>(
-      all.flatMap((w) => (SWITCHED[w.id].stop && w.userId) || []),
+      all.flatMap((w) => w.userId || []),
       (part, from, to) =>
         db
           .from("mail_stops")
@@ -132,6 +132,7 @@ async function unsent(db: Run["db"], all: readonly Waiting[]): Promise<Waiting[]
     (w) =>
       w.to &&
       !gone.has(keyOf(w)) &&
+      !stopped.get(w.userId ?? "")?.includes(CLOSED) &&
       !(SWITCHED[w.id].stop && isStopped(stopped.get(w.userId ?? "") ?? [], w.id))
   );
 }

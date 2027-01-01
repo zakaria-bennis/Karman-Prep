@@ -34,6 +34,12 @@ export const isLeaving = (session: string | null | undefined): boolean => {
   }
 };
 
+/** The session that was left has ended: nothing is waiting any more, and the page shows. */
+export function signedOutNow() {
+  note(null);
+  delete document.documentElement.dataset.leaving;
+}
+
 let stop: (() => void) | null = null;
 /** The sign-out is given up: the page is there again. */
 export function stayHere() {
@@ -67,7 +73,8 @@ export function signOutFully(
       removeEventListener("offline", cover);
       done();
     };
-    // the note stays: cut off by Back, Clerk answers as if it had ended. A session that did end is never seen again
+    // the note stays: cut off by Back, Clerk answers as if it had ended. The next page that knows better takes
+    // it away (signedOutNow)
     const leave = () => {
       if (over) return;
       end();

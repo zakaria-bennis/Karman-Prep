@@ -39,7 +39,10 @@ it("tells the parent whose request was declined, by the name they know, and no o
     ],
     parent_invites: [
       { id: "5", student_user_id: "kid", claimed_by_user_id: "mom", declined_at: at },
+      // said yes after all
+      { id: "6", student_user_id: "kid2", claimed_by_user_id: "mom", declined_at: at },
     ],
+    parent_student_links: [{ parent_user_id: "mom", student_user_id: "kid2" }],
   });
   const due = await declined({
     db: db.client as never,
@@ -48,7 +51,6 @@ it("tells the parent whose request was declined, by the name they know, and no o
   });
   expect(due.map((d) => [d.to, d.mail.subject])).toEqual([
     ["mom@example.com", "Leo declined your request"],
-    ["mom@example.com", "Your student declined your request"],
     ["mom@example.com", "Maya declined your request"],
   ]);
 });

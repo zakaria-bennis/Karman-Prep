@@ -147,6 +147,17 @@ it("holds back what a reader stopped, and never what is about their money or ses
   expect(sentTo().sort()).toEqual(["u1", "u2"]);
 });
 
+it("writes nothing by the clock to somebody whose account is gone", async () => {
+  database(
+    { "student/missed-session": ON },
+    { mail_stops: [{ user_id: "u1", mails: ["closed"] }] }
+  );
+  await go(NOON, {
+    "student/missed-session": reader([due("booking:1", "u1"), due("booking:1", "u2")]),
+  });
+  expect(sentTo()).toEqual(["u2"]);
+});
+
 it("writes an email only for someone not written to yet, and asks once when there is nothing to say", async () => {
   database({ "student/week": ON }, { mail_log: [{ key: "student/week:sunday:1:u1" }] });
   const write = vi.fn(async () => null);

@@ -74,6 +74,7 @@ export default async function JoinStudentPage({
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
   const student = me?.role === "student";
+  const signedInAs = me?.email ? `You're signed in as ${me.email}.` : "";
   // the free test for someone new, their own portal for anyone else (after-invite.ts)
   const next = await afterInvite(clerkId);
 
@@ -129,14 +130,15 @@ export default async function JoinStudentPage({
           {invite.parent.name} can already see your progress. You can disconnect any time in your
           account, under Parent, tutor and class.
         </p>
+        <p className={frame.meta}>
+          {signedInAs} If the link is for your brother or sister, they open it with their own
+          account.
+        </p>
         <div className={frame.actions}>
-          {/* spends the link, and changes nothing else */}
-          <form action={acceptStudentInviteAction}>
-            <input type="hidden" name="token" value={token} />
-            <button type="submit" className={kit.go}>
-              Continue
-            </button>
-          </form>
+          <Link className={kit.go} href={next}>
+            Continue
+          </Link>
+          <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
     );
@@ -156,6 +158,7 @@ export default async function JoinStudentPage({
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.
           You can disconnect any time in your account, under Parent, tutor and class.
         </p>
+        <p className={frame.meta}>{signedInAs}</p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
             <input type="hidden" name="token" value={token} />
@@ -173,6 +176,9 @@ export default async function JoinStudentPage({
         {next === STUDENT_INVITE_NEXT && (
           <p className={frame.meta}>Either way, your free test is next.</p>
         )}
+        <div className={frame.actions}>
+          <SwitchAccount backTo={back} className={kit.quiet} />
+        </div>
       </JoinFrame>
     );
   // a second link for the same child closes as they connect by the first: nothing is left to ask for

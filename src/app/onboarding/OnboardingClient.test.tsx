@@ -404,6 +404,7 @@ describe("a browser used before", () => {
 it("never offers to push past the top score", () => {
   expect(gapLine(1600, 1600)).not.toMatch(/past/);
   expect(gapLine(1400, 1400)).toMatch(/past 1400/);
+  expect(gapLine(null, 1200, true)).toMatch(/where they start/);
 });
 
 describe("with the keyboard alone", () => {

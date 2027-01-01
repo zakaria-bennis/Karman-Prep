@@ -1,3 +1,6 @@
+import { closedAccount } from "@/lib/mail/stops";
+import { stopSessionReminders } from "@/lib/session-reminders/settings";
+import { stopStudentEmail } from "@/lib/student-email/settings";
 import { dropTermChange } from "@/lib/portal/next-term";
 import { tellDeleted, whoToTell } from "@/lib/account/deleted-told";
 import "server-only";
@@ -106,6 +109,12 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
       : gone);
     if (childError) throw new Error(`clerk delete: ${childError.message}`);
   }
+  // nor does any email go out to an account that is gone
+  await Promise.all([
+    closedAccount(user.id),
+    stopStudentEmail(user.id),
+    stopSessionReminders(user.id),
+  ]);
   const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
   if (unended) throw unended;
   await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {

@@ -175,6 +175,15 @@ describe("the student says yes", () => {
     expect(linked("mom", "kid-2")).toBe(false);
   });
 
+  it("opened by a child who is connected already, it still waits for the brother", async () => {
+    await acceptStudentInvite(await invite("mom", "Maya"), STUDENT, db, now);
+    const token = await invite("mom", "Leo");
+    expect((await acceptStudentInvite(token, STUDENT, db, now)).outcome).toBe("linked");
+    expect(tables.student_invites.filter((r) => r.accepted_by_user_id === "kid")).toHaveLength(1);
+    expect((await acceptStudentInvite(token, OTHER_KID, db, now)).outcome).toBe("linked");
+    expect(linked("mom", "kid-2")).toBe(true);
+  });
+
   it("refuses an expired link and links nothing", async () => {
     const token = await invite();
     now = new Date(now.getTime() + 7 * 86_400_000);

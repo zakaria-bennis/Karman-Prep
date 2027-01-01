@@ -532,7 +532,7 @@ export default function OnboardingClient({
     month: W.month.say,
     score: W.score.say,
     goal: W.goal.say,
-    gap: gapLine(noScore || !score ? null : Number(score), Number(goal)),
+    gap: gapLine(noScore || !score ? null : Number(score), Number(goal), role === "parent"),
     math: W.math.say,
     english: W.english.say,
     time: W.time.say,

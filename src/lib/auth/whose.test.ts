@@ -182,6 +182,11 @@ it("a page opened before the sign-out had ended shows nothing, and what was type
   load();
   expect(document.documentElement.dataset.leaving).toBe("now");
   expect(left()).toBe(0);
+  // cut off half way: the session's own cookie is gone, and the other says it goes on
+  delete document.documentElement.dataset.leaving;
+  cookie = "__client_uat_Ab1=1767000000";
+  load();
+  expect(document.documentElement.dataset.leaving).toBe("now");
   // another session, also of the same account, is not the one that was ended
   delete document.documentElement.dataset.leaving;
   signedIn("user_b");

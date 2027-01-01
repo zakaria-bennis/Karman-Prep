@@ -45,12 +45,15 @@ const body = `(function () {
   }
   /** Whether this is the session noted under that name. */
   function noted(name, s) {
-    try { return !!s && !!s.sid && localStorage.getItem(name) === s.sid; } catch (e) { return false; }
+    try {
+      var n = localStorage.getItem(name);
+      // a sign-out cut off half way has already taken the session's own cookie, and the other says it goes on
+      return !!n && (s ? s.sid === n : s === undefined && name === "${LEAVING}");
+    } catch (e) { return false; }
   }
   function asCookie() {
     var s = session();
-    if (!s) return s;
-    return noted("${LEAVING}", s) || noted("${OVER}", s) ? null : s.sub || undefined;
+    return noted("${LEAVING}", s) || noted("${OVER}", s) ? null : s && (s.sub || undefined);
   }
   /** True when it held something typed by somebody else. */
   function settle(store, names, who) {

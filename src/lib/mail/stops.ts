@@ -6,6 +6,16 @@ import "server-only";
 import { untypedAdmin } from "@/lib/school/db";
 import { MAIL_IDS, SWITCHED, type MailId } from "./switches";
 
+/** In the list of somebody who deleted their sign-in: nothing that goes out by the clock is for them any more, also what
+ *  has no stop link (run.ts). Their record stays until the founder deletes it, so nothing else would tell. */
+export const CLOSED = "closed";
+export async function closedAccount(userId: string): Promise<void> {
+  const { error } = await untypedAdmin()
+    .from("mail_stops")
+    .upsert({ user_id: userId, mails: [CLOSED, ...MAIL_IDS] }, { onConflict: "user_id" });
+  if (error) throw new Error(`mail stops: ${error.message}`);
+}
+
 /** "all", or the ones by name. Throws when it cannot be read: a choice is never guessed. */
 export async function stoppedBy(userId: string): Promise<"all" | readonly string[]> {
   const { data, error } = await untypedAdmin()
