@@ -647,7 +647,7 @@ export function CodeStatus({
             at={at}
             onChange={(now) => {
               setAt(now);
-              remember(key, { at: now });
+              if (held) remember(key, { at: now });
               // the letter tells the same time, whoever wrote its words
               setOwn((was) => was && timed(was, now));
             }}

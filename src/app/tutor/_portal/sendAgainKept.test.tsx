@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
 const again = vi.hoisted(() => vi.fn());
 vi.mock("./status-again-actions", () => ({ actionSendStatusAgain: again }));
 
