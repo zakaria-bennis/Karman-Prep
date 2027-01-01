@@ -20,6 +20,13 @@ function Change({ by }: { by: number | null }) {
   return <Pill tone={by > 0 ? "good" : "bad"}>{signed(by)}</Pill>;
 }
 
+/** "Nov 23", and "Jan 30, 2026" once that is another year. */
+function examDay(iso: string) {
+  const word = dayWord(iso);
+  const year = new Date(iso).getFullYear();
+  return /\d/.test(word) && year !== new Date().getFullYear() ? `${word}, ${year}` : word;
+}
+
 export function LastExam({ exam }: { exam: ExamGlance | null }) {
   // the longest bar is the skill that cost the most
   const most = Math.max(1, ...(exam?.costly ?? []).map((c) => c.points));
@@ -27,7 +34,7 @@ export function LastExam({ exam }: { exam: ExamGlance | null }) {
     <section className={`${glass} ${s.panel}`} aria-labelledby="exam">
       <header>
         <h2 id="exam">Last exam</h2>
-        {exam && <small>{dayWord(exam.at)}</small>}
+        {exam && <small>{examDay(exam.at)}</small>}
       </header>
       {!exam ? (
         <Empty title="No exam yet" line="The score and the skills that lost points show here." />
