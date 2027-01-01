@@ -78,12 +78,17 @@ export function factLines(i: StatusInput, notes = true): string {
 }
 
 /** The status with its summary written by the model, or null when the plain draft should stand. */
-export async function writeStatus(i: StatusInput, notes: string | null): Promise<Status | null> {
+export async function writeStatus(
+  i: StatusInput,
+  notes: string | null,
+  until?: number
+): Promise<Status | null> {
   const said = withoutTimes(notes?.trim() ?? "").slice(0, LONGEST);
   const facts = factLines(i, said !== "");
   const out = await askModel({
     job: "status",
     maxTokens: 6000,
+    until,
     system: STYLE,
     user: [
       `Facts from the portal:\n${facts}`,

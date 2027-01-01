@@ -21,7 +21,8 @@ export async function draftTurn(tutorClerkId: string): Promise<"yes" | "limit" |
 export async function modelChoice(
   candidates: readonly Pick[],
   first: string,
-  transcript: string | null
+  transcript: string | null,
+  until?: number
 ): Promise<number[] | null> {
   // only with a transcript to read: without one the rules' order stands, and nothing is spent
   if (candidates.length < 2 || !transcript) return null;
@@ -29,7 +30,9 @@ export async function modelChoice(
     job: "homework",
     maxTokens: 2000,
     effort: "low",
-    timeoutMs: 25_000,
+    // the writing has the most of what a tutor waits
+    timeoutMs: until ? 6_000 : 25_000,
+    until,
     system: [
       `Choose up to three homework practice sets for ${first}, an SAT student, after a tutoring session.`,
       "Choose only from the numbered list. Prefer what was taught and is still being missed.",

@@ -20,23 +20,28 @@ export interface AssistantClient {
   read(input: AssistantInput): Promise<{ output: AssistantOutput; model: string } | null>;
 }
 
+/** The longest one answer may take, every try and the waits between them together. */
+const MOST_MS = 90_000;
 let client: Anthropic | null = null;
 
 /** The real client: Claude Opus 5.5 with structured output, falling back on a refusal. */
 export function claudeAssistant(): AssistantClient {
   return {
     async read(input) {
-      client ??= new Anthropic({ timeout: 90_000, maxRetries: 2 });
+      client ??= new Anthropic({ maxRetries: 2 });
       try {
-        const response = await client.beta.messages.parse({
-          model: ASSISTANT_MODEL,
-          max_tokens: 16000,
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
-          output_config: { effort: "medium", format: betaZodOutputFormat(assistantOutput) },
-          system: SYSTEM_PROMPT,
-          messages: [{ role: "user", content: buildAssistantPrompt(input) }],
-        });
+        const response = await client.beta.messages.parse(
+          {
+            model: ASSISTANT_MODEL,
+            max_tokens: 16000,
+            betas: ["server-side-fallback-2026-07-01"],
+            fallbacks: "default",
+            output_config: { effort: "medium", format: betaZodOutputFormat(assistantOutput) },
+            system: SYSTEM_PROMPT,
+            messages: [{ role: "user", content: buildAssistantPrompt(input) }],
+          },
+          { signal: AbortSignal.timeout(MOST_MS) }
+        );
         await noteClaude("message-drafts", response);
         if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
           console.error("[assistant] no answer:", response.stop_reason);

@@ -5,6 +5,7 @@
 // Nothing is sent from here. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { within } from "@/lib/quiz/hand-in";
 import { createAdminClient } from "@/lib/supabase/server";
 import { mayTeach, type TutorCaller } from "./access";
 import { codeStatusInput, homeworkFor } from "./code-status";
@@ -20,14 +21,16 @@ const db = () => createAdminClient() as unknown as SupabaseClient;
  *  written (its one turn is then given back). */
 export async function writeOwnStatus(
   tutor: TutorCaller,
-  sessionId: string
+  sessionId: string,
+  until?: number
 ): Promise<string | null> {
   const session = await ownSessionById(tutor.userId, sessionId);
   if (!session) return null;
   if (session.written) return session.written;
   if (session.missed) return null;
   if (!process.env.ANTHROPIC_API_KEY || Date.parse(session.end) > Date.now()) return null;
-  const transcript = await ownTranscript(tutor.userId, sessionId);
+  const asked = ownTranscript(tutor.userId, sessionId);
+  const transcript = await (until ? within(asked, until - Date.now(), null) : asked);
   if (!transcript) return null;
   const { data } = await db()
     .from("users")
@@ -53,7 +56,7 @@ export async function writeOwnStatus(
       const input = codeStatusInput(view, at, tutor.name);
       // the plan is told to the model alone, to look for in what was said
       const planned = taught.length ? undefined : view.plan.map((p) => p.skill).slice(0, 3);
-      text = (await writeStatus({ ...input, planned }, transcript))?.text ?? null;
+      text = (await writeStatus({ ...input, planned }, transcript, until))?.text ?? null;
     }
   } finally {
     await keepOwnStatus(sessionId, text);
