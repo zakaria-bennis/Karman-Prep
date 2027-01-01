@@ -27,6 +27,8 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 }));
 
 import { Panel } from "@/components/learn/quiz-shell/explain/Panel";
+import { DOUBLE_MS } from "../../_portal/client";
+import { QuestionArea } from "@/components/learn/quiz-shell/QuestionArea";
 import { decideGenerated } from "./actions";
 import ReviewReader from "./ReviewReader";
 
@@ -88,6 +90,22 @@ describe("the review reader", () => {
         batch={5}
       />
     );
+  it("a double press decides one question, not the next one that takes its place", async () => {
+    vi.mocked(decideGenerated).mockClear();
+    reader();
+    // the clock stands still, however slow the machine
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+    const key = () => act(async () => void fireEvent.keyDown(window, { key: "1" }));
+    await key();
+    expect(shell.index).toBe(1);
+    await key();
+    expect(decideGenerated).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(Date.now() + DOUBLE_MS);
+    await key();
+    expect(decideGenerated).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
   const press = (name: RegExp) =>
     act(async () => {
       const button = screen.getAllByRole("button", { name })[0];
@@ -116,7 +134,7 @@ describe("the review reader", () => {
   });
 });
 
-describe("the end of the explanation", () => {
+describe("the card and what is under it", () => {
   const css = readFileSync("src/app/admin/bank/review/review.module.css", "utf8");
 
   it("gets as much more room as the card over it is tall", () => {
@@ -139,7 +157,7 @@ describe("the end of the explanation", () => {
 
   it("in the scroller the explanation really has", () => {
     const inside =
-      /\.under (\[data-explanation-panel\][^{]*) \{\s*padding-bottom: var\(--card-room/.exec(css);
+      /\.under (\[data-explanation-panel\][^{]*) \{\s*padding-bottom: var\(--over/.exec(css);
     expect(inside).not.toBeNull();
     const { container } = render(
       <Panel flow={false}>
@@ -149,5 +167,29 @@ describe("the end of the explanation", () => {
     const body = container.querySelector(inside![1]);
     expect(body).toHaveTextContent("The last line.");
     expect(body?.querySelector("h4")).toBeNull();
+  });
+
+  it("finds the question's page before the answer, and the area the two share on a small screen", () => {
+    const at = (re: RegExp) => re.exec(css)![1];
+    const page = at(/\.under (:not\(\[data-aside\]\)[^{]*) \{\s*padding-bottom: var\(--over/);
+    const small = css.slice(css.indexOf("@media (max-width: 1099px)"));
+    const area = /\.under (:has\([^{]*) \{\s*margin-bottom: var\(--lift/.exec(small)![1];
+    const draw = (aside: React.ReactNode) =>
+      render(
+        <QuestionArea
+          layout="compact"
+          questionKey="q"
+          direction={1}
+          passage={null}
+          question={<p>The last answer.</p>}
+          aside={aside}
+        />
+      ).container;
+    const before = draw(null);
+    expect(before.querySelector(page)).toHaveTextContent("The last answer.");
+    cleanup();
+    const after = draw(<p>Why.</p>);
+    expect(after.querySelector(page)).toBeNull();
+    expect(after.querySelector(area)).toHaveTextContent("The last answer.Why.");
   });
 });

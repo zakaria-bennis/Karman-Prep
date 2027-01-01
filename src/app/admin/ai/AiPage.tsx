@@ -3,13 +3,13 @@
 // The AI, on one page. A part is a row: who has it is said at its right, and it opens to the switch and what
 // it has cost. An answer a student doubted opens as it does on Today (./AnswerBody.tsx).
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Say, Seg } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { kit, Panel, Pill } from "@/components/portal-kit/kit";
 import type { AiPage as Data } from "@/lib/admin/portal/ai";
 import { AI_PARTS, canTry, WHO_WORDS, type AiPart, type Who } from "@/lib/ai/parts";
-import { Sheet } from "../_portal/client";
+import { Sheet, useAsk } from "../_portal/client";
 import { Follows, OpenList, OpenRow, op, useSwitches } from "../_portal/opens";
 import { BarChart, Empty, Figure, Figures, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { switchAi } from "./actions";
@@ -111,13 +111,9 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
   const turn = (part: AiPart, next: Who) => put(part, next, () => switchAi({ part, who: next }));
   // every student has it the moment it is saved, so that one way is asked first. The name stays while the
   // sheet leaves.
-  const [asking, setAsking] = useState<{ part: AiPart; open: boolean } | null>(null);
+  const [about, setAbout] = useState<AiPart | null>(null);
+  const { asking, ask, shut, sure } = useAsk();
   const answered = useRef(false);
-  const ask = (part: AiPart) => {
-    answered.current = false;
-    setAsking({ part, open: true });
-  };
-  const shut = useCallback(() => setAsking((a) => a && { ...a, open: false }), []);
   return (
     <Panel title="For students">
       {problem && <Say tone="problem">{problem}</Say>}
@@ -147,7 +143,12 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
                   value: w,
                   label: WHO_WORDS[w],
                 }))}
-                onChange={(w) => (w === "everyone" ? ask(part) : turn(part, w))}
+                onChange={(w) => {
+                  if (w !== "everyone") return turn(part, w);
+                  answered.current = false;
+                  setAbout(part);
+                  ask();
+                }}
               />
             </div>
             <Waits part={part} who={who} ready={data.ready} />
@@ -155,10 +156,10 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
           </OpenRow>
         ))}
       </OpenList>
-      {asking && (
-        <Sheet open={asking.open} close={shut} title={`${PART_NAMES[asking.part]}, for everyone?`}>
+      {about && (
+        <Sheet open={asking} close={shut} title={`${PART_NAMES[about]}, for everyone?`}>
           <p className={ui.note}>
-            {data.ready.includes(asking.part)
+            {data.ready.includes(about)
               ? "Every student whose plan has it gets it right away."
               : "The server has no key for it yet. Once it does, every student whose plan has it gets it."}
           </p>
@@ -166,13 +167,15 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
             <button
               type="button"
               className={kit.go}
-              onClick={() => {
-                // the sheet is still there while it slides away: a second press is not a second answer
-                if (answered.current) return;
-                answered.current = true;
-                shut();
-                turn(asking.part, "everyone");
-              }}
+              onClick={() =>
+                sure(() => {
+                  // the sheet is still there while it slides away: a second press is not a second answer
+                  if (answered.current) return;
+                  answered.current = true;
+                  shut();
+                  turn(about, "everyone");
+                })
+              }
             >
               Turn it on for everyone
             </button>

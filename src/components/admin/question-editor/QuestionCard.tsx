@@ -83,17 +83,18 @@ export function QuestionCard({
         "overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
       )}
     >
-      <header className="flex items-start gap-3 p-4">
+      <header className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 sm:flex-nowrap">
         {dragDisabled ? (
-          <div className="w-4 shrink-0" />
+          <div className="hidden w-4 shrink-0 sm:block" />
         ) : (
-          <GripVertical className="mt-1 h-4 w-4 shrink-0 cursor-grab text-[color:var(--mute)] active:cursor-grabbing" />
+          <GripVertical className="mt-1 hidden h-4 w-4 shrink-0 cursor-grab text-[color:var(--mute)] active:cursor-grabbing sm:block" />
         )}
         {/* Question number badge */}
         <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--raised)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[color:var(--ink)]">
           Q{questionNumber}
         </span>
-        <div className="min-w-0 flex-1">
+        {/* on a phone the words have a row of their own, as wide as the card, under the controls */}
+        <div data-words="" className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
           {/* Image thumbnail */}
           {question.image_url && (
             <div className="mb-2 inline-block max-w-xs overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)]">
@@ -113,7 +114,11 @@ export function QuestionCard({
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
             <span
               className="rounded-full border px-2 py-0.5 font-bold tabular-nums"
-              style={{ color: levelHex, background: levelHex + "15", borderColor: levelHex + "40" }}
+              style={{
+                color: "var(--ink)",
+                background: levelHex + "15",
+                borderColor: levelHex + "40",
+              }}
             >
               Lv {level}
             </span>
@@ -140,7 +145,7 @@ export function QuestionCard({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {onMove &&
             ([-1, 1] as const).map((by) => (
               <button
@@ -219,7 +224,7 @@ export function QuestionCard({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 px-4 pb-4 text-xs">
+        <div className="grid gap-2 px-4 pb-4 text-xs sm:grid-cols-2">
           {sortedChoices.map((c) => (
             <div
               key={c.letter}
