@@ -12,6 +12,8 @@ export interface NextSet {
   aim?: Aim;
   /** The study plan asks for it; otherwise it is where the student has points to gain. */
   planned: boolean;
+  /** Nothing of it answered yet: "Needs practice" would say what nobody knows, and its own page says "Not started". */
+  fresh?: true;
 }
 
 type Know = Parameters<typeof workOn>[1];
@@ -41,5 +43,10 @@ export function nextSet(
       planned: true,
     };
   const weak = workOn(section, know);
-  return { skillId: weak.id, name: weak.name, planned: false };
+  return {
+    skillId: weak.id,
+    name: weak.name,
+    planned: false,
+    ...((know.levels[weak.name] ?? 0) === 0 ? { fresh: true as const } : {}),
+  };
 }

@@ -210,7 +210,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.head:focus-visible {
+.panel .head.head:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -6px;
   border-radius: 20px;
@@ -219,7 +219,7 @@
 /* the room the stack has; slid out, it reaches into the gap */
 .slot {
   flex: none;
-  width: calc(var(--small) + (var(--n) - 1) * var(--rest));
+  width: calc(var(--small) + (var(--most, var(--n)) - 1) * var(--rest));
 }
 
 .title {

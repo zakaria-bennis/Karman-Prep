@@ -372,6 +372,7 @@ export default function Rewards({
       <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
         <Coin size={22} />
         <b>{count(coins)}</b>
+        <span className="sr-only"> coins</span>
       </p>
       {rail !== true && (
         <>

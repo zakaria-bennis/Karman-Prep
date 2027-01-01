@@ -155,13 +155,13 @@ it("a phone's one filter button holds the same choices", async () => {
 
 it("a tap on Preview shows the question and its choices, not the answer; another closes it", async () => {
   show([sitting(200, CIRCLES, "a")]);
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   const panel = screen.getByRole("group", { name: `Preview of ${CIRCLES}` });
   expect(panel.textContent).toBe("Words of aA7B8C9D11");
   expect(panel.querySelector("[data-is], [data-right], [data-correct]")).toBeNull();
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   expect(screen.queryByRole("group", { name: /^Preview of/ })).toBeNull();
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("group", { name: /^Preview of/ })).toBeNull();
 });
@@ -211,4 +211,23 @@ it("empty bookmarks open the last sitting's questions", async () => {
   await press("Bookmarks");
   await press("Bookmark one from your last exam");
   expect(screen.getByText("Question 1")).toBeTruthy();
+});
+
+it("a key's first press on Preview leaves it open", async () => {
+  // jsdom never matches :focus-visible by itself
+  const matches = vi.spyOn(HTMLElement.prototype, "matches").mockImplementation(function (
+    this: HTMLElement,
+    by: string
+  ) {
+    return by === ":focus-visible" || Element.prototype.matches.call(this, by);
+  });
+  show([sitting(200, CIRCLES, "a")]);
+  const preview = screen.getByRole("button", { name: /^Preview, / });
+  act(() => preview.focus());
+  expect(preview.getAttribute("aria-expanded")).toBe("true");
+  await press(/^Preview, /);
+  expect(preview.getAttribute("aria-expanded")).toBe("true");
+  await press(/^Preview, /);
+  expect(preview.getAttribute("aria-expanded")).toBe("false");
+  matches.mockRestore();
 });

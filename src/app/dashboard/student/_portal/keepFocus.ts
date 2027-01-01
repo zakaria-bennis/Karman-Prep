@@ -27,38 +27,82 @@ export function keepTab(e: KeyboardEvent) {
   }
 }
 
+/** Choices said as radio buttons answer the arrows, as those do everywhere: the focus goes to the next one, and Enter or
+ *  Space picks it (a pick can save at once, so going past one never does). */
+export function arrowRadios(e: KeyboardEvent) {
+  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  const at = document.activeElement;
+  if (!by || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || at?.tagName !== "BUTTON")
+    return;
+  const all = [
+    ...(at.closest('[role="radiogroup"]')?.querySelectorAll<HTMLElement>('[role="radio"]') ?? []),
+  ].filter((el) => !el.matches(":disabled"));
+  const i = all.indexOf(at as HTMLElement);
+  if (i < 0) return;
+  e.preventDefault();
+  all[(i + by + all.length) % all.length].focus();
+}
+
 /** Whether the last thing pressed was a key: a finger or a mouse has no place to lose, and would only see a ring
  *  appear round the page's name. */
 let byKey = false;
+export const usesKeys = () => byKey;
 const pressed = (e: Event) => {
   byKey = e.type === "keydown";
 };
+const lost = () => !document.activeElement || document.activeElement === document.body;
 
 /** If the focus has fallen on nothing, it goes to this element (a heading), which no Tab stops at by itself. */
 export function catchFocus(el: HTMLElement | null | undefined) {
-  if (!el || !byKey || (document.activeElement && document.activeElement !== document.body)) return;
+  if (!el || !byKey || !lost()) return;
   el.tabIndex = -1;
   el.focus({ preventScroll: true });
 }
 
-/** Follows both for the whole portal. `place` changes with the page shown; its heading takes a focus that is lost. */
+/** Follows both for the whole portal. `place` changes with the page shown; its heading takes a focus that is lost, and
+ *  names the tab: every page was called "Your portal", so a screen reader heard no page come. */
 export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string) {
   useEffect(() => {
+    const heading = () => shell.current?.querySelector<HTMLElement>("main h1") ?? null;
+    let waits: ReturnType<typeof setTimeout>[] = [];
+    // a key that closed a window or left a quiz took the pressed button away with it: looked at once what it did is over
+    const watch = () => {
+      waits.forEach(clearTimeout);
+      waits = lost()
+        ? []
+        : [700, 1600].map((ms) =>
+            setTimeout(() => {
+              const over = document.querySelector('[aria-modal="true"], dialog[open]');
+              if (!over && !document.documentElement.hasAttribute("data-quiz-up"))
+                catchFocus(heading());
+            }, ms)
+          );
+    };
+    document.addEventListener("keydown", watch, true);
+    return () => {
+      waits.forEach(clearTimeout);
+      document.removeEventListener("keydown", watch, true);
+    };
+  }, [shell]);
+  useEffect(() => {
     document.addEventListener("keydown", keepTab);
+    document.addEventListener("keydown", arrowRadios);
     document.addEventListener("keydown", pressed, true);
     document.addEventListener("pointerdown", pressed, true);
     return () => {
       document.removeEventListener("keydown", keepTab);
+      document.removeEventListener("keydown", arrowRadios);
       document.removeEventListener("keydown", pressed, true);
       document.removeEventListener("pointerdown", pressed, true);
     };
   }, []);
   useEffect(() => {
     // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
-    const later = setTimeout(
-      () => catchFocus(shell.current?.querySelector<HTMLElement>("main h1") ?? null),
-      400
-    );
+    const later = setTimeout(() => {
+      const title = shell.current?.querySelector<HTMLElement>("main h1");
+      if (title?.textContent) document.title = `${title.textContent} | Karman`;
+      catchFocus(title);
+    }, 400);
     return () => clearTimeout(later);
   }, [shell, place]);
 }

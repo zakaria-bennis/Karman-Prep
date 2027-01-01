@@ -135,7 +135,11 @@ function Waiting({
       <h2>Take 2 full-length exams to see your predicted score</h2>
       {ready ? (
         <>
-          <div className={styles.slots} role="img" aria-label={`${taken} of 2 taken`}>
+          <div
+            className={styles.slots}
+            role="img"
+            aria-label={`${taken} of 2 taken${taken ? `, exam 1 score ${student.exams[0].score}` : ""}`}
+          >
             {[0, 1].map((i) => (
               <i key={i} data-on={i < taken || undefined}>
                 {student.exams[i]?.score}

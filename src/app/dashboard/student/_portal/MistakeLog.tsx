@@ -71,6 +71,7 @@ import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
+import { usesKeys } from "./keepFocus";
 import kit from "@/components/portal-kit/kit.module.css";
 
 /** How many rows are shown before "Show earlier" is pressed, and how many each press adds. */
@@ -319,6 +320,19 @@ function MistakeLog({
     window.scrollTo({ top: left.current.page });
     scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
+  // the keyboard comes back to the question it opened, not to the top of the page
+  const wasOpen = useRef<string | null>(null);
+  useEffect(() => {
+    const from = wasOpen.current;
+    wasOpen.current = openQuestion;
+    if (!from || openQuestion || !usesKeys()) return;
+    const id = setTimeout(() => {
+      const rows = scroller.current?.querySelectorAll<HTMLElement>("li[data-q]") ?? [];
+      const row = [...rows].find((li) => li.dataset.q === from);
+      row?.querySelector("button")?.focus();
+    }, 60);
+    return () => clearTimeout(id);
+  }, [openQuestion]);
   // beside the log, the list draws in and its rows grow taller: the one opened is brought back into sight
   useEffect(() => {
     if (!rail || !open) return;
@@ -429,6 +443,12 @@ function MistakeLog({
           {(sessions.length > 0 || earlier) && (
             <>
               <MistakeLogBar filter={filter} wide={wide} onFilter={change} />
+              {/* said when the list changes: its rows change in silence */}
+              <p className="sr-only" role="status">
+                {rows.length === 0
+                  ? "Nothing to show"
+                  : `${rows.length} ${what === "Sessions" ? "session" : "question"}${rows.length === 1 ? "" : "s"}`}
+              </p>
               <div className={`${lib.glass} ${styles.list}`}>
                 <div ref={scroller} className={styles.scroll} data-scroll>
                   {rows.length === 0 ? (

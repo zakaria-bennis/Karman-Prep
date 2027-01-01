@@ -87,7 +87,7 @@ const loaded = (coins: number, owned: string[]) => ({
   },
 });
 const draw = () => render(<Rewards rail={true} onTrail={() => {}} onSkill={() => {}} />);
-const purse = () => screen.getByLabelText("Coins held").textContent;
+const purse = () => screen.getByLabelText("Coins held").querySelector("b")!.textContent;
 const won = () => screen.getByLabelText("won").textContent;
 const press = () =>
   act(async () => {
@@ -177,7 +177,14 @@ describe("a real student's mystery box", () => {
     m.data = loaded(5000, []);
     const page = draw();
     const buy = () => screen.getByRole("button", { name: new RegExp(`^Buy ${PASSES[0].name}`) });
+    // the first tap asks, and spends nothing; the second, a moment later, buys
+    const clock = vi.spyOn(Date, "now");
+    const began = Date.now();
     fireEvent.click(buy());
+    expect(purse()).toBe("5,000");
+    clock.mockReturnValue(began + 1000);
+    fireEvent.click(screen.getByRole("button", { name: /^Press again to buy/ }));
+    clock.mockRestore();
     expect(purse()).toBe((5000 - PASSES[0].price).toLocaleString("en-US"));
     page.unmount();
     await act(async () => refuse({ ok: false, error: "Not enough coins yet." }));

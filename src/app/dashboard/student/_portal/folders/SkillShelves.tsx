@@ -128,7 +128,12 @@ function Bars({ domain, still, shut = false, onStart, onSkill }: Props) {
 
   return (
     <section className={`${lib.glass} ${s.panel}`} aria-label="Skills">
-      <div ref={host} className={s.folders}>
+      <div
+        ref={host}
+        className={s.folders}
+        // the widest stack's room, so the names stand on one line
+        style={{ "--most": Math.max(...folders.map((f) => f.skills.length)) } as CSSProperties}
+      >
         {folders.map((f, at) => {
           const shown = open.includes(f.name);
           const count = `${f.skills.length} skills`;

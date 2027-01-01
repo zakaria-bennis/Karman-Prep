@@ -79,6 +79,12 @@
   outline-offset: 2px;
 }
 
+/* a heading takes the focus so a screen reader says where it is; nothing to press, so no ring, which ran through the
+   words beside it */
+.shell :is(h1, h2):focus-visible {
+  outline: none;
+}
+
 .shell button {
   margin: 0;
   font: inherit;

@@ -32,7 +32,7 @@ export const classCodeSchema = z
       .transform(normalizeJoinCode)
       .refine(
         (c) => JOIN_CODE_PATTERN.test(c),
-        "Class codes are six letters and numbers, like LKV3PQ."
+        "Class codes are six letters and numbers, like LKV3PQ. They never use I, O, 0 or 1."
       ),
   })
   .strict();

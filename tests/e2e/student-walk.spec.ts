@@ -120,3 +120,41 @@ test("a folder open in Account is open again after a refresh, on a computer", as
   await page.reload();
   await expect(folder).toHaveAttribute("aria-current", "true");
 });
+
+test("the keyboard has a place after the challenge is sent away, and the tab says the page", async ({
+  page,
+}) => {
+  await page.goto(shell("plan=practice"));
+  const card = page.getByRole("dialog", { name: "Today's challenge question" });
+  await expect(card.getByRole("button", { name: "Take it on" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page).toHaveTitle(/^(Today|Homework) \| Karman$/);
+});
+
+test("the tour takes the keyboard as it opens, and its window has a name", async ({ page }) => {
+  await noChallenge(page);
+  await page.addInitScript(() => localStorage.removeItem("kp:tour-done"));
+  await page.goto(shell("plan=practice&page=progress"));
+  const tour = page.getByRole("dialog");
+  await expect(tour).toBeFocused();
+  await expect(tour).toHaveAccessibleName(/\S/);
+});
+
+test("closed shelves of skills have their names on one line", async ({ page }) => {
+  await noChallenge(page);
+  await page.goto(shell("plan=practice&page=library&section=Math"));
+  const shelves = page.getByRole("region", { name: "Skills", exact: true });
+  for (const open of await shelves.getByRole("button", { expanded: true }).all())
+    await open.click();
+  await expect(shelves.getByRole("button", { expanded: true })).toHaveCount(0);
+  const left = () =>
+    shelves
+      .getByRole("button", { expanded: false })
+      .evaluateAll((all) =>
+        all.map((b) => Math.round(b.querySelector("b")!.getBoundingClientRect().x))
+      );
+  await expect.poll(async () => new Set(await left()).size).toBe(1);
+  expect((await left()).length).toBeGreaterThan(2);
+});

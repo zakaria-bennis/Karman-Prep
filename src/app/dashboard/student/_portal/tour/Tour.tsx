@@ -170,10 +170,15 @@ export default function Tour({
     [onSeen]
   );
 
-  /* focus goes into the card; Escape closes; Tab stays inside */
+  /* focus goes into the card once it is placed: before that it is not drawn, and could not take it */
+  const ready = open && spot !== null;
+  useEffect(() => {
+    if (ready) card.current?.focus({ preventScroll: true });
+  }, [ready]);
+
+  /* Escape closes; Tab stays inside */
   useEffect(() => {
     if (!open) return;
-    card.current?.focus({ preventScroll: true });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();

@@ -61,7 +61,12 @@ export function MistakeRows({
   onRetry: (q: Listed) => void;
   onOpen: (q: Listed) => void;
 }) {
-  const [peek, setPeek] = useState<{ q: Listed; row: HTMLElement; again?: boolean } | null>(null);
+  const [peek, setPeek] = useState<{
+    q: Listed;
+    row: HTMLElement;
+    again?: boolean;
+    byFocus?: boolean;
+  } | null>(null);
   // the way from the button into the panel crosses a sliver of the row: it stays open that long
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stay = () => clearTimeout(leaving.current);
@@ -70,9 +75,9 @@ export function MistakeRows({
     leaving.current = setTimeout(() => setPeek(null), 140);
   };
   useEffect(() => () => clearTimeout(leaving.current), []);
-  const show = (q: Listed, button: HTMLElement) => {
+  const show = (q: Listed, button: HTMLElement, byFocus = false) => {
     stay();
-    setPeek({ q, row: button.closest("li")! });
+    setPeek({ q, row: button.closest("li")!, byFocus });
   };
   const retry = (at: NonNullable<typeof peek>) => {
     stay();
@@ -89,7 +94,12 @@ export function MistakeRows({
           <h3>{dayName(student, group.day)}</h3>
           <ul>
             {group.rows.map((q) => (
-              <li key={q.id} className={styles.item} aria-current={current === q.id || undefined}>
+              <li
+                key={q.id}
+                data-q={q.id}
+                className={styles.item}
+                aria-current={current === q.id || undefined}
+              >
                 <button type="button" className={styles.open} onClick={() => onOpen(q)}>
                   <span className={styles.name}>
                     <b>
@@ -114,14 +124,15 @@ export function MistakeRows({
                   onPointerEnter={(e) => e.pointerType === "mouse" && show(q, e.currentTarget)}
                   onPointerLeave={(e) => e.pointerType === "mouse" && leave()}
                   onFocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) show(q, e.currentTarget);
+                    if (e.currentTarget.matches(":focus-visible")) show(q, e.currentTarget, true);
                   }}
                   onBlur={leave}
                   onClick={(e) => {
                     // under a mouse it is open already
                     const mouse = (e.nativeEvent as PointerEvent).pointerType === "mouse";
                     if (peek?.q.id === q.id && failed(q)) retry(peek);
-                    else if (!mouse && peek?.q.id === q.id) setPeek(null);
+                    // the first press after a key brought the focus here (which opened it) leaves it open
+                    else if (!mouse && peek?.q.id === q.id && !peek.byFocus) setPeek(null);
                     else show(q, e.currentTarget);
                   }}
                 >

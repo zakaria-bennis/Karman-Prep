@@ -653,6 +653,9 @@ export default function Homework({
                     {d.session ? "Session" : "Class"} <b>{d.class}</b>
                   </p>
                 )}
+                {!d.class && !d.work.some((work) => !work.waits) && (
+                  <span className="sr-only">Nothing due</span>
+                )}
                 <ul className={styles.list}>
                   {d.work
                     .filter((work) => !work.waits)
