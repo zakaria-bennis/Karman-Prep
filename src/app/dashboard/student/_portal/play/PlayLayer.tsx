@@ -205,7 +205,9 @@ export function PlayLayer({
         const few = kept ? null : shortSet(request, r);
         setShort(few);
         if (few) setBegun(false);
-        else if (!placardOf(request) || (r.kind === "run" && underway(r.view))) setBegun(true);
+        // reopened, it has no placard: Start was pressed before the reload, whether or not Karman heard of it
+        else if (kept || !placardOf(request) || (r.kind === "run" && underway(r.view)))
+          setBegun(true);
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)

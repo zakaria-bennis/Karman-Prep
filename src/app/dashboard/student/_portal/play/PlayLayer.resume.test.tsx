@@ -17,11 +17,15 @@ const portal = vi.hoisted(() => ({
 }));
 vi.mock("../portalData", () => ({ usePortalData: () => portal, useStreak: () => 0 }));
 const open = vi.hoisted(() => vi.fn());
+const begin = vi.hoisted(() => vi.fn());
 const reopen = vi.hoisted(() => vi.fn());
 vi.mock("./useClerkWho", () => ({ useClerkWho: () => clerk, waitsForClerk: () => false }));
 vi.mock("./openActivity", () => ({ openActivity: open, reopenActivity: reopen }));
 vi.mock("./readPlay", () => ({ readPlay: vi.fn(async () => ({ ok: false })) }));
-vi.mock("@/app/learn/play-actions", () => ({ actionFinishStrategy: vi.fn() }));
+vi.mock("@/app/learn/play-actions", () => ({
+  actionFinishStrategy: vi.fn(),
+  actionBeginTrial: begin,
+}));
 vi.mock("@/app/learn/remix-actions", () => ({ actionOpenRemix: vi.fn() }));
 vi.mock("@/app/learn/question-ask-actions", () => ({ actionAnswerLooksWrong: vi.fn() }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({ actionResumeRun: vi.fn() }));
@@ -71,6 +75,7 @@ beforeEach(() => {
   sessionStorage.clear();
   open.mockReset();
   reopen.mockReset();
+  begin.mockReset();
 });
 afterEach(cleanup);
 // The last quiz asks for the page's new numbers once its step is taken back, looking every 30 ms. Ended before that,
@@ -87,6 +92,47 @@ it("reopens the run by its id, straight onto its question, never starting a new 
   expect(screen.getByText(`question of ${runId}`)).toBeTruthy();
   expect(open).not.toHaveBeenCalled();
   expect(recall("user_a")?.reopen).toEqual(reopenRun);
+});
+
+// Karman never heard of its Start (a lost connection, or Pro ended): the reload showed nothing at all, over a page
+// that took no press (blind test, 2027-01-01)
+const unheard = {
+  kind: "run",
+  seed: "s",
+  chances: 0,
+  offset: 0,
+  view: {
+    ...view,
+    kind: "time-trial",
+    grading: "end",
+    startedAt: new Date().toISOString(),
+    sections: [{ seconds: 1800, total: 3 }],
+    trial: { multiplier: 1, bar: 0.8, waiting: true },
+  },
+};
+const trial = { kind: "trial", scope: { kind: "section", section: "Math" } } as const;
+const keptTrial = () => {
+  remember("user_a", trial, reopenRun);
+  return recall("user_a")!;
+};
+
+it("a time trial whose Start was not heard of begins when it is reopened", async () => {
+  reopen.mockResolvedValue(unheard);
+  begin.mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
+  render(<PlayLayer request={trial} resume={keptTrial()} onClose={() => {}} />);
+  await act(async () => {});
+  expect(screen.getByText(`question of ${runId}`)).toBeTruthy();
+  expect(begin).toHaveBeenCalledExactlyOnceWith({ runId });
+});
+
+it("one that may not begin any more says so, with a way back", async () => {
+  reopen.mockResolvedValue(unheard);
+  begin.mockResolvedValue({ ok: false, error: "No questions left.", limit: true });
+  render(<PlayLayer request={trial} resume={keptTrial()} onClose={() => {}} />);
+  await act(async () => {});
+  expect(screen.getByRole("alert").textContent).toContain("No questions left.");
+  expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+  expect(screen.queryByText(`question of ${runId}`)).toBeNull();
 });
 
 it("a run that is finished, or not theirs, closes the layer without a word and is let go", async () => {

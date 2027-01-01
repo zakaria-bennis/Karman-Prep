@@ -3,7 +3,7 @@ import { LINES, signLines } from "./sign-lines";
 
 // "y = 2x + k" was read as "y − 2x + k" (founder, 2027-01-01): on a screen with one pixel per point the lines of the
 // signs are thinner than a pixel. Every line of every sign stands out at least 3 to 1 from what is behind it, in the
-// words, the answers and the explanation, at every browser zoom and text size (--math-line, globals.css).
+// words, the answers and the explanation, at every browser zoom and text size (--math-line, math-lines.css).
 
 const LEAST = 3;
 const ZOOMS = [0.8, 0.9, 1, 1.1, 1.25];

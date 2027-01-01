@@ -5,6 +5,7 @@
 // the file then hold correct_answer and the explanation's fields too).
 import { createRoot } from "react-dom/client";
 import "../../../src/app/globals.css";
+import "../../../src/app/math-lines.css";
 import { themeStyleSheet } from "../../../src/lib/themes/palettes";
 import { quizRoleStyleSheet } from "../../../src/lib/themes/quiz-roles";
 import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";

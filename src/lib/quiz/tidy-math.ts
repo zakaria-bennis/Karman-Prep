@@ -111,7 +111,7 @@ export function roomyRows(tex: string): string {
 }
 
 /** A minus before a number and the bar of an absolute value carry no class of their own in drawn math. Named here,
- *  they get the same firm line as the other signs (globals.css, --math-line). */
+ *  they get the same firm line as the other signs (math-lines.css, --math-line). */
 export const withThinSigns = (html: string): string =>
   html.replace(/class="((?:mord|mopen|mclose)[^"]*)">(?=[−∣]<)/g, 'class="$1 thin-sign">');
 

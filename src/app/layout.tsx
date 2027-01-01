@@ -22,6 +22,8 @@ import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
 import ConsentGate from "@/components/consent/ConsentGate";
 import { SHARE_PICTURE } from "@/components/site/meta";
 import "./globals.css";
+// the least thickness of the lines in math
+import "./math-lines.css";
 import "./tokens.css";
 import "./no-select.css";
 import "./touch.css";

@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useMemo, useState } from "react";
 import "../../../src/app/globals.css";
+import "../../../src/app/math-lines.css";
 import { themeStyleSheet } from "../../../src/lib/themes/palettes";
 import { quizRoleStyleSheet } from "../../../src/lib/themes/quiz-roles";
 import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";
