@@ -27,6 +27,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   vi.useFakeTimers();
+  sessionStorage.clear();
   chat.empty();
   server.refunded = false;
   server.error = CHAT_CLOSED;

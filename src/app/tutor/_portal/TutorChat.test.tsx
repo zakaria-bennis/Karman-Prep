@@ -15,13 +15,21 @@ beforeEach(() => void (h.data = roster));
 vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
   Chat: ({
     openWith,
+    begins,
+    onChoose,
+    beside,
     noteOn,
   }: {
     openWith?: { id: string; name: string } | null;
+    begins: boolean;
+    onChoose?: () => void;
+    beside: { name: string } | null;
     noteOn: (id: string) => ReactNode;
   }) => (
     <>
       <p>Chat lines at 4:00 PM{openWith ? `, open on ${openWith.name}` : ""}</p>
+      <p>{beside ? `Beside: ${beside.name}` : begins ? "Begins" : "Waits"}</p>
+      <button onClick={onChoose}>Choose</button>
       {noteOn("maya_clerk")}
       {noteOn("someone_else")}
     </>
@@ -82,6 +90,49 @@ describe("the tutor's Chat opened on one student", () => {
   it("ignores any other id", () => {
     render(<TutorChat rail with="user_someone_else" onGo={onGo} />);
     expect(screen.getByText("Chat lines at 4:00 PM")).toBeInTheDocument();
+  });
+});
+
+// The wrong chat must never stand open in the place of the one that was: an answer would go to the wrong person
+describe("the tutor's Chat after a reload, or another page", () => {
+  const ana = { parentId: "p1", studentId: "s", parent: "Ana", student: "Maya" };
+  const at = () => window.location.search;
+  beforeEach(() => {
+    sessionStorage.clear();
+    window.history.replaceState(null, "", "/tutor?page=chat");
+    h.data = { ...roster, families: [{ ...ana, unread: 0, at: null, last: null }] };
+  });
+
+  it("opens no other chat when the one asked for is not there", () => {
+    const { rerender } = render(<TutorChat rail onGo={onGo} />);
+    expect(screen.getByText("Begins")).toBeInTheDocument();
+    rerender(<TutorChat rail with="user_someone_else" onGo={onGo} />);
+    expect(screen.getByText("Waits")).toBeInTheDocument();
+    rerender(<TutorChat rail family="p9.s" onGo={onGo} />);
+    expect(screen.getByText("Waits")).toBeInTheDocument();
+  });
+
+  it("the address no longer asks for a student once another was chosen", () => {
+    window.history.replaceState(null, "", "/tutor?page=chat&with=maya_clerk");
+    render(<TutorChat rail with="maya_clerk" onGo={onGo} />);
+    fireEvent.click(screen.getByText("Choose"));
+    expect(at()).toBe("?page=chat");
+  });
+
+  it("a parent's chat that was open is asked for again, and not once it was closed", () => {
+    const { rerender, unmount } = render(<TutorChat rail family="p1.s" onGo={onGo} />);
+    expect(screen.getByText("Beside: Ana")).toBeInTheDocument();
+    rerender(<TutorChat rail onGo={onGo} />);
+    expect(at()).toBe("?page=chat");
+    unmount();
+    render(<TutorChat rail onGo={onGo} />);
+    expect(at()).toBe("?page=chat&family=p1.s");
+  });
+
+  it("on a phone the list is what opens", () => {
+    sessionStorage.setItem("kp:chat-open", "parent:p1.s");
+    render(<TutorChat rail={false} onGo={onGo} />);
+    expect(at()).toBe("?page=chat");
   });
 });
 

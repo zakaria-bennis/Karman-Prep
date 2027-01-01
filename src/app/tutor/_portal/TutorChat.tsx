@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Trail } from "@/app/dashboard/student/_portal/MistakeLog";
 import { PortalDataProvider } from "@/app/dashboard/student/_portal/portalData";
 import { Chat } from "@/app/dashboard/student/_portal/lazyTabs";
+import { keepOpen, lastOpen } from "@/app/dashboard/student/_portal/chatOpen";
 import { chat } from "@/app/dashboard/student/_portal/chatStore";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { PortalData } from "@/lib/portal/data";
@@ -21,6 +22,17 @@ import { ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
 import Statuses from "./Statuses";
 import { useTutor } from "./tutorData";
 import t from "./tutor.module.css";
+
+/** The address says something else from now on, and it is no step for Back: what it asked for is over, or open again. */
+const rewrite = (change: (q: URLSearchParams) => void) => {
+  const q = new URLSearchParams(window.location.search);
+  change(q);
+  window.history.replaceState(null, "", `${window.location.pathname}?${q}`);
+};
+/** Another student was chosen than the one asked for: a reload must not bring that one back. */
+const chose = () => rewrite((q) => q.delete("with"));
+/** How a parent's chat is kept as the last one open (chatOpen.ts). */
+const PARENT = "parent:";
 
 /** Chat asks only whether someone is signed in (a non-null context). */
 const SIGNED_IN = {} as PortalData;
@@ -47,6 +59,18 @@ export default function TutorChat({
   const { students, classes, families, closed = [] } = useTutor();
   const parent = families?.find((f) => familyKey(f) === family);
   const back = useCallback(() => onGo({ page: "chat" }), [onGo]);
+  // a parent's chat that was open last is open again, as a student's is (Chat.tsx)
+  useEffect(() => {
+    const last = lastOpen();
+    if (rail && !asked && !chatWith && !family && last?.startsWith(PARENT))
+      rewrite((q) => q.set("family", last.slice(PARENT.length)));
+    // as the page is opened, or Statuses left: closing that chat does not open it again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rail, asked]);
+  const parentKey = parent && !asked ? familyKey(parent) : null;
+  useEffect(() => {
+    if (parentKey) keepOpen(PARENT + parentKey);
+  }, [parentKey]);
   // on a phone an open chat takes the page: its name, and the way back to the list
   const [trail, setTrail] = useState<Trail | null>(null);
   // the design page's made-up chats never show here
@@ -125,6 +149,8 @@ export default function TutorChat({
             alone={false}
             onTrail={setTrail}
             openWith={target}
+            begins={!chatWith && !family}
+            onChoose={chatWith ? chose : undefined}
             peer="Student"
             above={
               families === null ? (

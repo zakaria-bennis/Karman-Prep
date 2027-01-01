@@ -235,6 +235,13 @@
   isolation: isolate;
 }
 
+/* none is open */
+.none {
+  margin: auto;
+  font-size: 16px;
+  font-weight: 500;
+}
+
 .thread {
   display: flex;
   flex: 1 1 auto;

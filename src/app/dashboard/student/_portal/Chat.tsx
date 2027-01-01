@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChatThread, { ClosedLine, Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import { keepOpen, lastOpen, openKey } from "./chatOpen";
 import { unsent } from "./chatUnsent";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
@@ -139,6 +140,8 @@ export default function Chat({
   alone,
   onTrail,
   openWith = null,
+  begins = true,
+  onChoose,
   peer = "Classmate",
   noteOn,
   above = null,
@@ -151,6 +154,10 @@ export default function Chat({
   /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
    *  begun if there is none yet: the tutor portal's Message on a student's page. */
   openWith?: { id: string; name: string } | null;
+  /** False when a chat was asked for and isn't there: none is open then, rather than another. */
+  begins?: boolean;
+  /** Another chat was chosen from the list than the one asked for. */
+  onChoose?: () => void;
   /** Who the other person in a private chat is: a tutor's are their students. */
   peer?: "Classmate" | "Student";
   /** What to say over the private chat with this person (clerk id). */
@@ -217,18 +224,39 @@ export default function Chat({
     if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
     setOpenId(chat.open(wanted));
   }, [wanted, wantedName, tried]);
-  // with room a chat is always open: the one chosen, or the class chat to begin with
+  // with room the chat that was open last is open again, after a reload or another page
+  const [last] = useState(lastOpen);
+  const back = rail && !alone && !openId && !wanted && !beside ? last : null;
+  const again = back ? threads.find((t) => openKey(t) === back)?.id : undefined;
+  // one begun and not yet written in is not in the list
+  const fresh = back && !again && tried && peers.includes(back) ? back : null;
+  useEffect(() => {
+    if (again) setOpenId(again);
+    else if (fresh) setOpenId(chat.open(fresh));
+  }, [again, fresh]);
+  // where none has been open, the class chat to begin with
   // (a tutor of several classes has several, and one with only Private students none: then the first chat)
+  // never in the place of one that was: an answer meant for one person would go to the whole class
+  const [chosen, setChosen] = useState(last !== null);
+  if (!chosen && (wanted || beside || !begins)) setChosen(true);
   const first = threads.find((t) => t.kind === "class") ?? threads[0];
   // (one that is no longer there counts as none: a page drawn before the real chats came had opened a sample one)
   const there = threads.find((t) => t.id === openId);
-  const begin = rail && !alone && !there && !wanted ? first : undefined;
+  const begin = rail && !alone && !there && !chosen ? first : undefined;
   // kept: another chat that comes to the top of the list does not take its place
   const beginId = begin?.id;
   useEffect(() => {
     if (beginId) setOpenId(beginId);
   }, [beginId]);
-  const shown = beside ? undefined : alone ? threads[0] : (there ?? begin);
+  // the one asked for is opened at once when it is here already
+  const soon = wanted && !tried && rail ? threads.find((t) => t.peerId === wanted) : undefined;
+  const shown = beside ? undefined : alone ? threads[0] : (soon ?? there ?? begin);
+  const shownKey = shown && live && !alone ? openKey(shown) : null;
+  useEffect(() => {
+    if (!shownKey) return;
+    keepOpen(shownKey);
+    setChosen(true);
+  }, [shownKey]);
   const onPhone = !rail && !alone && (beside ?? shown);
   useBackSteps({
     owner: "chat",
@@ -247,11 +275,11 @@ export default function Chat({
   }, [trail, leave, onTrail]);
 
   // "New chat" is left by pressing anywhere outside it, or Escape: there is no button to close it
-  const fresh = useRef<HTMLDivElement>(null);
+  const freshBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!starting) return;
     const away = (e: PointerEvent) =>
-      !fresh.current?.contains(e.target as Node) && setStarting(false);
+      !freshBox.current?.contains(e.target as Node) && setStarting(false);
     const key = (e: KeyboardEvent) => e.key === "Escape" && setStarting(false);
     window.addEventListener("pointerdown", away);
     window.addEventListener("keydown", key);
@@ -343,6 +371,8 @@ export default function Chat({
                 presence={presence}
                 onOpen={() => {
                   setOpenId(t.id);
+                  setChosen(true);
+                  onChoose?.();
                   setPresses((n) => n + 1);
                   setStarting(false);
                   leave?.();
@@ -353,7 +383,7 @@ export default function Chat({
           {noClassChat && <p className={styles.hours}>Your class chat isn&rsquo;t ready yet.</p>}
           {/* a classmate not yet written to */}
           {strangers.length > 0 && !paused && (
-            <div ref={fresh} className={styles.fresh}>
+            <div ref={freshBox} className={styles.fresh}>
               <button
                 type="button"
                 className={`${kit.quiet} ${styles.start}`}
@@ -376,6 +406,8 @@ export default function Chat({
                         className={styles.item}
                         onClick={() => {
                           setOpenId(chat.open(id));
+                          setChosen(true);
+                          onChoose?.();
                           setPresses((n) => n + 1);
                           setStarting(false);
                         }}
@@ -410,6 +442,17 @@ export default function Chat({
       {beside && (
         <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
           {beside.pane}
+        </div>
+      )}
+      {rail && !alone && !beside && !shown && (
+        <div className={`${lib.glass} ${styles.pane}`}>
+          {wanted && !tried ? (
+            <p className={styles.none} role="status">
+              Loading
+            </p>
+          ) : (
+            <p className={styles.none}>Choose a chat</p>
+          )}
         </div>
       )}
       {shown && (
