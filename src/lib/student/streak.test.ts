@@ -72,3 +72,25 @@ describe("the week's free day", () => {
     expect(freeDayOf(second, "2026-11-08")).toBeNull();
   });
 });
+
+describe("midnight and the two days a year the clock changes", () => {
+  const zone = "America/New_York";
+  // 11:50 PM and ten past midnight, around the night of November 1, 2026 (25 hours) and March 14, 2027 (23 hours)
+  it.each([
+    [
+      "fall",
+      ["2026-11-01T03:50:00Z", "2026-11-02T04:50:00Z", "2026-11-03T04:50:00Z"],
+      "2026-11-02",
+    ],
+    [
+      "spring",
+      ["2027-03-14T04:50:00Z", "2027-03-15T03:50:00Z", "2027-03-16T03:50:00Z"],
+      "2027-03-15",
+    ],
+  ])("keeps three late evenings in a row, in %s", (_, times, today) => {
+    const days = times.map((at) => dayKey(at, zone));
+    expect(new Set(days).size).toBe(3);
+    expect(streaks(days, today)).toEqual({ current: 3, longest: 3 });
+    expect(dayKey(Date.parse(times[2]) + 20 * 60_000, zone) > today).toBe(true);
+  });
+});
