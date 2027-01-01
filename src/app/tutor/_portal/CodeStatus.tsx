@@ -539,14 +539,14 @@ export function CodeStatus({
               />
             </label>
           )}
-          {!written && !asking && own === null && start && (
+          {!written && !asking && own === null && (start || v.code?.gap) && (
             <NoTranscript
               why={
                 unwritten
                   ? "unwritten"
                   : whyNone(
                       v.code?.gap ?? null,
-                      new Date(Date.parse(start) + at.minutes * 60_000).toISOString(),
+                      new Date((start ? Date.parse(start) : 0) + at.minutes * 60_000).toISOString(),
                       Date.now()
                     )
               }
