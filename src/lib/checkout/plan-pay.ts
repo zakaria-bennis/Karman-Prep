@@ -448,10 +448,15 @@ export async function planPayment(
     if (session.mode === "subscription") {
       const { data: held } = await createAdminClient()
         .from("subscriptions")
-        .select("plan_id, status")
+        .select("plan_id, status, billing_term, stripe_customer_id")
         .eq("user_id", userId);
-      if (held?.some((s) => s.plan_id === spec.planId && HELD.has(s.status)))
+      const has = held?.filter((s) => s.plan_id === spec.planId && HELD.has(s.status)) ?? [];
+      // a plan of another length, or on another payer's card, was not bought here: this checkout took nothing,
+      // and a welcome read as if it had (2027-01-01)
+      const here = customerOf(session)?.id;
+      if (has.some((s) => s.billing_term === spec.term && s.stripe_customer_id === here))
         return { state: "paid", spec, phone: phoneOf(session) };
+      if (has.length) return { state: "refused", spec, said: "second-pro" };
     }
     if (session.status !== "open" || !session.client_secret) return { state: "gone", spec };
     const customer = customerOf(session);

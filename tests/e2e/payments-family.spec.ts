@@ -113,6 +113,33 @@ for (const [size, look] of Object.entries(SIZES))
       await expect.poll(live).toBe(1);
     });
 
+    test("a student's own payment page left open while a parent pays says that nothing was charged", async ({
+      page,
+      context,
+      browser,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Milo");
+      await signIn(context, kid, baseURL!);
+      await page.goto("/checkout/start?plan=pro&term=month");
+      await expect(page).toHaveURL(/\/checkout\/pay\?s=/);
+      const elsewhere = await browser.newContext(look);
+      await elsewhere.addCookies([{ name: "kp-dev-as", value: "nobody", url: baseURL! }]);
+      const parent = await elsewhere.newPage();
+      await parent.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+      await parent.getByRole("button", { name: "Start the free trial" }).click();
+      await parent.getByLabel("Email").fill("parent.of.milo@karman.local");
+      await parent.getByLabel(/card/i).fill(newCard());
+      await parent.getByRole("button", { name: /^Pay/ }).click();
+      await expect(parent.getByRole("heading", { name: "Milo has Pro" })).toBeVisible();
+      await expect.poll(() => held(db!, kid)).toEqual([PRO_PLAN.id]);
+      await elsewhere.close();
+      await page.reload();
+      await expect(page.getByText(/Nothing was charged for it/)).toBeVisible();
+      await expect(page.getByText(/Congratulations/)).toHaveCount(0);
+      await expectNoSideScroll(page);
+    });
+
     test("a parent who pays and disconnects still sees the plan, and can cancel it", async ({
       page,
       context,

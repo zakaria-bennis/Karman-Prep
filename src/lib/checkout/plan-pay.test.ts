@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  held: [] as { plan_id: string; status: string }[],
+  held: [] as Record<string, string>[],
   upserts: [] as Record<string, unknown>[],
 }));
 const client = vi.hoisted(() => ({
@@ -221,8 +221,17 @@ describe("the plan payment page", () => {
   });
 
   it("says paid, and takes no second payment, once the account holds the plan", async () => {
-    db.held = [{ plan_id: "pro", status: "active" }];
+    const mine = { plan_id: "pro", status: "active", billing_term: "month" };
+    db.held = [{ ...mine, stripe_customer_id: "cus_1" }];
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid" });
+    // bought by a parent, or for another length: nothing was paid here, and the page says so
+    for (const other of [{ stripe_customer_id: "cus_mom" }, { billing_term: "year" }]) {
+      db.held = [{ ...mine, stripe_customer_id: "cus_1", ...other }];
+      expect(await planPayment("user_1", ID, APP)).toMatchObject({
+        state: "refused",
+        said: "second-pro",
+      });
+    }
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
