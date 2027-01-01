@@ -19,6 +19,9 @@ import { useParent } from "./context";
 import { SendLink } from "./SendLink";
 import styles from "./styles";
 
+/** What goes with a paid seat's link: the seat, not the free test. */
+const SEAT_MESSAGE = "Your seat in the Karman Cohort is paid. Make your account here to claim it:";
+
 /** The code from a student's "Invite a parent" email. */
 export function CodeForm() {
   const { say, refresh } = useParent();
@@ -140,7 +143,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
           const url = `${window.location.origin}${path}`;
           try {
             if (typeof navigator.share === "function") {
-              await navigator.share({ text: W.message, url });
+              await navigator.share({ text: SEAT_MESSAGE, url });
               setState("sent");
             } else {
               await navigator.clipboard.writeText(url);
@@ -197,6 +200,12 @@ export function LinkFirst() {
             </p>
           </Piece>
         ))}
+      {/* said here too: with nobody connected this is the page a parent waits on, not Account */}
+      {data.refused.map((r) => (
+        <Piece key={r.id} title={`${r.name ?? "Your student"} declined your request`}>
+          <p className={styles.lead}>You can send them a new link.</p>
+        </Piece>
+      ))}
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
