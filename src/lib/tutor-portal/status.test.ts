@@ -261,7 +261,9 @@ describe("the day the homework is due", () => {
     [", due January 8, 2027"],
   ])("is read as the tutor typed it: %s", (due) => {
     expect(dueIn(says(due), "2026-12-31")).toBe("2027-01-08");
-    expect(withDue(says(due), "2027-01-10")).toBe(says(", due Sunday, January 10"));
+    expect(withDue(says(due), "2027-01-10", null, "UTC").text).toBe(
+      says(", due Sunday, January 10")
+    );
   });
   it("is not guessed from anything else", () => {
     expect(dueIn(says(", due next week"), "2026-12-31")).toBeNull();

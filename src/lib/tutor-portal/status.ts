@@ -307,9 +307,22 @@ export function dueIn(text: string, today: string): string | null {
   return days.length ? new Date(days[0]).toISOString().slice(0, 10) : null;
 }
 
-/** The status with only the day its homework is due changed. */
-export const withDue = (text: string, due: string, was: RegExp = DUE): string =>
-  text.replace(HOMEWORK, (said) => said.replace(was, () => `, due ${dueWords(due)}`));
+/** The status with the day its homework is due changed, and no homework to go over in a session before that. `moved`:
+ *  what to tell the tutor, or null when the words gave no such day. */
+export function withDue(
+  text: string,
+  due: string,
+  next: StatusInput["next"],
+  zone: string,
+  was: RegExp = DUE
+): { text: string; moved: string | null } {
+  const now = text.replace(HOMEWORK, (said) => said.replace(was, () => `, due ${dueWords(due)}`));
+  if (now === text) return { text, moved: null };
+  return {
+    text: dueBy(due, next, zone) ? now : withReview(now, false),
+    moved: `The homework is now due ${dueWords(due)}.`,
+  };
+}
 
 /** What a status sets: the homework its own sentence names and the day it gives, else what is ticked, by the day
  *  offered, so that the parents read what the portal has. `none`: its sentence names no skill of ours, so none is set.

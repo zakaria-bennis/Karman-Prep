@@ -41,14 +41,28 @@ export function asNextIs(
   if (!old || !text.includes(old) || (!next && !was)) return { text, changed };
   const now = withNext(text, old, next, of);
   const due = dueFor(next?.start ?? null, Date.now(), of.tutorZone);
-  return { text: withDue(now, due, new RegExp(`, due ${day}(?=\\.$)`)), changed };
+  const { timeZone } = zoneFor(of.tutorZone);
+  const put = withDue(now, due, next, timeZone, new RegExp(`, due ${day}(?=\\.$)`));
+  return { text: put.text, changed: both(changed, put.moved) };
 }
 
-/** A day the homework was due that has passed is the one it would be due now. */
-export function dueAhead(text: string, next: NextSession | null, tutorZone: string): string {
-  const today = dayKeyIn(new Date(), zoneFor(tutorZone).timeZone);
+const both = (a: string | null, b: string | null) => [a, b].filter(Boolean).join(" ") || null;
+
+/** Words opened again, the same way. Homework is never due the day it is given, so a day that has come or passed is the
+ *  one it would be due now, and that is said too. */
+export function asOpened(
+  text: string,
+  was: NextSession | null | undefined,
+  next: NextSession | null,
+  of: Parameters<typeof asNextIs>[3]
+): { text: string; changed: string | null } {
+  const { timeZone } = zoneFor(of.tutorZone);
+  const today = dayKeyIn(new Date(), timeZone);
   const said = dueIn(text, today);
-  return said && said <= today
-    ? withDue(text, dueFor(next?.start ?? null, Date.now(), tutorZone))
-    : text;
+  const late =
+    said && said <= today
+      ? withDue(text, dueFor(next?.start ?? null, Date.now(), of.tutorZone), next, timeZone)
+      : { text, moved: null };
+  const now = asNextIs(late.text, was, next, of);
+  return { text: now.text, changed: both(now.changed, late.moved) };
 }

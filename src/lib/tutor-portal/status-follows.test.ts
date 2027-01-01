@@ -174,7 +174,7 @@ describe("the tutor's own words", () => {
     }
   });
 
-  it("have a day that has passed put right", async () => {
+  it("have a day that has passed put right, and the tutor is told", async () => {
     const text = (await open())!.text;
     await keep(text);
     vi.setSystemTime(NOW + 72 * H);
@@ -182,6 +182,7 @@ describe("the tutor's own words", () => {
     const now = await open();
     expect(dueIn(now!.text, "2027-01-15")).toBe("2027-01-16");
     expect(now?.text).toContain("due Saturday, January 16");
+    expect(now?.changed).toContain("The homework is now due Saturday, January 16.");
   });
 });
 

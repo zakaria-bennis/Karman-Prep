@@ -9,7 +9,7 @@ import {
   withHomework,
   type StatusInput,
 } from "./status";
-import { asNextIs, dueAhead } from "./status-due";
+import { asNextIs, asOpened } from "./status-due";
 
 const Z = "America/Chicago";
 const at = (day: string, hour = 19) => ({
@@ -45,10 +45,13 @@ describe("the next session in a status's words", () => {
       text: text
         .replace("due Saturday, January 2", "due Wednesday, January 6")
         .replace("for Saturday, January 2, from 7 to 8", "for Wednesday, January 6, from 5 to 6"),
-      changed: "The next session is now Wednesday, January 6, 5 to 6 PM.",
+      changed:
+        "The next session is now Wednesday, January 6, 5 to 6 PM. The homework is now due Wednesday, January 6.",
     });
     const none = asNextIs(text, SAT, null, of);
-    expect(none.changed).toBe("There is no next session on your Schedule now.");
+    expect(none.changed).toBe(
+      "There is no next session on your Schedule now. The homework is now due Friday, January 8."
+    );
     expect(none.text).toContain("due Friday, January 8");
     expect(none.text).toContain("continue with Volume. See you then.\n\nBest regards");
   });
@@ -92,12 +95,29 @@ describe("the next session in a status's words", () => {
     });
   });
 
-  it("leaves a day for the homework that is the tutor's own, and puts right one that has passed", () => {
+  it("leaves a day for the homework that is the tutor's own, and says so when one that has come or passed moves", () => {
     const own = words().replace("due Saturday, January 2", "due Jan 5");
     expect(asNextIs(own, SAT, WED, of).text).toContain("due Jan 5.");
-    expect(dueAhead(own, WED, Z)).toBe(own);
+    expect(asOpened(own, WED, WED, of)).toEqual({ text: own, changed: null });
     vi.setSystemTime(Date.parse("2027-01-05T18:00:00Z"));
-    expect(dueAhead(own, WED, Z)).toContain("due Wednesday, January 6.");
+    expect(asOpened(own, WED, WED, of)).toEqual({
+      text: own.replace("due Jan 5", "due Wednesday, January 6"),
+      changed: "The homework is now due Wednesday, January 6.",
+    });
+    // opened on the day of the next session: it is due after that one, so there is none of it to go over there
+    vi.setSystemTime(Date.parse("2027-01-02T15:00:00Z"));
+    const today = asOpened(words(), SAT, SAT, of);
+    expect(today).toEqual({
+      text: words()
+        .replace("due Saturday, January 2", "due Saturday, January 9")
+        .replace("missed questions from the homework", "missed questions"),
+      changed: "The homework is now due Saturday, January 9.",
+    });
+    expect(homeworkOf(today.text, [], "2027-01-09", "2027-01-02")).toMatchObject({
+      skills: ["Percentages"],
+      due: "2027-01-09",
+    });
+    expect(asOpened(today.text, SAT, SAT, of)).toEqual({ text: today.text, changed: null });
   });
 
   it("is read where the family's time zone is named, and across two days", () => {

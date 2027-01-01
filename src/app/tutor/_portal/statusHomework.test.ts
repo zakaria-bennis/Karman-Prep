@@ -160,7 +160,7 @@ describe("a next session that is another one than the page had", () => {
     expect(r).toMatchObject({
       ok: false,
       error:
-        "The next session is now Sunday, January 10, 12 to 1 PM CST. Check your words, then press Send again.",
+        "The next session is now Sunday, January 10, 12 to 1 PM CST. The homework is now due Sunday, January 10. Check your words, then press Send again.",
       right: { text: letter(5), due: "2027-01-10", next: had(5) },
     });
     quiet();

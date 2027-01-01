@@ -50,7 +50,7 @@ import { writeStatus } from "./status-ai";
 import { firstNameOr } from "./person-name";
 import { statusFacts } from "./status-facts";
 import { inboxesOf, mailEveryone, mailMissed, missedEmails } from "./status-mail";
-import { asNextIs, CHECK, dueAhead } from "./status-due";
+import { asNextIs, asOpened, CHECK } from "./status-due";
 import { dueFor } from "./tasks";
 import { keepAsNote } from "./status-note";
 import {
@@ -119,7 +119,8 @@ export interface StatusDraft extends Status {
   edited: boolean;
   /** The next session its words go by, which Send takes along. */
   next: NextSession | null;
-  /** The next session is another one than when the tutor wrote them: said on the page. */
+  /** The next session, or the day the homework is due, is another one than when the tutor wrote them: said on the
+   *  page. */
   changed: string | null;
 }
 
@@ -262,7 +263,7 @@ export async function buildStatusDraft(
   // the tutor's own words stand, but for our sentence of a next session that is no more, and a due day that has passed
   const mine =
     own && !sent
-      ? asNextIs(dueAhead(reuse.text, next, caller.zone), reuse.next, next, {
+      ? asOpened(reuse.text, reuse.next, next, {
           ...{ zone, zoneNamed, tutorZone: caller.zone },
         })
       : null;

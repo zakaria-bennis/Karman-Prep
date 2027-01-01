@@ -1,7 +1,7 @@
 // What the tutor last did to a status on this page. The student's page is read once, so leaving Statuses and coming
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
 import type { SessionTime } from "@/lib/tutor-portal/code-status";
-import { asNextIs, dueAhead } from "@/lib/tutor-portal/status-due";
+import { asOpened } from "@/lib/tutor-portal/status-due";
 import type {
   DraftMark,
   NextSession,
@@ -46,7 +46,7 @@ export function upToDate(
   next: NextSession | null
 ): { text: string; told: Told | null } {
   const here = zoneHere();
-  const { text, changed } = asNextIs(dueAhead(words, next, here), was, next, {
+  const { text, changed } = asOpened(words, was, next, {
     ...{ zone: here, tutorZone: here },
   });
   return {

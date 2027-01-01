@@ -408,6 +408,7 @@ it("puts a day that has passed right when a copied one is opened again", async (
   fireEvent.click(screen.getByRole("button", { name: "It wasn't sent" }));
   await vi.waitFor(() => expect(box()).not.toHaveAttribute("readonly"));
   expect(words()).not.toContain("December 1");
+  expect(screen.getByText(/^The homework is now due .* Check your words\.$/)).toBeVisible();
   expect(words()).toContain(skillTitle(B));
   vi.useRealTimers();
 });
