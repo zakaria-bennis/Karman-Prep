@@ -57,7 +57,7 @@ it("says which answer is right, chosen or typed", () => {
   fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
   const row = (words: string) => screen.getByText(words).closest("li")!;
   expect(within(row("Two")).getByText("Right answer")).toBeTruthy();
-  expect(within(row("Three")).getByText("Ana")).toBeTruthy();
+  expect(within(row("Three")).getByText(/^Ana \w+/)).toBeTruthy();
   expect(screen.getAllByText("Right answer")).toHaveLength(1);
   cleanup();
   show([question("q1", { choices: [], answer: -1, typed: { given: "", correct: "8" } })]);
@@ -111,7 +111,7 @@ it("keeps in a closed row the equation its sentence speaks of", () => {
   expect(row.querySelectorAll(".katex")).toHaveLength(2);
 });
 
-it("tells two students of one first name apart", () => {
+it("names each student whole: a classmate may share the first name", () => {
   const q = question("q1");
   q.missed = ["a", "b", "c"].map((seatId) => ({ seatId, picked: 2, given: "9" }));
   render(
@@ -124,8 +124,5 @@ it("tells two students of one first name apart", () => {
   );
   fireEvent.click(screen.getByRole("button", { name: /missed this/ }));
   const row = screen.getByText("Three").closest("li")!;
-  expect(row.textContent).toContain("Ana Park");
-  expect(row.textContent).toContain("Ana Ode");
-  expect(row.textContent).toContain("Ben");
-  expect(row.textContent).not.toContain("Ben Ray");
+  expect(row.textContent).toContain("Ana Park, Ana Ode, Ben Ray");
 });

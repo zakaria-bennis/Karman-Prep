@@ -57,11 +57,8 @@ export function Review({
   );
   const [open, setOpen] = useState<string | null>(null);
   const known = new Set(questions.map((q) => q.id));
-  // a first name two of them share says nothing: theirs are whole, as in the lists
-  const first = (d: { firstName: string }) => d.firstName.trim().toLowerCase();
-  const twice = (d: (typeof doers)[number]) =>
-    doers.some((x) => x.seatId !== d.seatId && first(x) === first(d));
-  const nameOf = new Map(doers.map((d) => [d.seatId, twice(d) ? d.name : d.firstName]));
+  // whole, as in the lists: a classmate who did not get this homework may share the first name
+  const nameOf = new Map(doers.map((d) => [d.seatId, d.name]));
   const goTo = (id: string) => {
     // the square goes with its list: the keyboard goes on from the question it opened
     flushSync(() => {
