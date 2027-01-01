@@ -270,14 +270,18 @@ export const FREE_PLAN = {
 } as const;
 
 /** Pro as a school or a tutor's code gives it (founder, 2026-12-22: "Pro without the extras", in place of
- *  the old Practice plan): every question and all 20 exams. The live workshops, the parent portal and the
- *  guarantee stay with a family's own Pro. It has no price of its own. Its id is still "practice": that is
+ *  the old Practice plan): every question and all 20 exams. The live workshops and the guarantee stay with a
+ *  family's own Pro. A tutor's code brings the parent portal too (founder, 2026-12-31); a school does not. It has no price of its own. Its id is still "practice": that is
  *  what `plan_grants` stores and its check constraint allows, so no stored row had to change. */
 export const GIVEN_PRO = {
   id: "practice",
   name: "Pro",
-  without:
-    "Live workshops, the parent portal and the score guarantee come with a family's own Pro plan.",
+  /** What each leaves out, said wherever it is described. */
+  without: {
+    school:
+      "Live workshops, the parent portal and the score guarantee come with a family's own Pro plan.",
+    tutor: "Live workshops and the score guarantee are not included.",
+  },
 } as const;
 
 /** Every question, the hard mastery pool included. Carries the Pro
@@ -358,6 +362,7 @@ export const TUTOR_AFFILIATE_PLAN = {
   includes: [
     "One code for up to 40 students at a time",
     "Pro for each student, free while your subscription is active",
+    "The parent portal for each student's family",
     "What to teach each student next, and why they miss it",
     "Their missed questions, ready to go over together",
     "Homework and full-length tests, set in one press",
@@ -664,7 +669,7 @@ export const ENROLL_LINKS = {
 
 /** The day the Terms of Service in force took effect: said on the page, and kept on every payment
  *  (Stripe metadata `terms`) as the version the buyer agreed to. Change it with the terms. */
-export const TERMS_EFFECTIVE = "December 29, 2026";
+export const TERMS_EFFECTIVE = "January 1, 2027";
 
 /** Every value the public lead form may send as `source`. */
 export const LEAD_SOURCES = [

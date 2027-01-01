@@ -31,17 +31,22 @@ it("offers the parent portal and the home page when the link is not good", async
   expect(to(/home page/i)).toBe("/");
 });
 
-it("says a student has Pro from their school, and sells nothing", async () => {
-  const open = (school: boolean | null) => {
-    held.student = { id: "s", clerkId: "c", firstName: "Maya", open: true, school, trialDays: 7 };
+it("says a student has Pro from their school or their tutor, and sells nothing", async () => {
+  const open = (giver: "school" | "tutor" | "unread") => {
+    held.student = { id: "s", clerkId: "c", firstName: "Maya", open: true, giver, trialDays: 7 };
     return PayForStudentPage({
       params: Promise.resolve({ token: "t" }),
       searchParams: Promise.resolve({}),
     });
   };
-  render(await open(true));
+  render(await open("school"));
   expect(screen.getByText("Maya’s school provides Pro")).toBeInTheDocument();
   expect(screen.getByText(/^No payment is required\./)).toBeInTheDocument();
   expect(screen.queryByRole("button")).toBeNull();
-  await expect(open(null)).rejects.toThrow("could not be read");
+  cleanup();
+  render(await open("tutor"));
+  expect(screen.getByText("Maya’s tutor provides Pro")).toBeInTheDocument();
+  expect(screen.getByText(/contact Maya’s tutor\.$/)).toBeInTheDocument();
+  expect(screen.queryByRole("button")).toBeNull();
+  await expect(open("unread")).rejects.toThrow("could not be read");
 });

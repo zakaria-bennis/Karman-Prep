@@ -25,7 +25,7 @@ import { knownClasses, readKnown } from "@/lib/onboarding/known";
 import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
 import type { Classes } from "@/lib/study-plan/classes";
-import { useInSchool } from "./in-school";
+import { useGiver } from "./given-by";
 import { LevelCheckPlan } from "./LevelCheckPlan";
 import { LevelCheckReview } from "./LevelCheckReview";
 import {
@@ -58,8 +58,8 @@ export function LevelCheckReport({
    *  their home page. Off on the design page. */
   keep?: boolean;
 }) {
-  const inSchool = useInSchool();
-  const sells = !!user.free && !inSchool;
+  const giver = useGiver();
+  const sells = !!user.free && !giver;
   const result = run.result!;
   const predicted = result.predicted;
   // skills are named as the Library names them (the Library's list)
