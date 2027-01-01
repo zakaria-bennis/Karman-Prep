@@ -80,6 +80,7 @@ import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
 import { useSureMove } from "./useSureMove";
 import type { FaceKind } from "./characters";
+import { useKeepFocus } from "./keepFocus";
 import type { StudentClaim } from "@/lib/parent/invites";
 
 import { useStill } from "@/lib/painting/useStill";
@@ -324,6 +325,8 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
      2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
      move is written in the history above */
   useEffect(followStudy, [here]);
+  const root = useRef<HTMLDivElement>(null);
+  useKeepFocus(root, `${here} ${trail?.name ?? ""}`);
   /* a number's own page in Progress is a step too, at the same address */
   useBackSteps({
     owner: "progress",
@@ -434,6 +437,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   );
   return (
     <div
+      ref={root}
       className={`kp-shell ${portalFontVars} ${styles.shell}`}
       data-mode={dark ? "dark" : "light"}
       style={

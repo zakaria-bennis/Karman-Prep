@@ -16,6 +16,7 @@
 // Start opens the piece's activity over the page. Left before its end, the piece stays and says how far
 // they got (useBegun.ts); finished, its check is drawn and it slips away to Completed (`settle`).
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
+import { catchFocus } from "./keepFocus";
 import { CHALLENGE_MINUTES, DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
@@ -314,6 +315,7 @@ export default function Homework({
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);
   const [whole, setWhole] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
   const week = Math.floor((at + today.getDay()) / 7);
   const days = mark(weekFor(week));
   const day = days[addDays(today, at).getDay()];
@@ -376,7 +378,10 @@ export default function Homework({
   };
   // stepping to another day or week, or switching between them, brings the pieces in from the side
   useEffect(() => {
-    if (from.current !== 0) arrive(body.current, from.current);
+    if (from.current === 0) return;
+    arrive(body.current, from.current);
+    // a day's name pressed in the week is gone with the week: the keyboard goes on from the day it opened
+    catchFocus(title.current);
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
   const daily = things
@@ -414,7 +419,9 @@ export default function Homework({
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             // and a day gone by on a study plan passed what was left to the next: nothing of it was missed
-            `${left} ${day.from < 0 ? (planned ? "carried over" : "missed") : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            // a taught student's count is their homework alone, and says so: the Challenge and the Daily 10 stand in
+            // the same list
+            `${left} ${planned ? "" : left === 1 ? "assignment " : "assignments "}${day.from < 0 ? (planned ? "carried over" : "missed") : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
             // Free's questions, told where the day starts: once only the foot of the Library said how many are left
             ...(day.from === 0 && room
               ? [`${room} free ${room === 1 ? "question" : "questions"} left`]
@@ -554,7 +561,7 @@ export default function Homework({
           >
             <Chevron back />
           </button>
-          <h2 aria-live="polite">
+          <h2 ref={title} aria-live="polite">
             {whole ? (
               <>
                 {short(days[0])} to {short(days[6])}{" "}

@@ -135,13 +135,13 @@ describe("Homework's time estimate", () => {
   it("leaves the time out when no piece says how many questions it has", () => {
     data = homework([{ ...piece, much: "" }], false);
     draw();
-    expect(screen.getByTestId("ticker").textContent).toBe("1 left today");
+    expect(screen.getByTestId("ticker").textContent).toBe("1 assignment left today");
   });
 
   it("counts only the pieces that say how many questions they have", () => {
     data = homework([piece, { ...piece, id: "w2", much: "" }], false);
     draw();
-    expect(screen.getByTestId("ticker").textContent).toBe("2 left today|About 10 minutes");
+    expect(screen.getByTestId("ticker").textContent).toBe("2 assignments left today|About 10 minutes");
   });
 });
 

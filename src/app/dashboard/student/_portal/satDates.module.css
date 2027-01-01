@@ -57,3 +57,18 @@
   font-style: normal;
   font-weight: 700;
 }
+
+/* before the one move is spent: what it costs, and the two ways on */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 0 12px;
+}
+
+.ask p {
+  flex: 1 0 100%;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+}

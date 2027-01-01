@@ -250,7 +250,7 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
   useEffect(() => chalk(ref.current), []);
   useEffect(() => {
     if (!going) return;
-    const timer = window.setTimeout(() => setGoing(false), 1800);
+    const timer = window.setTimeout(() => setGoing(false), 3600);
     return () => window.clearTimeout(timer);
   }, [going]);
   return (
@@ -259,7 +259,12 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
       type="button"
       className={styles.classButton}
       data-live={live || undefined}
-      aria-label={`Join ${word}, ${day.class}`}
+      // days before, it cannot be joined yet: a screen reader is told what it is and when it opens
+      aria-label={
+        live
+          ? `Join ${word}, ${day.class}`
+          : `Next ${word}, ${day.from === 0 ? "today" : day.date.toLocaleDateString("en-US", { weekday: "long" })}, ${day.class}. Opens ${CLASS.early} min before.`
+      }
       onPointerEnter={() =>
         !calm() &&
         gsap.fromTo(
@@ -301,15 +306,18 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
                   : countdown(when(day) - CLASS.early * MIN - now)}
         </em>
       </span>
-      <svg
-        className={styles.joinArrow}
-        viewBox="0 0 24 24"
-        width="22"
-        height="22"
-        aria-hidden="true"
-      >
-        <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
-      </svg>
+      {/* the arrow says that a press leads somewhere, which it does once the door is open */}
+      {live && (
+        <svg
+          className={styles.joinArrow}
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          aria-hidden="true"
+        >
+          <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
+        </svg>
+      )}
     </button>
   );
 }

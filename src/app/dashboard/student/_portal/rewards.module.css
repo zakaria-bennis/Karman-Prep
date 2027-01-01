@@ -483,7 +483,14 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     align-items: center;
-    grid-column: 1 / -1;
+    /* between the cards and the pair: left to itself it fell between coins and characters, with a hole beside
+       the coins */
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .rewards > .left,
+  .rewards > .cast {
+    grid-row: 3;
   }
 }
 

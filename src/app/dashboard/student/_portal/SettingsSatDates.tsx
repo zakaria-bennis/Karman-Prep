@@ -12,6 +12,8 @@ import { actionSatDates, actionSaveSatDates } from "@/lib/portal/sat-dates-actio
 import { usePortalData } from "./portalData";
 import { Group, Say } from "./settingsControls";
 import { dayName, designSatDates, satChecklist, setSetting, useSettings } from "./settingsStore";
+import { moveRuleLine } from "@/lib/plans/keep-pro-words";
+import kit from "@/components/portal-kit/kit.module.css";
 import own from "./satDates.module.css";
 
 type Said = { tone: "done" | "problem"; text: string } | null;
@@ -26,6 +28,9 @@ export function SatDates() {
   const [busy, setBusy] = useState(false);
   /** The dates as last ticked, while a save is under way: a tick made meanwhile is saved right after it. */
   const wanted = useRef<string[] | null>(null);
+  /** The last date that was next, also while none is ticked: a later one than this is the move. */
+  const held = useRef(s.testDate);
+  const [ask, setAsk] = useState<{ day: string; next: string } | null>(null);
 
   useEffect(() => {
     if (!real) return;
@@ -36,6 +41,7 @@ export function SatDates() {
         if (!r.ok) return setSaid({ tone: "problem", text: r.error });
         setChosen(r.chosen);
         setPro(r.pro);
+        held.current = r.next ?? held.current;
         setSetting("testDate", r.next);
       })
       .catch(() => live && setSaid({ tone: "problem", text: "Your dates didn't load." }));
@@ -46,8 +52,20 @@ export function SatDates() {
 
   const list = satChecklist(real ? real.satDates : designSatDates(), chosen);
 
+  // the one later move Private students have is spent by a tap on a date, and nothing gives it back: said first
+  const tap = (day: string) => {
+    if (list.fixed.has(day)) return;
+    const now = wanted.current ?? chosen;
+    const then = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
+    const next = satChecklist(then, then).next;
+    if (next && held.current && next > held.current && pro === moveRuleLine(true))
+      return setAsk({ day, next });
+    void tick(day);
+  };
+
   const tick = async (day: string) => {
     if (list.fixed.has(day)) return;
+    setAsk(null);
     let was = chosen;
     const now = wanted.current ?? chosen;
     let next = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
@@ -70,6 +88,7 @@ export function SatDates() {
         }
         was = r.chosen;
         setPro(r.pro);
+        held.current = r.next ?? held.current;
         setSetting("testDate", r.next);
         if (wanted.current === next) return setChosen(r.chosen);
         next = wanted.current;
@@ -91,7 +110,7 @@ export function SatDates() {
                 type="checkbox"
                 checked={on}
                 disabled={list.fixed.has(day)}
-                onChange={() => void tick(day)}
+                onChange={() => tap(day)}
               />
               <span>{dayName(day)}</span>
               {day === list.next ? <em className={own.next}>Next</em> : <em />}
@@ -99,7 +118,21 @@ export function SatDates() {
           );
         })}
       </div>
-      {pro && <Say tone="note">{pro}</Say>}
+      {ask && (
+        <div className={own.ask} role="group" aria-label="Move your SAT date">
+          <p role="alert">
+            Moving to {dayName(ask.next)} uses your one move. After that, your tutor or Karman
+            support has to agree.
+          </p>
+          <button type="button" className={kit.go} onClick={() => void tick(ask.day)}>
+            Move my date
+          </button>
+          <button type="button" className={kit.quiet} onClick={() => setAsk(null)}>
+            Keep my date
+          </button>
+        </div>
+      )}
+      {pro && !ask && <Say tone="note">{pro}</Say>}
       {said && <Say tone={said.tone}>{said.text}</Say>}
     </Group>
   );

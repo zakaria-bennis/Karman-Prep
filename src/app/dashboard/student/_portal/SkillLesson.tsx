@@ -48,7 +48,14 @@ function Fold({ icon, title, children }: { icon: ReactNode; title: string; child
         className={s.row}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          // the browser holds on to what is in sight below the row, and with little room threw the page past
+          // the words that just opened: for this one change it lets go
+          const page = document.documentElement.style;
+          page.setProperty("overflow-anchor", "none");
+          setTimeout(() => page.removeProperty("overflow-anchor"), 600);
+          setOpen(!open);
+        }}
       >
         {icon}
         <b>{title}</b>

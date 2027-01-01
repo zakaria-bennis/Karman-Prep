@@ -109,7 +109,7 @@ export function MistakeRows({
                 <button
                   type="button"
                   className={styles.preview}
-                  aria-label={`Preview, ${q.found.skill.name}`}
+                  aria-label={`Preview, ${q.found.skill.name}, question ${q.number}`}
                   aria-expanded={peek?.q.id === q.id}
                   onPointerEnter={(e) => e.pointerType === "mouse" && show(q, e.currentTarget)}
                   onPointerLeave={(e) => e.pointerType === "mouse" && leave()}

@@ -67,6 +67,18 @@ export default function Settings({
     open: open ? [open] : [],
     show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),
   });
+  // beside the list an open folder is no step of its own, but a refresh comes back to it, as a phone's does
+  useLayoutEffect(() => {
+    const kept: unknown = window.history.state?.kpFolder;
+    if (rail && !open && typeof kept === "string")
+      setOpen(askedFolder(kept, props.plan, cohort, guarantee));
+    // once, when the screen is known
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rail]);
+  useEffect(() => {
+    if (rail && open && window.history.state?.kpFolder !== open)
+      window.history.replaceState({ ...window.history.state, kpFolder: open }, "");
+  });
   useEffect(() => {
     if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);

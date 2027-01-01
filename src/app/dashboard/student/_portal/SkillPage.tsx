@@ -316,6 +316,7 @@ export default function SkillPage({
             <b>
               <Coin size={22} />
               {COINS}
+              <span className="sr-only"> coins</span>
             </b>
           </div>
         </div>

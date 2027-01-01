@@ -430,7 +430,7 @@ export default function Rewards({
               </div>
               <p className={styles.steps}>
                 {paid
-                  ? `Each right challenge answer adds ${times(MULTIPLIER_STEP.right)}, up to ${times(top)}`
+                  ? `Each right challenge answer adds ${times(MULTIPLIER_STEP.right)}, a wrong one ${times(MULTIPLIER_STEP.wrong)}, up to ${times(top)}`
                   : `Each day in a row adds a step, up to ${times(top)}`}
               </p>
               <p className={styles.ends}>
