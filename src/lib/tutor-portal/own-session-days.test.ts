@@ -17,7 +17,9 @@ describe("a weekly session's days", () => {
 
   it("stops before the SAT, and never runs on too long", () => {
     expect(weeksUntil("2027-02-20T18:00:00Z", "2027-03-13")).toBe(4);
-    expect(weeksUntil("2027-03-20T18:00:00Z", "2027-03-13")).toBe(1);
+    expect(weeksUntil("2027-03-12T18:00:00Z", "2027-03-13")).toBe(1);
+    // begun after it, the date ends nothing
+    expect(weeksUntil("2027-03-20T18:00:00Z", "2027-03-13")).toBe(8);
     expect(weeksUntil("2027-01-01T18:00:00Z", "2028-03-11")).toBe(MOST_WEEKS);
     expect(weeksUntil("2027-01-01T18:00:00Z", null)).toBe(8);
     expect(weekly("2027-01-01T18:00:00.000Z", 99, "UTC")).toHaveLength(MOST_WEEKS);

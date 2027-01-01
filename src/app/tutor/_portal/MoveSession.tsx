@@ -5,12 +5,13 @@
 // the reason, as soon as it is picked (useFits.ts). The family is emailed at once (founder, 2026-12-30), and the
 // tutor is told who was, so nobody is left thinking someone knows.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import { startOf } from "@/lib/tutor-portal/code-status";
 import { weeksBetween } from "@/lib/tutor-portal/own-session-days";
+import { CHANGED, NOT_FOUND } from "@/lib/tutor-portal/own-session-words";
 import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionMoveOwnSession } from "./own-session-actions";
@@ -77,6 +78,11 @@ export function MoveSession({
   // nothing to say while it is still at its own time
   const taken = useFits(ask && ask.start !== ask.from ? { move: ask } : null);
   const why = taken ?? error;
+  // changed on another page: the sessions are read again
+  const stale = taken === NOT_FOUND || taken === CHANGED;
+  useEffect(() => {
+    if (stale) router.refresh();
+  }, [stale, router]);
   const pick = (more: Partial<typeof at>) => {
     setError(null);
     setAt({ ...at, ...more });
@@ -88,7 +94,10 @@ export function MoveSession({
     setError(null);
     const r = await actionMoveOwnSession(ask).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "The session wasn't moved. Check your connection.");
+    if (!r?.ok) {
+      if (r) router.refresh();
+      return setError(r?.error ?? "The session wasn't moved. Check your connection.");
+    }
     router.refresh();
     setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
   };

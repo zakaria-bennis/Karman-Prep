@@ -16,7 +16,7 @@ import { weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
 import { ownMailsFor } from "@/lib/tutor-portal/own-session-mails";
 import { cancelOwnSessions, moveClash, moveOwnSessions } from "@/lib/tutor-portal/own-session-move";
 import { tellMoved, type Told } from "@/lib/tutor-portal/own-session-told";
-import type { OwnMails } from "@/lib/tutor-portal/own-session-words";
+import { CHANGED, NOT_FOUND, type OwnMails } from "@/lib/tutor-portal/own-session-words";
 import {
   addOwnSessions,
   markOwnNoShow,
@@ -48,7 +48,6 @@ type AddInput = z.infer<typeof addInput>;
 type MoveInput = z.infer<typeof moveInput>;
 
 const NO_TIME = "Pick a day and a time.";
-const CHANGED = "This session has changed. Close this and look at your Schedule again.";
 
 /** What an ask to add comes to, or why not. */
 async function toAdd(raw: AddInput) {
@@ -82,7 +81,7 @@ async function toMove(raw: MoveInput) {
   const caller = await tutorWriter();
   if (typeof caller === "string") return caller;
   const session = await ownSessionById(caller.userId, sessionId);
-  if (!session) return "That session wasn't found.";
+  if (!session) return NOT_FOUND;
   if (session.sent || Date.parse(session.start) <= now)
     return "This session has already started, so it can't be moved.";
   if (Date.parse(session.start) !== Date.parse(from)) return CHANGED;
@@ -182,10 +181,10 @@ export async function actionCancelOwnSession(
   const parsed = cancelInput.safeParse(raw);
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  if (!parsed.success) return { ok: false, error: NOT_FOUND };
   const { sessionId, from, count, following, zone } = parsed.data;
   const session = await ownSessionById(caller.userId, sessionId);
-  if (!session) return { ok: false, error: "That session wasn't found." };
+  if (!session) return { ok: false, error: NOT_FOUND };
   if (Date.parse(session.start) !== Date.parse(from)) return { ok: false, error: CHANGED };
   // the weeks after one already held would take others that were held, and still owe a status
   if (following && Date.parse(session.start) <= Date.now())
@@ -206,7 +205,7 @@ const missedInput = one.extend({ undo: z.boolean() });
 /** The student never came: no status is asked for. `undo` puts the session back as held. */
 export async function actionOwnNoShow(raw: z.infer<typeof missedInput>): Promise<Done> {
   const parsed = missedInput.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  if (!parsed.success) return { ok: false, error: NOT_FOUND };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   if (!(await markOwnNoShow(caller.userId, parsed.data.sessionId, parsed.data.undo)))

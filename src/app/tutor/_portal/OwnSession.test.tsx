@@ -4,20 +4,24 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RosterStudent, TutorData, TutorSession } from "@/lib/tutor-portal/types";
 
-const { add, cancel, mails } = vi.hoisted(() => ({
+const { add, cancel, mails, move, missed, fits, refresh } = vi.hoisted(() => ({
+  move: vi.fn(),
+  missed: vi.fn(),
+  fits: vi.fn(),
+  refresh: vi.fn(),
   add: vi.fn(),
   cancel: vi.fn(),
   mails: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("./own-session-actions", () => ({
   actionAddOwnSession: add,
   actionCancelOwnSession: cancel,
   actionOwnMails: mails,
-  actionOwnSessionFits: async () => null,
-  actionOwnNoShow: vi.fn(),
-  actionMoveOwnSession: vi.fn(),
+  actionOwnSessionFits: fits,
+  actionOwnNoShow: missed,
+  actionMoveOwnSession: move,
 }));
 vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
@@ -67,6 +71,7 @@ const data = (sessions: TutorSession[]) =>
 const hush = { student: false, parents: "off" };
 beforeEach(() => {
   add.mockResolvedValue({ ok: true, value: 8 });
+  fits.mockResolvedValue(null);
   mails.mockResolvedValue({ ok: true, value: { added: hush, canceled: hush, missed: hush } });
   window.matchMedia = vi.fn(() => ({
     matches: false,
@@ -156,6 +161,83 @@ describe("adding sessions one after another", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
     await waitFor(() => expect(added).toHaveBeenCalled());
     expect(close).toHaveBeenCalled();
+  });
+});
+
+it("names no SAT for a weekly session begun after it, and a refusal stands alone", async () => {
+  const sat = (days: number) => new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+  const two = [{ ...roster[0], testDate: sat(20) }, roster[1]];
+  render(
+    <TutorProvider data={data([])}>
+      <AddSession open students={two} onGo={vi.fn()} onClose={vi.fn()} />
+    </TutorProvider>
+  );
+  expect(screen.getByRole("switch", { name: "Every week until the SAT" })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Day"), { target: { value: sat(30) } });
+  expect(screen.getByRole("switch", { name: "Every week for 8 weeks" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+  await screen.findByText(/^Leo Test: 8 sessions/);
+  add.mockResolvedValue({ ok: false, error: "The session wasn't saved. Try again." });
+  fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+  await screen.findByText("The session wasn't saved. Try again.");
+  expect(screen.queryByText(/^Leo Test: 8 sessions/)).toBeNull();
+});
+
+describe("one session on Schedule", () => {
+  const show = async (one: TutorSession) => {
+    render(
+      <TutorProvider data={data([one])}>
+        <Schedule onGo={vi.fn()} />
+      </TutorProvider>
+    );
+    await screen.findByRole("heading", { level: 2 });
+    for (const turn of ["The week after", "The week before", "The week before"])
+      if (!screen.queryByText("Leo Test"))
+        fireEvent.click(screen.getByRole("button", { name: turn }));
+    fireEvent.click(screen.getByText("Leo Test"));
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  it("says which one before it is canceled or marked as missed", async () => {
+    await show(session("a", "Leo", 1));
+    const when = screen.getByText(/, 12:00 PM to 1:00 PM$/).textContent!;
+    press("Cancel session");
+    expect(screen.getByText(when)).toBeTruthy();
+    cleanup();
+    await show(session("held", "Leo", -1));
+    const then = screen.getByText(/, 12:00 PM to 1:00 PM$/).textContent!;
+    press("Leo didn't come");
+    expect(screen.getByText(then)).toBeTruthy();
+  });
+
+  it("reads the sessions again when this one was changed on another page", async () => {
+    const gone = "That session wasn't found.";
+    cancel.mockResolvedValue({ ok: false, error: gone });
+    await show(session("a", "Leo", 1));
+    press("Cancel session");
+    press("Cancel session");
+    await screen.findByText(gone);
+    expect(refresh).toHaveBeenCalledOnce();
+    press("Keep session");
+    fits.mockResolvedValue(gone);
+    press("Move session");
+    fireEvent.change(screen.getByLabelText("New time"), { target: { value: "15:00" } });
+    await screen.findByText(gone);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("counts a quarter of an hour as it is", async () => {
+    render(
+      <TutorProvider
+        data={data([
+          { ...session("a", "Leo", 0), minutes: 75 },
+          { ...session("b", "Mia", 0), minutes: 60 },
+        ])}
+      >
+        <Schedule onGo={vi.fn()} />
+      </TutorProvider>
+    );
+    expect(await screen.findByText("2 sessions, 2h 15m")).toBeTruthy();
   });
 });
 

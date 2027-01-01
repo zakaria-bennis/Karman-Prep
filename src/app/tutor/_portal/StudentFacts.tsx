@@ -15,7 +15,7 @@ import { actionSaveStudentDates } from "./teach-actions";
 import type { Go } from "./go";
 import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
-import { dayAt, dayWord, daysFrom, useTutor } from "./tutorData";
+import { dayAt, dayWord, daysFrom, hoursOf, useTutor } from "./tutorData";
 import s from "./student.module.css";
 
 /** A number that counts up to its place when the page opens. */
@@ -25,9 +25,6 @@ function Count({ to }: { to: number }) {
   return <>{useCount(on, 0)}</>;
 }
 
-const hours = (min: number) =>
-  min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}m` : ""}`.trim() : `${min}m`;
-
 /** Eight weeks of practice, the last being this one. */
 function Weeks({ minutes }: { minutes: number[] }) {
   const top = Math.max(...minutes, 1);
@@ -35,7 +32,7 @@ function Weeks({ minutes }: { minutes: number[] }) {
     <span
       className={s.weeks}
       role="img"
-      aria-label={`Practice in the last eight weeks: ${minutes.map(hours).join(", ")}`}
+      aria-label={`Practice in the last eight weeks: ${minutes.map(hoursOf).join(", ")}`}
     >
       {minutes.map((m, i) => (
         <i
@@ -109,7 +106,8 @@ function SatDays({
   return (
     <>
       <p className={s.sheetLine}>
-        {v.first} sees the new date in their portal.
+        Tick every date {v.first} plans to take. The first one is shown on this page, and {v.first}{" "}
+        sees them in their portal.
         {v.track === "private" && " A later date keeps Pro open until then."}
       </p>
       <ul className={s.days}>
@@ -212,7 +210,7 @@ export function StudentFacts({
       <Fact name="This week">
         <div className={s.practice}>
           <div>
-            <b className={s.big}>{hours(week)}</b>
+            <b className={s.big}>{hoursOf(week)}</b>
             <p>of practice</p>
           </div>
           <Weeks minutes={v.weeks} />

@@ -25,13 +25,14 @@ import type { Go } from "./go";
 import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Hears } from "./Hears";
-import { Missed } from "./Missed";
+import { Missed, When } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { PlanOff, planOff } from "./PlanOff";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
-import { DOOR_MS, clock, dateLong, useStudentById, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
+import { DOOR_MS, clock, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
 import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
 import t from "./tutor.module.css";
@@ -110,7 +111,9 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       .filter((x) => !gone.includes(x.id) && new Date(x.start).toDateString() === d.toDateString())
       .map((x) => (x.id in came ? { ...x, status: came[x.id] ? "scheduled" : "no_show" } : x));
   const all = days.flatMap(on);
-  const hours = Math.round((all.reduce((n, x) => n + x.minutes, 0) / 60) * 10) / 10;
+  const minutes = all.reduce((n, x) => n + x.minutes, 0);
+  const hours =
+    minutes % 60 ? hoursOf(minutes) : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`;
   const sizeOf = (x: TutorSession) =>
     data.classes.find((c) => c.id === x.cohortId)?.memberIds.length ?? 0;
   const wants = (x: TutorSession): Wants => {
@@ -160,8 +163,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           </button>
           {all.length > 0 && (
             <p>
-              {all.length} {all.length === 1 ? "session" : "sessions"}, {hours}{" "}
-              {hours === 1 ? "hour" : "hours"}
+              {all.length} {all.length === 1 ? "session" : "sessions"}, {hours}
             </p>
           )}
           {week !== 0 && (
@@ -321,6 +323,7 @@ function Session({
   const data = useTutor();
   const { readOnly, sessions } = data;
   const student = useStudentById()(of.studentId);
+  const refresh = useQuietRefresh();
   const [sure, setSure] = useState(false);
   /** The weeks after it are canceled too. */
   const [following, setFollowing] = useState(false);
@@ -354,7 +357,11 @@ function Session({
         : actionCancelSession({ bookingId: of.id })
     ).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "That didn't cancel. Check the connection.");
+    if (!r?.ok) {
+      // it may have been changed on another page, so the sessions are read again
+      if (r) refresh();
+      return setError(r?.error ?? "That didn't cancel. Check the connection.");
+    }
     onCanceled(r.value ?? [of.id]);
   };
 
@@ -394,6 +401,7 @@ function Session({
   if (sure)
     return (
       <>
+        <When of={of} />
         {of.kind === "own" ? (
           <>
             {later > 0 && (
@@ -460,9 +468,7 @@ function Session({
   const main = door || wants ? kit.quiet : kit.go;
   return (
     <>
-      <p className={s.when}>
-        {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
-      </p>
+      <When of={of} />
       {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
       {of.recording && <Recording of={of.recording} name={`${of.who}, ${dateLong(of.start)}`} />}
       {asked && ahead && (

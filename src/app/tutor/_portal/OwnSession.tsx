@@ -197,7 +197,9 @@ function Fields({
     setAt({ ...at, ...more });
   };
   const why = taken ?? error;
-  const sat = satAhead(student?.testDate);
+  const date = satAhead(student?.testDate);
+  // one begun after it is set as with no date (weeksUntil)
+  const sat = date && begins && begins.slice(0, 10) > date ? null : date;
   const weeks = weeksUntil(begins ?? new Date().toISOString(), sat);
   const repeats = weeklyName(weeks, sat);
   const over = begins
@@ -207,7 +209,7 @@ function Fields({
     : 0;
   return (
     <div className={st.add}>
-      {said && <Say tone="done">{said}</Say>}
+      {said && !why && <Say tone="done">{said}</Say>}
       {students.length > 1 && (
         <label>
           Student

@@ -34,6 +34,10 @@ export const daysFrom = (iso: string, now = Date.now()) =>
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
+/** "4h 23m", "2h", "45m" */
+export const hoursOf = (min: number) =>
+  min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}m` : ""}`.trim() : `${min}m`;
+
 /** "Today", "Tomorrow", "Saturday" within a week, else "Dec 5". */
 export function dayWord(iso: string, now = Date.now()): string {
   const d = daysFrom(iso, now);

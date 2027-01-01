@@ -67,10 +67,10 @@ export const movedRow = <T extends { start: string }>(
     return weeks === null || weeks < 0 ? [] : [{ of, to: weeksOn(to, weeks, zone) }];
   });
 
-/** How many weekly sessions fit before the SAT, itself included when it falls on the day; with no date,
- *  eight. */
+/** How many weekly sessions fit before the SAT, itself included when it falls on the day; with no date, or begun
+ *  after it, eight. */
 export function weeksUntil(start: string, sat: string | null): number {
   if (!sat) return 8;
   const left = Math.floor((Date.parse(`${sat}T23:59:59Z`) - Date.parse(start)) / (7 * DAY)) + 1;
-  return Math.max(1, Math.min(left, MOST_WEEKS));
+  return left < 1 ? 8 : Math.min(left, MOST_WEEKS);
 }
