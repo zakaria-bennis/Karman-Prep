@@ -190,7 +190,8 @@ const films = {
       return step(page, ms, all * (1 - at / flicks));
     });
   },
-  /** Reduce motion pressed while the lake ripples, and let go again. */
+  /** Reduce motion pressed while the lake ripples and Karman's eyes are shut, and let go again 4 seconds later.
+   *  `--by device`: the device's own setting changes instead of the footer's button. */
   async "still-switch"(scheme) {
     const page = await open("/", "laptop", scheme, { deviceScaleFactor: 1 });
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
@@ -199,15 +200,42 @@ const films = {
       window.__hold();
       window.__flight(null, 0, 0, 260_000);
     });
-    for (let i = 0; i < 24; i++) await step(page, 200);
+    for (let i = 0; i < 12; i++) await step(page, 200);
     const mouse = (t) =>
       page.mouse.move(720 + 330 * Math.sin(t * 2.1), 640 + 70 * Math.sin(t * 3.3 + 1));
-    await roll(page, `reduce-motion-${scheme}`, 9, async (t, ms) => {
-      if (t < 2.5) await mouse(t);
-      const press = Math.abs(t - 2.5) < 0.5 / FPS || Math.abs(t - 6.5) < 0.5 / FPS;
-      if (press) await page.evaluate(() => document.querySelector(".ft .motion").click());
+    const device = arg("by") === "device";
+    let held = false;
+    const press = async () => {
+      held = !held;
+      if (device) await page.emulateMedia({ reducedMotion: held ? "reduce" : "no-preference" });
+      else await page.evaluate(() => document.querySelector(".ft .motion").click());
+    };
+    /* how dark it is where his eyes are: almost nothing is left of them when they shut */
+    const eyes = async () => {
+      const clip = { x: 490, y: 596, width: 84, height: 36 };
+      const shot = await page.screenshot({ clip, type: "png", timeout: 120_000 });
+      const dots = await sharp(shot).greyscale().raw().toBuffer();
+      return dots.filter((v) => v < 60).length;
+    };
+    let most = 0;
+    let rest = [0, 0];
+    let at = Infinity;
+    const name = `reduce-motion${device ? "-device" : ""}-${scheme}`;
+    await roll(page, name, 12, async (t, ms) => {
+      if (!held && at === Infinity) await mouse(t);
+      if (at === Infinity && t > 1) {
+        const dark = await eyes();
+        most = Math.max(most, dark);
+        if (t > 2 && dark < most * 0.5) {
+          at = t;
+          console.log(`pressed at ${t.toFixed(2)} s, his eyes shut (${dark} of ${most} dark dots)`);
+          await press();
+        }
+      } else if (held && t >= at + 4) await press();
       await step(page, ms);
+      if (held) rest = [await eyes(), most];
     });
+    console.log(`at rest: ${rest[0]} of ${rest[1]} dark dots`);
   },
   /** The birds over the village, on the way to the sign-in page's cabin. */
   async "cabin-birds"(scheme) {

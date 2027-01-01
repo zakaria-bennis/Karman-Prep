@@ -34,6 +34,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import type { Heights } from "../land";
+import { Blink } from "./blink";
 import { LEVEL } from "../shader";
 import { breaths, iceMesh, pieceMesh } from "./mesh";
 import { WORD, makeWord, type Word } from "./letters";
@@ -142,7 +143,7 @@ export class Lake {
   private moved = 0;
   readonly rise = new Rise();
   private fit = 1;
-  private blinkIn = 2.4;
+  private blink = new Blink();
   private floes: Floe[];
   private floeAt: DataTexture;
 
@@ -389,6 +390,7 @@ export class Lake {
       Object.assign(q, { x: q.hx, z: q.hz, turn: q.ht, vx: 0, vz: 0, spin: 0 });
     this.word.fox.rotation.set(0, 0, 0);
     this.word.blink(false);
+    this.blink.rest();
   }
 
   private raise({ time, dt, still, calm, foot, there }: LakeMoment) {
@@ -455,9 +457,7 @@ export class Lake {
     const ease = 1 - Math.exp(-dt * 4);
     fox.rotation.y += (clamp((at.x + 0.35) * 0.31, -0.3, 0.3) - fox.rotation.y) * ease;
     fox.rotation.x += (clamp((-at.y - 0.24) * 0.25, -0.15, 0.15) - fox.rotation.x) * ease;
-    this.blinkIn -= dt;
-    this.word.blink(this.blinkIn < 0.13);
-    if (this.blinkIn < 0) this.blinkIn = 1.6 + Math.random() * 3.6;
+    this.word.blink(this.blink.step(dt, calm));
 
     /* rings run out from wherever the pointer goes, close enough together to make a wake */
     const { was } = this;
