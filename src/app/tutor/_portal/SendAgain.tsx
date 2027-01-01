@@ -7,6 +7,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { actionSendStatusAgain } from "./status-again-actions";
 import { EMAIL } from "./parentsEmail";
+import { emailFor, rememberEmail } from "./statusMemory";
 import { zoneHere } from "./useFits";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -28,7 +29,13 @@ export function SendAgain({
   saved: string;
   onSent: (email: string, at: string) => void;
 }) {
-  const [typed, setTyped] = useState<string | null>(null);
+  // typed and not sent yet, it is there again after leaving, as on one still to send
+  const shown = sentTo ?? saved;
+  const key = `sent ${sessionId ?? `${clerkId} ${text}`}`;
+  const [typed, setTyped] = useState<string | null>(() => {
+    const was = emailFor(key, shown);
+    return was === shown ? null : was;
+  });
   const press = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +58,7 @@ export function SendAgain({
         if (!r?.ok) return setError(r?.error ?? "It wasn't sent. Check the connection.");
         press.current = null;
         setTyped(null);
+        rememberEmail(key, shown, shown);
         onSent(email.toLowerCase(), r.value.at);
       }}
     >
@@ -63,6 +71,7 @@ export function SendAgain({
           placeholder="name@gmail.com"
           onChange={(e) => {
             setTyped(e.target.value);
+            rememberEmail(key, e.target.value, shown);
             setError(null);
           }}
         />
