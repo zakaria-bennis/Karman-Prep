@@ -59,7 +59,9 @@
   line-height: 1.2;
 }
 
-.glass {
+/* A card that is also something else (the day, a chat, the week) says its own room and corners, and those win whichever
+   file the browser loaded last: a quiz loads this one again. */
+:where(.glass) {
   padding: var(--pad);
   border-radius: var(--r-piece);
   background: var(--glass);
