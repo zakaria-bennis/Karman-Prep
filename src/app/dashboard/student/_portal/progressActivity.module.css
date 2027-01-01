@@ -111,7 +111,7 @@
 }
 
 .value small {
-  margin-left: 5px;
+  margin-left: 2px;
   font:
     500 13px/1 var(--font-hanken),
     system-ui,
@@ -680,7 +680,7 @@
 
   .value small,
   .stats[data-beside] .value small {
-    margin-left: 3px;
+    margin-left: 0;
     font-size: 11.5px;
   }
 }

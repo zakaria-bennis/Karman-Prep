@@ -319,6 +319,19 @@ function MistakeLog({
     window.scrollTo({ top: left.current.page });
     scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
+  // beside the log, the list draws in and its rows grow taller: the one opened is brought back into sight
+  useEffect(() => {
+    if (!rail || !open) return;
+    const id = requestAnimationFrame(() => {
+      const list = scroller.current;
+      const row = list?.querySelector<HTMLElement>('li[aria-current="true"]');
+      if (!list || !row) return;
+      const [a, b] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+      if (b.top < a.top || b.bottom > a.bottom)
+        list.scrollTop += b.top - a.top - (a.height - b.height) / 2;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [rail, open, openQuestion, openSession]);
 
   const rows = what === "Sessions" ? listedSittings : listed;
   const holds = (by: Span) =>

@@ -135,7 +135,8 @@ export function SkillLesson({
   if (!data || !play) return <p className={s.missing}>No lesson for {name} yet</p>;
 
   const state = stateOf(play, all);
-  const done = partsDone(all);
+  // a lesson that was finished has every part done, also one finished before the parts were counted
+  const done = state === "done" ? play.parts.map((p) => p.id) : partsDone(all);
   const next = state === "done" ? -1 : play.parts.findIndex((p) => !done.includes(p.id));
   const math = data.skill.section === "Math";
   const tip = data.tip;

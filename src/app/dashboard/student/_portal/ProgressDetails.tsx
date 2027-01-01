@@ -266,7 +266,8 @@ export default function Details({
             bars={weekdays.map((d) => ({
               name: d.name.slice(0, 3),
               value: d.minutes,
-              said: d.minutes >= 60 ? `${Math.round(d.minutes / 60)}h` : `${d.minutes}m`,
+              // whole hours only from ten on: "1h" for 1h 24m did not add up to the total above
+              said: d.minutes >= 600 ? `${Math.round(d.minutes / 60)}h` : clock(d.minutes),
             }))}
           />
           <Fact value={clock(Math.round(minutes / practiced))} label="Average day" />

@@ -209,6 +209,13 @@ export function Graph({
     const climbs = points.some(
       (p) => p.day > mark.day && x(p.day) <= pad.left + 40 && y(p.value) < top
     );
+    // at the foot of a dip the line comes down and climbs away on both sides of it: under the point is clear
+    const low = (side: -1 | 1) =>
+      points.some((p) => {
+        const off = (x(p.day) - x(mark.day)) * side;
+        return off > 0 && off <= 20 && y(p.value) < top - 8;
+      });
+    if (low(-1) && low(1) && top + 21 <= floor - 4) return top + 21;
     if (x(mark.day) >= pad.left + 16 || !climbs) return top - 11;
     return top + 21 <= floor - 4 ? top + 21 : null;
   };

@@ -88,6 +88,7 @@ export default function Wardrobe({
                 <button
                   type="button"
                   className={styles.thing}
+                  aria-label={item.name}
                   aria-pressed={outfit[item.slot] === item.id}
                   onClick={() => {
                     onWear(item);

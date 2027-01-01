@@ -171,6 +171,18 @@ export function MistakeLogBar({
     if (!open) return;
     // Escape closes the menu and goes no further, so it does not also close what is open beside it
     const key = (e: KeyboardEvent) => {
+      // the arrows go through the open menu's choices, from its button too
+      const way = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      const pop = root.current?.querySelector("[data-popover]");
+      if (way && pop && root.current?.contains(document.activeElement)) {
+        e.preventDefault();
+        const all = [...pop.querySelectorAll<HTMLElement>("button")];
+        const at = all.indexOf(document.activeElement as HTMLElement);
+        all[
+          at < 0 ? (way > 0 ? 0 : all.length - 1) : (at + way + all.length) % all.length
+        ]?.focus();
+        return;
+      }
       if (e.key !== "Escape") return;
       e.stopPropagation();
       setOpen(null);

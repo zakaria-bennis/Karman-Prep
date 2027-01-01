@@ -150,7 +150,8 @@ export function Stats({
                 <span className={styles.name}>{stat.name}</span>
                 <span className={styles.value}>
                   {stat.show(series[to])}
-                  {stat.after && <small>{stat.after}</small>}
+                  {/* a space between the two, for whoever hears it */}
+                  {stat.after && <small> {stat.after}</small>}
                 </span>
                 {/* the ticker's place is kept for all time, when there is nothing to compare */}
                 <span className={styles.tick} data-way={way}>
@@ -438,7 +439,11 @@ export function Calendar({
           )}
         </div>
         {log.questions === 0 ? (
-          <p className={styles.none}>Nothing logged.</p>
+          <p className={styles.none}>
+            Nothing logged.
+            {/* an empty day inside the streak: why it did not end there */}
+            {picked < student.days && picked > student.days - run && " Your streak held."}
+          </p>
         ) : (
           <dl>
             <div>
