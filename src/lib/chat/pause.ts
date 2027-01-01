@@ -5,16 +5,16 @@ import "server-only";
 // could read that message anyway. When a pause begins and ends is in standing.ts.
 import { createAdminClient } from "@/lib/supabase/server";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
-import { tutorOf } from "./extras";
+import { pairOf, privateTutorOf, tutorOf } from "./extras";
 import { getStanding, listPaused, type PausedStudent, type PauseReason } from "./standing";
 
 /** Whether a pause keeps this person from being heard in a place: every class chat, and a private chat with
- *  anyone but their own tutor (`otherUuid`; null for a class chat). */
+ *  anyone but a tutor of theirs, the class's or the Private one (`otherUuid`; null for a class chat). */
 export async function quietHere(userUuid: string, otherUuid: string | null): Promise<boolean> {
   if (!(await getStanding(userUuid)).paused) return false;
   if (!otherUuid) return true;
-  const mine = await tutorOf(userUuid);
-  return mine?.tutorUuid !== otherUuid || !(await stillTeaches(otherUuid));
+  const pair = await pairOf(userUuid, otherUuid, null).catch(() => null);
+  return pair?.tutorUuid !== otherUuid;
 }
 
 /** Whether a tutor sees this student on their Today now: the tutor of their open class, or their Private tutor.
@@ -30,7 +30,9 @@ export async function tutorReviews(studentUuid: string): Promise<boolean> {
       .eq("id", mine.cohortId)
       .maybeSingle();
     if (error) throw error;
-    return !!data && !data.archived_at;
+    if (data && !data.archived_at) return true;
+    const own = await privateTutorOf(studentUuid);
+    return !!own && (await stillTeaches(own));
   } catch (e) {
     console.error("[chat] a student's tutor could not be read:", e);
     return false;

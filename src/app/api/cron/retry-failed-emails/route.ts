@@ -12,8 +12,8 @@
 // and read tiny batches).
 //
 // The same tick also runs the parent daily email (src/lib/parent/
-// daily-email-run.ts): it only works on the first tick of each half
-// hour, and it is a dry run (counts logged, nothing sent or written)
+// daily-email-run.ts): the next families whose chosen hour has come,
+// a few at a time; a dry run (a count logged, nothing sent or written)
 // unless DAILY_PARENT_EMAIL=on. It sends the student's daily email
 // (src/lib/student-email, off unless STUDENT_DAILY_EMAIL=on). It also runs the instant parent
 // alerts (hourly, a dry run unless PARENT_ALERTS=on) and the message

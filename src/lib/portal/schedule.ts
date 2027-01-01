@@ -16,7 +16,7 @@ import { recordingViews } from "@/lib/recordings/read";
 import type { RecordingView } from "@/lib/recordings/rules";
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
-import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 
 export interface RealSchedule {
   account: Account;
@@ -26,7 +26,7 @@ export interface RealSchedule {
   satDay: number | null;
 }
 
-/** `tutorLink`: the tutor's personal Zoom link, for a session with no meeting of its own. */
+/** `tutorLink`: the personal Zoom link of the tutor who holds it, for a session with no meeting of its own. */
 export function sessionOf(
   b: BookingRecord,
   nowMs: number,
@@ -65,15 +65,23 @@ export async function loadSchedule(
     { strict: true }
   );
   const t = calendar.tutor;
-  const tutorLink = t ? await personalZoomLinkOf(db, t.clerkId).catch(() => null) : null;
-  const recordings = await recordingViews(db, mine.bookings, nowMs);
+  // each session's own tutor: after a change of tutor, a session still booked with the earlier one is in their room
+  const [links, recordings] = await Promise.all([
+    personalZoomLinks(
+      db,
+      mine.bookings.map((b) => b.tutor_id)
+    ),
+    recordingViews(db, mine.bookings, nowMs),
+  ]);
   const account: Account = {
     pack,
     bought: mine.bought,
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
-    sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink, recordings.get(b.id))),
+    sessions: mine.bookings.map((b) =>
+      sessionOf(b, nowMs, links.get(b.tutor_id), recordings.get(b.id))
+    ),
   };
   return {
     account,

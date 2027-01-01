@@ -24,6 +24,7 @@ import {
   sourceOfAnswer,
   type WithQuestionOrigin,
 } from "@/lib/assembler/variant-source";
+import { readAllWords } from "@/lib/assembler/run-questions";
 import type { Mode, RealSitting } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { MODES } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { activeSeconds } from "@/lib/student/progress";
@@ -178,9 +179,10 @@ export async function readSittings(
   };
   // a part with none earlier is not read again
   const practiced = before?.practice !== null;
-  // only the frozen copies of answered questions (public.answered_snapshots, 20261204060000): a run
-  // keeps a copy of every question it might ask, up to 400, and the log draws only those answered
-  const [catalog, runs, saved, sat, challenges] = await Promise.all([
+  // only the answered questions of each: whole for a page with words, and short (which question, which skill)
+  // for the student's own list, which reads no words at all (public.answered_cards, 20270101010000)
+  const runQuestions = light ? "answered_cards" : "answered_snapshots, cards:answered_cards";
+  const [catalog, runRows, saved, sat, challenges] = await Promise.all([
     safe<{
       id: string;
       skill_id: string;
@@ -204,7 +206,8 @@ export async function readSittings(
       kind: string;
       scope: string | null;
       form: { title?: string; play?: { mode?: string } } | null;
-      snapshots: CatalogDeliverySnapshot[];
+      snapshots: unknown;
+      cards?: unknown;
       started_at: string;
       result: { predicted?: { total: number } } | null;
       quiz_run_responses: (Answer & { skill_id: string })[];
@@ -213,7 +216,7 @@ export async function readSittings(
         db
           .from("quiz_runs")
           .select(
-            `id, kind, scope, form, snapshots:answered_snapshots, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
+            `id, kind, scope, form, snapshots:${runQuestions}, started_at, result, quiz_run_responses(question_id, skill_id, student_answer, is_correct, response_time_seconds, answered_at, ordinal, ${ORIGIN_AND_POOL})`
           )
           .eq("student_id", clerkId)
           .lt("started_at", before?.practice ?? LATER)
@@ -270,6 +273,12 @@ export async function readSittings(
           .limit(MOST)
     ),
   ]);
+  const runs = light
+    ? runRows.map((r) => ({ ...r, snapshots: listed(r.snapshots) }))
+    : await readAllWords(db, runRows.map(questionsOfRow)).catch(() => {
+        failed = true;
+        return [];
+      });
   const exams = sat.slice(0, MAX_EXAMS);
   const marks = new Map(saved.map((s) => [s.question_id, s.source]));
 
@@ -390,6 +399,29 @@ export async function readSittings(
     { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
   );
 }
+
+/** A run as read with both `answered_snapshots` and `answered_cards`: the whole copies of an older run, or a newer
+ *  one's cards. */
+export function questionsOfRow<R extends { snapshots: unknown; cards?: unknown }>(row: R) {
+  const whole = (Array.isArray(row.snapshots) ? row.snapshots : []).filter(
+    (x) => !!x && typeof x === "object"
+  );
+  const cards = Array.isArray(row.cards) ? row.cards.filter((c) => !("whole" in c)) : [];
+  return { ...row, snapshots: [...whole, ...cards] as unknown[] };
+}
+
+/** The short form as the list reads it: which question, kept by its own sitting, and its skill. */
+const listed = (cards: unknown): CatalogDeliverySnapshot[] =>
+  (Array.isArray(cards) ? (cards as { q?: string; k?: string; whole?: boolean }[]) : [])
+    .filter((c) => c.q && c.whole !== false)
+    .map(
+      (c) =>
+        ({
+          binding: { questionId: c.q, catalogSkillId: c.k },
+          student: { id: c.q },
+          answer: {},
+        }) as unknown as CatalogDeliverySnapshot
+    );
 
 /** Whether a session's kept copy is a whole one; a question whose copy is not is read from the bank. */
 export const frozen = (x: unknown): x is CatalogDeliverySnapshot =>

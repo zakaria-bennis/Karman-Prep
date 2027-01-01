@@ -10,6 +10,7 @@
 import "server-only";
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { RunRecord, RunResponse } from "@/lib/assembler/run-types";
+import { asCard } from "@/lib/assembler/run-cards";
 import { variantSourcesOf } from "@/lib/assembler/variant-family";
 import { nextGeneratedQuestion } from "@/lib/generator/serve";
 import { skill72 } from "@/lib/skills/ids72";
@@ -85,7 +86,7 @@ export async function topUpEndless(
   if (!made || run.snapshots.some((s) => s.binding.questionId === made.item.id)) return run;
   return {
     ...run,
-    snapshots: [...run.snapshots, made.snapshot],
+    snapshots: [...run.snapshots, { ...made.snapshot, card: asCard(made.snapshot).card }],
     form: {
       ...run.form,
       play: {

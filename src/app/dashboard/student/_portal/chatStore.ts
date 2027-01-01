@@ -89,6 +89,12 @@ export type Thread = {
   notLoaded?: boolean;
   /** Live mode: its messages have been fetched. */
   loaded?: boolean;
+  /** Live mode: there are earlier messages than the ones held (chat.earlier). */
+  more?: boolean;
+  /** Live mode, a Private tutor beside the class's: where they are, and that the parent's page does not show this
+   *  chat (lib/parent/view-server.ts, tutorChat reads the class tutor's). */
+  presence?: Presence;
+  parentReads?: false;
   /** Live mode, Announcements: the person here is the tutor, who may post. */
   canPost?: boolean;
 };
@@ -218,6 +224,8 @@ const change = (id: string, with_: (t: Thread) => Thread) =>
 
 /** What the live chat does in place of the stand-ins (chatLive.ts sets it while connected). */
 export interface Remote {
+  /** Reads the messages before the ones held; false when that failed. */
+  earlier: (thread: Thread) => Promise<boolean>;
   send(
     thread: Thread,
     body: { text?: string; photo?: File; question?: Shared; replyTo?: string }
@@ -339,6 +347,12 @@ export const chat = {
   opened: (id: string): (() => void) | undefined => {
     const thread = state.threads.find((t) => t.id === id);
     return thread && remote ? remote.open(thread) : undefined;
+  },
+  /** The student has scrolled to the top of a chat with more (`Thread.more`): the messages before are fetched and
+   *  put first. False when they could not be read, and the page may ask again. */
+  earlier: async (id: string): Promise<boolean> => {
+    const thread = state.threads.find((t) => t.id === id);
+    return thread?.more && remote ? remote.earlier(thread) : true;
   },
   /** A photo chosen from the device. */
   sendPhoto: (thread: string, file: File) => {

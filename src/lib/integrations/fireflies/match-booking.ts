@@ -17,11 +17,6 @@
 //     farther away. Otherwise we report `ambiguous` and the caller
 //     refuses to attach the transcript automatically — admin must
 //     resolve manually.
-//
-// The webhook route additionally filters Strategy-3 candidates to
-// rows where zoom_meeting_id IS NULL, since any booking with a
-// known Zoom id should already have been caught by the direct-id
-// strategies above this fallback.
 // ============================================================
 
 /** Search window applied around the transcript date when looking
@@ -83,4 +78,23 @@ export function pickBookingByTime(
     kind: "ambiguous",
     candidateIds: sorted.map((c) => c.id),
   };
+}
+
+/** How far back an earlier session in the same room is looked for. */
+export const LONGEST_SESSION_MS = 4 * 60 * 60_000;
+
+/** May a recording be of an earlier session in the room, and not of the `next` one it lies nearest to? Only when the
+ *  earlier one was still going on, and either had some time left (a tutor who opens the next one a few minutes
+ *  early is no doubt), or the recording was over about when the next one began. Times in milliseconds. */
+export function mayBeEarlier(
+  earlierEnds: number,
+  nextStarts: number,
+  recordedFrom: number,
+  minutes: number
+): boolean {
+  if (earlierEnds <= recordedFrom) return false;
+  return (
+    earlierEnds - recordedFrom >= DISAMBIGUATION_GAP_MS ||
+    recordedFrom + minutes * 60_000 < nextStarts + DISAMBIGUATION_GAP_MS
+  );
 }

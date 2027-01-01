@@ -16,7 +16,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { answeredInRuns, findOpenRun, insertRun, loadResponses } from "@/lib/assembler/run-store";
 import type { RunRecord, RunView } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { drawRun } from "@/lib/assembler/run-draw";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { loadReviews } from "@/lib/play/server/reviews";
 import { pool72 } from "@/lib/play/server/pool72";
@@ -178,7 +178,7 @@ export async function studentSets(
 }
 
 async function view(run: RunRecord): Promise<RunView> {
-  return buildView(run, await loadResponses(run.id));
+  return drawRun(run, await loadResponses(run.id));
 }
 
 /** Starts (or picks up) a sent set as a review run of fresh questions. */

@@ -54,9 +54,8 @@ vi.mock("@/lib/play/server/pool72", () => ({
 vi.mock("@/lib/play/server/run-result", () => ({ changeRunResult: m.changeRunResult }));
 vi.mock("./plan-gate", () => ({ loadQuizAccess: m.loadQuizAccess }));
 // The view is the run machinery's own (tested with it); here it echoes the record.
-vi.mock("./run-view", async (actual) => ({
-  ...(await actual<typeof import("./run-view")>()),
-  buildView: (r: RunRecord) => ({ id: r.id, sections: r.form.sections }),
+vi.mock("./run-draw", () => ({
+  drawRun: (r: RunRecord) => ({ id: r.id, sections: r.form.sections }),
 }));
 vi.mock("@/lib/student/skill-levels-server", () => ({ loadSkillAnswers: m.skillAnswers }));
 vi.mock("@/lib/supabase/server", () => ({

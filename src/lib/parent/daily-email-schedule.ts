@@ -86,24 +86,6 @@ export function localMinutes(now: Date, zone: string): number {
 }
 
 /**
- * The every-2-minutes cron runs the daily email only on its first tick of each half hour (UTC
- * minute 0-1 or 30-31). Every choice sits on the half hour, so each window is checked once a day.
- */
-export function isDailyEmailTick(now: Date): boolean {
-  const m = now.getUTCMinutes();
-  return m < 2 || (m >= 30 && m < 32);
-}
-
-/** True when the parent's chosen local time falls in the half hour that starts now. */
-export function isDueNow(choice: DailyEmailChoice, now: Date, zone: string): boolean {
-  if (!choice) return false;
-  const [h, m] = choice.split(":").map(Number);
-  const at = h * 60 + m;
-  const local = localMinutes(now, zone);
-  return local >= at && local < at + 30;
-}
-
-/**
  * Sending is OFF unless DAILY_PARENT_EMAIL is exactly "on". Anything else, including no value,
  * is a dry run: count and log, never send, never write the send log.
  */

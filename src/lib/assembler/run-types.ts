@@ -1,6 +1,6 @@
 /* Shared shapes for quiz runs (Daily 10, practice set, Domain quiz, diagnostic,
    time trial). */
-import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import type { RunQuestion } from "./run-cards";
 import type { PlayForm, PlayResult } from "@/lib/play/types";
 import type { SkillLevel } from "@/lib/levels/rules";
 import type { TrialRoundResult, TrialStart } from "@/lib/student/time-trial";
@@ -117,7 +117,8 @@ export type RunRecord = {
   runKey: string;
   scope: string | null;
   form: RunForm;
-  snapshots: CatalogDeliverySnapshot[];
+  /** Every question it may ask: cards, until their words are read (run-questions.ts). */
+  snapshots: RunQuestion[];
   sequence: string[];
   startedAt: string;
   completedAt: string | null;
@@ -156,6 +157,9 @@ export type RunView = {
    *  failed): the client shows it is busy and asks again (finish-run.ts, viewAfterFinish). */
   finishing?: true;
   reviews: Record<string, RunReview>;
+  /** Sent after an answer to a screen that has the questions before this place: they are left out here, with
+   *  their reviews, and joined back on the screen (join-view.ts). */
+  from?: number;
   /** A timed section under way, opened again: the answers kept so far, not graded (run-picks.ts). */
   picked?: Record<string, TimedAnswer>;
   answered: number;

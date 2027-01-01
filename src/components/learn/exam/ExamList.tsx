@@ -26,7 +26,7 @@ import {
 } from "@/lib/exams/placement";
 import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamsPage } from "@/lib/exams/left-to-fix";
-import type { ExamListItem } from "@/lib/exams/service";
+import type { ExamListItem } from "@/lib/exams/list-types";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
 import { sellsPro } from "@/lib/portal/locks";
 import { useInSchool } from "@/components/quiz-flows/in-school";

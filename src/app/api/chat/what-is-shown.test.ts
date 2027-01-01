@@ -171,6 +171,17 @@ it("the tutor is known by their account, not by the name they go by", async () =
   expect(now.filter((m) => m.from_tutor).map((m) => m.content)).toEqual(["from c_boss"]);
 });
 
+it("a parent does not read the class chat, not even what their own child wrote", async () => {
+  const mine = { channelId: ROOM, messageType: "cohort_message", content: "mine" };
+  expect((await send(post(mine))).status).toBe(201);
+  t.tables.users.push({ ...t.tables.users[0], id: "mom", clerk_id: "c_mom", role: "parent" });
+  t.tables.parent_student_links = [{ parent_user_id: "mom", student_user_id: "maya" }];
+  t.as = "c_mom";
+  const res = await readClass(new NextRequest(`https://k.test/x?channelId=${ROOM}`));
+  expect(res.status).toBe(403);
+  expect(await res.text()).not.toContain("mine");
+});
+
 it("a class message carries its sender's name", async () => {
   const res = await send(
     post({ channelId: ROOM, messageType: "cohort_message", content: "hi", isAnonymous: true })

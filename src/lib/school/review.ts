@@ -11,11 +11,13 @@ import "server-only";
  */
 import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import type { Sample } from "@/app/dashboard/student/_portal/mistakeLogData";
+import { readAllWords } from "@/lib/assembler/run-questions";
 import { sourceOfAnswer, QUESTION_ORIGIN } from "@/lib/assembler/variant-source";
 import { loadSkill72OfQuestions } from "@/lib/bank/skills72-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { scoredResult } from "@/lib/exams/scored-result";
 import type { ExamResult } from "@/lib/exams/result";
+import { questionsOfRow } from "@/lib/portal/mistakes";
 import { sampleOf } from "@/lib/portal/mistake-sample";
 import { untypedAdmin } from "@/lib/school/db";
 import { finishedRuns, isShared, matches, type AssignmentRow } from "./homework";
@@ -63,7 +65,13 @@ type AnswerRow = {
   is_correct: boolean;
   ordinal: number;
 } & Parameters<typeof sourceOfAnswer>[0];
-type FullRow = { id: string; snapshots: unknown; quiz_run_responses: AnswerRow[] };
+type FullRow = {
+  id: string;
+  started_at: string;
+  snapshots: unknown;
+  cards?: unknown;
+  quiz_run_responses: AnswerRow[];
+};
 
 const isCopy = (x: unknown): x is CatalogDeliverySnapshot =>
   !!x && typeof x === "object" && "student" in x && "answer" in x;
@@ -142,11 +150,13 @@ export async function loadReview(
     const { data, error } = await supabase
       .from("quiz_runs")
       .select(
-        `id, snapshots:answered_snapshots, quiz_run_responses(question_id, student_answer, is_correct, ordinal, ${QUESTION_ORIGIN})`
+        `id, started_at, snapshots:answered_snapshots, cards:answered_cards, quiz_run_responses(question_id, student_answer, is_correct, ordinal, ${QUESTION_ORIGIN})`
       )
       .in("id", ids.slice(i, i + 60));
     if (error) throw error;
-    full.push(...((data ?? []) as unknown as FullRow[]));
+    full.push(
+      ...(await readAllWords(supabase, ((data ?? []) as unknown as FullRow[]).map(questionsOfRow)))
+    );
   }
   const byRun = new Map(full.map((f) => [f.id, f]));
 

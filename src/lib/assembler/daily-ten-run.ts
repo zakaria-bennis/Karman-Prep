@@ -31,10 +31,10 @@ import type { Allowed } from "@/lib/play/server/student-id";
 import { skills72Of } from "@/lib/play/server/pool72";
 import { sourceOf, variantGroup } from "./variant-family";
 import { REVIEWS_MAX, withReviews } from "@/lib/play/reviews";
-import { buildView } from "./run-view";
+import { drawRun } from "./run-draw";
 
 async function view(run: RunRecord): Promise<RunView> {
-  return buildView(run, await loadResponses(run.id));
+  return drawRun(run, await loadResponses(run.id));
 }
 
 /** A read started before it is known to be needed: a failure surfaces only when it is awaited. */
@@ -270,5 +270,5 @@ export async function openDailyTenRun(
     items: [...bank.items, ...reviews.map((r) => r.item)],
   });
   // a ten made now has no answers yet; one another tab made a moment ago may
-  return { view: made ? buildView(run, []) : await view(run), run };
+  return { view: made ? await drawRun(run, []) : await view(run), run };
 }

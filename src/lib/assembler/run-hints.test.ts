@@ -15,6 +15,13 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("./run-store", () => ({
   getOwnedRun: async (_id: string, student: string) => (student === "kid" ? m.run : null),
+  getRunToAnswer: async () => ({
+    run: m.run,
+    responses: [...m.saved],
+    levels: new Map(),
+    pace: [0, 0, 0],
+    seen: new Map(),
+  }),
   loadResponses: async () => [...m.saved],
   noteHintTaken: async (_run: unknown, id: string, count: number) => {
     m.noted.push([id, count]);

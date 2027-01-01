@@ -36,6 +36,7 @@ import {
   findChatChannelById,
   findChatMessageByClientMsgId,
   findChatMessageById,
+  findSentBefore,
   insertChatMessage,
   isStudentInCohort,
   isStudentMuted,
@@ -56,6 +57,7 @@ import { applyConsequence, consequenceOf, getStanding } from "@/lib/chat/standin
 import { tutorReviews } from "@/lib/chat/pause";
 import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { deriveClientMsgId } from "@/lib/chat/idempotency";
+import { answerAgain } from "@/lib/chat/sent-before";
 import { sendMessageBodySchema } from "../schemas";
 import { withinLimit } from "@/lib/security/rate-limit";
 
@@ -101,10 +103,12 @@ function lastInitial(name: string | null | undefined): string {
 function formatDisplayName(
   firstName: string | null,
   lastName: string | null,
-  isAnonymous: boolean
+  isAnonymous: boolean,
+  /** What one with no first name is called. */
+  none: string
 ): string {
   if (isAnonymous) return "Anonymous";
-  const first = (firstName ?? "").trim() || "Karman";
+  const first = (firstName ?? "").trim() || none;
   const last = lastInitial(lastName);
   return last ? `${first} ${last}` : first;
 }
@@ -162,31 +166,51 @@ async function handle(req: NextRequest) {
       { status: 400 }
     );
 
-  // ─── Wave 2: every remaining read fires in parallel ──────────
-  // Auth checks (role/member/tutor/mute), the Clerk user lookup for
-  // display name, and the moderation pipeline are all independent
-  // of each other — they just need senderUuid + channel. Doing them
-  // serially was the single biggest contributor to chat-send wall-
-  // clock latency. The mute lookup runs even for tutors/admins (who
-  // are exempt) so we don't add a second round-trip wave for the
-  // common student case; the wasted check on tutor sends is cheap.
-  //
-  // Moderation runs alongside the auth checks: if the sender turns
-  // out to be unauthorized we paid for one OpenAI call we'll discard,
-  // but the typical authorized send saves ~500-2000ms of wall-clock.
-  const isAnonymous = body.isAnonymous === true && body.messageType === "qa_question";
+  // ─── Wave 2: may they write here ─────────────────────────────
+  // Short reads together. They come before the check of the words, which is paid for: someone who
+  // may not write here gets none. All the authority + mute logic lives in `evaluateSendChannelAuth`
+  // so the rules can be unit-tested without standing up Clerk + Supabase mocks. See
+  // src/lib/chat/can-send.ts.
   const checkedText = [body.content ?? "", body.question ? questionText(body.question) : ""]
     .filter(Boolean)
     .join("\n");
   // kept only when there is one, so a send still works before the column exists
   const extras = body.question ? { question: body.question } : {};
-  const roleLookup = fetchUserRole(userId);
-  const tutorLookup = isTutorOfChannel(senderUuid, channel.id);
-  const [role, isMember, isTutor, muted, clerkUser, standing, outcome] = await Promise.all([
-    roleLookup,
+  // Deterministic dedupe key — same content/sender/channel/minute
+  // produces the same id, so a double-tap on Send collapses to one
+  // Slack post AND one DB row. See src/lib/chat/idempotency.ts.
+  const clientMsgId = deriveClientMsgId({
+    senderUuid,
+    channelId: channel.id,
+    content: checkedText,
+    mediaUrls: pictures,
+    sendKey: body.sendKey,
+  });
+
+  const [role, isMember, isTutor, muted, before] = await Promise.all([
+    fetchUserRole(userId),
     isStudentInCohort(senderUuid, channel.cohort_id, userId),
-    tutorLookup,
+    isTutorOfChannel(senderUuid, channel.id),
     isStudentMuted(senderUuid, channel.id),
+    body.sendKey ? findSentBefore("chat_messages", senderUuid, clientMsgId) : null,
+  ]);
+  const isAdmin = role === "admin";
+  const authDecision = evaluateSendChannelAuth({
+    messageType: body.messageType,
+    isMember,
+    isTutor,
+    isAdmin,
+    muted,
+  });
+  if (!authDecision.ok) {
+    return NextResponse.json({ error: authDecision.error }, { status: authDecision.status });
+  }
+  const again = await answerAgain(before, !isTutor && !isAdmin);
+  if (again) return again;
+
+  // ─── Wave 3: the name, the sender's standing and the check of the words, together ───
+  const isAnonymous = body.isAnonymous === true && body.messageType === "qa_question";
+  const [clerkUser, standing, outcome] = await Promise.all([
     // the name is a nicety: a sign-in service hiccup must not stop the message
     currentUser().catch(() => null),
     getStanding(senderUuid),
@@ -198,28 +222,9 @@ async function handle(req: NextRequest) {
       senderUuid,
       channelId: channel.id,
       messageType: body.messageType,
-      // awaited only when the message is flagged, so a failed read must not go unhandled: not staff,
-      // the stricter answer (the send itself fails on the same read and answers 503)
-      staff: Promise.all([roleLookup, tutorLookup])
-        .then(([role, teaches]) => role === "admin" || teaches)
-        .catch(() => false),
+      staff: Promise.resolve(isAdmin || isTutor),
     }),
   ]);
-  const isAdmin = role === "admin";
-
-  // All the authority + mute logic lives in `evaluateSendChannelAuth`
-  // so the rules can be unit-tested without standing up Clerk +
-  // Supabase mocks. See src/lib/chat/can-send.ts.
-  const authDecision = evaluateSendChannelAuth({
-    messageType: body.messageType,
-    isMember,
-    isTutor,
-    isAdmin,
-    muted,
-  });
-  if (!authDecision.ok) {
-    return NextResponse.json({ error: authDecision.error }, { status: authDecision.status });
-  }
 
   // A paused student cannot send in a class chat until a tutor or admin has reviewed their chats, a tutor in
   // it or not: classmates read it. (Their own tutor's chat stays open: dm/route.ts.)
@@ -252,19 +257,9 @@ async function handle(req: NextRequest) {
   const displayName = formatDisplayName(
     signedInFirst ?? accountName(onFile?.first_name),
     clerkUser?.lastName ?? onFile?.last_name ?? null,
-    isAnonymous
+    isAnonymous,
+    isStudentSender ? "Classmate" : "Tutor"
   );
-
-  // Deterministic dedupe key — same content/sender/channel/minute
-  // produces the same id, so a double-tap on Send collapses to one
-  // Slack post AND one DB row. See src/lib/chat/idempotency.ts.
-  const clientMsgId = deriveClientMsgId({
-    senderUuid,
-    channelId: channel.id,
-    content: checkedText,
-    mediaUrls: pictures,
-    sendKey: body.sendKey,
-  });
 
   // ─── Rejected: persist as 'rejected' for the moderation queue ─
   if (outcome.decision === "rejected") {

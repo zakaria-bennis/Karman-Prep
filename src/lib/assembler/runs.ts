@@ -8,23 +8,15 @@
 import { z } from "zod";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { awardForAnswer } from "@/lib/quiz/points";
-import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
 import { NOT_STARTED, applyAnswer, effective } from "@/lib/levels/rules";
 import { loadStoredLevels, saveLevels, skillStateOf } from "@/lib/levels/server";
 import { creditOf, subSkillOfItem } from "@/lib/subskills/map";
 import { getSubSkill, subSkillTitle, subSkillsOfSkill } from "@/lib/subskills/taxonomy";
 import { targetDifficulty } from "@/lib/daily-ten/select";
-import type { QuizQuestionWithChoices } from "@/types/quiz";
-import {
-  catalogSkill,
-  loadAdmittedBank,
-  loadAdmittedByIds,
-  questionFamily,
-  skillsInDomain,
-} from "./bank";
+import { catalogSkill, loadAdmittedBank, loadAdmittedByIds, skillsInDomain } from "./bank";
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
-import { assertAnswerPace, assertTrialPace } from "./pace-guard";
+import { assertAnswerPace, assertTrialPace, refuseOverPace } from "./pace-guard";
 import { isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
@@ -37,6 +29,7 @@ import {
   answeredInRuns,
   findOpenRun,
   getOwnedRun,
+  getRunToAnswer,
   insertResponses,
   insertResponsesReturning,
   insertRun,
@@ -51,13 +44,14 @@ import { nextEndless, playOver } from "@/lib/play/server/play-runs";
 import { assertPracticeOn } from "@/lib/play/server/practice-gate";
 import { finishIfDue, finishRun, isDue, viewAfterFinish } from "./finish-run";
 import { answersToGrade, loadPicks, openView } from "./run-picks";
+import { gradeLate } from "./section-answers";
+import { sectionSchema } from "./section-schema";
 import { sourceInRun } from "./variant-source";
 import { topUpEndless } from "@/lib/play/server/generated";
 import { pool72, sampleTagged } from "@/lib/play/server/pool72";
 import type { Allowed } from "@/lib/play/server/student-id";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import {
-  buildView,
   gradeAgainst,
   isCloseTo,
   isSectionDone,
@@ -68,11 +62,11 @@ import {
   snapshotMap,
 } from "./run-view";
 import { CLOSE } from "@/lib/quiz-session";
+import { drawRun } from "./run-draw";
+import { familyOf } from "./run-cards";
+import { withQuestions } from "./run-questions";
 
 export const PRACTICE_SET_SIZE = 8;
-
-const familyOf = (snap: CatalogDeliverySnapshot) =>
-  questionFamily(snap.student as unknown as QuizQuestionWithChoices);
 
 async function view(run: RunRecord): Promise<RunView> {
   return openView(run, withBlanks(run, await loadResponses(run.id)));
@@ -164,7 +158,7 @@ export async function startPracticeSet(
     items,
     ready: (draft) => withNext(draft, [], history),
   });
-  return buildView(run, []);
+  return drawRun(run, []);
 }
 
 /** What the student answered before (answeredInRuns), when the caller has read it or is reading it. */
@@ -210,16 +204,19 @@ export async function withNext(
 async function serveNext(
   run: RunRecord,
   responses: RunResponse[],
-  history?: KnownHistory
+  history?: KnownHistory,
+  from = 0
 ): Promise<RunView> {
   const now = await withNext(run, responses, history);
+  // its words are read while its place is saved
+  const drawn = early(drawRun(now, responses, from));
   if (now !== run)
     await updateRun(run.id, run.studentId, {
       ...(now.sequence !== run.sequence ? { sequence: now.sequence } : {}),
       ...(now.form !== run.form ? { form: now.form } : {}),
       ...(now.snapshots !== run.snapshots ? { snapshots: now.snapshots } : {}),
     });
-  return buildView(now, responses);
+  return drawn;
 }
 
 /** A Domain quiz: about 12 questions across one Domain's skills. Resumes an open one. It is a portal activity
@@ -279,7 +276,7 @@ export async function startDomainQuiz(
     ],
   };
   // its key is new, so the run is made here and has no answers to read
-  return buildView(
+  return drawRun(
     await insertRun({
       studentId: clerkId,
       kind: "domain-quiz",
@@ -384,7 +381,7 @@ export async function startDiagnostic(clerkId: string, allowed?: Allowed): Promi
     items: bank.items,
   });
   // a check made now has no answers yet; one another tab made a moment ago may
-  return made ? buildView(run, []) : view(run);
+  return made ? drawRun(run, []) : view(run);
 }
 
 export async function resumeRun(clerkId: string, runId: string): Promise<RunView> {
@@ -398,6 +395,15 @@ export async function resumeRun(clerkId: string, runId: string): Promise<RunView
   return current.form.adaptive ? serveNext(current, responses) : openView(current, responses);
 }
 
+/** The page after an answer that was saved before. The last one, after a finish that failed: finished now. Sent
+ *  twice in one moment: its next question, which the other request may not have saved yet, is the same one here
+ *  (an endless run makes its own, so there the page asks again). */
+async function viewOfSaved(run: RunRecord, responses: RunResponse[]): Promise<RunView> {
+  const now = await finishIfDue(run, responses);
+  const over = now.completedAt || isDue(now, responses) || now.form.play?.mode === "endless";
+  return over ? viewAfterFinish(now, responses) : serveNext(now, responses);
+}
+
 export const answerSchema = z
   .object({
     runId: z.string().uuid(),
@@ -405,13 +411,13 @@ export const answerSchema = z
     answer: z.string().trim().min(1).max(200),
     seconds: z.number().int().min(0).max(86400),
     usedHint: z.boolean().default(false),
+    /** How many of the run's questions the screen has, in order: only what comes after is sent back. */
+    have: z.number().int().min(0).max(400).default(0),
   })
   .strict();
 
-/** Instant lanes: grade one answer, award tokens, move the skill's level. First answer wins.
- *  Speed pass, 2026-12-03: the reads an answer needs (the run, its answers, the plan's count, the
- *  levels, and for an adaptive run the student's earlier answers) are made at the same time, the
- *  saved answer comes back from its own write, and nothing is read twice. */
+/** Instant lanes: grade one answer, award tokens, move the skill's level. First answer wins. What it needs comes
+ *  in one read (getRunToAnswer), beside the plan's; the saved answer comes back from its own write. */
 export async function answerQuestion(
   clerkId: string,
   raw: z.input<typeof answerSchema>,
@@ -421,27 +427,22 @@ export async function answerQuestion(
   // First, for it reads twice over and a Worker has six requests open at once. Every instant run is a
   // counted kind (COUNTED_RUN_KINDS); waited on only where it was before.
   const accessRead = early(assertQuestionsLeft(clerkId));
-  const runRead = early(getOwnedRun(input.runId, clerkId));
-  // the answers of a run that turns out not to be this student's are never looked at
-  const responsesRead = early(loadResponses(input.runId));
-  const levelsRead = early(loadStoredLevels(clerkId));
+  const runRead = early(getRunToAnswer(input.runId, clerkId, input.questionId));
   await allowed;
-  const run = await runRead;
+  const read = await runRead;
+  // faster than a person can read and answer: the next answer waits out the minute
+  if (read) refuseOverPace(clerkId, read.pace);
+  const run = read?.run;
   if (!run || run.form.grading !== "instant") throw new Error("Practice session is unavailable");
-  // an adaptive run picks its next question from what the student has not answered before
-  const historyRead =
-    run.form.adaptive && !run.completedAt ? early(answeredInRuns(clerkId)) : undefined;
-  const responses = await responsesRead;
-  const snapshots = snapshotMap(run);
+  const { responses, levels } = read;
   const existing = responses.find((r) => r.questionId === input.questionId);
-  const snap = snapshots.get(input.questionId);
+  const snap = snapshotMap(run).get(input.questionId);
   if (!snap) throw new Error("Question is not next in this session");
   if (existing)
     return {
       review: reviewOf(snap, existing),
       change: null,
-      // the last answer sent again after a finish that failed: finished now
-      view: viewAfterFinish(await finishIfDue(run, responses), responses),
+      view: await viewOfSaved(run, responses),
     };
   const ids = sectionQuestionIds(run, 0);
   const next = ids.find((id) => !responses.some((r) => r.questionId === id));
@@ -483,7 +484,6 @@ export async function answerQuestion(
     sourceInRun(run.form, input.questionId),
     skillId
   ).subSkillId;
-  const levels = await levelsRead;
   const before = levels.get(levelKey) ?? NOT_STARTED;
   const now = new Date();
   // A portal run moves the skills' levels when it finishes (src/lib/play), not answer by answer.
@@ -540,24 +540,12 @@ export async function answerQuestion(
     // finished, or every answer in and its finish still being saved: never another question
     view:
       current.completedAt || isDue(current, all)
-        ? viewAfterFinish(current, all)
-        : await serveNext(current, all, historyRead),
+        ? await viewAfterFinish(current, all, input.have)
+        : await serveNext(current, all, read.seen, input.have),
   };
 }
 
-export const sectionSchema = z
-  .object({
-    runId: z.string().uuid(),
-    sectionKey: z.string().min(1).max(8),
-    answers: z.record(z.string().uuid(), z.string().max(200)),
-    seconds: z.number().int().min(0).max(86400),
-    /** Seconds spent on each question, timed on the device. Without it the section's time is
-     *  split evenly, which once filled the Mistake Log with identical times. */
-    times: z.record(z.string().uuid(), z.number().int().min(0).max(86400)).optional(),
-    /** When each answer was given (kept-answers.ts): with two devices the later one is graded. */
-    given: z.record(z.string().uuid(), z.string().datetime({ offset: true })).optional(),
-  })
-  .strict();
+export { sectionSchema };
 
 /** A run set aside for good (run-store.ts, abandonOpenRun), or gone. */
 const setAside = (run: RunRecord | null) => !run || !!run.scope?.startsWith("abandoned:");
@@ -593,7 +581,7 @@ async function gradeSection(
   const responses = withBlanks(run, saved);
   const index = run.form.sections.findIndex((s) => s.key === input.sectionKey);
   const answered = new Set(responses.map((r) => r.questionId));
-  if (index < 0 || run.completedAt) return buildView(run, responses);
+  if (index < 0 || run.completedAt) return drawRun(run, responses);
   if (isSectionDone(run, index, answered))
     return viewAfterFinish(await finishIfDue(run, responses), responses);
   const firstOpen = run.form.sections.findIndex((_, i) => !isSectionDone(run!, i, answered));
@@ -601,6 +589,9 @@ async function gradeSection(
   const asked = sectionQuestionIds(run, index);
   const answers = answersToGrade(asked, input, picks);
   const mistakeSet = isMistakeSet(run);
+  // with their words before anything is asked of them: what was read is what the student could see
+  run = await withQuestions(run, asked);
+  const snapshots = snapshotMap(run);
   // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
   // an answer, and it is then graded whole
   const begun = asked.filter((id) => answers[id]).length;
@@ -610,7 +601,6 @@ async function gradeSection(
         run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
       ])
     : [null];
-  const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const per = Math.round(input.seconds / Math.max(1, asked.length));
   // A round opened when the plan had more questions left is graded on those that still fit, the ones the
@@ -634,32 +624,35 @@ async function gradeSection(
   }
   // a mistake left blank stays as it was: no answer is saved for it (mistake-set-run.ts)
   const blank = mistakeSet ? ids.filter((id) => !answered.has(id) && !answers[id]) : [];
-  const rows: RunResponse[] = ids
+  const rowOf = (id: string, ordinal: number, answer = answers[id]): RunResponse => {
+    const snap = snapshots.get(id)!;
+    return {
+      ordinal,
+      sectionKey: input.sectionKey,
+      questionId: id,
+      skillId: snap.binding.catalogSkillId,
+      difficulty: snap.student.difficulty_level,
+      studentAnswer: answer,
+      isCorrect: gradeAgainst(answer, snap),
+      usedHint: false,
+      seconds: input.times ? (input.times[id] ?? 0) : per,
+      answeredAt: now,
+      levelBefore: null,
+      levelAfter: null,
+    };
+  };
+  const rows = ids
     .filter((id) => !answered.has(id) && !blank.includes(id))
-    .map((id, i) => {
-      const snap = snapshots.get(id)!;
-      const answer = answers[id];
-      return {
-        ordinal: mistakeSet ? asked.indexOf(id) : responses.length + i,
-        sectionKey: input.sectionKey,
-        questionId: id,
-        skillId: snap.binding.catalogSkillId,
-        difficulty: snap.student.difficulty_level,
-        studentAnswer: answer,
-        isCorrect: gradeAgainst(answer, snap),
-        usedHint: false,
-        seconds: input.times ? (input.times[id] ?? 0) : per,
-        answeredAt: now,
-        levelBefore: null,
-        levelAfter: null,
-      };
-    });
+    .map((id, i) => rowOf(id, mistakeSet ? asked.indexOf(id) : responses.length + i));
   await insertResponses(run.id, rows);
   // after the answers are in: a hand in that stopped between the two is simply sent again
   if (blank.length) {
     run = { ...run, form: { ...run.form, blank } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
+  run = await gradeLate(run, { sent: input, kept: picks, rows, blank }, (id, answer) =>
+    rowOf(id, rows.find((r) => r.questionId === id)?.ordinal ?? asked.indexOf(id), answer)
+  );
   // set aside by another tab's Start while this submit was on its way: nothing is finished, so
   // nothing is scored, recorded or paid
   if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))

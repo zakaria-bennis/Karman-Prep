@@ -29,7 +29,8 @@ import type {
 } from "@/lib/assembler/run-types";
 import { insertOneStart } from "@/lib/assembler/one-start";
 import { answersKept, openView } from "@/lib/assembler/run-picks";
-import { buildView, lexLess } from "@/lib/assembler/run-view";
+import { drawRun } from "@/lib/assembler/run-draw";
+import { lexLess } from "@/lib/assembler/run-view";
 import { stableHash } from "@/lib/catalog-practice/picker";
 import { targetDifficulty } from "@/lib/daily-ten/select";
 import { olderLevel } from "@/lib/portal/skill-bridge";
@@ -214,7 +215,7 @@ export async function startSkillSet(
     `practice-set:${scope}${aim ? `:${aim}` : ""}`,
     { open, answered: history }
   );
-  return made ? buildView(run, []) : view(run);
+  return made ? drawRun(run, []) : view(run);
 }
 
 /**
@@ -325,7 +326,7 @@ export async function startEndless(
     `practice-set:${key}`,
     { open, answered: history }
   );
-  return made ? buildView(run, []) : view(run);
+  return made ? drawRun(run, []) : view(run);
 }
 
 /** Misses so far in a run. */
@@ -553,7 +554,7 @@ export async function startReview(
     ((await idsThatFit(clerkId, access, ready.sequence, heldElsewhere))?.size ?? Infinity) >=
       ready.sequence.length
   )
-    return buildView(ready, []);
+    return drawRun(ready, []);
   if (!ids.length) throw new Error(NOTHING);
   const subject = bank.items.find((i) => i.id === ids[0])?.section ?? "reading";
   const title =
@@ -580,7 +581,7 @@ export async function startReview(
     sequence: ids,
     items: bank.items,
   });
-  return buildView(run, []);
+  return drawRun(run, []);
 }
 
 /** An exam's misses in the order its results list the skills: by the points each skill cost. A question

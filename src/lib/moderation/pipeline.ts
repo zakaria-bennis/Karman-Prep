@@ -52,7 +52,7 @@
 // review).
 // ============================================================
 
-import { UNCHECKED } from "./unchecked";
+import { INTEGRITY_REJECTION_MESSAGE, UNCHECKED } from "./unchecked";
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
 import { DANGER_STOPPED, soundsInDanger } from "./danger";
@@ -67,10 +67,6 @@ const KEYWORD_REJECTION_MESSAGE =
 /** Layer 2 high-severity hold — message is queued for human review. */
 const AI_HIGH_REJECTION_MESSAGE =
   "This message breaches Karman's terms of use and is being reviewed by our team. You'll be notified once review is complete.";
-
-/** Layer 2.5 judged the message to be passing answers about, not working a question out. */
-const INTEGRITY_REJECTION_MESSAGE =
-  "This message was not sent. Chat is for working questions out together, not for passing answers.";
 
 /** Layer 2 errored out — fail-closed. The student should try again
  *  in a few seconds; transient OpenAI hiccups are short-lived. */

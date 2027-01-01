@@ -98,9 +98,35 @@ describe("a Private student's tutor chat after one failed read (sweep, 2026-12-0
     expect(dmCalls).toBe(1);
     expect(store.get().threads.find((t) => t.id === "tutor")?.loaded).toBeFalsy();
 
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(4000);
     expect(dmCalls).toBe(2);
     expect(store.get().threads.find((t) => t.id === "tutor")?.loaded).toBe(true);
+    if (typeof stop === "function") stop();
+    chat.account(null);
+  });
+});
+
+describe("a tutor with Private students only", () => {
+  it("has them to write to, without a class and before any chat", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url === "/api/chat/me")
+          return reply({ selfUuid: "self-t", classes: [], staff: true, tutor: null });
+        if (url === "/api/chat/cohort-members")
+          return reply({
+            peers: [
+              { clerkId: "user_private_1", displayName: "Invented One" },
+              { clerkId: "user_private_2", displayName: "Invented Two" },
+            ],
+          });
+        if (url === "/api/chat/dm/threads") return reply({ threads: [] });
+        return reply({});
+      })
+    );
+    chat.account("user_t");
+    const stop = await connectLive();
+    expect(store.get().peers).toEqual(["user_private_1", "user_private_2"]);
     if (typeof stop === "function") stop();
     chat.account(null);
   });
@@ -539,7 +565,7 @@ describe("what is written while a chat is open", () => {
     chat.account(`user_r_${id}`);
     const stop = await connectLive();
     const leave = chat.opened(id);
-    const poll = () => vi.advanceTimersByTimeAsync(5000);
+    const poll = () => vi.advanceTimersByTimeAsync(4000);
     return {
       told,
       leave,

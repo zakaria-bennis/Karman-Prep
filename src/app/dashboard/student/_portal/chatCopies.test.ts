@@ -5,7 +5,10 @@ import { chat, store } from "./chatStore";
 import { connectLive } from "./chatLive";
 
 const pic = vi.hoisted(() => ({ prepare: async (f: File) => f }));
-vi.mock("@/lib/chat/photo", () => ({ preparePhoto: (f: File) => pic.prepare(f) }));
+vi.mock("@/lib/chat/photo", () => ({
+  PHOTO_ERROR: "Not a picture.",
+  preparePhoto: (f: File) => pic.prepare(f),
+}));
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 let made = 0;

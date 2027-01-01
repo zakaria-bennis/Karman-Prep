@@ -5,8 +5,11 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAllCounted } from "@/lib/db/read-all";
 import { clampLevel } from "@/components/portal/skill-levels";
-import type { CatalogDeliverySnapshot } from "@/lib/catalog-practice/delivery-contract";
+import { levelsOf } from "@/lib/levels/server";
+import type { LevelState } from "@/lib/levels/rules";
 import type { RunForm, RunKind, RunRecord, RunResponse, RunResult } from "./run-types";
+import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { fromSaved, isRead, toSaved, toSavedAgain, withWords, type RunQuestion } from "./run-cards";
 import { variantSourcesOf } from "./variant-family";
 
 function db(): SupabaseClient {
@@ -62,7 +65,7 @@ function toRecord(value: unknown): RunRecord {
     runKey: row.run_key,
     scope: row.scope,
     form: row.form as unknown as RunForm,
-    snapshots: row.snapshots as CatalogDeliverySnapshot[],
+    snapshots: fromSaved(row.snapshots),
     sequence: row.sequence,
     startedAt: row.started_at,
     completedAt: row.completed_at,
@@ -163,8 +166,55 @@ export async function getOwnedRun(runId: string, studentId: string): Promise<Run
     .eq("student_id", studentId)
     .maybeSingle();
   if (error) throw new Error("Saved run could not be loaded");
-  const run = data ? toRecord(data) : null;
-  return run?.kind === "full-test" && !run.completedAt ? null : run;
+  return openable(data ? toRecord(data) : null);
+}
+
+const openable = (run: RunRecord | null) =>
+  run?.kind === "full-test" && !run.completedAt ? null : run;
+
+/** All an answer waits for, in one read. */
+export type RunToAnswer = {
+  run: RunRecord;
+  responses: RunResponse[];
+  levels: Map<string, LevelState>;
+  /** Answers saved in each of the pace guard's windows (STEPS). */
+  pace: number[];
+  /** When the student last answered each question the run may ask, for a run that picks as it goes. */
+  seen?: Map<string, string>;
+};
+
+/** `getOwnedRun` with the words of one of its questions, its answers, and what the answer is checked against. */
+export async function getRunToAnswer(
+  runId: string,
+  studentId: string,
+  questionId: string
+): Promise<RunToAnswer | null> {
+  const { data, error } = await db().rpc("run_with_question", {
+    p_run: runId,
+    p_student: studentId,
+    p_question: questionId,
+  });
+  if (error) throw new Error("Saved run could not be loaded");
+  if (!data) return null;
+  const { question, answers, levels, pace, seen, ...row } = data as {
+    question: QuizQuestionWithChoices | null;
+    answers: unknown;
+    levels: unknown;
+    pace: number[];
+    seen: Record<string, string> | null;
+  };
+  const run = openable(toRecord(row));
+  if (!run) return null;
+  const snapshots = run.snapshots.map((q) =>
+    question && !isRead(q) && q.card.q === questionId ? withWords(q, question) : q
+  );
+  return {
+    run: { ...run, snapshots },
+    responses: toResponses(answers),
+    levels: levelsOf(levels),
+    pace,
+    ...(seen ? { seen: new Map(Object.entries(seen)) } : {}),
+  };
 }
 
 export type NewRun = {
@@ -173,7 +223,8 @@ export type NewRun = {
   runKey: string;
   scope: string | null;
   form: RunForm;
-  snapshots: CatalogDeliverySnapshot[];
+  /** With their words: they are at hand for the run's first view, and saved as cards. */
+  snapshots: RunQuestion[];
   sequence: string[];
   /** The bank items the run was built from: its variants keep their real question (RunForm.sources). */
   items?: readonly { id: string; family: string }[];
@@ -208,17 +259,17 @@ export async function insertRunOnce(input: NewRun): Promise<{ run: RunRecord; ma
   };
   const fresh = { started_at: new Date().toISOString(), completed_at: null, result: null };
   const run = input.ready ? await input.ready(toRecord({ ...draft, ...fresh })) : null;
-  const row = run
+  const made = run
     ? { ...draft, form: run.form, snapshots: run.snapshots, sequence: run.sequence }
     : draft;
+  const row = { ...made, snapshots: toSaved(made.snapshots) };
   // a start that already ran out of time saves nothing (the student saw it fail)
   assertStartLive();
-  // only the new row's start comes back: the run itself is already here, and an endless
-  // run's snapshots are a megabyte or more (speed pass, 2026-12-03)
+  // only the new row's start comes back: the run itself is already here (speed pass, 2026-12-03)
   const { data, error } = await db().from("quiz_runs").insert(row).select("started_at").single();
   if (!error && data) {
     const { started_at } = data as { started_at: string };
-    return { run: toRecord({ ...row, ...fresh, started_at }), made: true };
+    return { run: toRecord({ ...made, ...fresh, started_at }), made: true };
   }
   const existing = await findRunByKey(input.studentId, input.runKey);
   if (existing) return { run: existing, made: false };
@@ -234,12 +285,12 @@ export async function updateRun(
     completed_at?: string;
     result?: RunResult;
     /** Endless adds a question made on demand to an open run (src/lib/play/server/generated.ts). */
-    snapshots?: CatalogDeliverySnapshot[];
+    snapshots?: RunQuestion[];
   }
 ): Promise<void> {
   const { error } = await db()
     .from("quiz_runs")
-    .update(patch)
+    .update(patch.snapshots ? { ...patch, snapshots: toSavedAgain(patch.snapshots) } : patch)
     .eq("id", runId)
     .eq("student_id", studentId);
   if (error) throw new Error("Run could not be saved");
@@ -335,6 +386,8 @@ async function writeResponses(
       { onConflict: "run_id,question_id", ignoreDuplicates: true }
     );
   const { data, error } = returning ? await write.select(RESPONSE_COLUMNS) : await write;
+  // the same answer sent twice in one moment: the other request's has taken its place in the order, and is kept
+  if (error?.code === "23505" && returning) return [];
   if (error) throw new Error("Answer could not be saved");
   return returning ? toResponses(data) : [];
 }

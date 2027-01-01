@@ -18,7 +18,9 @@ import { applyPlan, claimFinish, completeFinish, type FinishPlan } from "./finis
 import type { Section } from "./forms";
 import { getOwnedRun, tokensForRun } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
-import { buildView, isSectionDone, sectionQuestionIds, summarise } from "./run-view";
+import { drawRun } from "./run-draw";
+import { keptCards } from "./run-cards";
+import { isSectionDone, sectionQuestionIds, summarise } from "./run-view";
 import { diagnosticSectionScore, predictedTotal } from "./score";
 import { finishTimeTrial } from "./time-trial-run";
 import { sourceInRun } from "./variant-source";
@@ -74,7 +76,16 @@ async function finishOnce(
   const result = await applyPlan(run.id, run.studentId, claim.plan);
   const completedAt = new Date().toISOString();
   // taken over as stale meanwhile: the run as the other request saves it
-  if (!(await completeFinish(run.id, run.studentId, claim.token, completedAt, result)))
+  if (
+    !(await completeFinish(
+      run.id,
+      run.studentId,
+      claim.token,
+      completedAt,
+      result,
+      keptCards(run, responses)
+    ))
+  )
     return { run: (await getOwnedRun(run.id, run.studentId)) ?? run, won: false };
   return { run: { ...run, completedAt, result }, won: true };
 }
@@ -82,8 +93,12 @@ async function finishOnce(
 /** A run's view after its finish was tried. One whose every answer is in but which is still not
  *  finished (another request holds its finish, or the finish failed) says `finishing`: the client
  *  shows it is busy and asks again, never a question or the first module. */
-export function viewAfterFinish(run: RunRecord, responses: readonly RunResponse[]): RunView {
-  const view = buildView(run, responses);
+export async function viewAfterFinish(
+  run: RunRecord,
+  responses: readonly RunResponse[],
+  from = 0
+): Promise<RunView> {
+  const view = await drawRun(run, responses, from);
   return !run.completedAt && isDue(run, responses) ? { ...view, finishing: true } : view;
 }
 

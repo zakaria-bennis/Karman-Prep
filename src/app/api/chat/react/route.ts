@@ -14,10 +14,11 @@ import {
   findChatChannelById,
   findChatMessageById,
   findDirectMessageById,
+  findSharedCohort,
   isStudentInCohort,
   isTutorOfChannel,
 } from "@/lib/supabase/queries/chat";
-import { setReaction } from "@/lib/chat/extras";
+import { pairOf, setReaction } from "@/lib/chat/extras";
 import { closedChats } from "@/lib/chat/refunded";
 import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { quietHere, tutorReviews } from "@/lib/chat/pause";
@@ -47,6 +48,14 @@ async function handle(req: NextRequest) {
     if (!closed) return NextResponse.json({ error: "The reaction was not saved" }, { status: 503 });
     if (closed.size > 0)
       return NextResponse.json({ closed: true, error: CHAT_CLOSED }, { status: 403 });
+    // who may no longer write to the other may not react anew either; what is there may be taken back
+    if (body.reaction !== null) {
+      const pair = await findSharedCohort(callerUuid, other)
+        .then((cohortId) => pairOf(callerUuid, other!, cohortId))
+        .catch(() => null);
+      if (!pair) return NextResponse.json({ error: "The reaction was not saved" }, { status: 503 });
+      if (!pair.ok) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
   } else {
     const message = await findChatMessageById(body.messageId);
     if (!message || message.moderation_status !== "approved")

@@ -69,6 +69,7 @@ import { GET as me } from "./me/route";
 import { POST as presence } from "./presence/route";
 import { POST as react } from "./react/route";
 import { POST as sendToClass } from "./send/route";
+import { INTEGRITY_REJECTION_MESSAGE, UNCHECKED } from "@/lib/moderation/unchecked";
 import { pausedForAdmin } from "@/lib/chat/pause";
 import { pausedWords, warningWords } from "@/lib/chat/standing-words";
 import { isStudentInCohort } from "@/lib/supabase/queries/chat";
@@ -182,6 +183,22 @@ describe("a private message held for review", () => {
     t.as = "c_ana";
     expect((await markRead(post({ withClerkId: "c_maya" }))).status).toBe(200);
     expect(t.tables.direct_messages.map((m) => m.read_at !== null)).toEqual([true, false]);
+  });
+});
+
+describe("the assistant's answer, written under the tutor's account", () => {
+  it("is not the tutor's own in the list, and the student's message stays unread", async () => {
+    t.tables.direct_messages = [
+      dm(1, "omar", "own", { cohort_id: null }),
+      dm(2, "own", "omar", { cohort_id: null, from_assistant: true }),
+    ];
+    const line = { lastMessagePreview: "message 2", lastFromMe: false, lastFromAssistant: true };
+    expect(await listOf("own")).toMatchObject([{ ...line, unreadCount: 1 }]);
+    expect(await listOf("omar")).toMatchObject([line]);
+    t.tables.direct_messages.push(dm(3, "own", "omar", { cohort_id: null }));
+    const [now] = await listOf("own");
+    expect(now).toMatchObject({ lastFromMe: true });
+    expect(now).not.toHaveProperty("lastFromAssistant");
   });
 });
 
@@ -448,6 +465,21 @@ describe("a paused student", () => {
     expect(t.tables.chat_standing[0].paused_at).not.toBeNull();
   });
 
+  it("who may no longer write to the other may not react anew, only take back", async () => {
+    t.tables.chat_standing = [];
+    t.tables.direct_messages = [dm(3, "ana", "maya")];
+    const press = (reaction: string | null) => {
+      t.as = "c_maya";
+      return react(post({ kind: "dm", messageId: M(3), reaction }));
+    };
+    expect((await press("up")).status).toBe(200);
+    for (const m of t.tables.cohort_members) if (m.user_id === "ana") m.left_at = "2026-12-02";
+    expect((await press("up")).status).toBe(403);
+    expect(t.tables.chat_reactions).toHaveLength(1);
+    expect((await press(null)).status).toBe(200);
+    expect(t.tables.chat_reactions).toEqual([]);
+  });
+
   it("reacts to nothing a classmate reads, and to their own tutor's messages as before", async () => {
     const inClass = (n: number, from: string) => ({
       id: M(n),
@@ -503,5 +535,88 @@ describe("a paused student", () => {
     expect(await typing("maya", { withClerkId: "c_ana" })).toBeNull();
     expect(await typing("maya", { withClerkId: "c_tutor" })).not.toBeNull();
     expect(await typing("ana", { channelId: M(7) })).not.toBeNull();
+  });
+});
+
+describe("the check of a message's words", () => {
+  const write = {
+    dm: (who: string, to: string) => {
+      t.as = `c_${who}`;
+      return sendDm(post({ recipientId: `c_${to}`, content: "hello" }));
+    },
+    toClass: (who: string) => {
+      t.as = `c_${who}`;
+      return sendToClass(
+        post({ channelId: M(7), messageType: "cohort_message", content: "hello" })
+      );
+    },
+  };
+  beforeEach(() => void (t.tables.chat_channels[0].id = M(7)));
+
+  it("is asked only for a message that may be sent", async () => {
+    expect((await write.dm("omar", "ana")).status).toBe(403);
+    expect((await write.toClass("omar")).status).toBe(403);
+    expect(t.checked).not.toHaveBeenCalled();
+    expect((await write.dm("maya", "ana")).status).toBe(201);
+    expect((await write.toClass("maya")).status).toBe(201);
+    expect(t.checked).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not asked when it could not be read who may write", async () => {
+    t.down = "cohort_members";
+    const answers = await Promise.all([
+      write.dm("maya", "ana"),
+      write.toClass("maya").catch(() => ({ status: 503 })),
+    ]);
+    for (const { status } of answers) expect(status).toBeGreaterThanOrEqual(403);
+    expect(t.checked).not.toHaveBeenCalled();
+  });
+});
+
+describe("the same press sent again, its first answer lost", () => {
+  const sendKey = M(9);
+  const ways = {
+    private: () => sendDm(post({ recipientId: "c_maya", content: "hello", sendKey })),
+    class: () =>
+      sendToClass(
+        post({ channelId: M(7), messageType: "cohort_message", content: "hello", sendKey })
+      ),
+  };
+  const table = { private: "direct_messages", class: "chat_messages" };
+  beforeEach(() => {
+    t.as = "c_ana";
+    t.tables.chat_channels[0].id = M(7);
+  });
+
+  it.each(["private", "class"] as const)("in the %s chat is one message", async (way) => {
+    const first = await (await ways[way]()).json();
+    const again = await ways[way]();
+    expect(again.status).toBe(201);
+    expect((await again.json()).message.id).toBe(first.message.id);
+    expect(t.tables[table[way]]).toHaveLength(1);
+  });
+
+  it.each(["private", "class"] as const)(
+    "in the %s chat is stopped with the same words, and costs one warning, never a pause",
+    async (way) => {
+      t.outcome = {
+        decision: "rejected",
+        layer: "integrity",
+        reason: "answers",
+        rejection_message: INTEGRITY_REJECTION_MESSAGE,
+      };
+      const first = await (await ways[way]()).json();
+      expect(await (await ways[way]()).json()).toEqual(first);
+      expect(first.warning).toBeTruthy();
+      expect(t.tables.chat_standing).toMatchObject([{ integrity_strikes: 1 }]);
+      expect(t.checked).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it("is checked again when the check could not be reached the first time", async () => {
+    t.outcome = { decision: "rejected", layer: "ai", reason: "down", rejection_message: UNCHECKED };
+    expect((await ways.private()).status).toBe(400);
+    t.outcome = { decision: "approved" };
+    expect((await ways.private()).status).toBe(201);
   });
 });

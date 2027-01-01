@@ -94,6 +94,26 @@ it("a Private session with no meeting of its own joins on the tutor's own link, 
   expect(data.unread).toBeUndefined();
 });
 
+it("after a change of tutor, a session still booked with the earlier one joins in that one's room", async () => {
+  const made = student("private-10");
+  const tables = {
+    ...made,
+    users: [...made.users, { id: "tutor-0", clerk_id: "c_before", role: "tutor" }],
+    bookings: [
+      ...made.bookings,
+      { ...made.bookings[0], id: "b0", tutor_id: "tutor-0", scheduled_start: iso(3) },
+      { ...made.bookings[0], id: "b9", tutor_id: "tutor-9", scheduled_start: iso(9) },
+    ],
+    tutor_settings: [...made.tutor_settings, { tutor_user_id: "tutor-0", zoom_link: `${LINK}/0` }],
+  };
+  state.db = memorySupabase(tables);
+  const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+  const { schedule } = await loadPortalData(ctx, undefined, { sittings: "none" });
+  const joins = schedule!.account.sessions.map((s) => [s.id, s.joinUrl]);
+  // and never in the new tutor's, when the one who holds it has none
+  expect(Object.fromEntries(joins)).toEqual({ b1: LINK, b0: `${LINK}/0`, b9: undefined });
+});
+
 it("a class with no meeting of its own does too", async () => {
   expect((await open("cohort")).homework?.classes[0].joinUrl).toBe(LINK);
 });

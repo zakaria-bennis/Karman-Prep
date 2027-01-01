@@ -6,7 +6,10 @@ import { chat, store } from "./chatStore";
 import { connectLive } from "./chatLive";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 
-vi.mock("@/lib/chat/photo", () => ({ preparePhoto: async (f: File) => f }));
+vi.mock("@/lib/chat/photo", () => ({
+  PHOTO_ERROR: "Not a picture.",
+  preparePhoto: async (f: File) => f,
+}));
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 type Sent = { content: string; mediaUrls: string[]; sendKey: string; parentMessageId?: string };
