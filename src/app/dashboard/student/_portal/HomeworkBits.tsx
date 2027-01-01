@@ -52,7 +52,6 @@ export function Item({
   midway?: boolean;
   onStart?: (id: string) => void;
 }) {
-  const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
   // no Start, so it can never be played through as if it were done (PR 309 review)
   const real = usePortalData() !== null;
@@ -68,12 +67,15 @@ export function Item({
   const waits = real && !here && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";
+  // what could not be opened was not missed: no mark of blame
+  const sign = waits && work.state === "missing" ? "todo" : work.state;
+  const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[sign];
   return (
     <li data-in>
       <div
         className={styles.work}
         data-kind={work.kind}
-        data-state={work.state}
+        data-state={sign}
         data-small={small || undefined}
         data-work={work.id}
         onPointerEnter={(e) => e.pointerType === "mouse" && stir(e.currentTarget)}
@@ -93,7 +95,7 @@ export function Item({
           className={styles.sign}
           fill="none"
           stroke="currentColor"
-          data-sign={work.state}
+          data-sign={sign}
           viewBox="0 0 24 24"
           width="22"
           height="22"
@@ -101,16 +103,16 @@ export function Item({
         >
           {/* in the day's list a finished piece says Review and needs no check beside it; in the
               week's small pieces, which have no button, the check is how it says it is done */}
-          {(work.state === "todo" || (work.state === "done" && small)) && (
+          {(sign === "todo" || (sign === "done" && small)) && (
             <path
               d="M5.500 12.500l4.200 4.200L18.500 8"
               pathLength={1}
               strokeDasharray="1"
-              strokeDashoffset={work.state === "todo" ? 1 : 0}
+              strokeDashoffset={sign === "todo" ? 1 : 0}
               data-check
             />
           )}
-          {work.state === "missing" && (
+          {sign === "missing" && (
             <>
               <circle cx="12" cy="12" r="10" data-disc />
               <path d="M12 6.500v7M12 17.200v.300" />

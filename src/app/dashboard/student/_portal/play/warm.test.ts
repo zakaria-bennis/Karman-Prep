@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const post = vi.hoisted(() => vi.fn());
+vi.mock("./strategyLeft", () => ({ readLeft: async () => null }));
 vi.mock("./postStart", () => ({ postStart: post }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isLoaded: true, userId: "a" }) }));
 vi.mock("@/app/learn/play-actions", () => ({}));

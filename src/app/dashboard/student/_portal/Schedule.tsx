@@ -306,7 +306,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
               }}
             >
               {t === "upcoming" ? "Upcoming" : "Past"}
-              {t === "upcoming" && <i>{rest.length}</i>}
+              {t === "upcoming" && <i>{upcoming.length}</i>}
             </button>
           ))}
         </div>

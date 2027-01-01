@@ -431,7 +431,8 @@ export default function Details({
     }),
   ];
   const columns = Math.ceil(cells.length / 7);
-  const best = [...weekdays].sort((a, b) => b.practiced - a.practiced)[0];
+  // practiced as often as another, the one with more time: By weekday lights that one
+  const best = [...weekdays].sort((a, b) => b.practiced - a.practiced || b.minutes - a.minutes)[0];
   return (
     <>
       <Pane title={shownDays.title}>

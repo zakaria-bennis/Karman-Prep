@@ -274,19 +274,18 @@ export function homeworkOf(
       ...(b.kind === "private" ? { minutes: minutesOf(b) } : {}),
     }))
     .sort((a, b) => a.at - b.at);
-  // a cohort's nine weeks end on its SAT
-  const weekNow = cohort
-    ? Math.max(
-        1,
-        Math.min(COHORT_WEEKS, COHORT_WEEKS - Math.floor(between(today, cohort.sat_date) / 7))
-      )
+  // a cohort's nine weeks end on its SAT. Zero or less before the first one (the class that starts next week is in
+  // week 1, not 2), and past the SAT it counts no more: "Week 9 of 9" stood under "Your Cohort is over"
+  const running = cohort && cohort.sat_date >= today ? cohort : null;
+  const weekNow = running
+    ? COHORT_WEEKS - Math.floor(between(today, running.sat_date) / 7)
     : Math.floor(studentDays / 7) + 1;
   return {
     work,
     classes,
     ...done,
     weekNow,
-    weeks: cohort ? COHORT_WEEKS : null,
+    weeks: running ? COHORT_WEEKS : null,
     examOpensOn: held?.opensOn ?? null,
     failed,
   };

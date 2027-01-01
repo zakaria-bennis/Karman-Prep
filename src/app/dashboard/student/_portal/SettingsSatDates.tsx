@@ -30,6 +30,12 @@ export function SatDates() {
   const wanted = useRef<string[] | null>(null);
   /** The last date that was next, also while none is ticked: a later one than this is the move. */
   const held = useRef(s.testDate);
+  /** Whether the one move was still theirs when a date was last next: with none ticked the server says nothing of it,
+   *  and the later date ticked then spent it unasked. */
+  const mine = useRef(false);
+  const ruled = (r: { next: string | null; pro: string | null }) => {
+    if (r.next || r.pro) mine.current = r.pro === moveRuleLine(true);
+  };
   const [ask, setAsk] = useState<{ day: string; next: string } | null>(null);
 
   useEffect(() => {
@@ -41,6 +47,7 @@ export function SatDates() {
         if (!r.ok) return setSaid({ tone: "problem", text: r.error });
         setChosen(r.chosen);
         setPro(r.pro);
+        ruled(r);
         held.current = r.next ?? held.current;
         setSetting("testDate", r.next);
       })
@@ -50,7 +57,10 @@ export function SatDates() {
     };
   }, [real]);
 
-  const list = satChecklist(real ? real.satDates : designSatDates(), chosen);
+  // a date of their own that College Board's list has not (a school's test day) keeps its row once it is taken off
+  const had = useRef(new Set<string>());
+  for (const day of chosen) had.current.add(day);
+  const list = satChecklist([...(real ? real.satDates : designSatDates()), ...had.current], chosen);
 
   // the one later move Private students have is spent by a tap on a date, and nothing gives it back: said first
   const tap = (day: string) => {
@@ -58,8 +68,7 @@ export function SatDates() {
     const now = wanted.current ?? chosen;
     const then = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
     const next = satChecklist(then, then).next;
-    if (next && held.current && next > held.current && pro === moveRuleLine(true))
-      return setAsk({ day, next });
+    if (next && held.current && next > held.current && mine.current) return setAsk({ day, next });
     void tick(day);
   };
 
@@ -88,6 +97,7 @@ export function SatDates() {
         }
         was = r.chosen;
         setPro(r.pro);
+        ruled(r);
         held.current = r.next ?? held.current;
         setSetting("testDate", r.next);
         if (wanted.current === next) return setChosen(r.chosen);

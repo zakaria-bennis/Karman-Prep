@@ -122,6 +122,7 @@ export function Graph({
   format = String,
   marked = [],
   goal,
+  stops,
   flip = false,
   open = false,
   label,
@@ -142,6 +143,9 @@ export function Graph({
   marked?: Dot[];
   /** A level to aim at, drawn as a dashed line across the graph with its name at the right. */
   goal?: { value: number; label: string };
+  /** The only days that can be pointed at, when the points between them are drawn and not known (the score between two
+   *  exams): the dot then stands on the number said. */
+  stops?: readonly number[];
   /** Draws the graph upside down, the lowest value at the top: for a number that is better when it
    *  is smaller (pacing), so that getting better rises. */
   flip?: boolean;
@@ -232,23 +236,33 @@ export function Graph({
   // name only as many days as fit: about 62 pixels each
   const skip = Math.max(1, Math.ceil((days.length * 62) / inner));
 
+  /** The places of the days that can be pointed at, and the one nearest a day. */
+  const places = stops && points.flatMap((p, i) => (stops.includes(p.day) ? [i] : []));
+  const near = (day: number) =>
+    (places ?? []).reduce(
+      (best, i) => (Math.abs(points[i].day - day) < Math.abs(points[best].day - day) ? i : best),
+      points.length - 1
+    );
   const find = (e: PointerEvent<HTMLDivElement>) => {
     const left = e.currentTarget.getBoundingClientRect().left;
     const day = from + ((e.clientX - left - pad.left) / inner) * (student.days - from);
     // the points stand evenly, a day or a week apart, so the nearest one is found by counting
     const step = points.length > 1 ? points[1].day - points[0].day : 1;
+    if (stops) return setAt(near(day));
     setAt(Math.min(points.length - 1, Math.max(0, Math.round((day - points[0].day) / step))));
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = points.length - 1;
     const here = at ?? last;
+    const before = places ? (places.findLast((i) => i < here) ?? here) : here - 1;
+    const after = places ? (places.find((i) => i > here) ?? here) : here + 1;
     const to =
       e.key === "ArrowLeft"
-        ? Math.max(0, here - 1)
+        ? Math.max(0, before)
         : e.key === "ArrowRight"
-          ? Math.min(last, here + 1)
+          ? Math.min(last, after)
           : e.key === "Home"
-            ? 0
+            ? (places?.[0] ?? 0)
             : e.key === "End"
               ? last
               : null;

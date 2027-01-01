@@ -208,6 +208,7 @@ export function Calendar({
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
   const keptToday = usePortalData()?.today.kept !== false;
@@ -247,7 +248,12 @@ export function Calendar({
     if (list.current && shown)
       list.current.scrollTop =
         shown.offsetTop - (list.current.clientHeight - shown.offsetHeight) / 2;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setListing(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setListing(false);
+      // the keyboard goes back to what opened the list
+      if (head.current?.contains(document.activeElement)) opener.current?.focus();
+    };
     const away = (e: PointerEvent) => {
       if (!head.current?.contains(e.target as Node)) setListing(false);
     };
@@ -263,8 +269,15 @@ export function Calendar({
   const length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const canBack = month > months[months.length - 1];
   const canNext = month < months[0];
+  /** Shows a month, with a day of its own under it: the day pressed in another month stayed there. */
+  const open = (to: Date) => {
+    setMonth(to);
+    const first = student.days - daysBetween(to, today);
+    const last = first + new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate() - 1;
+    setPicked(Math.max(0, Math.min(student.days, last)));
+  };
   const turn = (by: number) => {
-    setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
+    open(new Date(month.getFullYear(), month.getMonth() + by, 1));
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
@@ -308,6 +321,7 @@ export function Calendar({
       <header ref={head}>
         {/* the month's name opens the list of months, for going further back in one press */}
         <button
+          ref={opener}
           type="button"
           className={styles.month}
           aria-haspopup="listbox"
@@ -356,8 +370,9 @@ export function Calendar({
                 <button
                   type="button"
                   onClick={() => {
-                    setMonth(m);
+                    open(m);
                     setListing(false);
+                    opener.current?.focus();
                   }}
                 >
                   {monthName(m)}

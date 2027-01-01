@@ -188,3 +188,26 @@ it("a Domain quiz and a section's time trial open over the page, in their sectio
     opens: trial,
   });
 });
+
+describe("a cohort's week", () => {
+  const at = (sat_date: string) => {
+    const { weekNow, weeks } = homeworkOf(
+      { items: [], cohort: { sat_date }, reviews: [], starts: null, failed: false },
+      null,
+      { dailyDone: false, challengeDone: false },
+      100,
+      Date.parse("2026-12-31T18:00:00Z")
+    );
+    return [weekNow, weeks];
+  };
+  it("is the ninth in the week of the SAT, and the first nine weeks before", () => {
+    expect(at("2027-01-02")).toEqual([9, 9]);
+    expect(at("2027-02-27")).toEqual([1, 9]);
+  });
+  it("has not come the week before the first class, so that class is in week 1", () => {
+    expect(at("2027-03-06")).toEqual([0, 9]);
+  });
+  it("is counted no more once the SAT is past", () => {
+    expect(at("2026-12-26")[1]).toBeNull();
+  });
+});

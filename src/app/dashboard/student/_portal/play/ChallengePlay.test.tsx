@@ -28,6 +28,7 @@ vi.mock("../say", () => ({ say }));
 
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { ChallengePlay } from "./ChallengePlay";
+import { PlayViewer } from "./playViewer";
 
 const NOW = Date.parse("2026-12-08T18:00:00Z");
 const today = {
@@ -93,4 +94,18 @@ it("counts both of the day's questions when one was answered before it was opene
     { ok: true, skill: "Reading and Writing" },
     { ok: false, skill: "Math" },
   ]);
+});
+
+it("keeps each student's work apart on a shared computer", () => {
+  const play = (who: string) =>
+    render(
+      <PlayViewer who={who}>
+        <ChallengePlay today={today} onFinished={vi.fn()} onExit={vi.fn()} onError={vi.fn()} />
+      </PlayViewer>
+    );
+  play("a");
+  const first = (shell.props as unknown as { attemptKey: string }).attemptKey;
+  cleanup();
+  play("b");
+  expect((shell.props as unknown as { attemptKey: string }).attemptKey).not.toBe(first);
 });

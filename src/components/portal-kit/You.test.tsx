@@ -124,3 +124,14 @@ describe("Delete my account", () => {
     expect(screen.queryByText(CONTACT.support)).toBeNull();
   });
 });
+
+it("asking to delete takes the keyboard along, and Escape keeps the account", () => {
+  render(<AskToDelete email="a@example.com" />);
+  fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
+  const group = screen.getByRole("group", { name: "Delete my account" });
+  expect(document.activeElement?.textContent).toContain("This can");
+  expect(group.contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+  expect(screen.queryByRole("group")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Delete my account" }));
+});

@@ -657,6 +657,11 @@
   line-height: 1.4;
 }
 
+/* the keyboard is led to the words, which are no button */
+.sure p:focus {
+  outline: none;
+}
+
 .sure .wide {
   grid-column: 1 / -1;
 }

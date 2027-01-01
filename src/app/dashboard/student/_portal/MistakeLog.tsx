@@ -289,7 +289,7 @@ function MistakeLog({
         : [];
   useBackSteps({
     owner: "mistakes",
-    on: !rail,
+    on: true,
     open: steps,
     show: ([first = null, questions, asked = null]) => {
       // a question opened from the list names what the list was showing

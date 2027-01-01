@@ -361,7 +361,8 @@
 
 .day[data-level="2"] {
   background: var(--p2);
-  color: #fffdf8;
+  /* white on this green was 2.6 to 1 */
+  color: #0d241c;
   font-weight: 600;
 }
 

@@ -7,6 +7,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBackCloses } from "../play/backCloses";
 import { portalFontVars } from "@/components/portal/fonts";
 import { partsDone, placeOf, startAt, stepsOf } from "@/lib/lessons/place";
 import type { Playable, Step } from "@/lib/lessons/steps";
@@ -239,6 +240,8 @@ export function LessonPlayer({
   const close = useCallback(() => onClose(ended), [onClose, ended]);
   const latest = useRef(close);
   latest.current = close;
+  // the browser's Back closes the lesson, as it does a quiz: it left the portal, or the page under the lesson
+  useBackCloses(() => latest.current());
 
   // the portal waits behind it, out of reach, and does not scroll
   useEffect(() => {

@@ -180,11 +180,16 @@ describe("Free's questions", () => {
 });
 
 describe("a day with a class, or with work left behind", () => {
-  const late = { ...piece, id: "late", state: "missing" as const, from: -1 };
+  const late = { ...piece, id: "late", state: "missing" as const, from: -1, href: "/a" };
   it("says on Today what was missed this week, in place of a bare Nothing due", () => {
     data = homework([late], false);
     draw();
     expect(screen.getByTestId("ticker").textContent).toBe("1 missed this week|Nothing due");
+    cleanup();
+    // it was never open, so it was not missed
+    data = homework([{ ...late, href: null }], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
   });
   it("says Nothing due on an empty day only when the day did load", () => {
     data = homework([], false);

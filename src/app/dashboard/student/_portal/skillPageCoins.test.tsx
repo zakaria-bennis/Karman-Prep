@@ -22,7 +22,7 @@ import { buildSkills } from "./skills72";
 const { name: domain, skills } = buildSkills({})["Math"][0];
 const skill: OpenSkill = { ...skills[0], domain };
 const upTo = (standing: Partial<OpenSkill>) =>
-  /Up to<\/small><b>.*?(\d+)<\/b>/.exec(
+  /Up to<\/small><b>.*?(\d+)</.exec(
     renderToStaticMarkup(<SkillPage skill={{ ...skill, ...standing }} drawn />)
   )?.[1];
 

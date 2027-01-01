@@ -72,7 +72,8 @@ export function HomeworkList({
             out={asksOut(w, out)}
             begun={has.begun(w.id, startOf(w, real))}
             midway={has.midLesson(w)}
-            onStart={planned && day.from > 0 ? undefined : onStart}
+            // the plan's own days to come are a forecast; a teacher's work can be done early
+            onStart={planned && day.from > 0 && w.task ? undefined : onStart}
           />
         ))}
       </ul>

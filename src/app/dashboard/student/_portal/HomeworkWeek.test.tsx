@@ -10,6 +10,7 @@ vi.mock("./SchedulePhoto", () => ({ default: () => null }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({ getCalendarFeedLinks: vi.fn() }));
 const { WeekDays } = await import("./HomeworkWeek");
+const { PortalDataProvider } = await import("./portalData");
 const { Item } = await import("./HomeworkBits");
 const { ExamOpens } = await import("./TodayParts");
 const { Hours } = await import("./ScheduleBits");
@@ -90,4 +91,16 @@ it("a class code with letters it never has is told so, not that it is too short"
   const asked = joinClassSchema.safeParse({ code: "LKO30Q" });
   expect(asked.success).toBe(false);
   expect(asked.error?.issues[0].message).toContain("never use I, O, 0 or 1");
+});
+
+it("work that could not be opened yet was not missed", () => {
+  const work = { id: "a", name: "Drill", much: "", sort: "skill", kind: "math", state: "missing" };
+  const { container } = render(
+    <PortalDataProvider data={{ viewer: "a" } as never}>
+      <Item work={work as never} onStart={() => {}} />
+    </PortalDataProvider>
+  );
+  expect(screen.getByText("Not open yet")).toBeTruthy();
+  expect(container.querySelector('[data-sign="missing"]')).toBeNull();
+  expect(container.textContent).not.toContain("Missing");
 });

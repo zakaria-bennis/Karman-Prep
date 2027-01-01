@@ -269,7 +269,7 @@ export default function SkillPage({
         ) : (
           DUE && (
             <p className={styles.due} data-rise>
-              <Icon name="check" size={14} />
+              <Icon name="clock" size={14} />
               Due {DUE}
             </p>
           )

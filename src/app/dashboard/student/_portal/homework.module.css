@@ -760,6 +760,11 @@
   align-content: stretch;
 }
 
+/* so does the next class, no taller than its words */
+.side[data-planned] > .classButton {
+  align-self: end;
+}
+
 /* ---- a phone ---- */
 @media (max-width: 959px) {
   .lead {

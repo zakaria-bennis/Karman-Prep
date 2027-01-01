@@ -163,6 +163,12 @@ const ICONS = {
     </>
   ),
   check: <path d="M5 12.500l4.500 4.500L19 7.500" strokeWidth="2.200" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.500" strokeWidth="2" />
+      <path d="M12 7.500V12l3 2" strokeWidth="2" />
+    </>
+  ),
   go: <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" strokeWidth="2" />,
 } satisfies Record<string, ReactNode>;
 export type IconName = keyof typeof ICONS | "trial" | "endless" | "word";

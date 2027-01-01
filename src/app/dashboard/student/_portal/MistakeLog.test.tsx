@@ -72,7 +72,11 @@ const rows = () =>
 const set = () => within(screen.getByRole("region", { name: "Mistake set" }));
 const START = /^Start the mistake set/;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // what was open is a step in the browser's history, and the next log would open on it
+  window.history.replaceState(null, "");
+});
 beforeEach(() => {
   play.mockClear();
   portal.today.dailyDone = false;

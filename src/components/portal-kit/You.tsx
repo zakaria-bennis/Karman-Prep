@@ -157,6 +157,19 @@ function SignIn({ email, locked }: { email: string; locked: boolean }) {
 export function AskToDelete({ email }: { email: string }) {
   const [sure, setSure] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  // the keyboard goes along: to the words as they open, and back to the button that opened them
+  const words = useRef<HTMLParagraphElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    (sure ? words : opener).current?.focus();
+  }, [sure]);
+  const show = (on: boolean) => {
+    moved.current = true;
+    setSaid(null);
+    setSure(on);
+  };
   const copy = () =>
     navigator.clipboard.writeText(CONTACT.support).then(
       () => setSaid({ tone: "done", text: "Address copied." }),
@@ -164,7 +177,13 @@ export function AskToDelete({ email }: { email: string }) {
     );
   if (!sure)
     return (
-      <button type="button" className={settings.fold} onClick={() => setSure(true)}>
+      <button
+        ref={opener}
+        type="button"
+        className={settings.fold}
+        aria-expanded={false}
+        onClick={() => show(true)}
+      >
         <b data-danger>Delete my account</b>
         <Chevron />
       </button>
@@ -175,8 +194,18 @@ export function AskToDelete({ email }: { email: string }) {
     `Please delete my Karman account and all my work.\n\nAccount email: ${email}`
   )}`;
   return (
-    <div className={settings.sure}>
-      <p>
+    <div
+      className={settings.sure}
+      role="group"
+      aria-label="Delete my account"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        show(false);
+      }}
+    >
+      <p ref={words} tabIndex={-1}>
         Ask to delete opens your email app. You can also write to the address below from your
         account&rsquo;s email. We confirm by email before deleting your account. This can&rsquo;t be
         undone.
@@ -194,14 +223,7 @@ export function AskToDelete({ email }: { email: string }) {
         </Row>
         {said && <Say tone={said.tone}>{said.text}</Say>}
       </div>
-      <button
-        type="button"
-        className={kit.quiet}
-        onClick={() => {
-          setSaid(null);
-          setSure(false);
-        }}
-      >
+      <button type="button" className={kit.quiet} onClick={() => show(false)}>
         Keep my account
       </button>
       <a className={kit.danger} href={ask}>

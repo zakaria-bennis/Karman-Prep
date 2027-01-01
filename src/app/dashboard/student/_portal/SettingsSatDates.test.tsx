@@ -57,3 +57,24 @@ it("a student with no such rule is never asked", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
   await waitFor(() => expect(server.save).toHaveBeenCalledTimes(2));
 });
+
+it("still asks when the server says nothing of the move while no date is ticked", async () => {
+  server.save.mockResolvedValue({ ok: true, chosen: [], next: null, pro: null });
+  await open(moveRuleLine(true));
+  fireEvent.click(box(/May 3/));
+  expect(screen.getByRole("alert")).toHaveTextContent("uses your one move");
+  expect(server.save).toHaveBeenCalledTimes(1);
+});
+
+it("a date that is not on College Board's list can be ticked again after it is taken off", async () => {
+  server.read.mockResolvedValue({
+    ok: true,
+    chosen: ["2031-03-20"],
+    next: "2031-03-20",
+    pro: null,
+  });
+  render(<SatDates />);
+  await waitFor(() => expect(box(/March 20/)).toBeChecked());
+  fireEvent.click(box(/March 20/));
+  await waitFor(() => expect(box(/March 20/)).not.toBeChecked());
+});

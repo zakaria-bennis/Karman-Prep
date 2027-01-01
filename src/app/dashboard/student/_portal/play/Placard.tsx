@@ -170,7 +170,10 @@ function Trial({ what, view }: { what: PlacardOf & { kind: "trial" }; view: RunV
         <h3>{COPY.goal}</h3>
         <ul>
           <Square value={goal && String(goal.questions)} label={COPY.questions} />
-          <Square value={goal && formatClock(goal.seconds)} label={COPY.time} />
+          <Square
+            value={goal && formatClock(goal.seconds).replace(/^(\d+):00$/, "$1")}
+            label={COPY.time}
+          />
           <Square value={goal && `${Math.round(goal.bar * 100)}%`} label={COPY.accuracy} />
         </ul>
       </div>

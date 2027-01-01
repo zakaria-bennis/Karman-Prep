@@ -45,6 +45,7 @@ import {
   WEEKS,
   dayName,
   emptyWeek,
+  notOpenYet,
   realWeek,
   planWeekOf,
   weekOf,
@@ -116,7 +117,9 @@ export default function Homework({
     real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
-  const FIRST = -(weekNow - 1) * 7 - today.getDay();
+  /** The weeks gone by that can be stepped back to; none before week 1 has come. */
+  const gone = Math.max(0, weekNow - 1);
+  const FIRST = -gone * 7 - today.getDay();
   /** Work finished on this page: the account's copy follows. */
   const [dailyHere, setDailyHere] = useState(false);
   const dailyDone = dailyHere || (real?.dailyDone ?? false);
@@ -405,7 +408,7 @@ export default function Homework({
       ? weekFor(0)
           .filter((d) => d.from < 0)
           .flatMap((d) => d.work)
-          .filter((w) => w.state === "missing" && !w.waits).length
+          .filter((w) => w.state === "missing" && !w.waits && !(real && notOpenYet(w))).length
       : 0;
   const lines =
     all === 0
@@ -438,7 +441,9 @@ export default function Homework({
     const ago = d - data.student.days;
     return form !== PLACEMENT_FORM && ago >= days[0].from && ago <= days[6].from;
   });
-  const exam = due !== null && (planned || !real || took || week >= 0) && (
+  // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
+  const none = !planned && data?.planId === "free" && data.student.exams.length > 0;
+  const exam = due !== null && !none && (planned || !real || took || week >= 0) && (
     <ExamBanner
       opens={planned && !real?.examOpensOn ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
@@ -557,7 +562,7 @@ export default function Homework({
             type="button"
             className={styles.arrow}
             aria-label={whole ? "The week before" : "The day before"}
-            disabled={whole ? week <= -(weekNow - 1) : at <= FIRST}
+            disabled={whole ? week <= -gone : at <= FIRST}
             onClick={() => go(at - (whole ? 7 : 1))}
           >
             <Chevron back />
@@ -566,10 +571,12 @@ export default function Homework({
             {whole ? (
               <>
                 {short(days[0])} to {short(days[6])}{" "}
-                <small>
-                  Week {weekNow + week}
-                  {weeks !== null && ` of ${weeks}`}
-                </small>
+                {weekNow + week > 0 && (
+                  <small>
+                    Week {weekNow + week}
+                    {weeks !== null && ` of ${weeks}`}
+                  </small>
+                )}
               </>
             ) : (
               <>

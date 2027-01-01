@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { usePlayViewer } from "./playViewer";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import type { StudentQuizReview } from "@/types/quiz";
@@ -53,7 +54,9 @@ export function ChallengePlay({
   const [done, setDone] = useState<ChallengeDone | null>(null);
   const [busy, setBusy] = useState(false);
   useReadyEnd(index >= questions.length - 1);
-  const attemptKey = `challenge-${today.day}`;
+  // each student's own: on a shared computer the next one found the last one's answer picked, and their clock running
+  const viewer = usePlayViewer();
+  const attemptKey = `challenge-${today.day}${viewer ? `-${viewer}` : ""}`;
   const unsent = useUnsent(attemptKey);
   // time on each question while the page is in view, sent with the answer for the ending's
   // "average" (the shell's own record runs only for saved runs)

@@ -630,7 +630,8 @@ export default function Rewards({
                 Switch to {chosen.name}
               </button>
             ) : (
-              <p className={cast.how}>{chosen.challenge}</p>
+              // earned already: its goal would read as still to do
+              !has && <p className={cast.how}>{chosen.challenge}</p>
             )}
           </div>
           <div className={cast.grid} role="group" aria-label="Characters">

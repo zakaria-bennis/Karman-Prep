@@ -51,7 +51,7 @@ describe("the welcome's SAT question", () => {
     const said = {
       pro: "You're a pro.",
       practice: "You're a pro.",
-      cohort: "You're on 9-week Cohort.",
+      cohort: "You're on the 9-week Cohort.",
     };
     for (const [planId, line] of Object.entries(said)) {
       cleanup();
