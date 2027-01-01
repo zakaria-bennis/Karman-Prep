@@ -9,7 +9,6 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => ({ readOnly: false }),
 }));
 vi.mock("./pause-actions", () => ({ actionSeeWarning: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { Stamped } from "./AssignParts";
 import { Said } from "./keptFocus";

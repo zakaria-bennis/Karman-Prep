@@ -22,7 +22,6 @@ vi.mock("../affiliate-actions", () => ({
   regenerateCodeAction: vi.fn(),
   removeStudentAction: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./teach-actions", () => ({
   actionSaveAttendance: calls.save,
   actionClassDay: calls.day,

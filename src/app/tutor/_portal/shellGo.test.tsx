@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // A press in the menu opens its page at once, and the portal's data is read afresh behind it, however long the server
-// takes, and when the router waits for ever after Back (useAddress.ts). The router's state is held as Next holds it (useActionQueue), with a server that answers when it is told to.
+// takes. Never through the router: its own reads, mixed with quick moves, made it load the whole page again at an
+// earlier address. The router's state is held as Next holds it (useActionQueue).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Suspense, createContext, startTransition, useContext, useMemo } from "react";
 import {
@@ -9,7 +10,8 @@ import {
 } from "next/dist/client/components/use-action-queue";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const server = vi.hoisted(() => ({ waiting: [] as (() => void)[] }));
+/** The reads under way: each answers when it is told to. */
+const server = vi.hoisted(() => ({ waiting: [] as (() => void)[], asked: 0 }));
 const Address = createContext("");
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => {
@@ -63,24 +65,15 @@ const data = {
 
 type State = { canonicalUrl: string; debugInfo: null };
 type Queue = Parameters<typeof useActionQueue>[0];
-// Next's dispatch (app-router-instance.js): a read is a promise the page waits on, a new address is there at once and
-// drops the read that was under way
-let under: object | null = null;
-/** The router waits for ever, as after a Back to a page it no longer has. */
-let stuck = false;
+/** What the router is asked for. */
+const asked: string[] = [];
 const queue = {
   state: { canonicalUrl: "/tutor", debugInfo: null } as State,
-  dispatch(asked: { type: string; url?: URL }, set: (state: State | Promise<State>) => void) {
-    const mine = (under = {});
-    if (stuck) return startTransition(() => set(new Promise(() => {})));
-    if (asked.type === "restore")
-      return set(
-        (queue.state = { canonicalUrl: asked.url!.pathname + asked.url!.search, debugInfo: null })
-      );
-    const read = new Promise<State>((ok) =>
-      server.waiting.push(() => under === mine && ok((queue.state = { ...queue.state })))
-    );
-    startTransition(() => set(read));
+  dispatch(what: { type: string; url?: URL }, set: (state: State | Promise<State>) => void) {
+    asked.push(what.type);
+    // a read of its own is a promise the page waits on
+    if (what.type !== "restore") return startTransition(() => set(new Promise(() => {})));
+    set((queue.state = { canonicalUrl: what.url!.pathname + what.url!.search, debugInfo: null }));
   },
 };
 
@@ -106,8 +99,21 @@ const press = async (name: string) => {
 };
 const page = () => screen.getByRole("heading", { level: 1 }).textContent;
 
+const answer = () => act(async () => server.waiting.splice(0).forEach((ok) => ok()));
+
 beforeEach(() => {
   cleanup();
+  Object.assign(server, { waiting: [], asked: 0 });
+  asked.length = 0;
+  vi.stubGlobal("fetch", (url: string) => {
+    if (url !== "/api/tutor/portal") return Promise.reject(new Error(url));
+    server.asked++;
+    return new Promise((ok) =>
+      server.waiting.push(() =>
+        ok({ ok: true, json: async () => ({ ...data, now: new Date().toISOString() }) })
+      )
+    );
+  });
   window.scrollTo = vi.fn() as never;
   vi.stubGlobal(
     "ResizeObserver",
@@ -118,7 +124,7 @@ beforeEach(() => {
   );
 });
 
-it("opens the page while the server has still to answer, one press after another, and reads once for each", async () => {
+it("opens the page while the server has still to answer, one press after another, one read at a time", async () => {
   await act(async () => {
     render(
       <Suspense>
@@ -129,20 +135,27 @@ it("opens the page while the server has still to answer, one press after another
   expect(page()).toBe("Today");
   await press("Students");
   expect(page()).toBe("Students");
-  expect(server.waiting).toHaveLength(1);
+  expect(server.asked).toBe(1);
+  await press("Schedule");
+  await press("Students");
   await press("Schedule");
   expect(page()).toBe("Schedule");
-  expect(server.waiting).toHaveLength(2);
-  // the answers come: the page stays
-  await act(async () => server.waiting.forEach((answer) => answer()));
+  expect(server.asked).toBe(1);
+  // the first answer comes: what was asked for since is read once
+  await answer();
+  expect(server.asked).toBe(2);
+  await answer();
   expect(page()).toBe("Schedule");
+  expect(server.asked).toBe(2);
   // pressed where it already is, it is read afresh
   await press("Schedule");
-  expect(server.waiting).toHaveLength(3);
+  expect(server.asked).toBe(3);
+  await answer();
+  // the router only ever heard the addresses
+  expect(new Set(asked)).toEqual(new Set(["restore"]));
 });
 
-it("opens what is pressed after Back, and reads again, though the router itself never answers", async () => {
-  await act(async () => server.waiting.splice(0).forEach((answer) => answer()));
+it("opens what is pressed after Back, and reads again", async () => {
   await act(async () => {
     render(
       <Suspense>
@@ -152,25 +165,24 @@ it("opens what is pressed after Back, and reads again, though the router itself 
   });
   await press("Students");
   await press("Schedule");
-  await act(async () => server.waiting.splice(0).forEach((answer) => answer()));
-  const asked = vi.spyOn(queue, "dispatch");
-  stuck = true;
+  await answer();
+  await answer();
+  const reads = server.asked;
   const back = async (go: () => void) =>
     act(async () => {
       const moved = new Promise((r) => window.addEventListener("popstate", r, { once: true }));
       go();
       await moved;
-      await new Promise((r) => setTimeout(r));
     });
   await back(() => window.history.back());
   expect(page()).toBe("Students");
-  expect(asked.mock.calls.map(([x]) => x.type)).toContain("refresh");
+  expect(server.asked).toBe(reads + 1);
   await press("Today");
   expect(page()).toBe("Today");
   await back(() => window.history.back());
   await back(() => window.history.forward());
   expect(page()).toBe("Today");
-  stuck = false;
+  expect(new Set(asked)).toEqual(new Set(["restore"]));
 });
 
 it("Homework pressed in the menu leaves what was opened in it, with no step left behind", async () => {

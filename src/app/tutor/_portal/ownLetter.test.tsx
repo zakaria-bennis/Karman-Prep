@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   letters: [] as unknown[],
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => h.refresh }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.db.client }));
 vi.mock("@/lib/integrations/resend/client", () => ({

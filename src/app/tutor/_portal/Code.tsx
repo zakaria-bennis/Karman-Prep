@@ -6,7 +6,6 @@
 // Pro free for each while the plan is active, remove a student, see progress, assign work.
 // Laid out as Pay is (pay.module.css): the one thing at the left, the list at the right.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ROUTES } from "@/components/site/routes";
 import { TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/marketing/offer";
 import {
@@ -23,6 +22,7 @@ import { Empty, Head, Sheet } from "./Bits";
 import type { Go } from "./go";
 import { Face, dayIn, useTutor } from "./tutorData";
 import { failedLine } from "./PlanFailed";
+import { useQuietRefresh } from "./useQuietRefresh";
 import c from "./code.module.css";
 import p from "./pay.module.css";
 import t from "./tutor.module.css";
@@ -59,7 +59,7 @@ function planLine({ status, active, renews, ends }: AffiliateSeats): string {
 
 export default function Code({ onGo }: { onGo: Go }) {
   const { seats, students, readOnly } = useTutor();
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const mounted = useMounted();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -267,7 +267,7 @@ export default function Code({ onGo }: { onGo: Go }) {
                   : { ok: false };
             if (!res.ok) return;
             setAsk(null);
-            router.refresh();
+            refresh();
           }}
         >
           {ask === "code" ? "Make a new code" : "Remove"}

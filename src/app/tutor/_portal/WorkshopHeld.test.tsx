@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
 vi.mock("./workshop-actions", () => ({ actionWorkshopHeld: h.held }));
 vi.mock("./payout-actions", () => ({ actionPayOut: vi.fn() }));
 vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: h.refresh }) }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => h.refresh }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => ({

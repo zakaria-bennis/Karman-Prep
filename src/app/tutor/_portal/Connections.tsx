@@ -3,7 +3,6 @@
 // Connections in Account (founder, 2026-12-29: his pick of three, "option A"): every service in one list, whose
 // it is, whether it works and when it was last checked. One that broke is tinted red and says what is wrong in
 // as few words as it takes, with the button that mends it. A line never says what the one beside it says.
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Group, Row, Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
@@ -19,6 +18,7 @@ import { seen, useConnections } from "./useConnections";
 import type { Go } from "./go";
 import { ZoomLink } from "./ZoomLink";
 import { useWayBack } from "./wayBack";
+import { useQuietRefresh } from "./useQuietRefresh";
 import s from "./connections.module.css";
 
 const STATE: Record<Exclude<Connection["health"], "off">, { word: string; mark: MarkState }> = {
@@ -62,7 +62,7 @@ export function Connections({
   const { readOnly } = useTutor();
   const { all, checking, check } = useConnections();
   const mounted = useMounted();
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const back = useWayBack();
   const top = useRef<HTMLDivElement>(null);
   const [link, setLink] = useState<AppleLink>(null);
@@ -83,7 +83,7 @@ export function Connections({
     setBusy(false);
     if (!r.ok) return setSaid({ tone: "problem", text: r.error });
     setAsked(null);
-    router.refresh();
+    refresh();
   };
   const apple = (what: "show" | "reset" | "off") =>
     run(async () => {

@@ -11,7 +11,6 @@
 //                the wrong one. It always stays open and says what was added, on the next one with nothing
 //                ahead, right after the last.
 //                With the tutor's plan off it opens on that instead, before anything is filled in.
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
@@ -32,6 +31,7 @@ import st from "./statuses.module.css";
 import s from "./student.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
 import { useFits, zoneHere } from "./useFits";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 export function JoinNext({
   url,
@@ -111,7 +111,7 @@ function Fields({
   /** Each time one is added. */
   onAdded?: () => void;
 }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { sessions } = useTutor();
   const [who, setWho] = useState(start ?? (students.length === 1 ? students[0].clerkId : ""));
   /** Every week, or once, when the tutor has said which. */
@@ -172,7 +172,7 @@ function Fields({
     const r = await actionAddOwnSession(ask).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "The session wasn't saved. Check your connection.");
-    router.refresh();
+    refresh();
     onAdded?.();
     const row = weekly(begins, r.value, zoneHere(), at.time);
     const on = dateLong(begins);

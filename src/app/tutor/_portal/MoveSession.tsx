@@ -4,7 +4,6 @@
 // whether the same session in the weeks after goes with it. A time the tutor teaches at already is refused, with
 // the reason, as soon as it is picked (useFits.ts). The family is emailed at once (founder, 2026-12-30), and the
 // tutor is told who will be and then who was, so nobody is left thinking someone knows.
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
@@ -22,6 +21,7 @@ import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { clock, dateLong, useStudentById, useTutor } from "./tutorData";
 import { useFits, zoneHere } from "./useFits";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** The same session, on other weeks. */
 export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) =>
@@ -59,7 +59,7 @@ export function MoveSession({
   /** With the new time (ISO). */
   onMoved: (to: string) => void;
 }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { sessions } = useTutor();
   const student = useStudentById()(of.studentId);
   const [at, setAt] = useState(() => atOf(of.start));
@@ -85,8 +85,8 @@ export function MoveSession({
   // changed on another page: the sessions are read again
   const stale = taken === NOT_FOUND || taken === CHANGED;
   useEffect(() => {
-    if (stale) router.refresh();
-  }, [stale, router]);
+    if (stale) refresh();
+  }, [stale, refresh]);
   const pick = (more: Partial<typeof at>) => {
     setError(null);
     setAt({ ...at, ...more });
@@ -99,10 +99,10 @@ export function MoveSession({
     const r = await actionMoveOwnSession(ask).catch(() => null);
     setBusy(false);
     if (!r?.ok) {
-      if (r) router.refresh();
+      if (r) refresh();
       return setError(r?.error ?? "The session wasn't moved. Check your connection.");
     }
-    router.refresh();
+    refresh();
     say(`Moved to ${dateLong(ask.start)}, ${clock(ask.start)}.`);
     setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
   };

@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 const calls = vi.hoisted(() => ({ back: vi.fn(), refresh: vi.fn(), start: vi.fn() }));
 const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: calls.refresh }) }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => calls.refresh }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("./own-session-actions", () => ({}));
 vi.mock("./booking-actions", () => ({

@@ -16,7 +16,6 @@ vi.mock("./ended-actions", () => ({
   actionSessionEnded: async () => null,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./Urgent", () => ({ Urgent: () => null, Slipping: () => null }));
 vi.mock("./pause-actions", () => ({}));
 vi.mock("./teach-actions", () => ({}));

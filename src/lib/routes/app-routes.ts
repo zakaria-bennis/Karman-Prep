@@ -132,6 +132,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/tutor/homework",
   "/api/tutor/link/[service]/callback",
   "/api/tutor/link/[service]/start",
+  "/api/tutor/portal",
   "/api/tutor/status",
   "/api/tutor/student",
   "/api/up",

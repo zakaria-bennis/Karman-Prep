@@ -4,7 +4,6 @@
 // written by POST /api/tutor/status. No session may overlap another the tutor teaches: a page asks as soon as a
 // time is picked (actionOwnSessionFits), and the database asks again as it is saved. Each action reads the tutor again and touches only their own sessions
 // with students on their code (src/lib/tutor-portal/own-sessions.ts).
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { readSatDates } from "@/lib/student/sat-dates";
@@ -133,7 +132,6 @@ export async function actionAddOwnSession(raw: AddInput): Promise<Done<number>> 
   if (added === null) return { ok: false, error: "The session wasn't saved. Try again." };
   if (typeof added === "object") return { ok: false, error: await taken(added.clash, a) };
   calendarSoon(a.tutor.userId);
-  revalidatePath("/tutor");
   return { ok: true, value: added };
 }
 
@@ -158,7 +156,6 @@ export async function actionMoveOwnSession(
     minutes: a.session.minutes,
     joinUrl: a.session.join,
   });
-  revalidatePath("/tutor");
   return { ok: true, value: { moved: done.ids.length, zoomLate: done.zoomLate, told } };
 }
 
@@ -203,7 +200,6 @@ export async function actionCancelOwnSession(
   if (off === "changed") return { ok: false, error: CHANGED };
   if (off === "failed") return { ok: false, error: "That didn't cancel. Try again." };
   calendarSoon(caller.userId);
-  revalidatePath("/tutor");
   return { ok: true, value: off };
 }
 
@@ -224,6 +220,5 @@ export async function actionOwnNoShow(raw: z.infer<typeof missedInput>): Promise
           ? "Its status has been sent, so it can't be marked as missed."
           : "That didn't save. Try again.",
     };
-  revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

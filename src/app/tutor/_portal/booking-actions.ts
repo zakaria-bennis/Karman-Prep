@@ -24,7 +24,6 @@
 //     own Cal account.
 // ============================================================
 
-import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { carryOutCancel } from "@/lib/bookings/cancel";
@@ -68,7 +67,6 @@ export async function pickCalEventTypeAction(input: { eventTypeId: number }): Pr
     eventTypeId: target.id,
     eventTypeTitle: target.title,
   });
-  revalidatePath("/tutor");
 }
 
 const cancelSchema = z.object({ bookingId: z.string().uuid() });
@@ -152,7 +150,6 @@ export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise
     to,
   });
   if (!asked) return { ok: false, error: "That didn't reach Karman. Try again in a minute." };
-  revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }
 
@@ -168,7 +165,6 @@ export async function actionTakeBackAsk(
   if (typeof caller === "string") return { ok: false, error: caller };
   const back = await takeBackAsk(parsed.data.bookingId, caller.userId, parsed.data.to);
   if (back === null) return { ok: false, error: "That wasn't taken back. Try again in a minute." };
-  revalidatePath("/tutor");
   return back === "answered"
     ? { ok: false, error: "Karman answered this already. Close it and open it again." }
     : { ok: true, value: back };

@@ -2,7 +2,6 @@
 
 // How a student is doing, at the top of their page: the same mark the lists show, and the button that marks them
 // as away until a day. While they are away nothing says they are slipping (src/lib/tutor-portal/rules.ts).
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Pill } from "@/components/portal-kit/kit";
@@ -15,6 +14,7 @@ import { Sheet } from "./Bits";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** The one mark a student wears, the same on every page. */
 export function Mark({ of }: { of: Pick<RosterStudent, "slip" | "away" | "lastActive"> }) {
@@ -24,7 +24,7 @@ export function Mark({ of }: { of: Pick<RosterStudent, "slip" | "away" | "lastAc
 }
 
 export function Away({ of }: { of: RosterStudent }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { readOnly } = useTutor();
   const [open, setOpen] = useState(false);
   const [until, setUntil] = useState(() => dayAhead(7));
@@ -41,7 +41,7 @@ export function Away({ of }: { of: RosterStudent }) {
       return setError(r?.error ?? "That didn't save. Check your connection.");
     }
     setOpen(false);
-    router.refresh();
+    refresh();
   };
 
   return (

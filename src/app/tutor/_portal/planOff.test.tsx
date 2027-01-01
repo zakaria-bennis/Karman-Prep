@@ -27,7 +27,6 @@ vi.mock("./actions", () => ({
 vi.mock("./askStudent", () => ({
   askStudent: vi.fn(async () => ({ ok: false, error: NOT_YOURS })),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../affiliate-actions", () => ({}));
 vi.mock("./homework-actions", () => ({ actionGiveOffers: vi.fn() }));
 vi.mock("./dishonesty-actions", () => ({

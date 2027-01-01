@@ -13,7 +13,6 @@ vi.mock("server-only", () => ({}));
 vi.mock("./askStudent", () => ({ askStudent: h.view }));
 vi.mock("./teach-actions", () => ({ actionSaveNote: h.note, actionSaveStudentDates: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: h.plan }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./Away", () => ({ Away: () => null }));
 vi.mock("./Dishonesty", () => ({ Dishonesty: () => null }));
 vi.mock("./ChatPause", () => ({ ChatPause: () => null }));

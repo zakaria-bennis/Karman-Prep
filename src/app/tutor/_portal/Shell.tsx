@@ -12,7 +12,7 @@
 // Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
 import { useOnePress } from "./onePress";
-import { useQuietRefresh } from "./useQuietRefresh";
+import { Refresh, usePortalData, useQuietRefresh } from "./useQuietRefresh";
 import { useAddress } from "./useAddress";
 import { openHere } from "@/app/dashboard/student/_portal/backSteps";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
@@ -484,12 +484,19 @@ function Shell({ data }: { data: TutorData }) {
 }
 
 /** The tutor portal, given everything the server read for the signed-in tutor. */
-export default function TutorPortal({ data }: { data: TutorData }) {
+export default function TutorPortal(of: {
+  data: TutorData;
+  /** Made-up data, never read again. */
+  sample?: boolean;
+}) {
+  const [data, refresh] = usePortalData(of.data, of.sample);
   return (
-    <TutorProvider data={data}>
-      <Suspense>
-        <Shell data={data} />
-      </Suspense>
-    </TutorProvider>
+    <Refresh.Provider value={refresh}>
+      <TutorProvider data={data}>
+        <Suspense>
+          <Shell data={data} />
+        </Suspense>
+      </TutorProvider>
+    </Refresh.Provider>
   );
 }

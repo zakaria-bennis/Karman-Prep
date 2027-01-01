@@ -27,6 +27,7 @@ import {
 } from "./payment-actions";
 import { returnNotice } from "./returnNotice";
 import { Face, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 import s from "./account.module.css";
 import t from "./tutor.module.css";
 
@@ -43,6 +44,7 @@ export default function Account({
   onTour?: () => void;
 }) {
   const data = useTutor();
+  const refresh = useQuietRefresh();
   const { signOut, leaving } = useSignOut();
   const [acct, setAcct] = useState<AccountState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,13 +72,15 @@ export default function Account({
     // back from Stripe's setup: its own answer is read first, so a finished one never says "Finish setup"
     const fromStripe = new URLSearchParams(window.location.search).get("payouts") === "back";
     const asked = fromStripe
-      ? actionRefreshAccountStatus().then(actionAccount, actionAccount)
+      ? actionRefreshAccountStatus()
+          .then(refresh, () => {})
+          .then(actionAccount)
       : actionAccount();
     asked.then(
       (r) => (r.ok ? setAcct(r.value) : setFailed(true)),
       () => setFailed(true)
     );
-  }, []);
+  }, [refresh]);
   useEffect(() => {
     if (staff) load();
   }, [staff, load]);
@@ -101,7 +105,8 @@ export default function Account({
       () => true,
       () => false
     );
-    if (!saved) setError({ at: "cal", text: "That didn't save. Try again." });
+    if (saved) refresh();
+    else setError({ at: "cal", text: "That didn't save. Try again." });
     const r = await actionAccount().catch(() => null);
     if (r?.ok) setAcct(r.value);
     setBusy(null);

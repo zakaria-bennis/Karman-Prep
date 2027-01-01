@@ -28,7 +28,6 @@ const tutor = vi.hoisted(() => ({
   seats: null as unknown,
 }));
 vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../affiliate-actions", () => ({
   openBillingPortalAction: vi.fn(async () => ({ ok: false, error: "Not now." })),
   regenerateCodeAction: vi.fn(),

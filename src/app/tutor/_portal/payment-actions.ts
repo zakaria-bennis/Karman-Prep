@@ -14,7 +14,6 @@
 //    Express dashboard for the tutor (transactions, tax forms).
 // ============================================================
 
-import { revalidatePath } from "next/cache";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
 import { headers } from "next/headers";
@@ -157,7 +156,6 @@ export async function actionRefreshAccountStatus(): Promise<{
     })
     .eq("id", caller.id);
 
-  revalidatePath("/tutor");
   return {
     payouts_enabled: status.payouts_enabled,
     charges_enabled: status.charges_enabled,

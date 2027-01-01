@@ -15,7 +15,6 @@ const h = vi.hoisted(() => ({
   noNote: false,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.db.client }));
 vi.mock("@/lib/integrations/resend/client", () => ({

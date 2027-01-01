@@ -1,7 +1,6 @@
 "use server";
 
 // Disconnect a tutor's own calendar (CalendarLink.tsx). Connecting goes through /api/tutor/calendar.
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tutorWriter } from "@/lib/tutor-portal/access";
 import { calendarSoon, disconnectCalendar } from "@/lib/tutor-calendar/connection";
@@ -20,6 +19,5 @@ export async function actionDisconnectCalendar(raw: z.infer<typeof input>): Prom
     return { ok: false, error: "It wasn't disconnected. Try again." };
   }
   calendarSoon(caller.userId);
-  revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

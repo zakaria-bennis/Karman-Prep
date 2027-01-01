@@ -14,7 +14,7 @@ const { add, cancel, mails, move, missed, fits, refresh } = vi.hoisted(() => ({
   mails: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => refresh }));
 vi.mock("./own-session-actions", () => ({
   actionAddOwnSession: add,
   actionCancelOwnSession: cancel,

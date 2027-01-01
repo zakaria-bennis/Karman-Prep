@@ -20,7 +20,6 @@ vi.mock("./AttendSheet", () => ({
   AttendSheet: ({ of, onSaved }: { of: { id: string } | null; onSaved: () => void }) =>
     of ? <button onClick={onSaved}>sheet of {of.id}</button> : null,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));

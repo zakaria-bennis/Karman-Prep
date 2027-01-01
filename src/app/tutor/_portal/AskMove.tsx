@@ -3,7 +3,6 @@
 // A Karman tutor asks Karman to move a Private session, inside its sheet on Schedule: only the founder moves one
 // (founder, 2026-12-30). They pick the time they suggest; a time they teach at already is said before it is
 // sent. The session stays where it is until he answers.
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -14,6 +13,7 @@ import { atOf, NewTime, type At } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** Where their ask stands, on the session's sheet. */
 export const askedLine = ({ to, kept }: NonNullable<TutorSession["asked"]>) =>
@@ -34,7 +34,7 @@ export function AskMove({
   /** With the time they suggest (ISO). */
   onAsked: (to: string) => void;
 }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { sessions } = useTutor();
   const [at, setAt] = useState(() => atOf(of.asked && !of.asked.kept ? of.asked.to : of.start));
   const [busy, setBusy] = useState(false);
@@ -61,7 +61,7 @@ export function AskMove({
     }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't reach Karman. Check your connection.");
-    router.refresh();
+    refresh();
     onAsked(to);
   };
 

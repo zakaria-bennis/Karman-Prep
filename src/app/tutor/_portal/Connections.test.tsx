@@ -18,7 +18,7 @@ const m = vi.hoisted(() => ({
   unlink: vi.fn(),
   refresh: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: m.refresh }) }));
+vi.mock("./useQuietRefresh", () => ({ useQuietRefresh: () => m.refresh }));
 vi.mock("./tutorData", () => ({ useTutor: () => m.data }));
 vi.mock("./calendar-actions", () => ({ actionDisconnectCalendar: m.off }));
 vi.mock("./settings-actions", () => ({ actionUnlink: m.unlink }));

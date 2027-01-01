@@ -40,7 +40,7 @@ export default function SamplePortal({
   });
   return (
     <SampleViews.Provider value={views}>
-      <TutorPortal data={data} />
+      <TutorPortal data={data} sample />
     </SampleViews.Provider>
   );
 }

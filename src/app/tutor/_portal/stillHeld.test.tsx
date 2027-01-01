@@ -13,7 +13,6 @@ const h = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("./ended-actions", () => ({ actionSessionEnded: h.ended }));
 vi.mock("./actions", () => ({ actionClassView: h.view }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./pause-actions", () => ({ actionSeeWarning: vi.fn() }));
 vi.mock("./teach-actions", () => ({ actionKeepPro: vi.fn() }));
 vi.mock("./status-actions", () => ({ actionStartLink: vi.fn() }));

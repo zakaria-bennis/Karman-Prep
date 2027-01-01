@@ -1,7 +1,6 @@
 "use server";
 
 // Marking a student as away, and back again, from their page (Away.tsx).
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
 import { whyNot } from "@/lib/tutor-portal/code-student";
@@ -32,6 +31,5 @@ export async function actionSetAway(raw: z.infer<typeof input>): Promise<Done> {
   const student = await userIdOf(clerkId);
   if (!student || !(await setAway(caller.userId, student, until ?? today)))
     return { ok: false, error: "That didn't save. Try again." };
-  revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }
