@@ -11,6 +11,7 @@
 // A Karman tutor's menu: Today, Students, Schedule, Chat, Pay. An affiliate tutor's: Today, Students,
 // Schedule, Homework, Statuses, Code.
 import { useHoverRail } from "@/components/portal-kit/useHoverRail";
+import { useOnePress } from "./onePress";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -91,6 +92,7 @@ const MENUS = {
 function Shell({ data }: { data: TutorData }) {
   const q = useSearchParams();
   const refresh = useQuietRefresh();
+  const onePress = useOnePress();
   // the portal's own address: /tutor, or a sample page of it (src/app/dev/tutor-tour)
   const path = usePathname() || "/tutor";
   const still = useStill();
@@ -159,7 +161,8 @@ function Shell({ data }: { data: TutorData }) {
   const unread =
     data.unread.reduce((n, c) => n + c.count, 0) +
     (data.families ?? []).reduce((n, f) => n + f.unread, 0);
-  const lit: TutorPage = student || klass ? "students" : page;
+  // the tour's practice class is on Students, whichever page it was started from
+  const lit: TutorPage = tour === "run" || student || klass ? "students" : page;
   /** One form of the menu: its items, and the lit one's place in them. A page the phone's bar has no
    *  picture for (Pay) lights the profile picture it is reached from. */
   const formOf = (form: NavForm) => {
@@ -266,6 +269,7 @@ function Shell({ data }: { data: TutorData }) {
       className={`kp-shell ${portalFontVars} ${styles.shell} ${t.tutor}`}
       data-mode={dark ? "dark" : "light"}
       data-notice-low
+      onClickCapture={onePress}
       suppressHydrationWarning
     >
       <KeptModeScript look={look} />
@@ -421,6 +425,7 @@ function Shell({ data }: { data: TutorData }) {
         <Welcome
           first={data.first}
           kind={data.kind}
+          phone={railNow === false}
           onStart={() => answer(true)}
           onSkip={() => answer(false)}
         />
