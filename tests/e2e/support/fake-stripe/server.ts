@@ -159,8 +159,9 @@ function api({ m, p, b }: Call): Obj {
     case "customers": {
       if (id === "search") {
         const wanted = /metadata\['userId'\]:'([^']+)'/.exec(b.query ?? "")?.[1];
+        const email = /^email:'(.+)'$/.exec(b.query ?? "")?.[1]?.replace(/\\(.)/g, "$1");
         return listed(
-          all("customer", (c) => c.metadata?.userId === wanted),
+          all("customer", (c) => (email ? c.email === email : c.metadata?.userId === wanted)),
           b
         );
       }

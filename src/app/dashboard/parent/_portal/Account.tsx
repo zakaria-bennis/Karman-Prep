@@ -8,6 +8,7 @@
 //              payments with receipts, and Stripe. For the parent who pays a Pro plan, the
 //              student's own billing rows follow (OwnBilling, naming the child): card, receipts
 //              and cancel; the payments and Stripe link show otherwise
+//   StillPaying  a running plan they pay for whose student is not connected
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
@@ -46,6 +47,7 @@ import {
   disconnectStudentAction,
 } from "../invite-actions";
 import { CodeForm, SeatLink } from "./LinkFirst";
+import { StillPaying } from "./StillPaying";
 import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
 import { dateOf, timeOf } from "./bits";
@@ -315,7 +317,9 @@ function Student({ id, name }: { id: string; name: string }) {
       </Row>
       {sure && (
         <div className={styles.sure}>
-          <Say>You stop seeing {name}&rsquo;s practice.</Say>
+          <Say>
+            You stop seeing {name}&rsquo;s practice. A plan you pay for goes on until you cancel it.
+          </Say>
           <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
             Keep
           </button>
@@ -605,6 +609,7 @@ export function Account() {
           </Group>
         )}
         {child && <Plan />}
+        <StillPaying />
         <Updates />
       </div>
       <div className={styles.accountCol}>

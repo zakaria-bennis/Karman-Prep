@@ -1,0 +1,84 @@
+import "server-only";
+/*
+ * Running plans this account pays for whose student is not connected to it: a parent who paid and was then
+ * disconnected, by either side, or who paid through a student's link and never connected. The card goes on being
+ * charged, so the parent portal's Account lists them with Stripe's page to cancel (2027-01-01). Who pays is
+ * isPayer's rule (src/lib/billing-portal/stripe.ts): the customer made for this account, or billed to its email.
+ * Nothing of the student but the first name.
+ */
+import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+
+export interface StillPaying {
+  /** The plan's row, which billing opens with. */
+  id: string;
+  studentFirstName: string | null;
+  planId: string | null;
+  /** The next payment, or the last day when the plan already ends. */
+  at: string | null;
+  ends: boolean;
+}
+type Viewer = { clerkId: string; email: string | null };
+
+/** Stripe's customers made for the account or billed to its email. */
+export async function customersOf(viewer: Viewer): Promise<string[]> {
+  const { stripe } = await import("@/lib/integrations/stripe/client");
+  const quoted = (s: string) => `'${s.replace(/[\\']/g, "\\$&")}'`;
+  const ask = (query: string) => stripe.customers.search({ query, limit: 100 });
+  const email = viewer.email?.trim();
+  const found = await Promise.all([
+    ask(`metadata['userId']:${quoted(viewer.clerkId)}`),
+    ...(email ? [ask(`email:${quoted(email)}`)] : []),
+  ]);
+  return [...new Set(found.flatMap((r) => r.data.map((c) => c.id)))];
+}
+
+/** A failed read throws: "nothing" would hide a plan that goes on charging. */
+export async function stillPaying(
+  viewer: Viewer,
+  linkedClerkIds: string[],
+  db: UntypedAdmin = untypedAdmin(),
+  customers: (viewer: Viewer) => Promise<string[]> = customersOf
+): Promise<StillPaying[]> {
+  const mine = await customers(viewer);
+  if (!mine.length) return [];
+  const { data, error } = await db
+    .from("subscriptions")
+    .select("id, user_id, plan_id, status, current_period_end, cancel_at, cancel_at_period_end")
+    .in("stripe_customer_id", mine)
+    .in("status", [...LIVE_SUBSCRIPTION_STATUSES]);
+  if (error) throw error;
+  type Row = {
+    id: string;
+    user_id: string;
+    plan_id: string | null;
+    current_period_end: string | null;
+    cancel_at: string | null;
+    cancel_at_period_end: boolean | null;
+  };
+  const rows = ((data ?? []) as Row[]).filter(
+    (r) => r.user_id !== viewer.clerkId && !linkedClerkIds.includes(r.user_id)
+  );
+  if (!rows.length) return [];
+  const names = await db
+    .from("users")
+    .select("clerk_id, first_name")
+    .in(
+      "clerk_id",
+      rows.map((r) => r.user_id)
+    );
+  if (names.error) throw names.error;
+  const first = new Map(
+    ((names.data ?? []) as { clerk_id: string; first_name: string | null }[]).map((u) => [
+      u.clerk_id,
+      u.first_name,
+    ])
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    studentFirstName: first.get(r.user_id) ?? null,
+    planId: r.plan_id,
+    at: r.cancel_at ?? r.current_period_end,
+    ends: !!(r.cancel_at || r.cancel_at_period_end),
+  }));
+}

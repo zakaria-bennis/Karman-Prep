@@ -53,6 +53,50 @@ for (const [size, look] of Object.entries(SIZES))
       await expect(page.getByRole("button", { name: /Start the free trial|^Pay/ })).toHaveCount(0);
     });
 
+    test("a parent who pays and disconnects still sees the plan, and can cancel it", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const parent = await person(db!, "Paula", "parent");
+      const kid = await person(db!, "Milo");
+      await db!
+        .from("parent_student_links")
+        .insert({ parent_user_id: parent.id, student_user_id: kid.id });
+      await signIn(context, parent, baseURL!);
+      await page.goto(payPath(payToken(kid.id, PAY_LINK_SECRET)!));
+      await page.getByRole("button", { name: "Start the free trial" }).click();
+      await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}`));
+      // signed in, their own email stands there already (Stripe keeps it as it is)
+      await expect(page.getByLabel("Email")).toHaveValue(/@karman\.local$/);
+      await page.getByLabel(/card/i).fill(newCard());
+      await page.getByRole("button", { name: /^Pay/ }).click();
+      await expect(page.getByRole("heading", { name: "Milo has Pro" })).toBeVisible();
+
+      // connected, the plan stands on the student's own card, not twice
+      await page.goto("/dashboard/parent?page=account");
+      await expect(page.getByText("You also pay for")).toHaveCount(0);
+      await page.getByRole("button", { name: "Disconnect" }).click();
+      await expect(page.getByText(/A plan you pay for goes on until you cancel it/)).toBeVisible();
+      await page.getByRole("button", { name: "Disconnect" }).click();
+
+      const plan = page.getByRole("button", { name: "Card or cancel" });
+      await expect(page.getByText("Pro for Milo")).toBeVisible();
+      await expectNoSideScroll(page);
+      await plan.click();
+      await expect(page).toHaveURL(new RegExp(`^${STRIPE_HOME}/portal/`));
+      await page.getByRole("button", { name: /cancel/i }).click();
+      const ends = async () => {
+        const { data } = await db!
+          .from("subscriptions")
+          .select("cancel_at, cancel_at_period_end")
+          .eq("user_id", kid.clerkId)
+          .single();
+        return !!(data?.cancel_at || data?.cancel_at_period_end);
+      };
+      await expect.poll(ends).toBe(true);
+    });
+
     test("a Cohort seat open on two screens is paid once", async ({ page, context, baseURL }) => {
       const who = await person(db!, "Ines");
       const cohort = await cohortFor(db!, who);
