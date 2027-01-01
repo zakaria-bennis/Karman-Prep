@@ -200,6 +200,15 @@ export default function StatusPage({
     (c) => c === "portal" || !!draft.can[c]
   );
 
+  /** The session's day, by the tutor's clock: a student has one status a session. */
+  const day = new Date(draft.start).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const hourIn = (timeZone?: string) => new Date(draft.start).toLocaleString("en-US", { timeZone });
+  const familyTime = !!draft.familyZone && hourIn(draft.familyZone) !== hourIn();
+
   const flip = (skill: string) => {
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
     setPicks(now);
@@ -325,18 +334,23 @@ export default function StatusPage({
       )}
       <section className={`${glass} ${s.panel}`} aria-labelledby="status">
         <header>
-          <h2 id="status">{title ?? `${draft.first}'s status`}</h2>
+          <h2 id="status">
+            {title ?? `${draft.first}'s status`}, {day}
+          </h2>
           <small>
-            {draft.edited
-              ? "Your edits are kept"
-              : draft.fromTranscript && draft.polished
-                ? "Written from the transcript"
-                : `Written from ${draft.first}'s practice`}
+            {sent
+              ? "Sent"
+              : draft.edited
+                ? "Your edits are kept"
+                : draft.fromTranscript && draft.polished
+                  ? "Written from the transcript"
+                  : `Written from ${draft.first}'s practice`}
           </small>
         </header>
         {!sent && !draft.edited && (draft.why || !draft.polished) && (
           <NoTranscript why={draft.why ?? "unwritten"} />
         )}
+        {familyTime && <p className={s.quiet}>Times are in the family&apos;s own time.</p>}
         <textarea
           className={st.words}
           value={text}

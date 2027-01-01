@@ -41,6 +41,8 @@ const DRAFT = {
   others: [],
   overdue: 0,
   open: 0,
+  start: new Date(2026, 11, 24, 19).toISOString(),
+  familyZone: null as string | null,
   ended: new Date(Date.now() - 3_600_000).toISOString(),
   due: "2027-01-05",
   notes: null,
@@ -70,6 +72,38 @@ beforeEach(() => {
   );
 });
 afterEach(cleanup);
+
+describe("which session it is about", () => {
+  it("heads the status with the session's day", async () => {
+    await open();
+    expect(screen.getByRole("heading", { name: "Ana's status, Thu, Dec 24" })).toBeInTheDocument();
+  });
+
+  it("says the times are the family's own only when theirs differ from the tutor's", async () => {
+    const line = "Times are in the family's own time.";
+    await open();
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, familyZone: here } });
+    await open();
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+    calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, familyZone: "Asia/Kolkata" } });
+    await open();
+    expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
+  it("says one that went out was sent, not that its edits are kept", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, edited: true, alreadySent: true, missed: [] },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText("Sent")).toBeInTheDocument();
+    expect(screen.queryByText("Your edits are kept")).toBeNull();
+  });
+});
 
 describe("sending a status", () => {
   it("sets the ticked homework, then sends", async () => {

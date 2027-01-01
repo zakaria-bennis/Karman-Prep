@@ -80,6 +80,13 @@ textarea.words:focus-visible {
   outline-offset: -2px;
 }
 
+/* one that has gone out is read, not written in */
+textarea.words:read-only {
+  resize: none;
+  background: none;
+  box-shadow: none;
+}
+
 .part {
   display: grid;
   gap: 8px;

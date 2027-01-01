@@ -12,7 +12,8 @@
 // session's transcript is kept, the hourly job writes the draft (draftForBooking, from
 // ./zoom-catch-up.ts), so it waits for the tutor to review. A kept draft is
 // written again only when asked (Write again) or when a transcript arrives for a draft made
-// without one; never over the tutor's own edits. One that has gone out shows the words that went.
+// without one; never over the tutor's own edits. Until they edit it, its Next Steps follow the homework and the next
+// session as they are when it is opened. One that has gone out shows the words that went.
 //
 // Homework is chosen for the tutor to confirm (./homework-rec.ts): from what was taught and the
 // student's last 7 days in the portal; with a key, the model may choose among those candidates
@@ -26,9 +27,10 @@
 //   linked   from the tutor's own linked Gmail or Outlook (./links.ts)
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dayKeyIn } from "@/lib/daily-ten/day";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
-import { livedZone } from "@/lib/mail/session-at";
+import { livedZone, zoneFor } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
 import { holdPay } from "@/lib/attendance/decide";
 import { outcomesOf } from "@/lib/attendance/read";
@@ -40,7 +42,15 @@ import { choosePicks, keptPicks, homeworkCandidates, type Pick } from "./homewor
 import { linkReady, zoomOpenTo } from "./links";
 import { whyNone, zoomGap, type NoTranscript } from "./no-transcript";
 import type { ZoomFacts } from "./zoom-setup";
-import { draftStatus, skillsNamed, type Status, type StatusInput } from "./status";
+import {
+  draftStatus,
+  dueIn,
+  skillsNamed,
+  withDue,
+  withNextSteps,
+  type Status,
+  type StatusInput,
+} from "./status";
 import { writeStatus } from "./status-ai";
 import { statusFacts } from "./status-facts";
 import {
@@ -53,6 +63,7 @@ import {
   type MailWay,
 } from "./status-mail";
 import { dueFor } from "./tasks";
+import { parentsOf, startOfNext, wentTo } from "./status-reads";
 import { loadStudentView } from "./student";
 import { transcriptGlance, withoutTimes } from "./transcript";
 import { pullZoomTranscript } from "./zoom";
@@ -79,6 +90,9 @@ export interface StatusDraft extends Status {
   overdue: number;
   /** Homework set and not yet done. */
   open: number;
+  /** When the session began (ISO), and the time zone its times are told in: null when they name theirs. */
+  start: string;
+  familyZone: string | null;
   /** When the session ended (ISO). */
   ended: string;
   /** The day its homework is due ("2027-01-05"), by the tutor's own clock. */
@@ -116,30 +130,6 @@ const NOT_SENT = "recap_email_sent.is.null,recap_email_sent.eq.false";
 
 type Booking = { studentId: string; start: string; end: string; minutes: number };
 
-async function parentsOf(studentUserId: string) {
-  const { data } = await db()
-    .from("parent_student_links")
-    .select("parent:users!parent_student_links_parent_user_id_fkey(id, email, time_zone)")
-    .eq("student_user_id", studentUserId);
-  type P = { id: string; email: string | null; time_zone: string | null };
-  type Row = { parent: P | P[] | null };
-  return ((data ?? []) as Row[]).flatMap((r) =>
-    Array.isArray(r.parent) ? r.parent : r.parent ? [r.parent] : []
-  );
-}
-
-/** Where a sent status went. */
-async function wentTo(bookingId: string): Promise<Channel[] | undefined> {
-  const { data } = await db()
-    .from("status_email_log")
-    .select("channels_used")
-    .eq("booking_id", bookingId)
-    .neq("status", "failed")
-    .order("sent_at", { ascending: false })
-    .limit(1);
-  return ((data ?? []) as { channels_used: Channel[] }[])[0]?.channels_used;
-}
-
 export async function buildStatusDraft(
   caller: TutorCaller,
   bookingId: string,
@@ -159,7 +149,7 @@ export async function buildStatusDraft(
       .select("clerk_id, first_name, time_zone")
       .eq("id", booking.studentId)
       .maybeSingle(),
-    parentsOf(booking.studentId),
+    parentsOf(d, booking.studentId),
     d
       .from("session_transcripts")
       .select("id, body, source")
@@ -201,7 +191,7 @@ export async function buildStatusDraft(
   const stored = st?.status_pending ?? null;
   // one that went out is never written again: it shows what the parents were sent
   const sent = !!st?.recap_email_sent;
-  const sentTo = sent ? await wentTo(bookingId) : undefined;
+  const sentTo = sent ? await wentTo(d, bookingId) : undefined;
   const went = sent ? st?.status_draft?.student_performance_progress : undefined;
   // the kept draft stands unless asked to write again, or a transcript has come since it was made.
   const stands =
@@ -213,13 +203,14 @@ export async function buildStatusDraft(
           !transcript ||
           (stored.fromTranscript && (stored.polished || !opts.again)))));
   const reuse = stands ? stored : null;
+  const own = reuse?.by === "tutor";
 
   // what was taught comes from the transcript alone (founder, 2026-12-30): what was read in it, else the skills
   // it names. With none, nothing is said of it: never the plan, and never what was ticked in session mode,
   // which still chooses the homework
   const marked = view.plan.filter((p) => p.covered).map((p) => p.skill);
   const named = transcript ? skillsNamed(transcript) : [];
-  const heard = kept && !reuse ? await taughtIn(booking.studentId, kept.id) : [];
+  const heard = kept && !sent && !own ? await taughtIn(booking.studentId, kept.id) : [];
   const covered = heard.length > 0 ? heard : named;
   const openHomework = view.homework.filter((h) => h.state !== "done");
   // homework: what was taught, and the last 7 days in the portal
@@ -240,7 +231,11 @@ export async function buildStatusDraft(
         overdue,
         sent || opts.viewing ? null : await modelChoice(candidates, first, transcript)
       );
-  const due = dueFor(view.next?.at ?? null, Date.now(), caller.zone);
+  const next = await startOfNext(d, bookingId, { ...booking, tutorId: caller.userId }, view.next);
+  // the day the tutor's own words give stands while it is ahead, so the homework is set for the day they say
+  const today = dayKeyIn(new Date(), zoneFor(caller.zone).timeZone);
+  const said = own ? dueIn(reuse.text, today) : null;
+  const due = said && said > today ? said : dueFor(next, Date.now(), caller.zone);
   const input: StatusInput = {
     first,
     tutorName: caller.name,
@@ -256,14 +251,21 @@ export async function buildStatusDraft(
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
     due,
-    next: view.next
+    next: next
       ? {
-          start: view.next.at,
-          end: new Date(Date.parse(view.next.at) + booking.minutes * 60_000).toISOString(),
+          start: next,
+          end: new Date(Date.parse(next) + booking.minutes * 60_000).toISOString(),
         }
       : null,
   };
   const draft = draftStatus(input);
+  // one the tutor has not edited follows the homework and the next session as they are now
+  const again =
+    reuse && !sent
+      ? own
+        ? withDue(reuse.text, due)
+        : withNextSteps(reuse.text, input)
+      : undefined;
   const written = reuse || sent || opts.viewing ? null : await writeStatus(input, transcript);
   // the tutor's words, or the AI's earlier ones: a plain draft never takes their place
   if (
@@ -311,7 +313,7 @@ export async function buildStatusDraft(
   return {
     ...draft,
     subject: reuse?.subject ?? draft.subject,
-    text: went ?? reuse?.text ?? written?.text ?? draft.text,
+    text: went ?? again ?? reuse?.text ?? written?.text ?? draft.text,
     bookingId,
     first,
     studentClerkId: s.clerk_id,
@@ -326,7 +328,9 @@ export async function buildStatusDraft(
     others: candidates.filter((c) => !picks.includes(c)),
     overdue,
     open: openHomework.length,
+    start: booking.start,
     ended: booking.end,
+    familyZone: family && zones.length < 2 ? family : null,
     due,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     why: transcript ? null : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
@@ -337,7 +341,7 @@ export async function buildStatusDraft(
     alreadySent: sent,
     sentTo,
     missed: sent ? await missedEmails(d, bookingId, inboxesOf(parents)) : [],
-    edited: reuse?.by === "tutor",
+    edited: own,
   };
 }
 
@@ -447,7 +451,7 @@ export const sendMissed = async (
   bookingId: string,
   studentId: string,
   email: string
-) => mailMissed(db(), caller, bookingId, inboxesOf(await parentsOf(studentId)), email);
+) => mailMissed(db(), caller, bookingId, inboxesOf(await parentsOf(db(), studentId)), email);
 
 export async function sendStatus(
   caller: TutorCaller,
@@ -517,7 +521,7 @@ export async function sendStatus(
   const now = new Date().toISOString();
   const tutorId = st.tutor_id ?? caller.userId;
   const [parents, rate] = await Promise.all([
-    parentsOf(booking.studentId),
+    parentsOf(d, booking.studentId),
     // the session's own tutor's rate, even when an admin sends it for them
     d.from("users").select("hourly_rate").eq("id", tutorId).maybeSingle(),
   ]);

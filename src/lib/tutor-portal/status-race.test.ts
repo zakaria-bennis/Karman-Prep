@@ -43,6 +43,9 @@ vi.mock("./status-facts", () => ({ statusFacts: () => ({}) }));
 vi.mock("./status", () => ({
   draftStatus: () => ({ subject: "Ana Status", text: "Plain." }),
   skillsNamed: () => [],
+  dueIn: () => null,
+  withDue: (text: string) => text,
+  withNextSteps: (text: string) => text,
 }));
 vi.mock("./student", () => ({
   loadStudentView: async () => ({

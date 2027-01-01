@@ -270,6 +270,13 @@ export function withDue(text: string, due: string): string {
   return text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
 }
 
+/** A draft nobody has edited, with its Next Steps as they stand now: the homework, its day, the next session. */
+export const withNextSteps = (text: string, i: StatusInput): string =>
+  text.replace(
+    /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
+    (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
+  );
+
 /** What is improving, what is left, and what it is for. */
 function outlook(i: StatusInput): string {
   const { improving, weak, habit, sat } = i.facts;
