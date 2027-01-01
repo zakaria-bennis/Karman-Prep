@@ -37,6 +37,22 @@ describe("moving a weekly row", () => {
     ]);
   });
 
+  it("keeps the week the clocks go forward over the hour, an hour later on the wall that day alone", () => {
+    // 2:30 AM on Sundays; March 14, 2027 has none, so it is 3:30 AM
+    const night = weekly("2027-03-07T08:30:00.000Z", 3, "America/Chicago").map((start) => ({
+      start,
+    }));
+    expect(night.map((n) => n.start)).toEqual([
+      "2027-03-07T08:30:00.000Z",
+      "2027-03-14T08:30:00.000Z",
+      "2027-03-21T07:30:00.000Z",
+    ]);
+    const all = (from: number) =>
+      movedRow(night, night[from].start, night[from].start, "America/Chicago").map((m) => m.of);
+    expect(all(0)).toEqual(night);
+    expect(all(1)).toEqual(night.slice(1));
+  });
+
   it("leaves out one on another day or hour, and keeps the gap of a canceled week", () => {
     const other = { id: 9, start: "2027-03-12T23:00:00.000Z" };
     const moved = movedRow([row[0], other, row[2]], row[0].start, "2027-03-04T23:00:00.000Z", zone);

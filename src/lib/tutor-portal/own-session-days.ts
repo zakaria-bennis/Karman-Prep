@@ -30,8 +30,10 @@ function weeksOn(start: string, weeks: number, zone: string): string {
   const first = Date.parse(start);
   const plain = first + weeks * 7 * DAY;
   // an hour out after the clocks changed: moved back by what the wall says
-  const off = wall(plain, zone) - (wall(first, zone) + weeks * WEEK_MIN);
-  return new Date(plain - off * 60_000).toISOString();
+  const wanted = wall(first, zone) + weeks * WEEK_MIN;
+  const same = plain - (wall(plain, zone) - wanted) * 60_000;
+  // an hour the clocks skip that night: the one after it, as a phone's calendar has it
+  return new Date(wall(same, zone) === wanted ? same : Math.max(plain, same)).toISOString();
 }
 
 /** `weeks` sessions a week apart from the first, at the same time on the wall. */
@@ -44,7 +46,12 @@ export const weekly = (start: string, weeks: number, zone: string): string[] =>
  *  wall; null when they are not. */
 export function weeksBetween(first: string, other: string, zone: string): number | null {
   const apart = wall(Date.parse(other), zone) - wall(Date.parse(first), zone);
-  return apart % WEEK_MIN === 0 ? apart / WEEK_MIN : null;
+  const weeks = Math.round(apart / WEEK_MIN);
+  const on = (a: string, n: number, b: string) => Date.parse(weeksOn(a, n, zone)) === Date.parse(b);
+  // the night the clocks skip its hour, either of them is an hour on
+  return apart === weeks * WEEK_MIN || on(first, weeks, other) || on(other, -weeks, first)
+    ? weeks
+    : null;
 }
 
 /** Where each session of a weekly row goes when the first of them moves to `to`: as many weeks after it as
