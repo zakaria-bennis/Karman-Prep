@@ -86,7 +86,14 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 13, 12) });
   window.localStorage.clear();
   Element.prototype.scrollIntoView = calls.scroll;
-  data.current = { kind: "affiliate", readOnly: false, students, classes: [], sessions: [] };
+  data.current = {
+    kind: "affiliate",
+    readOnly: false,
+    students,
+    classes: [],
+    sessions: [],
+    seats: null,
+  };
   data.current.now = new Date().toISOString();
 });
 afterEach(() => {

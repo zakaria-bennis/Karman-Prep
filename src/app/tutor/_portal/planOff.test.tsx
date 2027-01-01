@@ -7,7 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const NOT_YOURS = "This student isn't one of yours.";
 const seats = { code: "ABC", used: 1, limit: 40, active: false, status: null, renews: null };
 const h = vi.hoisted(() => ({
-  tutor: { kind: "affiliate", readOnly: false, seats: null as unknown, students: [] as unknown[] },
+  tutor: {
+    kind: "affiliate",
+    readOnly: false,
+    seats: null as unknown,
+    students: [] as unknown[],
+    classes: [],
+    sessions: [],
+  },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/reserve/keep-checkout", () => ({}));
@@ -21,6 +28,9 @@ vi.mock("./actions", () => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("../affiliate-actions", () => ({}));
 vi.mock("./homework-actions", () => ({ actionGiveOffers: vi.fn() }));
+vi.mock("./dishonesty-actions", () => ({
+  actionDishonestyRoster: vi.fn(async () => ({ ok: true, value: [] })),
+}));
 vi.mock("./teach-actions", () => ({ actionSaveNote: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
 vi.mock("./Dishonesty", () => ({ Dishonesty: () => null }));
@@ -35,11 +45,14 @@ vi.mock("./tutorData", async (real) => ({
 import Code from "./Code";
 import Homework from "./Homework";
 import StudentPage from "./StudentPage";
+import Students from "./Students";
 
 beforeEach(() => {
   h.tutor.kind = "affiliate";
   h.tutor.seats = seats;
-  h.tutor.students = [{ id: "u1", clerkId: "k1", name: "Ken Walker", homework: "none" }];
+  h.tutor.students = [
+    { id: "u1", clerkId: "k1", name: "Ken Walker", track: "code", homework: "none" },
+  ];
 });
 afterEach(cleanup);
 
@@ -65,6 +78,22 @@ describe("an outside tutor with no running plan", () => {
     h.tutor.seats = null;
     render(<StudentPage clerkId="k1" onGo={() => {}} />);
     expect(await screen.findByText(NOT_YOURS)).toBeInTheDocument();
+  });
+});
+
+describe("Students with the plan off", () => {
+  it("says it is the plan, and lists the names with nothing of their work", () => {
+    render(<Students onGo={() => {}} />);
+    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.getByText("Ken Walker")).toBeInTheDocument();
+    for (const word of [/question/, /homework/i, "No date", "Not started", "Predicted"])
+      expect(screen.queryByText(word)).toBeNull();
+  });
+  it("with nobody on the code, doesn't ask to share a code that is off", () => {
+    h.tutor.students = [];
+    render(<Students onGo={() => {}} />);
+    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Share your code" })).toBeNull();
   });
 });
 

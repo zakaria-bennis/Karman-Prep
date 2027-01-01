@@ -3,7 +3,7 @@
 // Students: where every student stands, in the groups the tutor teaches them in. Private students
 // first, then each class, whose name opens its own page; an affiliate tutor's students are one group,
 // under their code's seats. Each has their next session. In each group the ones to look at come first:
-// slipping, then a flagged question, then the soonest session.
+// slipping, then a flagged question, then the soonest session. An outside tutor whose plan is off has the names alone.
 import { useEffect, useState } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
@@ -14,6 +14,7 @@ import { Mark } from "./Away";
 import { Chev, Empty, Head, SEARCH_FROM, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
+import { PlanOff, planOff } from "./PlanOff";
 import { Face, clock, dayWord, useTutor } from "./tutorData";
 import s from "./students.module.css";
 import t from "./tutor.module.css";
@@ -93,7 +94,8 @@ export default function Students({ onGo }: { onGo: Go }) {
   // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
   // is off, while it loads, or when it fails
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
-  const ids = data.students.map((x) => x.clerkId).join(",");
+  const off = planOff(data);
+  const ids = off ? "" : data.students.map((x) => x.clerkId).join(",");
   useEffect(() => {
     if (!ids) return;
     let live = true;
@@ -185,7 +187,13 @@ export default function Students({ onGo }: { onGo: Go }) {
         </button>
       )}
 
-      {data.students.length === 0 && data.classes.length === 0 && (
+      {off && (
+        <section className={`${glass} ${s.group}`} aria-label="Your plan">
+          <PlanOff onGo={onGo} />
+        </section>
+      )}
+
+      {!off && data.students.length === 0 && data.classes.length === 0 && (
         <section className={`${glass} ${s.group}`} aria-label="Roster">
           <Empty
             title="No students yet"
@@ -224,6 +232,25 @@ export default function Students({ onGo }: { onGo: Go }) {
           </header>
           {g.students.length === 0 ? (
             <p className={s.none}>Nobody has joined this class yet.</p>
+          ) : off ? (
+            <ul>
+              {g.students.map((x) => (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    className={s.row}
+                    data-bare
+                    onClick={() => onGo({ student: x.clerkId })}
+                  >
+                    <Face name={x.name} />
+                    <span className={s.name}>
+                      <b>{x.name}</b>
+                    </span>
+                    <Chev />
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <>
               <div className={s.names} aria-hidden="true">

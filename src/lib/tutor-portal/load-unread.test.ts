@@ -287,6 +287,55 @@ describe("an outside tutor", () => {
     expect((await loadTutorData(caller("affiliate"), now)).students).toEqual([]);
   });
 
+  it("whose plan is off gets the names on the code, and nothing of the students' work", async () => {
+    world();
+    Object.assign(m.tables.users[1], { last_name: "Test", sat_test_date: at(900).slice(0, 10) });
+    m.tables.tutor_homework = [
+      {
+        student_user_id: "kid-1",
+        status: "assigned",
+        due_on: at(-72).slice(0, 10),
+        kind: "skill_practice",
+        target_id: SKILLS72[0].id,
+        created_at: at(-200),
+      },
+    ];
+    m.tables.flagged_questions = [
+      { id: "f1", question_id: "q1", student_id: "c_kid", resolved: false, created_at: at(-2) },
+    ];
+    const group = await m.overview();
+    const on = await loadTutorData(caller("affiliate"), now);
+    expect(on.students[0]).toMatchObject({ homeworkLate: 1, flags: 1, slip: "quiet" });
+    expect(on.flags).toHaveLength(1);
+    m.overview.mockResolvedValue({ ...group, access: "lapsed" });
+    const off = await loadTutorData(caller("affiliate"), now);
+    expect(off.flags).toEqual([]);
+    expect(off.students).toEqual([
+      {
+        id: "kid-1",
+        clerkId: "c_kid",
+        name: "Kid Test",
+        first: "Kid",
+        track: "code",
+        cohortId: null,
+        predicted: null,
+        week: 0,
+        lastActive: null,
+        flags: 0,
+        homeworkOpen: 0,
+        homeworkLate: 0,
+        homework: "off",
+        slip: null,
+        slipFrom: null,
+        away: null,
+        nextAt: null,
+        testDate: null,
+      },
+    ]);
+    // their own Schedule stays
+    expect(off.sessions.map((s) => [s.id, s.who])).toEqual([["own-1", "Kid Test"]]);
+  });
+
   it("does not show a failed read of their sessions as none", async () => {
     world("tutor_own_sessions");
     await expect(loadTutorData(caller("affiliate"), now)).rejects.toBeTruthy();

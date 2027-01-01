@@ -576,9 +576,33 @@ async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk
   }
 }
 
+/** A student as an outside tutor whose plan is off has them (access.ts, mayTeach): the name, and nothing of their
+ *  work. It is not read, so it is not sent to the page either. */
+const nameOnly = (p: Person): RosterStudent => ({
+  id: p.id,
+  clerkId: p.clerk_id,
+  name: nameOf(p),
+  first: firstNameOr(p, "Student"),
+  track: "code",
+  cohortId: null,
+  predicted: null,
+  week: 0,
+  lastActive: null,
+  flags: 0,
+  homeworkOpen: 0,
+  homeworkLate: 0,
+  homework: "off",
+  slip: null,
+  slipFrom: null,
+  away: null,
+  nextAt: null,
+  testDate: null,
+});
+
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
 async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorData> {
   const overview = await again(() => getAffiliateOverview(affiliateDeps, caller.clerkId));
+  const on = overview?.access === "active";
   const ids = overview?.students.map((s) => s.student.id) ?? [];
   const [who, own, calendar, away, tour] = await Promise.all([
     people(ids, "id"),
@@ -590,17 +614,17 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
   const nextAt = new Map<string, string>();
   for (const s of own)
     if (Date.parse(s.end) > nowMs && !nextAt.has(s.studentId)) nextAt.set(s.studentId, s.start);
-  const roster = await glance(
-    who,
-    () => ({ track: "code", cohortId: null }),
-    nowMs,
-    new Map(),
-    nextAt,
-    caller.zone,
-    away,
-    // no homework is set while the plan is off
-    new Set(overview?.access === "active" ? [] : who.map((p) => p.clerk_id))
-  );
+  const roster = on
+    ? await glance(
+        who,
+        () => ({ track: "code", cohortId: null }),
+        nowMs,
+        new Map(),
+        nextAt,
+        caller.zone,
+        away
+      )
+    : who.map(nameOnly).sort((a, b) => a.name.localeCompare(b.name));
   const nameById = new Map(roster.map((s) => [s.id, s.name]));
   return {
     kind: "affiliate",
@@ -625,7 +649,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       marked: false,
     })),
     classes: [],
-    flags: await openFlags(roster),
+    flags: on ? await openFlags(roster) : [],
     unread: [],
     setup: null,
     pay: null,
@@ -634,7 +658,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
           code: overview.code,
           used: overview.seats.used,
           limit: overview.seats.limit,
-          active: overview.access === "active",
+          active: on,
           status: overview.subscription?.status ?? null,
           renews:
             overview.subscription?.status === "past_due"
@@ -644,7 +668,7 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
         }
       : { code: null, used: 0, limit: 0, active: false, status: null, renews: null, unread: true },
     // a plan that has ended has its calendar taken out
-    calendar: overview?.access === "active" ? calendar : null,
+    calendar: on ? calendar : null,
     tour,
     now: new Date(nowMs).toISOString(),
   };

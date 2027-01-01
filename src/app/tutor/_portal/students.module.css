@@ -231,3 +231,12 @@
     grid-area: 1 / 2;
   }
 }
+
+/* the plan is off: the name alone, on every screen */
+.group .row[data-bare] {
+  grid-template-columns: 36px minmax(0, 1fr) 20px;
+}
+
+.group .row[data-bare] svg {
+  grid-column: 3;
+}
