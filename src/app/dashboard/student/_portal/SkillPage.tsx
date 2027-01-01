@@ -331,7 +331,13 @@ export default function SkillPage({
           onClick={() => start(startRef.current)}
         >
           <span>
-            {inClass ? (inClass.done ? "Done" : "Start") : go.out ? "Upgrade" : "Start skill set"}
+            {inClass
+              ? inClass.done
+                ? "Done"
+                : "Start"
+              : go.word === "Start"
+                ? "Start skill set"
+                : go.word}
           </span>
           {!inClass?.done && <Icon name="go" size={20} />}
         </button>

@@ -46,6 +46,7 @@ import {
   dayName,
   emptyWeek,
   missedOf,
+  notOpenYet,
   realWeek,
   planWeekOf,
   weekOf,
@@ -341,7 +342,10 @@ export default function Homework({
   const count = tally(mine);
   const all = count.all + things;
   const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
-  const left = all - done;
+  /** A day gone by: what the tutor never opened. Nobody missed it. */
+  const shut =
+    real && day.from < 0 ? mine.filter((w) => w.state !== "done" && notOpenYet(w)).length : 0;
+  const left = all - done - shut;
   // the day's work is done and it is late: Karman is ready for bed
   const sleepy = useLate(now) && day.from === 0 && all > 0 && left === 0;
   /** Free's questions still to use; 0 on a plan that has no limit. */
@@ -414,7 +418,9 @@ export default function Homework({
           ? [MATCHING_WORDS]
           : [...nothingDue(missed), ...classLine]
       : left === 0
-        ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
+        ? shut && !done
+          ? ["Not open yet"]
+          : [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
             // and a day gone by on a study plan passed what was left to the next: nothing of it was missed

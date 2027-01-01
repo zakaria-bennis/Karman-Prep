@@ -190,6 +190,9 @@ describe("a day with a class, or with work left behind", () => {
     data = homework([{ ...late, href: null }], false);
     draw();
     expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
+    // nor does its own day say so
+    fireEvent.click(screen.getByRole("button", { name: "The day before" }));
+    expect(screen.getByTestId("ticker").textContent).toBe("Not open yet");
   });
   it("says Nothing due on an empty day only when the day did load", () => {
     data = homework([], false);

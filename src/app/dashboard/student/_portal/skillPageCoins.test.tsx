@@ -16,8 +16,10 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 
+import { PortalDataProvider } from "./portalData";
 import SkillPage, { type OpenSkill } from "./SkillPage";
 import { buildSkills } from "./skills72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const { name: domain, skills } = buildSkills({})["Math"][0];
 const skill: OpenSkill = { ...skills[0], domain };
@@ -35,4 +37,22 @@ it.each([
   ["has a level", { level: 2, tried: true }],
 ])("promises only the set's own coins for a skill that %s", (_, standing) => {
   expect(upTo(standing)).toBe("120");
+});
+
+it("a set half done says Keep going on the skill's page too", () => {
+  const draw = (begun: object) =>
+    renderToStaticMarkup(
+      <PortalDataProvider
+        data={
+          { planId: "pro", skills: {}, reinforce: [], begun, student: { sittings: [] } } as never
+        }
+      >
+        <SkillPage skill={skill} drawn />
+      </PortalDataProvider>
+    );
+  const id = SKILLS72.find((s) => s.name === skill.name)!.id;
+  expect(draw({})).toContain("Start skill set");
+  const half = draw({ [`set:${id}`]: { answered: 1, total: 8 } });
+  expect(half).toContain("Keep going");
+  expect(half).not.toContain("Start skill set");
 });

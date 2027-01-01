@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { withBegun, workOfTask } from "@/lib/study-plan/work";
-import { keyOf, startOf } from "./homeworkStart";
+import { begunBy, keyOf, startOf } from "./homeworkStart";
 import { minutesOf, stepTo, tasksLeft } from "./nextTask";
 import { taskMinutes } from "@/lib/study-plan/minutes";
 
@@ -104,4 +104,15 @@ it("counts a piece as long as the Library, the plan and the emails do", () => {
     work: [work("lesson", "rw-main-idea"), work("set", "m-percentages")],
   });
   expect(day.map((t) => t.minutes)).toEqual([5, 15, 10, 15]);
+});
+
+it("a tutor's homework that opens a skill is known by that skill's half done set", () => {
+  const given = {
+    ...plan[1],
+    task: undefined,
+    href: "/dashboard/student?page=library&skill=m-percentages",
+  };
+  expect(startOf(given, true)).toBeNull();
+  expect(keyOf(begunBy(given, true))).toBe("set:m-percentages");
+  expect(begunBy({ ...given, href: "/learn/tests" }, true)).toBeNull();
 });

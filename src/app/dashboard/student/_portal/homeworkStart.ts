@@ -37,6 +37,14 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
   return piece.review ? { kind: "review", setId: piece.review } : null;
 }
 
+/** What a row's half done work is found by: what its Start opens here, or the skill set behind its link. */
+export function begunBy(piece: Work, real: boolean): PlayRequest | null {
+  const skill = skill72(piece.href?.match(/[?&]skill=([^&#]+)/)?.[1] ?? "");
+  return (
+    startOf(piece, real) ?? (skill ? { kind: "set", skillId: skill.id, skill: skill.name } : null)
+  );
+}
+
 /** Whether work a school teacher set is still to do, or the class is on Zoom now. Both come before anything
  *  the portal opens by itself. */
 export const schoolWaits = (data: Pick<PortalData, "homework" | "meetings"> | null): boolean =>

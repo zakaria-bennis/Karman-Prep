@@ -34,7 +34,7 @@ export const SORTS = {
 export type Sort = keyof typeof SORTS;
 
 /** Work still to come that has nowhere to go yet (the tutor opens it later): past its day it is not missed. */
-const notOpenYet = (w: Work) =>
+export const notOpenYet = (w: Work) =>
   !w.review && !w.mistakes && !w.classWork && !w.opens && !w.href && !w.task;
 
 export type Work = {
