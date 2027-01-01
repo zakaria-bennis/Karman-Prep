@@ -86,6 +86,7 @@ export function PracticeBoard({
               <button
                 type="button"
                 className={b.quiet}
+                data-first
                 aria-pressed={shown}
                 onClick={() => setShown(!shown)}
               >

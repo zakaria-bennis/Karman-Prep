@@ -3,14 +3,14 @@
  * teacher. Pure arithmetic over practice answers; no question text reaches here.
  *
  *   lessonFor      the skill enough of the class misses, or that none does, or that it is too early
- *   sharedMistake  the wrong answer many picked on one homework question
+ *   sharedMistake  the wrong answer many gave on one homework question
  *   slipOf         a student well under last week
  *   isQuiet        a student without practice for a week
  *   needsYou       at most four rows: who is slipping, then who has gone quiet
  */
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
 import { skill72 } from "@/lib/skills/ids72";
-import { DAY, needOf, tally } from "./insights";
+import { DAY, tally, type Week } from "./insights";
 
 /** A skill is missed as the portal counts it (stuckOn): over 14 days, 4 tries and under half right. */
 const WINDOW_DAYS = 14;
@@ -21,9 +21,9 @@ export const lessonBar = (students: number): number => Math.max(3, Math.ceil(stu
 
 export type Lesson =
   | { state: "teach"; skillId: string; name: string; miss: number }
-  /** Enough of the class practiced, and no one skill is missed by enough of them. */
+  /** Enough of the class practiced skills enough, more than one, and no one is missed by enough of them. */
   | { state: "calm" }
-  /** Too few practiced in the last two weeks for any skill to reach the bar. */
+  /** Too few practiced in the last two weeks, or too little, or one skill alone, for a week to be judged by. */
   | { state: "early"; practiced: number };
 
 /** The one skill to teach a class, from each of its students' answers. The most missed wins; a tie
@@ -36,9 +36,17 @@ export function lessonFor(
   const bar = lessonBar(answersByStudent.length);
   const skills = new Map<string, { miss: number; right: number; total: number }>();
   let practiced = 0;
+  /** Students with a skill tried enough to say anything about. */
+  let known = 0;
+  /** The skills somebody has tried that much. */
+  const tried = new Set<string>();
   for (const answers of answersByStudent) {
     if (answers.some((a) => Date.parse(a.at) >= since)) practiced += 1;
-    for (const [id, t] of tally(answers, since)) {
+    const tries = tally(answers, since);
+    const enough = [...tries].flatMap(([id, t]) => (t.total >= MIN_TRIES ? id : []));
+    if (enough.length) known += 1;
+    for (const id of enough) tried.add(id);
+    for (const [id, t] of tries) {
       if (t.total < MIN_TRIES || t.right * 2 >= t.total) continue;
       const row = skills.get(id) ?? { miss: 0, right: 0, total: 0 };
       row.miss += 1;
@@ -47,26 +55,40 @@ export function lessonFor(
       skills.set(id, row);
     }
   }
-  if (practiced < bar) return { state: "early", practiced };
+  if (known < bar) return { state: "early", practiced };
   const [top] = [...skills.entries()]
     .filter(([, t]) => t.miss >= bar)
     .sort(([, a], [, b]) => b.miss - a.miss || a.right / a.total - b.right / b.total);
-  if (!top) return { state: "calm" };
+  // after one piece of homework there is only its skill to speak of, and some miss it
+  if (!top)
+    return tried.size < 2 && skills.size ? { state: "early", practiced } : { state: "calm" };
   const [skillId, { miss }] = top;
   return { state: "teach", skillId, name: skill72(skillId)?.name ?? skillId, miss };
 }
 
-/** The choice that at least three students, and at least half of all who missed the question, picked.
- *  A typed answer has no choice to share. */
+export interface SharedMistake {
+  /** The choice, from 0; -1 for a typed answer. */
+  picked: number;
+  /** The answer as they gave it. */
+  given: string;
+  count: number;
+}
+
+/** The wrong answer that at least three students, and at least half of all who missed the question, gave: the
+ *  same choice, or the same words typed. A question left empty is no mistake to share. */
 export function sharedMistake(
-  missed: readonly { picked: number }[]
-): { picked: number; count: number } | null {
-  const by = new Map<number, number>();
-  for (const m of missed) if (m.picked >= 0) by.set(m.picked, (by.get(m.picked) ?? 0) + 1);
-  const [top] = [...by.entries()].sort(([, a], [, b]) => b - a);
-  return top && top[1] >= 3 && top[1] * 2 >= missed.length
-    ? { picked: top[0], count: top[1] }
-    : null;
+  missed: readonly { picked: number; given: string }[]
+): SharedMistake | null {
+  const by = new Map<string, SharedMistake>();
+  for (const { picked, given } of missed) {
+    const said = given.trim();
+    if (picked < 0 && !said) continue;
+    const key = picked < 0 ? said : `choice ${picked}`;
+    const had = by.get(key);
+    by.set(key, { picked, given: said, count: (had?.count ?? 0) + 1 });
+  }
+  const [top] = [...by.values()].sort((a, b) => b.count - a.count);
+  return top && top.count >= 3 && top.count * 2 >= missed.length ? top : null;
 }
 
 export interface Slip {
@@ -92,11 +114,15 @@ export function slipOf(answers: readonly PracticeAnswer[], now: Date): Slip | nu
   return from !== null && to !== null && from - to >= 20 ? { from, to } : null;
 }
 
-/** No practice for seven days, whatever they were stuck on before; not a student who has just joined. */
-export const isQuiet = (
-  s: { lastPracticedAt: string | null; joinedAt: string },
-  now: Date
-): boolean => needOf({ ...s, stuck: null }, now) === "idle";
+/** A student who came this lately has not gone quiet yet. */
+const NEW_DAYS = 3;
+export const isNew = (at: string, now: Date): boolean =>
+  now.getTime() - Date.parse(at) <= NEW_DAYS * DAY;
+
+/** No practice in the last seven days, counted as the class pages count them (weekOf); not a student who is
+ *  new at the school. */
+export const isQuiet = (s: { week: Pick<Week, "answered">; sinceAt: string }, now: Date): boolean =>
+  s.week.answered === 0 && !isNew(s.sinceAt, now);
 
 export interface Watched {
   seatId: string;

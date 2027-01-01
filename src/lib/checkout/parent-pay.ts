@@ -12,6 +12,7 @@ import { offersPro } from "@/lib/portal/locks";
 import { createAdminClient } from "@/lib/supabase/server";
 import { PRO_PLAN, PRO_TERMS, PRO_TRIAL, formatPrice, type ProTerm } from "@/lib/marketing/offer";
 import { nextPayment } from "@/lib/billing/next-payment";
+import { hiddenFromParents } from "@/lib/school/offers";
 import { customerPortalUrl, isPlaceholderCustomer } from "@/lib/billing-portal/stripe";
 import { createCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
@@ -40,6 +41,8 @@ export interface PayStudent {
   firstName: string;
   /** Pro can be paid for now; else they already have a plan with all of it. */
   open: boolean;
+  /** Their school's time runs, so nothing is sold for them (school/offers.ts). Null when it could not be read. */
+  school: boolean | null;
   /** Free days before the first payment: only on a student's first plan. */
   trialDays: number;
 }
@@ -57,9 +60,17 @@ export async function payStudent(token: string): Promise<PayStudent | null> {
     .maybeSingle();
   if (error) throw error;
   if (!user?.clerk_id || user.role !== "student") return null;
-  const [{ planId }, { data: subs, error: subsError }] = await Promise.all([
+  const [{ planId }, { data: subs, error: subsError }, school] = await Promise.all([
     getPlan(user.clerk_id),
     db.from("subscriptions").select("status").eq("user_id", user.clerk_id),
+    // not thrown: someone who has paid opens their card and cancels from this same link
+    hiddenFromParents([user.id]).then(
+      (hidden) => hidden.has(user.id),
+      (e: unknown) => {
+        console.error("[pay] school seats:", e instanceof Error ? e.message : e);
+        return null;
+      }
+    ),
   ]);
   if (subsError) throw subsError;
   return {
@@ -67,6 +78,7 @@ export async function payStudent(token: string): Promise<PayStudent | null> {
     clerkId: user.clerk_id,
     firstName: user.first_name || "your student",
     open: offersPro(planId as PlanId) && !(subs ?? []).some((s) => LIVE.has(s.status ?? "")),
+    school,
     trialDays: subs?.length ? 0 : PRO_TRIAL.days,
   };
 }
@@ -85,7 +97,8 @@ export async function startParentPay(
 ): Promise<PayStart> {
   const student = await payStudent(token);
   if (!student) return { ok: false, reason: "gone" };
-  if (!student.open) return { ok: false, reason: "has-plan" };
+  if (student.school === null) throw new Error("The student's school could not be read");
+  if (!student.open || student.school) return { ok: false, reason: "has-plan" };
   const spec = findStripePrice(PRO_PLAN.id, term);
   if (!spec) throw new Error(`Pro has no price for ${term}`);
   const page = `${site}${payPath(token)}`;

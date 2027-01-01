@@ -156,21 +156,3 @@ export const studentRefunded = (p: {
   ],
   foot: ASK,
 });
-
-export const schoolCardFailed = (p: {
-  school: string;
-  amount: string;
-  retry: string | null;
-  url: string;
-}): Mail => ({
-  subject: "Your school's payment didn't go through",
-  peek: "It takes a minute to fix.",
-  picture: "river-night",
-  title: "Your school's payment didn't go through",
-  body: [
-    `The bank said no to ${p.amount} for ${p.school}. It's usually an expired card.`,
-    p.retry ? `We'll try again on ${p.retry}.` : "We won't try this card again.",
-    { button: "Update the card", href: p.url },
-  ],
-  foot: ASK,
-});

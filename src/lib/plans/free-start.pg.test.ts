@@ -1,5 +1,6 @@
-// Migrations 20261230170000_school_fresh_free.sql and 20261231220000_removed_fresh_free.sql on a real Postgres: a
-// student's one fresh start on Free when their school's time ends, or a school or a tutor takes them off. In a throwaway database, dropped afterwards:
+// Migrations 20261230170000_school_fresh_free.sql, 20261231220000_removed_fresh_free.sql and
+// 20261231233000_school_new_questions.sql on a real Postgres: a student's new start on Free each time their school's
+// time ends, and once when a school or a tutor takes them off. In a throwaway database, dropped afterwards:
 //   PG_DOCKER_CONTAINER=supabase_db_karman-local npx vitest run free-start.pg
 // Invented students and schools.
 import { spawnSync } from "node:child_process";
@@ -22,6 +23,7 @@ function psql(database: string, sql: string) {
 const run = (sql: string) => psql(DATABASE, sql);
 const NAME = "20261230170000_school_fresh_free";
 const REMOVED = "20261231220000_removed_fresh_free";
+const EACH = "20261231233000_school_new_questions";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 /** Days from now, as SQL. */
 const at = (days: number | null) => (days === null ? "null" : `now() + interval '${days} days'`);
@@ -41,6 +43,11 @@ const code = (o: { link: number; left: number; by: string }) =>
 /** Days since the fresh start, or "" for none. */
 const from = () =>
   run("select round(extract(epoch from now() - free_questions_from('kid')) / 86400)");
+/** Whether that start is a school's end. */
+const ended = () => run("select free_start('kid') ->> 'ended'");
+/** The school goes on to a new last day, and that day has come. */
+const nextEnd = (days: number) =>
+  run(`update plan_grants set expires_at = ${at(days)} where source = 'school'`);
 
 describe.skipIf(!container)("the fresh start on Free", () => {
   beforeAll(() => {
@@ -54,7 +61,8 @@ describe.skipIf(!container)("the fresh start on Free", () => {
         expires_at timestamptz, revoked_at timestamptz, unique (source, source_ref, user_id));
       insert into users values ('${id(9)}', 'kid');
       ${readFileSync(`supabase/migrations/${NAME}.sql`, "utf8")}
-      ${readFileSync(`supabase/migrations/${REMOVED}.sql`, "utf8")}`);
+      ${readFileSync(`supabase/migrations/${REMOVED}.sql`, "utf8")}
+      ${readFileSync(`supabase/migrations/${EACH}.sql`, "utf8")}`);
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force)`);
@@ -86,16 +94,59 @@ describe.skipIf(!container)("the fresh start on Free", () => {
     seat({ ends: -5, joined: -1 });
     expect(from()).toBe("");
   });
-  it("is given once: not by leaving and joining again, a later end, or a second school", () => {
+  it("comes with each end of the school's time, a renewed one and another school's", () => {
+    seat({ ends: -50, joined: -100 });
+    expect(from()).toBe("50");
+    expect(ended()).toBe("true");
+    nextEnd(20);
+    expect(from()).toBe("50");
+    nextEnd(-9);
+    expect(from()).toBe("9");
+    seat({ school: 2, ends: -1, joined: -40 });
+    expect(from()).toBe("1");
+    expect(from()).toBe("1");
+    expect(run("select count(*) from plan_grants where fresh_free_at is not null")).toBe("1");
+  });
+  it("is not collected by leaving and joining again, or by being taken off", () => {
     seat({ ends: -50, joined: -100 });
     expect(from()).toBe("50");
     run("update school_seats set removed_at = now(); update plan_grants set revoked_at = now()");
     seat({ ends: -50, joined: 0 });
     expect(from()).toBe("50");
-    run(`update plan_grants set expires_at = ${at(-3)}, revoked_at = null`);
-    seat({ school: 2, ends: -1, joined: -40 });
+    // a second school takes them off, and a tutor does
+    seat({ school: 2, ends: 90, joined: -20, left: -2, by: 7 });
+    code({ link: 1, left: -1, by: "tutor" });
     expect(from()).toBe("50");
-    expect(run("select count(*) from plan_grants where fresh_free_at is not null")).toBe("1");
+  });
+  it("comes with a school's end also after one from being taken off", () => {
+    seat({ ends: 90, joined: -100, left: -30, by: 7 });
+    expect(from()).toBe("30");
+    expect(ended()).toBe("false");
+    seat({ school: 2, ends: -4, joined: -20 });
+    expect(from()).toBe("4");
+    expect(ended()).toBe("true");
+  });
+  it("answers the code that was live before with the same moment", () => {
+    seat({ ends: -5, joined: -100 });
+    expect(
+      run("select free_questions_from('kid') = (free_start('kid') ->> 'from')::timestamptz")
+    ).toBe("t");
+    run("truncate schools, school_seats, plan_grants, tutor_affiliate_redemptions");
+    expect(run("select free_questions_from('kid') is null and free_start('kid') is null")).toBe(
+      "t"
+    );
+  });
+  it("the third one can be undone and put back, and keeps a start already given", () => {
+    seat({ ends: -50, joined: -100 });
+    expect(from()).toBe("50");
+    run(readFileSync(`supabase/rollbacks/${EACH}.down.sql`, "utf8"));
+    nextEnd(-9);
+    expect(from()).toBe("50");
+    run(`update plan_grants set expires_at = fresh_free_at`);
+    run(readFileSync(`supabase/migrations/${EACH}.sql`, "utf8"));
+    expect(ended()).toBe("true");
+    nextEnd(-9);
+    expect(from()).toBe("9");
   });
   it("is the moment a school took them off, while its time still ran", () => {
     seat({ ends: 90, joined: -100, left: -6, by: 7 });
@@ -133,6 +184,7 @@ describe.skipIf(!container)("the fresh start on Free", () => {
     expect(from()).toBe("");
   });
   it("the second one can be undone and put back: a school's end still counts, a removal does not", () => {
+    run(readFileSync(`supabase/rollbacks/${EACH}.down.sql`, "utf8"));
     run(readFileSync(`supabase/rollbacks/${REMOVED}.down.sql`, "utf8"));
     seat({ ends: 90, joined: -100, left: -6, by: 7 });
     expect(from()).toBe("");
@@ -142,11 +194,15 @@ describe.skipIf(!container)("the fresh start on Free", () => {
     run(readFileSync(`supabase/migrations/${REMOVED}.sql`, "utf8"));
     seat({ ends: 90, joined: -100, left: -6, by: 7 });
     expect(from()).toBe("6");
+    run(readFileSync(`supabase/migrations/${EACH}.sql`, "utf8"));
   });
   it("can be undone and put back", () => {
+    run(readFileSync(`supabase/rollbacks/${EACH}.down.sql`, "utf8"));
     run(readFileSync(`supabase/rollbacks/${NAME}.down.sql`, "utf8"));
     run(readFileSync(`supabase/migrations/${NAME}.sql`, "utf8"));
     seat({ ends: -5, joined: -100 });
     expect(from()).toBe("5");
+    run(readFileSync(`supabase/migrations/${REMOVED}.sql`, "utf8"));
+    run(readFileSync(`supabase/migrations/${EACH}.sql`, "utf8"));
   });
 });

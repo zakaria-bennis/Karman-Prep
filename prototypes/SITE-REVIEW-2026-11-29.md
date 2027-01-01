@@ -178,7 +178,7 @@ Pick the ones you want on the site. I will then show you mockups, one section at
 ## Part 4. The schools page
 
 What it promises and the code delivers: a Practice plan for each student, classes with join codes, a
-roster with progress, homework with a count of who did it, first year free, then $8 a student a year.
+roster with progress, homework with a count of who did it, $8 a student a year.
 
 What does not match:
 
