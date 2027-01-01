@@ -23,4 +23,9 @@ describe("a quiz in between does not change how a page looks", () => {
     expect(css("homework.module.css")).toMatch(/\.homework \.views button \{\s*flex: 1 1 0;/);
     expect(css("library.module.css")).toMatch(/\.key button \{\s*margin: 0;\s*font: inherit;/);
   });
+
+  it("the Challenge window's title is the same size over the Library as over Homework", () => {
+    const rules = css("homeworkChallenge.module.css").match(/^\s*[^\s@}][^{}]*\bh2 \{/gm) ?? [];
+    expect(rules.map((r) => r.trim())).toEqual([".card.card h2 {", ".card.card h2 {"]);
+  });
 });

@@ -76,14 +76,11 @@
   );
 }
 
-.card h2 {
+/* twice: it also opens inside the Library's frame, whose own headings are smaller and lighter, and which of the two
+   files comes last is the build's choice (library.module.css) */
+.card.card h2 {
   margin: 0;
   font: 750 34px/1.1 var(--font-heading);
-}
-
-/* it opens inside the Library's frame, whose own headings are lighter (library.module.css) */
-.card.card h2 {
-  font-weight: 750;
 }
 
 .card p {
@@ -207,7 +204,7 @@
 }
 
 @media (max-width: 599px) {
-  .card h2 {
+  .card.card h2 {
     font-size: 28px;
   }
 }
