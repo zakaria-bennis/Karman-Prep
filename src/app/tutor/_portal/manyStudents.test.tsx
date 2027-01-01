@@ -154,6 +154,19 @@ describe("Schedule", () => {
     expect(screen.queryByRole("button", { name: /^(Ada didn't|They did) come|missed/ })).toBeNull();
   });
 
+  it("with the plan off keeps the week, says it is the plan, and offers nothing that would be refused", async () => {
+    data.current.sessions = [session("own")];
+    data.current.seats = { code: "AB", used: 9, limit: 40, active: false, status: "canceled" };
+    const go = vi.fn();
+    render(<Schedule onGo={go} />);
+    expect(await screen.findByRole("button", { name: /Ada Test/ })).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
+    expect(screen.queryByText("Status owed")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a session" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
+    expect(go).toHaveBeenCalledWith({ page: "code" });
+  });
+
   it("marks an outside tutor's own session as missed, and asks for no status", async () => {
     data.current.sessions = [session("own")];
     calls.own.mockResolvedValue({ ok: true });

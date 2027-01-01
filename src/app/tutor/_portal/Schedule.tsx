@@ -73,7 +73,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const [taken, setTaken] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
   const own = data.kind === "affiliate";
-  const mayAdd = own && !data.readOnly && data.students.length > 0;
+  const off = planOff(data);
+  const mayAdd = own && !off && !data.readOnly && data.students.length > 0;
   const [adding, setAdding] = useState(false);
   /** Marked "didn't come" here (or that taken back), before the next read. */
   const [came, setCame] = useState<Record<string, boolean>>({});
@@ -121,7 +122,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) && sizeOf(x) > 0
         ? "attendance"
         : null;
-    return statusLeft(x, now) !== null ? "status" : null;
+    // none can be written while the plan is off
+    return !off && statusLeft(x, now) !== null ? "status" : null;
   };
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const step = (by: 1 | -1) => {
@@ -138,6 +140,11 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           </button>
         )}
       </Head>
+      {off && (
+        <section className={t.glass}>
+          <PlanOff onGo={onGo} line="You can add sessions once it is." />
+        </section>
+      )}
       <section className={`${glass} ${s.board}`} aria-label="Week">
         <header>
           <button
