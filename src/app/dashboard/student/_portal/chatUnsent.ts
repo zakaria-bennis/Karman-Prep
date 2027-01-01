@@ -33,9 +33,13 @@ let others = new Set<string>();
 /** Whose chat stood in each place, and what was unsent in it, when last kept. */
 let places = new Map<string, { key: string; ids: string[]; kept: Kept[] }>();
 
-/** It may be sent again. (One the check could not be reached for is kept by the server: chatOutgoing.ts.) */
+/** It may be sent again, or is still on its way, and a reload would leave nobody to say whether it got there.
+ *  (One the check could not be reached for is kept by the server: chatOutgoing.ts.) */
 const isUnsent = (m: Msg) =>
-  m.from === "me" && !!m.again && m.note !== UNCHECKED && !SERVERS.test(m.id);
+  m.from === "me" &&
+  (!!m.again || m.state === "sending") &&
+  m.note !== UNCHECKED &&
+  !SERVERS.test(m.id);
 const asKept = (m: Msg): Kept => {
   const out = outgoing.get(m.id);
   return {

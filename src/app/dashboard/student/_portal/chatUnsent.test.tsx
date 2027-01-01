@@ -161,6 +161,16 @@ describe("a chat whose place another person has taken", () => {
   });
 });
 
+it("a message still on its way is there after a reload, to send again", async () => {
+  await load("a@x.co", [
+    lost("On its way", { state: "sending", again: undefined, note: undefined }),
+  ]);
+  const { store } = await load("a@x.co", []);
+  expect(texts(store)).toEqual(["On its way"]);
+  expect(screen.getByText(/That didn't send. Try again in a minute./)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send again" })).toBeInTheDocument();
+});
+
 it("what was put back stays when the sign-in script comes late", async () => {
   await load("a@x.co", [lost("Kept")]);
   const { box, chat, store, unsent } = await load("a@x.co", []);
