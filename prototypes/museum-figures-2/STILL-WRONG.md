@@ -11,7 +11,7 @@ one body meet. A dot of a laptop's screen is about 4 mm in the hall.
 | The stairway to the moon (`steps`)   | 727 of 727                    | 395 of 727   | 29 mm           | 31 mm  | 0.9                                  |
 | Two gardeners and a tree (`spacing`) | 852 of 1050                   | 211 of 1050  | 40 mm           | 32 mm  | 0.2                                  |
 | Two knights and a dragon (`review`)  | 1044 of 1044                  | 1044 of 1044 | 46 mm           | 47 mm  | 11.6                                 |
-| Two lifters and a computer (`ai`)    | 701 of 1008                   | 807 of 1008  | 36 mm           | 35 mm  | 1.5                                  |
+| Two lifters and a computer (`ai`)    | 575 of 1008                   | 807 of 1008  | 36 mm           | 35 mm  | 1.5                                  |
 
 After the work a person is a body and, apart from it, clothes. What belongs inside clothes is not counted: a neck in a
 collar, a hand in a sleeve, a leg in a boot. The robins (`tutoring`) are not measured.
@@ -28,3 +28,6 @@ collar, a hand in a sleeve, a leg in a boot. The robins (`tutoring`) are not mea
   his breastplate in about 100 pictures.
 - **Dragons.** They still press into themselves where neck and tail bend most (35 mm, it was 41).
 - **Lifters.** Bare thigh beside the hem of the shorts counts as a touch.
+- **Forearms.** When a wrist turns past half a circle, the middle of the forearm narrows for one single picture (1/30 of a
+  second), up to about 22 times in a film. It was so before. The cure is in `person.py`, and then everyone is dressed anew.
+  Apart from that no bone changes its length, and no joint comes apart by more than 1 mm.
