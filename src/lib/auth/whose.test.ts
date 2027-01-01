@@ -301,3 +301,25 @@ it("an invitation still drawn for the one who left is loaded again once, then le
   opened();
   expect(replace).toHaveBeenLastCalledWith("/");
 });
+
+it.each([
+  ["by nobody", signedOut],
+  ["by the next person", () => signedIn("user_b")],
+])(
+  "a page asked for while they were signed in, that comes once they have left, is asked for again: %s",
+  (_, next) => {
+    vi.useFakeTimers();
+    const replace = opened("navigate");
+    // the sign-out of another tab takes long: this one loads afresh before it has ended
+    tab("sess_user_a");
+    vi.advanceTimersByTime(7_000);
+    expect(replace).toHaveBeenCalledTimes(1);
+    next();
+    localStorage.removeItem("karman:leaving");
+    delete document.documentElement.dataset.leaving;
+    load();
+    expect(replace).toHaveBeenCalledTimes(2);
+    load();
+    expect(replace).toHaveBeenCalledTimes(2);
+  }
+);

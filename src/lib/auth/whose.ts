@@ -26,12 +26,14 @@ declare global {
     karmanWhose?: (account?: string | null) => boolean | undefined;
     /** This page is signing out, and goes somewhere of its own (sign-out.ts). */
     karmanLeaves?: boolean;
+    /** The session in Clerk's cookie: null when there is none, undefined when it cannot be told. */
+    karmanSession?: () => { sid?: string; sub?: string } | null | undefined;
   }
 }
 
 /** The account in Clerk's session cookie: null when nobody is signed in, undefined when it cannot be told. */
 const body = `(function () {
-  var KEY = "karman:whose", CHANGED = "karman:whose-changed";
+  var KEY = "karman:whose", CHANGED = "karman:whose-changed", ASKED = "karman:asked-by";
   // whose page this is: the first account seen on it
   var mine, home, following;
   var root = document.documentElement;
@@ -43,6 +45,11 @@ const body = `(function () {
     } catch (e) {
       return undefined;
     }
+  }
+  window.karmanSession = session;
+  /** A page on its way to this tab was asked for under this session: by the time it comes, that may have ended. */
+  function asked(sid) {
+    try { if (sid) sessionStorage.setItem(ASKED, sid); } catch (e) {}
   }
   /** Whether this is the session noted under that name. */
   function noted(name, s) {
@@ -83,6 +90,7 @@ const body = `(function () {
     } catch (e) {}
     // and until it is there nothing shows: Safari draws the old page, its fields filled in again, for up to a second
     root.style.setProperty("visibility", "hidden", "important");
+    asked((session() || {}).sid);
     location.replace(home ? "/" : location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }
@@ -111,6 +119,12 @@ const body = `(function () {
     return held;
   };
   var here = session();
+  try {
+    var by = sessionStorage.getItem(ASKED);
+    sessionStorage.removeItem(ASKED);
+    // drawn for the one who has left since, on a slow line: asked for once more, by nobody or by the next one
+    if (by && here !== undefined && !(here && here.sid === by)) return afresh();
+  } catch (e) {}
   if (noted("${LEAVING}", here)) {
     // Back was pressed, or the connection was lost, before the sign-out had ended: nothing shows until it has
     // (ClerkAll.tsx ends it). Should that never come, the page is there again and says who is signed in
@@ -152,6 +166,7 @@ const body = `(function () {
   function follow(sid) {
     var online = 0;
     following = true;
+    asked(sid);
     (function wait() {
       if (!following) return;
       root.dataset.leaving = navigator.onLine ? "" : "offline";

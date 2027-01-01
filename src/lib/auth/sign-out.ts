@@ -14,6 +14,8 @@ interface SignsOut {
 
 /** Where everyone lands after signing out, unless a button goes somewhere of its own: the home page. */
 export const AFTER_SIGN_OUT = "/";
+/** How often a slow sign-out looks whether the next person is signed in already. */
+const LOOK_MS = 500;
 /** Asked again after this long without an answer. */
 const AGAIN_MS = 10_000;
 
@@ -70,7 +72,9 @@ export function signOutFully(
   stop?.();
   // the page goes where the button says; without this it may load itself again first (whose.ts)
   window.karmanLeaves = true;
-  note(clerk.session?.id ?? null);
+  // pressed on a page that has only just opened, Clerk does not know the session yet: its cookie does
+  const leaving = clerk.session?.id ?? window.karmanSession?.()?.sid ?? null;
+  note(leaving);
   const root = document.documentElement;
   const cover = () =>
     void (root.dataset.leaving = navigator.onLine ? (root.dataset.leaving ?? "") : "offline");
@@ -80,6 +84,7 @@ export function signOutFully(
     const end = () => {
       over = true;
       clearInterval(again);
+      clearInterval(next);
       removeEventListener("online", back);
       removeEventListener("offline", cover);
       done();
@@ -98,7 +103,8 @@ export function signOutFully(
         () => {
           // no connection: asked again when there is one
           if (over || !navigator.onLine) return;
-          if (!failed) return leave();
+          // ended by another tab meanwhile: this page was drawn for the one who left
+          if (!failed || window.karmanSession?.() === null) return leave();
           end();
           stayHere();
           failed();
@@ -108,6 +114,11 @@ export function signOutFully(
       root.dataset.leaving = "";
       void ask();
     };
+    // somebody else is signed in by now: asking again would sign them out
+    const next = setInterval(() => {
+      const now = window.karmanSession?.()?.sid;
+      if (leaving && now && now !== leaving) leave();
+    }, LOOK_MS);
     const again = setInterval(() => void (navigator.onLine && ask()), AGAIN_MS);
     addEventListener("online", back);
     addEventListener("offline", cover);

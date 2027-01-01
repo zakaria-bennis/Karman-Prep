@@ -16,6 +16,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.karmanSession = undefined;
 });
 const shown = () => document.documentElement.dataset.leaving;
 const session = { id: "sess_1" };
@@ -100,5 +101,31 @@ describe("signOutFully", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     await done;
     expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it("pressed before Clerk knows the session, it is noted all the same", () => {
+    window.karmanSession = () => ({ sid: "sess_1" });
+    void signOutFully({ session: undefined, signOut: () => new Promise(() => {}) });
+    expect(isLeaving("sess_1")).toBe(true);
+  });
+
+  it("never ends the session of the next person, signed in while it was still on its way", async () => {
+    vi.useFakeTimers();
+    let sid = "sess_1";
+    window.karmanSession = () => ({ sid });
+    const signOut = vi.fn(() => new Promise(() => {}));
+    void signOutFully({ session, signOut });
+    sid = "sess_2";
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it("refused because another tab has ended it, the page is left, not shown again", async () => {
+    window.karmanSession = () => null;
+    const failed = vi.fn();
+    await signOutFully({ session, signOut: () => Promise.reject(new Error("gone")) }, "/", failed);
+    expect(assign).toHaveBeenCalledWith("/");
+    expect(failed).not.toHaveBeenCalled();
   });
 });
