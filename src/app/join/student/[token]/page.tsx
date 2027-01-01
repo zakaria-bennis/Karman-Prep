@@ -147,7 +147,10 @@ export default async function JoinStudentPage({
         <p>Connect your account so they can see your progress?</p>
         <p className={frame.meta}>
           The invite is from {invite.parent.name}
-          {invite.parent.email ? ` (${invite.parent.email})` : ""}. Only connect if you know them.
+          {invite.parent.email && invite.parent.email !== invite.parent.name
+            ? ` (${invite.parent.email})`
+            : ""}
+          . Only connect if you know them.
         </p>
         <p className={frame.meta}>
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.

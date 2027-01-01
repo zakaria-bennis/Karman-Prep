@@ -127,7 +127,6 @@ export default function ReserveForm({
   me: ReserveMe;
   open: ReserveOpen | null;
 }) {
-  // the server already draws the step the form opens on, so nothing on the page moves once it is up
   const [first] = useState(() => opening(programs, me, open, {}, fromPricing));
   const [step, setStep] = useState(first.step);
   const [dir, setDir] = useState<1 | -1>(1);

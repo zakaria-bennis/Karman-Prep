@@ -65,6 +65,8 @@ const body = `(function () {
         return f.value && /^(text|email|tel|search|textarea)$/.test(f.type) && f.getClientRects().length;
       })) sessionStorage.setItem("${CLEARED}", "1");
     } catch (e) {}
+    // and until it is there nothing shows: Safari draws the old page, its fields filled in again, for up to a second
+    document.documentElement.style.setProperty("visibility", "hidden", "important");
     location.replace(location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }

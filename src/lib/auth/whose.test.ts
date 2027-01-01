@@ -43,6 +43,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.karmanLeaves = undefined;
+  document.documentElement.removeAttribute("style");
 });
 
 it("goes when the account signs out, and when another one signs in", () => {
@@ -114,6 +115,8 @@ it("an open page is asked for again once its account is gone: what is on the scr
   signedOut();
   window.karmanWhose?.(null);
   expect(replace).toHaveBeenCalledWith("/contact");
+  // Safari shows the old page for a moment more
+  expect(document.documentElement.style.visibility).toBe("hidden");
   // a form that saved itself once more on the way out: the page that comes drops it
   type();
   load();
