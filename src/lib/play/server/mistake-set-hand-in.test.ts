@@ -229,8 +229,10 @@ describe("a mistake set", { timeout: 30_000 }, () => {
     const view = await start();
     const [first] = idsOf(view);
     const run = db.tables.quiz_runs.find((r) => r.id === view.id) as Record<string, unknown>;
-    const whole = run.snapshots as { binding: { questionId: string } }[];
-    run.snapshots = whole.filter((s) => s.binding.questionId === first);
+    const whole = run.snapshots as object[];
+    // by its id alone, however a snapshot is kept
+    run.snapshots = whole.filter((s) => JSON.stringify(s).includes(`"${first}"`));
+    expect(run.snapshots).toHaveLength(1);
     expect((await handIn(view, { [first]: "nothing" })).ok).toBe(true);
     run.snapshots = whole;
     const done = await actionResumeRun({ runId: view.id });

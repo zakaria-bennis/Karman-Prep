@@ -137,6 +137,16 @@ export const missedOf = (days: readonly HomeworkDay[], real: boolean) =>
     .flatMap((d) => d.work)
     .filter((w) => w.state === "missing" && !w.waits && !(real && notOpenYet(w))).length;
 
+/** "Jan 8". */
+export const shortDate = (day: HomeworkDay) =>
+  day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/** How much of the work is done. */
+export const tally = (work: readonly Work[]) => ({
+  all: work.length,
+  done: work.filter((w) => w.state === "done").length,
+});
+
 /** "Today", "Tomorrow", "Friday". */
 export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
   from === 0

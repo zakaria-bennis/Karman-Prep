@@ -50,6 +50,8 @@ import {
   nextLesson,
   notOpenYet,
   realWeek,
+  shortDate,
+  tally,
   planWeekOf,
   weekOf,
   type HomeworkDay,
@@ -84,12 +86,6 @@ const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.Flashc
 });
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
-const short = (day: HomeworkDay) =>
-  day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const tally = (work: Work[]) => ({
-  all: work.length,
-  done: work.filter((w) => w.state === "done").length,
-});
 
 export default function Homework({
   examOpen,
@@ -568,7 +564,7 @@ export default function Homework({
           <h2 ref={title} aria-live="polite">
             {whole ? (
               <>
-                {short(days[0])} to {short(days[6])}{" "}
+                {shortDate(days[0])} to {shortDate(days[6])}{" "}
                 {weekNow + week > 0 && (
                   <small>
                     Week {weekNow + week}
@@ -578,7 +574,7 @@ export default function Homework({
               </>
             ) : (
               <>
-                {dayName(day)} <small>{short(day)}</small>
+                {dayName(day)} <small>{shortDate(day)}</small>
               </>
             )}
           </h2>
