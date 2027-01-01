@@ -29,7 +29,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/checkout/one-checkout", () => ({
-  openRenewal: vi.fn(),
+  openCheckout: vi.fn(),
   closeOpenRenewals: vi.fn(),
 }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: h.grant }));

@@ -32,7 +32,7 @@ const rules = vi.hoisted(() => ({
 }));
 
 /** The checkout already open in another tab, if any (checkout/one-checkout.ts). */
-const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
+const one = vi.hoisted(() => ({ openCheckout: vi.fn() }));
 
 /** Whose Stripe customer an earlier plan was billed to. */
 const payer = vi.hoisted(() => ({ is: true }));
@@ -107,7 +107,7 @@ beforeEach(() => {
   client.createCheckoutSession.mockResolvedValue({ url: "https://checkout.stripe.com/x" });
   client.createPlanPaySession.mockResolvedValue({ id: "cs_test_own1234567" });
   getPlan.mockResolvedValue({ planId: "free", sources: [] });
-  one.openRenewal.mockResolvedValue(null);
+  one.openCheckout.mockResolvedValue(null);
   rules.cohort = new Set();
   rules.bought = new Set();
   rules.saleEnds = new Map();
@@ -281,19 +281,19 @@ describe("the tutor plan", () => {
 
   it("a second tab gets the checkout already open, not another one (reliability B3)", async () => {
     db.me = { id: "u1", role: "student" };
-    one.openRenewal.mockResolvedValue({ id: "cs_test_first123456" });
+    one.openCheckout.mockResolvedValue({ id: "cs_test_first123456" });
     expect(await startCheckout("user_1", PRO)).toEqual({
       ok: true,
       url: "/checkout/pay?s=cs_test_first123456",
     });
-    expect(one.openRenewal.mock.calls[0][0]).toMatchObject({
+    expect(one.openCheckout.mock.calls[0][0]).toMatchObject({
       customerId: "cus_1",
       spec: { planId: "pro", term: "month" },
       trialDays: PRO_TRIAL.days,
     });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
     db.me = { id: "t1", role: "affiliate_tutor" };
-    one.openRenewal.mockResolvedValue({ id: "cs_t", url: "https://checkout.stripe.com/first" });
+    one.openCheckout.mockResolvedValue({ id: "cs_t", url: "https://checkout.stripe.com/first" });
     expect(await startCheckout("user_t", TUTOR)).toEqual({
       ok: true,
       url: "https://checkout.stripe.com/first",
@@ -301,12 +301,14 @@ describe("the tutor plan", () => {
     expect(client.createCheckoutSession).not.toHaveBeenCalled();
   });
 
-  it("another private package is a real purchase: always its own checkout", async () => {
+  it("a private package open on another device is paid there or here, never twice", async () => {
     db.me = { id: "u1", role: "student" };
-    one.openRenewal.mockResolvedValue({ id: "cs_test_first123456" });
-    expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);
-    expect(one.openRenewal).not.toHaveBeenCalled();
-    expect(client.createPlanPaySession).toHaveBeenCalledTimes(1);
+    one.openCheckout.mockResolvedValue({ id: "cs_test_first123456" });
+    expect(await startCheckout("user_1", { plan: "private-10" })).toEqual({
+      ok: true,
+      url: "/checkout/pay?s=cs_test_first123456",
+    });
+    expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
   it("never puts a student's own plan on the parent's card that paid for the last one", async () => {

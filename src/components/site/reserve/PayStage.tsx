@@ -181,6 +181,11 @@ export default function PayStage(p: PayStageProps) {
     });
   };
 
+  const reopen = () => {
+    keepRefused(p.amount);
+    window.location.reload();
+  };
+
   /** Whether to go on and charge. A page that may no longer be paid loads again; an answer that never
    *  came charges nothing and says so. */
   const mayPay = async (): Promise<boolean> => {
@@ -191,13 +196,28 @@ export default function PayStage(p: PayStageProps) {
     ]);
     if (open) return true;
     if (open === false) {
-      keepRefused();
-      window.location.reload();
+      reopen();
     } else {
       setBusy(false);
       setBad(W.errors.unasked);
     }
     return false;
+  };
+
+  /** A payment that did not go through. Pressed on two pages at once, only one is taken: this one then loads again and
+   *  says it is paid, never a dead "Pay" button. Any other reason is said at the button. */
+  const notPaid = async (error: { message?: string; code?: string | null }) => {
+    const gone = async () => (await p.payable?.().catch(() => null)) === false;
+    const declined = error.code === "paymentFailed";
+    if (await gone()) return reopen();
+    // the other page's payment is written a moment after it is taken
+    if (!declined && p.payable) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+      if (await gone()) return reopen();
+    }
+    setBusy(false);
+    setBad(error.message || W.errors.pay);
+    track("form_step", { form: p.flow, step: "pay-page", kind: "error" });
   };
 
   useEffect(() => {
@@ -297,10 +317,7 @@ export default function PayStage(p: PayStageProps) {
             expressCheckoutConfirmEvent: event,
             redirect: "if_required",
           });
-          if (result.type === "error") {
-            setBusy(false);
-            return setBad(result.error.message || W.errors.pay);
-          }
+          if (result.type === "error") return notPaid(result.error);
           await finish(result.session);
         });
         if (express.current) one.mount(express.current);
@@ -352,7 +369,10 @@ export default function PayStage(p: PayStageProps) {
 
   // the page that came in place of one whose payment was refused says so at the button, where the press was made
   useEffect(() => {
-    if (wasRefused()) setBad([W.errors.changed, p.info].filter(Boolean).join(" "));
+    const was = wasRefused();
+    if (was === null) return;
+    const price = was !== p.amount && W.errors.price.replace("{amount}", p.amount);
+    setBad([W.errors.changed, price, p.info].filter(Boolean).join(" "));
     // once, as the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -393,11 +413,7 @@ export default function PayStage(p: PayStageProps) {
     const result = await go.confirm({ redirect: "if_required", phoneNumber: dialPhone(phone) });
     // a way that leaves the site (a pay-later plan, a wallet) comes back to this page, which then
     // shows "paid"; a card is settled right here
-    if (result.type === "error") {
-      setBusy(false);
-      setBad(result.error.message || W.errors.pay);
-      return track("form_step", { form: p.flow, step: "pay-page", kind: "error" });
-    }
+    if (result.type === "error") return notPaid(result.error);
     await finish(result.session);
   }
 

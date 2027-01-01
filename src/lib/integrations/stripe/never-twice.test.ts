@@ -16,7 +16,7 @@ vi.mock("./client", () => ({
   getOrCreateCustomer: async () => ({ id: "cus_1" }),
 }));
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => true }));
-vi.mock("@/lib/checkout/one-checkout", () => ({ openRenewal: async () => null }));
+vi.mock("@/lib/checkout/one-checkout", () => ({ openCheckout: async () => null }));
 vi.mock("@clerk/nextjs/server", () => ({
   currentUser: async () => ({ primaryEmailAddress: { emailAddress: "mari@example.com" } }),
 }));

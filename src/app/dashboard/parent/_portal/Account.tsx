@@ -229,7 +229,13 @@ function Plan() {
       {child.cohortOpens && (
         <Row
           name="Cohort"
-          note={[b.classWords, `${childWaitsLine(child.cohortOpens)}.`].filter(Boolean).join(" ")}
+          note={[
+            b.classWords,
+            `${childWaitsLine(child.cohortOpens)}.`,
+            "Its Guarantee page opens here then too.",
+          ]
+            .filter(Boolean)
+            .join(" ")}
         />
       )}
       {b.toCome && !child.paused && <Row name="Cohort payments" note={b.toCome} />}
@@ -374,7 +380,8 @@ function Student({ id, name }: { id: string; name: string }) {
             You stop seeing {name}&rsquo;s practice until you connect again.{" "}
             {pays
               ? `You pay for their ${PRO_PLAN.name}, and it goes on until you cancel it. You find it here, under "Plans you pay for".`
-              : "A plan you pay for goes on until you cancel it."}
+              : "A plan you pay for goes on until you cancel it."}{" "}
+            Receipts here come back when you connect again. Each was emailed to you too.
           </Say>
           <button type="button" className={kit.quiet} onClick={keep}>
             Keep

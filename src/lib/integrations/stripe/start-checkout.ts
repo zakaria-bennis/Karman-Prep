@@ -22,7 +22,7 @@ import {
 import { findStripePrice, isSubscriptionPlan } from "./prices";
 import { createCheckoutBodySchema } from "./schemas";
 import { isPayer } from "@/lib/billing-portal/stripe";
-import { openRenewal } from "@/lib/checkout/one-checkout";
+import { openCheckout } from "@/lib/checkout/one-checkout";
 import { isPackage, planPayPath, planPayReturnUrl } from "@/lib/checkout/plan-pay";
 import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
@@ -313,7 +313,15 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
     // Pro asked for by someone who has it: the plan screen, which says so
     const same = subs.some((s) => LIVE_STATUSES.has(s.status) && s.plan_id === spec.planId);
-    if (spec.planId === PRO_PLAN.id && same) return refuse("own-pro", studentBack);
+    if (spec.planId === PRO_PLAN.id && same) {
+      // paid by a parent: theirs to change, as the plan screen says
+      const at = subs.find((s) => LIVE_STATUSES.has(s.status) && s.plan_id === spec.planId)!;
+      const theirs = await isPayer(at.stripe_customer_id, { clerkId: userId, email }).then(
+        (mine) => !mine,
+        () => false
+      );
+      return refuse(theirs ? "parent-pays" : "own-pro", studentBack);
+    }
     return {
       ok: false,
       status: 409,
@@ -353,10 +361,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       : forTutors && !subs?.some((s) => s.plan_id === plan)
         ? TUTOR_TRIAL.days
         : 0;
-  // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
-  const already = isSubscriptionPlan(plan)
-    ? await openRenewal({ customerId, userId, spec, trialDays })
-    : null;
+  // a plan or a package already open in another tab is paid there or here, never twice (one-checkout.ts)
+  const already =
+    isSubscriptionPlan(plan) || isPackage(plan)
+      ? await openCheckout({ customerId, userId: student, spec, trialDays })
+      : null;
   if ((isSubscriptionPlan(plan) && !forTutors) || isPackage(plan)) {
     if (already) return { ok: true, url: planPayPath(already.id) };
     const own = await createPlanPaySession({

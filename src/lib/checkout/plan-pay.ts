@@ -31,10 +31,12 @@ import {
 } from "@/lib/checkout/package-rules";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { givenProLine, proBesideSeatLine } from "@/lib/checkout/deposit-line";
+import { connectedStudents } from "@/lib/checkout/for-student";
+import type { UntypedAdmin } from "@/lib/school/db";
 import { hoursJustAdded } from "@/lib/checkout/hours-twice";
 import { justAddedLine } from "@/lib/checkout/package-words";
 import { tutorOf } from "@/lib/chat/extras";
-import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
+import { closeOpenRenewals, openCheckout } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import type { CheckoutNotice } from "@/lib/checkout/notices";
@@ -165,10 +167,19 @@ export async function stillPayable(
   const found = await mine(userId, sessionId);
   if (!found || found.session.status !== "open") return false;
   const student = found.session.metadata?.userId ?? userId;
+  if (student !== userId && !(await stillConnected(userId, student))) return false;
   const { ends } = await saidBefore(student, found.spec, await payerSays(student, userId));
   if (ends && ends !== told) return false;
   if (found.session.mode !== "payment") return true;
   return (await hoursJustAdded(student)).length <= purchases;
+}
+
+/** Whether the parent paying is still connected to the student. Throws when it cannot be read. */
+async function stillConnected(parentClerkId: string, studentClerkId: string): Promise<boolean> {
+  const id = await rowIdOf(parentClerkId);
+  if (!id) return false;
+  const linked = await connectedStudents(createAdminClient() as unknown as UntypedAdmin, id);
+  return linked.some((s) => s.clerkId === studentClerkId);
 }
 
 /** The name the payer hears: null for the student, the student's for a parent. */
@@ -447,6 +458,9 @@ export async function planPayment(
       const back = byParent
         ? "/dashboard/parent?page=account"
         : "/dashboard/student?page=account&folder=plan";
+      // a page left open while the parent disconnected (2027-01-01: it still took the whole payment)
+      if (byParent && !(await stillConnected(buyer, student)))
+        return { state: "closed", spec, said: "not-connected", back };
       if (await holdsCohort(student)) return { state: "closed", spec, said: "cohort-hours", back };
       // the sale ends at midnight Central as the SAT day starts, and a page is not opened inside
       // Stripe's shortest expiry before that (sale-window.ts)
@@ -483,16 +497,15 @@ export async function planPayment(
     const customer = customerOf(session);
     // the one-tap buttons have a checkout of their own (see createPlanPaySession), the same one in
     // every tab this plan is open in (one-checkout.ts)
-    const shared =
-      customer && session.mode === "subscription"
-        ? await openRenewal({
-            customerId: customer.id,
-            userId: session.metadata?.userId ?? userId,
-            spec,
-            trialDays: trialOf(session),
-            tap: true,
-          })
-        : null;
+    const shared = customer
+      ? await openCheckout({
+          customerId: customer.id,
+          userId: session.metadata?.userId ?? userId,
+          spec,
+          trialDays: trialOf(session),
+          tap: true,
+        })
+      : null;
     const tap = shared?.client_secret
       ? shared
       : customer

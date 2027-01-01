@@ -41,7 +41,8 @@ export async function seatOpensLine(input: {
   const opening = openingIf(input.full);
   if (opening.open) return null;
   // a failed read says nothing of a plan rather than stop the payment
-  const names = input.student ? await billedPlanNames(input.student).catch(() => []) : [];
+  const until = opening.at ? new Date(opening.at) : undefined;
+  const names = input.student ? await billedPlanNames(input.student, until).catch(() => []) : [];
   const plan = names.length
     ? staysUntilLine(names, input.name ?? null)
     : input.unsure

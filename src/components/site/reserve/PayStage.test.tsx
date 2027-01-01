@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("./Paid", () => ({ default: () => null }));
+import Unpaid from "./Unpaid";
 import PayStage, { type PayStageProps } from "./PayStage";
 
 const props: PayStageProps = {
@@ -249,15 +250,48 @@ it("says what the payment changes above every way to pay, the one-tap ones too",
   expect(info.compareDocumentPosition(fast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-it("charges only while the page may still be paid: not once hours were bought in another tab", async () => {
-  const confirm = vi.fn(async () => ({ type: "error", error: { message: "made up" } }));
+it("pressed on two devices at once: the one that was too late loads again, and says it is paid already", async () => {
+  const confirm = vi.fn(async () => ({
+    type: "error",
+    error: { code: null, message: "This checkout is no longer open." },
+  }));
   const { actions } = openingCheckout(async () => ({
     type: "success",
     actions: { ...actions, confirm },
   }));
   const reload = vi.fn();
   vi.stubGlobal("location", { ...window.location, reload });
-  const payable = vi.fn<() => Promise<boolean>>();
+  // the other payment is written a moment after it is taken
+  const payable = vi.fn(async () => false);
+  payable.mockResolvedValueOnce(true as never).mockResolvedValueOnce(true as never);
+  vi.useFakeTimers();
+  const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
+  await wait(4_000);
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(reload).not.toHaveBeenCalled();
+  await wait(3_000);
+  expect(reload).toHaveBeenCalledTimes(1);
+  cleanup();
+  render(<Unpaid paid />);
+  expect(screen.getByText(RESERVE.payPage.errors.twice)).toBeInTheDocument();
+  cleanup();
+  render(<Unpaid paid />);
+  expect(screen.queryByText(RESERVE.payPage.errors.twice)).toBeNull();
+});
+
+it("charges only while the page may still be paid: not once hours were bought in another tab", async () => {
+  const confirm = vi.fn(async () => ({
+    type: "error",
+    error: { code: "paymentFailed", message: "made up" },
+  }));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const payable = vi.fn(async () => true);
   vi.useFakeTimers();
   const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
   await wait(4_000);

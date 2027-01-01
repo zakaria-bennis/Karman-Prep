@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   closed: "This link was already used. Each link works once.",
-  expired: "This link has expired. Ask your parent to send a new one.",
+  expired: "This link has expired or was canceled. Ask your parent to send a new one.",
   full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in Account first.`,
   missing: "This link doesn't work. Ask your parent to send a new one.",
   account: "Your account isn't ready yet. Wait a moment and try again.",
@@ -169,7 +169,7 @@ export default async function JoinStudentPage({
         invite.state === "used"
           ? "This link was already used"
           : invite.state === "expired"
-            ? "This link has expired"
+            ? "This link has expired or was canceled"
             : "This link doesn’t work"
       }
     >

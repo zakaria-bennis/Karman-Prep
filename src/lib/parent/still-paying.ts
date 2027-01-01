@@ -7,7 +7,7 @@ import "server-only";
  * Nothing of the student but the first name.
  */
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
-import { PRO_TERMS } from "@/lib/marketing/offer";
+import { PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export interface StillPaying {
@@ -40,8 +40,15 @@ export async function customersOf(viewer: Viewer): Promise<string[]> {
   return [...new Set(found.flatMap((r) => r.data.filter(own).map((c) => c.id)))];
 }
 
-const nextPaymentOf = async (id: string, price: number) =>
-  (await import("@/lib/billing/next-payment")).nextPayment(id, price);
+/** The next payment, at the new length's price when a change of length waits for it. */
+const nextPaymentOf = async (id: string, price: number) => {
+  const { stripe } = await import("@/lib/integrations/stripe/client");
+  const { nextTermOf } = await import("@/lib/portal/next-term");
+  const sub = await stripe.subscriptions.retrieve(id).catch(() => null);
+  const changed = sub && nextTermOf(sub, "");
+  if (changed) return formatPrice(PRO_TERMS.find((t) => t.term === changed)!.price);
+  return (await import("@/lib/billing/next-payment")).nextPayment(id, price);
+};
 
 /** A failed read throws: "nothing" would hide a plan that goes on charging. */
 export async function stillPaying(

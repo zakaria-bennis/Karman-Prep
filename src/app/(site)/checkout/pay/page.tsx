@@ -11,11 +11,11 @@ import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import {
-  ONE_PAYMENT,
   forStudent,
   hoursWords,
   packageNext,
   packagePaid,
+  packageTerms,
 } from "@/lib/checkout/package-words";
 import { isPackage, planPayment, type PackageFor, type PlanPayment } from "@/lib/checkout/plan-pay";
 import { money } from "@/lib/billing/alert-text";
@@ -173,7 +173,9 @@ export default async function PlanPayPage({
             later={null}
             renews={{
               price: spec.amount,
-              line: term ? renewLine(term, { free: trialOn, seat }) : ONE_PAYMENT,
+              line: term
+                ? renewLine(term, { free: trialOn, seat })
+                : packageTerms(pay.hours?.student ?? null),
             }}
             // beside the trial's steps the list keeps to its first three lines
             includes={trialOn ? plan.includes.slice(0, 3) : plan.includes}

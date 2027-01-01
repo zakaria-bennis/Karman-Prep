@@ -32,9 +32,14 @@ const billed = (many = false) =>
 
 const kept = "Time already paid for after that day isn't refunded.";
 
+/** The same plan while its one payment is still ahead: named, or a family reads "already paid" and $399 is taken. */
+export const YEAR_UNPAID = `unpaid ${YEAR_PRO}`;
+const yearBilled =
+  "Its one payment is taken when the free trial ends, for the days left until then only. To pay nothing for it, cancel it before the trial ends.";
+
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (names: readonly string[], student: string | null) =>
-  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}`;
+  `${student ? `${student}'s` : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans stay on until then and end" : "plan stays on until then and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>

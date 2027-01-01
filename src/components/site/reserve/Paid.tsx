@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
 import Fireworks from "./Fireworks";
+import Unpaid from "./Unpaid";
 import { ROUTES } from "@/components/site/routes";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { PORTAL_LINK } from "@/lib/marketing/site-words";
@@ -118,6 +119,7 @@ export default function Paid({
               </span>
             ))}
           </h1>
+          <Unpaid paid />
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
           {note ? <p className="pw-paid">{note}</p> : null}
           {ended ? <p className="pw-paid">{ended}</p> : null}
@@ -132,6 +134,7 @@ export default function Paid({
       {paid ? <Confetti /> : null}
       <FoxCheer />
       <h1>{say(paid ? W.title : W.clearingTitle)}</h1>
+      <Unpaid paid />
       <dl className="pp-bill">
         <div>
           <dt>{what}</dt>

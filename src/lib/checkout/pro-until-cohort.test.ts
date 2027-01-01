@@ -219,6 +219,17 @@ describe("said before paying", () => {
       "Your 12-month Pro plan stays on until then and ends that day. Time already paid for after that day isn't refunded."
     );
     expect(line).not.toContain("billed as usual");
+    // in its free days the one payment is still ahead: said before the seat is paid (2027-01-01)
+    m.subs[0].status = "trialing";
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT })
+    ).toContain("Its one payment is taken when the free trial ends, for the days left");
+    // one canceled already ends before the seat opens: nothing is said of it
+    Object.assign(m.subs[0], { cancel_at_period_end: true, current_period_end: PAID_AT });
+    expect(
+      await seatOpensLine({ full: false, startDay: MAY.startDate, student: STUDENT })
+    ).not.toContain("stays on");
+    Object.assign(m.subs[0], { cancel_at_period_end: false, status: "active" });
     expect(await seatEndsYear(STUDENT, Date.parse(PAID_AT) - 1)).toBe(AT);
     // begun after the deposit, they run on
     expect(await seatEndsYear(STUDENT, Date.parse(PAID_AT) + 1)).toBeNull();

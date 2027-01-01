@@ -40,8 +40,12 @@ const UP = { type: "spring", stiffness: 420, damping: 38, mass: 1 } as const;
 const STILL = { duration: 0 } as const;
 
 /** A student under 18 rarely pays: their parent does, on a page of their own that needs no account. */
-function AskParent({ text }: { text: string }) {
-  const { state, send } = useSendLink(payLinkAction, text);
+function AskParent({ text, term }: { text: string; term: ProTerm }) {
+  // the length picked here is the one the parent's page opens on
+  const { state, send } = useSendLink(async () => {
+    const made = await payLinkAction();
+    return made.ok ? { ...made, path: `${made.path}?term=${term}` } : made;
+  }, text);
   const said =
     state.kind === "copied"
       ? W.parentCopied
@@ -195,7 +199,7 @@ export default function TrialOffer({
                     ? payLine(term, !!cohortOpens)
                     : chargeLine(term, now, undefined, !!cohortOpens)}
                 </p>
-                <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />
+                <AskParent key={term} term={term} text={(hadPlan ? PRO_WORDS : W).parentText} />
                 {cohortOpens ? null : (
                   <a className={styles.more} href={ROUTES.pricing}>
                     {W.more}

@@ -44,6 +44,11 @@ export const CHECKOUT_NOTICES = {
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
   /** Pro bought again by a student who pays for it, on or paused: nothing was charged. */
   "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. You can change it here. If you canceled it, press "Keep my plan" first.`,
+  /** The same, when a parent pays for it: only they can change it. */
+  "parent-pays": `Your parent pays for your ${PRO_PLAN.name}, so nothing was bought. Ask them to change it.`,
+  /** The page to pay for a student's hours, left open while the parent disconnected from them. */
+  "not-connected":
+    "You aren't connected to this student now, so no hours can be bought for them. Connect first.",
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
   /** A Cohort seat paid for a moment ago, before Stripe's message about it arrived (cohort-twice.ts). */

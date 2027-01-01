@@ -39,8 +39,15 @@ vi.mock("@/lib/billing/one-trial", async (original) => ({
   ...(await original<typeof import("@/lib/billing/one-trial")>()),
   oneTrialPerCard: trials.check,
 }));
-const one = vi.hoisted(() => ({ openRenewal: vi.fn(), closeOpenRenewals: vi.fn() }));
+const one = vi.hoisted(() => ({ openCheckout: vi.fn(), closeOpenRenewals: vi.fn() }));
 
+const family = vi.hoisted(() => ({ connected: true }));
+vi.mock("@/lib/checkout/for-student", () => ({
+  connectedStudents: async () =>
+    family.connected
+      ? ["kid_1", "user_kid", "user_1"].map((clerkId) => ({ id: clerkId, clerkId }))
+      : [],
+}));
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
 vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: twice.added }));
 vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
@@ -73,7 +80,12 @@ vi.mock("@/lib/supabase/server", () => ({
         db.upserts.push(row);
         return { error: null };
       },
-      select: () => ({ eq: async () => ({ data: db.held, error: null }) }),
+      select: () => ({
+        eq: () =>
+          Object.assign(Promise.resolve({ data: db.held, error: null }), {
+            maybeSingle: async () => ({ data: { id: "row_1" }, error: null }),
+          }),
+      }),
     }),
   }),
 }));
@@ -113,7 +125,7 @@ beforeEach(() => {
   db.upserts = [];
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
-  one.openRenewal.mockResolvedValue(null);
+  one.openCheckout.mockResolvedValue(null);
   one.closeOpenRenewals.mockResolvedValue(undefined);
   rules.cohort = new Set();
   rules.saleEnds = new Map();
@@ -249,9 +261,9 @@ describe("the plan payment page", () => {
 
 describe("the same plan open in two tabs (reliability B3)", () => {
   it("both tabs share the one-tap checkout too", async () => {
-    one.openRenewal.mockResolvedValue({ client_secret: "secret_first_tap" });
+    one.openCheckout.mockResolvedValue({ client_secret: "secret_first_tap" });
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ tapSecret: "secret_first_tap" });
-    expect(one.openRenewal.mock.calls[0][0]).toMatchObject({ customerId: "cus_1", tap: true });
+    expect(one.openCheckout.mock.calls[0][0]).toMatchObject({ customerId: "cus_1", tap: true });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
@@ -681,6 +693,23 @@ describe("two people buying hours for one student", () => {
     );
     expect(await stillPayable("user_1", ID, 1, null)).toBe(false);
     twice.added.mockResolvedValue([]);
+  });
+  it("so does one left open while the parent disconnected, and it opens no more", async () => {
+    client.stripe.checkout.sessions.retrieve.mockResolvedValue(
+      session({
+        status: "open",
+        mode: "payment",
+        metadata: { userId: "kid_1", buyerId: "user_1", planId: "private-10" },
+      })
+    );
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(true);
+    family.connected = false;
+    expect(await stillPayable("user_1", ID, 0, null)).toBe(false);
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      state: "closed",
+      said: "not-connected",
+    });
+    family.connected = true;
   });
   it("so does one that never said this payment ends a Pro plan bought meanwhile", async () => {
     client.stripe.checkout.sessions.retrieve.mockResolvedValue(pack());

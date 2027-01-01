@@ -149,7 +149,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       <p className={styles.lead}>
         {paid}{" "}
         {connected
-          ? `Send ${who} their link. They open it to put the seat on their account.`
+          ? `Send ${who} their link. They open it to put the seat on their account. Until they do, a Pro plan they have goes on and is billed as usual.`
           : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button

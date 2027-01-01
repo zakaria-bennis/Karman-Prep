@@ -149,11 +149,23 @@ export function OwnBilling({
     open("page");
   };
 
+  /** "Keep my plan", before anything was canceled here. It may have been in another tab, so the plan is read again:
+   *  a page that looked kept went on to end. */
+  const stay = () => {
+    back();
+    if (!real) return;
+    void actionBillingDetails(as)
+      .then((r) => r.ok && r.view && setView(r.view))
+      .catch(() => null);
+  };
+
   /** The plan as the server has it now; what the page worked out itself when that cannot be read. */
   const fresh = async (worked: BillingView) => {
     const r = real ? await actionBillingDetails(as).catch(() => null) : null;
     // one read a moment too early still has the plan as it was before the press
-    return r?.ok && r.view && !r.view.endsOn === !worked.endsOn ? r.view : worked;
+    // (a plan kept beside a Cohort seat still has a last day: the day the seat opens)
+    const ends = r?.ok && r.view && !r.view.cohortEndsOn ? r.view.endsOn : null;
+    return r?.ok && r.view && !ends === !worked.endsOn ? r.view : worked;
   };
 
   /** Ends the plan at the close of its paid time, or at once when none was paid for. One tap at a time: the button waits. */
@@ -343,7 +355,7 @@ export function OwnBilling({
             {said && <Say tone={said.tone}>{said.text}</Say>}
             <div className={styles.pair}>
               {/* the bright one keeps the plan; canceling is one press beside it */}
-              <button type="button" className={kit.go} disabled={busy} onClick={back}>
+              <button type="button" className={kit.go} disabled={busy} onClick={stay}>
                 {WORDS.keep}
               </button>
               <button

@@ -1,7 +1,7 @@
 // The payments that follow a deposit, as the payment page, the paid page and the parent's seat say them: how many, on
 // which days, and how much each. Pure.
 import { installmentDates } from "@/lib/admin/money/ledger";
-import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
+import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const W = RESERVE.payPage;
@@ -36,5 +36,5 @@ export function stillToCome(paidAt: string | null, programId: string | null, now
   );
   if (!ahead.length) return null;
   const many = ahead.length === 1 ? "1 payment" : `${ahead.length} payments`;
-  return `${many} of ${formatPrice(MP.installments.amount)} to come, ${daysWords(ahead)}.`;
+  return `${many} of ${formatPrice(MP.installments.amount)} to come, ${daysWords(ahead)}. To cancel the seat, email ${CONTACT.billing}.`;
 }
