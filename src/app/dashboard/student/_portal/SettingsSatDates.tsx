@@ -13,7 +13,6 @@ import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import { Group, Say } from "./settingsControls";
 import { dayName, designSatDates, satChecklist, setSetting, useSettings } from "./settingsStore";
-import { moveRuleLine } from "@/lib/plans/keep-pro-words";
 import kit from "@/components/portal-kit/kit.module.css";
 import own from "./satDates.module.css";
 
@@ -32,14 +31,9 @@ export function SatDates() {
   const [reads, setReads] = useState(0);
   /** The dates as last ticked, while a save is under way: a tick made meanwhile is saved right after it. */
   const wanted = useRef<string[] | null>(null);
-  /** The last date that was next, also while none is ticked: a later one than this is the move. */
-  const held = useRef(s.testDate);
-  /** Whether the one move was still theirs when a date was last next: with none ticked the server says nothing of it,
-   *  and the later date ticked then spent it unasked. */
-  const mine = useRef(false);
-  const ruled = (r: { next: string | null; pro: string | null }) => {
-    if (r.next || r.pro) mine.current = r.pro === moveRuleLine(true);
-  };
+  /** While the one move is theirs: the date a later one spends it from. The server says it, also while none is
+   *  ticked: after a refresh this page knew of no date, and the later one ticked then spent the move unasked. */
+  const from = useRef<string | null>(null);
   const [ask, setAsk] = useState<{ day: string; next: string } | null>(null);
 
   useEffect(() => {
@@ -54,8 +48,7 @@ export function SatDates() {
         setRead("here");
         setChosen(r.chosen);
         setPro(r.pro);
-        ruled(r);
-        held.current = r.next ?? held.current;
+        from.current = r.movesFrom;
         setSetting("testDate", r.next);
       })
       .catch(() => live && setRead(unread));
@@ -75,7 +68,7 @@ export function SatDates() {
     const now = wanted.current ?? chosen;
     const then = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
     const next = satChecklist(then, then).next;
-    if (next && held.current && next > held.current && mine.current) return setAsk({ day, next });
+    if (next && from.current && next > from.current) return setAsk({ day, next });
     void tick(day);
   };
 
@@ -104,8 +97,7 @@ export function SatDates() {
         }
         was = r.chosen;
         setPro(r.pro);
-        ruled(r);
-        held.current = r.next ?? held.current;
+        from.current = r.movesFrom;
         setSetting("testDate", r.next);
         if (wanted.current === next) return setChosen(r.chosen);
         next = wanted.current;

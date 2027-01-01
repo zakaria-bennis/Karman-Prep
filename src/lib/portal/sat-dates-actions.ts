@@ -21,19 +21,21 @@ import { emptySchema } from "./settings-schemas";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const datesSchema = z.object({ dates: z.array(z.string().regex(DAY)).max(MAX_SAT_DATES) }).strict();
 
-/** The dates as saved, and one line on how Pro follows them (keep-pro-open.ts). */
-type Dates = { ok: true; chosen: string[]; next: string | null; pro: string | null };
+/** One line on how Pro follows the dates (keep-pro-open.ts), and, while the one move is theirs, the date a later
+ *  one would spend it from. */
+type Pro = { pro: string | null; movesFrom: string | null };
+type Dates = { ok: true; chosen: string[]; next: string | null } & Pro;
 
-const proLine = async (clerkId: string): Promise<string | null> => {
+const proOf = async (clerkId: string): Promise<Pro> => {
   try {
     // a later date that waits for a yes; else, for Private, the rule before the next move
     const ask = await dateAskWithHours(clerkId);
-    if (ask) return proUntilLine(ask);
-    const left = await ownMoveLeft(clerkId);
-    return left === null ? null : moveRuleLine(left);
+    if (ask) return { pro: proUntilLine(ask), movesFrom: null };
+    const move = await ownMoveLeft(clerkId);
+    return { pro: move && moveRuleLine(move.left), movesFrom: move?.left ? move.day : null };
   } catch (e) {
     console.error("[sat-dates] how long Pro stays open was not read:", e);
-    return null;
+    return { pro: null, movesFrom: null };
   }
 };
 
@@ -47,10 +49,10 @@ export async function actionSatDates(input: unknown): Promise<Dates | Failure> {
     // an admin looking at the student's portal reads the dates and moves nothing
     if (who.previewing) {
       const { chosen, next } = await readSatDates(who.student.id);
-      return { ok: true, chosen, next, pro: await proLine(who.student.clerkId) };
+      return { ok: true, chosen, next, ...(await proOf(who.student.clerkId)) };
     }
     const dates = await rollNextSatDate(who.student.clerkId, who.student.id);
-    return { ok: true, ...dates, pro: await proLine(who.student.clerkId) };
+    return { ok: true, ...dates, ...(await proOf(who.student.clerkId)) };
   } catch (e) {
     console.error("[sat-dates] read failed:", e instanceof Error ? e.message : e);
     return { ok: false, error: "Your dates didn't load. Try again in a moment." };
@@ -71,5 +73,5 @@ export async function actionSaveSatDates(input: unknown): Promise<Dates | Failur
     return { ok: false, error: "That didn't save. Try again in a moment." };
   }
   revalidatePath("/dashboard/student", "layout");
-  return { ...saved, pro: await proLine(who.student.clerkId) };
+  return { ...saved, ...(await proOf(who.student.clerkId)) };
 }

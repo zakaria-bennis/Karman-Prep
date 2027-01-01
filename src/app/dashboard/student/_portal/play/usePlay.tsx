@@ -4,6 +4,7 @@
 // background (preloadPlay, called once the portal is on screen), so Start does not wait for them.
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
+import { dropSecondTap } from "../secondTap";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -176,6 +177,7 @@ export function usePlay(
     // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
     // already, in the question it asks before it lets them go.
     if (!finished && at?.answered && KEPT.has(kind)) say("Your progress is saved.");
+    dropSecondTap();
     onClosed?.(finished, at, blank);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from
