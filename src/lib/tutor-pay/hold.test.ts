@@ -265,4 +265,17 @@ describe("moved on Cal to a later time, after its status went out", () => {
     expect(pay()).toEqual(["held", "moved"]);
     expect(told()).toEqual([["pay-held", expect.stringMatching(/is on hold/)]]);
   });
+
+  it("the pay is let go once the moved session was held", async () => {
+    await send();
+    await moveOnCal(60);
+    const b = h.tables.bookings[0];
+    for (const who of ["tutor", "student"])
+      h.tables.session_visits.push({
+        ...{ booking_id: BOOKING, who, what: "in", at: b.scheduled_start },
+      });
+    await decideSessions(Date.now() + 180 * MIN);
+    expect(h.tables.session_attendance[0]).toMatchObject({ outcome: "held" });
+    expect(pay()).toEqual(["approved", null]);
+  });
 });

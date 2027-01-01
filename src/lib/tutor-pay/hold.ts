@@ -40,6 +40,19 @@ export async function holdPay(
   );
 }
 
+/** The session was held or missed after all: takes off the hold that waited on that, and no other. */
+export async function releaseHold(d: SupabaseClient, sessionId: string | null): Promise<void> {
+  if (!sessionId) return;
+  must(
+    await d
+      .from("sessions")
+      .update({ pay_held_at: null, pay_held_for: null })
+      .eq("id", sessionId)
+      .eq("payout_status", "pending")
+      .in("pay_held_for", ["attendance", "moved"])
+  );
+}
+
 /**
  * After a Private session was canceled, or moved to a later time: holds the pay it has already, and says where that
  * pay stands, for the admin's email. Null when it has no pay and no status. Throws when it could not be held.

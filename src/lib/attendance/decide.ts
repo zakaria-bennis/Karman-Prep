@@ -11,7 +11,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
-import { holdPay } from "@/lib/tutor-pay/hold";
+import { holdPay, releaseHold } from "@/lib/tutor-pay/hold";
 import { payMissed } from "@/lib/tutor-pay/missed";
 import { allPages } from "@/lib/tutor-portal/paged";
 import { visitsOf } from "./read";
@@ -135,6 +135,7 @@ async function carryOut(
           .eq("status", "scheduled")
       );
       await consumeTokenForBooking({ bookingId: b.id, reason: "completed" });
+      await releaseHold(d, b.session_id);
       return true;
     case "missed": {
       if (b.status !== "no_show") {
@@ -151,6 +152,7 @@ async function carryOut(
       }
       await consumeTokenForBooking({ bookingId: b.id, reason: "no_show" });
       await payMissed([b.id]);
+      await releaseHold(d, b.session_id);
       return true;
     }
     case "tutor_absent":
@@ -201,14 +203,6 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
   if (!mine?.length) return false;
   try {
     if (!(await carryOut(d, b, outcome, true))) throw new Error("the session changed meanwhile");
-    if (as !== "not_held" && b.session_id)
-      must(
-        await d
-          .from("sessions")
-          .update({ pay_held_at: null })
-          .eq("id", b.session_id)
-          .eq("payout_status", "pending")
-      );
   } catch (e) {
     await d
       .from("session_attendance")

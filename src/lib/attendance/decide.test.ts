@@ -198,6 +198,21 @@ describe("who is charged, who is paid, who is told", () => {
 });
 
 describe("the founder decides", () => {
+  it.each(["held", "missed"] as const)("%s: a hold he placed by hand stays", async (as) => {
+    world(
+      [booking({ session_id: "p1", recap_email_sent: true })],
+      [
+        {
+          ...{ id: "p1", tutor_id: "t1", cohort_id: null, status: "completed" },
+          ...{ payout_status: "pending", payout_amount: 40, pay_approved_at: null },
+          ...{ pay_held_at: at(70), pay_held_for: null },
+        },
+      ]
+    );
+    await decideSessions(LATER);
+    expect(await settleSession("b1", as)).toBe(true);
+    expect(await stands()).toMatchObject({ pay: [["held", 40]], today: [] });
+  });
   it("each way, once", async () => {
     await decideSessions(LATER);
     expect(
