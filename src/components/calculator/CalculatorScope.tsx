@@ -18,8 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { Calculator } from "lucide-react";
-import { useQuizAnimations } from "@/components/learn/quiz/QuizTools";
-import { useStill } from "@/lib/painting/useStill";
+import { useShellMotion } from "@/components/learn/quiz-shell/motion";
 import type { OpenTrigger, QuizCalculatorHandle } from "@/components/calculator/host/quiz-host"; // type-only (AR-1)
 import { FULL_SCREEN_QUERY, PHONE_QUERY } from "./breakpoints";
 import {
@@ -242,8 +241,7 @@ export function CalculatorScope({
   children,
 }: CalculatorScopeProps): JSX.Element {
   const hostId = `karman-calculator-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
-  const still = useStill();
-  const reducedMotion = !useQuizAnimations() || still;
+  const reducedMotion = useShellMotion().reduced;
   const phone = useMediaQuery(PHONE_QUERY);
   const fullScreen = useMediaQuery(FULL_SCREEN_QUERY); // AR-20, L-5
   const viewport = useViewport();
