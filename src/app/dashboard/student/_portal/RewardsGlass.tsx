@@ -25,6 +25,7 @@ export default function RewardsGlass({
   coins,
   onCoins,
   onUnsure,
+  onRefused,
   passes,
   real,
 }: {
@@ -32,6 +33,8 @@ export default function RewardsGlass({
   onCoins: (coins: number) => void;
   /** The answer to a purchase was lost: the page says so and reads the balance again. */
   onUnsure: () => void;
+  /** It was refused, as one bought in another tab is: what the account holds is read again. */
+  onRefused: () => void;
   /** The passes the account holds: a bought tint is among them. */
   passes: Readonly<Record<string, number>>;
   /** A signed-in student, whose coins are really spent. */
@@ -65,6 +68,7 @@ export default function RewardsGlass({
         }
         onCoins(coins);
         if (r.unsure) return onUnsure();
+        onRefused();
         say(r.error);
       })
       .catch(() => {

@@ -41,5 +41,13 @@ export async function actionKeepStrategy(
   const who = await ownStudent();
   if (!who.ok) return { ok: false };
   const { skillId, left } = parsed.data;
+  if (left) {
+    // open in two tabs or on two devices: the first answer given stands, as in every other quiz
+    const kept = await actionStrategyLeft(skillId);
+    if (!kept.ok) return { ok: false };
+    const was = kept.left;
+    if (was?.of === left.of && was.answers.length === left.answers.length)
+      left.answers = left.answers.map((a, i) => (was.answers[i] as typeof a) ?? a);
+  }
   return { ok: (await mergePrefs(who.student.id, { [leftKey(skillId)]: left })).ok };
 }

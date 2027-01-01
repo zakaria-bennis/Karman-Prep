@@ -33,6 +33,7 @@ import { Face, type FaceKind } from "./characters";
 import { panel } from "./panels";
 import lib from "./library.module.css";
 import { useKeptPart } from "./useKeptPart";
+import { useTabBack } from "./useTabBack";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
@@ -217,6 +218,10 @@ export default function Rewards({
    *  reads again what the student holds. */
   const recheck = () => {
     say(UNSURE);
+    catchUp();
+  };
+  const catchUp = () => {
+    if (!real) return;
     void actionHeld()
       .then((now) => {
         if (now.ok) hold({ coins: now.coins, owned: now.owned, passes: now.passes });
@@ -230,14 +235,16 @@ export default function Rewards({
         if (r.ok) return hold({ coins: r.coins, ...(r.owned && { owned: r.owned }) });
         undo();
         if (r.unsure) return recheck();
-        // another tab opened a box: catch up with what the student really has
-        if (r.owned) hold({ owned: r.owned });
+        // something was bought in another tab: catch up with what the student really has
+        catchUp();
         say(r.error);
       })
       .catch(() => {
         undo();
         recheck();
       });
+  // back from another tab, where coins may have been spent or won
+  useTabBack(catchUp);
   const [wardrobe, setWardrobe] = useState(false);
   // the wardrobe, the cards and a card brought close are steps of the browser's Back too: Back, or a swipe on a phone,
   // leaves each for what was under it
@@ -580,6 +587,7 @@ export default function Rewards({
                 coins={coins}
                 onCoins={(now) => hold({ coins: now })}
                 onUnsure={recheck}
+                onRefused={catchUp}
                 passes={held}
                 real={!!real}
               />

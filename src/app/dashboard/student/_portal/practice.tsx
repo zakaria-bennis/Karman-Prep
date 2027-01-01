@@ -437,6 +437,8 @@ export function Today() {
     daily: !!real?.today.dailyDone || here.daily === dayOf("daily"),
     challenge: !!real?.today.challengeDone || here.challenge === dayOf("challenge"),
   };
+  // begun today and not finished: said as Today says it
+  const dailyLeft = done.daily ? undefined : real?.begun?.daily;
   const playingKey = useRef<string | null>(null);
   const { layer, play } = usePlay(undefined, (finished) => {
     const key = playingKey.current;
@@ -481,11 +483,17 @@ export function Today() {
             )}
             <span className={styles.taskWords}>
               <b>{task.name}</b>
-              <span>{done[task.key] ? "Done for today" : task.what}</span>
+              <span>
+                {done[task.key]
+                  ? "Done for today"
+                  : task.key === "daily" && dailyLeft
+                    ? `${dailyLeft.answered} of ${dailyLeft.total} done`
+                    : task.what}
+              </span>
             </span>
             {!done[task.key] && (
               <GoButton
-                label={`Start ${task.name}`}
+                label={`${task.key === "daily" && dailyLeft ? "Keep going with" : "Start"} ${task.name}`}
                 onDone={() => {
                   // the stand-in page only marks it done, and Upgrade is a sheet over the page:
                   // both stay here (false), so the button is ready again at once
@@ -502,7 +510,7 @@ export function Today() {
                   return playTask(task.key);
                 }}
               >
-                Start
+                {task.key === "daily" && dailyLeft ? "Keep going" : "Start"}
               </GoButton>
             )}
           </li>

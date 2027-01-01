@@ -18,7 +18,7 @@ const device = async (browser: Browser, width: number, height: number, touch: bo
 };
 const start = async (page: Page) => {
   await page.goto(QUIZ);
-  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await page.getByRole("button", { name: /^(Start|Keep going)$/ }).click();
   await expect(page.getByRole("radio").first()).toBeVisible();
 };
 const button = (page: Page, name: RegExp) => page.getByRole("button", { name });

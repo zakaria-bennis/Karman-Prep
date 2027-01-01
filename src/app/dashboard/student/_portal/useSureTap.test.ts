@@ -21,6 +21,10 @@ it("asks first, buys at the second tap, and forgets the question after a while",
   expect(go).toHaveBeenCalledTimes(1);
   expect(result.current.asked).toBeNull();
 
+  // a hand that goes on pressing does not ask for another
+  tap();
+  expect(result.current.asked).toBeNull();
+  act(() => void vi.advanceTimersByTime(1500));
   tap();
   act(() => void vi.advanceTimersByTime(6000));
   expect(result.current.asked).toBeNull();

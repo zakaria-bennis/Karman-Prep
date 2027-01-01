@@ -6,10 +6,13 @@ import { useEffect, useRef, useState } from "react";
 const STANDS = 5000;
 /** A second press this soon after the first is the same one. */
 const SAME = 450;
+/** Presses this soon after something was bought belong to the hurry that bought it: they ask for no second one. */
+const AFTER = 1500;
 
 export function useSureTap<Id extends string>() {
   const [asked, setAsked] = useState<Id | null>(null);
   const at = useRef(0);
+  const bought = useRef({ id: null as Id | null, at: 0 });
   useEffect(() => {
     if (asked === null) return;
     const timer = setTimeout(() => setAsked(null), STANDS);
@@ -23,8 +26,10 @@ export function useSureTap<Id extends string>() {
       if (asked === id) {
         if (Date.now() - at.current < SAME) return;
         setAsked(null);
+        bought.current = { id, at: Date.now() };
         return go();
       }
+      if (bought.current.id === id && Date.now() - bought.current.at < AFTER) return;
       at.current = Date.now();
       setAsked(id);
     },
