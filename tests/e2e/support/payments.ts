@@ -127,22 +127,17 @@ export const PAY_LINK_SECRET = process.env.CRON_SECRET ?? "made-up-secret-for-th
 
 /** Puts the person in a class whose seats are sold, and returns the class. */
 export async function cohortFor(db: SupabaseClient, who: Person): Promise<string> {
-  const name = "E2E Cohort";
-  const sat = FIRST_COHORT.satDate;
-  let { data: cohort } = await db.from("cohorts").select("id").eq("name", name).maybeSingle();
-  if (!cohort) {
-    const tutor = await db.from("users").select("id").eq("clerk_id", "dev_seed_tutor").single();
-    const made = await db
-      .from("cohorts")
-      .insert({
-        ...{ name, tier: "group", sat_date: sat, tutor_user_id: tutor.data?.id },
-        ...{ max_size: 250, status: "forming" },
-      })
-      .select("id")
-      .single();
-    if (made.error) throw new Error(`test class: ${made.error.message}`);
-    cohort = made.data;
-  }
+  const tutor = await db.from("users").select("id").eq("clerk_id", "dev_seed_tutor").single();
+  // a class of their own: a real one is full after a few students
+  const { data: cohort, error: failed } = await db
+    .from("cohorts")
+    .insert({
+      ...{ name: `E2E ${who.clerkId}`, tier: "small_group", tutor_user_id: tutor.data?.id },
+      ...{ sat_date: FIRST_COHORT.satDate, max_size: 6, status: "forming" },
+    })
+    .select("id")
+    .single();
+  if (failed) throw new Error(`test class: ${failed.message}`);
   const { error } = await db
     .from("cohort_members")
     .insert({ cohort_id: cohort!.id, user_id: who.id });

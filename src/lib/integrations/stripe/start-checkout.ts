@@ -278,7 +278,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const pick = pickStudent(
       linked.filter((s) => !cohort.has(s.id)),
       spec.planId,
-      asked
+      asked,
+      linked.length
     );
     if (!pick.ok) return { ok: false, status: 409, error: pick.error, redirect: pick.redirect };
     student = pick.clerkId;

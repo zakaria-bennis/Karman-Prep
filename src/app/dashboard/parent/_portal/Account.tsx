@@ -84,7 +84,8 @@ function WhoFor() {
   const pkg = useBuy();
   // a Cohort student, or one whose SAT date has passed, is not offered Private hours
   const open = data.children.filter((c) => c.hours === "open");
-  if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
+  // asked with one left too: the parent may have meant another child (checkout/for-student.ts)
+  if (!pkg || data.children.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">
       {open.map((c) => (
@@ -94,6 +95,19 @@ function WhoFor() {
           </a>
         </Row>
       ))}
+      {data.children
+        .filter((c) => !open.includes(c))
+        .map((c) => (
+          <Row
+            key={c.id}
+            name={c.name}
+            note={
+              c.hours === "sat-date"
+                ? "The SAT date has passed"
+                : "Private hours aren't offered on this plan now"
+            }
+          />
+        ))}
     </Group>
   );
 }

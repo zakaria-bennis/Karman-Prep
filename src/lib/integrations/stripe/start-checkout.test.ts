@@ -147,12 +147,12 @@ describe("Private hours and the Cohort (founder, 2026-12-02)", () => {
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
-  it("offers a parent's other student, with no picking when only one is left", async () => {
+  it("asks a parent of two which one, though only one of them can have hours", async () => {
     db.me = { id: "parent-uuid", role: "parent" };
     rules.cohort = new Set(["user_ana"]);
     db.links = [{ student: ANA }, { student: BEN }];
-    expect((await startCheckout("user_parent", { plan: "private-20" })).ok).toBe(true);
-    expect(client.createPlanPaySession.mock.calls[0][0]).toMatchObject({ userId: "user_ben" });
+    const redirect = "/dashboard/parent?page=account&buy=private-20";
+    expect(await startCheckout("user_parent", { plan: "private-20" })).toMatchObject({ redirect });
   });
 
   it("HIGH 2: refuses a package once its SAT date has passed, asking for the next date", async () => {
