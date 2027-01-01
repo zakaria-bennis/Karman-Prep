@@ -268,7 +268,15 @@ export async function markChannelRead(
     );
 }
 
-/** How many approved messages from other people have come since each was last read. */
+/** Never read: only the last week counts, so an old class chat does not arrive as a wall of red. */
+const WEEK_MS = 7 * 86_400_000;
+/** A message held for review is counted when it is let through this long after it was written, at most. It
+ *  keeps the count to the newest part of the chat, which the database finds at once (the page asks each
+ *  minute, for everyone in the class). */
+const HELD_MS = 2 * WEEK_MS;
+
+/** How many approved messages from other people have come since each was last read: written since, or held
+ *  for review and let through since. */
 export async function channelUnread(
   userUuid: string,
   channelId: string
@@ -280,23 +288,21 @@ export async function channelUnread(
     .eq("user_id", userUuid)
     .eq("channel_id", channelId);
   if (error) return { chat: 0, announcements: 0 };
-  const since = (scope: ReadScope) =>
-    (reads ?? []).find((row) => row.scope === scope)?.read_at ?? null;
   const count = async (scope: ReadScope) => {
-    let q = supa
+    const from =
+      (reads ?? []).find((row) => row.scope === scope)?.read_at ??
+      new Date(Date.now() - WEEK_MS).toISOString();
+    const q = supa
       .from("chat_messages")
       .select("id", { count: "exact", head: true })
       .eq("channel_id", channelId)
       .eq("moderation_status", "approved")
-      .neq("sender_id", userUuid);
-    q =
-      scope === "announcements"
-        ? q.eq("message_type", "announcement")
-        : q.neq("message_type", "announcement");
-    const from = since(scope);
-    // never read: only the last week counts, so an old class chat does not arrive as a wall of red
-    q = q.gt("created_at", from ?? new Date(Date.now() - 7 * 86_400_000).toISOString());
-    const { count: n } = await q;
+      .neq("sender_id", userUuid)
+      .gt("created_at", new Date(Date.parse(from) - HELD_MS).toISOString())
+      .or(`created_at.gt.${from},human_reviewed_at.gt.${from}`);
+    const { count: n } = await (scope === "announcements"
+      ? q.eq("message_type", "announcement")
+      : q.neq("message_type", "announcement"));
     return n ?? 0;
   };
   const [chat, announcements] = await Promise.all([count("chat"), count("announcements")]);
