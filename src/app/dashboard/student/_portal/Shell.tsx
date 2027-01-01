@@ -41,7 +41,7 @@ import { followStudy, useStudyTrail } from "./study";
 import { tabHome } from "./tabHome";
 import { useAskedTask } from "./nextTask";
 import { accountEarly } from "./Heading";
-import { hasCohort, hasGuarantee } from "./settingsFolders";
+import { hasScholarship, hasGuarantee } from "./settingsFolders";
 import type { Trail } from "./MistakeLog";
 import { AccountMenu, tuckedIn } from "./More";
 import { TEXT_SIZES, frostOf, setSetting, useSettings } from "./settingsStore";
@@ -180,11 +180,11 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   // until Settings names its open folder, the heading names it from the address (Heading.tsx)
   const early = page === "account" && railNow !== false && !trail;
   const folder = q.get("folder");
-  const cohort = hasCohort(real, plan);
+  const scholarship = hasScholarship(real, plan);
   const guarantee = hasGuarantee(real, plan);
   const named = useMemo(
-    () => (early ? accountEarly(folder, plan, cohort, guarantee) : null),
-    [early, folder, plan, cohort, guarantee]
+    () => (early ? accountEarly(folder, plan, scholarship, guarantee) : null),
+    [early, folder, plan, scholarship, guarantee]
   );
   const shownTrail = trail ?? named?.trail ?? null;
   const inLib = inSkill

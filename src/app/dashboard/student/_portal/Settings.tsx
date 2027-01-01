@@ -20,7 +20,7 @@ import { Me } from "./shellBits";
 import { useSignOut } from "./useSignOut";
 import { panel } from "./panels";
 import { useBackSteps } from "./backSteps";
-import { NAMES, askedFolder, hasCohort, hasGuarantee, setsFor } from "./settingsFolders";
+import { NAMES, askedFolder, hasScholarship, hasGuarantee, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
 
@@ -43,11 +43,11 @@ export default function Settings({
   const real = usePortalData();
   const { signOut, leaving } = useSignOut();
   const still = useStill();
-  const cohort = hasCohort(real, props.plan);
+  const scholarship = hasScholarship(real, props.plan);
   const guarantee = hasGuarantee(real, props.plan);
-  const sets = setsFor(props.plan, cohort, guarantee);
+  const sets = setsFor(props.plan, scholarship, guarantee);
   const [open, setOpen] = useState<FolderKey | null>(() =>
-    askedFolder(folder, props.plan, cohort, guarantee)
+    askedFolder(folder, props.plan, scholarship, guarantee)
   );
   /* with room, a folder is always open beside the list (drawn too before the screen is known) */
   const shown = rail === false ? open : (open ?? "profile");
@@ -65,7 +65,7 @@ export default function Settings({
     owner: "account",
     on: rail === false,
     open: open ? [open] : [],
-    show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),
+    show: ([key]) => setOpen(askedFolder(key, props.plan, scholarship, guarantee)),
   });
   useEffect(() => {
     if (!open || rail !== false) return;

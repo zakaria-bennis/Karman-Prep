@@ -10,6 +10,8 @@ import { renderHook } from "@testing-library/react";
 const m = vi.hoisted(() => ({
   claim: { plan: "cohort" as "cohort" | null, heldCohort: true },
   entryPlans: [] as string[],
+  /** In the class the scholarship is for. */
+  march: true,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
@@ -21,6 +23,10 @@ vi.mock("@/lib/supabase/server", async () => {
 vi.mock("@/lib/plans", async (actual) => ({
   ...(await actual<typeof import("@/lib/plans")>()),
   getClaimState: async () => m.claim,
+}));
+vi.mock("@/lib/scholarship/offered", () => ({
+  scholarshipOffered: async (_s: unknown, held: Promise<{ heldCohort: boolean }>) =>
+    (await held).heldCohort && m.march,
 }));
 vi.mock("@/lib/score-reports/entry", () => ({
   // no official start: no report, no placement exam
@@ -59,23 +65,27 @@ describe("the portal in the guarantee's claim window", () => {
     expect(data.entry?.done).toBe(true);
     const { result } = renderHook(() => useEntryAsk(data.entry));
     expect(result.current[0]).toBe(false);
-    expect(data.heldCohort).toBe(true);
+    expect(data.scholarship).toBe(true);
   });
 
   it("shows nothing once the window is closed", async () => {
     m.claim = { plan: null, heldCohort: false };
     const data = await loadPortalData(ctx("free"));
     expect(data.entry).toBeNull();
-    expect(data.heldCohort).toBe(false);
+    expect(data.scholarship).toBe(false);
   });
 
   it("keeps the Scholarship folder for a Private student who bought the Cohort before", async () => {
     m.claim = { plan: "cohort", heldCohort: true };
     m.entryPlans = [];
     const data = await loadPortalData(ctx("private-10"));
-    expect(data.heldCohort).toBe(true);
+    expect(data.scholarship).toBe(true);
+    // one whose Cohort was another class has no such folder
+    m.march = false;
+    expect((await loadPortalData(ctx("private-10"))).scholarship).toBe(false);
+    m.march = true;
     // the Private student's own way in is unchanged
-    expect(m.entryPlans).toEqual(["private"]);
+    expect(m.entryPlans).toEqual(["private", "private"]);
   });
 });
 

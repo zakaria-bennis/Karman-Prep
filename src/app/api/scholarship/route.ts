@@ -1,7 +1,7 @@
 // ============================================================
 // POST /api/scholarship   multipart form-data: { cohortId, declaredTotalScore, declaredTestDate, confirm, report }
 //
-// A Cohort student's official SAT score report (Settings, Scholarship): the PDF itself, up to 10 MB, with
+// A student's official SAT score report (Settings, Scholarship): the PDF itself, up to 10 MB, with
 // the score and date they read on it. The rules and the check are the scholarship's own
 // (src/lib/scholarship/). A route and not a server action: Next.js runs a page's actions one at a time, so
 // on a slow phone the upload held up every answer the student gave after it.

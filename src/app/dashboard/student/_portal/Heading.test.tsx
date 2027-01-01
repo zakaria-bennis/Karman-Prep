@@ -23,7 +23,7 @@ describe("accountEarly", () => {
   it("ignores a folder this student does not have", () => {
     expect(accountEarly("scholarship", "practice", false).trail).toBeNull();
     expect(accountEarly("scholarship", "cohort", true).trail).toMatchObject({
-      name: "Scholarship",
+      name: "The Summit Scholarship",
     });
   });
 });

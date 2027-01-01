@@ -8,7 +8,7 @@ import {
   COHORT_SCHOLARSHIP as AWARD,
   formatPrice as $,
   MARCH_PROGRAM as MP,
-  SCHOLARSHIP_COHORT,
+  SCHOLARSHIP_COHORTS,
   PRIVATE_PACKAGES,
   PRO_DEFAULT_TERM,
   PRO_PLAN as PRO,
@@ -198,7 +198,7 @@ export function pricingData(now: Date): PriceProps {
     sat: p.sat,
     starts: satLabel(p.startDate),
     closes: satLabel(p.closeDay),
-    award: p.id === SCHOLARSHIP_COHORT,
+    award: SCHOLARSHIP_COHORTS.includes(p.id),
   }));
 
   return {

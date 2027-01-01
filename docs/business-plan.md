@@ -69,7 +69,7 @@ November ones.
   payments of $300 ($95 + 3 × $300 = $995). The deposit is part of the price.
   (Fixed 2026-11-08: the old $100 deposit plus 3 × $345 made $1,135.)
 - **Cohort and private plans include Pro** on the platform (every question).
-- **Scholarship:** $1,500 to the top-scoring student in each cohort, paid as a
+- **Scholarship:** $1,500 to the top-scoring student in the class of March 1, paid as a
   refund of the $995 plus a $505 merit bonus.
 - **Free entry points:** the free plan; the free monthly practice test (a
   half-length test proctored live on Zoom, first one Saturday, December 12,

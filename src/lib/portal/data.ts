@@ -145,9 +145,9 @@ export interface PortalData {
   /** The Pro guarantee (pro-guarantee/store.ts): where a paying Pro student stands. Absent or not
    *  covered for everyone else. */
   proGuarantee?: ProGuaranteeView | null;
-  /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
-   *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
-  heldCohort?: boolean;
+  /** In a class the scholarship is for, during the plan and after it: shows the Settings Scholarship
+   *  folder (visibility only; scholarship/offered.ts). */
+  scholarship?: boolean;
   /** Where the student is in each lesson they have opened, by lesson id. */
   lessons?: Record<string, LessonProgress>;
   /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */

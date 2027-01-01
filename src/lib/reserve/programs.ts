@@ -49,6 +49,10 @@ export function satLabel(day: string): string {
   });
 }
 
+/** "the week of March 1, 2027": a program's start, with its year when the words lack it. */
+export const withYear = (words: string, day: string) =>
+  words.includes(day.slice(0, 4)) ? words : `${words}, ${day.slice(0, 4)}`;
+
 /** Registration closes one week before the first class (founder, 2026-11-11). */
 export const closeDayOf = (startDate: string) =>
   new Date(Date.parse(`${startDate}T12:00:00Z`) - 7 * DAY).toISOString().slice(0, 10);

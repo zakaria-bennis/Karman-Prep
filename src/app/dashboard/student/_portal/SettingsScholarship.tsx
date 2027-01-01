@@ -1,6 +1,6 @@
 "use client";
 
-// Settings, Scholarship (Cohort students only): the rules in a line, where each claim stands, and the
+// Settings, Scholarship (only a class it is for): the rules in a line, where each claim stands, and the
 // upload of the official SAT score report. Figures come from COHORT_SCHOLARSHIP in offer.ts. The old
 // /dashboard/student/scholarship page opens this folder. The design page shows an empty stand-in.
 import { centralDay } from "@/lib/dates/test-day";
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { COHORT_SCHOLARSHIP, formatPrice } from "@/lib/marketing/offer";
 import { actionScholarship } from "@/lib/portal/scholarship-actions";
 import type { ActionResult } from "@/lib/scholarship/service";
+import { SCHOLARSHIP_CLASS, SCHOLARSHIP_ONE_EACH } from "@/lib/scholarship/class";
 import { claimLine, type ScholarshipClaim } from "@/lib/portal/settings-rules";
 import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
@@ -18,7 +19,7 @@ import styles from "./settings.module.css";
 
 const MAX_MB = 10;
 type Loaded = { cohorts: { id: string; name: string }[]; claims: ScholarshipClaim[] };
-const STAND_IN: Loaded = { cohorts: [{ id: "stand-in", name: "January cohort" }], claims: [] };
+const STAND_IN: Loaded = { cohorts: [{ id: "stand-in", name: "March cohort" }], claims: [] };
 
 function Upload({
   cohorts,
@@ -128,10 +129,7 @@ function Upload({
 }
 
 export function Scholarship() {
-  const data = usePortalData();
-  const real = data !== null;
-  /** They hold a Cohort seat, open or not, and are in no class yet. */
-  const seat = data?.planId === "cohort" || !!data?.cohortOpens;
+  const real = usePortalData() !== null;
   const [loaded, setLoaded] = useState<Loaded | null>(real ? null : STAND_IN);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -160,8 +158,9 @@ export function Scholarship() {
     <>
       <Group>
         <p className={styles.words}>
-          The top official SAT score in each cohort wins {formatPrice(COHORT_SCHOLARSHIP.amount)}:
-          your {formatPrice(COHORT_SCHOLARSHIP.refund)} back plus a{" "}
+          {COHORT_SCHOLARSHIP.name} is for {SCHOLARSHIP_CLASS}. The top official SAT score{" "}
+          {SCHOLARSHIP_ONE_EACH} wins {formatPrice(COHORT_SCHOLARSHIP.amount)}: your{" "}
+          {formatPrice(COHORT_SCHOLARSHIP.refund)} back plus a{" "}
           {formatPrice(COHORT_SCHOLARSHIP.meritBonus)} merit bonus. Send your official score report
           within {COHORT_SCHOLARSHIP.claimDays} days of your scores coming out.{" "}
           <Link href="/terms#cohort-scholarship">Read the rules</Link>
@@ -181,17 +180,10 @@ export function Scholarship() {
       )}
       {loaded && loaded.cohorts.length === 0 && (
         <Group>
-          {seat ? (
-            <Row
-              name="Nothing to send yet"
-              note="Once your class is set, you send your score report here after your official SAT."
-            />
-          ) : (
-            <Row
-              name="For cohort students"
-              note="Once you're in a cohort, you send your score report here after your official SAT."
-            />
-          )}
+          <Row
+            name="Nothing to send yet"
+            note="Once your class is set, you send your score report here after your official SAT."
+          />
         </Group>
       )}
       {loaded && open.length > 0 && (

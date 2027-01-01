@@ -21,10 +21,10 @@ type Back = { from: string; onBack: () => void } | null;
 export function accountEarly(
   folder: string | null,
   plan: Plan,
-  cohort: boolean,
+  scholarship: boolean,
   guarantee = false
 ) {
-  const asked = askedFolder(folder, plan, cohort, guarantee);
+  const asked = askedFolder(folder, plan, scholarship, guarantee);
   const back = { back: "Account", go: () => undefined };
   return {
     trail: asked ? ({ name: NAMES[asked], ...back } satisfies Trail) : null,
