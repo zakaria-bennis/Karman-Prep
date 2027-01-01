@@ -114,21 +114,30 @@
 }
 
 .later[type] {
-  /* the way out is on the screen from the start, over a card taller than a phone */
-  position: sticky;
-  z-index: 1;
-  bottom: 0;
-  width: 100%;
-  background: linear-gradient(transparent, rgb(20 20 42 / 0.96) 46%);
   display: inline-grid;
-  place-items: end center;
-  min-height: 78px;
-  padding: 0 24px 14px;
-  border-radius: 0 0 22px 22px;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 22px;
   color: var(--soft);
   font-size: 15px;
   font-weight: 600;
   touch-action: manipulation;
+}
+
+/* where the card is taller than the screen the way out stays at its foot, over a fade */
+@media (max-width: 640px), (max-height: 860px) {
+  .later[type] {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    place-items: end center;
+    width: 100%;
+    min-height: 78px;
+    padding-bottom: 14px;
+    border-radius: 0 0 22px 22px;
+    background: linear-gradient(transparent, rgb(20 20 42 / 0.96) 46%);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
