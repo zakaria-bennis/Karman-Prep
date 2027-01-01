@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // The keyboard's place: Tab stays in a window over the page, and a focus that fell on nothing goes to the heading.
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { catchFocus, keepTab } from "./keepFocus";
+import { renderHook } from "@testing-library/react";
+import { catchFocus, keepTab, useKeepFocus } from "./keepFocus";
 
 const at = () => document.activeElement?.id;
 const tab = (shiftKey = false) => {
@@ -37,9 +38,17 @@ it("leaves Tab alone with no window open, and between a window's own buttons", (
   expect(tab()).toBe(false);
 });
 
-it("takes only a focus that is lost", () => {
+it("takes only a focus that is lost, and only from someone who uses the keyboard", () => {
+  renderHook(() => useKeepFocus({ current: null }, "here"));
   document.body.innerHTML = `<h1 id="title"></h1><button id="b"></button>`;
   const title = document.getElementById("title");
+  catchFocus(title);
+  expect(document.activeElement).toBe(document.body);
+  tab();
+  document.dispatchEvent(new Event("pointerdown"));
+  catchFocus(title);
+  expect(document.activeElement).toBe(document.body);
+  tab();
   catchFocus(title);
   expect(at()).toBe("title");
   document.getElementById("b")!.focus();

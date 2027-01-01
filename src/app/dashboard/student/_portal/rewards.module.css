@@ -485,12 +485,12 @@
     align-items: center;
     /* between the cards and the pair: left to itself it fell between coins and characters, with a hole beside
        the coins */
-    grid-area: 2 / 1 / auto / -1;
+    grid-area: 3 / 1 / auto / -1;
   }
 
   .rewards > .left,
   .rewards > .cast {
-    grid-row: 3;
+    grid-row: 4;
   }
 }
 

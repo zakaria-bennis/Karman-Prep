@@ -27,9 +27,16 @@ export function keepTab(e: KeyboardEvent) {
   }
 }
 
+/** Whether the last thing pressed was a key: a finger or a mouse has no place to lose, and would only see a ring
+ *  appear round the page's name. */
+let byKey = false;
+const pressed = (e: Event) => {
+  byKey = e.type === "keydown";
+};
+
 /** If the focus has fallen on nothing, it goes to this element (a heading), which no Tab stops at by itself. */
 export function catchFocus(el: HTMLElement | null | undefined) {
-  if (!el || (document.activeElement && document.activeElement !== document.body)) return;
+  if (!el || !byKey || (document.activeElement && document.activeElement !== document.body)) return;
   el.tabIndex = -1;
   el.focus({ preventScroll: true });
 }
@@ -38,7 +45,13 @@ export function catchFocus(el: HTMLElement | null | undefined) {
 export function useKeepFocus(shell: RefObject<HTMLElement | null>, place: string) {
   useEffect(() => {
     document.addEventListener("keydown", keepTab);
-    return () => document.removeEventListener("keydown", keepTab);
+    document.addEventListener("keydown", pressed, true);
+    document.addEventListener("pointerdown", pressed, true);
+    return () => {
+      document.removeEventListener("keydown", keepTab);
+      document.removeEventListener("keydown", pressed, true);
+      document.removeEventListener("pointerdown", pressed, true);
+    };
   }, []);
   useEffect(() => {
     // after the page that came has taken the focus itself, if it does (a skill come back to, a window's button)
