@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { payStateOf, payTotals, rateSchema, rateOf } from "./rules";
+import { rateSchema } from "./rate-schema";
+import { payStateOf, payTotals, rateOf } from "./rules";
 
 const rec = (
   payout_status: string | null,

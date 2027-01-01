@@ -9,7 +9,7 @@ import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
-import { names } from "@/lib/tutor-portal/findings";
+import { names } from "@/lib/tutor-portal/names";
 import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import { LIST_MAX } from "@/app/api/tutor/homework/most";
 import { dueDays, type HomeworkItem } from "@/lib/tutor-portal/homework-list";

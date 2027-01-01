@@ -11,7 +11,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
 import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
 import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
-import { names } from "@/lib/tutor-portal/findings";
+import { names } from "@/lib/tutor-portal/names";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
 import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";

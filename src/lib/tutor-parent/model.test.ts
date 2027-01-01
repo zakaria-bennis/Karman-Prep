@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { copyToSupport, isOverdue, isTwice, tooFast, waitingSince, type Row } from "./model";
+import { KIND_LABEL } from "@/lib/parent/messages-model";
+import {
+  MISSES,
+  copyToSupport,
+  isOverdue,
+  isTwice,
+  tooFast,
+  waitingSince,
+  type Row,
+} from "./model";
 import { isAboutPayment } from "./payment-words";
 
 const NOW = Date.parse("2026-12-30T18:00:00Z");
@@ -10,6 +19,10 @@ const row = (author_role: Row["author_role"], hours: number, over: Partial<Row> 
   settled_at: null,
   created_at: ago(hours),
   ...over,
+});
+
+it("says a class will be missed in the words the parent picked", () => {
+  expect(MISSES).toBe(KIND_LABEL.miss_class);
 });
 
 describe("a message about a payment", () => {

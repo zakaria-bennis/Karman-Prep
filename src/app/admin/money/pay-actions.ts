@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
-import { rateSchema } from "@/lib/tutor-pay/rules";
+import { rateSchema } from "@/lib/tutor-pay/rate-schema";
 import { setPayNeedsApproval } from "@/lib/tutor-pay/setting";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };

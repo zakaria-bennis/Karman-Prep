@@ -12,8 +12,6 @@
 //   - a workshop that was held is paid as a class is, on a sessions row of its own: ./workshops.ts.
 // What this adds: the admin's approval and a hold (sessions.pay_approved_at, pay_held_at), and his
 // setting for whether pay waits for approval at all (./setting.ts).
-import { z } from "zod";
-
 export type PayState =
   /** No pay: a class nobody took the attendance of, a Private session held whose status has not gone out, or one that was canceled. */
   | "none"
@@ -93,14 +91,6 @@ export function payTotals(rows: readonly { state: PayState; amount: number | nul
   }
   return t;
 }
-
-/** An hourly rate the admin may set: whole cents, from nothing to $500. 32.55 times 100 is
- *  3254.9999999999995 to a computer, so the cents are compared loosely. */
-export const rateSchema = z
-  .number({ message: "Type the rate as a number." })
-  .min(0, "A rate can't be below zero.")
-  .max(500, "That rate looks too high. $500 an hour is the most.")
-  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "Use dollars and cents.");
 
 /** The hourly rate a pay record was made at. Only its amount is kept, so it is what gives that amount: today's rate when
  *  it does, to the cent, else the amount by the hour. */

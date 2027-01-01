@@ -6,8 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
 import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
 import kit from "@/components/portal-kit/kit.module.css";
-import { KIND_LABEL } from "@/lib/parent/messages-model";
-import type { TutorFamily, TutorParentLine } from "@/lib/tutor-parent/model";
+import { MISSES, type TutorFamily, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { familyKey } from "./go";
 import { actionParentChat, actionSettleParent, actionWriteParent } from "./parent-actions";
 import { Face, clock, dayAt, dayWord, useTutor } from "./tutorData";
@@ -179,7 +178,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
                 <p className={`${chat.bubble} ${s.said}`}>
                   {l.kind === "miss_class" && (
                     <b>
-                      {KIND_LABEL.miss_class}
+                      {MISSES}
                       {l.sessionStartsAt && `, ${dayAt(l.sessionStartsAt)}`}
                     </b>
                   )}

@@ -3,7 +3,7 @@
 import { examName } from "@/lib/exams/placement";
 import { mistakeSkill } from "@/lib/play/mistake-homework";
 import { skill72 } from "@/lib/skills/ids72";
-import { names } from "./findings";
+import { names } from "./names";
 
 /** `roster`: not this tutor's student now. `has`: they have this very work open for that day. `none`: no
  *  mistakes to fix, for a mistake set. `karman`: a Karman tutor set them an exam they have not taken yet, and

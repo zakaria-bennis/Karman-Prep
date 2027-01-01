@@ -2,7 +2,8 @@
 
 // A tutor's chats with the parents of their students (founder, 2026-12-30). Who may open one is decided in
 // src/lib/tutor-parent/server.ts. The parent's chat with Karman support is never read here.
-import { chatOf, TOO_FAST, tutorSays, type TutorParentLine } from "@/lib/tutor-parent/model";
+import { TOO_FAST, type TutorParentLine } from "@/lib/tutor-parent/model";
+import { chatOf, tutorSays } from "@/lib/tutor-parent/schemas";
 import { tutorOpens, tutorSettles, tutorWrites } from "@/lib/tutor-parent/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import type { Done } from "./actions";
