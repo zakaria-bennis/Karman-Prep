@@ -50,12 +50,18 @@ export async function releaseClaim(key: string, source: string = SOURCE): Promis
   if (error) console.error("[billing] a claim was not given back", error.message);
 }
 
-/** Sends one alert, once per key. */
-export async function alertOnce(key: string, kind: string, text: AlertText): Promise<void> {
+/** The alert could not even be written down, so the hourly job has nothing to send. */
+class NotRecorded extends Error {}
+
+/** Sends one alert, once per key. False when it could not be written down either: nobody will hear of it unless the
+ *  caller asks again. One that is written down and not sent goes out with the hourly job. */
+export async function alertOnce(key: string, kind: string, text: AlertText): Promise<boolean> {
   try {
     await alertUntilSent(key, kind, text);
+    return true;
   } catch (e) {
     console.error("[billing] alert failed", e);
+    return !(e instanceof NotRecorded);
   }
 }
 
@@ -123,7 +129,7 @@ async function sendUntilSent(
     processed: false,
   });
   if (insertError && insertError.code !== TAKEN)
-    throw new Error(`the alert could not be recorded: ${insertError.message}`);
+    throw new NotRecorded(`the alert could not be recorded: ${insertError.message}`);
   const now = new Date();
   const stale = new Date(now.getTime() - CLAIM_MS).toISOString();
   const { data: claimed, error: claimError } = await db

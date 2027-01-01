@@ -7,9 +7,11 @@ import type { BookingRow } from "@/lib/supabase/queries/bookings";
 import { payAfter } from "@/lib/tutor-pay/hold";
 import { fullName, loadBookingPeople } from "./emails";
 
-/** One email for each cancel, and for each move (Cal gives a moved session a new id). */
+/** One email for each cancel, and for each move (Cal gives a moved session a new id). That its pay waits has a key of
+ *  its own: it can turn out after the founder was told of a late change. */
 export const cancelKey = (bookingId: string) => `cal-late-cancel:${bookingId}`;
 export const moveKey = (uid: string) => `cal-late-move:${uid}`;
+export const payKey = (key: string) => `pay-held:${key}`;
 
 export async function holdAndTell(
   db: SupabaseClient,
@@ -24,7 +26,9 @@ export async function holdAndTell(
       ? `${fullName(people.student)} with ${fullName(people.tutor)}`
       : "a Private session";
     await alertOnce(
-      why === "canceled" ? cancelKey(booking.id) : moveKey(booking.cal_booking_uid ?? booking.id),
+      payKey(
+        why === "canceled" ? cancelKey(booking.id) : moveKey(booking.cal_booking_uid ?? booking.id)
+      ),
       "pay-held",
       {
         subject: `${why === "canceled" ? "Canceled" : "Moved"} after its status: ${who}`,

@@ -57,6 +57,51 @@ export async function releaseHold(d: SupabaseClient, sessionId: string | null): 
   );
 }
 
+type Booked = {
+  session_id: string | null;
+  cohort_id: string | null;
+  plan_tier: string;
+  recap_email_sent: boolean | null;
+  scheduled_start: string;
+};
+type Pay = { payout_status: string | null; payout_amount: number | string | null } | null;
+
+/** The booking of a Private session, or null. */
+async function privateBooking(d: SupabaseClient, id: string): Promise<Booked | null> {
+  const b = must(
+    await d
+      .from("bookings")
+      .select("session_id, cohort_id, plan_tier, recap_email_sent, scheduled_start")
+      .eq("id", id)
+      .maybeSingle()
+  ) as Booked | null;
+  return b && !isClassBooking(b) ? b : null;
+}
+
+const payOf = async (d: SupabaseClient, sessionId: string | null): Promise<Pay> =>
+  sessionId
+    ? (must(
+        await d
+          .from("sessions")
+          .select("payout_status, payout_amount")
+          .eq("id", sessionId)
+          .maybeSingle()
+      ) as Pay)
+    : null;
+const isMade = (s: Pay) => !!s?.payout_status && s.payout_status !== "not_eligible";
+
+/** Before a cancel or a move is written down: whether payAfter will have words for the admin. Throws when it cannot be
+ *  read. */
+export async function payToHold(
+  d: SupabaseClient,
+  bookingId: string,
+  movedTo?: Date
+): Promise<boolean> {
+  if (movedTo && movedTo.getTime() <= Date.now()) return false;
+  const b = await privateBooking(d, bookingId);
+  return !!b && (!!b.recap_email_sent || isMade(await payOf(d, b.session_id)));
+}
+
 /**
  * After a Private session was canceled, or moved to a later time: holds the pay it has already, and says where that
  * pay stands, for the admin's email. Null when it has no pay and no status. Throws when it could not be held.
@@ -67,32 +112,12 @@ export async function payAfter(
   bookingId: string,
   why: "canceled" | "moved"
 ): Promise<string | null> {
-  const b = must(
-    await d
-      .from("bookings")
-      .select("session_id, cohort_id, plan_tier, recap_email_sent, scheduled_start")
-      .eq("id", bookingId)
-      .maybeSingle()
-  ) as {
-    session_id: string | null;
-    cohort_id: string | null;
-    plan_tier: string;
-    recap_email_sent: boolean | null;
-    scheduled_start: string;
-  } | null;
-  if (!b || isClassBooking(b)) return null;
+  const b = await privateBooking(d, bookingId);
+  if (!b) return null;
   if (why === "moved" && Date.parse(b.scheduled_start) <= Date.now()) return null;
   await holdPay(d, b.session_id, why);
-  const s = b.session_id
-    ? (must(
-        await d
-          .from("sessions")
-          .select("payout_status, payout_amount")
-          .eq("id", b.session_id)
-          .maybeSingle()
-      ) as { payout_status: string | null; payout_amount: number | string | null } | null)
-    : null;
-  const made = !!s?.payout_status && s.payout_status !== "not_eligible";
+  const s = await payOf(d, b.session_id);
+  const made = isMade(s);
   if (!made && !b.recap_email_sent) return null;
   const before = b.recap_email_sent
     ? "The tutor had already sent a status for it."
