@@ -4,7 +4,8 @@
 
 /* a field in use is ringed inside its own edge. Nothing is drawn outside the pill, so nothing
    can be cut off by the form's edges */
-.ks .cb :is(.cl-formFieldInput, .cl-otpCodeFieldInput):is(:focus, :focus-visible) {
+.ks .cb :is(.cl-formFieldInput, .cl-otpCodeFieldInput):is(:focus, :focus-visible),
+.ks .cb .cl-otpCodeField:focus-within .cl-otpCodeFieldInput[data-focus-within="true"] {
   outline: 0;
   box-shadow:
     inset 0 0 0 2px var(--words),
@@ -405,6 +406,10 @@
   border-radius: 8px;
   cursor: pointer;
 }
+/* Clerk's tick is black, on the dark wood too */
+.ks .cb .cl-formFieldInput[type="checkbox"]:checked {
+  background-color: #fff;
+}
 .ks .cb .cl-formFieldRow:has([type="checkbox"]) :is(label, p, span) {
   color: var(--words);
   font-size: 15px;
@@ -422,6 +427,20 @@
 }
 /* about the address that was sent, not the one being typed (CabinStage.tsx) */
 .ks .cb [data-typed] :is(.cl-formFieldErrorText, .cl-otpCodeFieldErrorText) {
+  display: none;
+}
+/* "Incorrect code" is not about the code just asked for (use-cabin-focus.ts) */
+.ks .cb [data-newcode] .cl-otpCodeFieldErrorText {
+  display: none;
+}
+/* on sign-up Clerk speaks for its own rule only, and called a password fine that the list still misses a number in.
+   The list and the reason for a refusal are spoken by us (PasswordHelp.tsx, CabinStage.tsx) */
+.ks .cb .cl-signUp-start .cl-formField__password > span[aria-live],
+.ks
+  .cb
+  .cl-signUp-start
+  .cl-formField__password
+  :is(.cl-formFieldErrorText, .cl-formFieldSuccessText) {
   display: none;
 }
 /* a password Clerk refused: why stays until it is changed, in place of "meets all the requirements" (CabinStage.tsx) */
@@ -442,15 +461,6 @@
 /* while the code is being checked Clerk already says "Success" */
 .ks .cb .cl-otpCodeField.cl-loading > :not(.cl-otpCodeFieldInputContainer) {
   visibility: hidden;
-}
-/* "You're offline" stands beside the logo on a phone, clear of the greeting (shared/ConnectionNotice.tsx) */
-@media (max-width: 699px), (max-height: 500px) {
-  body:has(.cb) .kp-conn.kp-conn {
-    top: calc(env(safe-area-inset-top, 0px) + 24px);
-    left: auto;
-    right: 16px;
-    transform: none;
-  }
 }
 /* indoors it is always dark behind the logo and "Skip to content", by day too */
 .ks.ks.lit[data-inside] :is(.skip, .hd a):focus-visible {

@@ -56,9 +56,24 @@ it("a new code puts away the word about the old one, until it is typed", async (
   await step(
     '<div class="cl-otpCodeField"><input autocomplete="one-time-code" /></div><button class="cl-formResendCodeLink">Resend</button>'
   );
-  const code = document.querySelector<HTMLElement>(".cl-otpCodeField")!;
+  const box = screen.getByTestId("form");
   fireEvent.click(screen.getByRole("button"));
-  expect(code.dataset.typed).toBe("");
+  expect(box.dataset.newcode).toBe("");
+  expect(screen.getByRole("status")).toHaveTextContent("We sent a new code.");
   fireEvent.input(document.querySelector("input")!, { target: { value: "1" } });
-  expect(code.dataset.typed).toBeUndefined();
+  expect(box.dataset.newcode).toBeUndefined();
+  // Enter on half a code
+  fireEvent.keyDown(document.querySelector("input")!, { key: "Enter" });
+  expect(screen.getByRole("status")).toHaveTextContent("Enter all 6 digits.");
+});
+it("the same mistake twice is said twice", async () => {
+  render(<Cabin />);
+  const html = (more = "") =>
+    `<form class="cl-form"><input /><p class="cl-formFieldErrorText">Password is incorrect.</p>${more}</form>`;
+  await step(html());
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  fireEvent.submit(document.querySelector("form")!);
+  await step(html('<i class="cl-spinner"></i>'));
+  await step(html());
+  expect(screen.getByRole("status")).toHaveTextContent("Password is incorrect.");
 });

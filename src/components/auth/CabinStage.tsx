@@ -12,7 +12,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cookiesKept } from "@/lib/auth/cookies";
-import { passwordMeetsRules } from "./password-rules";
 import { useCabinFocus } from "./use-cabin-focus";
 import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
@@ -234,6 +233,9 @@ function Typed({ pool }: { pool: readonly string[] }) {
   );
 }
 
+/** "You're offline" stands beside the logo on a phone, clear of the greeting (shared/ConnectionNotice.tsx). */
+const BESIDE_LOGO = `@media (max-width:699px),(max-height:500px){body .kp-conn.kp-conn{top:calc(env(safe-area-inset-top, 0px) + 24px);left:auto;right:16px;transform:none}}`;
+
 export default function CabinStage({
   mode,
   greetings,
@@ -420,21 +422,28 @@ export default function CabinStage({
     return () => clearTimeout(wipe);
   }, [email]);
 
-  // Clerk says what is wrong under a field and leaves the cursor on the button
+  // Clerk says what is wrong under a field and leaves the cursor on the button. Only once it was sent: said as the
+  // field is left, the cursor stays where it was going
   useEffect(() => {
     const root = form.current;
     if (!root) return;
     const WRONG = ".cl-formFieldErrorText";
     let was = false;
+    let asked = false;
+    const sent = () => void (asked = true);
+    root.addEventListener("submit", sent, true);
     const watch = new MutationObserver(() => {
       const wrong = root.querySelector(WRONG);
       if (!!wrong === was) return;
       was = !!wrong;
-      if (!document.activeElement?.matches("input"))
+      if (asked && !document.activeElement?.matches("input"))
         wrong?.closest(".cl-formField")?.querySelector<HTMLInputElement>("input")?.focus();
     });
     watch.observe(root, { childList: true, subtree: true });
-    return () => watch.disconnect();
+    return () => {
+      watch.disconnect();
+      root.removeEventListener("submit", sent, true);
+    };
   }, []);
 
   // "That email address is taken" is about the address that was sent: once another is being typed it leaves
@@ -463,6 +472,8 @@ export default function CabinStage({
     const root = form.current;
     if (!root) return;
     const at = ".cl-signUp-start .cl-formField__password";
+    /** Why the password before this one was refused. */
+    let old = "";
     const keep = new MutationObserver(() => {
       const field = root.querySelector<HTMLElement>(at);
       // Clerk ties its "meets all the requirements" to the field again: a screen reader hears why it was refused
@@ -470,13 +481,11 @@ export default function CabinStage({
       if (input && input.getAttribute("aria-describedby") !== "cb-refused")
         input.setAttribute("aria-describedby", "cb-refused");
       const said = field?.querySelector(".cl-formFieldErrorText")?.textContent;
-      // the rules' own sentence can come late, after a better password was put in: the list beside it says that
-      if (!field || !said || field.dataset.refused === said) return;
-      if (
-        /must contain/i.test(said) &&
-        passwordMeetsRules(field.querySelector("input")?.value ?? "")
-      )
-        return;
+      if (!said) old = "";
+      // the rules' own sentence comes late, about a password already changed: the list beside it says that. And
+      // what was said about the last password still stands in Clerk's field while the next is typed
+      if (!field || !said || said === old || /must contain/i.test(said)) return;
+      if (field.dataset.refused === said) return;
       field.dataset.refused = said;
       setRefused(said);
       requestAnimationFrame(() => field.scrollIntoView?.({ block: "nearest" }));
@@ -484,6 +493,7 @@ export default function CabinStage({
     const typed = (e: Event) => {
       const field = (e.target as HTMLElement).closest<HTMLElement>(at);
       if (!field?.dataset.refused) return;
+      old = field.dataset.refused;
       delete field.dataset.refused;
       setRefused("");
       field.querySelector("input")?.removeAttribute("aria-describedby");
@@ -494,10 +504,14 @@ export default function CabinStage({
       characterData: true,
       attributeFilter: ["aria-describedby"],
     });
+    // sent again, and refused again for the same reason
+    const again = () => void (old = "");
     root.addEventListener("input", typed);
+    root.addEventListener("submit", again, true);
     return () => {
       keep.disconnect();
       root.removeEventListener("input", typed);
+      root.removeEventListener("submit", again, true);
     };
   }, []);
 
@@ -518,6 +532,7 @@ export default function CabinStage({
       data-email={email ? "" : undefined}
       data-step={path.includes("/continue") ? "continue" : undefined}
     >
+      <style>{BESIDE_LOGO}</style>
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
@@ -549,7 +564,7 @@ export default function CabinStage({
           <p className="cb-sr" role="status">
             {alert}
           </p>
-          <p className="cb-sr" id="cb-refused">
+          <p className="cb-sr" id="cb-refused" role="alert">
             {refused}
           </p>
           <div className="cb-late" role="status">

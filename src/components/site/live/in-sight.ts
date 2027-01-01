@@ -64,6 +64,15 @@ export function keepInSight(ks: HTMLElement, signal: AbortSignal) {
       if (p.scrollHeight > p.clientHeight && /auto|scroll/.test(getComputedStyle(p).overflowY))
         return p.scrollBy({ top: left, behavior: "instant" });
   };
+  // the cookie card has come up over it
+  addEventListener(
+    "karman:covered",
+    () => {
+      const el = document.activeElement;
+      if (key && el instanceof HTMLElement && ks.contains(el) && !el.closest(OVER)) look(el);
+    },
+    { signal }
+  );
   // the same field again: pressed Enter on it with something wrong, or walking down its list
   ks.addEventListener(
     "keydown",

@@ -149,6 +149,8 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     if (!standing || !cardRef.current) return;
     const page = document.documentElement.style;
     page.scrollPaddingBottom = `${cardRef.current.offsetHeight + 24}px`;
+    // and what it went to before the card came is moved out from under it (site/live/in-sight.ts)
+    dispatchEvent(new Event("karman:covered"));
     return () => {
       page.scrollPaddingBottom = "";
     };

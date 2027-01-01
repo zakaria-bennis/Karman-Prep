@@ -220,7 +220,13 @@ export default function SlotPicker({
     };
     read();
     el.addEventListener("scroll", read, { passive: true });
-    return () => el.removeEventListener("scroll", read);
+    // in a pop-up it has no width yet here
+    const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    sized?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", read);
+      sized?.disconnect();
+    };
   }, [days]);
 
   return (

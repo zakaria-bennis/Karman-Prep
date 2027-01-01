@@ -6,6 +6,9 @@ import { arrowKeys } from "./radio-keys";
 // the segmented progress with its back button, and a list of answers to pick one from. The score's wheel is
 // ScoreWheel.tsx, the frame they stand in StepFrame.tsx. Styles: app/onboarding/intake.css.
 
+/** A low screen scrolls: the site's name goes up with the questions, or their words slide over it. */
+const NAME_GOES_UP = "@media (max-height:640px){.ks .hd.hd{position:absolute}}";
+
 /** One segment for each question. Answered ones are full; the one on screen fills as it opens. */
 export function Progress({
   total,
@@ -43,6 +46,7 @@ export function Progress({
       {Array.from({ length: total }, (_, i) => (
         <i key={i} data-s={i + 1 < at ? "done" : i + 1 === at ? "now" : undefined} />
       ))}
+      <style>{NAME_GOES_UP}</style>
     </div>
   );
 }

@@ -40,6 +40,8 @@ export default function PasswordHelp({ within }: { within: RefObject<HTMLDivElem
       const el = e.target as HTMLInputElement;
       if (el.matches?.("input")) setMet(RULES.map(([, test]) => test(el.value)));
     };
+    // drawn anew, empty, after "Edit email address"
+    setMet(RULES.map(([, test]) => test(host.querySelector("input")?.value ?? "")));
     const show = (e: Event) => {
       if ((e.target as HTMLElement).matches?.("input")) setOpen(true);
     };
