@@ -178,8 +178,9 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
     round2(claimed.reduce((s, b) => s + Number(b.payout_amount ?? 0), 0)) === gross;
   if (claimError || !same) {
     const why = claimError ?? new Error("already being paid");
-    // an answer that was lost may hide a claim that was made
-    await rollback(supabase, { requestId, tutor, tutorId: caller.id, sessionIds }, why);
+    // an answer that was lost may hide a claim that was made; else only what was claimed was going out
+    const going = claimed ? claimed.map((s) => s.id as string) : sessionIds;
+    await rollback(supabase, { requestId, tutor, tutorId: caller.id, sessionIds: going }, why);
     throw new Error(claimError ? `claim_failed: ${claimError.message}` : "payout_in_progress");
   }
 

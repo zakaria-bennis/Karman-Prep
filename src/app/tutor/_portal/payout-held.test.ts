@@ -168,3 +168,19 @@ it("only the request is not marked as over: the sessions are free, the canceled 
     ["approved", null],
   ]);
 });
+
+it("canceled just before its pay was taken: nothing of it went out, so nothing is said to have come back", async () => {
+  h.refuses = (what) => {
+    // the request is written down, and its sessions are taken right after
+    if ((what as { session_ids?: string[] })?.session_ids)
+      Object.assign(session("s1"), { pay_held_at: soon(), pay_held_for: "canceled" });
+    return false;
+  };
+  expect(await actionPayOut("standard")).toEqual({ ok: false, code: "payout_in_progress" });
+  expect(h.transfer).not.toHaveBeenCalled();
+  expect(h.alert).not.toHaveBeenCalled();
+  expect([state("s1"), state("s2")]).toEqual([
+    ["held", "canceled"],
+    ["approved", null],
+  ]);
+});
