@@ -45,7 +45,7 @@ export function useCabinFocus(form: RefObject<HTMLElement | null>): string {
       "click",
       (e) => {
         if (!(e.target as HTMLElement).closest(".cl-formResendCodeLink")) return;
-        const wrong = root.querySelector(".cl-formFieldErrorText")?.parentElement;
+        const wrong = root.querySelector<HTMLElement>(".cl-otpCodeField");
         if (wrong) wrong.dataset.typed = "";
       },
       on

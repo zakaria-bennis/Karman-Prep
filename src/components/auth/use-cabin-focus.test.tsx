@@ -51,3 +51,14 @@ it("what Clerk says about a canceled Google is said aloud", async () => {
   await step('<div class="cl-alert">You did not grant access to your account.</div>');
   expect(screen.getByRole("status")).toHaveTextContent("You did not grant access");
 });
+it("a new code puts away the word about the old one, until it is typed", async () => {
+  render(<Cabin />);
+  await step(
+    '<div class="cl-otpCodeField"><input autocomplete="one-time-code" /></div><button class="cl-formResendCodeLink">Resend</button>'
+  );
+  const code = document.querySelector<HTMLElement>(".cl-otpCodeField")!;
+  fireEvent.click(screen.getByRole("button"));
+  expect(code.dataset.typed).toBe("");
+  fireEvent.input(document.querySelector("input")!, { target: { value: "1" } });
+  expect(code.dataset.typed).toBeUndefined();
+});

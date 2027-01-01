@@ -421,7 +421,7 @@
   display: none;
 }
 /* about the address that was sent, not the one being typed (CabinStage.tsx) */
-.ks .cb [data-typed] .cl-formFieldErrorText {
+.ks .cb [data-typed] :is(.cl-formFieldErrorText, .cl-otpCodeFieldErrorText) {
   display: none;
 }
 /* a password Clerk refused: why stays until it is changed, in place of "meets all the requirements" (CabinStage.tsx) */
