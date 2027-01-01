@@ -8,7 +8,8 @@
 //                It opens on the first time that is free (own-session-free.ts). A day that has passed is added
 //                once unless the tutor asks for every week, and says that a status comes with it.
 //                With several students it starts on who it is for, and nobody is chosen, so it is never set for
-//                the wrong one. It stays open, on the next one with nothing ahead, right after the last.
+//                the wrong one. It always stays open and says what was added, on the next one with nothing
+//                ahead, right after the last.
 //                With the tutor's plan off it opens on that instead, before anything is filled in.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -92,15 +93,7 @@ export function AddSession({
         />
       )}
       {open && !off && (
-        <Fields
-          students={students}
-          start={start}
-          onClose={onClose}
-          onAdded={() => {
-            onClose();
-            onAdded?.();
-          }}
-        />
+        <Fields students={students} start={start} onClose={onClose} onAdded={onAdded} />
       )}
     </Sheet>
   );
@@ -115,8 +108,8 @@ function Fields({
   students: readonly RosterStudent[];
   start?: string;
   onClose: () => void;
-  /** With one student, once it is added. */
-  onAdded: () => void;
+  /** Each time one is added. */
+  onAdded?: () => void;
 }) {
   const router = useRouter();
   const { sessions } = useTutor();
@@ -142,10 +135,11 @@ function Fields({
   /** Who has been given a session here, and what the last one was. */
   const [added, setAdded] = useState<string[]>([]);
   const [said, setSaid] = useState<string | null>(null);
+  const done = useRef<HTMLButtonElement>(null);
   // added: on to who the next one is for
   useEffect(() => {
     if (!said) return;
-    land(whoField.current);
+    land(whoField.current ?? done.current);
     say(said);
   }, [said]);
   /** When those are, before the page is read again. */
@@ -177,7 +171,7 @@ function Fields({
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "The session wasn't saved. Check your connection.");
     router.refresh();
-    if (students.length === 1) return onAdded();
+    onAdded?.();
     const row = weekly(begins, r.value, zoneHere(), at.time);
     const on = dateLong(begins);
     const usual = clock(row[1] ?? begins);
@@ -187,8 +181,8 @@ function Fields({
           ? ""
           : ` The first is at ${clock(begins)}: the clocks change that night.`)
     );
-    const done = [...added, who];
-    setAdded(done);
+    const given = [...added, who];
+    setAdded(given);
     mine.current.push(
       ...row.map((start) => ({
         start,
@@ -200,7 +194,7 @@ function Fields({
     const has = new Set(sessions.flatMap((x) => (Date.parse(x.end) > now ? [x.studentId] : [])));
     const from = students.findIndex((x) => x.clerkId === who);
     const next = [...students.slice(from + 1), ...students.slice(0, from)].find(
-      (x) => !has.has(x.id) && !done.includes(x.clerkId)
+      (x) => !has.has(x.id) && !given.includes(x.clerkId)
     );
     if (next) setWho(next.clerkId);
     setAt(
@@ -315,6 +309,7 @@ function Fields({
       </button>
       {said && (
         <button
+          ref={done}
           type="button"
           className={`${kit.quiet} ${s.wide}`}
           disabled={busy}

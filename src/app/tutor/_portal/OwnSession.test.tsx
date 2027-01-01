@@ -178,7 +178,7 @@ describe("adding sessions one after another", () => {
     expect(screen.queryByText(/passed/)).toBeNull();
   });
 
-  it("closes once added on one student's own page", async () => {
+  it("stays and says what was added with one student too, and the page reads them again", async () => {
     const [close, added] = [vi.fn(), vi.fn()];
     render(
       <TutorProvider data={data([])}>
@@ -187,8 +187,12 @@ describe("adding sessions one after another", () => {
     );
     expect(await screen.findByText(/We don't email Leo or the parents about it/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
-    await waitFor(() => expect(added).toHaveBeenCalled());
-    expect(close).toHaveBeenCalled();
+    await screen.findByText(/^Leo Test: 8 sessions, every \w+ from/);
+    expect(added).toHaveBeenCalledOnce();
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(close).toHaveBeenCalledOnce();
   });
 });
 
