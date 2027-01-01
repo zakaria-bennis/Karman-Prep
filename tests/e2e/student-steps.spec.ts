@@ -120,8 +120,12 @@ for (const [name, width, height, touch] of [
       await open(page, "mistakes");
       const list = page.locator("main li button:not([aria-label^='Preview'])");
       await list.first().click();
-      await expect(list).toHaveCount(0);
+      // beside the log on a computer, in its place on a phone and an iPad
+      const opened = page.locator("main li[aria-current='true']");
+      if (width > 1000) await expect(opened).toHaveCount(1);
+      else await expect(list).toHaveCount(0);
       await page.goBack();
+      await expect(opened).toHaveCount(0);
       await expect(list.first()).toBeVisible();
       await expect(page).toHaveURL(/page=mistakes/);
     });
