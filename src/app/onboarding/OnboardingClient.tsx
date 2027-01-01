@@ -35,7 +35,6 @@ import {
   type PriorPrepResult,
 } from "@/lib/onboarding/recommend-plan";
 import { okScore } from "@/lib/marketing/lead-rules";
-import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { track } from "@/lib/analytics/client";
 import {
   FINDER,
@@ -60,6 +59,7 @@ import { ScoreWheel } from "./_steps/ScoreWheel";
 import { StepFrame } from "./_steps/StepFrame";
 import { AccountStep } from "./_steps/AccountStep";
 import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
+import { QuestionCard } from "./_steps/QuestionCard";
 import { ReadyStep } from "./_steps/ReadyStep";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
@@ -160,7 +160,7 @@ export default function OnboardingClient({
   // picked for the visitor (founder, 2026-11-25)
   const lit = picking || parentBusy;
   const since = useRef(0);
-  const card = useRef<HTMLFormElement>(null);
+  const card = useRef<HTMLElement>(null);
   const at: StepName = STEPS[step];
   const months = useMemo(() => monthsOf(satDates), [satDates]);
   // a goal never sits below the score the student already has
@@ -535,17 +535,12 @@ export default function OnboardingClient({
       ) : (
         <>
           {moment ? null : <Guide say={said[at]} />}
-          <form
+          <QuestionCard
             key={at}
             ref={card}
-            className="rs-start"
             style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-            {...NEEDS_CODE}
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              next();
-            }}
+            last={isLast}
+            onSend={next}
           >
             {moment ? (
               <Guide say={said[at]} big>
@@ -724,7 +719,7 @@ export default function OnboardingClient({
             {/* the opening has no card, so its button stands alone under the fox */}
             {askWho ? others : null}
             {moment && !isLast && !askWho ? <div className="ob-go">{go}</div> : null}
-          </form>
+          </QuestionCard>
         </>
       )}
     </StepFrame>
