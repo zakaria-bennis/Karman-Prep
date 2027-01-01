@@ -5,6 +5,8 @@
 /** Parts that stand over the page themselves. */
 const OVER = ".hd, .kc, #menu, .theme, .skip, .ct-bar, [aria-modal='true']";
 const AIR = 12;
+/** The page fades out this far under the top bar. On a low screen it takes no more than a tenth of it. */
+const FADE = 56;
 
 /** The part of the screen nothing lies over, from the top bar to whatever stands at the bottom. */
 function clear(ks: HTMLElement): { top: number; bottom: number } {
@@ -16,7 +18,8 @@ function clear(ks: HTMLElement): { top: number; bottom: number } {
   const bar = box(".hd");
   const feet = [box(".kc"), box(".ct-bar")].filter((r) => r !== null && r.top > innerHeight / 3);
   return {
-    top: Math.max(0, bar && bar.top < AIR ? bar.bottom : 0) + AIR,
+    top:
+      Math.max(0, bar && bar.top < AIR ? bar.bottom + Math.min(FADE, innerHeight / 10) : 0) + AIR,
     bottom: Math.min(innerHeight, ...feet.map((r) => r!.top)) - AIR,
   };
 }

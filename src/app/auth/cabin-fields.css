@@ -425,7 +425,8 @@
   display: none;
 }
 /* a password Clerk refused: why stays until it is changed, in place of "meets all the requirements" (CabinStage.tsx) */
-.ks .cb [data-refused] :is(.cl-formFieldErrorText, .cl-formFieldSuccessText) {
+.ks .cb [data-refused] :is(.cl-formFieldErrorText, .cl-formFieldSuccessText),
+.ks .cb [data-refused] > div:not(:has(.cl-formFieldInput)):has([class*="cl-formField"]) {
   display: none;
 }
 .ks .cb [data-refused]::after {
