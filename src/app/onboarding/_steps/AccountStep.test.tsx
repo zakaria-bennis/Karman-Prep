@@ -150,7 +150,7 @@ describe("an email that already has an account", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.code);
 
     fireEvent.click(screen.getByRole("button", { name: W.code.again }));
-    expect(await screen.findByRole("status")).toHaveTextContent(W.code.sentAgain);
+    expect(await screen.findByText(W.code.sentAgain)).toHaveAttribute("role", "status");
     expect(signIn.emailCode.sendCode).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText(W.code.field)).toHaveValue("");
