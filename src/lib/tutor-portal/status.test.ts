@@ -102,6 +102,14 @@ describe("draftStatus", () => {
 
   it("gives no end and no length to one ended before the time it was to start", () => {
     expect(draftStatus({ ...base, end: base.start }).text.split("\n")[2]).toBe("From 7 PM");
+    // nor for one ended by mistake, or as nobody came
+    const after = (min: number) => new Date(Date.parse(base.start) + min * 60_000).toISOString();
+    const line = (min: number) => draftStatus({ ...base, end: after(min) }).text.split("\n")[2];
+    expect([line(1), line(9), line(20)]).toEqual([
+      "From 7 PM",
+      "From 7 PM",
+      "7–7:20 PM (20 minutes)",
+    ]);
   });
 
   it("runs to his length: four full paragraphs, about two hundred words", () => {

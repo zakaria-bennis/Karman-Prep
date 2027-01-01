@@ -13,7 +13,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import { mailtoLink, noLength, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { setWords } from "@/lib/tutor-portal/give-words";
 import { Empty, Full } from "./Bits";
@@ -377,6 +377,12 @@ export default function StatusPage({
         </header>
         {!sent && !draft.edited && (draft.why || !draft.polished) && (
           <NoTranscript why={draft.why ?? "unwritten"} />
+        )}
+        {!sent && noLength(text) && (
+          <p className={s.quiet}>
+            This session was ended right after it began. Send this only if it was held, and write
+            how long it lasted.
+          </p>
         )}
         {familyTime && <p className={s.quiet}>Times are in the family&apos;s own time.</p>}
         <textarea

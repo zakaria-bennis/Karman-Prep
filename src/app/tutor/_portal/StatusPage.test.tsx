@@ -98,6 +98,16 @@ describe("which session it is about", () => {
   });
 });
 
+it("asks for how long it lasted when the session was ended right after it began", async () => {
+  const text = `Session Duration\n\nFrom 2:54 AM\n\n${DRAFT.text}`;
+  calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, text } });
+  await open();
+  expect(screen.getByText(/ended right after it began/)).toBeInTheDocument();
+  const now = text.replace("From 2:54 AM", "2:54 to 3:54 AM (1 hour)");
+  fireEvent.change(screen.getByLabelText("Status"), { target: { value: now } });
+  expect(screen.queryByText(/ended right after it began/)).toBeNull();
+});
+
 describe("sending a status", () => {
   it("says it can't tell when the answer never came back", async () => {
     calls.send.mockRejectedValue(new Error("offline"));

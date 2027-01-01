@@ -10,6 +10,7 @@
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { useCallback, useEffect, useState } from "react";
 import { Pill } from "@/components/portal-kit/kit";
+import { barely } from "@/lib/tutor-portal/status";
 import type { StatusItem, StatusLists } from "@/lib/tutor-portal/status-list";
 import { Chev, Empty } from "./Bits";
 import type { Go } from "./go";
@@ -22,7 +23,7 @@ import t from "./tutor.module.css";
 
 const HOUR = 3_600_000;
 
-/** "Tue, Dec 16 · 5 to 6 PM", in the tutor's own time. */
+/** "Tue, Dec 16 · 5 to 6 PM", in the tutor's own time; "Tue, Dec 16 · 5 PM" for one ended right after it began. */
 export function sessionWhen(start: string, end: string): string {
   const a = new Date(start);
   const b = new Date(end);
@@ -32,6 +33,7 @@ export function sessionWhen(start: string, end: string): string {
     d
       .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
       .replace(/:00|\s[AP]M/g, "");
+  if (barely(start, end)) return `${day} · ${clock(a)} ${part(a)}`;
   const from = part(a) === part(b) ? clock(a) : `${clock(a)} ${part(a)}`;
   return `${day} · ${from} to ${clock(b)} ${part(b)}`;
 }

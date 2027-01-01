@@ -71,5 +71,7 @@ describe("sessionWhen", () => {
     const at = (h: number) => new Date(2026, 11, 16, h).toISOString();
     expect(sessionWhen(at(17), at(18))).toBe("Wed, Dec 16 · 5 to 6 PM");
     expect(sessionWhen(at(11), at(12))).toBe("Wed, Dec 16 · 11 AM to 12 PM");
+    // ended right after it began: no "5 to 5 PM"
+    expect(sessionWhen(at(17), at(17))).toBe("Wed, Dec 16 · 5 PM");
   });
 });

@@ -95,7 +95,11 @@ export function timeRange(start: string, end: string, zone: string, named = fals
 const fromTo = (...of: Parameters<typeof timeRange>) =>
   `from ${timeRange(...of).replace("–", " to ")}`;
 
-/** "From 7 PM", for a session ended before the time it was booked to start. */
+/** Ended before it could be held: by mistake, or because nobody came. No length is told of it. */
+export const barely = (start: string, end: string): boolean =>
+  Date.parse(end) - Date.parse(start) < 10 * 60_000;
+
+/** "From 7 PM", for a session ended right after it began, or before. */
 function fromWords(start: string, zone: string, named = false): string {
   const a = parts(start, zone);
   return `From ${clock(a)} ${a.ampm}${named ? ` ${a.zoneName}` : ""}`;
@@ -349,9 +353,12 @@ export function asNextStands(
 
 /** When the session was, and how long. */
 const duration = (i: StatusInput): string =>
-  Date.parse(i.end) > Date.parse(i.start)
-    ? `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`
-    : fromWords(i.start, i.zone, i.zoneNamed);
+  barely(i.start, i.end)
+    ? fromWords(i.start, i.zone, i.zoneNamed)
+    : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`;
+
+/** The status gives no length, as its session was ended right after it began. */
+export const noLength = (text: string): boolean => /^Session Duration\n\nFrom /.test(text);
 
 /** A draft nobody has edited, with what may have changed since as it stands now: when the session ended, and its Next
  *  Steps (the homework, its day, the next session). */
