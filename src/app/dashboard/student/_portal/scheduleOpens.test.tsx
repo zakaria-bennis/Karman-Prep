@@ -80,6 +80,28 @@ it("reads the sessions again when Join opens, and each minute until it is presse
   expect(h.read).toHaveBeenCalledTimes(looks);
 });
 
+it("once joined, reads again when the student comes back to the page, and an ended session has no Join", () => {
+  h.real = page("https://zoom.us/j/1", "came back");
+  const { rerender } = render(<Schedule onGo={() => {}} />);
+  pass(4);
+  vi.spyOn(window, "open").mockReturnValue(null);
+  act(() => screen.getByRole("button", { name: "Join" }).click());
+  const looks = h.read.mock.calls.length;
+  const seen = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+  const turn = () => act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  turn();
+  pass(20);
+  expect(h.read).toHaveBeenCalledTimes(looks);
+  seen.mockReturnValue("visible");
+  turn();
+  expect(h.read).toHaveBeenCalledTimes(looks + 1);
+  const ended = page("https://zoom.us/j/1", "came back");
+  ended.account.sessions[0].state = "done";
+  h.real = ended;
+  rerender(<Schedule onGo={() => {}} />);
+  expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
+});
+
 const room = (n: number) => `https://zoom.us/j/${n}`;
 const settle = async (minutes: number) => {
   for (let i = 0; i < minutes; i += 1)

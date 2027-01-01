@@ -248,17 +248,23 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   // moved, canceled or gave a link since, and every minute until it is joined: the room may change till then
   const door = loaded && next ? doorOf(next, now) : "early";
   const begins = door === "early" || door === "over" ? null : next.id;
-  const looks = begins !== null && !next.joined;
+  const joined = !!next?.joined;
   useEffect(() => {
     if (begins) readAgain();
   }, [begins, readAgain]);
   useEffect(() => {
-    if (!looks) return;
-    const timer = window.setInterval(() => {
+    if (!begins) return;
+    const look = () => {
       if (document.visibilityState === "visible" && navigator.onLine) readAgain();
-    }, MIN);
-    return () => window.clearInterval(timer);
-  }, [looks, readAgain]);
+    };
+    // back from the session itself: its tutor may have ended it
+    document.addEventListener("visibilitychange", look);
+    const timer = joined ? undefined : window.setInterval(look, MIN);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      window.clearInterval(timer);
+    };
+  }, [begins, joined, readAgain]);
   const moving =
     pane.kind === "move" ? (account.sessions.find((s) => s.id === pane.id) ?? null) : null;
   const viewed = pane.kind === "past" ? account.sessions.find((s) => s.id === pane.id) : undefined;
