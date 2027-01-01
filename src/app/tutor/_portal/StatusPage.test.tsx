@@ -172,6 +172,40 @@ describe("sending a status", () => {
   });
 });
 
+describe("a status left behind", () => {
+  it("keeps what was typed in the last second, and reads the draft after it when it is opened again", async () => {
+    let kept: (v: unknown) => void = () => {};
+    calls.keep.mockImplementationOnce(() => new Promise((ok) => (kept = ok)));
+    await open();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "One more line" } });
+    cleanup();
+    expect(calls.keep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ bookingId: "b1", text: "One more line" })
+    );
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(calls.draft).toHaveBeenCalledTimes(1);
+    kept({ ok: true });
+    await waitFor(() => expect(calls.draft).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps nothing when nothing was changed, or once it was sent", async () => {
+    const { button } = await open();
+    fireEvent.click(button);
+    await screen.findByText("Ana's parents have it");
+    cleanup();
+    expect(calls.keep).not.toHaveBeenCalled();
+  });
+
+  it("says where one already sent went", async () => {
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, alreadySent: true, sentTo: ["portal", "chat", "email"] },
+    });
+    render(<StatusPage bookingId="b1" reviewed={0} onDone={vi.fn()} />);
+    expect(await screen.findByText(/In their portal, in Messages, by email/)).toBeInTheDocument();
+  });
+});
+
 describe("an edit that isn't kept", () => {
   it("is said, and the words go once one is", async () => {
     calls.keep.mockResolvedValueOnce({ ok: false, error: "Your edits weren't kept." });

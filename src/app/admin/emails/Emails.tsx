@@ -8,7 +8,7 @@ import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, kit } from "@/components/portal-kit/kit";
 import type { EmailGroup, SwitchedEmail, TimedEmail } from "@/lib/admin/portal/emails";
 import PageTabs from "../_portal/PageTabs";
-import { Follows, OpenList, OpenRow, usePress } from "../_portal/opens";
+import { Follows, OpenList, OpenRow, usePress, useSwitches } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import { seeEmail, sendMeEmail, switchEmail } from "./actions";
 import e from "./emails.module.css";
@@ -29,32 +29,20 @@ export default function Emails({
   timed: TimedEmail[];
   to: Reader;
 }) {
-  const [on, setOn] = useState(
-    () =>
-      new Set([...groups.flatMap((g) => g.emails), ...timed].filter((m) => m.on).map((m) => m.id))
+  const {
+    at: on,
+    problem,
+    turn: flip,
+  } = useSwitches<boolean>(
+    Object.fromEntries([...groups.flatMap((g) => g.emails), ...timed].map((m) => [m.id, m.on]))
   );
-  const { problem, press } = usePress();
-  const turn = (id: string, next: boolean) => {
-    const show = (v: boolean) =>
-      setOn((was) => {
-        const now = new Set(was);
-        if (v) now.add(id);
-        else now.delete(id);
-        return now;
-      });
-    show(next);
-    void press(id, async () => {
-      const r = await switchEmail({ id, on: next }).catch(() => null);
-      if (!r?.ok) show(!next);
-      return r ?? { ok: false, error: "That did not go through. Try again." };
-    });
-  };
+  const turn = (id: string, next: boolean) => flip(id, next, () => switchEmail({ id, on: next }));
   const count = (r: Reader) => {
     const all = [
       ...groups.filter((g) => g.to === r).flatMap((g) => g.emails),
       ...timed.filter((m) => m.to === r),
     ];
-    return `${all.filter((m) => on.has(m.id)).length} of ${all.length} on`;
+    return `${all.filter((m) => !!on[m.id]).length} of ${all.length} on`;
   };
   return (
     <div className={ui.stack}>
@@ -74,7 +62,7 @@ export default function Emails({
               .filter((m) => m.to === to)
               .map((m) => (
                 <Line key={m.id} name={m.name} note={m.note}>
-                  <Toggle on={on.has(m.id)} onChange={(v) => turn(m.id, v)} label={m.name} />
+                  <Toggle on={!!on[m.id]} onChange={(v) => turn(m.id, v)} label={m.name} />
                 </Line>
               ))}
           </div>
@@ -87,7 +75,7 @@ export default function Emails({
             <Panel title={g.name}>
               <OpenList label={g.name}>
                 {g.emails.map((m, i) => (
-                  <Row key={m.id} m={m} i={i} on={on.has(m.id)} turn={(v) => turn(m.id, v)} />
+                  <Row key={m.id} m={m} i={i} on={!!on[m.id]} turn={(v) => turn(m.id, v)} />
                 ))}
               </OpenList>
             </Panel>

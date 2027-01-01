@@ -1,11 +1,11 @@
 // Money's other tabs: the ledger (every payment, newest first) and what is due. Growth is Growth.tsx.
-import { installmentDates, ledger } from "@/lib/admin/money/ledger";
+import { chargesAgain, INSTALLMENT, installmentsDue } from "@/lib/admin/money/due";
+import { ledger } from "@/lib/admin/money/ledger";
 import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { readMadeUp } from "@/lib/admin/money/made-up";
 import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { termLabel } from "@/lib/integrations/stripe/prices";
-import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
 import { alertKind } from "@/lib/admin/portal/today";
 import {
@@ -176,23 +176,21 @@ export async function Due({ now }: { now: number }) {
     billing_term: string | null;
     current_period_end: string | null;
     status: string;
+    cancel_at_period_end: boolean | null;
+    cancel_at: string | null;
   }>(
     adb()
       .from("subscriptions")
-      .select("user_id, plan_id, billing_term, current_period_end, status")
+      .select(
+        "user_id, plan_id, billing_term, current_period_end, status, cancel_at_period_end, cancel_at"
+      )
       .in("status", ["active", "past_due", "trialing"])
       .gte("current_period_end", new Date(now).toISOString())
       .lte("current_period_end", new Date(now + 30 * DAY).toISOString())
       .order("current_period_end")
   );
-  // A 12-month plan is one payment that does not renew, so its end is not a renewal.
-  const subs = ending.filter((s) => s.billing_term !== "year" && !isMadeUp(s.user_id));
-  const installments: Array<{ userId: string; at: number }> = [];
-  for (const p of input.purchases)
-    if (p.planId === "cohort" && p.payment === "installments")
-      for (const d of installmentDates(Date.parse(p.createdAt), p.programId))
-        if (d >= now && d <= now + 60 * DAY) installments.push({ userId: p.userId, at: d });
-  installments.sort((a, b) => a.at - b.at);
+  const subs = ending.filter((s) => chargesAgain(s) && !isMadeUp(s.user_id));
+  const installments = installmentsDue(input.purchases, now);
   const late = input.subs.filter((s) => s.status === "past_due");
   const names = await namesByClerk([
     ...subs.map((s) => s.user_id),
@@ -207,7 +205,7 @@ export async function Due({ now }: { now: number }) {
         : 0),
     0
   );
-  const instTotal = installments.length * MARCH_PROGRAM.installments.amount;
+  const instTotal = installments.length * INSTALLMENT;
   const person = (clerk: string) => names.get(clerk);
   return (
     <div className={ui.cols}>
@@ -286,7 +284,7 @@ export async function Due({ now }: { now: number }) {
                   href={u ? `/admin/people/${u.id}` : undefined}
                   title={u ? fullName(u) : "Someone"}
                   detail={day(new Date(it.at).toISOString())}
-                  end={money(MARCH_PROGRAM.installments.amount)}
+                  end={money(INSTALLMENT)}
                 />
               );
             })}

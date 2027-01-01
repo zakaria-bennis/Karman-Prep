@@ -39,7 +39,7 @@ export function planEndToSay(
 
 /** What the page is told of the student's plan beside its name and a seat's days (seatFacts). */
 export const planFacts = (
-  ctx: { hadPlan?: true; proOverdue?: true; ended?: EndedPlan },
+  ctx: { hadPlan?: true; proOverdue?: true; proFromTutor?: true; ended?: EndedPlan },
   now: number,
   seen: unknown
 ) => {
@@ -47,6 +47,7 @@ export const planFacts = (
   return {
     ...(ctx.hadPlan ? { hadPlan: ctx.hadPlan } : {}),
     ...(ctx.proOverdue ? { proOverdue: ctx.proOverdue } : {}),
+    ...(ctx.proFromTutor ? { proFromTutor: ctx.proFromTutor } : {}),
     ...(planEnd ? { planEnd } : {}),
   };
 };

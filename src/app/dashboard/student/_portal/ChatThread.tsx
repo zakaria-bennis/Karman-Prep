@@ -365,6 +365,11 @@ export default function ChatThread({
                       : m.why === "answers"
                         ? "Not sent. Chat is for working questions out, not for passing answers."
                         : "Not sent.")}
+                  {m.again && ready && !shut && !thread.closed && (
+                    <button type="button" onClick={() => chat.again(thread.id, m.id)}>
+                      Send again
+                    </button>
+                  )}
                 </p>
               )}
               {mine && m === lastMine && m.state !== "blocked" && (

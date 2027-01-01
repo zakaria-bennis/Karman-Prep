@@ -31,7 +31,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountEmail } from "@/lib/auth/account-email";
-import { emailBooked, loadBookingPeople } from "@/lib/bookings/emails";
+import { emailBooked } from "@/lib/bookings/emails";
+import { emailOrReport } from "@/lib/bookings/email-or-report";
 import { bookingFor, type BookingFor } from "@/lib/bookings/family";
 import { createBooking, CalAdapterError } from "@/lib/integrations/cal";
 import {
@@ -219,12 +220,7 @@ export async function POST(req: NextRequest) {
 
     // Cal's own message may have come before the session was saved here, and then it sends nothing. An
     // email that fails never takes back a booked session.
-    try {
-      const people = await loadBookingPeople(row);
-      if (people) await emailBooked(row, people, body.timeZone);
-    } catch (err) {
-      console.error("[api/bookings/create] confirmation email failed:", err);
-    }
+    await emailOrReport(row, "booked", (people) => emailBooked(row, people, body.timeZone));
 
     return NextResponse.json({ booking: shownBooking(row) }, { status: 201 });
   } catch (err) {

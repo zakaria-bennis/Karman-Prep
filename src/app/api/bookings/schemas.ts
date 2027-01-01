@@ -43,6 +43,8 @@ export const createBookingBodySchema = z.object({
 export const cancelBookingBodySchema = z.object({
   bookingId,
   reason,
+  // Where the page is read, for the email's times.
+  timeZone: timeZone.optional(),
 });
 
 // ── bookings/reschedule ─────────────────────────────────────

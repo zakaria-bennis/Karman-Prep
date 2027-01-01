@@ -31,12 +31,13 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   const d = db();
   const { data } = await d
     .from("sessions")
-    .select("cohort_id, scheduled_start, status")
+    .select("cohort_id, scheduled_start, scheduled_end, status")
     .eq("id", sessionId)
     .maybeSingle();
   const session = data as {
     cohort_id: string | null;
     scheduled_start: string;
+    scheduled_end: string;
     status: string;
   } | null;
   if (!session?.cohort_id || !(await leadsClass(caller, session.cohort_id)))
@@ -44,19 +45,28 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   if (session.status === "cancelled") return { ok: false, error: "This class was canceled." };
   if (Date.parse(session.scheduled_start) > Date.now())
     return { ok: false, error: "Attendance opens when the class begins." };
-  const { data: members, error: unread } = await d
-    .from("cohort_members")
-    .select("user_id")
-    .eq("cohort_id", session.cohort_id)
-    .is("left_at", null);
-  if (unread) return { ok: false, error: "That didn't save. Try again." };
-  const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
+  const [{ data: members, error: unread }, { data: marks, error: unmarked }] = await Promise.all([
+    d
+      .from("cohort_members")
+      .select("user_id, joined_at")
+      .eq("cohort_id", session.cohort_id)
+      .is("left_at", null),
+    d.from("class_attendance").select("student_user_id").eq("session_id", sessionId),
+  ]);
+  if (unread || unmarked) return { ok: false, error: "That didn't save. Try again." };
+  const all = (members ?? []) as { user_id: string; joined_at: string }[];
+  const ids = all.map((m) => m.user_id);
   if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
+  // whoever joined after this class was held was neither here nor missing
+  const was = new Set((marks ?? []).map((m) => (m as { student_user_id: string }).student_user_id));
+  const end = Date.parse(session.scheduled_end);
+  const there = all.filter((m) => was.has(m.user_id) || Date.parse(m.joined_at) <= end);
+  if (there.length === 0) return { ok: false, error: "Nobody was in this class yet." };
   const now = new Date().toISOString();
   const { error } = await d.from("class_attendance").upsert(
-    ids.map((id) => ({
+    there.map(({ user_id: id }) => ({
       session_id: sessionId,
       student_user_id: id,
       present: !missed.includes(id),

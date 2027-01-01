@@ -25,6 +25,7 @@ import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { hasClassSeat } from "@/lib/plans/class-seat";
 import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/school/homework";
 import { target72 } from "@/lib/school/skills72";
+import { keptFor } from "@/lib/cache/kept";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
 import { twice } from "@/lib/db/twice";
@@ -82,6 +83,26 @@ async function rows(query: Read): Promise<Row[]> {
   }
   return (data ?? []) as Row[];
 }
+
+/** The middle time of everybody's newest answers, the same for every student: kept for ten minutes, since the
+ *  read goes through the whole table. Null when it cannot be read. */
+const everyonesPace = (client: SupabaseClient): Promise<number | null> =>
+  keptFor(10 * 60_000, "homework-pace", async () => {
+    const { data, error } = await client
+      .from("catalog_practice_responses")
+      .select("response_time_seconds")
+      .order("answered_at", { ascending: false })
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    return median(
+      ((data ?? []) as Row[])
+        .map((r) => Math.min(PAUSE_CAP_SECONDS, Number(r.response_time_seconds) || 0))
+        .filter((s) => s >= RUSHED_MEDIAN_SECONDS)
+    );
+  }).catch((error: unknown) => {
+    console.error("[homework] read failed:", error instanceof Error ? error.message : error);
+    return null;
+  });
 
 /** Rows that say who teaches a student or what was set for them: tried twice, and thrown when they cannot
  *  be read, for no rows would say that nobody does. A table that is not there yet has none. */
@@ -257,7 +278,7 @@ export async function loadStudentHomework(
   const cohortIds = taught.cohorts.map((r) => str(r.cohort_id)).filter((x): x is string => !!x);
   const catalogIds = catalogRows.map((r) => r.id as string);
   const trialIds = trialRows.map((r) => r.id as string);
-  const [cohortRows, itemRows, runRows, sessionRows, everyoneRows] = await Promise.all([
+  const [cohortRows, itemRows, runRows, sessionRows, everyone] = await Promise.all([
     once("cohort_homework", cohortIds, () =>
       sure(() =>
         client
@@ -300,15 +321,7 @@ export async function loadStudentHomework(
             .limit(withResults ? 300 : 100)
         )
       : Promise.resolve([]),
-    withResults
-      ? rows(
-          client
-            .from("catalog_practice_responses")
-            .select("response_time_seconds")
-            .order("answered_at", { ascending: false })
-            .limit(2000)
-        )
-      : Promise.resolve([]),
+    withResults ? everyonesPace(client) : null,
   ]);
 
   // Names of whoever assigned work; the tab badge only counts it. Asked beside the answers below.
@@ -598,11 +611,6 @@ export async function loadStudentHomework(
     [...sessions.values()].flatMap((s) =>
       s.answers.map((a) => ({ sessionId: s.id, seconds: a.seconds }))
     )
-  );
-  const everyone = median(
-    everyoneRows
-      .map((r) => Math.min(PAUSE_CAP_SECONDS, Number(r.response_time_seconds) || 0))
-      .filter((s) => s >= RUSHED_MEDIAN_SECONDS)
   );
   return { items, paceSeconds: blendedPace(own, everyone), failed };
 }

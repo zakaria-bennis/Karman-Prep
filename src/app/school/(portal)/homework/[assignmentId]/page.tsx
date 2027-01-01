@@ -142,7 +142,9 @@ export default async function AssignmentPage({
               label={
                 waiting.length === 1
                   ? `Nudge ${waiting[0].firstName}`
-                  : `Nudge the ${nudge.length} not done`
+                  : nudge.length < waiting.length
+                    ? `Nudge ${nudge.length} more`
+                    : `Nudge the ${nudge.length} not done`
               }
               sent={nudge.length ? undefined : "Nudged today"}
             />

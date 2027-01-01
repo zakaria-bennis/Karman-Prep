@@ -77,7 +77,21 @@ describe("making an invite", () => {
     const old = await invite();
     now = new Date(now.getTime() + 60_000);
     await invite();
-    expect((await viewInvite({ token: old.token }, "mom", db, now)).outcome).toBe("closed");
+    // closed, but it connected nobody: the page must not say it was used
+    expect(await viewInvite({ token: old.token }, "mom", db, now)).toMatchObject({
+      outcome: "closed",
+      used: false,
+    });
+  });
+
+  it("says an invite was used once the student has said yes", async () => {
+    const made = await invite();
+    await claimInvite({ token: made.token }, "mom", db, now);
+    await confirmInvite(String(inviteRow().id), "kid", db);
+    expect(await viewInvite({ token: made.token }, "mom", db, now)).toMatchObject({
+      outcome: "closed",
+      used: true,
+    });
   });
 
   it("keeps an adult who already waits for an answer: only the student's no removes them", async () => {

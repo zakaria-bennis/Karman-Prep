@@ -1,11 +1,16 @@
 "use server";
 
 // Applications to teach: move one along, keep a note on it, or delete it with its files. Zod first, then
-// the real admin role; each writes one line to the founder's log. Nothing here emails the applicant.
+// the real admin role; each writes one line to the founder's log. Accept and Decline
+// each email the applicant, because he pressed them; nothing else here does.
 import { z } from "zod";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { STATUS_WORD } from "@/lib/apply/rules";
-import { decide, remove, saveNote } from "@/lib/apply/store";
+import { decide, openedAccount, remove, saveNote } from "@/lib/apply/store";
+import { OPEN_DAYS } from "@/lib/apply/open-account";
+import { isWaiting, sendOnce } from "@/lib/mail/again";
+import { applicationAccepted, applicationDeclined } from "@/lib/mail/tutor";
+import { appUrl } from "@/lib/reserve/notify";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import type { Result } from "../_portal/client";
 
@@ -30,12 +35,61 @@ export async function decideApplication(input: unknown): Promise<Result> {
     z.object({ id: z.uuid(), status: z.enum(["new", "call", "accepted", "declined"]) }),
     input,
     async ({ id, status }, admin) => {
-      const name = await decide(id, status, admin.userId);
-      if (!name) return { ok: false, error: "That application is not there any more." };
-      await logAdmin(admin, "application", `apply:${id}`, `${name}: ${STATUS_WORD[status]}`);
-      return { ok: true, message: `Moved to ${STATUS_WORD[status]}. Nothing was emailed.` };
+      const who = await decide(id, status, admin.userId);
+      if (!who) {
+        const opened = status === "declined" ? await openedAccount(id) : null;
+        return {
+          ok: false,
+          error:
+            opened === "tutor"
+              ? "They already opened their tutor account. To take it away, change their role in People."
+              : opened === "closed"
+                ? "Their tutor account is closed already, so there is nothing left to decline."
+                : "It changed since this page was opened. Reload it.",
+        };
+      }
+      await logAdmin(admin, "application", `apply:${id}`, `${who.name}: ${STATUS_WORD[status]}`);
+      const moved = `Moved to ${STATUS_WORD[status]}.`;
+      if (status !== "accepted" && status !== "declined")
+        return { ok: true, message: `${moved} Nothing was emailed.` };
+      const sent = await tell(id, status, who).catch((e: unknown) => {
+        console.error("[admin/applications] email", e instanceof Error ? e.message : e);
+        return "no" as const;
+      });
+      return {
+        ok: true,
+        message: `${moved} ${WENT[sent]}`,
+      };
     }
   );
+}
+
+const WENT = {
+  yes: "The email is on its way.",
+  waits: "The email did not go yet. If it never does, Today says so.",
+  no: "The email did not go, and it will not be tried again. Write to them yourself.",
+};
+
+/** Once for each time he decides: moved back to New and accepted again, they get a fresh link. */
+async function tell(
+  id: string,
+  status: "accepted" | "declined",
+  who: { name: string; email: string; at: string }
+): Promise<keyof typeof WENT> {
+  const first = who.name.trim().split(/\s+/)[0] || null;
+  const key = `application:${id}:${status}:${who.at}`;
+  const sent = await sendOnce({
+    id: `tutor/application-${status}`,
+    key,
+    userId: null,
+    to: who.email,
+    mail:
+      status === "accepted"
+        ? applicationAccepted({ first, url: `${appUrl()}/join/teach`, days: OPEN_DAYS })
+        : applicationDeclined({ first }),
+  });
+  if (sent) return "yes";
+  return (await isWaiting(key)) ? "waits" : "no";
 }
 
 export async function noteApplication(input: unknown): Promise<Result> {

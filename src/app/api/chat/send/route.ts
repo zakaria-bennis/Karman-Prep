@@ -263,6 +263,7 @@ async function handle(req: NextRequest) {
     channelId: channel.id,
     content: checkedText,
     mediaUrls: pictures,
+    sendKey: body.sendKey,
   });
 
   // ─── Rejected: persist as 'rejected' for the moderation queue ─

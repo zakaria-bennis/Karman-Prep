@@ -4,6 +4,7 @@ import type { RosterStudent } from "@/lib/school/roster";
 
 /** As roster.ts names a student who has not given one (it is server only; this is not). */
 const NO_NAME = "New student";
+const DAY = 86_400_000;
 
 export interface BoardRow {
   seatId: string;
@@ -15,9 +16,12 @@ export interface BoardRow {
 
 export function testBoard(students: readonly RosterStudent[], since: string): BoardRow[] {
   return students.map((p) => {
-    const mine = p.exams.filter((e) => e.startedAt >= since);
-    const done = mine.find((e) => e.completedAt);
-    const going = mine.find((e) => !e.completedAt);
+    // finished after it was assigned, whenever it was begun: what makes the homework done (completionFor)
+    const done = p.exams.find((e) => e.completedAt && e.completedAt >= since);
+    // one left open long before is not this work: an exam is over by its clock within hours
+    const going = p.exams.find(
+      (e) => !e.completedAt && Date.parse(e.startedAt) >= Date.parse(since) - DAY
+    );
     if (done) return { seatId: p.seatId, name: p.name, state: "done", at: done.completedAt };
     if (going) return { seatId: p.seatId, name: p.name, state: "going", at: going.startedAt };
     return { seatId: p.seatId, name: p.name, state: "waiting", at: null };

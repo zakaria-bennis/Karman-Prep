@@ -149,6 +149,7 @@ it("a parent hears of an answer they have not read, from the tutor or from suppo
     ...more,
   });
   t.tables.users.push(person("rosa", "Rosa", "parent"));
+  t.tables.parent_student_links = [{ parent_user_id: "rosa", student_user_id: "maya" }];
   t.tables.tutor_parent_messages = [
     line("1", "tutor", "2026-12-30T16:00:00Z"),
     // her own, one she read, and one too new
@@ -157,6 +158,11 @@ it("a parent hears of an answer they have not read, from the tutor or from suppo
     line("4", "tutor", "2026-12-30T19:00:00Z"),
   ];
   t.tables.family_messages = [line("5", "staff", "2026-12-30T14:00:00Z")];
+  // a status has its own page, and about Leo, whom she is no longer connected to, she can read nothing
+  t.tables.tutor_parent_messages.push(
+    line("6", "tutor", "2026-12-30T15:00:00Z", { kind: "status" }),
+    line("7", "tutor", "2026-12-30T15:10:00Z", { student_user_id: "leo" })
+  );
   // not connected to Maya any more, or not yet
   t.tables.parent_student_links = [{ parent_user_id: "rosa", student_user_id: "ben" }];
   expect(await parentChat(run())).toEqual([]);
@@ -165,6 +171,7 @@ it("a parent hears of an answer they have not read, from the tutor or from suppo
   expect(more).toEqual([]);
   expect(due).toMatchObject({ userId: "rosa", about: "day:2026-12-30" });
   expect(due.mail.subject).toBe("Elena and Karman support wrote to you");
+  expect(drawMail(due.mail).text).toMatch(/2 messages/);
   expect(drawMail(due.mail).text).toContain("child=maya&page=chat");
   // never at night
   expect(await parentChat(run(new Date("2026-12-31T08:00:00Z")))).toEqual([]);

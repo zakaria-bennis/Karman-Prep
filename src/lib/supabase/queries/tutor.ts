@@ -81,6 +81,7 @@ export async function fetchTutorScope(tutorClerkId: string): Promise<TutorScope>
   const tutorUserId = tutorRow.id as string;
 
   // 2. Cohorts this tutor leads, plus member + homework counts.
+  //    Only this tutor's: one read stops at 1,000 rows.
   //    Student clerk_ids are pulled in via FK-relation joins on the
   //    same round-trip — we used to do a third `.in("id", [...])` on
   //    `users` after this batch resolved, costing an extra sequential
@@ -94,9 +95,15 @@ export async function fetchTutorScope(tutorClerkId: string): Promise<TutorScope>
       .order("sat_date", { ascending: true }),
     supabase
       .from("cohort_members")
-      .select("cohort_id, user_id, student:users!cohort_members_user_id_fkey(clerk_id)")
+      .select(
+        "cohort_id, user_id, student:users!cohort_members_user_id_fkey(clerk_id), cohorts!cohort_members_cohort_id_fkey!inner(tutor_user_id)"
+      )
+      .eq("cohorts.tutor_user_id", tutorUserId)
       .is("left_at", null),
-    supabase.from("cohort_homework").select("cohort_id"),
+    supabase
+      .from("cohort_homework")
+      .select("cohort_id, cohorts!cohort_homework_cohort_id_fkey!inner(tutor_user_id)")
+      .eq("cohorts.tutor_user_id", tutorUserId),
     supabase
       .from("tutor_assignments")
       .select("student_user_id, student:users!tutor_assignments_student_user_id_fkey(clerk_id)")

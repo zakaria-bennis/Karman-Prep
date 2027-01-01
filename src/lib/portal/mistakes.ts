@@ -7,7 +7,8 @@
  *
  * They come a page at a time, the newest first: about MAX_QUESTIONS questions, so a page stays light however
  * long the student has practiced. `earlier` says where the next page starts, and the log asks for it
- * (sittings-actions.ts). How many mistakes are left is never counted from a page: mistake-ledger.ts.
+ * (sittings-actions.ts). The student's own page is sent the list alone (`light`), with no question's words: those
+ * it draws it asks for (past-questions.ts), since in full they were 90% of the page. How many mistakes are left is never counted from a page: mistake-ledger.ts.
  */
 import "server-only";
 import { servableOnly } from "@/lib/generator/gate";
@@ -34,7 +35,7 @@ import { dayKey } from "@/lib/student/streak";
 import { DEFAULT_TIME_ZONE } from "@/lib/daily-ten/day";
 import { isClassScope } from "@/lib/play/class-scope";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
-import { letterIndex, sampleOf } from "./mistake-sample";
+import { wordsAsked } from "./mistake-sample";
 import { isExam } from "./still-missed";
 
 export const MAX_QUESTIONS = 600;
@@ -72,6 +73,11 @@ export function modeOfRun(kind: string, form: { play?: { mode?: string } } | nul
   return KIND_MODE[kind] ?? null;
 }
 
+/** Whether a run's choices were shuffled for the student: the portal's own runs carry `play`, and its player
+ *  shuffles them (play/RunPlay.tsx), but never work the whole class shares (play/class-scope.ts). */
+export const shuffled = (run: { form: { play?: object } | null; scope: string | null }): boolean =>
+  !!run.form?.play && !isClassScope(run.scope);
+
 type Answer = {
   question_id: string;
   student_answer: string;
@@ -102,13 +108,23 @@ const SET72 = "set72:";
 const setOn = (scope: string | null) =>
   scope?.startsWith(SET72) ? skill72(currentSkillId(scope.slice(SET72.length)))?.name : undefined;
 
+/** One a zone: making a formatter takes far longer than using it. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+const clockOf = (timeZone: string) => {
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    clock = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+    });
+    clocks.set(timeZone, clock);
+  }
+  return clock;
+};
 const minutesOf = (iso: string, timeZone: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hour: "numeric",
-    minute: "numeric",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
+  const parts = clockOf(timeZone).formatToParts(new Date(iso));
   const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
   return n("hour") * 60 + n("minute");
 };
@@ -139,11 +155,13 @@ export type DrawSittings = ((
   earlier: Earlier | null;
 };
 
-/** The newest sittings, or with `before` the ones that came before a page already sent. */
+/** The newest sittings, or with `before` the ones that came before a page already sent. `light`: without the
+ *  questions' words and which choice was given. */
 export async function readSittings(
   db: SupabaseClient,
   clerkId: string,
-  before?: Earlier
+  before?: Earlier,
+  { light = false }: { light?: boolean } = {}
 ): Promise<DrawSittings> {
   // a read that fails is kept, so the Mistake Log says it didn't load, never "Nothing yet"
   let failed = false;
@@ -279,9 +297,7 @@ export async function readSittings(
         catalogSkill: null,
         setOn: setOn(r.scope),
         score: r.result?.predicted?.total,
-        // the portal's own runs carry `play`, and its player shuffles them (play/RunPlay.tsx)
-        // (never work the whole class shares: play/class-scope.ts)
-        seed: r.form?.play && !isClassScope(r.scope) ? seed : undefined,
+        seed: shuffled(r) ? seed : undefined,
       })),
     ...challengeSittings(challenges).map((s) => ({ ...s, seed })),
   ]
@@ -323,8 +339,6 @@ export async function readSittings(
 
   // A session's frozen copy of its questions is used first; a question without one (older and
   // seeded sessions) is read from the bank as it is now.
-  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
-    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const missing = new Set<string>();
   for (const s of all) {
     const have = new Set(s.snapshots.filter(frozen).map((x) => x.student.id));
@@ -340,7 +354,12 @@ export async function readSittings(
       pages.map((page) =>
         safe<QuizQuestionWithChoices>(
           // the bank's copy only for a question the gate allows (src/lib/generator/gate.ts)
-          servableOnly(db.from("quiz_questions").select("*, answer_choices(*)").in("id", page))
+          servableOnly(
+            db
+              .from("quiz_questions")
+              .select((light ? "id" : "*, answer_choices(*)") as "*, answer_choices(*)")
+              .in("id", page)
+          )
         )
       )
     ),
@@ -367,10 +386,14 @@ export async function readSittings(
   for (const s of all) s.name = numbers.get(s.id) ?? s.name;
   return Object.assign(
     (dayOf: (at: string) => number, zone: string) =>
-      drawSittings(all, bank, tagOf, marks, dayOf, zone),
+      drawSittings(all, bank, tagOf, marks, dayOf, zone, light),
     { failed, earlier: earlier.practice || earlier.exams ? earlier : null }
   );
 }
+
+/** Whether a session's kept copy is a whole one; a question whose copy is not is read from the bank. */
+export const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
+  !!x && typeof x === "object" && "student" in x && "answer" in x;
 
 /** Later than any sitting. */
 const LATER = "9999-12-31";
@@ -428,10 +451,9 @@ function drawSittings(
   tagOf: ReadonlyMap<string, string>,
   marks: ReadonlyMap<string, string>,
   dayOf: (at: string) => number,
-  zone: string
+  zone: string,
+  light: boolean
 ): RealSitting[] {
-  const frozen = (x: unknown): x is CatalogDeliverySnapshot =>
-    !!x && typeof x === "object" && "student" in x && "answer" in x;
   const out: RealSitting[] = [];
   for (const s of all) {
     const snaps = new Map(s.snapshots.filter(frozen).map((x) => [x.student.id, x]));
@@ -446,7 +468,6 @@ function drawSittings(
         skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
           ?.name;
       if (!skill) continue;
-      const sample = sampleOf(snap, a.student_answer, s.seed);
       const mark = marks.get(a.question_id);
       asked.push({
         id: `${s.id}:${a.ordinal}`,
@@ -455,12 +476,7 @@ function drawSittings(
         skill,
         right: a.is_correct,
         seconds: a.response_time_seconds,
-        picked: sample.typed
-          ? -1
-          : sample.choices.length
-            ? letterIndex(snap, a.student_answer, s.seed)
-            : -1,
-        sample,
+        ...(light ? {} : wordsAsked(snap, a.student_answer, s.seed)),
         bookmarked: mark !== undefined,
         flagged: mark === "tutor_flag",
         ...(isExam(s.id) || inExamPool(a) ? { exam: true as const } : {}),

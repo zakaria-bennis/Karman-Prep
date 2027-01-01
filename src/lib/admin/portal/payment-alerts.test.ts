@@ -102,10 +102,27 @@ describe("payment warnings on Today", () => {
     );
   });
 
+  it("a payout that was unclear and then came back from the bank is one line, the newer", () => {
+    const unclear = alert("payout-unclear:req-3", "payout-unclear", "20");
+    const back = alert("payout-failed:req-3", "payout-failed", "22");
+    expect(left([unclear, back], { payoutsHeld: new Set(["req-3"]) })).toEqual(
+      left([back], { payoutsHeld: new Set(["req-3"]) })
+    );
+  });
+
+  it("a payout that didn't reach the bank stays until its sessions are settled", () => {
+    const payout = alert("payout-failed:req-2", "payout-failed", "20");
+    expect(left([payout], { payoutsHeld: new Set(["req-2"]) })).toHaveLength(1);
+    expect(left([payout])).toEqual([]);
+  });
+
   it("shows no card number, key or token from another service's words", () => {
     const line = withoutSecrets(
       "Card 4242 4242 4242 4242, sk_test_abc123, pi_1_secret_xyz, Bearer abc.def, $2,495 on 2027-03-14 (idempotency key payout-1)."
     );
     expect(line).toBe("Card [hidden], [hidden], pi_1_[hidden], [hidden] $2,495 on 2027-03-14.");
+    // a request's own id stays whole, though it can be nearly all digits
+    const id = "12345678-1234-4234-8234-567812345678";
+    expect(withoutSecrets(`Then mark request ${id} paid.`)).toBe(`Then mark request ${id} paid.`);
   });
 });

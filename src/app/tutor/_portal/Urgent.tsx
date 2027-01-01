@@ -57,7 +57,7 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
     case "homework":
       return {
         name: `Homework for ${task.students.length} ${task.students.length === 1 ? "student" : "students"}`,
-        line: someOf(task.students.map((x) => x.first)),
+        line: someOf(task.students.map(person)),
       };
     case "fix":
       return { name: task.of.fix!.says };
@@ -147,14 +147,15 @@ function Row({
   );
 }
 
-const who = (x: Task): string =>
+const person = (x: RosterStudent) => ({ id: x.clerkId, name: x.first });
+const who = (x: Task): { id: string; name: string } =>
   x.kind === "parent"
-    ? x.family.parent
+    ? { id: x.family.parentId, name: x.family.parent }
     : "student" in x
-      ? x.student.first
+      ? person(x.student)
       : "session" in x
-        ? x.session.who.split(" ")[0]
-        : "";
+        ? { id: x.session.studentId ?? x.session.who, name: x.session.who.split(" ")[0] }
+        : { id: "", name: "" };
 
 /** A line that stands for many. */
 function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
@@ -296,9 +297,7 @@ export function Slipping({
       >
         <span>
           <b>{of.length === 1 ? `${of[0].first} is slipping` : `${of.length} students slipping`}</b>
-          <small>
-            {of.length === 1 ? SLIP_WORDS[of[0].slip!] : someOf(of.map((x) => x.first))}
-          </small>
+          <small>{of.length === 1 ? SLIP_WORDS[of[0].slip!] : someOf(of.map(person))}</small>
         </span>
         <Chev />
       </button>

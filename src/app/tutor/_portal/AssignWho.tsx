@@ -2,8 +2,11 @@
 
 // Who the homework is for (Assign.tsx). A class: the whole class, or one student in it. A tutor's own
 // students: the row opens one, and the ticks beside the rows pick several, with one press for all of them.
+// A long list has a search over it; whoever is ticked stays ticked while it is used.
+import { useState } from "react";
 import type { AssignStudent } from "@/lib/tutor-portal/assign-view";
 import { Initials, Tick } from "./AssignParts";
+import { SEARCH_FROM } from "./Bits";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -33,14 +36,29 @@ export function AssignWho({
   /** On a phone, on to the homework for whoever is ticked. */
   onNext: () => void;
 }) {
+  const [find, setFind] = useState("");
+  const words = find.trim().toLowerCase();
+  const found = students.filter((s) => s.name.toLowerCase().includes(words));
   const several = !group && students.length > 1;
   const every = picked.length === students.length;
   const one = picked.length === 1 ? students.find((s) => s.id === picked[0]) : undefined;
   return (
     <section className={`${t.glass} ${a.whoCard}`} aria-labelledby="assign-who">
       <h2 id="assign-who">Who</h2>
+      {students.length >= SEARCH_FROM && (
+        <input
+          type="search"
+          className={a.find}
+          value={find}
+          placeholder="Find a student"
+          aria-label="Find a student"
+          autoComplete="off"
+          onChange={(e) => setFind(e.target.value)}
+        />
+      )}
+      {words && found.length === 0 && <p role="status">No student by that name.</p>}
       <ul className={a.who}>
-        {group && (
+        {group && !words && (
           <li>
             <button type="button" className={a.person} aria-current={whole} onClick={onWhole}>
               <Initials name="All" all />
@@ -52,7 +70,7 @@ export function AssignWho({
             </button>
           </li>
         )}
-        {several && (
+        {several && !words && (
           <li>
             <button
               type="button"
@@ -70,7 +88,7 @@ export function AssignWho({
             </button>
           </li>
         )}
-        {students.map((s) => {
+        {found.map((s) => {
           const on = !whole && picked.includes(s.id);
           const row = (
             <button

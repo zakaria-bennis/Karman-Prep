@@ -30,6 +30,16 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             ...(a.phone ? [{ label: "Phone", value: a.phone, href: `tel:${a.phone}` }] : []),
             { label: "Sent", value: a.submitted_at ? when(a.submitted_at) : "Not sent" },
             { label: "Stands at", value: <Chip>{STATUS_WORD[a.status]}</Chip> },
+            ...(a.status === "accepted"
+              ? [
+                  {
+                    label: "Tutor account",
+                    value: a.account_opened_at
+                      ? `Opened ${when(a.account_opened_at)}`
+                      : "Not opened yet",
+                  },
+                ]
+              : []),
           ]}
         />
       </Pane>
@@ -66,7 +76,8 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
       <Pane title="Decide">
         <Decide key={a.status} id={a.id} status={a.status} note={a.note} />
         <p className={ui.note}>
-          Nothing here emails them. Write to them yourself from the address above.
+          Accept emails them a link to open their tutor account. Decline emails them a short, kind
+          no. Set up a call emails nobody: write to them from the address above.
         </p>
       </Pane>
     </div>

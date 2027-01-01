@@ -8,7 +8,8 @@
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
-import { Say } from "@/app/dashboard/student/_portal/settingsControls";
+import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
+import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { notTaught } from "@/lib/attendance/rules";
 import { glass } from "@/components/portal-kit/kit";
@@ -24,6 +25,7 @@ import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
+import { Hears } from "./Hears";
 import { Missed } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { PlanOff, planOff } from "./PlanOff";
@@ -31,12 +33,25 @@ import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
 import { DOOR_MS, clock, dateLong, useStudentById, useTutor } from "./tutorData";
+import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
 import t from "./tutor.module.css";
 
-/** As far as the sessions are read (src/lib/tutor-portal/load.ts): thirteen weeks back, four ahead. */
+/** As far as the sessions are read (src/lib/tutor-portal/load.ts): thirteen weeks back and four ahead, or, for an
+ *  outside tutor, to the last session they set. */
 const FIRST = -13;
-const LAST = 4;
+const AHEAD = 4;
+
+/** The Sunday a day's week begins on. */
+const sundayOf = (at: number | string) => {
+  const d = new Date(at);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  return d;
+};
+/** How many weeks after the week of `from` this is. Rounded: a week is an hour off when the clocks change. */
+const weeksFrom = (from: number, at: string) =>
+  Math.round((sundayOf(at).getTime() - sundayOf(from).getTime()) / (7 * 86_400_000));
 
 const Arrow = ({ back }: { back?: boolean }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -78,9 +93,12 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       </div>
     );
   const now = Date.now();
-  const sunday = new Date(now);
-  sunday.setHours(0, 0, 0, 0);
-  sunday.setDate(sunday.getDate() - sunday.getDay() + week * 7);
+  const sunday = sundayOf(now);
+  sunday.setDate(sunday.getDate() + week * 7);
+  const last = data.sessions.reduce(
+    (n, x) => (gone.includes(x.id) ? n : Math.max(n, weeksFrom(now, x.start))),
+    AHEAD
+  );
   // by the calendar, not by adding hours: a day is 23 or 25 hours long twice a year
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(sunday);
@@ -137,7 +155,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             type="button"
             className={s.arrow}
             aria-label="The week after"
-            disabled={week >= LAST}
+            disabled={week >= last}
             onClick={() => step(1)}
           >
             <Arrow />
@@ -241,19 +259,17 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             }}
             onMissed={(missed) => setCame((was) => ({ ...was, [open.id]: !missed }))}
             onClose={() => setOpen(null)}
-            onCanceled={() => {
-              setGone((was) => [...was, open.id]);
+            onCanceled={(ids) => {
+              setGone((was) => [...was, ...ids]);
               setOpen(null);
             }}
             onMoved={(to) => {
               setOpen(null);
               // to the week it is in now, so the tutor sees it there
-              const there = new Date(to);
-              there.setHours(0, 0, 0, 0);
-              there.setDate(there.getDate() - there.getDay());
-              const by = Math.round((there.getTime() - sunday.getTime()) / (7 * 86_400_000));
-              if (by !== 0 && week + by <= LAST) {
-                setWeek(week + by);
+              const there = weeksFrom(now, to);
+              const by = there - week;
+              if (by !== 0) {
+                setWeek(there);
                 requestAnimationFrame(() => arrive(body.current, by > 0 ? 1 : -1));
               }
             }}
@@ -299,7 +315,8 @@ function Session({
   /** The student didn't come, or (false) did after all. */
   onMissed: (missed: boolean) => void;
   onClose: () => void;
-  onCanceled: () => void;
+  /** With the sessions that are off. */
+  onCanceled: (ids: string[]) => void;
   /** With its new time (ISO). */
   onMoved: (to: string) => void;
 }) {
@@ -307,6 +324,8 @@ function Session({
   const { readOnly, sessions } = data;
   const student = useStudentById()(of.studentId);
   const [sure, setSure] = useState(false);
+  /** The weeks after it are canceled too. */
+  const [following, setFollowing] = useState(false);
   const [moving, setMoving] = useState(false);
   /** What they asked Karman, once asked here too. */
   const [asked, setAsked] = useState(of.asked);
@@ -317,24 +336,35 @@ function Session({
   const door = !over && Date.parse(of.start) - now < DOOR_MS;
   const ahead = Date.parse(of.start) > now;
 
+  const others = sure && of.kind === "own" ? otherWeeks(of, sessions) : [];
+  // the weeks after one already held may have been held too: they are canceled from one still ahead
+  const later = ahead ? others.filter((x) => x.start > of.start && !x.noteSent).length : 0;
+  const all = following && later > 0;
+
   const cancel = async () => {
     setBusy(true);
     setError(null);
     const r = await (
       of.kind === "own"
-        ? actionCancelOwnSession({ sessionId: of.id })
+        ? actionCancelOwnSession({
+            sessionId: of.id,
+            from: new Date(of.start).toISOString(),
+            count: all ? later + 1 : 1,
+            following: all,
+            zone: zoneHere(),
+          })
         : actionCancelSession({ bookingId: of.id })
     ).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't cancel. Check the connection.");
-    onCanceled();
+    onCanceled(r.value ?? [of.id]);
   };
 
   if (missing)
     return (
       <Missed
         of={of}
-        first={student?.first ?? of.who}
+        student={{ clerkId: student?.clerkId ?? "", first: student?.first ?? of.who }}
         onSaved={onMissed}
         onKeep={() => setMissing(false)}
         onDone={onClose}
@@ -366,11 +396,32 @@ function Session({
   if (sure)
     return (
       <>
-        <p className={s.when}>
-          {of.kind === "own"
-            ? `This takes the session off your Schedule, and ${student?.first ?? of.who} will no longer see it in Karman.${otherWeeks(of, sessions).length > 0 ? " Your other weeks together stay." : ""} We don't email students about it.`
-            : `${student?.first ?? of.who} and their parents get an email, and the hours go back to them. They book a new time on your calendar.`}
-        </p>
+        {of.kind === "own" ? (
+          <>
+            {later > 0 && (
+              <div className={settings.settings}>
+                <Row name="Cancel the later weeks too">
+                  <Toggle
+                    label="Cancel the later weeks too"
+                    on={following}
+                    onChange={setFollowing}
+                  />
+                </Row>
+              </div>
+            )}
+            <Hears
+              // one that is over is only taken off: nobody is written to about it
+              student={ahead ? student : undefined}
+              what="canceled"
+              before={`This takes ${all ? `this session and the ${later === 1 ? "week" : `${later} weeks`} after it` : "the session"} off your Schedule, and ${student?.first ?? of.who} will no longer see ${all ? "them" : "it"} in Karman.${others.length > 0 && !all ? " Your other weeks together stay." : ""}`}
+            />
+          </>
+        ) : (
+          <p className={s.when}>
+            {student?.first ?? of.who} and their parents get an email, and the hours go back to
+            them. They book a new time on your calendar.
+          </p>
+        )}
         {error && <Say tone="problem">{error}</Say>}
         <div className={s.ends}>
           <button
@@ -379,7 +430,7 @@ function Session({
             disabled={busy}
             onClick={() => void cancel()}
           >
-            Cancel session
+            {all ? `Cancel ${later + 1} sessions` : "Cancel session"}
           </button>
           <button
             type="button"
@@ -387,7 +438,7 @@ function Session({
             disabled={busy}
             onClick={() => setSure(false)}
           >
-            Keep session
+            {all ? "Keep them" : "Keep session"}
           </button>
         </div>
       </>
