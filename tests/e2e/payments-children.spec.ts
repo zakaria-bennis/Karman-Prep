@@ -52,6 +52,33 @@ for (const [size, look] of Object.entries(SIZES))
       expect(await held(db!, sofia)).toEqual([]);
     });
 
+    test("while another child's page is on its way, nobody's numbers stand under the new name", async ({
+      page,
+      context,
+      baseURL,
+    }) => {
+      const parent = await person(db!, "Dora", "parent");
+      const [ada, ben] = [await person(db!, "Ada"), await person(db!, "Ben")];
+      for (const kid of [ada, ben]) await follow(parent, kid);
+      await signIn(context, parent, baseURL!);
+      await page.goto(`/dashboard/parent?child=${ada.id}`);
+      await expect(page.getByText(/^Ada.s week$/)).toBeVisible();
+      // a slow connection: the answer is held until the page has been looked at
+      let answer = () => {};
+      const held = new Promise<void>((done) => (answer = done));
+      await page.route(new RegExp(`child=${ben.id}`), async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.getByRole("tab", { name: "Ben" }).click();
+      await expect(page.getByText("Opening Ben")).toBeVisible();
+      await expect(page.getByText(/^Ada.s week$/)).toHaveCount(0);
+      await expectNoSideScroll(page);
+      answer();
+      await expect(page.getByText(/^Ben.s week$/)).toBeVisible();
+      await expect(page.getByText("Opening Ben")).toHaveCount(0);
+    });
+
     test("a second Cohort seat for the same child is never sold", async ({
       page,
       context,

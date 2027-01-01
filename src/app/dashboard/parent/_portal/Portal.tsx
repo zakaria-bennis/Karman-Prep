@@ -95,6 +95,9 @@ export default function Portal({
   // the day asked for while its page is on the way (Day.tsx names it at once)
   const [tab, setTab] = useState<ComponentProps<typeof Progress>["tab"]>("Score");
   const [coming, setComing] = useState<string | null>(null);
+  // the child pressed, until their page is here: the name is marked at once, and another child's score or
+  // minutes must never stand under it (2027-01-01)
+  const [opening, setOpening] = useState<string | null>(null);
   const dir = useRef(1);
 
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
@@ -179,7 +182,9 @@ export default function Portal({
     [router, child?.student.today]
   );
   useEffect(() => {
-    if (!pending) setComing(null);
+    if (pending) return;
+    setComing(null);
+    setOpening(null);
   }, [pending]);
   const go = useCallback(
     (next: Page) => {
@@ -212,12 +217,14 @@ export default function Portal({
     else url.searchParams.delete("child");
     window.history.replaceState(null, "", url);
   }, [gone, say, child]);
-  const pickChild = (id: string) =>
+  const pickChild = (id: string) => {
+    setOpening(id);
     startTransition(() => {
       const url = new URL(window.location.href);
       url.searchParams.set("child", id);
       router.push(`${url.pathname}${url.search}`, { scroll: false });
     });
+  };
 
   // ---- the lens: the lit glass under the current item, moved by a spring
   const list = useRef<HTMLUListElement>(null);
@@ -274,6 +281,8 @@ export default function Portal({
   ).length;
   const several = !!child && data.children.length > 1;
   const who = data.parent.firstName || data.parent.email || "You";
+
+  const next = pending && opening !== child?.id && data.children.find((c) => c.id === opening);
 
   return (
     <Ctx.Provider value={value}>
@@ -419,6 +428,10 @@ export default function Portal({
             <div className={styles.page}>
               <LinkFirst />
             </div>
+          ) : next ? (
+            <p className={shell.title} role="status">
+              Opening {next.firstName}
+            </p>
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
