@@ -92,8 +92,9 @@ const body = `(function () {
       // would be asked for again and again
       var s = session();
       if (s && s.sid) {
+        // told so before, and drawn for them all the same: loaded again it would be too, so not a third time
+        home = noted("${OVER}", s) || ${PRIVATE}.test(location.pathname);
         try { localStorage.setItem("${OVER}", s.sid); } catch (e) {}
-        home = ${PRIVATE}.test(location.pathname);
       }
     }
     if (who === undefined) who = asCookie();

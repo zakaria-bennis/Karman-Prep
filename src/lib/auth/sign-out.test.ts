@@ -37,6 +37,13 @@ describe("signOutFully", () => {
     expect(assign).toHaveBeenCalledWith(AFTER_SIGN_OUT);
   });
 
+  it("takes what the server could sign them in again with, before the next page is asked for", async () => {
+    document.cookie = "__clerk_handshake=old; Path=/";
+    assign.mockImplementation(() => expect(document.cookie).not.toContain("__clerk_handshake"));
+    await signOutFully({ session, signOut: async (after) => after() });
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
   it("never hands the move to Clerk's in-page router", async () => {
     const clerk = { signOut: vi.fn(async () => {}) };
     await signOutFully(clerk);

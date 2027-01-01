@@ -285,3 +285,19 @@ it("a deleted account's own page goes home, once, though its cookie lives on", (
   load();
   expect(replace).toHaveBeenCalledWith("/");
 });
+
+it("an invitation still drawn for the one who left is loaded again once, then left for the home page", () => {
+  signedIn("user_a");
+  const replace = vi.fn();
+  const invitation = { replace, pathname: "/join/student/abc", search: "" };
+  const opened = () => {
+    vi.stubGlobal("location", invitation);
+    load();
+    window.karmanWhose?.("user_a");
+    window.karmanWhose?.(null);
+  };
+  opened();
+  expect(replace).toHaveBeenLastCalledWith("/join/student/abc");
+  opened();
+  expect(replace).toHaveBeenLastCalledWith("/");
+});

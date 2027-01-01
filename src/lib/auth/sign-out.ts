@@ -25,6 +25,13 @@ const note = (session: string | null) => {
     // storage refused: this page still signs out, and no other finishes it
   }
 };
+/** What Clerk leaves for the server after a minute away, to sign the visitor in again with. Sent along after the
+ *  sign-out it opened the account once more: the page just left came back, and was loaded again and again. */
+const forgetWayBack = () => {
+  const gone = "__clerk_handshake=; Path=/; Max-Age=0";
+  document.cookie = gone;
+  document.cookie = `${gone}; Domain=${location.hostname}`;
+};
 /** Whether Sign out was pressed for this session and has not ended it. */
 export const isLeaving = (session: string | null | undefined): boolean => {
   try {
@@ -82,6 +89,7 @@ export function signOutFully(
     const leave = () => {
       if (over) return;
       end();
+      forgetWayBack();
       window.location.assign(to);
     };
     const ask = () =>
