@@ -99,6 +99,52 @@ describe("adding sessions one after another", () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it("opens on a time that is free every week, and says nothing is wrong", async () => {
+    const clash = (days: number) => {
+      const on = (h: number) =>
+        new Date(new Date().setHours(h, 0, 0, 0) + days * DAY).toISOString();
+      return { ...session(`six-${days}`, "Mia", days), start: on(18), end: on(19) };
+    };
+    render(
+      <TutorProvider data={data([clash(8)])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    expect((screen.getByLabelText("Starts") as HTMLInputElement).value).toBe("19:00");
+  });
+
+  it("adds a day that has passed once, and says what each week that has passed asks for", async () => {
+    const show = (n: number) => {
+      const d = new Date(Date.now() + n * DAY);
+      const two = (x: number) => String(x).padStart(2, "0");
+      fireEvent.change(screen.getByLabelText("Day"), {
+        target: { value: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` },
+      });
+    };
+    render(
+      <TutorProvider data={data([])}>
+        <AddSession open students={[roster[0]]} onGo={vi.fn()} onClose={vi.fn()} />
+      </TutorProvider>
+    );
+    const weeks = () => screen.getByRole("switch");
+    expect(weeks()).toBeChecked();
+    expect(screen.queryByText(/passed/)).toBeNull();
+    show(-10);
+    expect(weeks()).not.toBeChecked();
+    expect(screen.getByText("This one has passed. You'll write its status.")).toBeTruthy();
+    fireEvent.click(weeks());
+    expect(
+      screen.getByText("2 of these have passed. You'll write a status for each.")
+    ).toBeTruthy();
+    fireEvent.click(weeks());
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith(expect.objectContaining({ weekly: false }))
+    );
+    show(3);
+    expect(screen.queryByText(/passed/)).toBeNull();
+  });
+
   it("closes once added on one student's own page", async () => {
     const [close, added] = [vi.fn(), vi.fn()];
     render(

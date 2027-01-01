@@ -5,16 +5,18 @@
 //   AddSession   sets one with a student: the day, the time, how long, and whether it is every week until
 //                the SAT. Both see it, with the link; the status is written from it afterwards. A time the
 //                tutor teaches at already is refused, with the reason, as soon as it is picked (useFits.ts).
+//                It opens on the first time that is free (own-session-free.ts). A day that has passed is added
+//                once unless the tutor asks for every week, and says that a status comes with it.
 //                With several students it stays open, on the next one with nothing ahead, right after the last.
 //                With the tutor's plan off it opens on that instead, before anything is filled in.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
-import { dayAhead } from "@/lib/dates/calendar-days";
 import { LENGTHS, startOf } from "@/lib/tutor-portal/code-status";
-import { MOST_WEEKS, weeksUntil } from "@/lib/tutor-portal/own-session-days";
+import { MOST_WEEKS, weekly, weeksUntil } from "@/lib/tutor-portal/own-session-days";
+import { freeTime } from "@/lib/tutor-portal/own-session-free";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import type { Go } from "./go";
@@ -22,6 +24,7 @@ import { Hears } from "./Hears";
 import { atOf } from "./NewTime";
 import { actionAddOwnSession } from "./own-session-actions";
 import { PlanOff, planOff } from "./PlanOff";
+import day from "./schedule.module.css";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
@@ -49,11 +52,12 @@ export function JoinNext({
   );
 }
 
+/** Their SAT date while it is still to come. */
+const satAhead = (sat: string | null | undefined) =>
+  sat && Date.parse(`${sat.slice(0, 10)}T23:59:59Z`) > Date.now() ? sat.slice(0, 10) : null;
+
 /** How long a weekly session runs, as it will be set (actionAddOwnSession). */
-function weeklyName(start: string | null, sat: string | null): string {
-  const ahead =
-    sat && Date.parse(`${sat.slice(0, 10)}T23:59:59Z`) > Date.now() ? sat.slice(0, 10) : null;
-  const weeks = weeksUntil(start ?? new Date().toISOString(), ahead);
+function weeklyName(weeks: number, ahead: string | null): string {
   return ahead && weeks < MOST_WEEKS ? "Every week until the SAT" : `Every week for ${weeks} weeks`;
 }
 
@@ -115,17 +119,40 @@ function Fields({
   const router = useRouter();
   const { sessions } = useTutor();
   const [who, setWho] = useState(start ?? students[0]?.clerkId ?? "");
-  const [at, setAt] = useState(() => ({ day: dayAhead(1), time: "18:00", minutes: 60 }));
-  const [weekly, setWeekly] = useState(true);
+  /** Every week, or once, when the tutor has said which. */
+  const [every, setEvery] = useState<boolean | null>(null);
+  /** The first time free every week for this student, from `after` on. */
+  const free = (
+    minutes: number,
+    clerkId: string,
+    taken: readonly { start: string; end: string }[],
+    after?: { day: string; time: string }
+  ) => {
+    const sat = satAhead(students.find((x) => x.clerkId === clerkId)?.testDate);
+    const weeksFrom = (from: string) => (every === false ? 1 : weeksUntil(from, sat));
+    return { ...freeTime(taken, { after, minutes, weeksFrom, zone: zoneHere() }), minutes };
+  };
+  const [at, setAt] = useState(() => free(60, who, sessions));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Who has been given a session here, and what the last one was. */
   const [added, setAdded] = useState<string[]>([]);
   const [said, setSaid] = useState<string | null>(null);
+  /** When those are, before the page is read again. */
+  const mine = useRef<{ start: string; end: string }[]>([]);
   const student = students.find((x) => x.clerkId === who);
   const begins = startOf(at);
+  const long = at.minutes * 60_000;
+  // a day that has passed is written down once: the weeks after it are only added when asked for
+  const repeat = every ?? !(begins && Date.parse(begins) + long <= Date.now());
   const ask = begins &&
-    who && { studentClerkId: who, start: begins, minutes: at.minutes, weekly, zone: zoneHere() };
+    who && {
+      studentClerkId: who,
+      start: begins,
+      minutes: at.minutes,
+      weekly: repeat,
+      zone: zoneHere(),
+    };
   const taken = useFits(ask ? { add: ask } : null);
   const save = async () => {
     if (!ask) return setError("Pick a day and a time.");
@@ -136,13 +163,19 @@ function Fields({
     if (!r?.ok) return setError(r?.error ?? "The session wasn't saved. Check your connection.");
     router.refresh();
     if (students.length === 1) return onAdded();
-    const day = dateLong(begins);
+    const on = dateLong(begins);
     setSaid(
-      `${student?.name ?? "Your student"}: ${r.value > 1 ? `${r.value} sessions, every ${day.split(",")[0]} from ${day.split(", ")[1]}` : day}, ${clock(begins)}.`
+      `${student?.name ?? "Your student"}: ${r.value > 1 ? `${r.value} sessions, every ${on.split(",")[0]} from ${on.split(", ")[1]}` : on}, ${clock(begins)}.`
     );
     const done = [...added, who];
     setAdded(done);
-    // on to the next student with nothing ahead, right after this one
+    mine.current.push(
+      ...weekly(begins, r.value, zoneHere()).map((start) => ({
+        start,
+        end: new Date(Date.parse(start) + long).toISOString(),
+      }))
+    );
+    // on to the next student with nothing ahead, as soon after this one as the tutor is free
     const now = Date.now();
     const has = new Set(sessions.flatMap((x) => (Date.parse(x.end) > now ? [x.studentId] : [])));
     const from = students.findIndex((x) => x.clerkId === who);
@@ -150,17 +183,28 @@ function Fields({
       (x) => !has.has(x.id) && !done.includes(x.clerkId)
     );
     if (next) setWho(next.clerkId);
-    setAt({
-      ...atOf(new Date(Date.parse(begins) + at.minutes * 60_000).toISOString()),
-      minutes: at.minutes,
-    });
+    setAt(
+      free(
+        at.minutes,
+        next?.clerkId ?? who,
+        [...sessions, ...mine.current],
+        atOf(new Date(Date.parse(begins) + long).toISOString())
+      )
+    );
   };
   const pick = (more: Partial<typeof at>) => {
     setError(null);
     setAt({ ...at, ...more });
   };
   const why = taken ?? error;
-  const repeats = weeklyName(begins, student?.testDate ?? null);
+  const sat = satAhead(student?.testDate);
+  const weeks = weeksUntil(begins ?? new Date().toISOString(), sat);
+  const repeats = weeklyName(weeks, sat);
+  const over = begins
+    ? weekly(begins, repeat ? weeks : 1, zoneHere()).filter(
+        (x) => Date.parse(x) + long <= Date.now()
+      ).length
+    : 0;
   return (
     <div className={st.add}>
       {said && <Say tone="done">{said}</Say>}
@@ -206,14 +250,23 @@ function Fields({
         <Row name={repeats}>
           <Toggle
             label={repeats}
-            on={weekly}
+            on={repeat}
             onChange={(on) => {
               setError(null);
-              setWeekly(on);
+              setEvery(on);
             }}
           />
         </Row>
       </div>
+      {over > 0 && (
+        <p className={day.when}>
+          {over === 1 && !repeat
+            ? "This one has passed. You'll write its status."
+            : over === 1
+              ? "The first has passed. You'll write its status."
+              : `${over} of these have passed. You'll write a status for each.`}
+        </p>
+      )}
       <Hears
         student={begins && Date.parse(begins) > Date.now() ? student : undefined}
         what="added"
