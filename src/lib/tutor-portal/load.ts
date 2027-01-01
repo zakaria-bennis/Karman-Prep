@@ -373,7 +373,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         return null;
       }),
       asksOf(caller.userId, booked),
-      personalZoomLinks(d, [caller.userId]),
+      personalZoomLinks(d, [caller.userId, ...classSessions.map((s) => s.tutor_id)]),
       awayOf(caller.userId),
       offNow(students, cohortOf, scope.cohorts),
       setupOf(caller.userId),
@@ -430,7 +430,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         who: className.get(s.cohort_id) ?? "Class",
         studentId: null,
         cohortId: s.cohort_id,
-        joinUrl: s.zoom_join_url ?? own ?? null,
+        joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
         status: s.status,
         noteSent: !!s.recap_email_sent,
         // not known: it is not asked for, since it may have been taken

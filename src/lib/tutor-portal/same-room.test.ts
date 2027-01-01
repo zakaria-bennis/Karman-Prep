@@ -47,8 +47,8 @@ vi.mock("@/lib/integrations/zoom", async (load) => ({
 vi.mock("./zoom", () => ({ zoomMeeting: h.make, moveZoomMeeting: h.patch }));
 vi.mock("./access", async (load) => ({
   ...(await load<object>()),
-  tutorCaller: async () => staff,
-  tutorWriter: async () => staff,
+  tutorCaller: async () => who.caller,
+  tutorWriter: async () => who.caller,
 }));
 vi.mock("@/lib/supabase/queries/tutor", () => ({
   fetchTutorScope: async () => ({
@@ -95,6 +95,9 @@ const staff = {
   ...{ clerkId: "c_tutor", userId: TUTOR, role: "tutor" as const, kind: "staff" as const },
   ...{ first: "Dana", name: "Dana Reyes", email: null, readOnly: false, zone: "America/Chicago" },
 };
+/** Who is signed in. */
+const who: { caller: unknown } = { caller: staff };
+const ADMIN = "00000000-0000-4000-8000-0000000000cc";
 const outside = { ...staff, kind: "affiliate" as const, role: "affiliate_tutor" as const };
 const MINE = "https://us02web.zoom.us/j/12345678901";
 const NEW = "https://us02web.zoom.us/j/55555555555";
@@ -394,6 +397,29 @@ describe("a class", () => {
       (await parent()).find((s) => s.kind === "Cohort class")?.joinUrl,
     ];
     expect(seen).toEqual(Array(4).fill(room));
+  });
+});
+
+describe("a class whose tutor changed while it runs", () => {
+  it("is in the room of the session's tutor on Today, as on the class's page", async () => {
+    world([], MINE);
+    t.tutor_settings.push({ tutor_user_id: ADMIN, zoom_link: NEW });
+    t.cohorts = [{ id: "class-1", name: "Tuesday", status: "active" }];
+    t.cohort_members = [];
+    t.class_attendance = [];
+    t.sessions = [
+      {
+        ...{ id: "c-1", cohort_id: "class-1", tutor_id: ADMIN, status: "scheduled" },
+        ...{ scheduled_start: at(-0.5), scheduled_end: at(0.5), duration_minutes: 60 },
+        ...{ zoom_join_url: null, recap_email_sent: false, payout_status: "not_eligible" },
+      },
+    ];
+    h.db = memorySupabase(t);
+    const today = (await loadTutorData(staff as never, now)).sessions.find(
+      (s) => s.kind === "class"
+    );
+    expect(today?.joinUrl).toBe(NEW);
+    expect((await loadClassView("class-1", TUTOR, now))?.sessions[0]?.joinUrl).toBe(NEW);
   });
 });
 
