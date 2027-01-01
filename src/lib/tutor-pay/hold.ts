@@ -2,7 +2,8 @@ import "server-only";
 /*
  * Pay that waits although its record is made: the holds the site places by itself on a Private session's pay, and
  * takes off by itself. The admin's own hold (app/admin/money/pay-actions.ts) has no reason here, and is his alone.
- * Pay that has left is never touched: the admin is told instead.
+ * Pay that has left is never touched: the admin is told instead. Pay a tutor is being paid at this moment is marked
+ * too: it goes on if Stripe takes it, and waits on hold if it comes back (tutor/_portal/payout-actions.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { outcomesOf } from "@/lib/attendance/read";
@@ -13,6 +14,9 @@ const must = <T>(r: { data: T; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message);
   return r.data;
 };
+
+/** Still with Karman, or on its way and able to come back. */
+const NOT_GONE = ["pending", "requested"];
 
 /** Holds a Private session's pay while it is still with Karman. The admin's own hold stays his. */
 export async function holdPay(
@@ -31,7 +35,7 @@ export async function holdPay(
     })
     .eq("id", sessionId)
     .is("cohort_id", null)
-    .eq("payout_status", "pending");
+    .in("payout_status", NOT_GONE);
   must(
     await (why === "attendance"
       ? held.is("pay_held_at", null)
@@ -48,7 +52,7 @@ export async function releaseHold(d: SupabaseClient, sessionId: string | null): 
       .from("sessions")
       .update({ pay_held_at: null, pay_held_for: null })
       .eq("id", sessionId)
-      .eq("payout_status", "pending")
+      .in("payout_status", NOT_GONE)
       .in("pay_held_for", ["attendance", "moved"])
   );
 }
@@ -97,6 +101,8 @@ export async function payAfter(
     s?.payout_amount == null ? "The pay" : `The pay of $${Number(s.payout_amount).toFixed(2)}`;
   if (!made || s?.payout_status === "pending")
     return `${before} ${pay} is on hold. If the session was held, release it in Money, Tutor pay.`;
+  if (s?.payout_status === "requested")
+    return `${before} ${pay} is being paid out at this moment. Look in Money, Tutor pay: if it says Paid, settle it with the tutor. If it came back it is on hold there, and you get a second email.`;
   return `${before} ${pay} has already gone out, so it could not be held. Settle it with the tutor.`;
 }
 

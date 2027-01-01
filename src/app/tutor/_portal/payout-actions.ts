@@ -179,7 +179,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   if (claimError || !same) {
     const why = claimError ?? new Error("already being paid");
     // an answer that was lost may hide a claim that was made
-    await rollback(supabase, requestId, tutor, why);
+    await rollback(supabase, { requestId, tutor, tutorId: caller.id, sessionIds }, why);
     throw new Error(claimError ? `claim_failed: ${claimError.message}` : "payout_in_progress");
   }
 
@@ -205,7 +205,7 @@ export async function actionRequestPayout(input: PayoutMethod): Promise<PayoutRe
   } catch (first) {
     // Stripe answered and refused: nothing was made, so the sessions can be requested again
     if (stripeRefused(first)) {
-      await rollback(supabase, requestId, tutor, first);
+      await rollback(supabase, { requestId, tutor, tutorId: caller.id, sessionIds }, first);
       throw new Error(`transfer_failed: ${errMessage(first)}`);
     }
     // a timeout or dropped connection may hide a transfer Stripe made: asked again with the same
@@ -472,11 +472,16 @@ async function reportUnclearTransfer(t: {
   });
 }
 
-/** No money moved: this request's sessions can be requested again. Another request's claim is left alone. */
+/** No money moved: this request's sessions can be requested again. Another request's claim is left alone. One that
+ *  was canceled, moved or not held meanwhile carries its hold already (tutor-pay/hold.ts), and waits on it. */
 async function rollback(
   supabase: ReturnType<typeof createAdminClient>,
-  requestId: string,
-  tutor: string,
+  {
+    requestId,
+    tutor,
+    tutorId,
+    sessionIds,
+  }: { requestId: string; tutor: string; tutorId: string; sessionIds: string[] },
   err: unknown
 ) {
   const held = await notKept(() =>
@@ -502,9 +507,47 @@ async function rollback(
       lines: [
         `${tutor} asked to be paid out, and it stopped before any money moved. Nothing was paid.`,
         "Their sessions are still held, so they can't ask for them again.",
-        `Put the sessions of request ${requestId} back to pending.`,
+        `Put the sessions of request ${requestId} back to pending. One that was canceled or moved meanwhile then waits on hold.`,
       ],
     });
+  else await tellCameBack(supabase, { requestId, tutor, tutorId, sessionIds });
+}
+
+/** The admin was told that the pay of a canceled or moved session was being paid out: it came back. Never throws. */
+async function tellCameBack(
+  supabase: ReturnType<typeof createAdminClient>,
+  r: { requestId: string; tutor: string; tutorId: string; sessionIds: string[] }
+) {
+  try {
+    const held = await twice(async () => {
+      const { data, error } = await supabase
+        .from("sessions")
+        .select("id, scheduled_start, payout_amount, pay_held_for")
+        .eq("tutor_id", r.tutorId)
+        .eq("payout_status", "pending")
+        .in("pay_held_for", ["canceled", "moved"]);
+      if (error) throw new Error(error.message);
+      return (data ?? []).filter((s) => s.pay_held_for && r.sessionIds.includes(s.id));
+    });
+    if (held.length === 0) return;
+    await alertOnce(`payout-back:${r.requestId}`, "pay-held", {
+      subject: `Pay that was going out to ${r.tutor} came back, and is on hold`,
+      lines: [
+        "The payout stopped before any money moved.",
+        ...held.map(
+          (s) =>
+            `The session of ${s.scheduled_start} was ${s.pay_held_for}: its pay of $${Number(s.payout_amount ?? 0).toFixed(2)} is on hold.`
+        ),
+        "If it was held after all, release it in Money, Tutor pay.",
+      ],
+    });
+  } catch (e) {
+    Sentry.captureMessage("pay that came back was not told", {
+      level: "error",
+      tags: { area: "tutor-payout" },
+      extra: { requestId: r.requestId, why: errMessage(e) },
+    });
+  }
 }
 
 function errMessage(err: unknown): string {

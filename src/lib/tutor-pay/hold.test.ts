@@ -162,7 +162,7 @@ describe("a session canceled on Cal after its status went out", () => {
 
   it("pay that has left is not touched: he is told it has gone", async () => {
     await send();
-    for (const state of ["requested", "paid"]) {
+    for (const state of ["approved", "paid"]) {
       const s = h.tables.sessions[0];
       s.payout_status = state;
       const before = JSON.stringify(s);
