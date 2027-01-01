@@ -276,6 +276,8 @@ export default function Studio({
     [pageId, go]
   );
 
+  const { step } = bridge;
+  const marking = mode !== "browse";
   // Keys (when the studio, not the page, has focus): arrows flip, B C E pick a mode.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -289,7 +291,12 @@ export default function Studio({
         return;
       if (e.key === "ArrowRight") flip(1);
       else if (e.key === "ArrowLeft") flip(-1);
-      else if (e.key === "Escape") setPick(null);
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // on the preview's words, once he comments or edits; elsewhere the arrows scroll
+        if (t !== document.body || !marking) return;
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.key === "Escape") setPick(null);
       else {
         const m = MODES.find((x) => x.key === e.key.toLowerCase());
         if (m) setMode(m.id);
@@ -297,7 +304,7 @@ export default function Studio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flip]);
+  }, [flip, step, marking]);
 
   const viewAs = async (value: string) => {
     let input: ViewAsInput = { mode: "self" };

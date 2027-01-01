@@ -15,8 +15,10 @@ export default async function StudioLayout({ children }: { children: React.React
   if (!userId) redirect("/auth/sign-in");
   return (
     <>
-      {/* The studio shows who you're viewing as in its own bar. */}
-      <style>{"[data-impersonation-banner]{display:none!important}"}</style>
+      {/* The studio shows who you're viewing as in its own bar. The cookie question is not asked here, as it is
+          not on the portals (NO_CARD in ReplayConsentBanner.tsx): it lay under the studio, out of sight, and the
+          keyboard went to it first. Unanswered, nothing is recorded. */}
+      <style>{"[data-impersonation-banner],.kc{display:none!important}"}</style>
       {children}
     </>
   );

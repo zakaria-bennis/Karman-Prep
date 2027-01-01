@@ -307,7 +307,7 @@ async function seats(now: number): Promise<Need[]> {
       userId: s.userId,
       classes: (fits.length ? fits : open).map((c) => ({
         id: c.id,
-        name: c.name,
+        name: c.label,
         left: c.seats - c.filled,
       })),
     };

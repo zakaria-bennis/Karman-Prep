@@ -14,7 +14,7 @@ import {
 } from "@/lib/admin/portal/workshop-rules";
 import type { AdminWorkshop, WorkshopsData } from "@/lib/admin/portal/workshops";
 import { Avatar } from "../_portal/ui";
-import { Sheet } from "../_portal/client";
+import { Sheet, useAsk } from "../_portal/client";
 import { DayTile, Follows, OpenList, OpenRow, op, usePress } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
 import { addWorkshop, callOffWorkshop, saveRecording } from "./actions";
@@ -227,14 +227,14 @@ function Names({ people }: { people: AdminWorkshop["people"] }) {
 
 function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
   const router = useRouter();
-  const [asking, setAsking] = useState(false);
+  const { asking, ask, shut, sure } = useAsk();
   const { busy, problem, press } = usePress();
   const move = (off: boolean) =>
     press(
       "off",
       () => callOffWorkshop({ which: whichOf(e), off }),
       () => {
-        setAsking(false);
+        shut();
         router.refresh();
       }
     );
@@ -269,12 +269,12 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
         hosts={hosts}
         onSaved={() => router.refresh()}
       >
-        <button type="button" className={kit.quiet} onClick={() => setAsking(true)}>
+        <button type="button" className={kit.quiet} onClick={ask}>
           Call it off
         </button>
       </WorkshopFields>
       <Names people={e.people} />
-      <Sheet open={asking} close={() => setAsking(false)} title="Call it off?">
+      <Sheet open={asking} close={shut} title="Call it off?">
         <p>
           {e.title}, {long(e.startsAt)}. It leaves every student&rsquo;s calendar.
           {e.people.length > 0 &&
@@ -285,11 +285,11 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
             type="button"
             className={kit.danger}
             disabled={busy !== null}
-            onClick={() => move(true)}
+            onClick={() => sure(() => move(true))}
           >
             Yes, call it off
           </button>
-          <button type="button" className={kit.quiet} onClick={() => setAsking(false)}>
+          <button type="button" className={kit.quiet} onClick={shut}>
             Keep it
           </button>
         </div>

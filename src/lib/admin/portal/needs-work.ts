@@ -310,7 +310,7 @@ export async function applications(): Promise<Need[]> {
     kind: "apply",
     id: `apply:${a.id}`,
     title: a.name,
-    detail: "Applied to teach, with a video",
+    detail: "Applied to teach",
     at: a.submitted_at,
     facts: facts([
       ["Now", a.occupation],

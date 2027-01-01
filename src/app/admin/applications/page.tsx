@@ -35,7 +35,9 @@ export default async function ApplicationsPage({
   const { status } = await searchParams;
   const at = STATUSES.find((s) => s === status) ?? "new";
   const all = await listApplications();
-  const shown = all.filter((a) => a.status === at);
+  const dated = (a: (typeof all)[number]) => Date.parse(a.submitted_at ?? a.created_at);
+  // the date on the row is the day it was sent, so that is the order
+  const shown = all.filter((a) => a.status === at).sort((a, b) => dated(b) - dated(a));
   const now = Date.now();
   return (
     <div className={ui.stack}>

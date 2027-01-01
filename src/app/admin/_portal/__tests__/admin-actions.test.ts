@@ -301,7 +301,8 @@ describe("the command bar", () => {
     const asked: string[] = [];
     or.mockImplementation((text: string) => void asked.push(text));
     await findEverything({ q: "patel ava" });
-    expect(asked).toEqual(["patel", "ava"].map(nameFilter));
+    const people = asked.filter((text) => text.startsWith("first_name"));
+    expect(people).toEqual(["patel", "ava"].map(nameFilter));
   });
 });
 

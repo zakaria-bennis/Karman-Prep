@@ -4,9 +4,9 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { STATUS_WORD, clock } from "@/lib/apply/rules";
-import { fileLink, getApplication } from "@/lib/apply/store";
+import { fileLink, filesOf, getApplication } from "@/lib/apply/store";
 import { Chip, Empty, Facts, Pane, ui, when } from "../../_portal/ui";
-import Decide from "./Decide";
+import Decide, { DeleteApplication } from "./Decide";
 
 export const metadata: Metadata = { title: "Application" };
 export const dynamic = "force-dynamic";
@@ -17,7 +17,18 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   if (!z.uuid().safeParse(id).success) notFound();
   const a = await getApplication(id);
   if (!a) notFound();
-  const [video, resume] = await Promise.all([fileLink(id, "video"), fileLink(id, "resume")]);
+  const [video, resume, files] = await Promise.all([
+    fileLink(id, "video"),
+    fileLink(id, "resume"),
+    // no link is either no file, or a store that did not answer: only the first is theirs
+    filesOf(id).catch(() => null),
+  ]);
+  const noVideo: [string, string] =
+    !files || files.has("video")
+      ? ["The video didn’t load", "Reload this page to try again."]
+      : a.submitted_at
+        ? ["No video", "They sent the application, but there is no video with it."]
+        : ["No video yet", "They stopped before adding one."];
   return (
     <div className={ui.stack}>
       <Pane title={a.name}>
@@ -53,7 +64,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
             style={{ width: "100%", maxHeight: "70vh", borderRadius: 16, background: "#000" }}
           />
         ) : (
-          <Empty title="No video yet">They stopped before adding one.</Empty>
+          <Empty title={noVideo[0]}>{noVideo[1]}</Empty>
         )}
         <div className={ui.actions}>
           {resume ? (
@@ -74,11 +85,15 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
         </Pane>
       ) : null}
       <Pane title="Decide">
-        <Decide key={a.status} id={a.id} status={a.status} note={a.note} />
+        <Decide id={a.id} status={a.status} note={a.note} />
         <p className={ui.note}>
           Accept emails them a link to open their tutor account. Decline emails them a short, kind
           no. Set up a call emails nobody: write to them from the address above.
         </p>
+      </Pane>
+      <Pane title="Delete">
+        <DeleteApplication id={a.id} />
+        <p className={ui.note}>It deletes everything they sent, for good. Nobody is emailed.</p>
       </Pane>
     </div>
   );

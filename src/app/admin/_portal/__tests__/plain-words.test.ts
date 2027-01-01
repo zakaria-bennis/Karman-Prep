@@ -22,6 +22,7 @@ function drawn(path: string): string[] {
   const source = ts.createSourceFile(path, readFileSync(path, "utf8"), 99, true, ts.ScriptKind.TSX);
   const out: string[] = [];
   const words = (n: ts.Node) => {
+    if (ts.isJsxText(n)) out.push(n.text);
     if (ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n))
       out.push(n.text);
     // nor is an address, a style or a key
@@ -43,7 +44,7 @@ function drawn(path: string): string[] {
 }
 
 const RAW =
-  /curriculum node|\bslug|needs[-_]review|Distinct codes|multi-vote|\bLLM\b|[Dd]eterministic|scripts\/|\.mjs|R2\b|KaTeX|taxonomy|recovery bin|snapshot|correct_answer|source_pdf|content_hash|GitHub|[Tt]riage|ingest|DELETED|see console|row not found|\/admin\/|\S ?[—–] ?\S|[a-z]!/;
+  /curriculum node|\bslug|needs[-_]review|Distinct codes|multi-vote|\bLLM\b|[Dd]eterministic|scripts\/|\.mjs|R2\b|KaTeX|taxonomy|recovery bin|snapshot|correct_answer|source_pdf|content_hash|GitHub|[Tt]riage|ingest|Modify|[Uu]pload (a PDF|one from)|DELETED|see console|row not found|\/admin\/|\S ?[—–] ?\S|[a-z]!/;
 
 it.each(["questions", "jobs", "pdf-pipeline"].flatMap((d) => files(`src/app/admin/${d}`)))(
   "%s has no word from the code on its screen",

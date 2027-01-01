@@ -12,3 +12,40 @@ export function tellApart<T extends { name: string }>(
       : p;
   });
 }
+
+type Told = {
+  name: string;
+  tutor: string | null;
+  startsOn: string | null;
+  satDate: string | null;
+  createdAt: string;
+};
+const dayIn = (iso: string) =>
+  new Date(iso.length === 10 ? `${iso}T18:00:00Z` : iso).toLocaleDateString("en-US", {
+    timeZone: "America/Chicago",
+    month: "short",
+    day: "numeric",
+  });
+/** What may tell two classes of one name apart, the plainest first. */
+const TELLS: Array<(c: Told) => string | null> = [
+  (c) => c.tutor,
+  (c) => c.startsOn && `starts ${dayIn(c.startsOn)}`,
+  (c) => c.satDate && `SAT ${dayIn(c.satDate)}`,
+  (c) => `made ${dayIn(c.createdAt)}`,
+];
+
+/** What each class is called in a list, in the order given: its name, and for classes of one name the first thing
+ *  that differs among all of them. Alike in everything, they are numbered, the oldest first. */
+export function classLabels(classes: readonly Told[]): string[] {
+  return classes.map((c) => {
+    const same = classes.filter((o) => o.name === c.name);
+    if (same.length < 2) return c.name;
+    const tell = TELLS.find((of) => {
+      const said = same.map(of);
+      return said.every(Boolean) && new Set(said).size === same.length;
+    });
+    if (tell) return `${c.name}, ${tell(c)}`;
+    const oldest = [...same].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return `${c.name}, ${oldest.indexOf(c) + 1}`;
+  });
+}

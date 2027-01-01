@@ -48,8 +48,11 @@ export function namePattern(typed: string): string {
     .replace(/\[\]\]/g, ".");
 }
 
-/** One `or` filter: the word is in the first name, the last name or the email. */
-export function nameFilter(word: string): string {
+/** One `or` filter: the word is in one of these columns. */
+export function filterIn(columns: readonly string[], word: string): string {
   const pattern = namePattern(word);
-  return ["first_name", "last_name", "email"].map((c) => `${c}.imatch."${pattern}"`).join(",");
+  return columns.map((c) => `${c}.imatch."${pattern}"`).join(",");
 }
+
+/** The same for a person: in the first name, the last name or the email. */
+export const nameFilter = (word: string) => filterIn(["first_name", "last_name", "email"], word);

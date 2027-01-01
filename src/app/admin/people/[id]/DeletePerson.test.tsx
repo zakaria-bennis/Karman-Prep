@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: m.go, refresh: vi.fn() }) }));
 vi.mock("../erase-action", () => ({ deletePerson: m.del }));
 import { endsWords } from "@/lib/admin/portal/ends-words";
+import { DOUBLE_MS } from "../../_portal/client";
 import { DeletePerson } from "./DeletePerson";
 
 beforeEach(() => vi.clearAllMocks());
@@ -47,6 +48,12 @@ it("asks for no typing once their data is gone: it finishes the sign-in", async 
   const email = "deleted-u1@deleted.invalid";
   sheet({ email, name: "Deleted person" });
   expect(screen.queryByRole("textbox")).toBeNull();
+  // the second half of the press that opened it answers nothing
   fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+  expect(m.del).not.toHaveBeenCalled();
+  const now = Date.now.bind(Date);
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now() + DOUBLE_MS + 1);
+  fireEvent.click(screen.getByRole("button", { name: "Delete for good" }));
+  clock.mockRestore();
   await waitFor(() => expect(m.del).toHaveBeenCalledWith({ userId: "u1", email }));
 });

@@ -132,3 +132,35 @@ it("opens every one of a kind, and keeps the rows that were there", () => {
   expect(after.filter((w) => w.includes("claim"))).toHaveLength(12);
   for (const w of before) expect(after).toContain(w);
 });
+
+it("adds up to the number in the ring", () => {
+  const some = (kind: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...claim,
+      kind: kind as "claim",
+      id: `${kind}:${i}`,
+      title: `${kind} ${i}`,
+    }));
+  render(page([...some("claim", 12), ...some("call", 12), ...some("message", 12)]));
+  const words = screen.getAllByRole("button").map((b) => b.textContent ?? "");
+  const rows = words.filter((w) => /^(\w\d)?(claim|call|message) \d/.test(w)).length;
+  const more = words.reduce((n, w) => n + Number(/^(\d+) more/.exec(w)?.[1] ?? 0), 0);
+  expect(rows + more).toBe(36);
+});
+
+it("offers the rest of what is coming up, which a phone hides", () => {
+  const at = new Date(Date.now() + 86_400_000).toISOString();
+  const next = ["b1", "b2", "b3"].map((id) => ({
+    id,
+    title: id,
+    what: "Session",
+    at,
+    href: `/admin/people/${id}`,
+  }));
+  render(<Waiting needs={{ list: [], unread: [] }} doneToday={[]} next={next} />);
+  const list = screen.getByRole("list", { name: "Coming up" });
+  expect(list.hasAttribute("data-all")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "2 more coming up" }));
+  expect(list.hasAttribute("data-all")).toBe(true);
+  expect(screen.queryByRole("button", { name: /more coming up/ })).toBeNull();
+});

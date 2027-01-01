@@ -80,7 +80,7 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
           </Facts>
           <div className={op.buttons}>
             <Link className={kit.go} href={need.page}>
-              Watch the video
+              Open the application
             </Link>
           </div>
         </>

@@ -7,6 +7,7 @@ import { pageById } from "@/lib/page-studio/inventory";
 import { actionReply } from "../../actions";
 import { Close } from "./icons";
 import { friendly, standing, type LocalNote } from "./words";
+import { usePanel } from "./usePanel";
 import styles from "./helper.module.css";
 
 interface Props {
@@ -38,10 +39,16 @@ export default function DoneList({
   isLive,
 }: Props) {
   const titleId = useId();
+  const panel = usePanel(onClose);
   const list = [...notes].reverse();
 
   return (
-    <section className={`${styles.panel} ${styles.glass}`} aria-labelledby={titleId}>
+    <section
+      ref={panel}
+      tabIndex={-1}
+      className={`${styles.panel} ${styles.glass}`}
+      aria-labelledby={titleId}
+    >
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle} id={titleId}>
           What you&apos;ve done

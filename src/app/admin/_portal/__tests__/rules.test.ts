@@ -23,6 +23,13 @@ describe("the way back", () => {
   it("a place on the menu has none", () => {
     for (const m of ADMIN_MENU) expect(wayBack(m.href)).toBeNull();
   });
+  it("a lesson leads back to the curriculum it was opened from", () => {
+    expect(wayBack("/admin/curriculum/rw-01")).toEqual({
+      label: "Curriculum",
+      href: "/admin/curriculum",
+      name: "Lesson",
+    });
+  });
   it("every other page leads to a page that is there, and never to itself", () => {
     expect(all.length).toBeGreaterThan(30);
     for (const p of all) {

@@ -25,18 +25,16 @@ import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted";
-import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { whyGiven } from "./act-log";
 import { tellApart } from "./apart";
-import { filledByClass } from "./classes";
+import { listClasses } from "./classes";
 import { adb, fullName, rows, type Row } from "./db";
-import { schoolStaff } from "./school-staff";
+import { schoolStaff, schoolWord } from "./school-staff";
 import {
   loadOfficialStart,
   UNKNOWN_START,
   type OfficialStart,
 } from "@/lib/guarantee/official-start";
-import { centralDay } from "@/lib/dates/test-day";
 import { personStripeUrl, stripeTestMode } from "@/lib/admin/stripe-link";
 import { startChoicesFor, type StartChoice } from "./start-choices";
 
@@ -137,7 +135,7 @@ export async function listPeople(opts: {
   plan?: string;
 }): Promise<{ people: PersonRow[]; counts: Record<string, number> }> {
   const now = new Date();
-  const [users, subs, grants] = await Promise.all([
+  const [users, subs, grants, school] = await Promise.all([
     readAll<U>((f, t) =>
       adb()
         .from("users")
@@ -149,6 +147,8 @@ export async function listPeople(opts: {
     ),
     loadSubscriptions(),
     loadGrants(),
+    // unread, a teacher is called what their account is
+    schoolStaff().catch(() => null),
   ]);
   const subsBy = group(subs.rows, (s) => s.userId);
   const grantsBy = group(grants.rows, (g) => g.userId);
@@ -160,12 +160,17 @@ export async function listPeople(opts: {
       now,
       sponsors
     );
+    const atSchool = u.role === "admin" || u.role === "parent" ? undefined : school?.get(u.id);
     return {
       id: u.id,
       name: fullName(u),
       email: u.email,
       role: u.role,
-      plan: u.role === "student" ? PLAN_LABEL[plan.planId] : roleWord(u.role),
+      plan: atSchool
+        ? schoolWord(atSchool)
+        : u.role === "student"
+          ? PLAN_LABEL[plan.planId]
+          : roleWord(u.role),
       planId: plan.planId,
       createdAt: u.created_at,
     };
@@ -586,37 +591,11 @@ export async function tutorChoices(): Promise<
 }
 
 /** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
- *  SAT past), with their seats. */
+ *  SAT past), with their seats, each under the name that tells it apart. */
 export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {
-  const db = adb();
-  // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
-  const today = centralDay();
-  const [classes, filled] = await Promise.all([
-    rows<{
-      id: string;
-      name: string;
-      max_size: number | null;
-      status: string;
-      sat_date: string | null;
-      ended_at: string | null;
-      archived_at: string | null;
-    }>(
-      db
-        .from("cohorts")
-        .select("id, name, max_size, status, sat_date, ended_at, archived_at")
-        .is("archived_at", null)
-        .order("created_at", { ascending: false })
-    ),
-    filledByClass(),
-  ]);
-  return classes
-    .filter((c) => !cohortEnded(c, today))
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      seats: c.max_size ?? 6,
-      filled: filled.get(c.id) ?? 0,
-    }));
+  return (await listClasses())
+    .filter((c) => !c.ended)
+    .map((c) => ({ id: c.id, name: c.label, seats: c.seats, filled: c.filled }));
 }

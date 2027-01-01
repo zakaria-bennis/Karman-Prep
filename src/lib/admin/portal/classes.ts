@@ -11,7 +11,7 @@ import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
-import { tellApart } from "./apart";
+import { classLabels, tellApart } from "./apart";
 import { adb, fullName, rows } from "./db";
 import { schoolStaff } from "./school-staff";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
@@ -45,6 +45,8 @@ export function bandInName(name: string): string | null {
 export interface ClassRow {
   id: string;
   name: string;
+  /** The name as a list or a menu says it: told apart from another class of the same name. */
+  label: string;
   status: string;
   archived: boolean;
   /** Finished (cohortEnded): closed, archived, completed or its SAT past. Never offered for placing. */
@@ -129,7 +131,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       )
     ).map((t) => [t.id, fullName(t)])
   );
-  return classes.map((c) => {
+  const list = classes.map((c) => {
     const mine = sessions.filter((s) => s.cohort_id === c.id && s.status !== "cancelled");
     return {
       id: c.id,
@@ -144,8 +146,12 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
       held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
       total: mine.length,
+      satDate: c.sat_date,
+      createdAt: c.created_at,
     };
   });
+  const labels = classLabels(list);
+  return list.map(({ satDate: _sat, createdAt: _made, ...c }, i) => ({ ...c, label: labels[i] }));
 }
 
 export interface ClassMember {

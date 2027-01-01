@@ -94,6 +94,13 @@ describe("view as is recorded", () => {
     expect(s.inserts[0]?.row).toMatchObject({ event: "stop", target_user_id: TARGET });
     expect(s.cookies.size).toBe(0);
   });
+  it("goes back to where it was started: the person, or Settings for a role", async () => {
+    s.cookies.set("kp-as-user", TARGET);
+    s.cookies.set("kp-as-role", "student");
+    await expect(actionClearImpersonation()).rejects.toThrow(`redirect:/admin/people/${TARGET}`);
+    s.cookies.set("kp-as-role", "student");
+    await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/settings");
+  });
 });
 
 describe("only the real admin stops viewing as someone", () => {

@@ -101,6 +101,24 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
  *  button's place under the finger and was not read yet. */
 export const DOUBLE_MS = 600;
 
+/** A question that opens in a window or a panel of its own, where a button beside it cannot ask by itself: `sure` runs
+ *  the answer, unless it is the second half of the press that opened the question. */
+export function useAsk() {
+  const [asking, setAsking] = useState(false);
+  const since = useRef(0);
+  return {
+    asking,
+    ask: () => {
+      since.current = Date.now();
+      setAsking(true);
+    },
+    shut: () => setAsking(false),
+    sure: (act: () => void) => {
+      if (Date.now() - since.current >= DOUBLE_MS) act();
+    },
+  };
+}
+
 /** A button that asks once more before it acts ("Unlink" then "Sure?"). */
 export function Confirm({
   children,

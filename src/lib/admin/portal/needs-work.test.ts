@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   events: [] as Record<string, unknown>[],
   held: [] as Record<string, unknown>[],
+  sent: [] as Record<string, unknown>[],
 }));
 
 vi.mock("server-only", () => ({}));
@@ -20,7 +21,9 @@ function table(name: string) {
           ? m.events.filter((r) => where.every((w) => w(r)))
           : name === "chat_messages"
             ? m.held
-            : [],
+            : name === "tutor_applications"
+              ? m.sent
+              : [],
       error: null,
     });
   return q;
@@ -28,7 +31,7 @@ function table(name: string) {
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
 import { payments } from "./needs-payments";
-import { chats } from "./needs-work";
+import { applications, chats } from "./needs-work";
 
 const event = (source: string, processed: boolean, type: string, subject: string) => ({
   id: subject,
@@ -70,4 +73,10 @@ describe("held chat messages on Today", () => {
       expect(all.said).toContain(part);
     expect(picture.said).toBe(""); // the page says it is only a picture
   });
+});
+
+it("claims no video on an application it has not looked into", async () => {
+  m.sent = [{ id: "a1", name: "Dana West", email: "dana@example.com", submitted_at: "2026-12-02" }];
+  const [need] = await applications();
+  expect(need.detail).toBe("Applied to teach");
 });

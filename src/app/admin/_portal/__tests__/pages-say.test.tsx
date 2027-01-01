@@ -153,6 +153,11 @@ it("People says it did not load, never that nobody is here", async () => {
   expect(said).toContain("This didn't load.");
 });
 
+it("People calls a school's teacher what they are", async () => {
+  const said = words(await PeoplePage({ searchParams: Promise.resolve({}) }));
+  expect(said).toMatch(/ Tia t@ example \.com Teacher /);
+});
+
 describe("a class's page", () => {
   it("says what is not there yet, and offers to add a student", async () => {
     const said = words(await ClassPage(at(CLASS)));

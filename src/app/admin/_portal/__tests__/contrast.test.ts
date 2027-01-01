@@ -77,3 +77,15 @@ it("the chosen tab of an old tool is filled and ringed, past the shell's rule th
   expect(chosen).toMatch(/background: color-mix\(in srgb, var\(--wb-ink\) 16%/);
   expect(chosen).toMatch(/box-shadow: inset 0 0 0 2px var\(--wb-ink\)/);
 });
+
+it("a main button of an old tool keeps its own ink on its ground, past the same rule", () => {
+  const sheet = css("components/admin/workbench/workbench.css");
+  const main = find(sheet, /\.wb button\.wb-btn\[data-variant="primary"\] \{([^}]*)\}/);
+  expect(main).toContain("background: var(--wb-accent)");
+  expect(main).toContain("color: var(--wb-accent-ink)");
+  const lit = css("components/portal/portal-lit.css");
+  const pairs = [...lit.matchAll(/--accent: (#[0-9a-f]{6});\s*--accent-ink: (#[0-9a-f]{6})/g)];
+  expect(pairs.length).toBeGreaterThan(1);
+  for (const [, ground, ink] of pairs)
+    expect(ratio(hex(ink), hex(ground))).toBeGreaterThanOrEqual(4.5);
+});

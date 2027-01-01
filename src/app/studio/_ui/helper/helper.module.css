@@ -484,6 +484,8 @@
   padding: 16px 16px max(16px, env(safe-area-inset-bottom));
   border-radius: 24px 24px 0 0;
   display: grid;
+  /* never wider than the panel: a long name or email wraps, and the X stays in sight */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 16px;
   transition:
@@ -513,6 +515,9 @@
       transform: translateX(16px);
     }
   }
+}
+.panel:focus-visible {
+  outline: none;
 }
 .panelHead {
   display: flex;
@@ -803,6 +808,7 @@
 /* More */
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .groupTitle {
@@ -811,6 +817,7 @@
   font-weight: 600;
 }
 .select {
+  width: 100%;
   min-height: 44px;
   padding: 0 12px;
   border: 0;
@@ -861,6 +868,7 @@
 }
 .helperCard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .confirm {
@@ -905,6 +913,7 @@
 .helperRow div {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   gap: 2px;
 }

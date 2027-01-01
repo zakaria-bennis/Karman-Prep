@@ -61,7 +61,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   return (
     <div className={ui.stack}>
       <Pane
-        title={row.name}
+        title={row.label}
         action={
           <span className={ui.actions}>
             {row.archived ? (

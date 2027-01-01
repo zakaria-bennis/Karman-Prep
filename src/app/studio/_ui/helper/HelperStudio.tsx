@@ -114,6 +114,8 @@ export default function HelperStudio({
   const [scale, setScale] = useState(1);
   const [viewport, setViewport] = useState<Viewport>("laptop");
   const [choice, setChoice] = useState<Choice>("look");
+  const choiceRef = useRef(choice);
+  choiceRef.current = choice;
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<LocalNote | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean; action?: ToastAction } | null>(
@@ -354,6 +356,7 @@ export default function HelperStudio({
     }
   };
 
+  const { step } = bridge;
   // Keys, when the studio (not the page or a box) has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -367,7 +370,11 @@ export default function HelperStudio({
         return;
       if (e.key === "ArrowRight") flip(1);
       else if (e.key === "ArrowLeft") flip(-1);
-      else if (e.key === "Escape") {
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (choiceRef.current === "look" || t.closest("section")) return;
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.key === "Escape") {
         setPanel(null);
         setDraft(null);
         setChoice("look");
@@ -376,7 +383,7 @@ export default function HelperStudio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flip]);
+  }, [flip, step]);
 
   const index = pages.findIndex((p) => p.id === pageId);
   const area = page ? AREAS.find((a) => a.id === page.area)?.label : null;
@@ -449,6 +456,11 @@ export default function HelperStudio({
                 : bridge.isEditing
                   ? "Type your new words"
                   : "Tap any words to change them"}
+              {!bridge.isEditing && (
+                <span className={styles.srOnly}>
+                  . On a keyboard, up and down go from words to words, and Enter picks them.
+                </span>
+              )}
               {nextUpdate && <span className={styles.hintSub}>{NEXT_UPDATE}</span>}
             </span>
             {choice === "note" && (

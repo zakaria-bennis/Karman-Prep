@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { schoolWord } from "@/lib/admin/portal/school-staff";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
@@ -114,7 +115,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     return why ? `${source}: ${why}` : source;
   };
   // a school's teacher keeps the account they signed up with; what they are is in the school's list
-  const schoolWord = p.school ? (p.school.admin ? "School administrator" : "Teacher") : null;
+  const atSchool = p.school ? schoolWord(p.school.admin ? "admin" : "teacher") : null;
   const both = p.role === "admin" || p.role === "parent";
 
   const facts = [
@@ -154,8 +155,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className={ui.whoMain}>
               <h2>{p.name}</h2>
               <div className={ui.chips}>
-                {(!schoolWord || both) && <Chip>{roleWord(p.role)}</Chip>}
-                {schoolWord && <Chip>{schoolWord}</Chip>}
+                {(!atSchool || both) && <Chip>{roleWord(p.role)}</Chip>}
+                {atSchool && <Chip>{atSchool}</Chip>}
                 {student && <Chip>{p.planLabel}</Chip>}
                 {student && !p.onboarded && <Chip tone="warn">Not onboarded</Chip>}
               </div>

@@ -101,7 +101,7 @@ export default async function ClassesPage({
                       userId={s.userId}
                       classes={(fits.length ? fits : open).map((c) => ({
                         id: c.id,
-                        name: c.name,
+                        name: c.label,
                         left: c.seats - c.filled,
                       }))}
                     />
@@ -122,7 +122,7 @@ export default async function ClassesPage({
               <Row
                 key={c.id}
                 href={`/admin/cohorts/${c.id}`}
-                title={c.name}
+                title={c.label}
                 detail={
                   <span style={{ display: "grid", gap: 6 }}>
                     <span>
@@ -160,7 +160,7 @@ export default async function ClassesPage({
               <Row
                 key={c.id}
                 href={c.archived ? undefined : `/admin/cohorts/${c.id}`}
-                title={c.name}
+                title={c.label}
                 detail={c.tutor ?? undefined}
                 end={c.archived ? <BringBack cohortId={c.id} /> : <Chip>Done</Chip>}
               />

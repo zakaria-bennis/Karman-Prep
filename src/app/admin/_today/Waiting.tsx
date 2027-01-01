@@ -103,10 +103,13 @@ export default function Waiting({
 
   const kinds = [...new Set(list.map((n) => n.kind))];
   let i = 0;
+  // what each "4 more calls" stands for, by its row's key
+  const folded = new Map<string, number>();
   const rows = kinds.flatMap((k) => {
     const all = list.filter((n) => n.kind === k);
     // one more is shown, never hidden behind a button as tall as itself
     const shown = wide.has(k) || all.length <= SHOWN + 1 ? all : all.slice(0, SHOWN);
+    folded.set(`more-${k}`, all.length - shown.length);
     return [
       ...shown.map((n) => (
         <OpenRow
@@ -142,7 +145,9 @@ export default function Waiting({
     .reduce((n, k) => n + Math.max(0, list.filter((x) => x.kind === k).length - SHOWN - 1), 0);
   const fits = FIRST + opened;
   const first = rows.slice(0, fits);
-  const seen = first.filter((r) => !String(r.key).startsWith("more-")).length;
+  // the rows on screen and what their own "more" buttons stand for: the last button is for the rest, so the page
+  // adds up to the number in the ring
+  const seen = first.reduce((n, r) => n + (folded.get(String(r.key)) ?? 1), 0);
   return (
     <div className={t.today}>
       <section className={`${glass} ${t.side}`} aria-label="At a glance">
@@ -286,6 +291,7 @@ function Ring({ left, done }: { left: number; done: number }) {
 /** The next things on the calendar, the first with a clock counting down to it. */
 function ComingUp({ next }: { next: NextUp[] }) {
   const now = useClock();
+  const [all, setAll] = useState(false);
   const ahead = next.filter((n) => Date.parse(n.at) > now - 3_600_000).slice(0, 3);
   if (!ahead.length) return null;
   const time = (iso: string) =>
@@ -296,7 +302,7 @@ function ComingUp({ next }: { next: NextUp[] }) {
       minute: "2-digit",
     });
   return (
-    <ul className={t.next} aria-label="Coming up">
+    <ul className={t.next} aria-label="Coming up" data-all={all || undefined}>
       {ahead.map((n, i) => {
         const c = cut(Date.parse(n.at) - now);
         return (
@@ -319,6 +325,14 @@ function ComingUp({ next }: { next: NextUp[] }) {
           </li>
         );
       })}
+      {/* a phone shows the first one only */}
+      {ahead.length > 1 && !all && (
+        <li className={t.nextMore}>
+          <button type="button" className={t.more} onClick={() => setAll(true)}>
+            {ahead.length - 1} more coming up
+          </button>
+        </li>
+      )}
     </ul>
   );
 }

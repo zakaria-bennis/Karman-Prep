@@ -7,7 +7,7 @@ import { useState } from "react";
 import { PRO_GUARANTEE_EARLIER as EARLIER } from "@/lib/marketing/offer";
 import type { Remedy } from "@/lib/pro-guarantee/rules";
 import { PRO_FREE, sayDay } from "@/lib/pro-guarantee/words";
-import { Sheet, Toast, useAction } from "../_portal/client";
+import { Sheet, Toast, useAction, useAsk } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { decideProClaim } from "./actions";
 
@@ -27,7 +27,7 @@ export default function ProClaimDecision({
 }) {
   const { run, pending, said } = useAction();
   const [reason, setReason] = useState("");
-  const [asking, setAsking] = useState(false);
+  const { asking, ask, shut, sure } = useAsk();
   const decide = (decision: "paid" | "refused", message: string, remedy?: Remedy) =>
     run(async () => {
       const r = await decideProClaim({
@@ -53,7 +53,7 @@ export default function ProClaimDecision({
         />
       </label>
       <span className={ui.actions}>
-        <button type="button" className={ui.btn} disabled={pending} onClick={() => setAsking(true)}>
+        <button type="button" className={ui.btn} disabled={pending} onClick={ask}>
           Approve
         </button>
         <button
@@ -67,7 +67,7 @@ export default function ProClaimDecision({
         </button>
         <Toast said={said} />
       </span>
-      <Sheet open={asking} close={() => setAsking(false)} title="Confirm">
+      <Sheet open={asking} close={shut} title="Confirm">
         <div className={ui.stack}>
           {earlier ? (
             <p>
@@ -104,20 +104,17 @@ export default function ProClaimDecision({
                 key={label}
                 type="button"
                 className={ui.btn}
-                onClick={() => {
-                  setAsking(false);
-                  decide("paid", message, remedy);
-                }}
+                onClick={() =>
+                  sure(() => {
+                    shut();
+                    decide("paid", message, remedy);
+                  })
+                }
               >
                 {label}
               </button>
             ))}
-            <button
-              type="button"
-              className={ui.btn}
-              data-kind="small"
-              onClick={() => setAsking(false)}
-            >
+            <button type="button" className={ui.btn} data-kind="small" onClick={shut}>
               Cancel
             </button>
           </span>
