@@ -65,7 +65,7 @@ export type Person = {
   sat_test_date: string | null;
   created_at: string | null;
   time_zone: string | null;
-  /** When they joined this tutor's code or class. */
+  /** When they joined this tutor: by code, in a class, or as a Private student. */
   since?: string;
 };
 
@@ -273,7 +273,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const led = ledUnpaid(caller.userId, nowMs);
   const pastClasses = pastDays(caller.userId, cohortIds, from, nowMs);
   const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
-  const [students, members, booked, classSessions, rate, needsApproval, records] =
+  const [students, members, given, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
       people(scope.studentClerkIds, "clerk_id"),
       cohortIds.length
@@ -285,6 +285,13 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
               .is("left_at", null)
           )
         : Promise.resolve([]),
+      needed<{ student_user_id: string; started_at: string }>(() =>
+        d
+          .from("tutor_assignments")
+          .select("student_user_id, started_at")
+          .eq("tutor_user_id", caller.userId)
+          .is("ended_at", null)
+      ),
       allPages<{
         id: string;
         student_id: string;
@@ -441,9 +448,15 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
-  const inClass = new Map(members.map((m) => [m.user_id, m.joined_at]));
+  // the newest first, so the day kept is the first: one in a class and taught alone counts from the earlier
+  const since = new Map(
+    [
+      ...members.map((m) => [m.user_id, m.joined_at] as const),
+      ...given.map((g) => [g.student_user_id, g.started_at] as const),
+    ].sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))
+  );
   const roster = await glance(
-    students.map((p) => ({ ...p, since: inClass.get(p.id) })),
+    students.map((p) => ({ ...p, since: since.get(p.id) })),
     (p) => {
       const cohortId = cohortOf.get(p.id) ?? null;
       return {

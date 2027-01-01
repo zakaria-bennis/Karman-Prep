@@ -427,6 +427,29 @@ describe("a glance at a student", () => {
     expect(kid.slip).not.toBe("homework");
   });
 
+  it("a Private student counts as quiet from the day they were given this tutor", async () => {
+    world();
+    const gave = (hours: number) => {
+      m.tables.tutor_assignments = [
+        {
+          ...{ tutor_user_id: "tutor-1", student_user_id: "kid-1" },
+          ...{ started_at: at(hours), ended_at: null },
+        },
+      ];
+    };
+    const slip = async () => (await loadTutorData(caller("staff"), now)).students[0].slip;
+    Object.assign(m.tables, { cohorts: [], cohort_members: [], class_attendance: [] });
+    gave(0);
+    expect(await slip()).toBeNull();
+    gave(-6 * 24);
+    expect(await slip()).toBe("quiet");
+    // in their class for long: having them alone too, from today, changes nothing
+    world();
+    m.tables.class_attendance = [];
+    gave(0);
+    expect(await slip()).toBe("quiet");
+  });
+
   it("a student marked as away is not slipping on their class's page", async () => {
     world();
     expect((await loadClassView("class-1", "tutor-1", now))?.members[0].slip).toBe("quiet");
