@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
 import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
+import { useChatScroll } from "@/app/dashboard/student/_portal/useChatScroll";
 import kit from "@/components/portal-kit/kit.module.css";
 import { MISSES, type TutorFamily, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { familyKey } from "./go";
@@ -92,7 +93,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   const [problem, setProblem] = useState<string | null>(null);
   /** Why the last press didn't go through: it stays while the chat is read again. */
   const [failed, setFailed] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
   const { parentId, studentId } = family;
 
   const look = useCallback(async () => {
@@ -114,9 +115,15 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       document.removeEventListener("visibilitychange", again);
     };
   }, [look]);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [lines?.length]);
+  // at the newest message, also when the window changes; one who has scrolled up to read is left there
+  const { onScroll } = useChatScroll(flow, {
+    id: familyKey(family),
+    first: lines?.[0]?.id,
+    last: lines?.at(-1)?.id,
+    sending: lines?.at(-1)?.from === "tutor",
+    stir: "",
+    more: false,
+  });
 
   const press = async (go: () => Promise<{ ok: boolean; error?: string }>, then?: () => void) => {
     if (busy) return;
@@ -159,7 +166,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
           </button>
         )}
       </header>
-      <div className={chat.flow}>
+      <div className={chat.flow} ref={flow} onScroll={onScroll}>
         {lines === null && !problem && (
           <p className={chat.note} role="status">
             Loading
@@ -174,7 +181,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
               {(!before || Date.parse(l.at) - Date.parse(before.at) > 45 * 60_000) && (
                 <p className={chat.stamp}>{dayAt(l.at)}</p>
               )}
-              <div className={chat.row}>
+              <div className={chat.row} data-msg>
                 <p className={`${chat.bubble} ${s.said}`}>
                   {l.kind === "miss_class" && (
                     <b>
@@ -191,7 +198,6 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
             </div>
           );
         })}
-        <div ref={end} />
       </div>
       {(failed ?? problem) && (
         <p className={chat.closed} role="alert">
