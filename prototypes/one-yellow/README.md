@@ -177,3 +177,7 @@ Tried without changing them. Everything else joins by itself.
 | `claude/affiliate-parents` | none | |
 
 Color and the moving picture alone clash only on that one focus ring.
+
+Taken alone onto `main`: the color and Reduce motion commits go on as they are. The moving picture's commit, without the
+color one, clashes in `deal/guarantee/scenes.tsx`, where both touch the same drawing: take its `--at` times and keep the
+old colors.
