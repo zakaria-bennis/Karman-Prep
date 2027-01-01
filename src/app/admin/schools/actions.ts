@@ -4,17 +4,20 @@
 // /admin/schools: create a school. Admin only (requireAdmin
 // reads the real role from the database), input through Zod,
 // service-role writes to `schools` and `school_members` (the
-// school's admin, who must already have an account), and, when
-// it answers a request, a note on that request. Nothing is sent
-// to anyone and no account is made.
+// school's admin), and, when it answers a request, a note on
+// that request. An admin with no account yet is emailed an
+// invite, and the school is theirs when they first sign in.
+// What happens to a school after that is in school-actions.ts.
 // ============================================================
 
 import { revalidatePath } from "next/cache";
-import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
+import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adminDb } from "@/lib/admin/plans";
 import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { createSchoolInput, type CreateSchoolInput } from "./schemas";
 import { exactly } from "@/lib/db/exact-email";
+import { formatLongDate } from "@/lib/school/terms";
+import { addAdmin, atAnotherSchool } from "./add-admin";
 
 export type CreateSchoolResult = { ok: true; message: string } | { ok: false; error: string };
 
@@ -22,14 +25,16 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
   const parsed = createSchoolInput.safeParse(input);
   if (!parsed.success)
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  let admin: AdminUser;
   try {
-    await requireAdmin();
+    admin = await requireAdmin();
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Admins only." };
     throw err;
   }
-  const { name, freeUntil, adminEmail, requestId } = parsed.data;
+  const { name, paid, until, adminEmail, requestId } = parsed.data;
   const db = adminDb();
+  let told = "";
 
   try {
     const people = await db
@@ -45,11 +50,6 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
         error: `Two Karman accounts use ${adminEmail}. Open People, find which one is theirs, and remove or fix the other first.`,
       };
     const person = (people.data ?? [])[0] as { id: string } | undefined;
-    if (!person)
-      return {
-        ok: false,
-        error: `No Karman account uses ${adminEmail}. They need to sign up first with that email, then create the school again.`,
-      };
 
     let request: { id: string; details: Record<string, unknown> } | null = null;
     if (requestId) {
@@ -71,32 +71,47 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
     if (same.error) throw new Error(same.error.message);
     const sameIds = ((same.data ?? []) as { id: string }[]).map((s) => s.id);
     if (sameIds.length > 0) {
-      const theirs = await db
-        .from("school_members")
-        .select("school_id")
-        .eq("user_id", person.id)
-        .in("school_id", sameIds)
-        .limit(1);
-      if (theirs.error) throw new Error(theirs.error.message);
-      if ((theirs.data ?? []).length > 0)
+      // an account whose email is not confirmed yet is only invited (add-admin.ts), so both are read
+      const [asked, runs] = await Promise.all([
+        db
+          .from("school_invites")
+          .select("school_id")
+          .ilike("email", exactly(adminEmail))
+          .is("revoked_at", null)
+          .in("school_id", sameIds)
+          .limit(1),
+        person
+          ? db
+              .from("school_members")
+              .select("school_id")
+              .eq("user_id", person.id)
+              .in("school_id", sameIds)
+              .limit(1)
+          : null,
+      ]);
+      const unread = asked.error ?? runs?.error;
+      if (unread) throw new Error(unread.message);
+      if ((asked.data ?? []).length + (runs?.data ?? []).length > 0)
         return { ok: false, error: `${adminEmail} already runs a school called ${name}.` };
     }
 
+    const elsewhere = person && (await atAnotherSchool(person.id, adminEmail, null));
+    if (elsewhere) return { ok: false, error: elsewhere };
+
     const school = await db
       .from("schools")
-      .insert({ name, free_until: freeUntil })
+      .insert({ name, free_until: until, ...(paid ? { paid_at: new Date().toISOString() } : {}) })
       .select("id")
       .single();
     if (school.error || !school.data) throw new Error(school.error?.message ?? "no school row");
     const schoolId = (school.data as { id: string }).id;
 
-    const member = await db
-      .from("school_members")
-      .insert({ school_id: schoolId, user_id: person.id, role: "admin" });
-    if (member.error) {
+    const added = await addAdmin({ id: schoolId, name }, adminEmail, person?.id ?? null, admin);
+    if (!added) {
       await db.from("schools").delete().eq("id", schoolId); // no school without its admin
-      throw new Error(member.error.message);
+      throw new Error("its admin could not be added");
     }
+    told = added;
 
     if (request) {
       const linked = await db
@@ -114,6 +129,6 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
   revalidatePath("/admin/leads");
   return {
     ok: true,
-    message: `${name} is set up, free until ${freeUntil}. ${adminEmail} is its school admin.`,
+    message: `${name} is set up, ${paid ? "paid" : "free"} until ${formatLongDate(until)}. ${told}`,
   };
 }

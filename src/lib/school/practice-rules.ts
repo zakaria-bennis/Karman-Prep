@@ -66,6 +66,10 @@ export interface Placed {
   seatId: string;
   name: string;
   at: Place;
+  /** Still in the class: what they did not finish can be sent to them. */
+  here?: boolean;
+  /** It has ended, and the answer on their screen may still come in. */
+  finishing?: boolean;
 }
 
 /** Whether a name is the one looked for: every word typed starts a word of it, accents or not. */
@@ -103,10 +107,13 @@ const LATE_MS = 30 * 60_000;
 export const isWatched = (p: PracticeTimes, now: number): boolean =>
   !p.practice_ended_at && (practiceEnds(p) ?? 0) + LATE_MS > now;
 
-/** The questions to go over again, by their numbers: the most missed first, at most three. */
+/** The questions to go over again, by their numbers, at most three: those most students missed first, and of two
+ *  missed by as many the one done worst. The last questions of a practice reach few students, and one miss there
+ *  says less than three on the first. */
 export const missedMost = <T extends Scored>(questions: readonly T[]): T[] =>
   ranked(questions, "accuracy")
-    .filter((q) => (shareOf(q) ?? 1) < 1)
+    .filter((q) => q.asked > q.right)
+    .sort((a, b) => b.asked - b.right - (a.asked - a.right))
     .slice(0, 3);
 
 export interface Tally {
@@ -125,7 +132,7 @@ export interface ClassMove {
   now: number;
   /** Percent right on the skill before it; null when there is too little to compare fairly. */
   before: number | null;
-  /** How many of `of` students did better than before; `of` finished it when there is no before. */
+  /** How many of `of` students did better than before; `of` answered in it when there is no before. */
   up: number | null;
   of: number;
 }
@@ -169,7 +176,7 @@ export function classMove(students: readonly Marked[]): ClassMove | null {
       now: Math.round((sum("right") / sum("asked")) * 100),
       before: null,
       up: null,
-      of: here.filter((x) => x.done).length,
+      of: here.length,
     };
   }
   const mean = (of: (x: Marked) => number) =>

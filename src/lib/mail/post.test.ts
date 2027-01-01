@@ -187,7 +187,6 @@ describe("the list of switches", () => {
     "parent/plan-back",
     "student/plan-closed",
     "tutor/student-refunded",
-    "tutor/school-card-failed",
     "tutor/school-call",
     "parent/card-failed",
     "parent/plan-ended",
@@ -195,6 +194,9 @@ describe("the list of switches", () => {
     "tutor/tutor-card-failed",
     "tutor/tutor-plan-ended",
     "tutor/welcome-team",
+    "tutor/class-handed",
+    "tutor/school-role",
+    "tutor/school-removed",
   ];
   it("has something that sends each one, and a sample to show for it", () => {
     expect([...Object.keys(READERS), ...AT_ONCE].sort()).toEqual([...MAIL_IDS].sort());

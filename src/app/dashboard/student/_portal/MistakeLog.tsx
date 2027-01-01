@@ -470,7 +470,8 @@ function MistakeLog({
             dailyBegun={!!portal?.begun?.daily}
             dailyLocked={!!portal && dailyLocked(portal)}
             onDaily={
-              portal?.today.dailyDone
+              // one in a school's class has nothing to press here once the free questions are used
+              portal?.today.dailyDone || (portal?.inSchool && dailyLocked(portal))
                 ? undefined
                 : (from) =>
                     portal && dailyLocked(portal)

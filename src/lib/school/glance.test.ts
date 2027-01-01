@@ -26,7 +26,7 @@ const student = (name: string, over: Partial<GlanceStudent> = {}): GlanceStudent
   score: null,
   taken: 0,
   days: 0,
-  homework: null,
+  homework: [],
   ...over,
 });
 const by = (name: string, change: number, now = 1200) =>
@@ -41,7 +41,7 @@ const glance = (students: GlanceStudent[], over: Partial<Glance> = {}): Glance =
     }))
   ),
   areas: [],
-  work: null,
+  work: [],
   ...over,
 });
 const levels = (at: (area: number, skill: number) => Level72): Domain72Levels[] =>
@@ -85,7 +85,7 @@ describe("the score", () => {
       "No score yet": ["one", "none"],
     });
     expect(groupsOf(of, "score")[2].pieces[0].says).toBe("−50");
-    expect(groupsOf(of, "score")[3].pieces.map((p) => p.says)).toEqual(["1 exam", "No exam"]);
+    expect(groupsOf(of, "score")[3].pieces.map((p) => p.says)).toEqual(["1 of 2 exams", "No exam"]);
   });
 
   it.each([
@@ -113,12 +113,12 @@ describe("the score", () => {
 describe("practice and homework", () => {
   const of = glance(
     [
-      student("six", { days: 6, homework: true }),
-      student("four", { days: 4, homework: false }),
-      student("one", { days: 1, homework: false }),
-      student("none", { homework: null }),
+      student("six", { days: 6, homework: [true] }),
+      student("four", { days: 4, homework: [false] }),
+      student("one", { days: 1, homework: [false] }),
+      student("none", { homework: [null] }),
     ],
-    { work: { title: "Linear functions", due: "due tomorrow" } }
+    { work: [{ id: "a", title: "Linear functions", due: "due tomorrow" }] }
   );
   it("groups by the days of the last seven", () => {
     expect(stand(of, "practice")).toEqual({
@@ -139,12 +139,37 @@ describe("practice and homework", () => {
   });
 
   it("never opens with a zero", () => {
-    const undone = { ...of, students: [student("a", { homework: false })] };
+    const undone = { ...of, students: [student("a", { homework: [false] })] };
     expect(said(undone, "homework").head).toBe("No one has done the homework yet");
-    expect(said({ ...of, work: null }, "homework").head).toBe("No homework yet");
+    expect(said({ ...of, work: [] }, "homework").head).toBe("No homework yet");
   });
 
-  it("speaks of the class's homework that is due next, else the last one", () => {
+  it("says where each student stands on all that is out", () => {
+    const three = glance(
+      [
+        student("all", { homework: [true, true, null] }),
+        student("some", { homework: [true, false, false] }),
+        student("none", { homework: [false, false, false] }),
+      ],
+      {
+        work: ["a", "b", "c"].map((id) => ({ id, title: id, due: "due tomorrow" })),
+      }
+    );
+    expect(stand(three, "homework")).toEqual({
+      Done: ["all"],
+      "Some done": ["some"],
+      "Not done": ["none"],
+    });
+    expect(groupsOf(three, "homework")[1].pieces[0].says).toBe("1 of 3");
+    expect(said(three, "homework")).toEqual({
+      head: "1 of 3 students did all the homework",
+      line: "3 assignments are out now.",
+    });
+    const rest = { ...three, students: three.students.slice(1) };
+    expect(said(rest, "homework").head).toBe("No one has done all the homework yet");
+  });
+
+  it("speaks of all the homework that is out, else the last one that was due", () => {
     const a = (due_on: string, of = 9, few = false) => ({
       due_on,
       of,
@@ -157,11 +182,12 @@ describe("practice and homework", () => {
       a("2026-12-28"),
       a("2026-12-18", 1, true),
     ];
-    expect(homeworkShown([later, past, soon, sent], today)).toBe(soon);
-    expect(homeworkShown([a("2026-12-01"), past, sent], today)).toBe(past);
-    expect(homeworkShown([sent], today)).toBe(sent);
-    expect(homeworkShown([a("2026-12-19", 0)], today)).toBeNull();
-    expect(homeworkShown([], today)).toBeNull();
+    expect(homeworkShown([later, past, soon, sent], today)).toEqual([sent, soon, later]);
+    expect(homeworkShown([a("2026-12-01"), past, sent], today)).toEqual([sent]);
+    expect(homeworkShown([a("2026-12-01"), past], today)).toEqual([past]);
+    expect(homeworkShown([sent], today)).toEqual([sent]);
+    expect(homeworkShown([a("2026-12-19", 0)], today)).toEqual([]);
+    expect(homeworkShown([], today)).toEqual([]);
   });
 });
 

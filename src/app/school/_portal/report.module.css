@@ -98,6 +98,14 @@
   font-weight: 600;
 }
 
+/* on a phone the squares run under their area's name */
+@media (max-width: 560px) {
+  .mapRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
 .cells {
   display: flex;
   flex-wrap: wrap;
@@ -141,8 +149,15 @@
   gap: 6px;
 }
 
+/* wider than the sheet, it has a shade at the side there is more on: the paper's own color lies over the shade
+   where the table ends */
 .scroll {
   overflow-x: auto;
+  background:
+    linear-gradient(to right, #fffdf8 40%, transparent) 0 0 / 40px 100% no-repeat local,
+    linear-gradient(to left, #fffdf8 40%, transparent) 100% 0 / 40px 100% no-repeat local,
+    linear-gradient(to right, rgb(29 26 34 / 0.22), transparent) 0 0 / 16px 100% no-repeat,
+    linear-gradient(to left, rgb(29 26 34 / 0.22), transparent) 100% 0 / 16px 100% no-repeat;
 }
 
 .table {
@@ -159,10 +174,22 @@
   white-space: nowrap;
 }
 
-.table th {
+/* the names stay as the rest slides under them */
+.table :is(thead, tbody) th:first-child {
+  position: sticky;
+  left: 0;
+  background: #fffdf8;
+}
+
+.table thead th {
   color: var(--soft);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* the name that opens a row */
+.table tbody th {
+  font-weight: inherit;
 }
 
 .foot {
@@ -194,10 +221,20 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+.btn:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 .main {
   background: var(--p3);
   color: #fffdf8;
   box-shadow: none;
+}
+
+/* the paper's own margin, whatever the browser's is set to */
+@page {
+  margin: 14mm;
 }
 
 @media print {
@@ -212,9 +249,15 @@
     box-shadow: none;
   }
 
+  .table :is(thead, tbody) th:first-child {
+    position: static;
+    background: none;
+  }
+
   /* paper does not scroll */
   .scroll {
     overflow: visible;
+    background: none;
   }
 
   .bar {

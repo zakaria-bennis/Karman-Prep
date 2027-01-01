@@ -72,8 +72,8 @@ export function Teach({ classes, first }: { classes: readonly TeachClass[]; firs
           <>
             <h3>No single lesson fits this week</h3>
             <p>
-              Your students miss different things. Each student&apos;s Daily&nbsp;10 already brings
-              back what that student missed, so you don&apos;t need to plan a lesson.
+              No one skill is hard for enough of the class. Each student&apos;s Daily&nbsp;10
+              already brings back what that student missed, so you don&apos;t need to plan a lesson.
             </p>
           </>
         ) : (
@@ -84,17 +84,25 @@ export function Teach({ classes, first }: { classes: readonly TeachClass[]; firs
   );
 }
 
+/** Of one homework question, how many missed it and how many of those the same way. */
+const sameWords = (missed: number, same: number) =>
+  same < missed
+    ? `${missed} students missed one homework question, and ${same} of them gave the same wrong answer.`
+    : `${missed} students missed one homework question, all with the same wrong answer.`;
+
 function Early({ c, practiced }: { c: TeachClass; practiced: number }) {
   const bar = lessonBar(c.students);
   return (
     <>
-      <h3>{c.fresh ? "Your class is ready to start" : "Too early to say"}</h3>
+      <h3>{c.fresh ? "No practice yet" : "Too early to say"}</h3>
       <p>
         {c.fresh
           ? "After a week of practice, you'll see here which skill to teach first."
           : c.students < bar
             ? `You'll see which skill to teach here once the class has ${bar} students.`
-            : `${outOf(practiced, c.students)} students practiced in the last two weeks. Once ${bar} have, you'll see here which skill to teach.`}
+            : practiced >= bar
+              ? "There are too few answers yet. After more practice, you'll see here which skill to teach."
+              : `${outOf(practiced, c.students)} students practiced in the last two weeks. Once ${bar} have, you'll see here which skill to teach.`}
       </p>
       <div className={t.acts}>
         <AssignButton start={{ classId: c.id }} label="Assign practice" />
@@ -124,14 +132,12 @@ function Skill({ c, lesson }: { c: TeachClass; lesson: Extract<Lesson, { state: 
   return (
     <>
       <h3>{name}</h3>
-      <p className={t.miss}>
-        {miss} of {c.students} students miss this.
-      </p>
+      <p className={t.miss}>{outOf(miss, c.students)} students get most of these wrong.</p>
       {/* said only when homework showed it; an example from the bank says nothing about mistakes */}
       {found?.assignmentId && (
         <p>
           {same
-            ? `On one homework question, ${same.count} students picked the same wrong answer.`
+            ? sameWords(found.question.missed.length, same.count)
             : "No one mistake stands out, so teach the whole skill."}
         </p>
       )}
@@ -154,7 +160,7 @@ function Skill({ c, lesson }: { c: TeachClass; lesson: Extract<Lesson, { state: 
       <Sheet open={open} title={name} onClose={() => setOpen(false)} wide>
         {found ? (
           <div className={t.question}>
-            <Question q={found.question} same={same?.picked ?? null}>
+            <Question q={found.question} same={same}>
               <Way href={`/school/board/${c.id}?${board}`} className={GO}>
                 Show on the board
               </Way>

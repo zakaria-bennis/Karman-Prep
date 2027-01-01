@@ -98,7 +98,7 @@ li[data-open] > .question .stem > span {
   display: grid;
   gap: 16px;
   max-width: 760px;
-  padding: 0 16px 20px;
+  padding: 10px 16px 20px;
 }
 
 .prompt {
@@ -168,7 +168,14 @@ li[data-open] > .question .stem > span {
   text-align: right;
 }
 
+/* laid out in parts, as the student reads it (ExplanationBody.tsx), in this page's colors */
 .why {
+  --quiz-text: var(--ink);
+  --quiz-text-muted: var(--soft);
+  --quiz-line: color-mix(in srgb, var(--ink) 20%, transparent);
+  --quiz-accent: var(--ink);
+  --quiz-correct: var(--p1);
+  --quiz-correct-soft: color-mix(in srgb, var(--p1) 22%, transparent);
   max-width: 68ch;
   padding-top: 4px;
   font-size: 16px;
@@ -223,6 +230,16 @@ li[data-open] > .question .stem > span {
 
 .doers .marks [data-right="false"] {
   background: var(--down);
+}
+
+/* missed is a cross as well as a color */
+.doers .marks [data-right="false"]::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background:
+    linear-gradient(45deg, #0000 43%, #2b1013 43% 57%, #0000 57%),
+    linear-gradient(-45deg, #0000 43%, #2b1013 43% 57%, #0000 57%);
 }
 
 /* a square is small to look at and takes the gap round it to press */

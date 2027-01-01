@@ -7,13 +7,14 @@
 import type { Metadata } from "next";
 import { Empty, Panel, glass } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
-import { requireSchoolContext } from "@/lib/school/access";
+import { closedClasses, requireSchoolContext } from "@/lib/school/access";
+import { ClosedClasses } from "../../_portal/ClosedClasses";
 import { NewClass } from "../../_portal/NewClass";
 import { Seats } from "../../_portal/Seats";
 import { Way } from "../../_portal/Way";
 import { Done, Head } from "../../_portal/bits";
 import { today } from "../../_portal/dates";
-import { loadMine, pieceOf } from "../../_portal/load";
+import { isOver, loadMine, pieceOf, teachersFor } from "../../_portal/load";
 import c from "../../_portal/classes.module.css";
 import s from "../../_portal/school.module.css";
 
@@ -23,22 +24,32 @@ export default async function ClassesPage() {
   const ctx = await requireSchoolContext();
   const now = new Date();
   const day = today(now);
-  const read = await loadMine(ctx, now);
+  const [read, closed, teachers] = await Promise.all([
+    loadMine(ctx, now),
+    closedClasses(ctx),
+    teachersFor(ctx),
+  ]);
+  const over = isOver(ctx, now);
+  const past = <ClosedClasses classes={closed} readOnly={ctx.readOnly} over={over} />;
   const admin = ctx.role === "admin";
   if (!read.classes.length)
     return (
       <div className={s.page}>
         <Head title="Classes" />
         <Panel label="Classes" className={s.hollow}>
-          <Empty title="No classes yet" action={<NewClass label="New class" />}>
+          <Empty
+            title={closed.length ? "No open classes" : "No classes yet"}
+            action={<NewClass label="New class" teachers={teachers} />}
+          >
             Make one for each period. Each gets its own code.
           </Empty>
         </Panel>
+        {past}
       </div>
     );
   return (
     <div className={s.page}>
-      <Head title="Classes" actions={<NewClass label="New class" />} />
+      <Head title="Classes" actions={<NewClass label="New class" teachers={teachers} />} />
       <ul className={c.grid} data-few={read.classes.length < 3 || undefined}>
         {read.classes.map((view) => {
           const { cls, students, assignments } = view;
@@ -68,11 +79,12 @@ export default async function ClassesPage() {
                     label={`${outOf(went, n)} practiced this week`}
                   />
                 ) : (
-                  <span className={c.code}>{cls.joinCode}</span>
+                  !over && <span className={c.code}>{cls.joinCode}</span>
                 )}
                 <span className={c.foot}>
                   {n > 0 ? (
-                    <span>
+                    // the circles above are read as the same count
+                    <span aria-hidden="true">
                       <b>{went}</b> of {n} practiced
                     </span>
                   ) : (
@@ -93,6 +105,7 @@ export default async function ClassesPage() {
           );
         })}
       </ul>
+      {past}
     </div>
   );
 }
