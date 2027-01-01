@@ -19,6 +19,7 @@ import {
   type Thread,
 } from "./chatStore";
 import styles from "./chat.module.css";
+import { unsent } from "./chatUnsent";
 import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
@@ -168,7 +169,16 @@ export default function ChatThread({
   const setDraft = (words: string) => {
     drafts.set(thread.id, words);
     write(words);
+    if (!words.trim()) unsent.done(thread.id);
   };
+  // what didn't send before the page was loaded again is back in the box, once the chat is in and can be written in
+  const open = live && ready && !!thread.loaded && !thread.closed && !shut;
+  useEffect(() => {
+    if (!open || drafts.get(thread.id)) return;
+    const words = unsent.back(thread);
+    if (words) setDraft(words);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, thread.id]);
   // the box grows with its words (to five lines: chat.module.css), here where the browser can't do it itself
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => {

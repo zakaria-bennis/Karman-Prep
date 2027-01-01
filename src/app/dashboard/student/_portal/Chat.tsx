@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChatThread, { ClosedLine, Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import { unsent } from "./chatUnsent";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
 import { TabSkeleton } from "./TabSkeleton";
@@ -191,6 +192,14 @@ export default function Chat({
       stop?.();
     };
   }, [known, who, attempt]);
+  // what didn't send is kept through a reload, for this account only (the server's word of who it is comes first:
+  // it is there without the sign-in script)
+  const account = portal?.email ?? who;
+  useEffect(() => {
+    if (!known) return;
+    unsent.account(account);
+    unsent.keep();
+  }, [known, account, threads]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
