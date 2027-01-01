@@ -364,6 +364,11 @@
   max-width: min(78%, 520px);
 }
 
+/* room over a bubble for the reactions on its corner, clear of the one above */
+.row:has(.tally) {
+  margin-top: 11px;
+}
+
 .gap {
   flex: none;
   width: 28px;
@@ -791,9 +796,10 @@
   background: var(--hover);
 }
 
+/* as the box grows, the buttons stay by its last line, level with it when it is only one */
 .write {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   min-width: 0;
 }
@@ -804,6 +810,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
+  margin-bottom: 2px;
   border-radius: 20px;
   cursor: pointer;
   transition: background 0.2s var(--out);
@@ -820,8 +827,10 @@
   flex: 1 1 auto;
   min-width: 0;
   width: 0;
-  height: 44px;
-  padding: 0 16px;
+  /* one line at first, and as tall as its words up to five */
+  min-height: 44px;
+  max-height: 132px;
+  padding: 11px 16px;
   border: 0;
   border-radius: 22px;
   background: var(--hover);
@@ -829,6 +838,9 @@
   color: inherit;
   font: inherit;
   font-size: 16px;
+  line-height: 22px;
+  resize: none;
+  field-sizing: content;
 }
 
 /* when it is being written in, its ring is drawn inside its own edge, clear of the send button */
@@ -840,6 +852,7 @@
 
 .field::placeholder {
   color: inherit;
+  white-space: nowrap;
   opacity: 0.6;
 }
 
@@ -849,6 +862,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  margin-bottom: 4px;
   border-radius: 18px;
   background: var(--mine);
   color: #fff;
@@ -919,8 +933,8 @@
   }
 }
 
-/* a phone: the open chat has the screen between the title and the bottom bar */
-@media (max-width: 959px) {
+/* a phone or a tablet: the open chat has the screen between the title and the bottom bar */
+@media not ((min-width: 960px) and (hover: hover)) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
     height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));
@@ -929,6 +943,34 @@
 
   .row {
     max-width: 86%;
+  }
+}
+
+/* a phone on its side: all of it over the bottom bar, its top and foot drawn closer so the messages have the room */
+@media (max-height: 500px) and (not ((min-width: 960px) and (hover: hover))) {
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(var(--win-h, 100dvh) - 158px - max(12px, env(safe-area-inset-bottom, 0px)));
+    min-height: 180px;
+  }
+
+  .thread > header {
+    padding: 4px 16px;
+  }
+
+  .thread > header p {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .thread > footer {
+    gap: 4px;
+    padding: 4px 12px 6px;
+  }
+
+  .chat .field {
+    max-height: 66px;
   }
 }
 
