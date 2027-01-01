@@ -77,6 +77,8 @@ export default function RewardsGlass({
   return (
     <div className={styles.glass}>
       <h3>Glass</h3>
+      {/* said, because nothing on this page changes when one is bought */}
+      <p className={styles.where}>Colors the glass in your quizzes</p>
       <ul className={styles.tints}>
         {TINTS.map((t) => {
           const mine = ownsTint(t.id, held);

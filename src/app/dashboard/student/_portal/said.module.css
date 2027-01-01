@@ -27,4 +27,9 @@
   .place {
     bottom: 24px;
   }
+
+  /* over a quiz it stands above the quiz's own bar, which lay across it */
+  :global(html:has([data-quiz-shell])) .place {
+    bottom: 84px;
+  }
 }

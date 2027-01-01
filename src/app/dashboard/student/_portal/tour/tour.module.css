@@ -202,6 +202,10 @@
   row-gap: 6px;
 }
 
+.foot[data-wide] .dots {
+  margin-bottom: 8px;
+}
+
 .foot[data-wide] .next {
   flex: 1 0 100%;
   height: 52px;

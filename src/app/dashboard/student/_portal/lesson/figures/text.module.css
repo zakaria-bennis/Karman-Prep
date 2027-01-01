@@ -573,10 +573,20 @@
 
 /* with notes under them, the words sit in even columns */
 .noted {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   align-items: start;
   gap: 10px 8px;
+}
+
+/* as wide as its word at least: a long one lay over the word beside it */
+.noted .word {
+  flex: 0 1 112px;
+  min-width: min-content;
+}
+
+.noted .chip {
+  white-space: nowrap;
 }
 
 .word {

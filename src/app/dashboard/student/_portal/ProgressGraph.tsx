@@ -223,6 +223,17 @@ export function Graph({
     if (x(mark.day) >= pad.left + 16 || !climbs) return top - 11;
     return top + 21 <= floor - 4 ? top + 21 : null;
   };
+  /** Where its words stand against the point: in the middle, or on the side the line does not come down from or climb
+   *  away to, which went through them. */
+  const scoreSide = (mark: Dot): "start" | "middle" | "end" => {
+    const above = (side: -1 | 1) =>
+      points.some((p) => {
+        const off = (x(p.day) - x(mark.day)) * side;
+        return off > 0 && off <= 20 && y(p.value) < y(mark.value) - 8;
+      });
+    if ((scoreY(mark) ?? 0) > y(mark.value)) return "middle";
+    return above(-1) ? "start" : above(1) && x(mark.day) >= pad.left + 40 ? "end" : "middle";
+  };
   // up the side, a mark is written only if it clears the one above it by 16 pixels: on a low graph
   // every second one is left as a line alone, and the top mark is always written
   const written = new Set<number>();
@@ -395,9 +406,13 @@ export function Graph({
               {marked.length <= 6 && scoreY(mark) !== null && (
                 <text
                   className={styles.examScore}
-                  x={Math.max(pad.left + 16, x(mark.day))}
+                  x={
+                    scoreSide(mark) === "middle"
+                      ? Math.max(pad.left + 16, x(mark.day))
+                      : x(mark.day) + (scoreSide(mark) === "start" ? 1 : -1)
+                  }
                   y={scoreY(mark) ?? undefined}
-                  textAnchor="middle"
+                  textAnchor={scoreSide(mark)}
                 >
                   {format(mark.value)}
                 </text>
