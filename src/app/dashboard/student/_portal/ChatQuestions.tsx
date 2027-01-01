@@ -3,11 +3,11 @@
 // Questions in Chat (founder, 2026-11-16).
 //   QuestionPicker   the student's bookmarked and flagged questions as a grid, each card saying its
 //                    skill, its side of the test, where it was met, and how it begins, with a row
-//                    of sorts over them. Pressing one chooses it; pressing anywhere outside, or
-//                    Escape, leaves without choosing.
+//                    of sorts over them. Pressing one chooses it; Close, pressing anywhere outside,
+//                    or Escape leaves without choosing.
 //   QuestionView     a question sent in a chat, opened to the whole screen with its choices, so
-//                    the people in the chat can work on it together. Anywhere outside, or Escape,
-//                    closes it.
+//                    the people in the chat can work on it together. Close, anywhere outside, or
+//                    Escape closes it.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
@@ -80,11 +80,12 @@ const Whole = ({ children }: { children: ReactNode }) => {
   return frame ? createPortal(children, frame) : null;
 };
 
-/** The way out for a screen reader on a phone, which has no Escape and cannot press outside. Never
- *  seen, and no Tab stop. */
+/** The way out that can be seen: a phone has no Escape, and little of the page shows outside. */
 const Close = ({ onLeave }: { onLeave: () => void }) => (
-  <button type="button" className={styles.hidden} tabIndex={-1} onClick={onLeave}>
-    Close
+  <button type="button" className={styles.close} aria-label="Close" onClick={onLeave}>
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M7 7l10 10M17 7L7 17" />
+    </svg>
   </button>
 );
 
@@ -168,6 +169,7 @@ export function QuestionPicker({
                 </button>
               ))}
             </div>
+            <Close onLeave={onLeave} />
           </header>
           {(shown.length === 0 || unread) && (
             <p className={styles.none}>
@@ -176,7 +178,7 @@ export function QuestionPicker({
                 : coming
                   ? "Loading your questions"
                   : sort === "All"
-                    ? "No bookmarked questions yet"
+                    ? "No bookmarked or flagged questions yet"
                     : "None here yet"}
             </p>
           )}
@@ -193,7 +195,6 @@ export function QuestionPicker({
               </li>
             ))}
           </ul>
-          <Close onLeave={onLeave} />
         </div>
       </div>
     </Whole>
@@ -212,6 +213,7 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
           aria-label={q.skill}
           onClick={(e) => e.stopPropagation()}
         >
+          <Close onLeave={onLeave} />
           <p className={styles.where}>
             <b>{q.skill}</b>
             <span>
@@ -230,7 +232,6 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
             ))}
           </ol>
           <p className={styles.hint}>The answer isn&rsquo;t shown here.</p>
-          <Close onLeave={onLeave} />
         </div>
       </div>
     </Whole>
