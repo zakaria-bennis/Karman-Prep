@@ -10,12 +10,6 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
   isPlaceholderCustomer: (id: string | null) => !id || id.startsWith("cus_dev"),
   mayCreateTestCustomer: () => mayCreate.value,
 }));
-vi.mock("./seats", () => ({
-  paidBy: (
-    row: { stripe_customer_id: string | null; details: { buyer?: unknown } | null },
-    id: string
-  ) => !!row.stripe_customer_id && row.details?.buyer === id,
-}));
 
 import type { UntypedAdmin } from "@/lib/school/db";
 import { billingSource } from "./billing";
