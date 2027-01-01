@@ -6,10 +6,22 @@
 // being assigned").
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { examLevel, examName, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
-import { initials } from "@/lib/tutor-portal/assign-view";
+import { initials, type AssignGroup } from "@/lib/tutor-portal/assign-view";
 import { Sheet, byArrow } from "./Bits";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
+
+/** A class's numbers: its latest exam, or how many they are. */
+export const classFacts = ({ lastForm, average, finished }: AssignGroup, of: number) =>
+  lastForm !== null
+    ? ([
+        [average ?? "None", `${examName(lastForm, true)} average`],
+        [`${finished} of ${of}`, `finished ${examName(lastForm, true)}`],
+      ] as const)
+    : ([
+        [average ?? "None", "Exams taken"],
+        [of, "Students"],
+      ] as const);
 
 /** Numbers in a row, each over what it is. */
 export const Facts = ({ of }: { of: readonly (readonly [string | number, string])[] }) => (

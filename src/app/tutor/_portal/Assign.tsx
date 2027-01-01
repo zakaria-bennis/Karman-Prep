@@ -10,17 +10,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
 import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
-import type {
-  AssignGroup,
-  AssignSkill,
-  AssignStudent,
-  AssignView,
-} from "@/lib/tutor-portal/assign-view";
+import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/names";
 import { awayWords } from "@/lib/tutor-portal/rules";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
-import { ExamPicker, Facts, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
+import { ExamPicker, Facts, Initials, classFacts, LevelPill, Stamped, Tick } from "./AssignParts";
 import { countFor } from "@/lib/play/mistake-homework";
 import {
   AssignMistakes,
@@ -34,7 +29,7 @@ import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } f
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
 import { FINDINGS_MAX, useFindings } from "./useFindings";
-import type { Detail } from "./useAssignOpen";
+import type { Detail, Draft } from "./useAssignOpen";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -45,24 +40,11 @@ const SHOW = 8;
 /** Found by its name or its domain's. */
 const named = (s: (typeof SKILLS72)[number], q: string) =>
   s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q);
-type When = "next" | "three" | "week";
 const ALL = "all";
 const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
 
 /** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
 export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
-
-/** A class's numbers: its latest exam, or how many they are. */
-const facts = ({ lastForm, average, finished }: AssignGroup, of: number) =>
-  lastForm !== null
-    ? ([
-        [average ?? "None", `${examName(lastForm, true)} average`],
-        [`${finished} of ${of}`, `finished ${examName(lastForm, true)}`],
-      ] as const)
-    : ([
-        [average ?? "None", "Exams taken"],
-        [of, "Students"],
-      ] as const);
 
 /** Names one press of Assign, so a press that arrives twice is given once. A browser without it goes without. */
 const newSend = () => globalThis.crypto?.randomUUID?.();
@@ -108,17 +90,23 @@ export default function Assign({
   const [view, setView] = useState<AssignView | null>(null);
   const [error, setError] = useState<string | null>(null);
   // "all" is a whole class; otherwise the students ticked
-  const [who, setWho] = useState<string[]>(start ? [start] : []);
+  const left = kept?.draft;
+  const [who, setWho] = useState<string[]>(left?.who ?? (start ? [start] : []));
   // on a phone the list and the detail are two steps
   const [own, setOwn] = useState(!!start && start !== ALL);
   const { on: detail, set: setDetail } = kept ?? { on: own, set: setOwn };
-  const [picks, setSkills] = useState<string[]>(picked.slice(0, MAX));
-  const [examOn, setExamOn] = useState(false);
-  const [exam, setExam] = useState<number | null>(null);
-  const [mistakes, setMistakes] = useState<MistakeChoice>(NO_MISTAKES);
+  const [picks, setSkills] = useState<string[]>(left?.skills ?? picked.slice(0, MAX));
+  const [examOn, setExamOn] = useState(left?.examOn ?? false);
+  const [exam, setExam] = useState<number | null>(left?.exam ?? null);
+  const [mistakes, setMistakes] = useState<MistakeChoice>(left?.mistakes ?? NO_MISTAKES);
   const [picking, setPicking] = useState(false);
   const [find, setFind] = useState("");
-  const [when, setWhen] = useState<When | null>(null);
+  const [when, setWhen] = useState<Draft["when"]>(left?.when ?? null);
+  const keep = kept?.keep;
+  useEffect(
+    () => keep?.({ who, skills: picks, examOn, exam, mistakes, when }),
+    [keep, who, picks, examOn, exam, mistakes, when]
+  );
   const [busy, setBusy] = useState(false);
   /** `at`: the skill whose press it answers, which it is said under. The button is far below. */
   const [problem, setSaid] = useState<{ says: string; at?: string } | null>(null);
@@ -278,7 +266,9 @@ export default function Assign({
         ? (known?.nextAt ?? nextClass)
         : null;
   const nextName =
-    cohortId || demo?.view.group || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
+    cohortId || demo?.view.group || (nextAt && nextAt === nextClass)
+      ? "Next class"
+      : "Next session";
   // homework is never due the day it is given (lib/tutor-portal/tasks.ts): with the class today, that is tomorrow
   const nextDue = nextAt && [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!;
   const nextWord = nextAt && keyOf(new Date(nextAt)) !== nextDue ? "Tomorrow" : nextName;
@@ -546,7 +536,7 @@ export default function Assign({
                 <Facts
                   of={[
                     ...(whole && group
-                      ? facts(group, view.students.length)
+                      ? classFacts(group, view.students.length)
                       : [
                           [
                             student?.last?.total ?? "None",

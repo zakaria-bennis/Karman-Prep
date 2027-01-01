@@ -239,7 +239,12 @@ function PlanView({
   );
 }
 
-export default function StudentPage({
+/** One student's page is not the next one's: what is open in it is theirs. */
+export default function StudentPage(props: Parameters<typeof One>[0]) {
+  return <One key={props.clerkId} {...props} />;
+}
+
+function One({
   clerkId,
   onGo,
   statuses = false,
@@ -252,6 +257,7 @@ export default function StudentPage({
   const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const known = data.students.find((x) => x.clerkId === clerkId);
+  const assigning = useAssignOpen<string[]>(`student ${clerkId}`, []);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
   if (got.state === "loading")
@@ -280,7 +286,14 @@ export default function StudentPage({
       </div>
     );
   return (
-    <Open key={clerkId} v={got.view} again={again} back={back} onGo={onGo} statuses={statuses} />
+    <Open
+      v={got.view}
+      again={again}
+      back={back}
+      onGo={onGo}
+      statuses={statuses}
+      assigning={assigning}
+    />
   );
 }
 
@@ -292,16 +305,17 @@ function Open({
   back,
   onGo,
   statuses,
+  assigning,
 }: {
   v: StudentView;
   again: () => void;
   back: { label: string; go: () => void };
   onGo: Go;
   statuses: boolean;
+  assigning: ReturnType<typeof useAssignOpen<string[]>>;
 }) {
   const data = useTutor();
   const refresh = useQuietRefresh();
-  const { asked: assign, ...assigning } = useAssignOpen<string[]>("student", []);
   const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
   const [add, setAdd] = useState(false);
   const plan = usePlan(v.plan, { studentClerkId: v.clerkId });
@@ -311,7 +325,7 @@ function Open({
 
   // Assign is a page of its own. A class student opens their class's list with them chosen; a
   // Private or code student opens the tutor's other students of the same kind.
-  if (assign !== null)
+  if (assigning.asked !== null)
     return (
       <Assign
         title="Assign"
@@ -330,7 +344,7 @@ function Open({
               }
         }
         start={v.id}
-        picked={assign}
+        picked={assigning.asked}
         onChanged={again}
       />
     );

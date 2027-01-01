@@ -51,7 +51,12 @@ const takeWord = (iso: string, now: number) => {
   return `Take ${day === "today" || day === "yesterday" ? `${day}'s` : day}`;
 };
 
-export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: Go }) {
+/** One class's page is not the next one's: what is open in it is theirs. */
+export default function ClassPage(props: { cohortId: string; onGo: Go }) {
+  return <One key={props.cohortId} {...props} />;
+}
+
+function One({ cohortId, onGo }: { cohortId: string; onGo: Go }) {
   const { classes } = useTutor();
   const [view, setView] = useState<ClassView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +66,7 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
       .catch(() => setError("This page didn't load. Check the connection and try again."));
   }, [cohortId]);
   useEffect(load, [load]);
+  const assigning = useAssignOpen<string[]>(`class ${cohortId}`, []);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
   const name = view?.name ?? classes?.find((x) => x.id === cohortId)?.name ?? "Class";
 
@@ -92,22 +98,23 @@ export default function ClassPage({ cohortId, onGo }: { cohortId: string; onGo: 
         <Blank />
       </div>
     );
-  return <Class view={view} load={load} back={back} onGo={onGo} />;
+  return <Class view={view} load={load} assigning={assigning} back={back} onGo={onGo} />;
 }
 
 function Class({
   view,
   load,
+  assigning,
   back,
   onGo,
 }: {
   view: ClassView;
   load: () => void;
+  assigning: ReturnType<typeof useAssignOpen<string[]>>;
   back: { label: string; go: () => void };
   onGo: Go;
 }) {
   const { readOnly } = useTutor();
-  const { asked: assign, ...assigning } = useAssignOpen<string[]>("class", []);
   const [attend, setAttend] = useState<Held | null>(null);
   const [all, setAll] = useState(false);
   const now = useClock();
@@ -130,7 +137,7 @@ function Class({
   const [plan, save, saveError] = usePlan(view.plan, { cohortId: view.id });
 
   // Assign is a page of its own, over the class: the whole class first, then any student in it
-  if (assign !== null)
+  if (assigning.asked !== null)
     return (
       <Assign
         title="Assign"
@@ -138,7 +145,7 @@ function Class({
         detail={assigning.detail}
         source={{ cohortId: view.id }}
         start="all"
-        picked={assign}
+        picked={assigning.asked}
         onChanged={load}
       />
     );
