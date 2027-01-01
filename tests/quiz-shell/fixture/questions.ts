@@ -1,4 +1,5 @@
 // Karman-original fixture questions (rule 45: never imported from College Board material).
+import { FIGURE_SAMPLES } from "@/app/dev/glass-tints/figure-questions";
 import type { StudentQuizQuestion, StudentQuizReview } from "../../../src/types/quiz";
 
 type Seed = Partial<StudentQuizQuestion> & {
@@ -187,6 +188,19 @@ export const WIDE_MATH = [
     correct: "A",
     explanation: "Multiply the factors.",
   }),
+];
+
+const two = FIGURE_SAMPLES.histograms;
+const graphs = make({
+  id: "two-graphs",
+  question_text: two.text,
+  choices: two.choices,
+  correct: "B",
+  explanation: two.why,
+});
+/** Two graphs side by side, laid out at the width they get. */
+export const TWO_GRAPHS = [
+  { ...graphs, q: { ...graphs.q, figure_kind: "spec" as const, figure_spec: two.spec } },
 ];
 
 /** A longer set of simple items for navigator and progress tests. */
