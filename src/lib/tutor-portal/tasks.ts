@@ -15,6 +15,9 @@
 // A student who is slipping is not a task: nothing finishes it in one press, so Today lists them
 // apart (slipping).
 import { notTaught } from "@/lib/attendance/rules";
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { addDayKey } from "@/lib/dates/calendar-days";
+import { zoneFor } from "@/lib/mail/session-at";
 import { isOverdue, type TutorFamily } from "@/lib/tutor-parent/model";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
 import { noteDue } from "./rules";
@@ -47,20 +50,16 @@ export type Task =
 export const markId = (kind: ChatMark["kind"], clerkId: string, at: string) =>
   `${kind} ${clerkId} ${at}`;
 
-const local = (ms: number) => {
-  const d = new Date(ms);
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
-};
-
-/** The day homework is due: the day of the next session within two weeks, never today, else a week
- *  from now. */
-export function dueFor(next: string | null, now: number): string {
+/** The day homework is due, by the tutor's own clock: the day of the next session within two weeks, never
+ *  today, else a week from now. */
+export function dueFor(next: string | null, now: number, zone: string): string {
+  const day = (ms: number) => dayKeyIn(new Date(ms), zoneFor(zone).timeZone);
+  const today = day(now);
   if (next) {
     const at = Date.parse(next);
-    if (at - now < 14 * DAY && local(at) > local(now)) return local(at);
+    if (at - now < 14 * DAY && day(at) > today) return day(at);
   }
-  return local(now + 7 * DAY);
+  return addDayKey(today, 7);
 }
 
 export function tasksOf(

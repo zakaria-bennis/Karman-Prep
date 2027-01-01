@@ -72,7 +72,7 @@ export function codeStatusInput(
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(v.next?.at ?? null, now),
+    due: dueFor(v.next?.at ?? null, now, at.zone),
     next: v.next
       ? {
           start: v.next.at,

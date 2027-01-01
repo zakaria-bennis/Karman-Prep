@@ -81,8 +81,8 @@ export interface StatusDraft extends Status {
   open: number;
   /** When the session ended (ISO). */
   ended: string;
-  /** The next session with this student (ISO): homework is due that day. */
-  nextAt: string | null;
+  /** The day its homework is due ("2027-01-05"), by the tutor's own clock. */
+  due: string;
   /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
   /** Why there is no transcript, or null when there is one. */
@@ -254,7 +254,7 @@ export async function buildStatusDraft(
     reviewed,
     facts: statusFacts(view),
     homework: picks.map((p) => p.skill),
-    due: dueFor(view.next?.at ?? null, Date.now()),
+    due: dueFor(view.next?.at ?? null, Date.now(), caller.zone),
     next: view.next
       ? {
           start: view.next.at,
@@ -326,7 +326,7 @@ export async function buildStatusDraft(
     overdue,
     open: openHomework.length,
     ended: booking.end,
-    nextAt: view.next?.at ?? null,
+    due: input.due,
     notes: kept ? { source: kept.source, body: kept.body, ...transcriptGlance(kept.body) } : null,
     why: transcript ? null : whyNone(zoomGap(mine, zoomOpenTo("staff")), booking.end, Date.now()),
     zoom: !!mine?.zoom_connected_at,

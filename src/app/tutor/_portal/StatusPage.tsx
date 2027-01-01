@@ -15,7 +15,6 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { dueFor } from "@/lib/tutor-portal/tasks";
 import { actionAssign } from "./actions";
 import { Empty } from "./Bits";
 import { markDone } from "./doneToday";
@@ -196,7 +195,7 @@ export default function StatusPage({
 
   const offered = [...draft.picks, ...draft.others];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
-  const dueOn = dueFor(draft.nextAt, Date.now());
+  const dueOn = draft.due;
   const channels = (Object.keys(WHERE) as Channel[]).filter(
     (c) => c === "portal" || !!draft.can[c]
   );

@@ -8,6 +8,7 @@ import type { ComponentProps } from "react";
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({ actionAssign: vi.fn(async () => ({ ok: true, value: 1 })) }));
+vi.mock("./own-session-actions", () => ({}));
 vi.mock("./code-status-actions", () => ({
   actionKeepCodeStatus: vi.fn(async () => ({ ok: true })),
   actionReopenCodeStatus: vi.fn(async () => ({ ok: true })),

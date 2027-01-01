@@ -37,6 +37,7 @@ import { dayIn, useTutor } from "./tutorData";
 import { NoTranscript } from "./NoTranscript";
 import { SentStatus } from "./SentStatus";
 import { Empty } from "./Bits";
+import { zoneHere } from "./useFits";
 import { asLeft, nextMark, remember, remembered } from "./statusMemory";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -86,7 +87,7 @@ async function copyNow(text: string): Promise<boolean> {
 function upToDate(words: string, nextAt: string | null): string {
   const today = localDay(new Date());
   const said = dueIn(words, today);
-  return said && said < today ? withDue(words, dueFor(nextAt, Date.now())) : words;
+  return said && said < today ? withDue(words, dueFor(nextAt, Date.now(), zoneHere())) : words;
 }
 
 /** Choices as pills, any few of them. */
@@ -186,7 +187,7 @@ export function CodeStatus({
       start && {
         start,
         minutes: at.minutes,
-        zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        zone: zoneHere(),
         taught: [],
         homework,
       },
@@ -196,7 +197,7 @@ export function CodeStatus({
     () => (session ? draftCodeStatus(v, session, name) : null),
     [v, session, name]
   );
-  const due = (own && dueIn(own, localDay(new Date()))) || dueFor(nextAt, Date.now());
+  const due = (own && dueIn(own, localDay(new Date()))) || dueFor(nextAt, Date.now(), zoneHere());
   const setting = JSON.stringify([[...homework].sort(), due]);
   const isSet = set === setting;
   // the written one's homework sentence always names what is ticked

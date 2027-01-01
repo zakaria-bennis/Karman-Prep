@@ -42,7 +42,7 @@ const DRAFT = {
   overdue: 0,
   open: 0,
   ended: new Date(Date.now() - 3_600_000).toISOString(),
-  nextAt: null,
+  due: "2027-01-05",
   notes: null,
   zoom: false,
   fireflies: false,
