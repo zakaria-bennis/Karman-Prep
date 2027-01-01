@@ -15,7 +15,7 @@ import { zoomed } from "@/lib/flight/hold";
 import { INTRO_SEEN } from "@/components/site/home/intro/boot";
 import { Walk } from "@/lib/gallery/walk";
 import { goBackUp, pageAbove } from "@/lib/gallery/way";
-import { stillChosen } from "@/lib/painting/motion";
+import { prefersStill } from "@/lib/painting/motion";
 import { ROUTES } from "../routes";
 
 interface Words {
@@ -100,19 +100,14 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     setWalking(on);
     setOffer(!on);
     /* the footer's button and the device's own setting: held still means reading */
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const still = () => {
-      if (!reduce.matches && !stillChosen()) return;
+      if (!prefersStill()) return;
       turn(false);
       setOffer(false);
     };
     still();
     document.addEventListener("karman:motion", still);
-    reduce.addEventListener("change", still);
-    return () => {
-      document.removeEventListener("karman:motion", still);
-      reduce.removeEventListener("change", still);
-    };
+    return () => document.removeEventListener("karman:motion", still);
   }, [root, turn]);
 
   /* the logo, "Leave" and, in the hall, Escape and the step past the last exhibit */

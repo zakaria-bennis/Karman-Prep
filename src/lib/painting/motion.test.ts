@@ -14,7 +14,7 @@ vi.stubGlobal("matchMedia", () => ({
   addEventListener: (_: string, fn: () => void) => device.hear.add(fn),
   removeEventListener: (_: string, fn: () => void) => device.hear.delete(fn),
 }));
-const { MOTION_KEY, onStill, prefersStill, setStillChosen, STILL_ATTR, stillChosen } =
+const { glide, MOTION_KEY, onStill, prefersStill, setStillChosen, STILL_ATTR, stillChosen } =
   await import("./motion");
 const { useStill } = await import("./useStill");
 
@@ -126,4 +126,14 @@ it.each([0.05, 0.3, 0.55, 0.95])("ends GSAP's, pressed %s of the way through", a
   expect(waiting.at).toBe(0);
   off();
   paused.kill();
+});
+
+it("a page glides to a place in itself, and is there at once while less motion is asked for", async () => {
+  expect(glide()).toBe("smooth");
+  await press(true);
+  expect(glide()).toBe("auto");
+  await press(false);
+  device.still = true;
+  expect(glide()).toBe("auto");
+  device.still = false;
 });

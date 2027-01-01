@@ -51,6 +51,9 @@ export function prefersStill(): boolean {
 /** The device's own setting, now. */
 export const deviceStill = () => typeof matchMedia === "function" && matchMedia(DEVICE).matches;
 
+/** How a page or a list goes to a place in itself: it glides there, or is there at once. */
+export const glide = (): ScrollBehavior => (prefersStill() ? "auto" : "smooth");
+
 /** Calls `fn` at the moment stillness is asked for, to go to its resting position. Returns the way to stop listening. */
 export function onStill(fn: () => void): () => void {
   const told = () => {

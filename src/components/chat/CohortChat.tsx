@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Image as ImageIcon, Send, Pin, X } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PHOTO_ERROR, preparePhoto } from "@/lib/chat/photo";
+import { glide } from "@/lib/painting/motion";
 
 interface Props {
   /** chat_channels.id — UUID, NOT the Slack channel id. */
@@ -179,7 +180,7 @@ export function CohortChat({
             requestAnimationFrame(() => {
               scrollRef.current?.scrollTo({
                 top: scrollRef.current.scrollHeight,
-                behavior: "smooth",
+                behavior: glide(),
               });
             });
           } catch (err) {
@@ -242,7 +243,7 @@ export function CohortChat({
         console.error("[CohortChat] post-send refetch failed:", err);
       }
       requestAnimationFrame(() => {
-        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: glide() });
       });
     } catch (err) {
       setSendError((err as Error).message ?? "Network error");
