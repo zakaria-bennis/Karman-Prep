@@ -15,6 +15,7 @@ export const APP_ROUTES: readonly string[] = [
   "/admin/bank/remixes",
   "/admin/bank/reports",
   "/admin/bank/review",
+  "/admin/cancel/[checkout]",
   "/admin/claims",
   "/admin/cohorts",
   "/admin/cohorts/[id]",
