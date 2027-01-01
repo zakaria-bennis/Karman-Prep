@@ -115,12 +115,21 @@
   flex-direction: column;
   gap: 12px;
   height: calc(var(--win-h, 100dvh) - var(--off) - var(--kids) - var(--reads));
-  min-height: 340px;
+  /* low enough for a phone on its side and a window at 200%: taller than its room, the box to write in
+     stood under the bar (2027-01-01) */
+  min-height: 132px;
 }
 
 /* nothing said yet: its line sits in the middle of the room */
 .thread > div {
   flex: 1 1 auto;
+}
+
+@media (max-height: 480px) {
+  .portal .thread > div {
+    min-height: 0;
+    padding-block: 0;
+  }
 }
 
 .bubbles {

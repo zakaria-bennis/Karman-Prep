@@ -134,6 +134,28 @@ describe("Chat", () => {
     expect(screen.queryByText("Same words")).toBeNull();
   });
 
+  it("never cuts a long message: the whole of it is tried, and the answer says it is too long", async () => {
+    const long = "word ".repeat(1000).trim();
+    actions.sendMessageAction.mockResolvedValue({
+      ok: false,
+      text: "Keep it under 4,000 characters.",
+    });
+    render(
+      <Ctx.Provider value={portal()}>
+        <Chat />
+      </Ctx.Provider>
+    );
+    const box = () => screen.getByPlaceholderText<HTMLTextAreaElement>(/^Write to/);
+    // a box with a limit drops the end of pasted words without a sign
+    expect(box().maxLength).toBe(-1);
+    fireEvent.change(box(), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await settled();
+    expect(actions.sendMessageAction.mock.calls[0][0]).toMatchObject({ body: long });
+    expect(screen.getByRole("alert").textContent).toBe("Keep it under 4,000 characters.");
+    expect(box().value).toBe(long);
+  });
+
   it("keeps what was typed while a message failed to send", async () => {
     let answer = (_: unknown) => {};
     actions.sendMessageAction.mockReturnValue(new Promise((r) => (answer = r)));

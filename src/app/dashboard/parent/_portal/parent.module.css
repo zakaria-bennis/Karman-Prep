@@ -87,6 +87,11 @@
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* a control reached with the Tab key stops above the bar, not under it: the bar's 76 and the room round it */
+  :global(html):has(.portal) {
+    scroll-padding-block: 12px calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+  }
+
   /* one class only: the shell hides the other form's list (data-form) with two */
   .items {
     display: flex;

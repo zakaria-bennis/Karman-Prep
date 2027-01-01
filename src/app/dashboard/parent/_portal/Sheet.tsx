@@ -80,7 +80,6 @@ export function Sheet({ ask, onClose }: { ask: MessageAsk | null; onClose: () =>
             <span className={styles.hidden}>{PROMPT[ask.kind]}</span>
             <textarea
               value={body}
-              maxLength={4000}
               rows={4}
               placeholder={PROMPT[ask.kind]}
               onChange={(e) => setBody(e.target.value)}

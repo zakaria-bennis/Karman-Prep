@@ -281,7 +281,6 @@ function Talk({ to, name, onSupport }: { to: ChatWith; name: string; onSupport: 
             <textarea
               value={draft}
               rows={1}
-              maxLength={4000}
               placeholder={`Write to ${name}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
