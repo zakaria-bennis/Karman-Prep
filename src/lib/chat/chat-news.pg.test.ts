@@ -164,6 +164,14 @@ describe.skipIf(!target)("the chat's news on Postgres", () => {
     expect(threads(TUTOR)).toBe("ana|hello|f|1");
   });
 
+  it("never lists a message that was stopped as the last one, not for its writer either", () => {
+    sql(dm(OMAR, MAYA, "moderation_status='rejected'"));
+    expect(threads(OMAR)).toBe("");
+    sql(`insert into public.direct_messages (sender_id, recipient_id, content, created_at)
+      values ('${OMAR}', '${MAYA}', 'earlier', now() - interval '1 hour')`);
+    expect(threads(OMAR)).toBe("maya|earlier|t|0");
+  });
+
   it("keeps a former tutor, now a student, out of the chats they had as a tutor", () => {
     sql(`update public.users set role = 'student' where id = '${TUTOR}';
       insert into public.tutor_assignments values ('${TUTOR}', '${OMAR}', now());

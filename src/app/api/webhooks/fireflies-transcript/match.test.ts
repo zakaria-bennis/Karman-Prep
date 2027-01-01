@@ -55,9 +55,9 @@ const session = (id: string, minutes: number, more: Row = {}) => ({
   ...more,
 });
 /** The sessions that hold the transcript after a recording of 8 PM came in. */
-const send = async (bookings: Row[], said: Row = {}) => {
+const send = async (bookings: Row[], said: Row = {}, tutor_settings: Row[] = []) => {
   const users = bookings.map((b) => ({ id: b.student_id, email: `${b.id}@example.invalid` }));
-  t.rows = { webhook_events: [], bookings, users, notifications: [] };
+  t.rows = { webhook_events: [], bookings, users, notifications: [], tutor_settings };
   t.fetch.mockResolvedValue({
     sentences: [{ speaker_name: "Jo", text: "hello", start_time: 0 }],
     duration: 60,
@@ -119,6 +119,22 @@ it("without a room, needs the student among those who attended", async () => {
   expect((await send(one)).got).toEqual([]);
   const meeting_attendees = [{ displayName: null, email: "Mine@example.invalid" }];
   expect((await send(one, { meeting_attendees })).got).toEqual(["mine"]);
+});
+
+it("with no room noted, takes the session of the tutor whose own link is the room", async () => {
+  const link = (tutor: string, room: string) => [
+    { tutor_user_id: tutor, zoom_link: `https://us02web.zoom.us/j/${room}?pwd=x` },
+  ];
+  const all = [
+    session("hers", 0, noRoom),
+    session("another tutor's", 0, { ...noRoom, tutor_id: "al" }),
+  ];
+  expect((await send(all, {}, link("jo", ROOM))).got).toEqual(["hers"]);
+  expect((await send(all, {}, link("jo", `${ROOM}1`))).got).toEqual([]);
+  // two of hers that could both be it, and one that has another room: none
+  expect((await send([...all, session("next", 15, noRoom)], {}, link("jo", ROOM))).got).toEqual([]);
+  const elsewhere = { zoom_meeting_id: "82222222222", zoom_join_url: null };
+  expect((await send([session("else", 0, elsewhere)], {}, link("jo", ROOM))).got).toEqual([]);
 });
 
 it("gives a class's recording to the class once", async () => {
