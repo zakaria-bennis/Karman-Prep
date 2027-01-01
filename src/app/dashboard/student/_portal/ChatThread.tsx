@@ -19,6 +19,7 @@ import {
   type Thread,
 } from "./chatStore";
 import styles from "./chat.module.css";
+import { FullWords } from "./ChatFull";
 import { unsent } from "./chatUnsent";
 import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
@@ -198,9 +199,11 @@ export default function ChatThread({
   const lastMine = [...thread.msgs].reverse().find((m) => m.from === "me");
   const quoted = thread.msgs.find((m) => m.id === replyTo);
 
-  // the newest message is kept in view; one who has scrolled up to read is left there
-  const { onScroll, onPhoto } = useChatScroll(flow, {
+  // the newest message is kept in view; one who has scrolled up to read is left there, and reads on to the first
+  const { reading, onScroll, onPhoto } = useChatScroll(flow, {
     id: thread.id,
+    first: thread.msgs[0]?.id,
+    more: !!thread.more,
     last: last?.id,
     sending: last?.from === "me" && last.state === "sending",
     stir: [
@@ -269,8 +272,13 @@ export default function ChatThread({
       {note}
 
       <div className={styles.flow} ref={flow} onScroll={onScroll} onClick={() => setPicked(null)}>
-        {/* a parent can read this one chat, and the student is told so */}
-        {thread.kind === "tutor" && !thread.closed && (
+        {reading && (
+          <p className={styles.note} role="status">
+            Loading
+          </p>
+        )}
+        {/* a parent can read this one chat, and the student is told so, at its very top */}
+        {thread.kind === "tutor" && !thread.closed && !thread.more && (!live || thread.loaded) && (
           <p className={styles.note}>Your parent can read this chat.</p>
         )}
         {live && !thread.loaded && (
@@ -302,7 +310,7 @@ export default function ChatThread({
                   {nameOf(reply.from)}: {gist(reply)}
                 </p>
               )}
-              <div className={styles.row}>
+              <div className={styles.row} data-msg>
                 {!mine &&
                   faced &&
                   (first ? <Face who={m.from} /> : <span className={styles.gap} />)}
@@ -487,12 +495,7 @@ export default function ChatThread({
               </button>
             </p>
           )}
-          {draft.length >= MESSAGE_MAX && (
-            <p className={styles.hours} role="status">
-              That&rsquo;s the most one message can hold ({MESSAGE_MAX.toLocaleString("en-US")}{" "}
-              characters). Send the rest in another.
-            </p>
-          )}
+          <FullWords words={draft} max={MESSAGE_MAX} />
           <form
             className={styles.write}
             onSubmit={(e) => {

@@ -293,6 +293,8 @@
   padding: 12px 14px 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* the page itself keeps the place of whoever is reading (useChatScroll.ts) */
+  overflow-anchor: none;
   transform: translateZ(0);
 }
 

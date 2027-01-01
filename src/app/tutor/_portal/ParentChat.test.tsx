@@ -63,3 +63,10 @@ it("still says a message didn't go out after the chat is read again", async () =
   expect(screen.getByRole("alert")).toHaveTextContent("That didn't send.");
   expect(box()).toHaveValue("Hello");
 });
+
+it("says so when a message can hold no more", () => {
+  type("a".repeat(3999));
+  expect(screen.queryByText(/4,000 characters/)).toBeNull();
+  type("a".repeat(4000));
+  expect(screen.getByRole("status")).toHaveTextContent(/4,000 characters/);
+});

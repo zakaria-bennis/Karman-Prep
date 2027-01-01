@@ -4,6 +4,7 @@
 // are, and one parent's chat open beside the list. It looks as every chat there does (chat.module.css).
 import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
+import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
 import kit from "@/components/portal-kit/kit.module.css";
 import { KIND_LABEL } from "@/lib/parent/messages-model";
 import type { TutorFamily, TutorParentLine } from "@/lib/tutor-parent/model";
@@ -17,6 +18,8 @@ import s from "./parentChat.module.css";
 const SHOWN = 4;
 /** How often an open chat looks for new words. */
 const LOOK_MS = 20_000;
+/** What one message can hold (lib/parent/messages-model.ts). */
+const MOST = 4000;
 
 export const parentOf = (f: TutorFamily) => `${f.student}\u2019s parent`;
 
@@ -198,6 +201,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       )}
       {!readOnly && (
         <footer>
+          <FullWords words={draft} max={MOST} />
           <form
             className={chat.write}
             onSubmit={(e) => {
@@ -206,10 +210,10 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
             }}
           >
             <textarea
-              className={`${chat.field} ${s.field}`}
+              className={chat.field}
               rows={1}
               value={draft}
-              maxLength={4000}
+              maxLength={MOST}
               placeholder="Message"
               aria-label="Message"
               onChange={(e) => setDraft(e.target.value)}
