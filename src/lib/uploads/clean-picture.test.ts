@@ -59,9 +59,34 @@ describe("a picture kept for a chat", () => {
     expect(await sharp(kept).raw().toBuffer()).toEqual(await sharp(taken).raw().toBuffer());
   });
 
-  it("a still GIF is kept", async () => {
-    const taken = await still().gif().toBuffer();
-    expect(clean(taken).equals(taken)).toBe(true);
+  it("a still GIF is kept, without its notes or what follows its end", async () => {
+    const taken = await sharp({
+      create: {
+        width: 40,
+        height: 20,
+        channels: 4,
+        background: { r: 200, g: 40, b: 40, alpha: 0 },
+      },
+    })
+      .gif()
+      .toBuffer();
+    const note = Buffer.from([0x21, 0xfe, 6, ...Buffer.from("Madeup"), 0]);
+    const head = 13 + 3 * 2 ** ((taken[10] & 7) + 1) * (taken[10] >> 7);
+    const noted = Buffer.concat([
+      taken.subarray(0, head),
+      note,
+      taken.subarray(head),
+      Buffer.from("after the end"),
+    ]);
+    const kept = clean(noted);
+    expect(kept.includes("Madeup")).toBe(false);
+    expect(kept.includes("after the end")).toBe(false);
+    expect(kept[kept.length - 1]).toBe(0x3b);
+    // the same picture, see-through where it was
+    expect(await sharp(kept).ensureAlpha().raw().toBuffer()).toEqual(
+      await sharp(taken).ensureAlpha().raw().toBuffer()
+    );
+    expect((await sharp(kept).metadata()).hasAlpha).toBe(true);
   });
 
   it.each(["gif", "webp"] as const)("a moving %s is refused", async (kind) => {

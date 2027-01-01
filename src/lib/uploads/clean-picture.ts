@@ -162,15 +162,24 @@ function gif(b: Uint8Array): CleanPicture {
   const table = (flags: number) => (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
   if (b.length < 14) return BROKEN;
   let at = 13 + table(b[10]);
+  const parts: Uint8Array[] = [b.subarray(0, at)];
   let frames = 0;
   while (at < b.length) {
+    const from = at;
+    // the end: only the picture itself is kept
     if (b[at] === 0x3b) break;
-    if (b[at] === 0x21) at = past(at + 2);
-    else if (b[at] === 0x2c) {
+    if (b[at] === 0x21) {
+      at = past(at + 2);
+      // how it is drawn, such as what is see-through, and not its notes
+      if (b[from + 1] === 0xf9) parts.push(b.subarray(from, at));
+    } else if (b[at] === 0x2c) {
       if (++frames > 1) return MOVING;
       if (at + 10 >= b.length) return BROKEN;
       at = past(at + 10 + table(b[at + 9]) + 1);
+      parts.push(b.subarray(from, at));
     } else return BROKEN;
   }
-  return frames === 1 ? { ok: true, bytes: b } : BROKEN;
+  if (frames !== 1) return BROKEN;
+  parts.push(new Uint8Array([0x3b]));
+  return { ok: true, bytes: joined(parts) };
 }
