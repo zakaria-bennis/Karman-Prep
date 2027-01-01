@@ -5,7 +5,7 @@
 // recording, and the offer to keep sessions in the family's own calendar.
 import gsap from "gsap";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
 import { getCalendarFeedLinks } from "@/app/dashboard/calendar-feed-actions";
 import { MOVES_USED, weeklyCap } from "@/lib/bookings/rules";
@@ -191,7 +191,8 @@ export function Next({
   const real = isReal();
   const raw = doorOf(session, now);
   // Joined, it stays too: a call that drops is joined again.
-  const door = real && (raw === "closed" || raw === "in") ? "open" : raw;
+  // And past its end while it is still held (useRunningOver.ts), which is when its card is still here.
+  const door = real && raw !== "early" ? "open" : raw;
   // a real session with no meeting to open: Join would open nothing and say they are in it
   const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
@@ -219,7 +220,7 @@ export function Next({
           </p>
         )}
         <div className={styles.acts}>
-          {session.joined && !noLink && (
+          {session.joined && !noLink && raw !== "over" && (
             <p className={styles.live}>
               <i aria-hidden="true" />
               In session until {clock(endOf(session))}
@@ -426,9 +427,13 @@ export function Past({
   );
 }
 
-/** Offered once, on first opening: keep sessions in the family's own calendar. It is the first thing on the
- *  page (on a wide screen one low line), in the page's own flow: it lies over nothing. Declined, the choice
- *  lives in Settings, which adds them the same way. */
+/** Whether the offer is the banner of a wide screen (schedule.module.css). */
+const floats = () => window.matchMedia("(min-width: 960px)").matches;
+
+/** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
+ *  is a small banner that slides in at the top right, and the Book card stands below it while it is there; on a
+ *  phone it is the first thing on the page. Declined, the choice lives in Settings, which adds them the same
+ *  way. */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
@@ -450,28 +455,23 @@ export function SyncOffer({ sync }: { sync: Sync }) {
   }, [asks]);
   const showing = links !== "failed" && (sync === "ask" || said !== null);
   const opening = real && links === null;
-  useEffect(() => {
+  // before the first paint, so it is never seen in its place and then again on its way there
+  useLayoutEffect(() => {
     if (!showing || !el.current || calm()) return;
-    gsap.fromTo(
-      el.current,
-      { y: -12, opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 0.6,
-        ease: "expo.out",
-        clearProps: "transform,opacity",
-      }
-    );
+    gsap.fromTo(el.current, floats() ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
+      x: 0,
+      y: 0,
+      opacity: 1,
+      duration: 0.6,
+      ease: "expo.out",
+      clearProps: "transform,opacity",
+    });
   }, [showing]);
   if (!showing) return null;
   const away = (then: () => void) => {
     if (!el.current || calm()) return then();
     gsap.to(el.current, {
-      height: 0,
-      paddingTop: 0,
-      paddingBottom: 0,
-      marginBottom: -12,
+      ...(floats() ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
       opacity: 0,
       // an exit on the out curve, quickly (DESIGN.md 11)
       duration: 0.22,

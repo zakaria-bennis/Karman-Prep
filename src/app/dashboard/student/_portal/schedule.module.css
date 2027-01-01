@@ -197,7 +197,7 @@
   font-weight: 700;
 }
 
-/* ---- the calendar offer: the first thing on the page, one low line on a wide screen ---- */
+/* ---- the calendar offer: first on a phone's page, a banner at the top right of a wide screen ---- */
 .sync {
   grid-area: sync;
   display: grid;
@@ -267,31 +267,53 @@
   flex: none;
 }
 
-@media (min-width: 720px) {
+/* the banner stands at the top right and scrolls with the page; the Book card begins below it while it is
+   there, so it covers nothing */
+@media (min-width: 960px) {
+  .schedule {
+    position: relative;
+  }
+
   .sync {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 8px 8px 8px 16px;
+    --paper: #fbf6ee;
+
+    position: absolute;
+    z-index: 7;
+    top: -58px;
+    /* the screen's corner, also where the screen is wider than the page (.main) */
+    right: calc(-8px - max(0px, 100vw / var(--text-k, 1) - 1696px));
+    width: 280px;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--glass) 55%, var(--paper));
   }
 
-  .sync > b {
-    flex: 1;
-    padding: 0;
-    white-space: nowrap;
+  :global([data-kp-mode="dark"]) .sync {
+    --paper: #171a2a;
   }
 
-  .sync > p {
-    min-height: 46px;
-    padding: 0;
-  }
-
-  .sync.sync button {
-    width: auto;
+  .schedule:has(> .sync) > .pane {
+    margin-top: 154px;
   }
 }
 
 /* ---- the next session: the whole card is a painting of the sky at its time ---- */
+.cards {
+  display: contents;
+}
+
+/* one still being held, and the next one begun: both in the one place */
+.cards:has(> :nth-child(2)) {
+  grid-area: next;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cards > :nth-child(1):not(:only-child),
+.cards > :nth-child(2) {
+  grid-area: auto;
+}
+
 .next {
   grid-area: next;
   position: relative;
@@ -555,15 +577,6 @@
 @media (min-width: 960px) {
   .schedule.schedule {
     grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
-    grid-template-areas:
-      "sync sync"
-      "left pane"
-      "next pane"
-      "list pane";
-    grid-template-rows: auto auto auto 1fr;
-  }
-
-  .schedule.schedule:not(:has(> .sync)) {
     grid-template-areas:
       "left pane"
       "next pane"
