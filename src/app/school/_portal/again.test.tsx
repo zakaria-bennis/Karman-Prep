@@ -17,7 +17,7 @@ const close = () => fireEvent.click(screen.getByRole("button", { name: "Close" }
 describe("a school sheet opened again after it failed", () => {
   it("New class starts clean", async () => {
     calls.make.mockRejectedValue(new TypeError("Failed to fetch"));
-    render(<NewClass label="New class" />);
+    render(<NewClass label="New class" teachers={null} />);
     const opener = screen.getByRole("button", { name: "New class" });
     fireEvent.click(opener);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "Period 4" } });

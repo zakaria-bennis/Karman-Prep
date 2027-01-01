@@ -6,22 +6,19 @@ import { schoolTimeToSay } from "./needs-dates";
 import { stillCharges, type Renewing } from "./needs-renewals";
 
 describe("a school's time on Today", () => {
-  const say = (free_until: string, billing_status = "free_year") =>
-    schoolTimeToSay({ free_until, billing_status }, "2026-12-30");
+  const say = (free_until: string, paid_at: string | null = null) =>
+    schoolTimeToSay({ free_until, paid_at }, "2026-12-30");
 
-  it("says nothing until a month before the end, and then until it is renewed", () => {
+  it("says nothing until a month before the end, then until its date moves", () => {
     expect(say("2027-01-30")).toBeNull();
     expect(say("2027-01-29")).toMatchObject({ state: "soon", late: false });
     expect(say("2027-01-06")).toMatchObject({ state: "soon", late: true });
     expect(say("2026-12-30")).toMatchObject({ state: "soon", late: true });
-    for (const renews of ["renewal_set", "active"]) expect(say("2027-01-06", renews)).toBeNull();
   });
-  it("says it is over, also for one that canceled", () => {
+  it("says it is over, free or paid", () => {
     expect(say("2026-12-29")).toMatchObject({ state: "over", late: true });
-    expect(say("2026-12-01", "canceled")).toMatchObject({ state: "over" });
-  });
-  it("says a renewal payment failed, whatever the date", () => {
-    expect(say("2027-08-01", "past_due")).toMatchObject({ state: "failed", late: true });
+    expect(say("2026-12-01")?.detail).toMatch(/^Free license ended/);
+    expect(say("2026-12-01", "2026-01-01T00:00:00Z")?.detail).toMatch(/^Paid license ended/);
   });
 });
 

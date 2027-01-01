@@ -363,13 +363,20 @@ export async function getPlan(
     now,
   });
   // asked only for a student on Free who lost Pro from a school or a tutor, so nobody else waits for it
-  const freeFrom =
+  const start =
     plan.entitlements.questionLimit !== null &&
-    source.freeFrom &&
+    source.freeStart &&
     (await hadGivenPro(grants, source))
-      ? await source.freeFrom(id)
+      ? await source.freeStart(id)
       : null;
-  return freeFrom ? { ...plan, freeFrom } : plan;
+  if (!start) return plan;
+  return {
+    ...plan,
+    freeFrom: start.from,
+    ...(start.ended
+      ? { entitlements: { ...plan.entitlements, questionLimit: SCHOOL_PLAN.newQuestions } }
+      : {}),
+  };
 }
 
 /** A school's seat, or a place on a tutor's list that ended while the tutor's plan still ran. A student already on

@@ -16,7 +16,7 @@ import {
   type PlanAccess,
   type PlanUsage,
 } from "@/lib/plans";
-import { FREE_QUESTIONS_MESSAGE, HARDEST_MESSAGE, PlanLimitError } from "./plan-limit";
+import { HARDEST_MESSAGE, PlanLimitError, usedQuestionsMessage } from "./plan-limit";
 
 export { PlanLimitError } from "./plan-limit";
 
@@ -70,7 +70,8 @@ export async function loadQuizAccess(clerkId: string): Promise<QuizAccess & { li
  */
 export async function assertQuestionsLeft(clerkId: string): Promise<QuizAccess> {
   const access = await loadQuizAccess(clerkId);
-  if (access.questionsLeft === 0) throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+  if (access.questionsLeft === 0)
+    throw new PlanLimitError(usedQuestionsMessage(access.questionLimit));
   return access;
 }
 
@@ -81,7 +82,7 @@ export async function assertStillLeft(
 ): Promise<void> {
   if (questionLimit === null) return;
   if ((await getUsage(clerkId, freeFrom)).questionsAnswered >= questionLimit)
-    throw new PlanLimitError(FREE_QUESTIONS_MESSAGE);
+    throw new PlanLimitError(usedQuestionsMessage(questionLimit));
 }
 
 /**

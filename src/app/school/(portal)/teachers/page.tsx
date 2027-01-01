@@ -87,7 +87,7 @@ export default async function TeachersPage() {
                         key={i.id}
                         id={i.id}
                         email={i.email}
-                        line={`${i.role === "admin" ? "Admin, invited" : "Invited"} ${agoIn(i.sentAt)}`}
+                        line={`${i.role === "admin" ? "Administrator, invited" : "Invited"} ${agoIn(i.sentAt)}`}
                       />
                     ))}
                   </ul>

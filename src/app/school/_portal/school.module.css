@@ -133,8 +133,15 @@
   margin-left: auto;
 }
 
+/* a button that says a class's name takes a second line when the name is long */
 .frame .onSky {
+  max-width: 100%;
+  padding-block: 8px;
   background: var(--glass);
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow:
@@ -189,6 +196,28 @@
   max-width: 40ch;
   font-size: 16px;
   line-height: 1.45;
+}
+
+/* the school portal does not open for them (NoSchool.tsx) */
+.frame .shut {
+  gap: 16px;
+  text-align: center;
+}
+
+.shut h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.shut .says {
+  overflow-wrap: anywhere;
+}
+
+.shut .inline {
+  justify-content: center;
 }
 
 /* a panel as tall as what is in it, up to the foot of the window; from there it scrolls inside */

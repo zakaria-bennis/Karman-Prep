@@ -83,6 +83,18 @@
   margin-top: 0;
 }
 
+/* only the reason, and nothing to buy: a card of its own, since no plan's card stands under the words */
+.note {
+  gap: 16px;
+  padding: 28px 24px 24px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 20px;
+  background: rgb(16 21 44 / 0.94);
+}
+:global([data-kp-mode="light"]) .note {
+  background: rgb(24 32 56 / 0.94);
+}
+
 .sheet:focus {
   outline: none;
 }

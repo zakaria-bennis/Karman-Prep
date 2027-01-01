@@ -41,7 +41,7 @@ export function taughtStudent(by: "cohort" | "school", nowMs: number): Record<st
           created_at: iso(-90),
         },
       ],
-      schools: [{ id: id(6), free_until: day(200), billing_status: "free_year" }],
+      schools: [{ id: id(6), free_until: day(200), closed_at: null }],
       school_classes: [{ id: classId, name: "Period 3", archived_at: null, school_id: id(6) }],
       school_seats: [
         { class_id: classId, student_user_id: userId, joined_at: iso(-90), removed_at: null },

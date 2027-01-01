@@ -20,7 +20,8 @@ export default function BoardFrame({
   bare,
   children,
 }: {
-  back: string;
+  /** Where Close goes; without one there is no Close. */
+  back?: string;
   /** What is in it fills the screen and has its own way out (the quiz's screen). */
   bare?: boolean;
   children: ReactNode;
@@ -42,9 +43,11 @@ export default function BoardFrame({
         children
       ) : (
         <main className={`${kitRoot} ${b.main}`}>
-          <Link href={back} className={`${QUIET} ${b.exit}`}>
-            Close
-          </Link>
+          {back && (
+            <Link href={back} className={`${QUIET} ${b.exit}`}>
+              Close
+            </Link>
+          )}
           {children}
         </main>
       )}

@@ -10,7 +10,9 @@ import "server-only";
 import { isErased } from "@/lib/account/erased";
 import { mapGrant, mapSubscription, selectRows, type Row } from "@/lib/admin/plans";
 import { buildContacts } from "./model";
+import { centralDay } from "@/lib/dates/test-day";
 import { earlierOf } from "@/lib/marketing/keep-lead";
+import { standingOf } from "@/lib/school/terms";
 import {
   STAGES,
   type Contact,
@@ -77,10 +79,7 @@ export async function loadCrm(
     selectRows("plan_grants"),
     selectRows("refunds", "id, user_id, amount_cents, issued_at, stripe_refund_id"),
     selectRows("parent_student_links"),
-    selectRows(
-      "schools",
-      "id, name, billing_status, free_until, created_at, stripe_customer_id, stripe_subscription_id"
-    ),
+    selectRows("schools", "id, name, free_until, paid_at, closed_at, created_at"),
     selectRows("school_members"),
     selectRows("tutor_affiliates", "id, tutor_user_id, created_at"),
     selectRows(
@@ -179,11 +178,11 @@ export async function loadCrm(
     schools: schools.rows.map((r) => ({
       id: String(r.id),
       name: String(r.name ?? "School"),
-      billingStatus: String(r.billing_status ?? "free_year"),
-      freeUntil: s(r.free_until),
+      standing: standingOf(
+        { until: String(r.free_until ?? ""), paidAt: s(r.paid_at), closedAt: s(r.closed_at) },
+        centralDay(now)
+      ),
       createdAt: s(r.created_at),
-      stripeCustomerId: s(r.stripe_customer_id),
-      stripeSubscriptionId: s(r.stripe_subscription_id),
     })),
     schoolMembers: members.rows.map((r) => ({
       schoolId: String(r.school_id),

@@ -153,6 +153,7 @@ export async function loadClasses(
   if (!classes.length) return { classes: [], answers: new Map() };
   const supabase = untypedAdmin();
   const ids = classes.map((c) => c.id);
+  const closedAt = classes[0].closedAt;
   type SeatRow = {
     id: string;
     class_id: string;
@@ -160,24 +161,26 @@ export async function loadClasses(
     student: UserRow | UserRow[] | null;
   };
   const [seatRows, assignmentRows] = await Promise.all([
-    readAll<SeatRow>((from, to) =>
-      supabase
+    readAllOf<SeatRow>(ids, (part, from, to, count) => {
+      const seats = supabase
         .from("school_seats")
         .select(
-          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)"
+          "id, class_id, joined_at, student:users!school_seats_student_user_id_fkey (id, clerk_id, first_name, last_name)",
+          count
         )
         .eq("school_id", schoolId)
-        .in("class_id", ids)
-        .is("removed_at", null)
+        .in("class_id", part);
+      // a closed class is read as it closed: its students left at that very moment (close_school_class)
+      return (closedAt ? seats.eq("removed_at", closedAt) : seats.is("removed_at", null))
         .order("joined_at", { ascending: true })
         .order("id", { ascending: true })
-        .range(from, to)
-    ),
-    readAll<AssignmentRow>((from, to) =>
+        .range(from, to);
+    }),
+    readAllOf<AssignmentRow>(ids, (part, from, to, count) =>
       supabase
         .from("school_assignments")
-        .select(ASSIGNMENT_COLUMNS)
-        .in("class_id", ids)
+        .select(ASSIGNMENT_COLUMNS, count)
+        .in("class_id", part)
         .is("cancelled_at", null)
         // a practice done in class has pages of its own (practice.ts)
         .is("practice_started_at", null)
@@ -387,9 +390,7 @@ export async function seatCounts(schoolId: string): Promise<Map<string, number>>
 }
 
 /**
- * Distinct seated students across the school: the number the renewal bills (seat-sync.ts, billing.ts).
- * Reads every seat, past Supabase's 1,000-row stop. A failed read throws, never counts as 0, so the
- * Stripe sync is skipped rather than sent a wrong number.
+ * Distinct seated students across the school, for Billing. Reads every seat, past Supabase's 1,000-row stop.
  */
 export async function schoolStudentCount(schoolId: string): Promise<number> {
   const rows = await readAll<{ student_user_id: string }>((from, to) =>

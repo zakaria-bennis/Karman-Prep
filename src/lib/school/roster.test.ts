@@ -101,6 +101,30 @@ describe("the seat count sent to Stripe", () => {
   });
 });
 
+describe("a school with 230 classes", () => {
+  it("is read whole, some of its classes at a time", async () => {
+    const classes = Array.from({ length: 230 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Period ${i}`,
+      joinCode: "X",
+      meeting: null,
+      teacherUserId: null,
+      teacherName: null,
+      createdAt: "2026-09-01T00:00:00Z",
+    }));
+    tables.school_seats = classes.map((c, i) => ({
+      ...seat(i, `s${i}`, c.id),
+      joined_at: "2026-09-01T00:00:00Z",
+      student: { id: `u${i}`, clerk_id: `k${i}`, first_name: "A", last_name: "B" },
+    }));
+    longest = 0;
+    const read = await loadClasses("s1", classes, new Date("2026-11-20T00:00:00Z"));
+    expect(read.classes).toHaveLength(230);
+    expect(read.classes.every((c) => c.students.length === 1)).toBe(true);
+    expect(longest).toBeLessThanOrEqual(40);
+  });
+});
+
 describe("finished homework", () => {
   it("sees every finished practice of the class, past 1,000", async () => {
     tables.school_seats = [

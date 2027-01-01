@@ -193,8 +193,9 @@ export function ClassSheet({
             )}
           >
             {students > 0 &&
-              `${students === 1 ? "Its student leaves" : `Its ${students} students leave`} the class and its homework, and keep all their own work. The school's Pro ends for anyone who is in no other class here. `}
-            Its code stops working and the class leaves your list. It cannot be opened again.
+              `${students === 1 ? "Its student is" : `Its ${students} students are`} removed from the class and its homework. Pro access ends for each student who is in no other class at your school. Their scores and progress stay in their accounts. `}
+            The class code stops working. The results stay in Classes, where you can reopen the
+            class.
           </Ask>
         </div>
       </Sheet>

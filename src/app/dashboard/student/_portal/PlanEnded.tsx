@@ -16,7 +16,7 @@ import styles from "./classMeetings.module.css";
 const TITLE: Record<PlanEndWord["planId"], (day: string) => string> = {
   pro: (day) => `Your Pro plan ended ${day}`,
   cohort: () => "Your Cohort is over",
-  school: (day) => `Pro from your school ended ${day}`,
+  school: (day) => `Your school’s Pro access ended ${day}`,
   tutor: (day) => `Pro from your tutor ended ${day}`,
 };
 
@@ -34,6 +34,8 @@ export function PlanEnded() {
           <p>
             You&rsquo;ve lost access to your Pro membership. All your progress is still saved under
             the same account.
+            {end.planId === "school" &&
+              " For questions about your access, contact your school’s IT department."}
           </p>
         ) : (
           <p>You&rsquo;re on Free now. You keep everything you&rsquo;ve done.</p>
@@ -60,7 +62,7 @@ export function PlanEnded() {
           void actionPlanEndSeen(end.key).catch(() => null);
         }}
       >
-        Got it
+        Close
       </button>
     </section>
   );

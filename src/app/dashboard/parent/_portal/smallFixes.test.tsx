@@ -9,9 +9,10 @@ import { NO_NOTE, sendMessageInput } from "@/lib/parent/messages-model";
 import { childLabels, type ChildView, type ParentView } from "@/lib/parent/view";
 
 const took = vi.hoisted(() => vi.fn(async (_id: string) => ({ ok: true, text: "Taken back" })));
+const asked = vi.hoisted(() => ({ search: "" }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(asked.search),
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
 vi.mock("@clerk/nextjs", () => ({
@@ -203,4 +204,34 @@ it("numbers two children with the same whole name (G154)", () => {
     "Maya Lee 1",
     "Maya Lee 2",
   ]);
+});
+
+it("shows nothing to buy for a child whose school gives them Pro", () => {
+  const school = {
+    ...{ planId: "practice" as const, planName: "Pro", pay: null, guaranteed: false },
+    billing: { status: null, renewing: false, canManage: false, payments: [] },
+  };
+  const kids = (...hours: ParentView["children"][number]["hours"][]) =>
+    hours.map((h, i) => ({
+      ...sampleView("usual", undefined).children[0],
+      hours: h,
+      ...(i ? { id: "b", name: "Theo" } : {}),
+    }));
+  page("usual", school, <Account />, { children: kids("asked") });
+  expect(screen.getAllByText("Pro").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: /^(Get|Buy)/ })).toBeNull();
+  expect(screen.queryByText(/\$/)).toBeNull();
+  cleanup();
+  // the same child, the school's time over
+  page("usual", { ...school, planId: "free", planName: "Free", pay: "/join/pay/x" }, <Account />, {
+    children: kids("open"),
+  });
+  expect(screen.getAllByRole("link", { name: /^(Get|Buy)/ }).length).toBe(3);
+  cleanup();
+  // a parent who chose hours on the website still says which child they are for
+  asked.search = "buy=private-10";
+  page("usual", school, <Account />, { children: kids("asked", "open") });
+  asked.search = "";
+  expect(screen.getAllByRole("link", { name: "Choose" })).toHaveLength(2);
+  expect(screen.queryByRole("link", { name: "Buy" })).toBeNull();
 });

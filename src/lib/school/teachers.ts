@@ -4,6 +4,7 @@ import "server-only";
  * (school_invites) and how many classes each teaches. Read for the Teachers page and the class
  * hand-over; the writes are in src/app/school/admin-actions.ts, behind an admin check.
  */
+import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 
 export interface Member {
@@ -65,7 +66,6 @@ export async function loadMembers(schoolId: string): Promise<Member[]> {
   });
 }
 
-/** Open invites, newest first. Empty while the invites table is not installed. */
 /** Open invites, newest first; null when they could not be read (never shown as "no invites"). */
 export async function loadInvites(schoolId: string): Promise<OpenInvite[] | null> {
   const { data, error } = await untypedAdmin()
@@ -95,4 +95,37 @@ export async function isMember(schoolId: string, userId: string): Promise<boolea
     .eq("user_id", userId)
     .maybeSingle();
   return Boolean(data);
+}
+
+/** Takes someone off a school. Their classes stay, with no teacher, and an invite still open for them is closed, so
+ *  it cannot bring them back. False when something could not be written. */
+export async function takeOffSchool(schoolId: string, userId: string): Promise<boolean> {
+  const supabase = untypedAdmin();
+  const { error: classError } = await supabase
+    .from("school_classes")
+    .update({ teacher_user_id: null })
+    .eq("school_id", schoolId)
+    .eq("teacher_user_id", userId);
+  if (classError) return false;
+  const { error } = await supabase
+    .from("school_members")
+    .delete()
+    .eq("school_id", schoolId)
+    .eq("user_id", userId);
+  if (error) return false;
+  const { data: removed } = await supabase
+    .from("users")
+    .select("email")
+    .eq("id", userId)
+    .maybeSingle();
+  const email = (removed?.email as string | null | undefined) ?? null;
+  if (email)
+    await supabase
+      .from("school_invites")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("school_id", schoolId)
+      .ilike("email", exactly(email))
+      .is("accepted_at", null)
+      .is("revoked_at", null);
+  return true;
 }

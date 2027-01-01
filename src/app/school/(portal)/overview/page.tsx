@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 import { requireSchoolAdmin } from "@/lib/school/access";
 import { examMonths, weeklySeries } from "@/lib/school/insights";
-import { freeYearLeft, yearlyBill } from "@/lib/school/terms";
+import { timeLeft } from "@/lib/school/terms";
 import { loadInvites, loadMembers } from "@/lib/school/teachers";
 import { count, outOf } from "@/components/portal-kit/format";
 import { DayBars, Empty, Panel, Ring, Stat, glass } from "@/components/portal-kit/kit";
@@ -14,7 +14,7 @@ import { SchoolTime } from "../../_portal/SchoolTime";
 import { NewClass } from "../../_portal/NewClass";
 import { Way } from "../../_portal/Way";
 import { Chevron, Done, Head, Who, shareTone } from "../../_portal/bits";
-import { short } from "../../_portal/dates";
+import { short, today } from "../../_portal/dates";
 import { loadMine } from "../../_portal/load";
 import p from "../../_portal/people.module.css";
 import s from "../../_portal/school.module.css";
@@ -47,8 +47,8 @@ export default async function OverviewPage() {
     )
   ).at(-1);
   const share = all.length ? active / all.length : 0;
-  const { days } = freeYearLeft(ctx.school.freeUntil, now);
-  const bill = yearlyBill(all.length);
+  const { days } = timeLeft(ctx.school.until, today(now));
+  const over = ctx.school.until.slice(0, 10) < today(now);
   const noTeacher = read.classes.filter((c) => !c.cls.teacherUserId).length;
 
   return (
@@ -128,7 +128,10 @@ export default async function OverviewPage() {
               </ul>
             </div>
           ) : (
-            <Empty title="No classes yet" action={<NewClass label="New class" />}>
+            <Empty
+              title="No classes yet"
+              action={<NewClass label="New class" teachers={members} />}
+            >
               Teachers make their own, or make one here.
             </Empty>
           )}
@@ -165,10 +168,8 @@ export default async function OverviewPage() {
             </span>
             <span className={v.big}>{count(days)}</span>
             <span className={v.line}>
-              free {days === 1 ? "day" : "days"} left
-              {/* the price is agreed with each school: it is shown from the first renewal */}
-              {ctx.school.billingStatus !== "free_year" &&
-                `, then $${count(bill.dollars)} ${bill.per}`}
+              {ctx.school.paid || over ? "" : "free "}
+              {days === 1 ? "day" : "days"} left
             </span>
           </Way>
         </div>

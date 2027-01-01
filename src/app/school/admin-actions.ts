@@ -1,28 +1,26 @@
 "use server";
 /*
- * The school admin's actions: invite and remove teachers, hand a class to a teacher, and billing.
+ * The school admin's actions: invite and remove teachers, and hand a class to a teacher.
  * Every one checks on the server that the signed-in member is an admin of their school, and that
  * whatever it touches (a class, a member, an invite) belongs to that school. Inputs are checked
- * with Zod, and nothing changes while a Karman admin is only viewing as the member. Results come back as a short line for the screen; billing redirects to Stripe.
+ * with Zod, and nothing changes while a Karman admin is only viewing as the member. Results come back as a short line for the screen.
  */
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { VIEWING_AS, requireSchoolContext, type SchoolContext } from "@/lib/school/access";
-import { recordRenewal, renewalCheckoutUrl, schoolPortalUrl } from "@/lib/school/billing";
 import { exactly } from "@/lib/db/exact-email";
 import { untypedAdmin } from "@/lib/school/db";
 import { sendInviteEmail } from "@/lib/school/email";
-import { isMember } from "@/lib/school/teachers";
+import { inviteEnds, saveInvite } from "@/lib/school/invites";
+import { tellHanded, tellRemoved, tellRole } from "@/lib/school/member-news";
+import { isMember, takeOffSchool } from "@/lib/school/teachers";
 import type { Result } from "./actions";
 
 const uuid = z.string().uuid();
 const fail = (message: string): Result => ({ ok: false, message });
 const refresh = () => revalidatePath("/school", "layout");
-/** How long an invite can be used, as the table gives a new one. */
-const INVITE_DAYS = 14;
-const ONLY_ADMIN = "Only a school admin can do that.";
+const ONLY_ADMIN = "Only a school administrator can make this change.";
 
 /** The school admin who may change things, or the line to show anyone else. */
 async function adminContext(): Promise<SchoolContext | string> {
@@ -63,71 +61,34 @@ export async function inviteMember(input: z.input<typeof inviteSchema>): Promise
     .ilike("email", exactly(email))
     .maybeSingle();
   if (user && (await isMember(ctx.school.id, user.id as string)))
-    return fail("They are already part of your school.");
-  // an expired invite still holds the one open slot per email: close it so a new one can be sent
-  await supabase
-    .from("school_invites")
-    .update({ revoked_at: new Date().toISOString() })
-    .eq("school_id", ctx.school.id)
-    .ilike("email", exactly(email))
-    .is("accepted_at", null)
-    .is("revoked_at", null)
-    .lte("expires_at", new Date().toISOString());
+    return fail("This account already has access to your school.");
   const place = await takeInvite(ctx);
   if (!place.ok) return noInviteLeft(place.why);
-  const { error } = await supabase.from("school_invites").insert({
-    school_id: ctx.school.id,
+  const saved = await saveInvite({
+    schoolId: ctx.school.id,
     email,
     role,
-    invited_by_user_id: ctx.viewer.userId,
+    byUserId: ctx.viewer.userId,
   });
-  // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
-  if (error?.code === "23505") {
-    const again = await sendAgain(ctx, { email });
-    if (!again.ok) await place.giveBack();
-    return again;
-  }
-  if (error) await place.giveBack();
-  if (error) {
-    console.error("[school] invite failed", error.message);
+  if (!saved) {
+    await place.giveBack();
     return fail("We couldn't save the invite. Try again.");
   }
-  const sent = await sendInviteEmail(email, {
-    from: ctx.viewer.firstName ?? "Your school",
-    school: ctx.school.name,
-    role,
-  });
-  refresh();
-  return {
-    ok: true,
-    message: sent
-      ? `Invite sent to ${email}.`
-      : `Invite saved. ${email} signs in at karmanprep.com/school with that email.`,
-  };
+  // asked again, on purpose or not: the invite they have starts its days over, and its email goes out
+  return sendInvite(ctx, email, saved);
 }
 
-/** An open invite's days start over and its email goes out again. The role is the one it was made with. */
-async function sendAgain(
+/** Who an email about a change says made it. */
+const nameOf = (ctx: SchoolContext) => ctx.viewer.firstName ?? "Your school";
+
+/** The invite's email, and what the admin reads. */
+async function sendInvite(
   ctx: SchoolContext,
-  which: { email: string } | { id: string }
+  email: string,
+  invite: { role: "admin" | "teacher"; again: boolean }
 ): Promise<Result> {
-  const open = untypedAdmin()
-    .from("school_invites")
-    .update({ expires_at: new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString() })
-    .eq("school_id", ctx.school.id)
-    .is("accepted_at", null)
-    .is("revoked_at", null);
-  const { data, error } = await (
-    "id" in which ? open.eq("id", which.id) : open.ilike("email", exactly(which.email))
-  ).select("email, role");
-  if (error) {
-    console.error("[school] invite not sent again", error.message);
-    return fail("We couldn't send it again. Try again.");
-  }
-  const invite = data?.[0] as { email: string; role: "admin" | "teacher" } | undefined;
-  if (!invite) return fail("That invite was not found.");
-  const sent = await sendInviteEmail(invite.email, {
-    from: ctx.viewer.firstName ?? "Your school",
+  const sent = await sendInviteEmail(email, {
+    from: nameOf(ctx),
     school: ctx.school.name,
     role: invite.role,
   });
@@ -135,8 +96,8 @@ async function sendAgain(
   return {
     ok: true,
     message: sent
-      ? `Invite sent to ${invite.email} again.`
-      : `The invite is open. ${invite.email} signs in at karmanprep.com/school with that email.`,
+      ? `Invite sent to ${email}${invite.again ? " again" : ""}.`
+      : `The invite is saved, but the email was not sent. Ask ${email} to sign in at karmanprep.com/school with that address.`,
   };
 }
 
@@ -147,9 +108,21 @@ export async function resendInvite(input: { inviteId: string }): Promise<Result>
   if (!id.success) return fail("That invite was not found.");
   const place = await takeInvite(ctx);
   if (!place.ok) return noInviteLeft(place.why);
-  const again = await sendAgain(ctx, { id: id.data });
-  if (!again.ok) await place.giveBack();
-  return again;
+  const { data, error } = await untypedAdmin()
+    .from("school_invites")
+    .update({ expires_at: inviteEnds() })
+    .eq("id", id.data)
+    .eq("school_id", ctx.school.id)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .select("email, role");
+  const invite = data?.[0] as { email: string; role: "admin" | "teacher" } | undefined;
+  if (error || !invite) {
+    if (error) console.error("[school] invite not sent again", error.message);
+    await place.giveBack();
+    return fail(error ? "We couldn't send it again. Try again." : "That invite was not found.");
+  }
+  return sendInvite(ctx, invite.email, { role: invite.role, again: true });
 }
 
 export async function revokeInvite(input: { inviteId: string }): Promise<Result> {
@@ -167,7 +140,7 @@ export async function revokeInvite(input: { inviteId: string }): Promise<Result>
     .select("email");
   if (error || !data?.length) return fail("That invite was not found.");
   refresh();
-  return { ok: true, message: "Invite cancelled." };
+  return { ok: true, message: "Invite canceled." };
 }
 
 export async function removeMember(input: { userId: string }): Promise<Result> {
@@ -175,39 +148,13 @@ export async function removeMember(input: { userId: string }): Promise<Result> {
   if (typeof ctx === "string") return fail(ctx);
   const id = uuid.safeParse(input?.userId);
   if (!id.success) return fail("That person was not found.");
-  if (id.data === ctx.viewer.userId) return fail("You can't remove yourself.");
-  const supabase = untypedAdmin();
+  if (id.data === ctx.viewer.userId) return fail("You cannot remove your own access.");
   if (!(await isMember(ctx.school.id, id.data))) return fail("That person was not found.");
-  // their classes stay, with no teacher, until an admin hands them on
-  const { error: classError } = await supabase
-    .from("school_classes")
-    .update({ teacher_user_id: null })
-    .eq("school_id", ctx.school.id)
-    .eq("teacher_user_id", id.data);
-  if (classError) return fail("We couldn't remove them. Try again.");
-  const { error } = await supabase
-    .from("school_members")
-    .delete()
-    .eq("school_id", ctx.school.id)
-    .eq("user_id", id.data);
-  if (error) return fail("We couldn't remove them. Try again.");
-  // an invite still open for them must not bring them back
-  const { data: removed } = await supabase
-    .from("users")
-    .select("email")
-    .eq("id", id.data)
-    .maybeSingle();
-  const removedEmail = (removed?.email as string | null | undefined) ?? null;
-  if (removedEmail)
-    await supabase
-      .from("school_invites")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("school_id", ctx.school.id)
-      .ilike("email", exactly(removedEmail))
-      .is("accepted_at", null)
-      .is("revoked_at", null);
+  if (!(await takeOffSchool(ctx.school.id, id.data)))
+    return fail("Their access could not be removed. Try again.");
+  await tellRemoved(id.data, { from: nameOf(ctx), school: ctx.school });
   refresh();
-  return { ok: true, message: "Removed. Their classes wait for a new teacher." };
+  return { ok: true, message: "Access removed. Their classes need a new teacher." };
 }
 
 const roleSchema = z.object({ userId: uuid, role: z.enum(["teacher", "admin"]) }).strict();
@@ -217,7 +164,8 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
   if (typeof ctx === "string") return fail(ctx);
   const parsed = roleSchema.safeParse(input);
   if (!parsed.success) return fail("That person was not found.");
-  if (parsed.data.userId === ctx.viewer.userId) return fail("Another admin can change your role.");
+  if (parsed.data.userId === ctx.viewer.userId)
+    return fail("Another administrator has to change your role.");
   const { data, error } = await untypedAdmin()
     .from("school_members")
     .update({ role: parsed.data.role })
@@ -225,8 +173,17 @@ export async function changeRole(input: z.input<typeof roleSchema>): Promise<Res
     .eq("user_id", parsed.data.userId)
     .select("user_id");
   if (error || !data?.length) return fail("That person was not found.");
+  await tellRole(parsed.data.userId, {
+    from: nameOf(ctx),
+    school: ctx.school,
+    admin: parsed.data.role === "admin",
+  });
   refresh();
-  return { ok: true, message: parsed.data.role === "admin" ? "Now an admin." : "Now a teacher." };
+  return {
+    ok: true,
+    message:
+      parsed.data.role === "admin" ? "The role is now administrator." : "The role is now teacher.",
+  };
 }
 
 const handSchema = z.object({ classId: uuid, teacherUserId: uuid.nullable() }).strict();
@@ -248,8 +205,19 @@ export async function handClass(input: z.input<typeof handSchema>): Promise<Resu
     .is("archived_at", null)
     .select("name");
   if (error || !data?.length) return fail("That class was not found.");
+  // an admin who takes the class themselves knows
+  if (teacherUserId && teacherUserId !== ctx.viewer.userId)
+    await tellHanded(teacherUserId, {
+      from: nameOf(ctx),
+      classId,
+      className: data[0].name as string,
+      fresh: false,
+    });
   refresh();
-  return { ok: true, message: teacherUserId ? "Handed over." : "The class has no teacher now." };
+  return {
+    ok: true,
+    message: teacherUserId ? "The class has a new teacher." : "The class no longer has a teacher.",
+  };
 }
 
 const aboutSchema = z
@@ -284,42 +252,4 @@ export async function saveSchool(input: z.input<typeof aboutSchema>): Promise<Re
   if (error || !data?.length) return fail("That didn't save. Try again in a moment.");
   refresh();
   return { ok: true, message: "Saved." };
-}
-
-export async function startRenewal(): Promise<Result> {
-  const ctx = await adminContext();
-  if (typeof ctx === "string") return fail(ctx);
-  let url: string | null;
-  try {
-    url = await renewalCheckoutUrl(ctx);
-  } catch (error) {
-    console.error("[school] renewal checkout failed", error);
-    return fail("Stripe could not open checkout. Try again in a minute.");
-  }
-  if (!url) return fail("Your renewal is already set up. Reload this page to see it.");
-  redirect(url);
-}
-
-export async function openBilling(): Promise<Result> {
-  const ctx = await adminContext();
-  if (typeof ctx === "string") return fail(ctx);
-  let url: string;
-  try {
-    url = await schoolPortalUrl(ctx);
-  } catch (error) {
-    console.error("[school] billing portal failed", error);
-    return fail("Stripe could not open billing. Try again in a minute.");
-  }
-  redirect(url);
-}
-
-const renewalSchema = z.string().regex(/^cs_(test|live)_[A-Za-z0-9]+$/);
-
-/** Called by the billing page when Stripe sends the admin back with a checkout id. */
-export async function confirmRenewal(sessionId: string): Promise<boolean> {
-  const ctx = await adminContext();
-  if (typeof ctx === "string") return false;
-  const parsed = renewalSchema.safeParse(sessionId);
-  if (!parsed.success) return false;
-  return recordRenewal(ctx, parsed.data);
 }

@@ -60,7 +60,7 @@ export function Team({ members }: { members: TeamMember[] }) {
                 </b>
                 <small>
                   {[
-                    m.role === "admin" ? "Admin" : null,
+                    m.role === "admin" ? "Administrator" : null,
                     m.classes.length
                       ? `${many(m.classes.length, "class", "classes")}, ${many(students, "student")}`
                       : "no classes yet",
@@ -113,23 +113,25 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
   return (
     <div className={p.does}>
       <Ask
-        title={admin ? `Make ${first} a teacher?` : `Make ${first} an admin?`}
-        yes={admin ? "Make teacher" : "Make admin"}
+        title={
+          admin ? `Change ${first}’s role to teacher?` : `Change ${first}’s role to administrator?`
+        }
+        yes={admin ? "Make teacher" : "Make administrator"}
         no="Cancel"
         danger={false}
         act={() => changeRole({ userId: m.userId, role: admin ? "teacher" : "admin" })}
         trigger={(ask) => (
           <button type="button" className={QUIET} onClick={ask}>
-            {admin ? "Make teacher" : "Make admin"}
+            {admin ? "Make teacher" : "Make administrator"}
           </button>
         )}
       >
         {admin
-          ? `${first} will see only their own classes, and no billing.`
-          : `${first} will see every class, the teachers and billing.`}
+          ? `${first} will have access to their own classes only, and not to billing.`
+          : `${first} will have access to every class, the teachers and billing.`}
       </Ask>
       <Ask
-        title={`Remove ${first}?`}
+        title={`Remove ${first}’s access?`}
         yes="Remove"
         no={`Keep ${first}`}
         act={() => removeMember({ userId: m.userId })}
@@ -140,9 +142,9 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
           </button>
         )}
       >
-        {first} can no longer open your school.
+        {first} will no longer have access to your school.
         {m.classes.length > 0 &&
-          ` ${m.classes.length === 1 ? "Their class keeps its students and waits" : `Their ${m.classes.length} classes keep their students and wait`} for a new teacher.`}
+          ` ${m.classes.length === 1 ? "Their class keeps its students and needs" : `Their ${m.classes.length} classes keep their students and need`} a new teacher.`}
       </Ask>
     </div>
   );
@@ -150,7 +152,7 @@ function MemberTools({ m, onGone }: { m: TeamMember; onGone: () => void }) {
 
 const ROLES = [
   { id: "teacher", label: "Teacher" },
-  { id: "admin", label: "Admin" },
+  { id: "admin", label: "Administrator" },
 ] as const;
 
 export function AddTeacher() {
@@ -220,8 +222,8 @@ export function AddTeacher() {
             <Tray label="Role" id="add-role" options={ROLES} value={role} onChange={setRole} />
             <p className={s.says}>
               {role === "teacher"
-                ? "Sees and runs their own classes."
-                : "Sees every class, the teachers and billing."}
+                ? "Has access to their own classes."
+                : "Has access to every class, the teachers and billing."}
             </p>
             <Problem of={act} />
             <button
@@ -312,7 +314,7 @@ export function Invited({ id, email, line }: { id: string; email: string; line: 
           </button>
         )}
       >
-        {email} can no longer join your school with it. You can invite them again.
+        {email} will not be able to join your school with it. You can send a new invite later.
       </Ask>
     </li>
   );
