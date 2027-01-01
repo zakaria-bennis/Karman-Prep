@@ -38,6 +38,8 @@ const WHY: Record<string, string> = {
     "Their student missed a session, and its pay is not recorded yet. That happens within the hour. Try again then.",
   class:
     "A class of theirs is over and its pay is not recorded yet. Its attendance has to be taken, and they need an hourly rate. The pay is then recorded within the hour.",
+  workshop:
+    "A workshop they led has no pay record yet. They need an hourly rate. The pay is then recorded within the hour.",
   pay: "They are still owed pay for a session, one that was held or one the student missed. Settle it in Money first.",
   school: "They are their school's only admin. Make someone else an admin first.",
   claim: "They have a guarantee claim waiting. Decide it first.",

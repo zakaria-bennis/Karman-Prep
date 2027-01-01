@@ -185,6 +185,33 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
       q("delete from public.sessions; delete from public.cohorts;");
     });
 
+    it("a workshop they led that was held, with no pay record yet, stops it", () => {
+      const W = "00000000-0000-4000-8000-0000000000f1";
+      const AT = "now() - interval '5 hours', now() - interval '4 hours'";
+      q(`delete from public.bookings; delete from public.sessions;
+        update public.tutor_pay_settings set classes_from = now() - interval '30 days';
+        insert into public.live_events (id, kind, title, host_user_id, starts_at, ends_at)
+          values ('${W}', 'workshop', 'Grammar', '${id(5)}', ${AT});`);
+      goes();
+      q(`insert into public.workshop_held (event_id, led_by_user_id, starts_at, ends_at)
+        values ('${W}', '${id(5)}', ${AT}); update public.live_events set host_user_id = null;`);
+      refused("workshop");
+      q("update public.live_events set cancelled_at = now();");
+      goes();
+      q("update public.live_events set cancelled_at = null;");
+      q("update public.tutor_pay_settings set classes_from = now();");
+      goes();
+      q(`update public.tutor_pay_settings set classes_from = now() - interval '30 days';
+        insert into public.sessions (workshop_id, tutor_id, scheduled_start, scheduled_end, status, payout_status)
+          values ('${W}', '${id(5)}', ${AT}, 'completed', 'pending');`);
+      refused("pay");
+      q("update public.sessions set payout_status = 'paid';");
+      goes();
+      q(
+        "delete from public.sessions; delete from public.workshop_held; delete from public.live_events;"
+      );
+    });
+
     it("one the founder has not decided stops it; one he decided was not held does not", () => {
       for (const was of ["unclear", "tutor_absent"]) {
         one({ status: "scheduled", was, settled: false });

@@ -85,6 +85,8 @@ export const STAFF: Record<string, string | null> = {
   "family_message_drafts.sent_by_user_id": RECORD,
   "tutor_parent_messages.tutor_user_id": RECORD,
   "live_events.host_user_id": "an id, on an evening that was held",
+  "workshop_held.held_by_user_id": PAID,
+  "workshop_held.led_by_user_id": PAID,
   "page_review_notes.author_name": OURS,
   "page_studio_helpers.first_name": null,
   "page_studio_helpers.user_id": null,
