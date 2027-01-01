@@ -4,7 +4,7 @@ Open it at `/dev/tutor-application` on the dev server. `?list=1` lists every scr
 nothing outside the browser, sends nothing and reads no database. Nothing on the live site changed.
 
 - `phone.mp4` and `laptop.mp4`: the whole way through, with every shape of the opening first. The pointer on the laptop was
-  added for the film.
+  added for the film. Each one comes closer to the math question once, so the equations can be read.
 - `link.mp4`: the private link, made on a phone and opened on a laptop.
 - `flight.mp4`: the letter and the tern, close up.
 - `phone/` and `laptop/`: every screen as a picture.
