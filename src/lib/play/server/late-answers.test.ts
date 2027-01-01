@@ -48,6 +48,8 @@ vi.mock("@/lib/assembler/pace-guard", async (real) => ({
   assertAnswerPace: async () => undefined,
 }));
 const { submitSection } = await import("@/lib/assembler/runs");
+const { gradeLate } = await import("@/lib/assembler/section-answers");
+const { getOwnedRun } = await import("@/lib/assembler/run-store");
 const { startTrial } = await import("./trials");
 const { actionStartReview } = await import("@/app/learn/play-actions");
 
@@ -73,6 +75,21 @@ const handIn = (v: RunView, answers: Record<string, string>) =>
     seconds: 300,
   });
 
+/** A time trial whose clock has just run out: it is handed in with what there is. */
+const timeUp = async () => {
+  const view = (await startTrial(STUDENT, {
+    kind: "domain",
+    domain: "Algebra",
+  })) as unknown as RunView;
+  const run = db.tables.quiz_runs.find((r) => r.id === view.id) as {
+    started_at: string;
+    form: { waiting?: boolean };
+  };
+  delete run.form.waiting;
+  run.started_at = new Date(Date.now() - view.sections[0].seconds! * 1000).toISOString();
+  return view;
+};
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   Object.assign(t, { meanwhile: () => {}, unread: false, reads: 0 });
@@ -81,10 +98,7 @@ beforeEach(() => {
 
 describe("an answer kept while the round is being graded", { timeout: 60_000 }, () => {
   it("counts in a time trial, in its result too", async () => {
-    const trial = (await startTrial(STUDENT, {
-      kind: "domain",
-      domain: "Algebra",
-    })) as unknown as RunView;
+    const trial = await timeUp();
     const [one, two] = idsOf(trial);
     t.meanwhile = () => {
       keep(trial, one, rightOf(one));
@@ -97,10 +111,7 @@ describe("an answer kept while the round is being graded", { timeout: 60_000 }, 
   });
 
   it("an older one from the other device changes nothing, nor does a second read that fails", async () => {
-    const trial = (await startTrial(STUDENT, {
-      kind: "domain",
-      domain: "Algebra",
-    })) as unknown as RunView;
+    const trial = await timeUp();
     const [one, two] = idsOf(trial);
     keep(trial, two, rightOf(two));
     t.meanwhile = () => keep(trial, one, rightOf(one), new Date("2026-11-01T00:00:00Z"));
@@ -110,7 +121,7 @@ describe("an answer kept while the round is being graded", { timeout: 60_000 }, 
     expect(graded(trial, two)).toMatchObject({ student_answer: rightOf(two) });
   });
 
-  it("counts in a mistake set, for a question handed in blank", async () => {
+  it("counts in a mistake set, and for a question left blank in it", async () => {
     const asked = (
       bank.quiz_questions as { id: string; servable?: boolean; difficulty_level: number }[]
     )
@@ -147,13 +158,36 @@ describe("an answer kept while the round is being graded", { timeout: 60_000 }, 
     const started = await actionStartReview({});
     if (!started.ok) throw new Error(started.error);
     const set = started.value.view as RunView;
-    const [one, two, three] = idsOf(set);
+    const ids = idsOf(set);
+    const [one, two, three] = ids;
     t.meanwhile = () => keep(set, two, rightOf(two));
-    await handIn(set, { [one]: "nothing" });
+    await handIn(set, Object.fromEntries(ids.map((id) => [id, "nothing"])));
+    expect(graded(set, one)).toMatchObject({ student_answer: "nothing", is_correct: false });
     expect(graded(set, two)).toMatchObject({ student_answer: rightOf(two), is_correct: true });
+
+    // a question noted as left blank gets its row, and is off that list
+    db.tables.quiz_run_responses = [];
+    db.tables.quiz_run_picks = [];
+    keep(set, two, rightOf(two));
+    const run = (await getOwnedRun(set.id, STUDENT))!;
+    const row = { ordinal: 1, sectionKey: "s", skillId: "m-linear-functions", difficulty: 3 };
+    const now = await gradeLate(
+      run,
+      { sent: { answers: {} }, kept: {}, rows: [], blank: [two, three] },
+      (questionId, studentAnswer) => ({
+        ...row,
+        questionId,
+        studentAnswer,
+        isCorrect: true,
+        usedHint: false,
+        seconds: 0,
+        answeredAt: OLD,
+        levelBefore: null,
+        levelAfter: null,
+      })
+    );
+    expect(graded(set, two)).toMatchObject({ student_answer: rightOf(two) });
     expect(graded(set, three)).toBeUndefined();
-    const run = db.tables.quiz_runs.find((r) => r.id === set.id) as { form: { blank: string[] } };
-    expect(run.form.blank).not.toContain(two);
-    expect(run.form.blank).toContain(three);
+    expect(now.form.blank).toEqual([three]);
   });
 });
