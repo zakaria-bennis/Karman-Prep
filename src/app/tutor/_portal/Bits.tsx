@@ -59,6 +59,15 @@ export const Chev = () => (
   </svg>
 );
 
+/** Under a box of words that holds no more: whatever was typed or pasted past it was left out. */
+export function Full({ of, most }: { of: string; most: number }) {
+  return of.length < most ? null : (
+    <p className={t.full} role="status">
+      This is full at {most.toLocaleString("en-US")} characters. Anything past that was left out.
+    </p>
+  );
+}
+
 /** An empty state, drawn by the kit: what will appear here, and a first step if there is one. */
 export function Empty({
   title,

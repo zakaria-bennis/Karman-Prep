@@ -36,15 +36,17 @@ import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import { NoTranscript } from "./NoTranscript";
 import { SentStatus } from "./SentStatus";
-import { Empty } from "./Bits";
+import { Empty, Full } from "./Bits";
 import { zoneHere } from "./useFits";
-import { asLeft, nextMark, remember, remembered } from "./statusMemory";
+import { asLeft, emailFor, nextMark, remember, rememberEmail, remembered } from "./statusMemory";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
 /** Homework offered at once. */
 const SHOW = 4;
+/** The most characters a status holds (code-status-actions.ts). */
+const MOST_WORDS = 3800;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Changes are kept this long after the last one. */
 const KEEP_AFTER = 1000;
@@ -52,6 +54,9 @@ const two = (n: number) => String(n).padStart(2, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
 const UNKEPT = "Your changes weren't kept. Check the connection.";
 const SENT_ALREADY = "This status has already been sent.";
+/** After "It wasn't sent": only the words are taken back. */
+const HOMEWORK_STAYS =
+  "The homework is still set. To take it back, open this student on the Homework page.";
 const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
 /** The hour just taught: today, starting an hour ago on the hour. */
@@ -161,13 +166,15 @@ export function CodeStatus({
     const words = left?.text ?? null;
     return words && upToDate(words, nextAt);
   });
-  const [email, setEmail] = useState(v.code?.parentEmail ?? "");
+  const [email, setEmail] = useState(() => emailFor(v.clerkId, v.code?.parentEmail ?? ""));
   const [busy, setBusy] = useState(false);
   /** The homework set from here, and for when: the same is never set twice when Send is pressed again. */
   const [set, setSet] = useState<string | null>(null);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** It has gone, before this page or from it. */
   const [went, setWent] = useState<OwnSent | null>(held?.went ?? null);
+  /** It was opened again as never sent, and the homework it set stays. */
+  const [still, setStill] = useState(false);
   const unsaved = remembered(key)?.saved === false;
   const [kept, setKept] = useState<{ ok: boolean; text: string } | null>(
     held?.draft && !unsaved ? EDITS_KEPT : null
@@ -341,11 +348,13 @@ export function CodeStatus({
 
   /** It has gone: this page shows it so, and nothing of it is left to keep. */
   const gone = (how: OwnSent["how"], said: string) => {
+    setStill(false);
     const sent = { at: new Date().toISOString(), text, how };
     remember(key, {
       text: null,
       homework: null,
       saved: true,
+      set: homework.length > 0,
       ...(held ? { went: sent, reopened: undefined } : {}),
     });
     setSaid({ tone: "done", text: said });
@@ -427,6 +436,7 @@ export function CodeStatus({
     if (!r?.ok) return r?.error ?? "That didn't save. Check the connection.";
     const homework = homeworkIn(words) ?? [];
     const typed = remembered(key)?.unsent;
+    setStill(remembered(key)?.set ?? homework.length > 0);
     seen.current = mark;
     saved.current = JSON.stringify([words, homework]);
     remember(key, {
@@ -493,7 +503,10 @@ export function CodeStatus({
                 value={email}
                 autoComplete="off"
                 placeholder="name@gmail.com"
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  rememberEmail(v.clerkId, e.target.value, v.code?.parentEmail ?? "");
+                }}
               />
             </label>
           )}
@@ -526,7 +539,7 @@ export function CodeStatus({
             value={text}
             aria-label="Status"
             aria-busy={asking}
-            maxLength={3800}
+            maxLength={MOST_WORDS}
             readOnly={readOnly || busy}
             onChange={(e) => {
               // the homework ticked now stays with these words, whatever the student's week says later
@@ -534,6 +547,7 @@ export function CodeStatus({
               setOwn(e.target.value);
             }}
           />
+          <Full of={text} most={MOST_WORDS} />
           {asking && own === null && (
             <p className={s.quiet} role="status">
               Checking Zoom for the transcript. This is written from {v.first}&apos;s practice.
@@ -555,6 +569,12 @@ export function CodeStatus({
           <div className={st.sendBar}>
             {said && <Say tone={said.tone}>{said.text}</Say>}
             {kept && !kept.ok && <Say tone="problem">{kept.text}</Say>}
+            {still && <Say tone="done">{HOMEWORK_STAYS}</Say>}
+            {sends && ready && !EMAIL.test(email.trim()) && (
+              <p className={`${s.quiet} ${st.line}`} role="status">
+                {email.trim() ? "Check" : "Add"} the parents&apos; email to send this.
+              </p>
+            )}
             {sends && (
               <button
                 type="button"

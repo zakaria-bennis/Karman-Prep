@@ -136,3 +136,12 @@ it("goes on trying after the tutor has left the page, and never over newer words
   await pass(120_000);
   expect(h.save.mock.calls.map(([sent]) => sent.body)).toEqual(["Newer"]);
 });
+
+it("says so when the notes have reached the most they hold", () => {
+  online();
+  render(<MyNotes v={v("full")} />);
+  type("a".repeat(3999));
+  expect(screen.queryByText(/characters/)).toBeNull();
+  type("a".repeat(4000));
+  expect(screen.getByText(/4,000 characters/)).toBeInTheDocument();
+});

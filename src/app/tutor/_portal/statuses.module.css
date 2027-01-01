@@ -315,6 +315,11 @@ textarea.words:focus-visible {
   gap: 8px;
 }
 
+/* a line of its own over the buttons */
+.line {
+  flex-basis: 100%;
+}
+
 @media (max-width: 599px) {
   .sendBar > button {
     flex: 1 1 auto;

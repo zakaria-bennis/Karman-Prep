@@ -438,3 +438,54 @@ it("keeps naming the homework it set once the student's page is read again", asy
   expect(pressed).toEqual(names.slice(0, 3));
   for (const name of names.slice(3)) expect(words()).not.toContain(skillTitle(name));
 });
+
+const address = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Parents' email" });
+const write = (value: string) => fireEvent.change(address(), { target: { value } });
+
+it("keeps the parents' address typed here, for every status of that student, until it is the saved one", () => {
+  const v = sending({ text: "Ken did well.", homework: [], by: "x", n: 1 });
+  const { unmount } = render(<CodeStatus v={v} onKept={() => {}} />);
+  write("new@example.invalid");
+  unmount();
+  const next = sending({ text: "Ken did better.", homework: [], by: "x", n: 1 });
+  const again = render(<CodeStatus v={next} onKept={() => {}} />);
+  expect(address()).toHaveValue("new@example.invalid");
+  again.unmount();
+  // saved since, here or elsewhere: what is saved is shown
+  next.code!.parentEmail = "third@example.invalid";
+  render(<CodeStatus v={next} onKept={() => {}} />);
+  expect(address()).toHaveValue("third@example.invalid");
+});
+
+it("says why it can't be sent when the address is missing or not whole", () => {
+  const v = { ...sending({ text: "Ken did well.", homework: [], by: "x", n: 1 }), clerkId: "k2" };
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  expect(screen.queryByText(/parents' email/)).toBeNull();
+  write("");
+  expect(screen.getByText("Add the parents' email to send this.")).toBeInTheDocument();
+  write("a@b");
+  expect(screen.getByText("Check the parents' email to send this.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+});
+
+it("says so when the words have reached the most a status holds", () => {
+  render(<CodeStatus v={student(null, [one()])} onKept={() => {}} />);
+  type("a".repeat(3799));
+  expect(screen.queryByText(/characters/)).toBeNull();
+  type("a".repeat(3800));
+  expect(screen.getByText(/3,800 characters/)).toBeInTheDocument();
+});
+
+it("says the homework stays when one that set some was never sent", async () => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
+  const v = student(null, [
+    one({ draft: { text: "Ken did well.", homework: [A], by: "x", n: 1 } }),
+  ]);
+  const { unmount } = render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  expect(await screen.findByText("Copied. The homework is set.")).toBeInTheDocument();
+  unmount();
+  render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "It wasn't sent" }));
+  expect(await screen.findByText(/The homework is still set/)).toBeInTheDocument();
+});

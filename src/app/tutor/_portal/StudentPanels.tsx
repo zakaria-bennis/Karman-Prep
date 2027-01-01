@@ -10,7 +10,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import type { ExamGlance } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
-import { Empty } from "./Bits";
+import { Empty, Full } from "./Bits";
 import { actionSaveNote } from "./teach-actions";
 import { dayWord, useTutor } from "./tutorData";
 import s from "./student.module.css";
@@ -72,6 +72,8 @@ const AGAIN_MOST = 60_000;
 const unsaved = new Map<string, string>();
 /** Which copy of a student's notes sends their words: the newest. The one on a page left behind goes on
  *  trying until its words are saved or the page is opened again. */
+/** The most characters they hold (teach-actions.ts). */
+const MOST = 4000;
 const keeper = new Map<string, object>();
 const askFirst = (e: BeforeUnloadEvent) => e.preventDefault();
 function hold(id: string, body: string | null) {
@@ -167,7 +169,7 @@ export function MyNotes({
       </header>
       <textarea
         value={text}
-        maxLength={4000}
+        maxLength={MOST}
         readOnly={readOnly}
         aria-label={`My notes on ${v.first}`}
         placeholder={`What helps ${v.first}? Students and parents never see this.`}
@@ -181,6 +183,7 @@ export function MyNotes({
         }}
         onBlur={() => void save.current()}
       />
+      <Full of={text} most={MOST} />
     </section>
   );
 }

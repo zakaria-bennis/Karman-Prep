@@ -15,6 +15,8 @@ interface Kept {
   went?: OwnSent;
   /** Typed here, when another page had sent or copied other words. */
   unsent?: string;
+  /** Homework was set from here as it went. */
+  set?: boolean;
   /** When it was opened again as never sent. */
   reopened?: number;
 }
@@ -33,6 +35,25 @@ export function remember(key: string, change: Partial<Kept>) {
   memory.set(key, { ...was, ...change });
 }
 export const remembered = (key: string) => memory.get(key);
+
+/** The parents' address as typed on this page, by student. It is saved only as a status is sent, so it is kept here
+ *  until then, and only over the saved one it was typed over. In the tab, so a reload does not lose it. */
+const ADDRESS = "karman-tutor-parents-email:";
+export function rememberEmail(clerkId: string, typed: string, over: string) {
+  try {
+    window.sessionStorage.setItem(ADDRESS + clerkId, JSON.stringify({ typed, over }));
+  } catch {
+    // storage is off: it is kept as long as the status is open
+  }
+}
+export function emailFor(clerkId: string, saved: string): string {
+  try {
+    const kept = JSON.parse(window.sessionStorage.getItem(ADDRESS + clerkId) ?? "null");
+    return kept?.over === saved ? String(kept.typed) : saved;
+  } catch {
+    return saved;
+  }
+}
 
 /** The session as it stands: as it was read, unless this page knows better. */
 export function asLeft(h: Held): Held {

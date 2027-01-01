@@ -350,6 +350,12 @@ a.row:active {
   font-weight: 600;
 }
 
+.full {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .skeleton {
   height: 120px;
   border-radius: var(--r-piece);

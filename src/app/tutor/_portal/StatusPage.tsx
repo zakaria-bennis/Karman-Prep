@@ -16,7 +16,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import { actionAssign } from "./actions";
-import { Empty } from "./Bits";
+import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
@@ -345,6 +345,7 @@ export default function StatusPage({
           maxLength={3800}
           readOnly={readOnly || !!sent}
         />
+        {!sent && <Full of={text} most={3800} />}
         {!sent && (
           <>
             {offered.length > 0 && (
