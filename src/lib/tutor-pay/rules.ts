@@ -96,3 +96,17 @@ export const rateSchema = z
   .min(0, "A rate can't be below zero.")
   .max(500, "That rate looks too high. $500 an hour is the most.")
   .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, "Use dollars and cents.");
+
+/** The hourly rate a pay record was made at. Only its amount is kept, so it is what gives that amount: today's rate when
+ *  it does, to the cent, else the amount by the hour. */
+export function rateOf(r: {
+  amount: number | null;
+  /** The minutes that were paid. */
+  minutes: number;
+  now: number | null;
+}): number | null {
+  const { amount, minutes, now } = r;
+  if (amount === null || !(minutes > 0)) return null;
+  const made = (rate: number) => Math.round((rate * 100 * minutes) / 60) / 100;
+  return now !== null && made(now) === amount ? now : Math.round((amount * 6000) / minutes) / 100;
+}

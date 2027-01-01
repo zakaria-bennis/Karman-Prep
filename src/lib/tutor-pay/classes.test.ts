@@ -179,6 +179,24 @@ describe("a class that was held", () => {
     expect(await payClassesHour(Date.parse("2027-02-10T00:30:01Z"))).toBe(1);
   });
 
+  it("shows the rate each was priced at in Money, a class and a Private session alike", async () => {
+    const half = { tutor_hours: 1.5, payout_amount: 52.5, payout_status: "pending" };
+    has({
+      sessions: [
+        held({ duration_minutes: 50 }),
+        held({ id: "p", cohort_id: null, duration_minutes: 100, ...half }),
+      ],
+      bookings: [],
+    });
+    await pay();
+    tables.users[0].hourly_rate = 90;
+    const [t1] = (await loadTutorPay(NOW)).tutors;
+    expect(t1.sessions.map((s) => [s.id, s.rate])).toEqual([
+      ["p", 35],
+      ["s1", 40],
+    ]);
+  });
+
   it("says in Money when nobody came", async () => {
     has({
       sessions: [held(), held({ id: "s2", scheduled_start: "2027-02-08T23:30:00Z" })],

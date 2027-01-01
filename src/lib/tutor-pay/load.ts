@@ -8,7 +8,7 @@ import "server-only";
 import { adb, fullName } from "@/lib/admin/portal/db";
 import { must } from "@/lib/admin/portal/needs-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
-import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
+import { payStateOf, payTotals, rateOf, type PayState, type PayTotals } from "./rules";
 import { attendanceOf } from "@/lib/tutor-portal/attendance-of";
 import { unpaidClasses, type UnpaidClass } from "./classes";
 import { allSchoolStaff } from "./school-staff";
@@ -24,6 +24,8 @@ export interface PaySession {
   at: string;
   hours: number | null;
   amount: number | null;
+  /** Dollars an hour the amount was made at. */
+  rate: number | null;
   state: PayState;
   /** The student didn't come (./missed.ts). */
   missed: boolean;
@@ -60,6 +62,7 @@ type SessionRow = {
   tutor_id: string;
   cohort_id: string | null;
   scheduled_start: string;
+  duration_minutes: number | null;
   status: string;
   payout_status: string | null;
   payout_amount: number | string | null;
@@ -91,7 +94,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       db
         .from("sessions")
         .select(
-          "id, tutor_id, cohort_id, scheduled_start, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
+          "id, tutor_id, cohort_id, scheduled_start, duration_minutes, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
         )
         // an older one that has not been paid out stays: it still waits on someone
         .or(`scheduled_start.gte.${since},payout_status.eq.pending`)
@@ -159,6 +162,12 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         at: s.scheduled_start,
         hours: num(s.tutor_hours),
         amount: num(s.payout_amount),
+        // a class is paid by the minute; Private pay by its hours, which are whole quarters
+        rate: rateOf({
+          amount: num(s.payout_amount),
+          minutes: (s.cohort_id && s.duration_minutes) || Number(s.tutor_hours ?? 0) * 60,
+          now: num(t.hourly_rate),
+        }),
         state: payStateOf(s, needsApproval),
         missed: s.status === "no_show",
         nobody: !!s.cohort_id && !came.has(s.id),

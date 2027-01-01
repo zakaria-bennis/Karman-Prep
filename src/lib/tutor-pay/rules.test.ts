@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payStateOf, payTotals, rateSchema } from "./rules";
+import { payStateOf, payTotals, rateSchema, rateOf } from "./rules";
 
 const rec = (
   payout_status: string | null,
@@ -79,5 +79,21 @@ describe("rateSchema", () => {
     for (let cents = 0; cents <= 50_000; cents++)
       expect(rateSchema.safeParse(cents / 100).success, `$${cents / 100}`).toBe(true);
     expect(rateSchema.safeParse("35").success).toBe(false);
+  });
+});
+
+describe("the hourly rate an amount was made at", () => {
+  it("is the one that gives the amount, not the tutor's rate of today", () => {
+    expect(rateOf({ amount: 60, minutes: 90, now: 40 })).toBe(40);
+    expect(rateOf({ amount: 60, minutes: 90, now: 55 })).toBe(40);
+    expect(rateOf({ amount: 60, minutes: 90, now: null })).toBe(40);
+  });
+  it("is the tutor's own to the cent, when a cent was rounded", () => {
+    expect(rateOf({ amount: 33.33, minutes: 50, now: 40 })).toBe(40);
+    expect(rateOf({ amount: 10, minutes: 15, now: 39.99 })).toBe(39.99);
+  });
+  it("is not said when it isn't known", () => {
+    expect(rateOf({ amount: null, minutes: 60, now: 40 })).toBeNull();
+    expect(rateOf({ amount: 40, minutes: 0, now: 40 })).toBeNull();
   });
 });
