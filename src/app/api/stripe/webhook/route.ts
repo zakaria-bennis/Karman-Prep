@@ -34,6 +34,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { onDispute } from "@/lib/billing/disputes";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { lostTheSeat, seatPaidAlready, tellSeatPaidTwice } from "@/lib/checkout/cohort-twice";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import {
   alertCohortOverPrivate,
@@ -288,6 +289,12 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
+          // a seat another payment already holds (two payment pages): it gives nothing, and goes back
+          const seat = meta.data.planId === "cohort";
+          if (seat && (await seatPaidAlready(meta.data.userId, session.id))) {
+            await tellSeatPaidTwice(session, meta.data.userId);
+            break;
+          }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
@@ -298,6 +305,10 @@ export const POST = withWebhookInstrumentation(
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
+          if (seat && (await lostTheSeat(meta.data.userId, session.id))) {
+            await tellSeatPaidTwice(session, meta.data.userId);
+            break;
+          }
           // The cohort's instalment plan: the deposit is in; schedule the three payments. First, so
           // nothing below can hold them up (review of PR 406, 2026-12-17).
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {

@@ -47,6 +47,7 @@ import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { classStartDay } from "@/lib/plans/cohort-deposits";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { closeOpenSeats } from "@/lib/checkout/cohort-twice";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { ownHoursFirst } from "@/lib/reserve/hours-first";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
@@ -362,6 +363,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     return { ok: true, url: planPayPath(own.id) };
   }
   if (already?.url) return { ok: true, url: already.url };
+  // one seat, one page to pay on (checkout/cohort-twice.ts)
+  if (plan === "cohort") await closeOpenSeats(customerId, userId);
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
   // read says nothing rather than stop the payment (the plan still ends once it is paid). A seat that
   // opens later says the day instead, and that the plan stays on until then

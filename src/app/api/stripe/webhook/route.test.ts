@@ -68,6 +68,12 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   replacesRenewing: (planId: string) => ["cohort", "private-10", "private-20"].includes(planId),
   alertCohortOverPrivate: m.overPrivate,
 }));
+const twice = vi.hoisted(() => ({
+  seatPaidAlready: vi.fn(async () => false),
+  lostTheSeat: vi.fn(async () => false),
+  tellSeatPaidTwice: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/checkout/cohort-twice", () => twice);
 vi.mock("@/lib/checkout/plan-pay", () => ({ alertCohortPackage: m.cohortAlert }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => {
@@ -696,4 +702,29 @@ describe("review of PR 406 (2026-12-17)", () => {
 it("refuses every event while the signing secret is not set", async () => {
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
   expect((await POST(request())).status).toBe(400);
+});
+describe("a Cohort seat paid on two payment pages (2027-01-01)", () => {
+  const second = () =>
+    setEvent(
+      "checkout.session.completed",
+      session({ metadata: { userId: "synthetic", planId: "cohort", term: "installments" } })
+    );
+  const nothingGiven = () => {
+    expect(m.schedule).not.toHaveBeenCalled();
+    expect(m.billing.alertCheckoutSale).not.toHaveBeenCalled();
+    expect(twice.tellSeatPaidTwice).toHaveBeenCalledTimes(1);
+  };
+  it("gives the second payment nothing and says it goes back", async () => {
+    second();
+    twice.seatPaidAlready.mockResolvedValueOnce(true);
+    expect((await POST(request())).status).toBe(200);
+    expect(m.grant).not.toHaveBeenCalled();
+    nothingGiven();
+  });
+  it("makes no installments when two payments land in the same second and this one came later", async () => {
+    second();
+    twice.lostTheSeat.mockResolvedValueOnce(true);
+    expect((await POST(request())).status).toBe(200);
+    nothingGiven();
+  });
 });

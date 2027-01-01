@@ -5,8 +5,8 @@
 //   - a press for another term closes the one before it: an account holds one renewing plan;
 //   - once one is paid, whatever is still open closes (closeOpenRenewals), so a tab left behind
 //     cannot be paid again.
-// Payments made once (a cohort seat, more Private hours) are not touched: a second one is a real
-// purchase. If Stripe cannot be asked, the checkout opens as before: a sale is never stopped here.
+// A Cohort seat has the same rule of its own (cohort-twice.ts). Private hours are not touched: a second
+// package is a real purchase. If Stripe cannot be asked, the checkout opens as before: a sale is never stopped here.
 // Server only.
 import type Stripe from "stripe";
 import { getCheckoutPrice, stripe } from "@/lib/integrations/stripe/client";

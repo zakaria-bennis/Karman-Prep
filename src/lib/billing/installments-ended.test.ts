@@ -92,7 +92,7 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
-const { onInstallmentsChange, sweepEndedInstallments, endedEarly, pauseIfUnpaid } =
+const { onInstallmentsChange, sweepEndedInstallments, endedEarly, newestFailed, pauseIfUnpaid } =
   await import("./installments-ended");
 
 const paid = (n: number) =>
@@ -321,5 +321,17 @@ describe("a failed installment", () => {
       "Stripe ended Ava Lee's Cohort installment plan after a payment failed."
     );
     expect(mail.lines).toContain("2 installments are unpaid: $600 in all.");
+  });
+});
+
+describe("the newest installment", () => {
+  const lost = { status: "open", amount_paid: 0, amount_due: 30000, attempted: true };
+  it("has failed only once Stripe has stopped trying it, and never while it is paid", async () => {
+    s.invoices = [{ ...lost, next_payment_attempt: null }, ...paid(1)];
+    expect(await newestFailed("sub_inst")).toBe(true);
+    s.invoices = [{ ...lost, next_payment_attempt: T }, ...paid(1)];
+    expect(await newestFailed("sub_inst")).toBe(false);
+    s.invoices = paid(2);
+    expect(await newestFailed("sub_inst")).toBe(false);
   });
 });
