@@ -120,7 +120,9 @@ function Row({
                     ? "Closed"
                     : thread.notLoaded
                       ? "Didn't load"
-                      : "Say hello"}
+                      : thread.kind === "news" && !thread.canPost
+                        ? "Nothing yet"
+                        : "Say hello"}
           </span>
         </span>
         <span className={styles.end}>

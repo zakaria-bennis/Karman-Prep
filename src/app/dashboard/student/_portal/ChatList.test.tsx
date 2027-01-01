@@ -49,3 +49,12 @@ it.each([
   await open(threads);
   expect(!!screen.queryByText(NOT_READY)).toBe(said);
 });
+
+it("asks nobody to write where only the tutor may", async () => {
+  const news = { ...thread("class"), id: "news", kind: "news" as const, name: "Announcements" };
+  const row = () => screen.getByRole("button", { name: /Announcements/ });
+  await open([news, thread("tutor")]);
+  expect(row()).toHaveTextContent("Nothing yet");
+  await act(async () => store.set({ ...store.get(), threads: [{ ...news, canPost: true }] }));
+  expect(row()).toHaveTextContent("Say hello");
+});
