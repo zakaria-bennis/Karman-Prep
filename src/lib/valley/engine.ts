@@ -471,6 +471,7 @@ export class Flight {
     this.scene.draw({ time, p, day: 1 - night, lean: this.lean, foot, visit });
     /* lost while it was still loading, or a shader refused: an unpainted canvas is black, never shown */
     if (this.scene.blank()) return this.empty();
+    if (this.sharp.strained) this.scene.lighten();
     if (this.shown.down !== down) this.o.onDown?.(down);
     if (this.stands !== this.scene.risen) this.o.onWord?.((this.stands = this.scene.risen));
     this.shown = { p, night, down, left: this.end().left };

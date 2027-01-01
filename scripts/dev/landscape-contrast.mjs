@@ -14,7 +14,7 @@ const arg = (name) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const PAGES = ["/", "/pricing", "/guarantee", "/faq", "/about"];
-const SIZES = { laptop: [1440, 900], phone: [390, 844] };
+const SIZES = { laptop: [1440, 900], phone: [390, 844], narrow: [320, 640], wide: [430, 932] };
 /** engine.ts: where the home page's lake lies on the route, and how much of a screen the way down takes. */
 const LAKE_AT = 0.9;
 const WAY_DOWN = 0.95;

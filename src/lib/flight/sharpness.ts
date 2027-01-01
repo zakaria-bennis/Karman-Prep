@@ -52,6 +52,11 @@ class Level {
     this.start = this.budget;
   }
 
+  /** It already draws its fewest pixels, and its last timings were still too slow. */
+  get strained(): boolean {
+    return this.budget <= this.pace.min && this.slow >= 3;
+  }
+
   private grew = false;
   /** One slow try has been let pass: the first may be slow only because the card has just woken up. */
   private woken = false;
@@ -130,6 +135,10 @@ export class Sharpness {
 
   private get level(): Level {
     return (this.over && this.onOver) || (this.moving && this.onMove) || this.rest;
+  }
+  /** Fewer pixels no longer help this device: whoever draws should draw less. */
+  get strained(): boolean {
+    return !this.soft && this.level.strained;
   }
   get budget(): number {
     return this.level.budget;

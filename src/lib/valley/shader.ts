@@ -105,7 +105,8 @@ const ground = (on: Cover) => /* glsl */ `
   w *= w;
   w /= w.x + w.y;
   // blocks as large as a house, and the same rock again close to
-  vec4 rockFar = rockAt(vP + (a.xyz - .5) * .25, w, .40), rockNear = rockAt(vP, w, 1.9);
+  vec4 rockFar = rockAt(vP + (a.xyz - .5) * .25, w, .40), rockNear = vec4(0., 0., 0., .5);
+  if (uPlain < .5) rockNear = rockAt(vP, w, 1.9);
   vec3 Nr = normalize(N - rockFar.xyz * .85 - rockNear.xyz * (.25 + .45 * near));
   float shade = rockFar.w * (.45 + 1.1 * rockNear.w);
 
@@ -151,6 +152,8 @@ varying vec3 vP;
 uniform sampler2D uLand, uOpen, uRock;
 // 0 everywhere on the site; 1 over the footer's lake, where the mist has lifted and snow lies to the water
 uniform float uLake;
+// 1 on a device that is too slow for all of it (plain.ts)
+uniform float uPlain;
 // the footer's lit letters: the middle of the word (x, z), half its width, how brightly they shine (0 elsewhere)
 uniform vec4 uWord;
 // the village (village/): where our cabin stands (x, z), and how far the mist has lifted round it, 0 on most pages
@@ -207,14 +210,14 @@ void main() {
   float sun = max(dot(Ns, SUN), 0.) * falls * mix(.35, 1., cloud);
   ${on.sun ?? ""}
   vec3 sunC = mix(vec3(5.6, 2.05, .70) * uBreath, vec3(4.0, 2.75, 1.60), uDay);
-  vec3 skyC = mix(vec3(.205, .205, .43), vec3(.47, .57, .80), uDay);
-  vec3 back = mix(vec3(.20, .10, .11), vec3(.24, .28, .36), uDay);
+  vec3 skyC = mix(vec3(.205, .205, .43), vec3(.52, .58, .73), uDay);
+  vec3 back = mix(vec3(.20, .10, .11), vec3(.32, .29, .28), uDay);
   // a wall in the shade is still shaped: by the sky over it, and by light thrown back from the snow across the valley
   vec3 across = vec3(-sign(vP.x - uCam.x) * .8, .1, .55);
   float thrown = max(dot(Ns, across), 0.);
   // the last light lies softly on the snow, so it never glares behind the words
   vec3 col = body * (sunC * sun * (1. - .58 * snow * (1. - uDay)) + skyC * open * (.42 + .50 * Ns.y)
-    + mix(vec3(.17, .105, .135), vec3(.30, .26, .21), uDay) * open * thrown * thrown
+    + mix(vec3(.17, .105, .135), vec3(.50, .385, .255), uDay) * open * thrown * mix(thrown, 1., .45 * uDay)
     + back * open * max(dot(Ns, normalize(vec3(-.3, .1, -1.))), 0.));
   col += snow * sun * sunC * .10 * pow(max(dot(V, SUN), 0.), 3.);
   float glint = texture2D(uNoise, vP.xz * 23. + V.xy * .4).b * texture2D(uNoise, vP.zx * 31. - V.zy * .4).b;
@@ -233,7 +236,7 @@ void main() {
   // the air: far places take the colour of the sky behind them
   vec3 sky = skyBase(normalize(vec3(V.x, max(V.y, .015), V.z)));
   float air = 1. - exp(-max(dist - 2., 0.) * mix(.026, .028, uDay));
-  vec3 haze = mix(mix(vec3(.17, .13, .25), vec3(.55, .63, .76), uDay), sky, smoothstep(3., 24., dist));
+  vec3 haze = mix(mix(vec3(.17, .13, .25), vec3(.69, .665, .635), uDay), sky, smoothstep(3., 24., dist));
   col = mix(col, haze, air * .95);
 
   // the mist lies low: only the part of the line of sight inside it is walked
@@ -242,7 +245,7 @@ void main() {
   if (vP.y < brim && t1 > t0) {
     t0 = max(t0, t1 - 9.);
     // over the lake only a tenth of it is left, and a few steps give the same picture
-    float stops = floor(mix(${steps}., ${Math.ceil(steps / 3)}., uLake) + .5);
+    float stops = floor(mix(${steps}., ${Math.ceil(steps / 3)}., uLake) * (1. - .5 * uPlain) + .5);
     float st = (t1 - t0) / stops, j = .5 + (grain(gl_FragCoord.xy) - .5) * .35, T = 1.;
     // between two stops the top of the mist is worked out whole, so it has no steps however few they are
     float rise = V.y * st;
@@ -253,7 +256,7 @@ void main() {
       vec2 m = misty(uCam.xz + V.xz * t);
       T *= exp(-m.y * (below(m.x - from) - below(m.x - from - rise)) / rise * st * 1.35 * smoothstep(.5, 2.6, t));
     }
-    vec3 m = mix(vec3(.165, .145, .29), vec3(.78, .76, .74), uDay);
+    vec3 m = mix(vec3(.165, .145, .29), vec3(.825, .765, .69), uDay);
     m += sunC * mix(.022, .050, uDay) * (.5 + 1.8 * pow(max(dot(V, SUN), 0.), 2.));
     col = mix(mix(m, haze, air * .8), col, T);
   }

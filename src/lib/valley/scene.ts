@@ -30,6 +30,7 @@ import { makeRenderer, picture, texture, waitForCard, type Picture } from "@/lib
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
+import { keepPlain, plainKept } from "./plain";
 import { Village } from "./village/village";
 import { DOOR, METRE, type Page, type V3, type View } from "./village/way";
 import { FLAKE_FRAG, FLAKE_VERT, LAND, LAND_VERT, SKY_FRAG, SKY_VERT, landFrag } from "./shader";
@@ -229,6 +230,7 @@ export class ValleyScene {
       uOpen: { value: texture(open) },
       uRock: { value: texture(rock, true) },
       uLake: { value: 0 },
+      uPlain: { value: plainKept() ? 1 : 0 },
       uVillage: { value: new Vector3(DOOR[0], DOOR[2], 0) },
       uBirds: { value: 0 },
       uDesk: { value: 0 },
@@ -471,7 +473,7 @@ export class ValleyScene {
       this.camera.lookAt(this.target);
     }
     this.village?.show(this.uniforms.uLake.value < 0.02);
-    this.village?.from(this.camera.position.z);
+    this.village?.from(this.camera.position.z, !!this.uniforms.uPlain.value);
     this.dome.position.copy(this.camera.position);
     this.paint();
   }
@@ -501,6 +503,13 @@ export class ValleyScene {
     this.lake?.hide();
     this.come = 0;
     this.lakeReady = false;
+  }
+
+  /** From now on the lighter drawing (plain.ts). */
+  lighten() {
+    if (this.uniforms.uPlain.value) return;
+    this.uniforms.uPlain.value = 1;
+    keepPlain();
   }
 
   /** True while the letters are on their way up or down. */

@@ -37,6 +37,7 @@ for (const [size, width, height, mode] of [
   const name = `${size} ${mode}`;
   if (process.argv[3] && process.argv[3] !== name) continue;
   const ctx = await browser.newContext({ viewport: { width, height } });
+  if (process.env.PW_CHROME) ctx.setDefaultTimeout(180_000);
   const page = await ctx.newPage();
   await page.addInitScript((m) => {
     localStorage.setItem("karman-site-theme", m);

@@ -38,7 +38,8 @@ def grow(Z,woods):
         if np.min(np.hypot(old[:,0]-a,old[:,1]-b))<.085 or (len(pts) and np.min(np.hypot(pts[:,0]-a,pts[:,1]-b))<gap): continue
         # none in the way of the eye, which flies along the middle
         pts=np.append(pts,[[a,b]],0); tall=rg.uniform(7,13.5)*(1-.48*u); out.append((( a-DOOR[0])*M,(hh-DOOR[1])*M-.5,(-b-DOOR[2])*M,tall,rg.uniform(0,6.28)))
-    out=np.array(out); return out[np.argsort(-out[:,2])]
+    # and none where a phone looks down the first stretch of the floor: the words pass over it (founder, 2027-01-01)
+    out=np.array(out); a,b=out[:,0]/M+DOOR[0],-(out[:,2]/M+DOOR[2]); out=out[~((b<9.5)&(np.abs(a-.9*np.sin(b*.16+.4))<1.5+.16*np.maximum(b,0)))]; return out[np.argsort(-out[:,2])]
 if __name__=="__main__":
     kept=parts(zlib.decompress(FAR.read_bytes()))[:3]; T=grow(heights(),spots(kept[2])); n=len(T)
     kept.append(mesh(T[:,:3],np.tile([0,1.,0],(n,1)),np.arange(n).reshape(-1,1),np.zeros(n),np.stack([T[:,3],T[:,4],0*T[:,0]],1),np.zeros((n,3))))

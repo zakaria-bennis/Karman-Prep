@@ -173,8 +173,8 @@ export class Village {
   }
 
   /** The eye stands at `z`, along the valley: trees behind it, or lost in the air ahead, are not drawn. */
-  from(z: number) {
-    const sight = this.small ? 15 : 22;
+  from(z: number, plain = false) {
+    const sight = plain ? 9 : this.small ? 15 : 22;
     for (const s of this.stretches) s.trees.visible = s.far < z + 0.4 && s.near > z - sight;
   }
 

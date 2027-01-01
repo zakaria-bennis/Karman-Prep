@@ -88,3 +88,24 @@ it("the valley takes more pixels only while the visitor stands", () => {
   pictures(24);
   expect(sharp.budget).toBe(DESK.start * 1.25);
 });
+
+describe("a device that fewer pixels no longer help", () => {
+  const draws = (msPerPicture: number, n: number) => {
+    const sharp = make();
+    for (let i = 0; i < n; i++)
+      sharp.draw(
+        () => vi.advanceTimersByTime(msPerPicture),
+        () => {}
+      );
+    return sharp;
+  };
+  it("says so, once it is at its fewest and still slow", () => {
+    expect(draws(40, 100).strained).toBe(false);
+    const sharp = draws(40, 600);
+    expect(sharp.budget).toBe(DESK.min);
+    expect(sharp.strained).toBe(true);
+  });
+  it("never says so on one that is quick enough", () => {
+    expect(draws(10, 2000).strained).toBe(false);
+  });
+});
