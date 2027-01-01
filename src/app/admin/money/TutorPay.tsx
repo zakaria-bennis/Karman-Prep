@@ -165,13 +165,13 @@ export default async function TutorPay({ now }: { now: number }) {
       )}
 
       {d.unpaid === null ? (
-        <Pane title="Classes not in pay">
+        <Pane title="Classes and workshops not in pay">
           <p className={ui.note}>They could not be read. Try again in a minute.</p>
         </Pane>
       ) : (
         d.unpaid.length > 0 && (
-          <Fold title="Classes not in pay" hint={show(d.unpaid.length)}>
-            <Rows label="Classes not in pay">
+          <Fold title="Classes and workshops not in pay" hint={show(d.unpaid.length)}>
+            <Rows label="Classes and workshops not in pay">
               {d.unpaid.map((c) => (
                 <Row
                   key={c.id}

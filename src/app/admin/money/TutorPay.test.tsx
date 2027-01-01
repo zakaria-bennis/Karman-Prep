@@ -35,7 +35,7 @@ it("lists a class with no pay, and why", async () => {
     },
   ];
   await page();
-  expect(screen.getByText("Classes not in pay")).toBeInTheDocument();
+  expect(screen.getByText("Classes and workshops not in pay")).toBeInTheDocument();
   expect(screen.getByText("March")).toBeInTheDocument();
   expect(screen.getByText("No attendance taken")).toBeInTheDocument();
   expect(screen.queryByText(/Classes are not in pay yet/)).toBeNull();
@@ -111,5 +111,21 @@ it("says so when they could not be read, and nothing when there are none", async
   unmount();
   h.unpaid = [];
   await page();
-  expect(screen.queryByText("Classes not in pay")).toBeNull();
+  expect(screen.queryByText("Classes and workshops not in pay")).toBeNull();
+});
+
+it("lists a workshop with no pay by its topic, and why", async () => {
+  h.unpaid = [
+    {
+      id: "w",
+      name: "Workshop: Grammar",
+      tutorId: "t",
+      at: "2027-02-07T23:00:00Z",
+      why: "Nobody said it was held",
+    },
+  ];
+  await page();
+  expect(screen.getByText("Classes and workshops not in pay")).toBeInTheDocument();
+  expect(screen.getByText("Workshop: Grammar")).toBeInTheDocument();
+  expect(screen.getByText("Nobody said it was held")).toBeInTheDocument();
 });
