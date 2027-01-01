@@ -55,7 +55,12 @@ export async function actionSendStatusAgain(
   const sent = await mailParents(who.caller, { email, subject, text: went.text, once });
   if (!sent.data?.id) {
     await taken.giveBack();
-    return { ok: false, error: "It didn't send. Check the address and try again." };
+    return {
+      ok: false,
+      error: sent.lost
+        ? "We couldn't tell if it was sent. Press Send again: the parents get it only once."
+        : "It didn't send. Check the address and try again.",
+    };
   }
   await saveAddress(who.studentUserId, email);
   const at = new Date().toISOString();

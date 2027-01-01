@@ -56,6 +56,9 @@ const two = (n: number) => String(n).padStart(2, "0");
 const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
 const UNKEPT = "Your changes weren't kept. Check the connection.";
 const HOMEWORK_SET = "The homework is set.";
+/** The answer was lost on its way here: pressed again, it goes once. */
+const UNSURE =
+  "We couldn't tell if it was sent. Check the connection and press Send again: the parents get it only once.";
 const SENT_ALREADY = "This status has already been sent.";
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
@@ -397,7 +400,7 @@ export function CodeStatus({
         gone("karman", `Sent to ${email.trim()}.${andHomework()}`);
         onKept();
       } else {
-        problem(r?.error ?? "It didn't send. Check the connection.");
+        problem(r?.error ?? UNSURE);
         // another page sent it: asked again, the server says what went, and this page shows it
         if (r?.error === SENT_ALREADY) await save();
       }

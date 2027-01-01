@@ -1,0 +1,123 @@
+// The homework of an outside tutor's status, against an in-memory database and a provider that takes each name once:
+// two pages sending it set it once, and it stays when its email may have gone. Made-up people.
+import { beforeEach, expect, it, vi } from "vitest";
+import { memorySupabase } from "@/test/memory-supabase";
+
+const T = "00000000-0000-4000-8000-0000000000a2";
+const S = "00000000-0000-4000-8000-0000000000a1";
+const SESSION = "00000000-0000-4000-8000-0000000000b1";
+const h = vi.hoisted(() => ({
+  db: null as unknown as ReturnType<typeof memorySupabase>,
+  /** What each name went out with; null while it is on its way. */
+  names: new Map<string, string | null>(),
+  /** Answers still to be lost. */
+  lose: 0,
+  refuse: false,
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => h.db.client }));
+const no = (name: string) => ({ data: null, error: { name, message: "" } });
+vi.mock("@/lib/integrations/resend/client", () => ({
+  EMAIL_ON: true,
+  FROM: "hello@karmanprep.com",
+  resend: {
+    emails: {
+      send: async ({ text }: { text: string }, { idempotencyKey: key }: Record<string, string>) => {
+        if (h.refuse) return no("rate_limit_exceeded");
+        const had = h.names.get(key);
+        if (had === null) return no("concurrent_idempotent_requests");
+        if (had !== undefined && had !== text) return no("invalid_idempotent_request");
+        h.names.set(key, null);
+        await new Promise((r) => setTimeout(r, 40));
+        h.names.set(key, text);
+        if (h.lose-- > 0) throw new Error("socket hang up");
+        return { data: { id: "m" }, error: null };
+      },
+    },
+  },
+}));
+vi.mock("@/lib/question-ask/limit", () => ({
+  takeAsk: async () => ({ ok: true, left: 1, giveBack: async () => {} }),
+}));
+const caller = {
+  userId: T,
+  clerkId: "ct",
+  name: "Tam",
+  kind: "affiliate",
+  zone: "America/Chicago",
+};
+vi.mock("@/lib/tutor-portal/code-student", () => ({
+  codeStudent: async () => ({ caller, studentUserId: S }),
+}));
+vi.mock("./actions", () => ({
+  actionAssign: async ({ skillIds, dueOn, send }: Record<string, never>) => {
+    const { giveHomework } = await import("@/lib/tutor-portal/give");
+    const to = [{ id: S, clerkId: "cs" }];
+    const done = await giveHomework({ by: T, to, work: { skillIds, dueOn }, send, whole: true });
+    return { ok: true, value: Object.keys(done!.got).length };
+  },
+}));
+
+import { SKILLS72 } from "@/lib/skills/ids72";
+import { actionSendCodeStatus } from "./code-status-actions";
+
+const press = (text = "Sam did well.", sessionId: string | undefined = SESSION) =>
+  actionSendCodeStatus({
+    ...{ studentClerkId: "cs", text, sessionId, email: "p@example.com" },
+    homework: { skillIds: [SKILLS72[0].id], dueOn: "2027-01-08" },
+  });
+const homework = () => h.db.tables.tutor_homework.length;
+
+beforeEach(() => {
+  Object.assign(h, { lose: 0, refuse: false });
+  h.names.clear();
+  const start = new Date(Date.now() - 4_000_000).toISOString();
+  h.db = memorySupabase(
+    {
+      users: [
+        { id: S, clerk_id: "cs", first_name: "Sam", role: "student" },
+        { id: T, clerk_id: "ct", role: "student" },
+      ],
+      tutor_own_sessions: [
+        {
+          ...{ id: SESSION, tutor_user_id: T, student_user_id: S, starts_at: start, minutes: 60 },
+          ...{ status_sent_at: null, no_show_at: null, canceled_at: null },
+        },
+      ],
+      tutor_affiliate_redemptions: [
+        { student_user_id: S, removed_at: null, parent_email: "p@example.com" },
+      ],
+      ...{ tutor_homework: [], quiz_runs: [], parent_session_notes: [] },
+      ...{ tutor_session_plans: [], tutor_settings: [] },
+    },
+    { latencyMs: 2 }
+  );
+});
+
+it.each([SESSION, undefined])("is set once when two pages send at once (%s)", async (about) => {
+  const both = await Promise.all([press(undefined, about), press(undefined, about)]);
+  expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(homework()).toBe(1);
+});
+
+it("stays when the answers were lost, and other words are sent after", async () => {
+  h.lose = 2;
+  expect(await press()).toMatchObject({
+    ok: false,
+    error: expect.stringMatching(/tell/),
+  });
+  expect(homework()).toBe(1);
+  expect((await press("Sam did very well.")).ok).toBe(false);
+  expect(homework()).toBe(1);
+});
+
+it("stays when the next press is refused, and goes when nothing of it went", async () => {
+  h.lose = 2;
+  await press();
+  h.refuse = true;
+  await press();
+  expect(homework()).toBe(1);
+  h.db.tables.tutor_homework.length = 0;
+  await press();
+  expect(homework()).toBe(0);
+});

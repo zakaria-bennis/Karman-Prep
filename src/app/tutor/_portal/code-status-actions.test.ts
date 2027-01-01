@@ -21,9 +21,14 @@ const m = vi.hoisted(() => ({
   untold: vi.fn(async () => true),
   assign: vi.fn(),
   takeBack: vi.fn(async () => {}),
+  given: vi.fn(async (): Promise<string[]> => []),
 }));
 vi.mock("./actions", () => ({ actionAssign: m.assign }));
-vi.mock("@/lib/tutor-portal/give", () => ({ takeBackPress: m.takeBack }));
+vi.mock("@/lib/tutor-portal/give", async (real) => ({
+  ...(await real<object>()),
+  takeBackPress: m.takeBack,
+  givenByPress: m.given,
+}));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
   FROM: "hello@karmanprep.com",
@@ -344,7 +349,7 @@ describe("sending a status", () => {
   });
 
   it("says so when it didn't go, keeps nothing, and gives the try back", async () => {
-    m.mail.mockResolvedValue({ data: null, error: { message: "no" } });
+    m.mail.mockResolvedValue({ data: null, error: { name: "validation_error", message: "no" } });
     expect((await mail()).ok).toBe(false);
     expect(m.insert).not.toHaveBeenCalled();
     expect(m.marked).not.toHaveBeenCalled();
@@ -431,12 +436,48 @@ describe("the homework an email names", () => {
   });
 
   it("is taken back when the email did not go", async () => {
-    m.mail.mockResolvedValue({ data: null, error: { name: "", message: "down" } });
+    m.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
     expect((await mail()).ok).toBe(false);
-    const { send } = m.assign.mock.calls[0][0];
     expect(m.takeBack).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ to: "u-leo", send })
+      expect.objectContaining({ to: "u-leo", send: SESSION }),
+      []
     );
+  });
+
+  it("stays when another page's email went meanwhile", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
+    m.emailed.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    expect((await mail()).ok).toBe(false);
+    expect(m.takeBack).not.toHaveBeenCalled();
+  });
+
+  it("stays when it can't be told whether the email went, and the tutor is told so", async () => {
+    const lost = { data: null, error: { name: "application_error", message: "" } };
+    m.mail.mockResolvedValue(lost);
+    const unsure = {
+      ok: false,
+      error: expect.stringMatching(/^We couldn't tell if it was sent\./),
+    };
+    expect(await mail()).toEqual(unsure);
+    // asked once more under the same name, and refused: that says nothing of the first
+    m.mail.mockResolvedValueOnce(lost);
+    m.mail.mockResolvedValueOnce({ data: null, error: { name: "rate_limit_exceeded" } });
+    expect(await mail()).toEqual(unsure);
+    expect(new Set(m.mail.mock.calls.map((c) => c[1].idempotencyKey)).size).toBe(1);
+    expect(m.takeBack).not.toHaveBeenCalled();
+    expect(m.marked).not.toHaveBeenCalled();
+  });
+
+  it("has gone when the second answer says so", async () => {
+    m.mail.mockRejectedValueOnce(new Error("socket hang up"));
+    expect(await mail()).toEqual({ ok: true, value: { value: 1 } });
+    expect(m.marked).toHaveBeenCalledOnce();
+  });
+
+  it("stays when other words of this status went out", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "invalid_idempotent_request" } });
+    expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
+    expect(m.takeBack).not.toHaveBeenCalled();
   });
 
   it("sends nothing when it was not set, and says so", async () => {

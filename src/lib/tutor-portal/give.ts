@@ -38,8 +38,8 @@ export type GiveWork = {
 };
 type Piece = { kind: string; target_id: string | null; exam_form: number | null; title: string };
 
-/** The id a row has for this press of Assign, this student and this piece. */
-function rowId(parts: readonly (string | number | null)[]): string {
+/** One id for the same parts: a row's, for this press of Assign, this student and this piece. */
+export function rowId(parts: readonly (string | number | null)[]): string {
   const hex = createHash("sha256").update(parts.join("|")).digest("hex");
   const variant = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
@@ -354,22 +354,29 @@ export async function giveHomework({
   return { given: gets.size, got, left };
 }
 
-/** Takes back the skills one press gave one student: the status they went with was not sent. */
-export async function takeBackPress({
-  by,
-  to,
-  work,
-  send,
-}: {
+/** One press giving one student skills. */
+export interface Press {
   by: string;
   /** users.id */
   to: string;
   work: Pick<GiveWork, "skillIds" | "dueOn">;
   send: string;
-}): Promise<void> {
-  const ids = [...new Set(work.skillIds)].map((id) =>
+}
+const idsOf = ({ by, to, work, send }: Press) =>
+  [...new Set(work.skillIds)].map((id) =>
     rowId([by, send, to, "skill_practice", id, null, work.dueOn])
   );
+
+/** What this press gave already, when it is pressed again. Null when it could not be read. */
+export async function givenByPress(press: Press): Promise<string[] | null> {
+  const { data, error } = await db().from("tutor_homework").select("id").in("id", idsOf(press));
+  return error ? null : ((data ?? []) as { id: string }[]).map((r) => r.id);
+}
+
+/** Takes back the skills one press gave one student: the status they went with was not sent. */
+export async function takeBackPress(press: Press, except: readonly string[] = []): Promise<void> {
+  const ids = idsOf(press).filter((id) => !except.includes(id));
+  if (!ids.length) return;
   const { error } = await db().from("tutor_homework").delete().in("id", ids);
   if (error) console.error("[homework] not taken back:", error.message);
 }

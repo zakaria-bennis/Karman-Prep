@@ -6,7 +6,6 @@
 // input. Its words are written elsewhere: from Zoom's transcript once (own-status.ts), else the draft. An
 // email goes only to the one address the tutor saved for this student, from Karman's sender with the
 // tutor's name on it and their address to reply to.
-import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
@@ -14,6 +13,7 @@ import { takeAsk } from "@/lib/question-ask/limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isTimeZone } from "@/lib/parent/daily-email-schedule";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
+import { rowId } from "@/lib/tutor-portal/give";
 import {
   keepOwnDraft,
   markOwnStatusSent,
@@ -76,6 +76,8 @@ const sendInput = z.object({
     .optional(),
 });
 const SENT_ALREADY = "This status has already been sent.";
+/** The provider's answer was lost. Pressed again, it still goes once. */
+const UNSURE = "We couldn't tell if it was sent. Press Send again: the parents get it only once.";
 const MISSED =
   "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
@@ -194,34 +196,37 @@ export async function actionSendCodeStatus(
     await taken.giveBack();
     return { ok: false, error: refused };
   }
+  const id = parsed.data.sessionId;
+  const subject = await subjectOf(who, parsed.data);
+  // about no session, the same words to the same address are the same email
+  const once = id ?? rowId([caller.userId, studentUserId, email, subject, body]);
   const homework = homeworkWith(
     caller.userId,
     { id: studentUserId, clerkId: student },
-    parsed.data.homework
+    parsed.data.homework,
+    once
   );
   const unset = await homework.set();
   if (unset) {
     await taken.giveBack();
     return { ok: false, error: unset };
   }
-  const id = parsed.data.sessionId;
-  const subject = await subjectOf(who, parsed.data);
-  // about no session, the same words to the same address are the same email
-  const same = JSON.stringify([caller.userId, studentUserId, email, subject, body]);
-  const once = id ?? createHash("sha256").update(same).digest("hex");
   // two pages pressing Send at once: the provider takes one of them
   const sent = await mailParents(caller, { email, subject, text: body, once });
   if (!sent.data?.id) {
     await taken.giveBack();
-    // the other page's email names this homework too
-    if (sent.error?.name !== "concurrent_idempotent_requests") await homework.undo();
-    // other words went out under its name, and it wasn't marked: it is now, so it can't go again tomorrow
+    if (sent.lost) return { ok: false, error: UNSURE };
+    // other words went out under its name, and it wasn't marked: it is now, so it can't go again tomorrow. Its homework
+    // stays, as the email that went names it
     if (id && sent.error?.name === "invalid_idempotent_request") {
       await markOwnStatusSent(caller.userId, id, null, "karman").catch(() => false);
       return { ok: false, error: SENT_ALREADY };
     }
     if (sent.error?.name === "concurrent_idempotent_requests")
       return { ok: false, error: "Another page is sending this status now." };
+    // taken back only when no page's email went
+    const of = { tutorUserId: caller.userId, studentUserId };
+    if (!id || (await ownStatusEmailed(of, id).catch(() => null)) === false) await homework.undo();
     return { ok: false, error: "It didn't send. Try again, or open it in your own email." };
   }
   await saveAddress(studentUserId, email);

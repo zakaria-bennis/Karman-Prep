@@ -73,11 +73,23 @@ export const saveAddress = (studentUserId: string, email: string) =>
     .eq("student_user_id", studentUserId)
     .is("removed_at", null);
 
-/** One email to one address. The same `once` is never sent twice. */
-export const mailParents = (
-  caller: TutorCaller,
-  m: { email: string; subject: string; text: string; once: string }
-) =>
+type Letter = { email: string; subject: string; text: string; once: string };
+/** The provider never answered, or failed at its end: the email may have gone. */
+const LOST = ["", "application_error", "internal_server_error"];
+const isLost = (e: { name?: string } | null) => LOST.includes(e?.name ?? "");
+
+/** One email to one address. The same `once` is never sent twice, so one whose answer was lost is asked for once
+ *  more. `lost`: it still can't be told whether it went. */
+export async function mailParents(caller: TutorCaller, m: Letter) {
+  const first = await mailOnce(caller, m);
+  if (first.data?.id || !isLost(first.error)) return { ...first, lost: false };
+  const again = await mailOnce(caller, m);
+  // other words went under its name: that is an answer. Any other refusal says nothing of the first
+  const told = again.data?.id || again.error?.name === "invalid_idempotent_request";
+  return { ...again, lost: !told };
+}
+
+const mailOnce = (caller: TutorCaller, m: Letter) =>
   resend.emails
     .send(
       {
