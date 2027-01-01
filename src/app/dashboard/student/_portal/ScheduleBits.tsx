@@ -45,18 +45,30 @@ export function Changes({
   session,
   now,
   onMove,
+  onChat,
 }: {
   account: Account;
   session: Session;
   now: number;
   onMove: (session: Session) => void;
+  onChat: () => void;
 }) {
   const change = changeOf(account, session, now);
   const [asking, setAsking] = useState(false);
   const left = movesLeft(account, now);
   if (change.why === "started") return null;
+  const write = (
+    <button type="button" className={styles.move} onClick={onChat}>
+      Write a message
+    </button>
+  );
   if (change.why === "pass")
-    return <p className={styles.rule}>Inside 24 hours. Message {tutorFirst()} to change it.</p>;
+    return (
+      <div className={styles.ask}>
+        <p>Inside 24 hours. Message {tutorFirst()} to change it.</p>
+        {write}
+      </div>
+    );
   if (asking && noCalendar()) {
     const tutor = tutorFirst();
     return (
@@ -65,6 +77,7 @@ export function Changes({
           {tutor[0].toUpperCase() + tutor.slice(1)}&rsquo;s calendar isn&rsquo;t open yet. Message{" "}
           {tutor} to cancel.
         </p>
+        {write}
         <button type="button" className={styles.quiet} onClick={() => setAsking(false)}>
           Keep it
         </button>
@@ -166,6 +179,9 @@ function Backdrop({ sky, seed }: { sky: Sky; seed: number }) {
   );
 }
 
+/** Two presses on Join this close are one. */
+const TWICE_MS = 1500;
+
 /** The next session, on a painting of a place in the light of its time: when it is, what it is
  *  for, and Join right on the card. Until five minutes before, Join says how long is left; then
  *  it is the page's green button. Move and Cancel sit beside it. */
@@ -196,6 +212,7 @@ export function Next({
   // a real session with no meeting to open: Join would open nothing and say they are in it
   const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
+  const opened = useRef(0);
   useEffect(() => (door === "open" ? breathe(join.current) : undefined), [door]);
   // the design page: not joined ten minutes in, the session is closed and its hours are used
   useEffect(() => {
@@ -220,7 +237,7 @@ export function Next({
           </p>
         )}
         <div className={styles.acts}>
-          {session.joined && !noLink && raw !== "over" && (
+          {session.joined && !noLink && raw !== "over" && now >= session.start && (
             <p className={styles.live}>
               <i aria-hidden="true" />
               In session until {clock(endOf(session))}
@@ -240,6 +257,9 @@ export function Next({
               className={styles.join}
               disabled={door !== "open"}
               onClick={() => {
+                // a double tap opens it once; a call that drops is joined again
+                if (Date.now() - opened.current < TWICE_MS) return;
+                opened.current = Date.now();
                 // the meeting itself, in its own tab (a Zoom link, once the tutor's and the
                 // admin's portals set one on the session)
                 const meeting = meetingOf(session);
@@ -256,10 +276,16 @@ export function Next({
             </button>
           )}
           {door === "early" && (
-            <Changes account={account} session={session} now={now} onMove={onMove} />
+            <Changes
+              account={account}
+              session={session}
+              now={now}
+              onMove={onMove}
+              onChat={onChat}
+            />
           )}
           {/* a real session never closes on this page, so it never says when it closes */}
-          {door === "open" && !noLink && (now < session.start || !real) && (
+          {door !== "early" && !noLink && (now < session.start || (!real && door === "open")) && (
             <small>
               {now < session.start
                 ? `Starts in ${Math.max(1, Math.ceil((session.start - now) / MIN))} min`

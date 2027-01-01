@@ -505,7 +505,6 @@
 }
 
 .acts .changes small,
-.acts .rule,
 .acts .ask p {
   flex-basis: 100%;
   margin: 0;
@@ -520,7 +519,6 @@
   color: #fffdf8;
 }
 
-.rule,
 .changes small,
 .ask p {
   color: var(--soft);

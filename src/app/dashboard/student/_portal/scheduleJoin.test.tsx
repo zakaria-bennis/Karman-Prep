@@ -49,6 +49,7 @@ beforeEach(() => void (h.links = Promise.resolve(LINKS)));
 afterEach(() => {
   cleanup();
   h.miss.mockClear();
+  h.join.mockClear();
 });
 
 describe("a session's Join, after a reload past the grace minutes", () => {
@@ -79,6 +80,42 @@ describe("a session that was joined", () => {
     render(<Next account={account} session={joined} now={now} onMove={() => {}} onChat={h.chat} />);
     expect(document.body.textContent).toMatch(/In session until/);
     expect(screen.getByRole("button", { name: "Join" })).toBeEnabled();
+  });
+
+  it("before it starts, says when it starts and not that it is on", () => {
+    h.real = true;
+    const joined = { ...session, joined: true };
+    const early = START - 4 * MIN;
+    render(
+      <Next account={account} session={joined} now={early} onMove={() => {}} onChat={h.chat} />
+    );
+    expect(document.body.textContent).toMatch(/Starts in 4 min/);
+    expect(document.body.textContent).not.toMatch(/In session/);
+    cleanup();
+    render(
+      <Next account={account} session={joined} now={START} onMove={() => {}} onChat={h.chat} />
+    );
+    expect(document.body.textContent).toMatch(/In session until/);
+    expect(document.body.textContent).not.toMatch(/Starts in/);
+  });
+
+  it("opens once on a double tap, and again for a call that dropped", () => {
+    h.real = true;
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    render(
+      <Next account={account} session={session} now={now} onMove={() => {}} onChat={h.chat} />
+    );
+    const join = screen.getByRole("button", { name: "Join" });
+    join.click();
+    clock.mockReturnValue(now + 300);
+    join.click();
+    expect(opened).toHaveBeenCalledOnce();
+    clock.mockReturnValue(now + 20_000);
+    join.click();
+    expect(opened).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
+    opened.mockRestore();
   });
 });
 

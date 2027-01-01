@@ -400,7 +400,13 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
                 }}
               >
                 {tab === "upcoming" && (
-                  <Changes account={account} session={session} now={now} onMove={move} />
+                  <Changes
+                    account={account}
+                    session={session}
+                    now={now}
+                    onMove={move}
+                    onChat={() => onGo("chat")}
+                  />
                 )}
               </Row>
             ))}
