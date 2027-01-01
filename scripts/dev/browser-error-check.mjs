@@ -162,7 +162,7 @@ for (const [what, more] of [
   if (!ok) console.log(tried.raw);
 }
 const after = await broken("/pricing", {
-  breakIt: `for (let i = 0; i < 8; i++) setTimeout(() => { const e = new Error("x" + i); e.stack = "Error: x\n    at a (chrome-extension://abc/b.js:1:" + i + ")"; throw e; });
+  breakIt: `for (let i = 0; i < 8; i++) setTimeout(() => { const e = new Error("x" + i); e.stack = "Error: x\\n    at a (chrome-extension://abc/b.js:1:" + i + ")"; throw e; });
     setTimeout(() => { ${fault("a.b is not a function")} }, 500);`,
 });
 say(after.events.length === 1, "faults of an add-on do not silence a true one after them");

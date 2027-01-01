@@ -3,6 +3,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { defaultStackParser } from "@sentry/browser";
 import { reportsGo, withPlace, worthTelling } from "./browser-errors";
 import {
   LEFT_OUT,
@@ -141,6 +142,19 @@ describe("the report", () => {
         PAGE
       )
     ).toBeNull());
+
+  it.each([
+    ["Chrome", `TypeError: Ava\n    at send (${ours}:1:2)\n    at ${ours}:3:4`],
+    ["Safari", `send@${ours}:1:2\n@${ours}:3:4`],
+    ["Firefox", `send@${ours}:1:2\n@${ours}:3:4\n`],
+  ])("finds the places as %s writes them", (_, stack) => {
+    const places = defaultStackParser(placesOnly(stack, "Ava"));
+    const sent = reportOf({ name: "TypeError", words: "Ava", places }, PAGE);
+    expect(sent?.exception.values[0].stacktrace.frames).toEqual([
+      { ...clean, lineno: 3, colno: 4 },
+      clean,
+    ]);
+  });
 
   it("does not read an error's words as places", () => {
     const words = `x\n    at Ava (${ours}:839:415)`;
