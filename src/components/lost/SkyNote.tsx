@@ -13,7 +13,7 @@ import KeptLight from "./KeptLight";
  *  no layout is there to say. */
 type Tone = "app" | "site" | "device";
 
-const NIGHT = `--sky:#16213c;--ink:#fff;--still:url(/places/clouds/still-night.webp);--veil:linear-gradient(270deg,rgb(13 19 40/.72),rgb(13 19 40/.5) 45%,transparent 78%)`;
+const NIGHT = `--sky:#16213c;--ink:#fff;--still:url(/places/clouds/still-night.webp);--veil:linear-gradient(270deg,rgb(13 19 40/.84),rgb(13 19 40/.74) 50%,transparent 88%)`;
 const logo = (tone: "dark" | "light") => {
   const { ink, shade, tip } = LOGO_TONES[tone];
   return `--kl-ink:${ink};--kl-shade:${shade};--kl-tip:${tip}`;

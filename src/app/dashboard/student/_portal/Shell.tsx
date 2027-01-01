@@ -73,7 +73,13 @@ import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
 import { preloadTabs } from "./lazyTabs";
-import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
+import {
+  useAccountMenu,
+  useEscapeStat,
+  useMode,
+  useRailNow,
+  useStepsTaken,
+} from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import { watchStrain } from "@/lib/flight/strain";
@@ -342,6 +348,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     },
   });
   const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
+  const steps = useStepsTaken();
   useEffect(() => {
     // read from the window: the router's copy of the address can be one step behind
     const { at, place, is } = said(new URL(window.location.href));
@@ -360,7 +367,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     });
     if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
-  }, [address]);
+  }, [address, steps]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded

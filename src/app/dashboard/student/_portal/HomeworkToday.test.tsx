@@ -3,7 +3,16 @@
 // are two of the day's things, one Start is bright, each task opens its own activity, and Free's later
 // days wait behind the trial.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import kit from "@/components/portal-kit/kit.module.css";
 
 const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
@@ -320,9 +329,15 @@ describe("Today", () => {
       await screen.findByRole("button", { name: /for example Turn over/ }, { timeout: 4000 })
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
-    for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    // one a second: two in one moment are a double press, and one answer
+    const got = (at: number) => {
+      const button = screen.getByRole("button", { name: "Got it" });
+      const click = Object.defineProperty(createEvent.click(button), "timeStamp", { value: at });
+      fireEvent(button, click);
+    };
+    for (let i = 0; i < 19; i++) got(1000 + i * 1000);
     expect(opened).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    got(20_000);
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // its last button goes on to what is next on the day

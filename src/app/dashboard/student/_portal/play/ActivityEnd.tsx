@@ -136,7 +136,9 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
     ? [
         {
           label: `Next: ${a.next.name}`,
-          note: a.next.minutes ? `${a.next.minutes} min` : undefined,
+          note: a.next.minutes
+            ? `${a.next.lesson ? "Lesson, " : ""}${a.next.minutes} min`
+            : undefined,
           onClick: a.next.go,
         },
       ]

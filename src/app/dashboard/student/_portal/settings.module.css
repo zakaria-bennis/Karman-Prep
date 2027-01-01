@@ -509,6 +509,8 @@
   border: 0;
   border-radius: 10px;
   background: var(--tray);
+  /* an edge the eye finds: the tray alone stood out 1.3 to 1 from the page */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 55%, transparent);
   color: var(--ink);
   font: inherit;
   font-weight: 600;

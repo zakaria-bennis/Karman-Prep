@@ -28,7 +28,7 @@ export const CHALLENGE = "challenge";
 export const dailyLocked = (data: Pick<PortalData, "planId" | "access" | "begun">) =>
   isLocked("questions", data.planId, data.access) && !data.begun?.daily;
 
-export type Task = { id: string; name: string; minutes: number };
+export type Task = { id: string; name: string; minutes: number; lesson?: true };
 
 /** About how long a piece takes, as the plan, the emails and the Library say it (study-plan/minutes.ts): Today once
  *  counted less for the same piece, and its total was short. One that does not say how many questions it has,
@@ -80,7 +80,13 @@ export function tasksLeft({
     .filter((w) => w.state === "todo" || w.state === "missing")
     .filter((w) => starts(w) && !held(w, out));
   const tasks = (list: readonly Work[]) =>
-    list.map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) }));
+    list.map((w) => ({
+      id: w.id,
+      name: w.name,
+      minutes: minutesOf(w),
+      // its skill's set has the same name and another length
+      ...(w.task?.type === "lesson" ? { lesson: true as const } : {}),
+    }));
   return [
     ...tasks(pieces.filter((w) => w.className && !laterExam(w))),
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
@@ -97,6 +103,7 @@ export const stepTo = (task: Task | undefined, go: (id: string) => void): NextSt
     ? {
         name: task.name,
         ...(task.minutes ? { minutes: about(task.minutes) } : {}),
+        ...(task.lesson ? { lesson: true } : {}),
         go: () => go(task.id),
       }
     : null;

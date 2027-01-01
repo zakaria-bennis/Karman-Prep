@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ data: null as object | null, load: vi.fn(), save: vi.fn() }));
@@ -16,7 +24,14 @@ import { deckCards, type TransitionCard } from "@/lib/vocabulary/flashcards";
 import { FlashcardsPage } from "./Flashcards";
 
 const card = () => screen.getByRole("button", { name: /Turn (over|back to the front)$/ });
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+// each press half a second after the one before, as a person's are; `after` for two in one
+let clock = 0;
+const press = (name: string | RegExp, after = 500) => {
+  const button = screen.getByRole("button", { name });
+  const click = createEvent.click(button);
+  Object.defineProperty(click, "timeStamp", { value: (clock += after) });
+  fireEvent(button, click);
+};
 const left = () => Number(document.querySelector("nav b")?.textContent);
 // the cards come back by the day it is where the student is, never by Central
 const ZONE = "Pacific/Auckland";
@@ -41,6 +56,16 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("the pile of flashcards", () => {
+  it("takes a double press for one answer, never for the card that comes up under it", () => {
+    render(<FlashcardsPage />);
+    const all = left();
+    press("Got it");
+    press("Got it", 120);
+    expect(left()).toBe(all - 1);
+    press("Got it");
+    expect(left()).toBe(all - 2);
+  });
+
   it("turns the top card over, and a screen reader hears its words", () => {
     render(<FlashcardsPage />);
     expect(left()).toBe(20);

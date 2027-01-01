@@ -236,8 +236,8 @@ for (const [name, width, height, touch] of [
 
       test("on the smallest phone a lesson's answers can be read and pressed", async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });
-        await open(page, "library&skill=rw-inferences-conclusions");
-        await page.getByRole("button", { name: /Inside the/ }).click();
+        await open(page, "library&skill=rw-inferring-from-findings");
+        await page.getByRole("button", { name: /Add the facts up/ }).click();
         const answer = page.getByRole("dialog").getByRole("button", { name: /It follows/ });
         await expect(answer).toBeInViewport({ ratio: 1 });
         await expect

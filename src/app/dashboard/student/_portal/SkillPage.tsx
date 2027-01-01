@@ -299,6 +299,7 @@ export default function SkillPage({
               <>
                 <span
                   className={styles.dots}
+                  role="img"
                   aria-label={`${LAST.filter(Boolean).length} of ${LAST.length}`}
                 >
                   {LAST.map((right, i) => (

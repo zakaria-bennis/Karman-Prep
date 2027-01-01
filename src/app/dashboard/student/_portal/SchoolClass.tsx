@@ -15,6 +15,7 @@ import styles from "./settings.module.css";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
 const AGAIN = "That didn't work. Try again.";
+const unsent = () => (navigator.onLine ? AGAIN : "You're offline. Try again once you're back.");
 
 type Named = { first: string; last: string };
 const NO_ONE: Named = { first: "", last: "" };
@@ -71,7 +72,7 @@ export function SchoolClass({
       () => null
     );
     setBusy(false);
-    if (!r?.ok) return setProblem(r?.error ?? AGAIN);
+    if (!r?.ok) return setProblem(r ? r.error : unsent());
     setJoined(r.joined);
     onChange();
   };
@@ -132,7 +133,7 @@ export function NameForClass() {
     setBusy(true);
     const r = await actionSaveName(name).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setProblem(r?.error ?? AGAIN);
+    if (!r?.ok) return setProblem(r ? r.error : unsent());
     setSetting("name", [r.first, r.last].filter(Boolean).join(" "));
     router.refresh();
   };

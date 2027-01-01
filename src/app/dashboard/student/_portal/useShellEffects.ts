@@ -103,3 +103,16 @@ export function useAccountMenu(open: boolean, close: () => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 }
+
+/** How often Back or forward was pressed. The router's copy of the address can miss one: a Back right after a tab was
+ *  pressed came before the router had heard of that tab, so nothing changed for it, and the new tab stayed on the
+ *  screen under the old tab's address (found 2027-01-01). */
+export function useStepsTaken() {
+  const [steps, setSteps] = useState(0);
+  useEffect(() => {
+    const step = () => setSteps((n) => n + 1);
+    window.addEventListener("popstate", step);
+    return () => window.removeEventListener("popstate", step);
+  }, []);
+  return steps;
+}
