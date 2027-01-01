@@ -20,7 +20,7 @@ const ON_DEVICE = ["karman:known"];
 declare global {
   interface Window {
     /** Called with the signed-in account's id, null when nobody is, or nothing to ask the cookies. */
-    karmanWhose?: (account?: string | null) => void;
+    karmanWhose?: (account?: string | null) => boolean | undefined;
   }
 }
 
@@ -36,35 +36,36 @@ const body = `(function () {
       return undefined;
     }
   }
+  /** True when it held something typed by somebody else. */
   function settle(store, names, who) {
+    var held = false;
     try {
       var s = window[store], was = s.getItem(KEY);
       if (was && was !== who)
         Object.keys(s).forEach(function (k) {
-          if (names.some(function (n) { return k.indexOf(n) === 0; })) s.removeItem(k);
+          if (names.some(function (n) { return k.indexOf(n) === 0; })) { held = true; s.removeItem(k); }
         });
       if (who) s.setItem(KEY, who);
       else if (was) s.removeItem(KEY);
     } catch (e) {}
+    return held;
   }
   window.karmanWhose = function (who) {
     if (who === undefined) who = asCookie();
     if (who === undefined) return;
     at = who;
-    settle("sessionStorage", ${JSON.stringify(IN_TAB)}, who);
     settle("localStorage", ${JSON.stringify(ON_DEVICE)}, who);
+    return settle("sessionStorage", ${JSON.stringify(IN_TAB)}, who);
   };
   window.karmanWhose();
-  // a page opened by one account, seen again after it signed out or another came (in another tab, or with Back)
-  function again() {
+  // a page opened by one account, seen after it signed out or another came: with Back, or in another tab. There it is
+  // loaded again only for what was typed in it: a portal leaves by itself, for the home page
+  function again(back) {
     var now = asCookie();
-    if (at && now !== undefined && now !== at) {
-      window.karmanWhose(now);
-      location.reload();
-    }
+    if (at && now !== undefined && now !== at && (window.karmanWhose(now) || back)) location.reload();
   }
-  addEventListener("storage", function (e) { if (e.key === KEY) again(); });
-  addEventListener("pageshow", function (e) { if (e.persisted) again(); });
+  addEventListener("storage", function (e) { if (e.key === KEY) again(false); });
+  addEventListener("pageshow", function (e) { if (e.persisted) again(true); });
 })();`;
 
 export const whoseBootScript = () => body;
