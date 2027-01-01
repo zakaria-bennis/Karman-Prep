@@ -8,7 +8,8 @@
 // (founder, 2026-12-22, after a row, a deck and a column of all the plans), and "Not now". Between them,
 // a link the student sends a parent to pay on (/join/pay/[token]).
 // A locked thing opens it too, with the reason above the card (`why`).
-// A student who has had a plan before gets no free days (`hadPlan`): the same card, at its price.
+// A student who has had a plan before gets no free days (`hadPlan`), nor does one whose Pro comes from an outside
+// tutor's code (`fromTutor`; founder, 2026-12-31): the same card, at its price.
 // Words and numbers: words.ts and pricing-data.ts, from offer.ts. Escape, Not now or a press
 // outside closes it (Sheet.tsx).
 import { useMemo, useState } from "react";
@@ -72,8 +73,8 @@ export default function TrialOffer({
   why,
   note = false,
   hadPlan = false,
+  fromTutor = false,
   cohortOpens,
-  askParent = true,
   onClose,
 }: {
   open: boolean;
@@ -83,12 +84,14 @@ export default function TrialOffer({
   note?: boolean;
   /** They have had a plan before: Pro is paid from today, and no trial is named. */
   hadPlan?: boolean;
+  /** Their Pro comes from an outside tutor's code: paid from today, with the day it renews, and no link for a parent,
+   *  whose page asks nothing of theirs (join/pay). */
+  fromTutor?: boolean;
   /** They hold a Cohort seat that has not opened yet: the day it does, and no offer of another. */
   cohortOpens?: { at: string | null; full?: true };
-  /** Off for a student on an outside tutor's code: the page a parent pays on asks nothing of theirs (join/pay). */
-  askParent?: boolean;
   onClose: () => void;
 }) {
+  const paysToday = hadPlan || fromTutor;
   const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
 
   // the card and the day of the first payment are worked out when it opens, in the student's own
@@ -96,9 +99,9 @@ export default function TrialOffer({
   const now = useMemo(() => new Date(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = useMemo(() => {
     const { headline: _headline, ...all } = pricingData(now);
-    if (hadPlan) return all;
+    if (paysToday) return all;
     return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
-  }, [now, hadPlan]);
+  }, [now, paysToday]);
 
   return (
     <Sheet
@@ -108,7 +111,7 @@ export default function TrialOffer({
       className={note ? styles.note : undefined}
     >
       <h2 id="trial-title" className={why?.title ? styles.why : styles.sr}>
-        {why?.title || (hadPlan ? PRO_WORDS : W).title}
+        {why?.title || (paysToday ? PRO_WORDS : W).title}
       </h2>
       {why?.say ? <p className={styles.say}>{why.say}</p> : null}
       {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens)}</p> : null}
@@ -129,9 +132,9 @@ export default function TrialOffer({
             />
           </div>
           <p className={styles.charge} aria-live="polite">
-            {hadPlan ? payLine(term) : chargeLine(term, now)}
+            {paysToday ? payLine(term, fromTutor ? now : undefined) : chargeLine(term, now)}
           </p>
-          {askParent && <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />}
+          {!fromTutor && <AskParent text={(paysToday ? PRO_WORDS : W).parentText} />}
           {cohortOpens ? null : (
             <a className={styles.more} href={ROUTES.pricing}>
               {W.more}

@@ -27,6 +27,7 @@ import {
   TUTOR_AFFILIATE_PLAN as TA,
   TUTOR_TRIAL,
   TERMS_EFFECTIVE,
+  TUTOR_CODE_NO_TRIAL,
 } from "@/lib/marketing/offer";
 import { SCHOLARSHIP_TERMS_SECTION } from "@/lib/scholarship/terms-section";
 
@@ -58,7 +59,7 @@ const SECTIONS = [
     title: "2. Plans & Billing",
     content: null,
     list: [
-      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no payment required); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; school licenses, at a price agreed with each school; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial, and a first ${TA.name} plan with a ${TUTOR_TRIAL.days}-day free trial. For each of the two, a card or payment account gets one free trial; if it already had one, the first payment is taken on the first day. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout.`,
+      `Karman's plans: ${FREE_PLAN.name} (${FREE_PLAN.questionLimit} practice questions in total and one full-length practice test, no payment required); ${PRO_PLAN.name}, ${$(PRO_PLAN.monthly)} a month, ${$(PRO_PLAN.threeMonths)} every 3 months, or ${$(PRO_PLAN.year)} for 12 months; the ${MP.planName}, ${$(MP.price)}; ${P10.name}, ${P10.hours} hours for ${$(P10.price)}; ${P20.name}, ${P20.hours} hours for ${$(P20.price)}; school licenses, at a price agreed with each school; ${TA.name}, ${$(TA.monthly)} a month per tutor. A first ${PRO_PLAN.name} plan starts with a ${PRO_TRIAL.days}-day free trial, and a first ${TA.name} plan with a ${TUTOR_TRIAL.days}-day free trial. For each of the two, a card or payment account gets one free trial; if it already had one, the first payment is taken on the first day. Unless it is cancelled before the trial ends, the plan is then charged at the price shown at checkout. ${TUTOR_CODE_NO_TRIAL}`,
       "The amount and the charge date are shown at checkout before you pay.",
       `The monthly and 3-month ${PRO_PLAN.name} plans renew until cancelled. ${PLAN_RENEWAL} The 12-month ${PRO_PLAN.name} plan is one payment for twelve months and does not renew. The ${MP.planName} and the private packages are one-time payments and do not renew.`,
       `A school license gives each student ${GIVEN_PRO.name}. ${GIVEN_PRO.without.school} A tutor's code gives each student ${GIVEN_PRO.name} with the parent portal. ${GIVEN_PRO.without.tutor}`,
