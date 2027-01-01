@@ -277,7 +277,9 @@ export function CalculatorWalk({
     return () => window.clearTimeout(timer);
   }, [handle, at, lines, frame]);
 
-  const why = at === 0 ? null : lines[at - 1].why;
+  // the first line's words stand there before the walk begins: on a phone it waits, and the box looked empty
+  const shown = Math.max(at, 1);
+  const why = lines[shown - 1]?.why;
   return (
     <div className={styles.calculator} data-auto="">
       <div className={styles.reason} aria-live="polite">
@@ -290,7 +292,7 @@ export function CalculatorWalk({
         ))}
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
-            key={at}
+            key={shown}
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

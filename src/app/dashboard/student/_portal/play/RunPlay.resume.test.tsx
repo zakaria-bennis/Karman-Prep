@@ -597,6 +597,12 @@ describe("leaving a set, and the plan's limit", () => {
     const h = handlers();
     render(<RunPlay view={set({ scope: "endless:section:Math" })} seed="s" {...h} />);
     await act(async () => shell.props.onSubmit!("q2", "A"));
+    // the last one went to another device while this question stood open: said beside it before the offer
+    expect(h.onError).not.toHaveBeenCalled();
+    expect((shell.props.feedback as unknown as { props: { text: string } }).props.text).toBe(
+      "No more. This answer is not counted. Your run is saved."
+    );
+    await act(async () => shell.props.onSubmit!("q2", "A"));
     expect(h.onError).toHaveBeenLastCalledWith("No more. Your run is saved.", true);
     cleanup();
     render(<RunPlay view={set()} seed="s" {...h} />);

@@ -132,6 +132,7 @@ function InstantPlay({
   const busy = useRef(false);
   /** Said by the server once an endless run has used the plan's last question. */
   const usedUp = useRef<string | undefined>(view.usedUp);
+  const [uncounted, setUncounted] = useState<string | null>(null);
   const unsent = useUnsent(shown.id);
   const held = useHeldAnswer();
   const hints = useRunHints(shown.id);
@@ -183,6 +184,9 @@ function InstantPlay({
       if (!saved.ok && saved.passing) return missed(at, saved.error);
       const kept = saved.ok && !isClose(saved.value) ? saved.value.review.studentAnswer : undefined;
       held.heard(questionId, answer, kept);
+      // the last of the plan's questions went to another device while this one stood open: it says so here
+      // first, and the offer comes with the next Submit
+      if (!saved.ok && saved.limit && endless && !uncounted) return setUncounted(saved.error);
       if (!saved.ok)
         return onError(
           // an endless run left at the limit is still open: it goes on from here on Pro
@@ -277,7 +281,12 @@ function InstantPlay({
       feedback={
         <QuizAlert
           text={
-            unsent.textAt(index) ?? (held.answeredElsewhere(onScreen) ? ANSWERED_ELSEWHERE : null)
+            unsent.textAt(index) ??
+            (uncounted && !after && index === open
+              ? `${uncounted} This answer is not counted. Your run is saved.`
+              : held.answeredElsewhere(onScreen)
+                ? ANSWERED_ELSEWHERE
+                : null)
           }
           tries={unsent.tries}
         />
