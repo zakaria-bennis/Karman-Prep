@@ -2,7 +2,7 @@
 import "server-only";
 import { readNotes } from "@/lib/student-memory/store";
 import { dayKey } from "@/lib/student/streak";
-import { gradedAnswers } from "./grading";
+import type { gradedAnswers } from "./grading";
 import { heldSkills } from "./held";
 import { examHistory } from "./history";
 import {
@@ -13,7 +13,6 @@ import {
   type ModuleKey,
   type SittingPlan,
 } from "./plan";
-import type { ReadQuestions } from "./question-reader";
 import { buildResult, type ExamResult } from "./result";
 import { paceNorms, type SittingRecord } from "./store";
 
@@ -22,9 +21,10 @@ export async function resultOf(
   plan: SittingPlan,
   userId: string | null,
   now: Date,
-  read: ReadQuestions
+  /** Its graded answers, read already where they can be. */
+  answersRead: ReturnType<typeof gradedAnswers>
 ): Promise<ExamResult> {
-  const answers = await gradedAnswers(sitting, plan, MODULE_ORDER, read);
+  const answers = await answersRead;
   const route = (key: "rw2" | "m2") =>
     moduleOf(plan, key).kind === "harder" ? "harder" : "easier";
   // the exam is dated when it ended, not when it was found to have ended

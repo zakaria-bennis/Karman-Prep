@@ -82,9 +82,9 @@ async function finish(
   plan: SittingPlan,
   userId: string | null,
   now: Date,
-  read: ReadQuestions
+  answersRead: ReturnType<typeof gradedAnswers>
 ) {
-  const result = await resultOf(sitting, plan, userId, now, read);
+  const result = await resultOf(sitting, plan, userId, now, answersRead);
   // another tab saved its result first: that one stands, and that tab did the rest
   if (!(await completeSitting(sitting.id, result, result.coins))) return null;
   // a tutor's choice of this exam is homework: it ticks itself off here
@@ -171,8 +171,9 @@ export async function advance(
   let current: SittingRecord = { ...sitting, plan };
   let finishedNow = false;
   if (stageOf(plan, now).stage === "done" && !sitting.completedAt) {
+    const answers = early(gradedAnswers(current, plan, MODULE_ORDER, read));
     if (await putAwayUnanswered(current)) throw new ExamError("This exam is not available", "gone");
-    const result = await finish(current, plan, userId, now, read);
+    const result = await finish(current, plan, userId, now, answers);
     if (!result) return { sitting: await again(sitting.id), finishedNow: false };
     current = { ...current, result, coins: result.coins, completedAt: result.completedAt };
     finishedNow = true;

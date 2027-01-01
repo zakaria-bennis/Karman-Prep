@@ -97,5 +97,14 @@ async function rescore(id: string, now: Date, read: ReadQuestions): Promise<void
   // not scored yet: whoever scores it reads them
   if (!sitting?.completedAt) return;
   const { userId } = await studentFacts(sitting.studentId);
-  await replaceResult(id, await resultOf(sitting, sitting.plan, userId, now, read));
+  await replaceResult(
+    id,
+    await resultOf(
+      sitting,
+      sitting.plan,
+      userId,
+      now,
+      gradedAnswers(sitting, sitting.plan, MODULE_ORDER, read)
+    )
+  );
 }
