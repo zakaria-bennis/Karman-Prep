@@ -31,6 +31,8 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
     return { kind: "review", classWork: piece.classWork.id, skillId: piece.classWork.skillId };
   if (piece.opens?.kind === "domain")
     return { kind: "domain", domainId: piece.opens.domainId, name: piece.opens.name };
+  if (piece.opens?.kind === "set")
+    return { kind: "set", skillId: piece.opens.skillId, skill: piece.opens.name };
   if (piece.opens)
     return { kind: "trial", scope: { kind: "section", section: piece.opens.section } };
   if (piece.mistakes) return { kind: "review", homeworkId: piece.mistakes.id };

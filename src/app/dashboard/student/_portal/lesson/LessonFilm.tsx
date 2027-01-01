@@ -15,6 +15,7 @@ import { Lock } from "../Lock";
 import { askUpgrade } from "../upgradeStore";
 import type { PlayedFilm } from "./useSkillFilm";
 import s from "./film.module.css";
+import { usePortalData } from "../portalData";
 
 type AppleVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
@@ -53,6 +54,7 @@ export function LessonFilm({
   /** Where to go on from when the film is opened again with a new pass. */
   const back = useRef<{ at: number; asked: number } | null>(null);
   /** When the phone's own player last closed. */
+  const school = usePortalData()?.inSchool === true;
   const out = useRef(0);
   /** The phone's own player is about to open: the captions it takes along are left on. */
   const opening = useRef(false);
@@ -299,12 +301,12 @@ export function LessonFilm({
             type="button"
             className={s.big}
             data-locked
-            aria-label="This video lesson comes with Pro"
+            aria-label={school ? "This video lesson is locked" : "This video lesson comes with Pro"}
             onClick={() => askUpgrade("video")}
           >
             <span className={s.locked}>
               <Lock size={20} />
-              Comes with Pro
+              {school ? "Locked" : "Comes with Pro"}
             </span>
             <span className={s.length}>{clock(seconds)}</span>
           </button>

@@ -6,6 +6,15 @@
  * (Frame.tsx) and on every sheet (Sheet.tsx). Here: what every school page is laid out with, its words
  * and its fields. Each page's own pieces have a sheet beside this one.
  */
+/* the edge of what is typed in or picked from: 3 to 1 on the glass, which the white edge of the rest is not */
+.frame {
+  --field-edge: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.frame[data-mode="dark"] {
+  --field-edge: color-mix(in srgb, var(--ink) 42%, transparent);
+}
+
 .frame h1,
 .frame h2,
 .frame h3,
@@ -35,6 +44,11 @@
 /* ---- the frame's bar on a phone: the student's bar places each picture itself; here they share
    the width evenly ---- */
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* the keyboard's place is never under the bar */
+  .main :is(a, button, input, select, [tabindex]) {
+    scroll-margin-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+
   .items {
     display: flex;
   }
@@ -72,6 +86,25 @@
 
 /* ---- the page ---- */
 /* what a page's panels reach down to on a desktop: the window, less the title and the edge */
+/* a phone held sideways is too low for a menu that floats over the page: it stands at the page's end */
+@media (max-height: 500px) and (pointer: coarse) {
+  .frame:has(> nav) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .frame > nav {
+    position: static;
+    order: 1;
+    width: calc(100% - 24px);
+    margin: 0 auto 12px;
+  }
+
+  .frame > .main {
+    padding-bottom: 12px;
+  }
+}
+
 .main {
   --reach: calc(var(--win-h, 100dvh) - 108px);
 }
@@ -94,10 +127,13 @@
 /* small words in a color: by day they lean on the ink, so they read on any part of the picture */
 .frame {
   --say: 42%;
+  /* solid, as a sheet's own ground (sheet.module.css) */
+  --told: rgb(252 248 243);
 }
 
 :global([data-kp-mode="dark"]) .frame {
   --say: 100%;
+  --told: rgb(20 21 42);
 }
 
 /* bars over time in one gold: now at full strength */
@@ -126,6 +162,30 @@
   min-width: 0;
 }
 
+/* a long name over two lines stands as close as in the bar */
+.head > h1 {
+  padding-block: 7px;
+  line-height: 20px;
+}
+
+/* beside a class's long name, the page's own stays whole and the way back is the one cut short. Not for a page
+   named by one endless word (Head, bits.tsx) */
+.head[data-words] [data-page-bar] > :first-child {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.head[data-words] [data-page-bar] > :first-child > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.head[data-words] [data-page-bar] > :nth-child(2) {
+  flex-shrink: 1000;
+  min-width: min-content;
+  overflow-wrap: break-word;
+}
+
 .head .actions {
   display: flex;
   flex-wrap: wrap;
@@ -133,8 +193,15 @@
   margin-left: auto;
 }
 
+/* a button that says a class's name takes a second line when the name is long */
 .frame .onSky {
+  max-width: 100%;
+  padding-block: 8px;
   background: var(--glass);
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
   box-shadow:
@@ -189,6 +256,28 @@
   max-width: 40ch;
   font-size: 16px;
   line-height: 1.45;
+}
+
+/* the school portal does not open for them (NoSchool.tsx) */
+.frame .shut {
+  gap: 16px;
+  text-align: center;
+}
+
+.shut h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.shut .says {
+  overflow-wrap: anywhere;
+}
+
+.shut .inline {
+  justify-content: center;
 }
 
 /* a panel as tall as what is in it, up to the foot of the window; from there it scrolls inside */
@@ -266,6 +355,7 @@
 }
 
 .rowText small {
+  overflow-wrap: anywhere;
   color: var(--soft);
   font-size: 13px;
   font-weight: 500;
@@ -316,10 +406,58 @@
   font-weight: 500;
 }
 
+.full {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* under the field and its button, not between them */
+.inline .full {
+  flex: 1 0 100%;
+  order: 1;
+}
+
 .problem {
   color: color-mix(in srgb, var(--down) var(--say), var(--ink));
   font-size: 13px;
   font-weight: 600;
+}
+
+/* what a press just did, at the foot of the page for a moment, over a sheet too (Told.tsx) */
+.frame .told {
+  position: fixed;
+  /* over the sheets too (sheet.module.css): some say it while theirs stays open */
+  z-index: 30;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  width: max-content;
+  max-width: min(480px, calc(100% - 32px));
+  padding: 12px 20px;
+  border-radius: var(--r-lens);
+  background: var(--told);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.frame .told:empty {
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+
+/* above the phone's bar */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .frame .told {
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* a person: their initials in a small round piece of glass */
@@ -468,25 +606,10 @@
   font-weight: 600;
 }
 
-/* the student Library's tray of choices, laid on a panel instead of the sky */
-.frame .tray {
-  flex: none;
-  align-self: flex-start;
-  justify-self: start;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: var(--hover);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
-}
-
-.trayCount {
-  margin-left: 8px;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.8;
+/* a page's name beside the way back: its focus ring stays off the word before it */
+.head.head [data-page-bar] h1:focus-visible {
+  border-radius: 11px;
+  outline-offset: -3px;
 }
 
 /* ---- fields ---- */
@@ -508,7 +631,7 @@
   border: 0;
   border-radius: 10px;
   background: var(--hover);
-  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
   font-size: 16px;
   font-weight: 500;
 }

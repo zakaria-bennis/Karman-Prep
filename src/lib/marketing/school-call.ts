@@ -71,6 +71,11 @@ export const CALL_RULES: Record<CallField, (v: string) => string> = {
   callTime: (v) => (!v || oneOf(CALL_TIMES)(v) ? "" : CALL_ERRORS.callTime),
 };
 
+/** Whether a request is dealt with: a school was made from it, or it is not going ahead. The school asking again
+ *  starts it over (keep-lead.ts puts a new request on top). */
+export const requestSettled = (details: Record<string, unknown> | null | undefined): boolean =>
+  !!(details?.schoolId || details?.notGoingAhead);
+
 /** What the follow-up made with a request is called, before the school's name. */
 export const CALL_BACK = "Call back about ";
 

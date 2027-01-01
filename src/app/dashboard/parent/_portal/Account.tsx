@@ -12,7 +12,8 @@
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time and zone, and the instant alerts
 //   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
-// A child on Free has one button the others do not: Get Pro, to the page a student's own link opens.
+// A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
+// child's school's time runs, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
@@ -83,7 +84,7 @@ function WhoFor() {
   const { data } = useParent();
   const pkg = useBuy();
   // a Cohort student, or one whose SAT date has passed, is not offered Private hours
-  const open = data.children.filter((c) => c.hours === "open");
+  const open = data.children.filter((c) => c.hours === "open" || c.hours === "asked");
   if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">

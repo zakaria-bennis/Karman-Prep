@@ -8,22 +8,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { classForMember, requireSchoolContext } from "@/lib/school/access";
 import { questionForBoard } from "@/lib/school/lesson-question";
-import { dueWords } from "@/lib/school/piece";
+import { dueWords, namesApart } from "@/lib/school/piece";
 import { qr, qrPath } from "@/lib/school/qr";
 import { loadClasses, type ClassAssignment } from "@/lib/school/roster";
 import { Board, type BoardPiece } from "../../_portal/Board";
 import { BoardQuestion } from "../../_portal/BoardQuestion";
 import BoardFrame from "../../_portal/BoardFrame";
 import { boardNames, testBoard } from "../../_portal/board-rows";
+import { classTitle } from "../../_portal/classTitle";
 import { today as dayToday } from "../../_portal/dates";
-import { joinLink, siteHost } from "../../_portal/load";
+import { isOver, joinLink, siteHost } from "../../_portal/load";
 import { isUuid } from "../../_portal/uuid";
 
-export const metadata: Metadata = { title: "Board" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ classId: string }>;
+}): Promise<Metadata> {
+  const name = await classTitle(params);
+  return { title: name ? `${name} board` : "Board" };
+}
 export const dynamic = "force-dynamic";
-
-/** At most this many pieces beside Join, so the tray stays readable. */
-const MOST = 3;
 
 export default async function BoardPage({
   params,
@@ -59,12 +64,12 @@ export default async function BoardPage({
     .filter((a) => a.due_on >= today || a.id === show)
     .sort(
       (a, b) => Number(b.id === show) - Number(a.id === show) || a.due_on.localeCompare(b.due_on)
-    )
-    .slice(0, MOST);
+    );
+  const apart = namesApart(open);
   const piece = (a: ClassAssignment): BoardPiece => {
     const theirs = view.students.filter((p) => a.id in p.done);
     const due = dueWords(a.due_on, today);
-    const title = a.title.replace(/^(Practice|Domain quiz): /, "");
+    const title = apart.get(a.id)!.replace(/^Area quiz: /, "");
     return {
       id: a.id,
       title,
@@ -77,7 +82,7 @@ export default async function BoardPage({
         .map(named),
       test:
         a.kind === "full_length_test"
-          ? testBoard(theirs, a.created_at).map((r) => ({ ...r, ...named(r) }))
+          ? testBoard(theirs, a.created_at, now).map((r) => ({ ...r, ...named(r) }))
           : null,
     };
   };
@@ -91,6 +96,7 @@ export default async function BoardPage({
         name={cls.name}
         code={cls.joinCode}
         host={siteHost()}
+        over={isOver(ctx, now)}
         square={code && { path: qrPath(code), size: code.length }}
         students={view.students.map(named)}
         pieces={pieces}

@@ -88,6 +88,12 @@ it("starts a Domain quiz and a section's time trial set as homework over the pag
   expect(request).toEqual({ kind: "domain", domainId: "algebra", name: "Algebra quiz" });
   expect(keyOf(request)).toBe("domain:algebra");
   expect(names({ work: [quiz] })[0]).toBe("Percentages");
+  const set = { skillId: "m-percentages", name: "Percentages", section: "Math" } as const;
+  expect(startOf({ ...piece, opens: { kind: "set", ...set } }, true)).toEqual({
+    kind: "set",
+    skillId: "m-percentages",
+    skill: "Percentages",
+  });
   expect(startOf({ ...piece, opens: { kind: "trial", section: "Math" } }, true)).toEqual({
     kind: "trial",
     scope: { kind: "section", section: "Math" },

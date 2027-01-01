@@ -26,3 +26,9 @@ it("a plan Karman gave still names its own last day", () => {
     "Ends May 1, 2027"
   );
 });
+
+it("says the school's own last day", () => {
+  const state = held({ source: "school", endsAt: "2027-06-16T12:00:00+00:00" });
+  expect(planStateLine(state)).toBe("Provided by your school until June 15, 2027");
+  expect(planStateLine(held({ source: "school" }))).toBe("Provided by your school");
+});

@@ -24,7 +24,7 @@ vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: vi.fn(async () => ({ users: { getUser: vi.fn(async () => clerkUser) } })),
 }));
 
-type Call = { table: string; op: string; filters: string[]; values?: unknown };
+type Call = { table: string; op: string; filters: string[]; values?: unknown; options?: unknown };
 const calls: Call[] = [];
 /** Answers by "table.op" (op is select unless a write was made); default: no rows. */
 const answers: Record<string, { data: unknown; error: unknown }> = {};
@@ -41,9 +41,10 @@ function query(table: string) {
     };
   q.select = () => q;
   for (const op of ["insert", "update", "upsert", "delete"])
-    q[op] = (values: unknown) => {
+    q[op] = (values: unknown, options?: unknown) => {
       call.op = op;
       call.values = values;
+      call.options = options;
       return q;
     };
   const answer = () => {
@@ -76,6 +77,10 @@ const { acceptInvite, loadSchoolContext } = await import("./access");
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const INVITE = { id: "inv-1", school_id: "school-1", role: "teacher" };
+const member = (id: string, closed_at: string | null) => ({
+  role: "teacher",
+  school: { id, name: "Lakeview", free_until: "2027-08-31", paid_at: null, closed_at },
+});
 const writes = () => calls.filter((c) => c.op !== "select");
 
 beforeEach(() => {
@@ -140,6 +145,22 @@ describe("taking up an invite", () => {
         `gt:expires_at:${NOW.toISOString()}`,
       ])
     );
+  });
+
+  it("makes a teacher of the school its admin when an admin was asked for, and never the other way", async () => {
+    answers["school_invites.update"] = { data: [{ id: "inv-1" }], error: null };
+    for (const [role, ignoreDuplicates] of [
+      ["admin", false],
+      ["teacher", true],
+    ] as const) {
+      calls.length = 0;
+      answers["school_invites.select"] = { data: { ...INVITE, role }, error: null };
+      expect(await acceptInvite("u1", "t@school.org", NOW)).toBe(true);
+      expect(writes()[1]).toMatchObject({
+        values: { school_id: "school-1", user_id: "u1", role },
+        options: { onConflict: "school_id,user_id", ignoreDuplicates },
+      });
+    }
   });
 
   it("adds no member when the claim loses a race, or the invite was revoked meanwhile", async () => {
@@ -236,22 +257,21 @@ describe("opening /school", () => {
       data: { id: "u1", clerk_id: "clerk_teacher", first_name: "T", email: "t@school.org" },
       error: null,
     };
-    answers["school_members.select"] = {
-      data: {
-        role: "teacher",
-        school: {
-          id: "school-1",
-          name: "Lakeview",
-          free_until: "2027-08-31",
-          billing_status: "free_year",
-          stripe_customer_id: null,
-          stripe_subscription_id: null,
-        },
-      },
-      error: null,
-    };
+    answers["school_members.select"] = { data: [member("school-1", null)], error: null };
     expect((await loadSchoolContext())?.readOnly).toBe(true);
     auth.isImpersonating = false;
     expect((await loadSchoolContext())?.readOnly).toBe(false);
+  });
+
+  it("opens the school that is open, never one the founder closed", async () => {
+    answers["users.select"] = {
+      data: { id: "u1", clerk_id: "clerk_teacher", first_name: "T", email: "t@school.org" },
+      error: null,
+    };
+    const closed = member("school-1", "2026-11-01T00:00:00Z");
+    answers["school_members.select"] = { data: [closed, member("school-2", null)], error: null };
+    expect((await loadSchoolContext())?.school.id).toBe("school-2");
+    answers["school_members.select"] = { data: [closed], error: null };
+    expect(await loadSchoolContext()).toBeNull();
   });
 });

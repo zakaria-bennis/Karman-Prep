@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
     !["parent", "tutor", "affiliate_tutor"].includes(user.role)
   ) {
     const head = { count: "exact" as const, head: true };
-    const [invites, grants, subs] = await Promise.all([
+    const [invites, taken, grants, subs] = await Promise.all([
       db
         .from("school_invites")
         .select("id", head)
@@ -74,9 +74,12 @@ export async function GET(request: NextRequest) {
         .is("accepted_at", null)
         .is("revoked_at", null)
         .gt("expires_at", new Date().toISOString()),
+      db.from("school_invites").select("id", head).eq("accepted_user_id", user.id),
       db.from("plan_grants").select("user_id", head).eq("user_id", clerkId).is("revoked_at", null),
       db.from("subscriptions").select("user_id", head).eq("user_id", clerkId),
     ]);
+    // one who took up an invite and was taken off the school since: /school says so (school/no-school)
+    if (taken.count) return to("/school");
     schoolMember =
       !invites.error &&
       !grants.error &&

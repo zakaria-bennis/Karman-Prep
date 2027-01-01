@@ -1,24 +1,25 @@
 "use client";
 
-// Make a school: its name, when the free year ends, and its admin's email (they get the school portal).
+// Make a school: its name, whether it has paid or was given free time, until which day, and its administrator's
+// email (they get the school portal). The founder chooses and types the day each time: nothing is filled in.
 // From a request, the name and email are filled in.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Sheet, Toast, useAction } from "../_portal/client";
 import ui from "../_portal/admin.module.css";
 import { createSchool } from "./actions";
 
 export function NewSchool({
-  defaultEnd,
   request,
 }: {
-  defaultEnd: string;
   request?: { id: string; school: string; email: string };
 }) {
   const { run, pending, said } = useAction();
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState(request?.school ?? "");
-  const [freeUntil, setFreeUntil] = useState(defaultEnd);
+  const [paid, setPaid] = useState<boolean | null>(null);
+  const [until, setUntil] = useState("");
+  const terms = useId();
   const [adminEmail, setAdminEmail] = useState(request?.email ?? "");
   return (
     <>
@@ -39,8 +40,9 @@ export function NewSchool({
           className={ui.stack}
           onSubmit={(e) => {
             e.preventDefault();
+            if (paid === null) return;
             run(
-              () => createSchool({ name, freeUntil, adminEmail, requestId: request?.id ?? "" }),
+              () => createSchool({ name, paid, until, adminEmail, requestId: request?.id ?? "" }),
               (r) => {
                 setProblem(r.ok ? null : r.error);
                 if (r.ok) setOpen(false);
@@ -52,27 +54,40 @@ export function NewSchool({
             <span>Name</span>
             <input className={ui.input} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <label className={ui.field}>
-            <span>Free until</span>
+          <div className={ui.field}>
+            <span id={terms}>What this school has</span>
+            <div className={ui.seg} role="group" aria-labelledby={terms}>
+              <button type="button" aria-pressed={paid === true} onClick={() => setPaid(true)}>
+                Paid until
+              </button>
+              <button type="button" aria-pressed={paid === false} onClick={() => setPaid(false)}>
+                Free until
+              </button>
+            </div>
             <input
               className={ui.input}
               type="date"
-              value={freeUntil}
-              onChange={(e) => setFreeUntil(e.target.value)}
+              required
+              aria-label="Last day"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
             />
-          </label>
+          </div>
           <label className={ui.field}>
-            <span>Admin&apos;s email</span>
+            <span>Administrator&apos;s email</span>
             <input
               className={ui.input}
               type="email"
               value={adminEmail}
               onChange={(e) => setAdminEmail(e.target.value)}
             />
+            <small className={ui.note}>
+              If they have no account yet, an invite is sent by email.
+            </small>
           </label>
           {/* said here: the toast is behind this window */}
           {problem && <p role="alert">{problem}</p>}
-          <button className={ui.btn} data-kind="main" disabled={pending}>
+          <button className={ui.btn} data-kind="main" disabled={pending || paid === null || !until}>
             {pending ? "Making it" : "Make the school"}
           </button>
         </form>

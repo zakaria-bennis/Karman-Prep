@@ -21,10 +21,10 @@ export function ago(iso: string | null, now: Date = new Date()): string {
   return short(dayKey(Date.parse(iso)));
 }
 
-/** "Dec 4", for a calendar day ("2026-12-04"). */
-export const short = (day: string): string =>
+/** "Dec 4", for a calendar day ("2026-12-04"); "Dec 4, 2030" beside a `today` in another year. */
+export const short = (day: string, today = day): string =>
   formatLongDate(day)
-    .replace(/, \d{4}$/, "")
+    .replace(/, \d{4}$/, (year) => (day.slice(0, 4) === today.slice(0, 4) ? "" : year))
     .replace(/^(\w{3})\w*/, "$1");
 
 /** The day's first letter, for a week drawn as seven: "M". */

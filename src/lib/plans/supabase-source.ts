@@ -10,7 +10,7 @@ import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
 import { SAT_DATE_PATTERN } from "./purchase-access";
 import { depositSeats } from "./cohort-deposits";
 import { cohortSatsOf } from "./cohort-sat";
-import { freeQuestionsFrom } from "./free-start";
+import { freeStartOf } from "./free-start";
 import { satDateMovesOf } from "./sat-date-moves";
 import { TESTER_PLAN_IDS, mayUseTesterSwitch } from "./tester";
 
@@ -281,7 +281,7 @@ export function supabasePlanDataSource(
     },
     answeredQuestionCount: async (userId, freeFrom) =>
       (await countedQuestionIds(userId, freeFrom, db)).size,
-    freeFrom: (userId) => freeQuestionsFrom(userId, db),
+    freeStart: (userId) => freeStartOf(userId, db),
     async satTestDate(userId) {
       const { data, error } = await db
         .from("users")

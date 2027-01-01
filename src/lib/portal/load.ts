@@ -37,7 +37,7 @@ import { loadEntry } from "@/lib/score-reports/entry";
 import { daysOfExams, loadProGuarantee } from "@/lib/pro-guarantee/store";
 import { examTakenAt, keptDaysOf } from "@/lib/student/kept-days";
 import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./own-plan";
-import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
+import { ENDING_SEEN, endingToSay } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
 import { examOpensAt } from "./exam-hold";

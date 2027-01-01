@@ -4,7 +4,6 @@ import {
   endOfDayEverywhere,
   installmentRule,
   refundRule,
-  schoolSeatEndsAt,
   installmentsEnd,
 } from "./rules";
 
@@ -64,35 +63,6 @@ describe("a school seat", () => {
 
   it("counts the last free day everywhere", () => {
     expect(freeEnd).toBe("2027-09-01T12:00:00.000Z");
-  });
-
-  it("ends with the free year when there is no renewal, or it was cancelled", () => {
-    expect(schoolSeatEndsAt({ freeUntil: "2027-08-31", renewal: null })).toBe(freeEnd);
-    expect(
-      schoolSeatEndsAt({
-        freeUntil: "2027-08-31",
-        renewal: { status: "canceled", currentPeriodEnd: "2028-08-31T00:00:00.000Z" },
-      })
-    ).toBe(freeEnd);
-  });
-
-  it("runs to the end of the paid year while the renewal is paid, or being retried", () => {
-    for (const status of ["active", "past_due"])
-      expect(
-        schoolSeatEndsAt({
-          freeUntil: "2027-08-31",
-          renewal: { status, currentPeriodEnd: "2028-08-31T00:00:00.000Z" },
-        })
-      ).toBe("2028-08-31T00:00:00.000Z");
-  });
-
-  it("never ends before the free year does", () => {
-    expect(
-      schoolSeatEndsAt({
-        freeUntil: "2027-08-31",
-        renewal: { status: "trialing", currentPeriodEnd: "2027-08-31T00:00:00.000Z" },
-      })
-    ).toBe(freeEnd);
   });
 });
 

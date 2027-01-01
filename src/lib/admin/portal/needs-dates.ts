@@ -7,36 +7,27 @@ import { centralDay } from "@/lib/dates/test-day";
 import { CALL_BACK, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { between } from "@/lib/portal/progress";
 import { SOON_DAYS } from "@/lib/school/ending";
-import { renewalIsSet } from "@/lib/school/terms";
 import { adb, DAY, fullName } from "./db";
 import { day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
 
 const LAST_DAYS = 7;
 
-/** What a school's time asks of him today, or null: the renewal that failed first, then a time that is
- *  over or ends within the month with no renewal set. */
+/** What a school's time asks of him today, or null: one that is over, or ends within the month. */
 export function schoolTimeToSay(
-  s: { free_until: string; billing_status: string },
+  s: { free_until: string; paid_at: string | null },
   today: string
-): { state: "failed" | "over" | "soon"; detail: string; late: boolean } | null {
-  if (s.billing_status === "past_due")
-    return { state: "failed", detail: "Their renewal payment failed", late: true };
-  if (renewalIsSet(s.billing_status)) return null;
+): { state: "over" | "soon"; detail: string; late: boolean } | null {
   const until = s.free_until.slice(0, 10);
   const left = between(today, until);
-  if (left < 0)
-    return { state: "over", detail: `Time ended ${day(until)}, not renewed`, late: true };
+  const time = s.paid_at ? "Paid license" : "Free license";
+  if (left < 0) return { state: "over", detail: `${time} ended ${day(until)}`, late: true };
   if (left > SOON_DAYS) return null;
-  return {
-    state: "soon",
-    detail: `Time ends ${day(until)}, no renewal set`,
-    late: left <= LAST_DAYS,
-  };
+  return { state: "soon", detail: `${time} ends ${day(until)}`, late: left <= LAST_DAYS };
 }
 
-/** Schools whose time is about to end, has ended, or whose renewal failed. One leaves by itself once the
- *  school renews or its date moves; one that will not go on leaves when he marks it done. */
+/** Schools whose time is about to end or has ended. One leaves by itself once its date moves (he marks it paid) or
+ *  he closes it. */
 export async function schoolTimes(now: number): Promise<Need[]> {
   const db = adb();
   const today = centralDay(new Date(now));
@@ -44,10 +35,11 @@ export async function schoolTimes(now: number): Promise<Need[]> {
     id: string;
     name: string;
     free_until: string;
-    billing_status: string;
-    updated_at: string;
+    paid_at: string | null;
     contact_email: string | null;
-  }>(db.from("schools").select("id, name, free_until, billing_status, updated_at, contact_email"));
+  }>(
+    db.from("schools").select("id, name, free_until, paid_at, contact_email").is("closed_at", null)
+  );
   const say = all.flatMap((s) => {
     const term = schoolTimeToSay(s, today);
     return term ? [{ ...s, term }] : [];
@@ -80,10 +72,7 @@ export async function schoolTimes(now: number): Promise<Need[]> {
       id: `term:${s.id}:${until}:${term.state}`,
       title: s.name,
       detail: term.detail,
-      at:
-        term.state === "failed"
-          ? s.updated_at
-          : new Date(term.state === "over" ? ends : ends - SOON_DAYS * DAY).toISOString(),
+      at: new Date(term.state === "over" ? ends : ends - SOON_DAYS * DAY).toISOString(),
       late: term.late,
       facts: facts([
         ["Students", seats.filter((x) => x.school_id === s.id).length],

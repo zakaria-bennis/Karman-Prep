@@ -5,7 +5,8 @@
 // two section cards with their colored bars, the fox's short talk, the colleges the score reaches,
 // their study plan (LevelCheckPlan.tsx), and the card with the light that travels round it. The whole
 // screen leads to that card (founder, 2026-12-21: "a sales pitch"): here it is the free trial (TrialOffer,
-// the portal's own), with "Ask a parent" beside it; a paying student gets no offer. The goal is the
+// the portal's own), with "Ask a parent" beside it; a paying student gets no offer, and nor does one in
+// a school's class, who is sold nothing (founder, 2026-12-30). The goal is the
 // one given in the plan questions, kept in this browser (lib/onboarding/known.ts). The score is an
 // estimate and is called one; never a range, never official.
 import Link from "next/link";
@@ -24,6 +25,7 @@ import { knownClasses, readKnown } from "@/lib/onboarding/known";
 import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
 import type { Classes } from "@/lib/study-plan/classes";
+import { useInSchool } from "./in-school";
 import { LevelCheckPlan } from "./LevelCheckPlan";
 import { LevelCheckReview } from "./LevelCheckReview";
 import {
@@ -56,6 +58,8 @@ export function LevelCheckReport({
    *  their home page. Off on the design page. */
   keep?: boolean;
 }) {
+  const inSchool = useInSchool();
+  const sells = !!user.free && !inSchool;
   const result = run.result!;
   const predicted = result.predicted;
   // skills are named as the Library names them (the Library's list)
@@ -263,11 +267,11 @@ export function LevelCheckReport({
             goal={ahead ? goal : null}
             onPlan={setSize}
             onDays={keepDays}
-            {...(user.free ? { onMore: () => setOffer(true), more: W.trial } : {})}
+            {...(sells ? { onMore: () => setOffer(true), more: W.trial } : {})}
           />
         )}
 
-        {user.free && (
+        {sells && (
           <div className={`${e.offer} ${s.rise}`}>
             <i className={e.orbit} aria-hidden="true" />
             <div>
@@ -309,7 +313,7 @@ export function LevelCheckReport({
 
         {hasReview && reviewing && <LevelCheckReview run={run} />}
       </section>
-      {user.free ? <TrialOffer open={offer} onClose={() => setOffer(false)} /> : null}
+      {sells ? <TrialOffer open={offer} onClose={() => setOffer(false)} /> : null}
     </FlowStage>
   );
 }

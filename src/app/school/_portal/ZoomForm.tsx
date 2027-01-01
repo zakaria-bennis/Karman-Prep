@@ -13,6 +13,7 @@ import {
 import list from "@/components/portal-kit/select.module.css";
 import { saveMeeting } from "../actions";
 import { Problem, useAct } from "./act";
+import { Ask } from "./Ask";
 import { QUIET } from "./btn";
 import s from "./school.module.css";
 import z from "./zoomForm.module.css";
@@ -34,6 +35,7 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
     <T,>(set: (value: T) => void) =>
     (value: T) => {
       setSaid(null);
+      act.clear();
       set(value);
     };
   const save = () => {
@@ -132,26 +134,28 @@ export function ZoomForm({ classId, meeting }: { classId: string; meeting: Meeti
               disabled={!url.trim() || !days.length}
               aria-busy={act.pending || undefined}
             >
-              Save
+              {url.trim() && !days.length ? "Pick a day" : "Save"}
             </button>
             {meeting && (
-              <button
-                type="button"
-                className={s.minor}
-                onClick={() =>
-                  act.run(
-                    () => saveMeeting({ classId, meeting: null }),
-                    (r) => {
-                      if (!r.ok) return;
-                      setUrl("");
-                      setDays([]);
-                      setSaid(null);
-                    }
-                  )
-                }
+              <Ask
+                title="Take the link away?"
+                yes="Take it away"
+                no="Keep the link"
+                act={() => saveMeeting({ classId, meeting: null })}
+                after={() => {
+                  setUrl("");
+                  setDays([]);
+                  setSaid(null);
+                  act.clear();
+                }}
+                trigger={(ask) => (
+                  <button type="button" className={s.minor} onClick={ask}>
+                    Take the link away
+                  </button>
+                )}
               >
-                Take the link away
-              </button>
+                The class will no longer have a Join button for its meetings.
+              </Ask>
             )}
           </div>
         </>

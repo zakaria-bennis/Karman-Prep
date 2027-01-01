@@ -34,10 +34,24 @@ const Right = createContext<ReadonlySet<string>>(NONE);
 /** `data` as an ending left it. */
 function after(data: PortalData, done: Done): PortalData {
   const { streak } = done;
+  const { homework } = data;
   return {
     ...data,
+    // Today's own list reads these two, not `today` below
+    ...(homework
+      ? {
+          homework: {
+            ...homework,
+            dailyDone: homework.dailyDone || !!done.daily,
+            challengeDone: homework.challengeDone || !!done.challenge,
+          },
+        }
+      : {}),
     ...(streak === undefined ? {} : { streak, bestStreak: Math.max(data.bestStreak, streak) }),
+    // all of it goes along: without `shared` the page took it for another day and was built anew, which shut the
+    // activity its "Next" had just opened (found 2026-12-31)
     today: {
+      ...data.today,
       dailyDone: data.today.dailyDone || !!done.daily,
       challengeDone: data.today.challengeDone || !!done.challenge,
       kept: streak === undefined ? data.today.kept : true,

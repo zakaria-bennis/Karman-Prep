@@ -63,8 +63,8 @@ export interface PortalData {
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
-   *  with no limit) and the hardest level open. */
-  access: { questionsLeft: number | null; maxDifficulty: number };
+   *  with no limit), how many that plan holds, and the hardest level open. */
+  access: { questionsLeft: number | null; questionLimit: number | null; maxDifficulty: number };
   firstName: string | null;
   email: string | null;
   /** First and last name, as the menu shows it. */

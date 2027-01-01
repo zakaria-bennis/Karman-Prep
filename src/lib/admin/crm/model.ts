@@ -21,6 +21,7 @@ import {
   type GrantInfo,
   type PlanId,
 } from "@/lib/admin/plans";
+import type { Standing } from "@/lib/school/terms";
 import { crmToday, dayLabel, formatCents } from "./format";
 import { periodsStarted, purchaseCents, subscriptionPeriodCents } from "./money";
 import {
@@ -76,12 +77,7 @@ const TALKING_SOURCES: ReadonlySet<string> = new Set(["cohort", "private", "scho
 // ---------- stage ----------
 
 const NEVER_PAID: ReadonlySet<string> = new Set(["incomplete", "incomplete_expired"]);
-const LIVE_SCHOOL: ReadonlySet<string> = new Set([
-  "free_year",
-  "renewal_set",
-  "active",
-  "past_due",
-]);
+const LIVE_SCHOOL: ReadonlySet<Standing> = new Set(["free", "paid"]);
 
 export interface StageInput {
   subs: CrmSubscription[];
@@ -94,8 +90,8 @@ export interface StageInput {
   pastCohort?: boolean;
   /** Source keys (see sourceKey). */
   sources?: string[];
-  /** billing_status of each school the contact belongs to. */
-  schoolStatuses?: string[];
+  /** Where each school the contact belongs to stands. */
+  schoolStatuses?: Standing[];
 }
 
 /**
@@ -103,7 +99,7 @@ export interface StageInput {
  * enrolled  a live plan (subscription, purchase, school seat, tutor code, comp), a live school,
  *           or a place in a forming or active cohort;
  * deposit   a cohort bought but not placed in a cohort yet;
- * churned   paid or took part before, nothing live now (or every school cancelled);
+ * churned   paid or took part before, nothing live now (or every school's time is over);
  * talking   applied for a cohort or asked for a private call;
  * lead      everyone else.
  */
@@ -119,9 +115,6 @@ export function deriveStage(input: StageInput): Stage {
     schoolStatuses = [],
   } = input;
   if (schoolStatuses.some((s) => LIVE_SCHOOL.has(s))) return "enrolled";
-  if (schoolStatuses.length > 0 && schoolStatuses.every((s) => s === "canceled")) {
-    return "churned";
-  }
   const liveSubs = subs.filter((s) => isSubscriptionLive(s, now));
   const liveGrants = grants.filter((g) => isGrantLive(g, now, sponsors));
   const isCohortBuy = (g: GrantInfo) => g.planId === "cohort" && g.source === "purchase";
@@ -129,7 +122,9 @@ export function deriveStage(input: StageInput): Stage {
   if (liveSubs.length > 0 || liveGrants.some((g) => !isCohortBuy(g))) return "enrolled";
   if (inCohort) return "enrolled";
   if (cohortBought) return "deposit";
+  // a school whose time is over: what they have of their own came first
   const paidBefore =
+    schoolStatuses.length > 0 ||
     pastCohort ||
     subs.some((s) => !NEVER_PAID.has(s.status)) ||
     grants.some((g) => g.source === "purchase");
@@ -349,7 +344,7 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
 
     let inCohort = false;
     let pastCohort = false;
-    const schoolStatuses: string[] = [];
+    const schoolStatuses: Standing[] = [];
     for (const a of c.accounts) {
       const role = a.role === "affiliate_tutor" ? "affiliate tutor" : a.role;
       if (a.createdAt)
@@ -377,7 +372,7 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
       for (const seat of seats) {
         const school = schools.get(seat.schoolId);
         if (!school) continue;
-        if (!seat.removedAt) schoolStatuses.push(school.billingStatus);
+        if (!seat.removedAt) schoolStatuses.push(school.standing);
         if (seat.joinedAt) {
           ev.push({ at: seat.joinedAt, kind: "school", title: `Got a seat at ${school.name}` });
         }
@@ -389,25 +384,18 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
       for (const m of membersBy.get(a.id) ?? []) {
         const school = schools.get(m.schoolId);
         if (!school) continue;
-        schoolStatuses.push(school.billingStatus);
+        schoolStatuses.push(school.standing);
         if (m.createdAt) {
           ev.push({ at: m.createdAt, kind: "school", title: `Joined ${school.name} as ${m.role}` });
         }
         c.links.push({ label: `${school.name} (school)`, href: "/admin/schools" });
         pay.push({
           at: school.createdAt,
-          label: `${school.name} licence`,
-          status: school.billingStatus.replace("_", " "),
+          label: `${school.name} license`,
+          status: school.standing,
           cents: null,
           exact: false,
-          refs: [
-            ...(school.stripeCustomerId
-              ? [{ label: "Customer", value: school.stripeCustomerId }]
-              : []),
-            ...(school.stripeSubscriptionId
-              ? [{ label: "Subscription", value: school.stripeSubscriptionId }]
-              : []),
-          ],
+          refs: [],
         });
       }
       const aff = affiliateOf.get(a.id);

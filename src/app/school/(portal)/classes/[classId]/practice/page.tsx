@@ -10,10 +10,18 @@ import { isLive, isWatched, missedMost } from "@/lib/school/practice-rules";
 import { loadClasses } from "@/lib/school/roster";
 import { target72 } from "@/lib/school/skills72";
 import { PracticeStart } from "../../../../_portal/PracticeStart";
+import { classTitle } from "../../../../_portal/classTitle";
 import { DOMAIN_LIST, suggestionsFor, why } from "../../../../_portal/load";
 import { isUuid } from "../../../../_portal/uuid";
 
-export const metadata: Metadata = { title: "Practice" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ classId: string }>;
+}): Promise<Metadata> {
+  const name = await classTitle(params);
+  return { title: name ? `${name} practice` : "Practice" };
+}
 export const dynamic = "force-dynamic";
 
 /** "Questions 4, 7 and 8 again" */

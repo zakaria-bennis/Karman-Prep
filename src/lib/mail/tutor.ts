@@ -309,7 +309,7 @@ export const schoolInvite = (p: {
   picture: "lake-day",
   title: `Join ${p.school}`,
   body: [
-    `${p.from} added you as ${p.admin ? "an admin" : "a teacher"}. Karman shows you what each student misses on the SAT, so you know what to teach next.`,
+    `${p.from} added you as ${p.admin ? "an administrator" : "a teacher"}. Karman shows you what each student misses on the SAT, so you know what to teach next.`,
     "Sign in with this email address, and your classes are there.",
     { button: "Open my classes", href: p.url },
   ],

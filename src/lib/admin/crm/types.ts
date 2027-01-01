@@ -4,6 +4,7 @@
 // ============================================================
 
 import type { GrantInfo, PlanId, SubscriptionInfo } from "@/lib/admin/plans";
+import type { Standing } from "@/lib/school/terms";
 
 export const STAGES = ["lead", "talking", "deposit", "enrolled", "churned"] as const;
 export type Stage = (typeof STAGES)[number];
@@ -81,11 +82,8 @@ export interface RawRefund {
 export interface RawSchool {
   id: string;
   name: string;
-  billingStatus: string;
-  freeUntil: string | null;
+  standing: Standing;
   createdAt: string | null;
-  stripeCustomerId: string | null;
-  stripeSubscriptionId: string | null;
 }
 
 export interface CrmRaw {

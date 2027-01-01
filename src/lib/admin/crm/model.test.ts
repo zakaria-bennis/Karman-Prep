@@ -128,13 +128,20 @@ describe("deriveStage", () => {
     );
   });
 
-  it("follows the school's billing for school contacts", () => {
-    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["free_year"] })).toBe(
+  it("follows where the school stands for school contacts", () => {
+    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["paid"] })).toBe(
       "enrolled"
     );
-    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["canceled"] })).toBe(
+    expect(deriveStage({ subs: [], grants: [], now: NOW, schoolStatuses: ["over"] })).toBe(
       "churned"
     );
+  });
+
+  it("keeps a student with a plan of their own enrolled after their school's time is over", () => {
+    const over = { now: NOW, schoolStatuses: ["over" as const] };
+    expect(deriveStage({ subs: [sub("a")], grants: [], ...over })).toBe("enrolled");
+    expect(deriveStage({ subs: [], grants: [grant("a")], ...over })).toBe("deposit");
+    expect(deriveStage({ subs: [], grants: [], inCohort: true, ...over })).toBe("enrolled");
   });
 
   it("needs a live sponsor for a tutor-code seat", () => {
@@ -156,7 +163,7 @@ describe("deriveStage with cohorts and school seats", () => {
     expect(deriveStage({ subs: [], grants: [], now: NOW, pastCohort: true })).toBe("churned");
   });
 
-  it("enrolls a student with a live seat at a school in its free year", () => {
+  it("enrolls a student with a live seat at a school whose time runs", () => {
     const [kid] = buildContacts(
       raw({
         users: [user(1, "student", "kid@school.test")],
@@ -164,11 +171,8 @@ describe("deriveStage with cohorts and school seats", () => {
           {
             id: "sch",
             name: "Test School",
-            billingStatus: "free_year",
-            freeUntil: null,
+            standing: "free",
             createdAt: null,
-            stripeCustomerId: null,
-            stripeSubscriptionId: null,
           },
         ],
         seats: [

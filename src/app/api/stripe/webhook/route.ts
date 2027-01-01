@@ -50,7 +50,6 @@ import {
   onBankPaymentFailed,
   onInstallmentInvoice,
   onRefund,
-  onSchoolSubscription,
   onUpcomingInvoice,
 } from "@/lib/billing/stripe-events";
 import { planEnded } from "@/lib/mail/billing";
@@ -93,8 +92,6 @@ export const POST = withWebhookInstrumentation(
         case "customer.subscription.created":
         case "customer.subscription.updated": {
           const sent = event.data.object as Stripe.Subscription;
-          // A school's yearly renewal: its seats' Pro follows it (billing/stripe-events.ts)
-          if (await onSchoolSubscription(sent)) break;
           // The Cohort's installments, canceled or set to end early, or the cancel undone: the
           // founder is told and access pauses when the paid time runs out (installments-ended.ts)
           if (await onInstallmentsChange(sent.id)) break;
@@ -175,7 +172,6 @@ export const POST = withWebhookInstrumentation(
         // ---- Renewing plan ended ----
         case "customer.subscription.deleted": {
           const sub = event.data.object as Stripe.Subscription;
-          if (await onSchoolSubscription(sub)) break;
           // the Cohort's installments ended: early (before every installment was paid) pauses
           // access and tells the founder; after the last one, nothing changes
           if (await onInstallmentsChange(sub.id)) break;
@@ -354,11 +350,8 @@ export const POST = withWebhookInstrumentation(
           break;
         }
 
-        // ---- A renewal is coming: a school's seat count is brought up to date first ----
+        // ---- A renewal is coming ----
         case "invoice.upcoming": {
-          // loaded only here, like the school tables in stripe-events.ts
-          const { syncSchoolForInvoice } = await import("@/lib/school/seat-sync");
-          await syncSchoolForInvoice(event.data.object as Stripe.Invoice);
           await onUpcomingInvoice(event.data.object as Stripe.Invoice);
           break;
         }

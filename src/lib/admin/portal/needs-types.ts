@@ -153,7 +153,7 @@ export type Need = Base &
         page: string;
       }
     | {
-        /** A school whose time ends or ended, or whose renewal failed. */
+        /** A school whose time ends or ended. */
         kind: "term";
         facts: Fact[];
         email: string | null;

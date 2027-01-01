@@ -6,6 +6,7 @@ import { testDateOpen } from "@/lib/dates/test-day";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { Refused, anyClass, comingDays, mustFit, openClass } from "@/lib/admin/portal/class-fit";
 import { adb } from "@/lib/admin/portal/db";
@@ -205,9 +206,11 @@ export async function addByEmail(input: unknown): Promise<Result> {
   }
   const { data } = await adb()
     .from("users")
-    .select("id")
+    .select("id, clerk_id")
     .ilike("email", exactly(v.data.email))
     .maybeSingle();
   if (!data) return { ok: false, error: "No account has that email yet." };
+  if (!(await provenEmail(data.clerk_id, v.data.email)))
+    return { ok: false, error: notProven(v.data.email) };
   return placeInClass({ userId: data.id, cohortId: v.data.cohortId });
 }

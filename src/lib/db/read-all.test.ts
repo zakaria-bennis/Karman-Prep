@@ -115,7 +115,7 @@ describe("readAllOf", () => {
   };
   it("names a few dozen at a time, and brings everyone's rows, past 1,000 in a part, each once", async () => {
     const { page, asked } = serve();
-    const rows = await readAllOf(people, page);
+    const rows = await readAllOf(people, page, { each: 40 });
     expect(asked.map((some) => some.length)).toEqual([40, 40, 15]);
     expect(asked.flat()).toEqual(people);
     expect(rows).toHaveLength(95 * 30);

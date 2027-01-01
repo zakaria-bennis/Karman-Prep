@@ -23,8 +23,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { catalogSessionHref } from "@/lib/catalog-practice/student-entry";
 import { hasClassSeat } from "@/lib/plans/class-seat";
-import { SEAT_COLUMNS, listSchoolHomeworkForStudent, type SeatRow } from "@/lib/school/homework";
+import {
+  SEAT_COLUMNS,
+  inOpenSchool,
+  listSchoolHomeworkForStudent,
+  type SeatRow,
+} from "@/lib/school/homework";
 import { target72 } from "@/lib/school/skills72";
+import { skill72 } from "@/lib/skills/ids72";
 import { keptFor } from "@/lib/cache/kept";
 import { createAdminClient } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
@@ -125,6 +131,16 @@ function domainOpens(domainId: string | null): Pick<StudentHomeworkItem, "href" 
     href: null,
     opens: { kind: "domain", domainId: domain.id, name: `${domain.label} quiz`, section },
   };
+}
+/** A school's own questions on a skill: its set starts at once, as the same work given to a whole class does. */
+function setOpens(target: string | null): Pick<StudentHomeworkItem, "href" | "opens"> | null {
+  const skill = skill72(target72(target ?? "") ?? "");
+  return skill
+    ? {
+        href: null,
+        opens: { kind: "set", skillId: skill.id, name: skill.name, section: skill.section },
+      }
+    : null;
 }
 const SECTION_OF = { math: "Math", reading: "Reading and Writing" } as const;
 
@@ -229,7 +245,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
   return {
     cohorts: open ? classes : [],
     tutors,
-    seats: held("school_seats") as unknown as SeatRow[],
+    seats: (held("school_seats") as unknown as SeatRow[]).filter(inOpenSchool),
     tutorWork: held("tutor_homework").filter((w) => !ofClass.has(str(w.assigned_by_user_id) ?? "")),
     catalogWork,
     trials,
@@ -500,7 +516,9 @@ export async function loadStudentHomework(
           }
         : s.kind === "domain_quiz" && !done
           ? domainOpens(s.targetId)
-          : { href: s.href }),
+          : ((s.kind === "skill_practice" && !done ? setOpens(s.targetId) : null) ?? {
+              href: s.href,
+            })),
       note: null,
       from: s.className,
       completedAt: s.completedAt,

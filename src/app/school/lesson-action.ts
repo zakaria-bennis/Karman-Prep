@@ -23,7 +23,7 @@ export async function lessonQuestion(input: z.input<typeof asked>): Promise<Less
   const skill = parsed.success ? skill72(parsed.data.skillId) : undefined;
   if (!parsed.success || !skill) return { ok: false, message: "That skill was not found." };
   const cls = await classForMember(ctx, parsed.data.classId);
-  if (!cls) return { ok: false, message: "That class was not found." };
+  if (!cls) return { ok: false, message: "That class is not one of yours." };
   try {
     const now = new Date();
     const view = (await loadClasses(ctx.school.id, [cls], now)).classes[0];

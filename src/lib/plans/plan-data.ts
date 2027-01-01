@@ -8,6 +8,7 @@ import type { SatDateMove } from "./access-date";
 import type { GrantPlanId, PlanEntitlements } from "./catalog";
 import type { DepositSeats } from "./cohort-opening";
 import type { CohortSats } from "./cohort-sat";
+import type { FreeStart } from "./free-start";
 import type { TesterPlanId } from "./tester";
 
 export const GRANT_SOURCES = ["purchase", "school", "tutor-affiliate", "admin"] as const;
@@ -68,7 +69,7 @@ export interface PlanDataSource {
    *  stand-in source: it is taken as off all along. */
   tutorPlanStoppedAt?(sub: SubscriptionRecord): Promise<string | null>;
   /** That day for a student a school or a tutor gave Pro (free-start.ts), or null. Absent on a stand-in source. */
-  freeFrom?(userId: string): Promise<string | null>;
+  freeStart?(userId: string): Promise<FreeStart | null>;
   /** The user's `users.sat_test_date` (YYYY-MM-DD), or null when none is set. */
   satTestDate(userId: string): Promise<string | null>;
   /** Every change of that date and each yes to a later one, oldest first (access-date.ts). Absent on a

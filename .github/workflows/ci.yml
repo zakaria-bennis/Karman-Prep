@@ -172,3 +172,5 @@ jobs:
       - run: npm run cf:build
       # The student portal's lazy tabs carry their stylesheets into the server's page (lazyTabs.tsx).
       - run: node scripts/build/check-lazy-css.mjs
+      # No page's first load got heavier (scripts/build/page-weight.json).
+      - run: node scripts/build/check-page-weight.mjs

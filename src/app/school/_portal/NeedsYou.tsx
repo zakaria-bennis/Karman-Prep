@@ -1,6 +1,6 @@
 // The two short lists beside the lesson on Today: at most four students who need their teacher, each
 // with the reason and the one thing to do about it; and the homework that is out.
-import { outOf } from "@/components/portal-kit/format";
+import { count, outOf } from "@/components/portal-kit/format";
 import { Empty, Panel } from "@/components/portal-kit/kit";
 import { SortIcon } from "@/app/dashboard/student/_portal/SortIcon";
 import { AssignButton } from "./AssignRoom";
@@ -54,9 +54,9 @@ export function NeedsYou({ rows, quiet }: { rows: readonly NeedRow[]; quiet: Qui
                 <Way
                   href={`/school/classes/${x.classId}?student=${x.seatId}`}
                   className={QUIET}
-                  label={`See ${x.name}'s work`}
+                  label={`See more about ${x.name}`}
                 >
-                  See work
+                  See more
                 </Way>
               )}
             </li>
@@ -64,10 +64,10 @@ export function NeedsYou({ rows, quiet }: { rows: readonly NeedRow[]; quiet: Qui
           {quiet && (
             <li>
               <span className={s.who} aria-hidden="true">
-                {quiet.count}
+                {count(quiet.count)}
               </span>
               <span className={s.rowText}>
-                <b>{quiet.count} quiet students</b>
+                <b>{count(quiet.count)} quiet students</b>
                 <small>No practice for a week or more</small>
               </span>
               <NudgeButton
@@ -75,6 +75,7 @@ export function NeedsYou({ rows, quiet }: { rows: readonly NeedRow[]; quiet: Qui
                 seatIds={quiet.to[0]?.seatIds ?? []}
                 more={quiet.to.slice(1)}
                 label="Nudge all"
+                asks
                 sent={quiet.to.length ? undefined : "Nudged today"}
               />
             </li>
@@ -98,7 +99,7 @@ export function HomeworkOut({ pieces }: { pieces: readonly PieceView[] }) {
         pieces.length > MOST_WORK ? (
           <Way href="/school/homework" className={QUIET}>
             {/* no number: this is what is out or just late, and the page lists the finished work too */}
-            All
+            See all
           </Way>
         ) : undefined
       }

@@ -88,7 +88,7 @@ export async function readByIds<T>(
 export async function readAllOf<T>(
   ids: readonly string[],
   page: (some: string[], from: number, to: number, count?: typeof COUNTED) => Counted<T>,
-  { each = 40 }: { each?: number } = {}
+  { each = 100 }: { each?: number } = {}
 ): Promise<T[]> {
   const parts: string[][] = [];
   for (let i = 0; i < ids.length; i += each) parts.push(ids.slice(i, i + each));

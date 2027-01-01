@@ -60,7 +60,7 @@ type BookingRow = {
   duration_minutes: number | null;
   scheduled_start: string;
 };
-type SchoolRow = { id: string; name: string; free_until: string; billing_status: string };
+type SchoolRow = { id: string; name: string; free_until: string; closed_at: string | null };
 
 type UserRow = {
   id: string;
@@ -214,11 +214,7 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
       .order("captured_at", { ascending: false })
       .limit(400),
     readAll<SchoolRow>((f, t) =>
-      schoolDb
-        .from("schools")
-        .select("id, name, free_until, billing_status")
-        .order("id")
-        .range(f, t)
+      schoolDb.from("schools").select("id, name, free_until, closed_at").order("id").range(f, t)
     ),
     readAll<{ school_id: string }>((f, t) =>
       schoolDb
@@ -303,11 +299,10 @@ export async function loadRevenueInput(now: number): Promise<RevenueInput> {
     seatsBySchool.set(s.school_id, (seatsBySchool.get(s.school_id) ?? 0) + 1);
   }
   const schools: RawSchool[] = schoolRows
-    .filter((s) => s.billing_status !== "canceled")
+    .filter((s) => !s.closed_at)
     .map((s) => ({
       name: s.name,
-      freeUntil: s.free_until,
-      billingStatus: s.billing_status,
+      until: s.free_until,
       seats: seatsBySchool.get(s.id) ?? 0,
     }));
 

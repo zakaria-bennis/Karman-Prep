@@ -73,6 +73,7 @@ function AskParent({ text }: { text: string }) {
 export default function TrialOffer({
   open,
   why,
+  note = false,
   hadPlan = false,
   cohortOpens,
   onClose,
@@ -80,6 +81,8 @@ export default function TrialOffer({
   open: boolean;
   /** A locked thing opened it: its reason is the heading, with one line under it. */
   why?: { title: string; say: string } | null;
+  /** Only the reason, for a student who is sold nothing (one in a school's class). */
+  note?: boolean;
   /** They have had a plan before: Pro is paid from today, and no trial is named. */
   hadPlan?: boolean;
   /** They hold a Cohort seat that has not opened yet: the day it does, and no offer of another. */
@@ -155,7 +158,7 @@ export default function TrialOffer({
             aria-modal="true"
             aria-labelledby="trial-title"
             tabIndex={-1}
-            className={styles.sheet}
+            className={note ? `${styles.sheet} ${styles.note}` : styles.sheet}
             initial={still ? false : phone ? { y: "100%" } : { y: 28, opacity: 0, scale: 0.97 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : phone ? { y: "100%" } : { y: 16, opacity: 0, scale: 0.98 }}
@@ -167,31 +170,35 @@ export default function TrialOffer({
             </h2>
             {why?.say ? <p className={styles.say}>{why.say}</p> : null}
             {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens)}</p> : null}
-            <div
-              className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
-            >
-              <PlanCards
-                {...cards}
-                only={PRO_PLAN.id}
-                start={{
-                  side: "self",
-                  plan: PRO_PLAN.id,
-                  term: PRO_TERMS.findIndex((t) => t.term === term),
-                }}
-                onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
-              />
-            </div>
-            <p className={styles.charge} aria-live="polite">
-              {hadPlan ? payLine(term) : chargeLine(term, now)}
-            </p>
-            <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />
-            {cohortOpens ? null : (
-              <a className={styles.more} href={ROUTES.pricing}>
-                {W.more}
-              </a>
+            {!note && (
+              <>
+                <div
+                  className={`kp-plans ${styles.card} ${hanken.variable} ${youngSerif.variable} ${fraunces.variable}`}
+                >
+                  <PlanCards
+                    {...cards}
+                    only={PRO_PLAN.id}
+                    start={{
+                      side: "self",
+                      plan: PRO_PLAN.id,
+                      term: PRO_TERMS.findIndex((t) => t.term === term),
+                    }}
+                    onTerm={(_plan, k) => setTerm(PRO_TERMS[k]?.term ?? PRO_DEFAULT_TERM)}
+                  />
+                </div>
+                <p className={styles.charge} aria-live="polite">
+                  {hadPlan ? payLine(term) : chargeLine(term, now)}
+                </p>
+                <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />
+                {cohortOpens ? null : (
+                  <a className={styles.more} href={ROUTES.pricing}>
+                    {W.more}
+                  </a>
+                )}
+              </>
             )}
-            <button type="button" className={styles.later} onClick={onClose}>
-              {W.later}
+            <button type="button" className={note ? styles.parent : styles.later} onClick={onClose}>
+              {note ? "Close" : W.later}
             </button>
           </motion.section>
         </motion.div>

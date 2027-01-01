@@ -51,13 +51,14 @@ describe("a plan that ended", () => {
   it("is a school's or a tutor's Pro too, once they are off it (G132)", () => {
     const taken = { planId: "practice" as const, revokedAt: "2027-04-12T00:00:00Z" };
     const school = seat({ ...taken, source: "school", expiresAt: "2027-08-01T00:00:00Z" });
-    expect(plan([], [school]).ended).toEqual({ planId: "school", at: taken.revokedAt });
+    expect(plan([], [school]).ended).toEqual({ planId: "school", at: taken.revokedAt, left: true });
+    expect(planEndToSay(plan([], [school]).ended, now.getTime(), undefined)?.left).toBe(true);
     const code = seat({ ...taken, source: "tutor-affiliate", sponsorUserId: "t", expiresAt: null });
     expect(plan([], [code]).ended?.planId).toBe("tutor");
     // the school's time ran out
     expect(
-      plan([], [{ ...school, revokedAt: null, expiresAt: "2027-04-15T00:00:00Z" }]).ended?.at
-    ).toBe("2027-04-15T00:00:00Z");
+      plan([], [{ ...school, revokedAt: null, expiresAt: "2027-04-15T00:00:00Z" }]).ended
+    ).toEqual({ planId: "school", at: "2027-04-15T00:00:00Z" });
     // a plan of their own goes on
     expect(plan([pro({})], [school]).ended).toBeUndefined();
   });
@@ -71,5 +72,13 @@ describe("a plan that ended", () => {
     expect(planEndToSay(at, now.getTime(), word?.key)).toBeNull();
     expect(planEndToSay(at, Date.parse("2027-08-01T00:00:00Z"), undefined)).toBeNull();
     expect(planEndToSay(undefined, now.getTime(), undefined)).toBeNull();
+  });
+
+  it("names the school's own last day, not the day its last hours reach into", () => {
+    const day = (at: string) =>
+      planEndToSay({ planId: "school", at }, now.getTime(), undefined)?.day;
+    expect(day("2027-04-11T12:00:00+00:00")).toBe("2027-04-10");
+    // taken off, or closed, in the evening of the 9th
+    expect(day("2027-04-10T01:30:00Z")).toBe("2027-04-09");
   });
 });

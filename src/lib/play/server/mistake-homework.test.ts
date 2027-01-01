@@ -195,7 +195,10 @@ describe("a mistake set given as homework", { timeout: 30_000 }, () => {
     ];
     const none = "99999999-1111-4111-8111-111111111111";
     for (const id of [HW, HW2, HW3, none])
-      expect(await start(id)).toEqual({ ok: false, error: "This homework was taken back." });
+      expect(await start(id)).toEqual({
+        ok: false,
+        error: "This homework is no longer set for you.",
+      });
     expect(db.tables.quiz_runs).toHaveLength(1);
   });
 
