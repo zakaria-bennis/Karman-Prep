@@ -126,7 +126,11 @@ for (const how of ["its letter", "the mouse"])
     await expect(bookmark).toHaveAttribute("aria-pressed", "true");
   });
 
-test("the shortcuts, opened from More, give the keyboard back to More", async ({ page }) => {
+test("the shortcuts, opened from More, give the keyboard back to More", async ({
+  page,
+  hasTouch,
+}) => {
+  test.skip(hasTouch, "a touch screen's More leaves the shortcuts out");
   await page.goto("/?set=end&length=6&world=0");
   const more = page.getByRole("button", { name: "More", exact: true });
   await more.click();
