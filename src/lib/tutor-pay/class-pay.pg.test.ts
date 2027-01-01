@@ -17,16 +17,19 @@ const file = (name: string) =>
 
 const SETUP = `
 do $$ declare r text; begin
-  foreach r in array array['anon', 'authenticated'] loop
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
     if not exists (select 1 from pg_roles where rolname = r) then execute 'create role ' || r; end if;
   end loop;
 end $$;
-create table public.users (id uuid primary key default gen_random_uuid(), name text, hourly_rate numeric(8, 2));
+-- as Supabase sets it up: a new table is open to all three until a migration says otherwise
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+create table public.users (id uuid primary key default gen_random_uuid(), name text, role text,
+  hourly_rate numeric(8, 2));
 create table public.sessions (id serial primary key, cohort_id int, scheduled_start timestamptz not null,
   payout_status varchar(20) not null default 'not_eligible');
 create table public.tutor_pay_settings (id boolean primary key, needs_approval boolean);
 insert into public.tutor_pay_settings values (true, true);
-insert into public.users (name, hourly_rate) values ('A', 35);
+insert into public.users (name, role, hourly_rate) values ('A', 'tutor', 35);
 insert into public.sessions (cohort_id, scheduled_start) values
   (1, '2027-02-09'), (1, '2027-02-09'), (1, '2027-02-16'), (null, '2027-02-09'), (null, '2027-02-09');`;
 
@@ -59,6 +62,27 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("class pay on Postgres", () => {
     expect(
       sql("select string_agg(was::text, ',' order by id) from public.tutor_rate_changes")
     ).toBe("35.00,50.00");
+  });
+
+  it("keeps what a tutor's role was, and nothing about a student's", () => {
+    sql("delete from public.tutor_rate_changes; update public.users set role = 'student';");
+    sql("update public.users set role = 'parent'; update public.users set role = null;");
+    expect(sql("select role_was from public.tutor_rate_changes")).toBe("tutor");
+  });
+
+  it("lets the server read the old rates, and nobody change them or anyone else see them", () => {
+    const may = (who: string, what: string) =>
+      sql(`select has_table_privilege('${who}', 'public.tutor_rate_changes', '${what}')`);
+    expect(may("service_role", "select")).toBe("t");
+    for (const what of ["insert", "update", "delete"]) expect(may("service_role", what)).toBe("f");
+    for (const who of ["anon", "authenticated"]) expect(may(who, "select")).toBe("f");
+  });
+
+  it("does not wait long for a table in use, and leaves no limit behind", () => {
+    const up = file("migrations/20270101120000_class_pay.sql");
+    expect(up).toContain("set lock_timeout = '5s'");
+    expect(up.indexOf("set lock_timeout = '5s'")).toBeLessThan(up.indexOf("alter table"));
+    expect(sql(`${up}\nshow lock_timeout;`)).toBe("0");
   });
 
   it("is undone", () => {
