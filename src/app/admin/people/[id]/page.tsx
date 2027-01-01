@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { personName, titled } from "@/lib/admin/portal/titles";
+import { loadSchoolSeats, withSchoolHomework } from "@/lib/admin/portal/school-seat";
+import { schoolProDay } from "@/lib/school/ending";
 import { schoolWord } from "@/lib/admin/portal/school-staff";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
 import { PLAN_LABEL } from "@/lib/admin/plans";
@@ -95,15 +97,18 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const now = Date.now();
   const student = p.role === "student";
   const privatePlan = p.plan.planId === "private-10" || p.plan.planId === "private-20";
-  const [classes, homework, tutors, ends] = await Promise.all([
+  const [classes, homework, tutors, ends, seats] = await Promise.all([
     student ? openClasses() : Promise.resolve([]),
     student
-      ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId }).catch(() => null)
+      ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId })
+          .then((h) => withSchoolHomework(h.items, { userId: p.id, clerkId: p.clerkId }))
+          .catch(() => null)
       : Promise.resolve(null),
     student && (privatePlan || p.tutor) ? tutorChoices() : Promise.resolve([]),
     p.role === "tutor" || p.role === "affiliate_tutor"
       ? endsForStudents(p.id).then(endsWords)
       : Promise.resolve(null),
+    student ? loadSchoolSeats(p.id).catch(() => []) : Promise.resolve([]),
   ]);
   const paid =
     p.charges.reduce((t, c) => t + c.amount, 0) + p.hourPurchases.reduce((t, h) => t + h.amount, 0);
@@ -111,7 +116,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const g = p.guarantee;
   // the plan in force: a 12-month one ends, and so does a canceled one
   const inForce = p.plan.subscription;
-  const planEnds = inForce?.cancelAt ?? inForce?.currentPeriodEnd ?? p.plan.grant?.expiresAt;
+  const grantEnds = p.plan.grant?.expiresAt;
+  const planEnds =
+    inForce?.cancelAt ??
+    inForce?.currentPeriodEnd ??
+    (grantEnds && p.plan.grant?.source === "school" ? schoolProDay(grantEnds) : grantEnds);
   const renews =
     !!inForce && inForce.billingTerm !== "year" && !inForce.cancelAtPeriodEnd && !inForce.cancelAt;
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
@@ -355,9 +364,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {student && (
                 <div className={ui.stack}>
                   <h3 className={ui.sub3}>Homework</h3>
-                  {homework && homework.items.length > 0 ? (
+                  {homework && homework.length > 0 ? (
                     <Rows label="Homework" max={4}>
-                      {homework.items.map((h) => (
+                      {homework.map((h) => (
                         <Row
                           key={h.key}
                           title={h.title}
@@ -388,7 +397,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {student && (
                 <div className={ui.stack}>
                   <h3 className={ui.sub3}>Class</h3>
-                  {p.cohort || p.tutor ? (
+                  {p.cohort || p.tutor || seats.length > 0 ? (
                     <Rows>
                       {p.cohort && (
                         <Row
@@ -397,6 +406,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                           detail={`Since ${day(p.cohort.joinedAt)}`}
                         />
                       )}
+                      {seats.map((x) => (
+                        <Row
+                          key={x.classId}
+                          title={x.name}
+                          detail={`${x.school}, since ${day(x.joinedAt)}`}
+                        />
+                      ))}
                       {p.tutor && (
                         <Row
                           href={`/admin/people/${p.tutor.id}`}
@@ -406,7 +422,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                       )}
                     </Rows>
                   ) : null}
-                  {!p.cohort && <p className={ui.note}>Not in a class.</p>}
+                  {!p.cohort && !seats.length && <p className={ui.note}>Not in a class.</p>}
                   <ClassControls userId={p.id} current={p.cohort?.id ?? null} classes={classes} />
                   {(privatePlan || p.tutor) && (
                     <TutorControls userId={p.id} current={p.tutor?.id ?? null} tutors={tutors} />

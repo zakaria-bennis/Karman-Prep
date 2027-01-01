@@ -15,6 +15,9 @@ import ly from "./layers.module.css";
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
 
+/** Long enough to read: some ask him to do something, or name an address. */
+const longEnough = (words: string) => Math.max(4000, words.length * 90);
+
 /** Runs an action, refreshes the page's data, and keeps what happened for a toast. */
 export function useAction() {
   const router = useRouter();
@@ -22,7 +25,7 @@ export function useAction() {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     if (!said) return;
-    const t = window.setTimeout(() => setSaid(null), 3200);
+    const t = window.setTimeout(() => setSaid(null), longEnough(said.text));
     return () => window.clearTimeout(t);
   }, [said]);
   // a button is switched off while it works, which drops the keyboard to the top of the page: it gets it back

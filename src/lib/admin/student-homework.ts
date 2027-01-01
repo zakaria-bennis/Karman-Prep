@@ -8,9 +8,10 @@
 
 import { centralDay } from "@/lib/dates/test-day";
 import type { Tone } from "@/components/admin/workbench";
+import type { SchoolHomeworkItem } from "@/lib/school/homework";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 
-export type HomeworkSource = "tutor" | "catalog" | "checkpoint" | "cohort" | "test";
+export type HomeworkSource = "tutor" | "catalog" | "checkpoint" | "cohort" | "test" | "school";
 
 export const HOMEWORK_SOURCE_LABEL: Readonly<Record<HomeworkSource, string>> = {
   tutor: "Tutor homework",
@@ -18,6 +19,7 @@ export const HOMEWORK_SOURCE_LABEL: Readonly<Record<HomeworkSource, string>> = {
   checkpoint: "Checkpoint",
   cohort: "Cohort homework",
   test: "Assigned test",
+  school: "School homework",
 };
 
 export interface HomeworkItem {
@@ -190,6 +192,27 @@ export function mapStudentAssignment(r: StudentAssignmentRow): HomeworkItem {
     dueOn: r.scheduled_for,
     ...state,
     completedAt: r.completed_at,
+  };
+}
+
+/** A piece a school's class set them, as their own Homework has it. */
+export function mapSchoolHomework(
+  x: Pick<SchoolHomeworkItem, "id" | "title" | "className" | "dueOn" | "completedAt">,
+  now: Date
+): HomeworkItem {
+  return {
+    key: `school:${x.id}`,
+    source: "school",
+    title: x.title,
+    detail: x.className,
+    assignedAt: null,
+    dueOn: x.dueOn,
+    ...(x.completedAt
+      ? { status: "Completed", tone: "ok" as const }
+      : isPastDue(x.dueOn, now)
+        ? { status: "Overdue", tone: "warn" as const }
+        : { status: "Assigned", tone: "info" as const }),
+    completedAt: x.completedAt,
   };
 }
 

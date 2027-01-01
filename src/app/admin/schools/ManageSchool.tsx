@@ -21,7 +21,8 @@ function DayForm(p: {
   label: string;
   start: string;
   button: string;
-  main?: boolean;
+  /** What it asks before it is done. */
+  sure?: (until: string) => string;
   pending: boolean;
   save: (until: string) => void;
 }) {
@@ -31,7 +32,7 @@ function DayForm(p: {
       className={st.part}
       onSubmit={(e) => {
         e.preventDefault();
-        p.save(until);
+        if (!p.sure) p.save(until);
       }}
     >
       <label className={ui.field}>
@@ -44,13 +45,20 @@ function DayForm(p: {
             value={until}
             onChange={(e) => setUntil(e.target.value)}
           />
-          <button
-            className={ui.btn}
-            data-kind={p.main ? "main" : undefined}
-            disabled={p.pending || !until}
-          >
-            {p.button}
-          </button>
+          {p.sure ? (
+            <Confirm
+              kind="main"
+              sure={p.sure(until)}
+              disabled={p.pending || !until}
+              onConfirm={() => p.save(until)}
+            >
+              {p.button}
+            </Confirm>
+          ) : (
+            <button className={ui.btn} disabled={p.pending || !until}>
+              {p.button}
+            </button>
+          )}
         </span>
       </label>
     </form>
@@ -76,10 +84,19 @@ export function ManageSchool({
   const { id: schoolId, standing } = school;
   const closed = standing === "closed";
   const day = formatLongDate(school.until);
-  const act = (fn: () => Promise<Result>, after?: () => void) =>
-    run(fn, (r) => {
-      if (r.ok) after?.();
-    });
+  /** What is said about the administrators is said beside them: the top may be out of sight. */
+  const [people, setPeople] = useState(false);
+  const act = (fn: () => Promise<Result>, after?: () => void, aboutPeople = false) =>
+    run(
+      () => {
+        setPeople(aboutPeople);
+        return fn();
+      },
+      (r) => {
+        if (r.ok) after?.();
+      }
+    );
+  const top = people ? null : said;
 
   return (
     <>
@@ -88,8 +105,8 @@ export function ManageSchool({
       </button>
       <Sheet open={open} close={() => setOpen(false)} title={school.name}>
         {/* said here too: the toast is behind this window */}
-        <p className={said && !said.ok ? ui.problem : ui.note} role="status">
-          {said?.text ??
+        <p className={top && !top.ok ? ui.problem : ui.note} role="status">
+          {top?.text ??
             {
               free: `Free until ${day}.`,
               paid: `Paid until ${day}.`,
@@ -104,7 +121,7 @@ export function ManageSchool({
           label="Paid until"
           start={paidDay}
           button="Mark paid"
-          main
+          sure={(until) => `Paid until ${formatLongDate(until)}?`}
           pending={pending}
           save={(until) => act(() => setSchoolTime({ schoolId, until, paid: true }))}
         />
@@ -159,7 +176,9 @@ export function ManageSchool({
                 </span>
                 <Confirm
                   disabled={pending}
-                  onConfirm={() => act(() => removeSchoolAdmin({ schoolId, id: p.id }))}
+                  onConfirm={() =>
+                    act(() => removeSchoolAdmin({ schoolId, id: p.id }), undefined, true)
+                  }
                 >
                   Remove
                 </Confirm>
@@ -171,7 +190,8 @@ export function ManageSchool({
               e.preventDefault();
               act(
                 () => addSchoolAdmin({ schoolId, email }),
-                () => setEmail("")
+                () => setEmail(""),
+                true
               );
             }}
           >
@@ -191,6 +211,9 @@ export function ManageSchool({
               </span>
             </label>
           </form>
+          <p className={people && said && !said.ok ? ui.problem : ui.note} role="status">
+            {people && said?.text}
+          </p>
         </section>
 
         {!closed && (
