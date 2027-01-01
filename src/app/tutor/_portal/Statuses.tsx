@@ -142,12 +142,14 @@ export default function Statuses({
   /** Whose status is owed after the one open. */
   const after = lists?.review.find((r) => r.id !== shown);
 
+  const chosen = all.find((i) => i.id === shown);
   const status = shown ? (
     <StatusPage
       key={shown}
       bookingId={shown}
       reviewed={shown === open ? reviewed : 0}
-      title={all.find((i) => i.id === shown)?.who}
+      title={chosen?.who}
+      unwritten={!!chosen && !chosen.sent && !chosen.draft}
       onSent={() => {
         setJustSent(shown);
         load();

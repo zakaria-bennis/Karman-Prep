@@ -15,12 +15,15 @@ const db = vi.hoisted(() => ({
   unpaid: true,
   claim: true,
   lock: true,
+  /** Another page's press claimed it, and went out. */
+  taken: false,
   deletes: [] as string[],
   guards: [] as unknown[][],
   eqs: [] as unknown[][],
   status: "completed",
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
+let read = 0;
 // the send's claim: the booking marked sent where it was not yet
 const isLock = (row: unknown) => JSON.stringify(row) === JSON.stringify({ recap_email_sent: true });
 vi.mock("@/lib/supabase/server", () => ({
@@ -36,7 +39,8 @@ vi.mock("@/lib/supabase/server", () => ({
         data:
           table === "bookings"
             ? {
-                recap_email_sent: db.sent,
+                recap_email_sent: db.sent || (db.taken && read++ > 0),
+                recap_sent_at: db.taken ? "2026-11-28T01:05:00Z" : null,
                 session_id: db.session,
                 status: db.status,
                 cohort_id: db.cohort,
@@ -125,6 +129,8 @@ beforeEach(() => {
   db.session = "sess-1";
   db.claim = true;
   db.lock = true;
+  db.taken = false;
+  read = 0;
   db.deletes = [];
   db.guards = [];
   db.eqs = [];
@@ -220,6 +226,7 @@ describe("sendStatus", () => {
       expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toEqual({
         ok: false,
         error: "This session wasn't held, so it has no status.",
+        over: "off",
       });
     }
     expect(db.inserts).toHaveLength(0);
@@ -273,16 +280,19 @@ describe("sendStatus", () => {
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
       ok: false,
       error: "This session's status already went out.",
+      over: "sent",
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("sends nothing when a second press or tab loses the claim", async () => {
+    db.taken = true;
     db.lock = false; // the first press claimed the send between our read and our claim
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"])).toEqual({
       ok: false,
-      error: "This session was canceled, or its status already went out.",
+      error: "This session's status already went out.",
+      over: "sent",
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();

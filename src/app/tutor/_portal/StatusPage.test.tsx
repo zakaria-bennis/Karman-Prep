@@ -135,6 +135,39 @@ describe("sending a status", () => {
     });
   });
 
+  it("shows as sent, with no Send, when another page had sent it", async () => {
+    const error = "This session's status already went out.";
+    calls.send.mockResolvedValue({ ok: false, error, over: "sent" });
+    const { button, onSent } = await open();
+    const sent = { ...DRAFT, text: "The words that went.", alreadySent: true, missed: [] };
+    calls.draft.mockResolvedValue({ ok: true, value: sent });
+    fireEvent.click(button);
+    await waitFor(() => expect(onSent).toHaveBeenCalled());
+    expect(screen.getByText(/It had gone out already/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toHaveValue("The words that went.");
+    expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+  });
+
+  it("offers no Send once its session is found canceled", async () => {
+    const error = "This session was canceled, so nothing was sent.";
+    calls.send.mockResolvedValue({ ok: false, error, over: "off" });
+    const { button, onSent } = await open();
+    fireEvent.click(button);
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("says it is being written only when it is", () => {
+    const wait = new Promise(() => {});
+    calls.draft.mockReturnValue(wait);
+    const page = { bookingId: "b1", reviewed: 0, onDone: vi.fn() };
+    const { rerender } = render(<StatusPage {...page} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Opening the status.");
+    rerender(<StatusPage {...page} unwritten />);
+    expect(screen.getByRole("status")).toHaveTextContent("Writing the status.");
+  });
+
   it("shows the words the parents have when an earlier press had gone", async () => {
     const value = { sent: ["portal", "email"], missed: [], homework: null, earlier: true };
     calls.send.mockResolvedValue({ ok: true, value });

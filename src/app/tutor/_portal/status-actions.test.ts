@@ -180,6 +180,7 @@ describe("refusals", () => {
       expect(await actionSendStatus(status)).toEqual({
         ok: false,
         error: "This session wasn't held, so it has no status.",
+        over: "off",
       });
     }
     nothingWritten();

@@ -183,7 +183,11 @@ it("sets none when it was canceled at the very moment of sending", async () => {
     if (table === "bookings" && reads++ === 1) row.status = "cancelled";
     return from(table);
   }) as never;
-  expect(await press()).toMatchObject({ ok: false, error: expect.stringMatching(/canceled/) });
+  expect(await press()).toMatchObject({
+    ok: false,
+    error: "This session was canceled, so nothing was sent.",
+    over: "off",
+  });
   expect(homework()).toEqual([]);
   expect(h.mail).not.toHaveBeenCalled();
 });
@@ -223,6 +227,11 @@ it("sends nothing when the homework was not set", async () => {
 it("is sent and set once from two presses", async () => {
   const both = await Promise.all([press(), press()]);
   expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(both.find((r) => !r.ok)).toEqual({
+    ok: false,
+    error: "This session's status already went out.",
+    over: "sent",
+  });
   expect(homework()).toHaveLength(2);
   expect(told()).toHaveLength(1);
 });

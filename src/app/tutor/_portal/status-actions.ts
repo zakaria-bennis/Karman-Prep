@@ -16,6 +16,7 @@ import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
+import { NOT_HELD, type Over } from "@/lib/tutor-portal/status-reads";
 import { startLink } from "@/lib/tutor-portal/start";
 import type { Done } from "./actions";
 import { homeworkWith, type HomeworkDone } from "./homework-with";
@@ -71,8 +72,9 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
       /** An earlier press had gone: the parents have its words, not these. */
       earlier?: true;
     }>
-  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right. */
-  | { ok: false; error: string; right?: { text: string; due: string } }
+  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right.
+   *  `over`: it has gone already, or its session is off: there is nothing more to send. */
+  | { ok: false; error: string; right?: { text: string; due: string }; over?: Over }
 > {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
@@ -83,8 +85,7 @@ export async function actionSendStatus(input: z.infer<typeof sendSchema>): Promi
   if (!begun(booking.start, Date.now()))
     return { ok: false, error: "The status goes out once the session has begun." };
   // a status makes the session payable, so only for a session that took place
-  if (notTaught(booking.status))
-    return { ok: false, error: "This session wasn't held, so it has no status." };
+  if (notTaught(booking.status)) return { ok: false, error: NOT_HELD, over: "off" };
   const { subject, text } = parsed.data;
   // once the student is another tutor's it goes through Karman, and the parents' addresses stay here
   const teaches = await stillTeaches(caller, booking.studentId);

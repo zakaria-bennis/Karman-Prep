@@ -42,6 +42,7 @@ const UNSURE =
 const UNSURE_ONE =
   "We couldn't tell if that email went. Check the connection and press it again: they get it only once.";
 const EARLIER = "Your earlier press had gone out. These are the words the parents have.";
+const ELSEWHERE = "It had gone out already. These are the words the parents have.";
 /** Skills offered as homework before "Show more", and the most set at once. */
 const SHOW = 3;
 const MOST = 3;
@@ -55,6 +56,7 @@ export default function StatusPage({
   onSent,
   title,
   next,
+  unwritten,
 }: {
   bookingId: string;
   reviewed: number;
@@ -65,6 +67,8 @@ export default function StatusPage({
   title?: string;
   /** Whose status is next, for the button once this one has gone. */
   next?: string | null;
+  /** Nothing is written yet, so opening it writes it. */
+  unwritten?: boolean;
 }) {
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
@@ -82,6 +86,8 @@ export default function StatusPage({
   }, [all]);
   const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
   const [busy, setBusy] = useState(false);
+  /** Its session was canceled or not held: there is nothing to send. */
+  const [off, setOff] = useState(false);
   const [ways, setWays] = useState(false);
   /** What became of the homework that went with it. */
   const [set, setSet] = useState<string | null>(null);
@@ -207,7 +213,7 @@ export default function StatusPage({
     return (
       <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true">
         <p className={`${s.quiet} ${st.soon}`} role="status">
-          Writing the status. This can take a minute.
+          {unwritten ? "Writing the status. This can take a minute." : "Opening the status."}
         </p>
       </section>
     );
@@ -263,6 +269,18 @@ export default function StatusPage({
         const { text, due } = r.right;
         setText(text);
         setDraft((was) => was && { ...was, due });
+      }
+      if (r && "over" in r && r.over) {
+        // another page sent it: this one shows it so, in the words the parents have
+        if (r.over === "sent") {
+          await load();
+          gone.current = true;
+          setSent((was) => was ?? ["portal"]);
+          setTold(true);
+          setSaid({ tone: "done", text: ELSEWHERE });
+          return onSent?.();
+        }
+        setOff(true);
       }
       return problem(r?.error ?? UNSURE);
     }
@@ -459,25 +477,27 @@ export default function StatusPage({
             )}
             {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
-            <div className={s.go}>
-              <button
-                type="button"
-                className={kit.go}
-                disabled={readOnly || busy}
-                onClick={() => void send([...via])}
-              >
-                {picks.length > 0 ? "Send and set homework" : "Send"}
-              </button>
-              <button
-                type="button"
-                className={kit.quiet}
-                aria-expanded={ways}
-                onClick={() => setWays(!ways)}
-              >
-                Other ways
-              </button>
-            </div>
-            {ways && (
+            {!off && (
+              <div className={s.go}>
+                <button
+                  type="button"
+                  className={kit.go}
+                  disabled={readOnly || busy}
+                  onClick={() => void send([...via])}
+                >
+                  {picks.length > 0 ? "Send and set homework" : "Send"}
+                </button>
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  aria-expanded={ways}
+                  onClick={() => setWays(!ways)}
+                >
+                  Other ways
+                </button>
+              </div>
+            )}
+            {ways && !off && (
               <div className={`${s.go} ${st.ways}`}>
                 <button type="button" className={kit.quiet} onClick={() => void copy()}>
                   Copy it

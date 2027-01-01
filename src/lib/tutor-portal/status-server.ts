@@ -51,7 +51,17 @@ import { inboxesOf, mailEveryone, mailMissed, missedEmails } from "./status-mail
 import { NEXT_CHANGED, ownWords } from "./status-due";
 import { dueFor } from "./tasks";
 import { keepAsNote } from "./status-note";
-import { familyClock, nextPutRight, nextSession, parentsOf, wentTo } from "./status-reads";
+import {
+  familyClock,
+  nextPutRight,
+  nextSession,
+  NOT_HELD,
+  parentsOf,
+  WENT_OUT,
+  wentTo,
+  whyNotClaimed,
+  type Over,
+} from "./status-reads";
 import { loadStudentView } from "./student";
 import { draftTurn, modelChoice } from "./status-turns";
 import { transcriptGlance } from "./transcript";
@@ -432,7 +442,7 @@ export async function sendStatus(
   dueOn?: string
 ): Promise<
   | { ok: true; sent: Channel[]; missed?: string[]; earlier?: true }
-  | { ok: false; error: string; right?: { text: string; due: string } }
+  | { ok: false; error: string; right?: { text: string; due: string }; over?: Over }
 > {
   const d = db();
   const { data: state } = await d
@@ -450,11 +460,11 @@ export async function sendStatus(
   } | null;
   if (!st) return { ok: false, error: "That session wasn't found." };
   if (isClassBooking(st)) return { ok: false, error: "A class has no status." };
-  if (st.recap_email_sent) return { ok: false, error: "This session's status already went out." };
+  if (st.recap_email_sent) return { ok: false, error: WENT_OUT, over: "sent" };
   // a status makes the session payable: only for one that took place and has its pay record
   const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
   if (notTaught(shownStatus(st.status ?? "scheduled", outcome)))
-    return { ok: false, error: "This session wasn't held, so it has no status." };
+    return { ok: false, error: NOT_HELD, over: "off" };
   // the parents are never told of a next session that was moved or canceled since the words were written
   const of = { studentId: booking.studentId, tutorId: caller.userId, zone: caller.zone };
   const right = await nextPutRight(d, bookingId, of, asked.text, dueOn).catch(() => "unread");
@@ -470,8 +480,7 @@ export async function sendStatus(
     .or("recap_email_sent.is.null,recap_email_sent.eq.false")
     .not("status", "in", "(cancelled,no_show)")
     .select("id");
-  if ((claim ?? []).length === 0)
-    return { ok: false, error: "This session was canceled, or its status already went out." };
+  if ((claim ?? []).length === 0) return whyNotClaimed(d, bookingId);
   const release = async (error: string, mayHaveGone = false) => {
     if (!mayHaveGone) await homework?.undo();
     await d.from("bookings").update({ recap_email_sent: false }).eq("id", bookingId);
@@ -498,7 +507,7 @@ export async function sendStatus(
       .select("id");
     if ((claimed ?? []).length === 0) {
       await d.from("sessions").delete().eq("id", made);
-      return release("This session's status already went out.");
+      return release(WENT_OUT);
     }
     st.session_id = made;
   }
