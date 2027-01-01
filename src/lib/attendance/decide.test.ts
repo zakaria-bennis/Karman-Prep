@@ -226,6 +226,25 @@ describe("the founder decides", () => {
     });
     expect(await settleSession("b1", "held")).toBe(false);
   });
+  it.each([
+    ["pending", true],
+    ["requested", "leaving"],
+    ["approved", "gone"],
+    ["paid", "gone"],
+  ])("giving the hour back, with pay that is %s: says whether it had left", async (at, said) => {
+    world(
+      [booking({ session_id: "p1", recap_email_sent: true })],
+      [
+        {
+          ...{ id: "p1", tutor_id: "t1", cohort_id: null, status: "completed" },
+          ...{ payout_status: at, payout_amount: 40, pay_held_at: null, pay_approved_at: null },
+        },
+      ]
+    );
+    await decideSessions(LATER);
+    expect(await settleSession("b1", "not_held")).toBe(said);
+    expect((await waitingSessions()).length).toBe(0);
+  });
   it("giving the hour back charges and pays nobody", async () => {
     await decideSessions(LATER);
     await settleSession("b1", "not_held");

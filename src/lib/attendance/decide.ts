@@ -11,7 +11,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
-import { holdPay, releaseHold } from "@/lib/tutor-pay/hold";
+import { holdPay, payLeft, releaseHold } from "@/lib/tutor-pay/hold";
 import { payMissed } from "@/lib/tutor-pay/missed";
 import { allPages } from "@/lib/tutor-portal/paged";
 import { visitsOf } from "./read";
@@ -169,9 +169,12 @@ async function carryOut(
 
 export type Decision = "held" | "missed" | "not_held";
 
-/** The founder decides one that waits on him. False when it no longer does. Throws when it did not go through,
- *  and then it still waits. */
-export async function settleSession(bookingId: string, as: Decision): Promise<boolean> {
+/** The founder decides one that waits on him. False when it no longer does, and where its pay is when a session that
+ *  was not held had it out already. Throws when it did not go through, and then it still waits. */
+export async function settleSession(
+  bookingId: string,
+  as: Decision
+): Promise<boolean | "leaving" | "gone"> {
   const d = db();
   const { data: row, error } = await d
     .from("session_attendance")
@@ -203,6 +206,8 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
   if (!mine?.length) return false;
   try {
     if (!(await carryOut(d, b, outcome, true))) throw new Error("the session changed meanwhile");
+    const left = as === "not_held" && !b.cohort_id ? await payLeft(d, b.session_id) : null;
+    return left ?? true;
   } catch (e) {
     await d
       .from("session_attendance")
@@ -210,7 +215,6 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
       .eq("booking_id", bookingId);
     throw e;
   }
-  return true;
 }
 
 export interface WaitingSession {

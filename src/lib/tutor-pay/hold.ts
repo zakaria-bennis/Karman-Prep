@@ -88,6 +88,14 @@ const payOf = async (d: SupabaseClient, sessionId: string | null): Promise<Pay> 
           .maybeSingle()
       ) as Pay)
     : null;
+/** Where pay that is no longer with Karman is: on its way to the tutor, or gone. Null while it has not left. */
+export async function payLeft(
+  d: SupabaseClient,
+  sessionId: string | null
+): Promise<"leaving" | "gone" | null> {
+  const at = (await payOf(d, sessionId))?.payout_status;
+  return at === "requested" ? "leaving" : at === "approved" || at === "paid" ? "gone" : null;
+}
 const isMade = (s: Pay) => !!s?.payout_status && s.payout_status !== "not_eligible";
 
 /** Before a cancel or a move is written down: whether payAfter will have words for the admin. Throws when it cannot be
