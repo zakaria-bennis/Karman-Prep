@@ -121,7 +121,6 @@ function When({ of }: { of: TutorSession }) {
 export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
   const data = useTutor();
   const { sessions, letters = [], students, readOnly } = data;
-  const studentOf = useStudentById();
   const mounted = useMounted();
   const [add, setAdd] = useState(false);
   // none can be written or read while the plan is off, as on Homework
@@ -153,7 +152,11 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
     ...sent.map((x) => row(x, wentHow(x))),
     ...letters.map(
       (x): Row => ({
-        ...{ id: x.id, who: studentOf(x.studentId)?.name ?? "Student", at: x.at },
+        ...{
+          id: x.id,
+          who: students.find((y) => y.id === x.studentId)?.name ?? "Student",
+          at: x.at,
+        },
         ...{ when: <span>{dateLong(x.at)}</span>, word: "Written" },
       })
     ),
