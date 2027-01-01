@@ -15,12 +15,13 @@ import { glass } from "@/components/portal-kit/kit";
 import {
   draftCodeStatus,
   homeworkFor,
-  LENGTHS,
   MOST_HOMEWORK,
+  nextOf,
   startOf,
   type SessionTime,
 } from "@/lib/tutor-portal/code-status";
-import { dueIn, homeworkIn, mailtoLink, withDue, withHomework } from "@/lib/tutor-portal/status";
+import { dueIn, homeworkIn, mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import { ownWords } from "@/lib/tutor-portal/status-due";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
 import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
@@ -35,6 +36,7 @@ import {
 } from "./code-status-actions";
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
+import { Pills, SessionTimes } from "./CodeStatusParts";
 import { NoTranscript } from "./NoTranscript";
 import { EMAIL, wentTo } from "./parentsEmail";
 import { SendAgain } from "./SendAgain";
@@ -67,6 +69,9 @@ const HOMEWORK_STAYS =
   "The homework is still set. To take it back, open this student on the Homework page.";
 const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
+/** Something said under the words. `of`: the words it was said of, and it stays while they do. */
+type Told = { tone: "done" | "problem"; text: string; of?: string };
+
 /** About no session on the Schedule: the status says no time unless the tutor fills one in. */
 const NO_TIME: SessionTime = { day: "", time: "", minutes: 60 };
 
@@ -89,45 +94,9 @@ async function copyNow(text: string): Promise<boolean> {
   }
 }
 
-/** The tutor's words, with the day the homework is due put right when it has passed since they wrote it. */
-function upToDate(words: string, nextAt: string | null): string {
-  const today = localDay(new Date());
-  const said = dueIn(words, today);
-  return said && said < today ? withDue(words, dueFor(nextAt, Date.now(), zoneHere())) : words;
-}
-
-/** Choices as pills, any few of them. */
-function Pills({
-  name,
-  of,
-  on,
-  most,
-  off,
-  flip,
-}: {
-  name: string;
-  of: readonly string[];
-  on: readonly string[];
-  most: number;
-  off: boolean;
-  flip: (skill: string) => void;
-}) {
-  return (
-    <div className={st.via} role="group" aria-label={name}>
-      {of.map((skill) => (
-        <button
-          key={skill}
-          type="button"
-          aria-pressed={on.includes(skill)}
-          disabled={off || (!on.includes(skill) && on.length >= most)}
-          onClick={() => flip(skill)}
-        >
-          {skill}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** Words written before, with the next session and the day the homework is due as they are now. */
+const upToDate = (words: string, v: StudentView) =>
+  ownWords(words, nextOf(v), { zone: zoneHere(), tutorZone: zoneHere() }).text;
 
 const flipped = (all: readonly string[], skill: string) =>
   all.includes(skill) ? all.filter((x) => x !== skill) : [...all, skill];
@@ -165,13 +134,13 @@ export function CodeStatus({
   /** The email once the tutor has changed a word of it. */
   const [own, setOwn] = useState<string | null>(() => {
     const words = left?.text ?? null;
-    return words && upToDate(words, nextAt);
+    return words && upToDate(words, v);
   });
   const [email, setEmail] = useState(() => emailFor(v.clerkId, v.code?.parentEmail ?? ""));
   const [busy, setBusy] = useState(false);
   /** The homework set from here, and for when: the same is never set twice when Send is pressed again. */
   const [set, setSet] = useState<string | null>(null);
-  const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  const [said, setSaid] = useState<Told | null>(null);
   /** It has gone, before this page or from it. */
   const [went, setWent] = useState<OwnSent | null>(held?.went ?? null);
   /** Where it went from this page. */
@@ -207,7 +176,8 @@ export function CodeStatus({
   /** What became of it, in words. */
   const became = useRef(HOMEWORK_SET);
   // the written one's homework sentence always names what is ticked
-  const text = own ?? (written ? withHomework(written, v.first, homework, due) : draft.text);
+  const text =
+    own ?? (written ? withHomework(upToDate(written, v), v.first, homework, due) : draft.text);
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
@@ -318,7 +288,10 @@ export function CodeStatus({
     setNewer(null);
   };
   // what was said goes when the tutor changes something, not when the page is read again after a send
-  useEffect(() => setSaid(null), [own, picked, at, written]);
+  useEffect(
+    () => setSaid((was) => (was?.of && was.of === own ? was : null)),
+    [own, picked, at, written]
+  );
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
 
   const flipHomework = (skill: string) => {
@@ -400,7 +373,14 @@ export function CodeStatus({
         gone("karman", `Sent to ${email.trim()}.${andHomework()}`);
         onKept();
       } else {
-        problem(r?.error ?? UNSURE);
+        // the next session in the words was no more: they are put right, for the tutor to read and send
+        const right = r && "right" in r ? r.right : undefined;
+        if (right) {
+          setOwn(right);
+          setPicked(homework);
+          onKept();
+        }
+        setSaid({ tone: "problem", text: r?.error ?? UNSURE, of: right });
         // another page sent it: asked again, the server says what went, and this page shows it
         if (r?.error === SENT_ALREADY) await save();
       }
@@ -469,7 +449,7 @@ export function CodeStatus({
       seen: [mark],
       unsent: undefined,
     });
-    setOwn(typed ?? upToDate(words, nextAt));
+    setOwn(typed ?? upToDate(words, v));
     // typed on this page before another took it out: the tutor says which stay
     if (typed) setNewer({ text: words, homework, ...mark });
     setPicked(homework);
@@ -646,37 +626,7 @@ export function CodeStatus({
           </div>
         </div>
         <div>
-          <div className={st.when}>
-            <label>
-              Day
-              <input
-                type="date"
-                value={at.day}
-                onChange={(e) => setAt({ ...at, day: e.target.value })}
-              />
-            </label>
-            <label>
-              Started
-              <input
-                type="time"
-                value={at.time}
-                onChange={(e) => setAt({ ...at, time: e.target.value })}
-              />
-            </label>
-            <label>
-              Length
-              <select
-                value={at.minutes}
-                onChange={(e) => setAt({ ...at, minutes: Number(e.target.value) })}
-              >
-                {LENGTHS.map((m) => (
-                  <option key={m} value={m}>
-                    {m} min
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <SessionTimes at={at} onChange={setAt} />
           {(work.offered.length > 0 || homework.length > 0) && (
             <div className={st.part}>
               <h3>Homework to set, due {dayIn(`${due}T12:00:00`)}</h3>

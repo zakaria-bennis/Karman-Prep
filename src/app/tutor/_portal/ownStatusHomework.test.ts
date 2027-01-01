@@ -59,12 +59,17 @@ vi.mock("./actions", () => ({
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
+import { dayWords, timeRange } from "@/lib/tutor-portal/status";
 import { actionSendCodeStatus } from "./code-status-actions";
 
-const press = (text = "Sam did well.", sessionId: string | undefined = SESSION) =>
+const press = (
+  text = "Sam did well.",
+  sessionId: string | undefined = SESSION,
+  dueOn = "2027-01-08"
+) =>
   actionSendCodeStatus({
     ...{ studentClerkId: "cs", text, sessionId, email: "p@example.com" },
-    homework: { skillIds: [SKILLS72[0].id], dueOn: "2027-01-08" },
+    homework: { skillIds: [SKILLS72[0].id], dueOn },
   });
 const homework = () => h.db.tables.tutor_homework.length;
 
@@ -120,4 +125,28 @@ it("stays when the next press is refused, and goes when nothing of it went", asy
   h.db.tables.tutor_homework.length = 0;
   await press();
   expect(homework()).toBe(0);
+});
+
+it("is not sent with a next session that was canceled: the words come back with the one there is", async () => {
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const key = (n: number) =>
+    new Date(day(n)).toLocaleDateString("en-CA", { timeZone: caller.zone });
+  const letter = (n: number) => {
+    const end = new Date(Date.parse(day(n)) + 3_600_000).toISOString();
+    const hours = timeRange(day(n), end, caller.zone).replace("–", " to ");
+    return `For homework, Sam was assigned a practice set on Volume in the Karman portal, due ${dayWords(day(n), caller.zone)}. The next session is scheduled for ${dayWords(day(n), caller.zone)}, from ${hours}.\n\nMy own line.`;
+  };
+  const session = (n: number, canceled_at: string | null) => ({
+    ...{ id: `n${n}`, tutor_user_id: T, student_user_id: S, starts_at: day(n), minutes: 60 },
+    ...{ status_sent_at: null, no_show_at: null, canceled_at },
+  });
+  vi.useFakeTimers({ toFake: ["Date"] });
+  h.db.tables.tutor_own_sessions.push(session(2, day(0)), session(5, null));
+  const words = letter(5);
+  const r = await press(letter(2), SESSION, key(2));
+  expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/Nothing was sent/) });
+  expect((r as { right?: string }).right).toBe(words);
+  expect([homework(), h.names.size]).toEqual([0, 0]);
+  expect((await press(words, SESSION, key(5))).ok).toBe(true);
+  vi.useRealTimers();
 });

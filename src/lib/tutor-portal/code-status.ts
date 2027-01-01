@@ -58,6 +58,13 @@ export function startOf(at: SessionTime): string | null {
   return Number.isNaN(start.getTime()) ? null : start.toISOString();
 }
 
+/** The student's next session with this tutor, as the status tells of it. */
+export const nextOf = (v: Pick<StudentView, "next">, minutes = 60): StatusInput["next"] =>
+  v.next && {
+    start: v.next.at,
+    end: new Date(Date.parse(v.next.at) + (v.next.minutes ?? minutes) * 60_000).toISOString(),
+  };
+
 export function codeStatusInput(
   v: StudentView,
   at: CodeSession,
@@ -76,14 +83,7 @@ export function codeStatusInput(
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
     due: dueFor(v.next?.at ?? null, now, at.zone),
-    next: v.next
-      ? {
-          start: v.next.at,
-          end: new Date(
-            Date.parse(v.next.at) + (v.next.minutes ?? at.minutes) * 60_000
-          ).toISOString(),
-        }
-      : null,
+    next: nextOf(v, at.minutes),
   };
 }
 

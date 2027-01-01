@@ -30,6 +30,9 @@ import {
   SENT_A_DAY,
   subjectOf,
 } from "@/lib/tutor-portal/own-status-mail";
+import { ownSessions } from "@/lib/tutor-portal/own-sessions";
+import { saysNext } from "@/lib/tutor-portal/status";
+import { changedNext, NEXT_CHANGED } from "@/lib/tutor-portal/status-due";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import type { OwnDraft, OwnSent } from "@/lib/tutor-portal/types";
 import type { Done } from "./actions";
@@ -170,9 +173,11 @@ export async function actionReopenCodeStatus(raw: z.infer<typeof reopenInput>): 
     : { ok: false, error: "That didn't save. Try again." };
 }
 
-export async function actionSendCodeStatus(
-  raw: z.infer<typeof sendInput>
-): Promise<Done<HomeworkDone | null>> {
+export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Promise<
+  | Done<HomeworkDone | null>
+  /** `right`: the next session in the words was no more. Nothing went, and these are the words put right. */
+  | { ok: false; error: string; right?: string }
+> {
   const parsed = sendInput.safeParse(raw);
   if (!parsed.success)
     return {
@@ -192,6 +197,17 @@ export async function actionSendCodeStatus(
     ).catch(() => null);
     if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_NOW };
+  }
+  // the parents are never told of a next session that was moved or canceled since the words were written
+  if (saysNext(body)) {
+    const now = Date.now();
+    const all = await ownSessions(caller.userId, [studentUserId]).catch(() => null);
+    if (!all) return { ok: false, error: NOT_NOW };
+    const next = all.find((s) => !s.missed && Date.parse(s.end) > now) ?? null;
+    const zone = parsed.data.zone ?? caller.zone;
+    const due = parsed.data.homework?.dueOn;
+    const right = changedNext(body, next, { zone, tutorZone: zone, due });
+    if (right) return { ok: false, error: NEXT_CHANGED, right: right.text };
   }
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);
   if (!taken.ok) return { ok: false, error: NOT_NOW };

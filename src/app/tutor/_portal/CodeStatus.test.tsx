@@ -520,3 +520,36 @@ it("says the homework stays when one that set some was never sent", async () => 
   fireEvent.click(screen.getByRole("button", { name: "It wasn't sent" }));
   expect(await screen.findByText(/The homework is still set/)).toBeInTheDocument();
 });
+
+const NEXT_WORDS = (day: string) =>
+  `For homework, Ken was assigned a practice set on ${skillTitle(B)} in the Karman portal, due ${day}. The next session is scheduled for ${day}.\n\nMy own line.`;
+
+it("opens the tutor's words with the next session as it is now", () => {
+  vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] });
+  const draft = { text: NEXT_WORDS("Friday, January 22"), homework: null, by: "x", n: 1 };
+  const held = [
+    { id: "n1", start: "2027-01-19T18:00:00Z", minutes: 60, written: null, draft, went: null },
+  ];
+  const v = student(null, held);
+  v.next = { id: "n9", at: "2027-01-25T18:00:00Z", minutes: 60 } as Props["v"]["next"];
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  expect(words()).toBe(NEXT_WORDS("Monday, January 25"));
+  vi.useRealTimers();
+});
+
+it("puts the words right when the next session had changed, and says that nothing was sent", async () => {
+  const error = "Nothing was sent: the next session was moved or canceled.";
+  const right = NEXT_WORDS("Monday, January 25");
+  vi.mocked(actionSendCodeStatus).mockResolvedValueOnce({ ok: false, error, right });
+  const start = new Date(Date.now() - 2 * 3_600_000).toISOString();
+  const held = [{ id: "n2", start, minutes: 60, written: null, draft: null, went: null }];
+  const v = student(null, held);
+  Object.assign(v.code!, { sends: true, parentEmail: "p@example.com" });
+  const onKept = vi.fn();
+  render(<CodeStatus v={v} onKept={onKept} />);
+  fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+  expect(await screen.findByText(error)).toBeInTheDocument();
+  expect(words()).toBe(right);
+  expect(onKept).toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: /^Send/ })).toBeEnabled();
+});
