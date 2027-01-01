@@ -43,7 +43,8 @@ export async function actionEndSession(input: { bookingId: string }): Promise<Do
   if (!begun(booking.start, Date.now())) return { ok: false, error: "It hasn't started yet." };
   // canceled, or nobody came: it is over already
   if (notTaught(booking.status)) return { ok: true, value: undefined };
-  return (await endSession(createAdminClient() as unknown as SupabaseClient, parsed.data.bookingId))
+  const d = createAdminClient() as unknown as SupabaseClient;
+  return (await endSession(d, { id: parsed.data.bookingId, start: booking.start }))
     ? { ok: true, value: undefined }
     : { ok: false, error: "That didn't save. Try again." };
 }

@@ -85,6 +85,18 @@ describe("a session the tutor ended", () => {
     expect((await schedule()).hours.left).toBe(before.left);
   });
 
+  it("keeps its first end when it is ended again, until the tutor comes back in", async () => {
+    const end = async () => (await seen()).scheduled_end;
+    await actionEndSession({ bookingId: ID(1) });
+    vi.setSystemTime(NOW + 20 * MIN);
+    expect((await actionEndSession({ bookingId: ID(1) })).ok).toBe(true);
+    expect(Date.parse(await end())).toBe(NOW);
+    await actionStartLink({ bookingId: ID(1) });
+    vi.setSystemTime(NOW + 30 * MIN);
+    await actionEndSession({ bookingId: ID(1) });
+    expect(Date.parse(await end())).toBe(NOW + 30 * MIN);
+  });
+
   it("stands again for everyone once the tutor comes back in", async () => {
     await actionEndSession({ bookingId: ID(1) });
     vi.setSystemTime(NOW + MIN);
@@ -100,6 +112,10 @@ describe("a session the tutor ended", () => {
     vi.setSystemTime(NOW + 1445 * MIN);
     expect((await seen()).scheduled_end).toBe(at(1500));
     expect(await closedForGood(h.db as never, { booking: ID(1) })).toBe(false);
+    // and the end from before gives way to its own
+    await actionEndSession({ bookingId: ID(1) });
+    vi.setSystemTime(NOW + 1446 * MIN);
+    expect(Date.parse((await seen()).scheduled_end)).toBe(NOW + 1445 * MIN);
   });
 
   it("is never one that has not begun, or another tutor's", async () => {

@@ -69,6 +69,7 @@ vi.mock("./tutorData", async (real) => ({
   }),
 }));
 
+import { unmarkDone } from "./doneToday";
 import SessionMode from "./SessionMode";
 import Today from "./Today";
 
@@ -77,6 +78,7 @@ beforeEach(() => {
   h.loading = false;
   h.sessions = [];
   h.end.mockReset().mockResolvedValue({ ok: true, value: undefined });
+  unmarkDone("ended b1");
   window.localStorage.clear();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -193,4 +195,35 @@ it("ends one begun some minutes before its time, once it is asked", async () => 
   expect(screen.getByRole("dialog")).toHaveTextContent("It hasn't started yet.");
   fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
   await waitFor(() => expect(go).toHaveBeenCalledWith(expect.objectContaining({ status: "b1" })));
+});
+
+it("says when an ended session ended, offers to open it again, and ends nothing", () => {
+  const s = booked("b1", "Ana Test", -30, 30);
+  const end = new Date(Date.now() - 20 * 60_000);
+  h.sessions = [{ ...s, end: end.toISOString() }];
+  const go = vi.fn();
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  const at = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  expect(document.body.textContent!.replace(/\s/g, " ")).toContain(
+    `This session ended at ${at.replace(/\s/g, " ")}. Start on Zoom opens it again.`
+  );
+  expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Done" }));
+  expect(go).toHaveBeenCalledExactlyOnceWith({ student: "c1" });
+  expect(h.end).not.toHaveBeenCalled();
+  cleanup();
+  // ended here, and the time it was booked for has gone too
+  h.sessions = [booked("b9", "Ana Test", -70, -10)];
+  render(<SessionMode clerkId="c1" bookingId="b9" onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: "End session" }));
+  expect(screen.getByText("This session has ended.")).toBeInTheDocument();
+});
+
+it("says which day a session to come is on", () => {
+  h.sessions = [booked("b1", "Ana Test", 2 * 24 * 60, 2 * 24 * 60 + 60)];
+  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  const day = new Date(Date.now() + 48 * 3_600_000).toLocaleDateString("en-US", {
+    weekday: "long",
+  });
+  expect(screen.getByRole("heading", { name: new RegExp(`^Session, ${day} at`) })).toBeVisible();
 });

@@ -77,14 +77,19 @@ export async function endedEarly(
   return at < Date.parse(end) - CLEARLY ? new Date(at - (at % 60_000)).toISOString() : null;
 }
 
-/** Kept as ended now. False when it was not. */
-export async function endSession(db: SupabaseClient, bookingId: string): Promise<boolean> {
-  const { error } = await db
-    .from("session_ends")
-    .upsert(
-      { booking_id: bookingId, ended_at: new Date().toISOString() },
-      { onConflict: "booking_id" }
-    );
+/** Kept as ended now, or as it was when it has been ended already: only coming back in undoes an end. False when it
+ *  was not kept. */
+export async function endSession(
+  db: SupabaseClient,
+  booking: { id: string; start: string }
+): Promise<boolean> {
+  const was = (await endsOf(db, [booking.id])).get(booking.id);
+  if (ofNow({ scheduled_start: booking.start, scheduled_end: "" }, was)) return true;
+  const { error } = await db.from("session_ends").upsert(
+    { booking_id: booking.id, ended_at: new Date().toISOString() },
+    // one from before it was moved gives way; one not seen just now, or kept meanwhile, stands
+    { onConflict: "booking_id", ignoreDuplicates: !was }
+  );
   if (error) console.error("[attendance] a session's end was not kept:", error.message);
   return !error || missingTable(error);
 }
