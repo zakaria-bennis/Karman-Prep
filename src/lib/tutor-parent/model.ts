@@ -82,12 +82,17 @@ export function tooFast(who: keyof typeof SPEED, sent: readonly string[], now: n
   return recent >= SPEED[who].tenMinutes || sent.length >= SPEED[who].day;
 }
 
-/** The same words sent twice within a minute are one message pressed twice. */
+/** The same words sent twice within a minute are one message pressed twice, unless the other side wrote in
+ *  between. `newest` is the conversation's last message, whoever wrote it. */
 export const isTwice = (
   body: string,
-  before: { body: string; created_at: string } | null,
+  who: Row["author_role"],
+  newest: (Pick<Row, "author_role" | "created_at"> & { body: string }) | null,
   now: number
-) => before?.body === body && now - Date.parse(before.created_at) < 60_000;
+) =>
+  newest?.author_role === who &&
+  newest.body === body &&
+  now - Date.parse(newest.created_at) < 60_000;
 
 export const chatOf = z.object({ parentId: z.string().uuid(), studentId: z.string().uuid() });
 export type ChatOf = z.output<typeof chatOf>;

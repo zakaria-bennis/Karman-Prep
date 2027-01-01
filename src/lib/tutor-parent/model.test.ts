@@ -77,8 +77,15 @@ describe("how fast one may write", () => {
     expect(tooFast("tutor", many(39, 0.1), NOW)).toBe(false);
   });
   it("the same words pressed twice are one", () => {
-    expect(isTwice("Hi", { body: "Hi", created_at: ago(0.01) }, NOW)).toBe(true);
-    expect(isTwice("Hi", { body: "Hi", created_at: ago(1) }, NOW)).toBe(false);
-    expect(isTwice("Hi", null, NOW)).toBe(false);
+    const hi = (hours: number) => ({
+      author_role: "parent" as const,
+      body: "Hi",
+      created_at: ago(hours),
+    });
+    expect(isTwice("Hi", "parent", hi(0.01), NOW)).toBe(true);
+    expect(isTwice("Hi", "parent", hi(1), NOW)).toBe(false);
+    expect(isTwice("Hi", "parent", null, NOW)).toBe(false);
+    // the other side said it last: this is an answer
+    expect(isTwice("Hi", "tutor", hi(0.01), NOW)).toBe(false);
   });
 });
