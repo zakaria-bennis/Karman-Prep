@@ -114,23 +114,26 @@ async function sentByHand(d: SupabaseClient, tutorUserId: string, first: string)
   );
 }
 
-/** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. */
+/** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. "sent": its status went
+ *  out, so it can't be missed. */
 export async function markOwnNoShow(
   tutorUserId: string,
   id: string,
   undo: boolean
-): Promise<boolean> {
+): Promise<"saved" | "sent" | "failed"> {
   const now = new Date().toISOString();
-  const { data, error } = await db()
+  const mark = db()
     .from("tutor_own_sessions")
     .update({ no_show_at: undo ? null : now })
     .eq("id", id)
     .eq("tutor_user_id", tutorUserId)
     .is("canceled_at", null)
-    .is("status_sent_at", null)
-    .lte("starts_at", now)
-    .select("id");
-  return !error && (data ?? []).length > 0;
+    .lte("starts_at", now);
+  // the mark can always be taken back
+  const { data, error } = await (undo ? mark : mark.is("status_sent_at", null)).select("id");
+  if (error) return "failed";
+  if (data?.length) return "saved";
+  return (await ownSessionById(tutorUserId, id).catch(() => null))?.sent ? "sent" : "failed";
 }
 
 /** A tutor's sessions with these students, the earliest first: thirteen weeks back, and every one ahead: one

@@ -60,16 +60,18 @@ describe("markOwnNoShow", () => {
   it("marks one that has begun, and takes it back", async () => {
     const it = rel(-2);
     has([it]);
-    expect(await markOwnNoShow("u-priya", it.id, false)).toBe(true);
-    expect(await markOwnNoShow("u-priya", it.id, true)).toBe(true);
+    expect(await markOwnNoShow("u-priya", it.id, false)).toBe("saved");
+    expect(await markOwnNoShow("u-priya", it.id, true)).toBe("saved");
   });
 
   it("leaves one still ahead, one reported on, and another tutor's", async () => {
     has([rel(2)]);
-    expect(await markOwnNoShow("u-priya", "s00001", false)).toBe(false);
+    expect(await markOwnNoShow("u-priya", "s00001", false)).toBe("failed");
     has([{ ...rel(-2), status_sent_at: new Date().toISOString() }]);
-    expect(await markOwnNoShow("u-priya", "s00001", false)).toBe(false);
+    expect(await markOwnNoShow("u-priya", "s00001", false)).toBe("sent");
+    // one marked and sent at the same moment can still be put right
+    expect(await markOwnNoShow("u-priya", "s00001", true)).toBe("saved");
     has([rel(-2)]);
-    expect(await markOwnNoShow("u-other", "s00001", false)).toBe(false);
+    expect(await markOwnNoShow("u-other", "s00001", false)).toBe("failed");
   });
 });

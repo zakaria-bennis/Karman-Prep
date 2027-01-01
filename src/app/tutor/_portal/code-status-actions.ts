@@ -71,6 +71,8 @@ const sendInput = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
 });
 const SENT_ALREADY = "This status has already been sent.";
+const MISSED =
+  "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
 const NOT_NOW = "It couldn't be sent just now. Open it in your own email instead.";
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -128,6 +130,7 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
       { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
       id
     ).catch(() => null);
+    if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_KEPT };
     if (!(await markOwnStatusSent(who.caller.userId, id, words, parsed.data.how)))
       return { ok: false, error: NOT_KEPT };
@@ -138,10 +141,10 @@ export async function actionKeepCodeStatus(raw: z.infer<typeof keepInput>): Prom
 }
 
 /** The tutor's changes to a status they have not sent, kept as they type. The value is null once they are kept; else
- *  the words another page saved since, which stay, or what went out if it has gone. */
+ *  the words another page saved since, which stay, what went out if it has gone, or that it was marked as missed. */
 export async function actionKeepCodeDraft(
   raw: z.infer<typeof draftInput>
-): Promise<Done<{ newer: OwnDraft } | { sent: OwnSent } | null>> {
+): Promise<Done<{ newer: OwnDraft } | { sent: OwnSent } | { missed: true } | null>> {
   const unkept = "Your changes weren't kept. Try again.";
   const parsed = draftInput.safeParse(raw);
   if (!parsed.success) return { ok: false, error: unkept };
@@ -155,6 +158,7 @@ export async function actionKeepCodeDraft(
     parsed.data.mark,
     parsed.data.seen
   );
+  if (kept === "missed") return { ok: true, value: { missed: true } };
   if (kept === "failed") return { ok: false, error: unkept };
   return { ok: true, value: kept === "kept" ? null : kept };
 }
@@ -191,6 +195,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
       { tutorUserId: caller.userId, studentUserId },
       parsed.data.sessionId
     ).catch(() => null);
+    if (emailed === "missed") return { ok: false, error: MISSED };
     if (emailed !== false) return { ok: false, error: emailed ? SENT_ALREADY : NOT_NOW };
   }
   const taken = await takeAsk(`status-sent:${caller.clerkId}`, SENT_A_DAY);

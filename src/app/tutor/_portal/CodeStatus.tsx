@@ -56,6 +56,8 @@ const localDay = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${
 const UNKEPT = "Your changes weren't kept. Check the connection.";
 const HOMEWORK_SET = "The homework is set.";
 const SENT_ALREADY = "This status has already been sent.";
+const MISSED =
+  "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
 /** After "It wasn't sent": only the words are taken back. */
 const HOMEWORK_STAYS =
   "The homework is still set. To take it back, open this student on the Homework page.";
@@ -261,7 +263,11 @@ export function CodeStatus({
       return false;
     }
     setKept(null);
-    if (r.value && "newer" in r.value) setNewer(r.value.newer);
+    if (r.value && "missed" in r.value) {
+      setSaid({ tone: "problem", text: MISSED });
+      // the page around it shows it as missed, with the way to take that back
+      onKept();
+    } else if (r.value && "newer" in r.value) setNewer(r.value.newer);
     else if (r.value) elsewhere(r.value.sent);
     return false;
   };

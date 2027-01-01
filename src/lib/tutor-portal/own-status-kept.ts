@@ -14,6 +14,7 @@ interface Row {
   status_sent_at: string | null;
   status_sent_text?: string | null;
   status_sent_how?: SentHow | null;
+  no_show_at?: string | null;
 }
 interface Who {
   tutorUserId: string;
@@ -63,14 +64,15 @@ export async function keptStatuses(
 
 /** Keeps the tutor's changes to a status not sent yet; words of null when they took them all back. Only over what the
  *  page has seen: an earlier save of its own, the one it opened with (`seen`), or none. Else the words saved since, by
- *  another page, are answered and stay; and one that has gone is answered with what went. */
+ *  another page, are answered and stay; one that has gone is answered with what went, and one marked as missed is not
+ *  kept: it has no status. */
 export async function keepOwnDraft(
   who: Who,
   id: string,
   words: { text: string | null; homework: string[] | null },
   mark: DraftMark,
   seen: DraftMark | null
-): Promise<"kept" | "failed" | { newer: OwnDraft } | { sent: OwnSent }> {
+): Promise<"kept" | "failed" | "missed" | { newer: OwnDraft } | { sent: OwnSent }> {
   const write = () =>
     db()
       .from("tutor_own_sessions")
@@ -79,6 +81,7 @@ export async function keepOwnDraft(
       .eq("tutor_user_id", who.tutorUserId)
       .eq("student_user_id", who.studentUserId)
       .is("canceled_at", null)
+      .is("no_show_at", null)
       .is("status_sent_at", null);
   // each is one step in the database, so nothing saved between two of them is written over
   const tries = [
@@ -102,7 +105,7 @@ export async function keepOwnDraft(
   }
   const { data, error } = await db()
     .from("tutor_own_sessions")
-    .select("id, status_draft, status_sent_at, status_sent_text, status_sent_how")
+    .select("id, status_draft, status_sent_at, status_sent_text, status_sent_how, no_show_at")
     .eq("id", id)
     .eq("tutor_user_id", who.tutorUserId)
     .maybeSingle();
@@ -116,6 +119,7 @@ export async function keepOwnDraft(
         how: now.status_sent_how ?? null,
       },
     };
+  if (now.no_show_at) return "missed";
   if (!now.status_draft) return "failed";
   // a later save of this same page is there already
   if (now.status_draft.by !== mark.by) return { newer: now.status_draft };
@@ -123,13 +127,13 @@ export async function keepOwnDraft(
 }
 
 /** Whether Karman has emailed this one already: it never goes twice. One that went, with no word of how, counts as
- *  emailed. Throws when it can't be read, and when it is no session of this tutor with this student. */
-export async function ownStatusEmailed(who: Who, id: string): Promise<boolean> {
+ *  emailed. "missed": marked as missed since, so it has no status to send. Throws when it can't be read, and when it is no session of this tutor with this student. */
+export async function ownStatusEmailed(who: Who, id: string): Promise<boolean | "missed"> {
   const [kept, theirs] = await Promise.all([
     keptStatuses(who.tutorUserId, [id]),
     db()
       .from("tutor_own_sessions")
-      .select("id")
+      .select("id, no_show_at")
       .eq("id", id)
       .eq("tutor_user_id", who.tutorUserId)
       .eq("student_user_id", who.studentUserId)
@@ -137,7 +141,8 @@ export async function ownStatusEmailed(who: Who, id: string): Promise<boolean> {
   ]);
   if (theirs.error || !theirs.data) throw new Error("own status: not a session with this student");
   const went = kept.get(id)?.went;
-  return !!went && went.how !== "mail" && went.how !== "copy";
+  if (went && went.how !== "mail" && went.how !== "copy") return true;
+  return (theirs.data as Pick<Row, "no_show_at">).no_show_at ? "missed" : false;
 }
 
 /** It went out: the first time is its time, and the words are the ones the parents have. One copied or opened in the
@@ -156,6 +161,8 @@ export async function markOwnStatusSent(
         ...at,
         status_sent_text: text,
         status_sent_how: how,
+        // marked as missed while it was going out: the parents have it, so the session stands
+        no_show_at: null,
         ...(text === null ? {} : { status_draft: null }),
       })
       .eq("id", id)

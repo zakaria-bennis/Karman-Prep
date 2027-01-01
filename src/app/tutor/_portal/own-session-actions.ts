@@ -215,8 +215,15 @@ export async function actionOwnNoShow(raw: z.infer<typeof missedInput>): Promise
   if (!parsed.success) return { ok: false, error: NOT_FOUND };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  if (!(await markOwnNoShow(caller.userId, parsed.data.sessionId, parsed.data.undo)))
-    return { ok: false, error: "That didn't save. Try again." };
+  const did = await markOwnNoShow(caller.userId, parsed.data.sessionId, parsed.data.undo);
+  if (did !== "saved")
+    return {
+      ok: false,
+      error:
+        did === "sent"
+          ? "Its status has been sent, so it can't be marked as missed."
+          : "That didn't save. Try again.",
+    };
   revalidatePath("/tutor");
   return { ok: true, value: undefined };
 }

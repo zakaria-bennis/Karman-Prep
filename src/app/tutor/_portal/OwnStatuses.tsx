@@ -18,6 +18,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
 import { Face, useStudentById, useTutor } from "./tutorData";
+import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import st from "./statuses.module.css";
@@ -50,12 +51,15 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
   const [missing, setMissing] = useState(false);
   const close = () => onGo({ page: "statuses" });
   const back = { label: "Statuses", go: close };
+  // sent from this page a moment ago, before the sessions are read again
+  const sent = of.noteSent || !!remembered(of.id)?.went;
+  const missed = of.status === "no_show";
   return (
     <div className={t.page}>
       <Head title={of.who} back={back}>
-        {!of.noteSent && !data.readOnly && (
+        {(missed || !sent) && !data.readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
-            {of.status === "no_show" ? "They did come" : "Didn't come"}
+            {missed ? "They did come" : "Didn't come"}
           </button>
         )}
       </Head>
@@ -69,11 +73,11 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
           onDone={close}
         />
       </Sheet>
-      {of.status === "no_show" ? (
+      {missed ? (
         <section className={`${glass} ${s.panel}`}>
           <Empty
             title={`${student?.first ?? of.who} didn't come`}
-            line="A missed session has no status."
+            line={`It is marked as missed, so no status is sent. If ${student?.first ?? of.who} did come, press They did come.`}
           />
         </section>
       ) : got.state === "ready" ? (
