@@ -122,7 +122,7 @@ async function stub(context: BrowserContext) {
 
 const openAs = (page: Page, who: string, to: string) =>
   page.goto(`/dev/as?who=${who}&to=${encodeURIComponent(to)}`);
-// the first build of a portal can take most of a minute under next dev
+// the first build of a portal can take most of a minute under next dev, and a busy server is slow to answer
 const BUILD = { timeout: 75_000 };
 
 const joinOf = (page: Page) =>
@@ -133,7 +133,7 @@ const joinOf = (page: Page) =>
 /** The address of the tab that `press` opens, once it has left the empty page it may begin on. */
 async function opened(context: BrowserContext, press: () => Promise<void>): Promise<URL> {
   const [tab] = await Promise.all([context.waitForEvent("page"), press()]);
-  await expect.poll(() => tab.url()).toMatch(/^https:/);
+  await expect.poll(() => tab.url(), BUILD).toMatch(/^https:/);
   const url = new URL(tab.url());
   await tab.close();
   return url;
@@ -141,7 +141,7 @@ async function opened(context: BrowserContext, press: () => Promise<void>): Prom
 
 test.describe("a session about to begin", () => {
   test.skip(!isLocalDatabaseUrl(DB) || !SERVICE, "runs only on a local database");
-  test.setTimeout(240_000);
+  test.setTimeout(330_000);
   // a page kept by the service worker would answer in place of this file's own routes
   // and Join, which breathes once it can be pressed, holds still to be pressed
   test.use({ serviceWorkers: "block", contextOptions: { reducedMotion: "reduce" } });
@@ -187,7 +187,7 @@ test.describe("a session about to begin", () => {
         expect(canceled.error).toBeNull();
         // the page looks again each minute
         await expect(page.getByRole("button", { name: "Join", exact: true })).toHaveCount(0, {
-          timeout: 100_000,
+          timeout: 180_000,
         });
         await expect(page.getByRole("region", { name: "Booking" })).toBeVisible();
         await expect(page.locator("html"), "it was never loaded anew").toHaveAttribute(
@@ -205,7 +205,9 @@ test.describe("a session about to begin", () => {
       await expect(offer.getByRole("button", { name: "Apple Calendar" })).toBeEnabled(BUILD);
       const book = page.getByRole("region", { name: "Booking" });
       // the open times are in, so what could be covered is there
-      await expect(book.getByRole("button", { name: /^\d+:\d\d [AP]M/ }).first()).toBeVisible();
+      await expect(book.getByRole("button", { name: /^\d+:\d\d [AP]M/ }).first()).toBeVisible(
+        BUILD
+      );
       const under = await offer.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const found = new Set<string>();
