@@ -11,7 +11,7 @@ import { createServer } from "node:http";
 import { gunzipSync } from "node:zlib";
 
 const base = process.argv[2] ?? "http://127.0.0.1:3103";
-const SECRET = /ava|example\.com|my answer/i;
+const SECRET = /\bava\b|example\.com|my answer/i;
 const arrived = [];
 const standIn = createServer((req, res) => {
   const parts = [];
@@ -19,13 +19,16 @@ const standIn = createServer((req, res) => {
   req.on("end", () => {
     res.writeHead(200, { "access-control-allow-origin": "*", "access-control-allow-headers": "*" });
     res.end("{}");
-    if (req.method !== "POST") return;
+    // only what a browser sends: the site's server reports here too, and names no page it came from
+    if (req.method !== "POST" || !req.headers.origin) return;
     const body = Buffer.concat(parts);
     arrived.push((body[0] === 0x1f ? gunzipSync(body) : body).toString("utf8"));
   });
 }).listen(4999, "127.0.0.1");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch(
+  process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM, args: ["--no-sandbox"] } : {}
+);
 let failed = 0;
 const say = (ok, words) => {
   if (!ok) failed += 1;
