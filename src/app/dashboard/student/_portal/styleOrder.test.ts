@@ -18,4 +18,9 @@ describe("a quiz in between does not change how a page looks", () => {
     expect(rule?.[1]).toContain("height: 44px");
     expect(rule?.[1]).not.toContain("font");
   });
+
+  it("Day and Week share the width, and the key's buttons look as the shell's do", () => {
+    expect(css("homework.module.css")).toMatch(/\.homework \.views button \{\s*flex: 1 1 0;/);
+    expect(css("library.module.css")).toMatch(/\.key button \{\s*margin: 0;\s*font: inherit;/);
+  });
 });

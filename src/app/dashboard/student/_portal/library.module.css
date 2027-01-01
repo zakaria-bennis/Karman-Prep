@@ -144,6 +144,13 @@
   transition: background var(--t-ui, 0.2s) var(--out);
 }
 
+/* said here as the shell says it for every button (shell.module.css): the two rules weigh the same, and a quiz that
+   loads this file again swapped them */
+.key button {
+  margin: 0;
+  font: inherit;
+}
+
 .key button:focus-visible {
   background: var(--hover);
 }
