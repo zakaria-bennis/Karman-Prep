@@ -94,7 +94,7 @@ export default function RegistrationFlight({
   const unanswered = useRef<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, start] = useTransition();
-  const card = useRef<HTMLFormElement>(null);
+  const card = useRef<HTMLDivElement & HTMLFormElement>(null);
   const at: Step = STEPS[step];
   // The words are written about the student ("{name} is ready"). When the student is the one reading,
   // they are said to them ("you're ready"); only the welcome keeps their name.
@@ -224,6 +224,10 @@ export default function RegistrationFlight({
     ),
   };
   const moment = at === "hello" || at === "gap" || at === "entry";
+  // the last step sends nothing itself, and holds the scores' own form (ScoreReportUpload): a form inside a form
+  // is sent by the browser as the outer one, which lost the scores and the seat's link
+  const asks = at !== "entry";
+  const Step = asks ? "form" : "div";
 
   /** The student's own link: shared with the phone's share sheet where there is one, or copied. */
   const send = async () => {
@@ -463,17 +467,19 @@ export default function RegistrationFlight({
     >
       {moment ? null : <Guide say={said[at]} />}
 
-      <form
+      <Step
         key={at}
         ref={card}
-        {...NEEDS_CODE}
         className="rs-start"
         style={{ "--guide-from": `${dir * 22}px` } as React.CSSProperties}
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!busy && at !== "entry") next();
-        }}
+        {...(asks && {
+          ...NEEDS_CODE,
+          noValidate: true,
+          onSubmit: (e: React.FormEvent) => {
+            e.preventDefault();
+            if (!busy) next();
+          },
+        })}
       >
         {moment ? (
           <Guide say={said[at]} big />
@@ -503,7 +509,7 @@ export default function RegistrationFlight({
             {W.fixScores}
           </button>
         ) : null}
-      </form>
+      </Step>
     </StepFrame>
   );
 }
