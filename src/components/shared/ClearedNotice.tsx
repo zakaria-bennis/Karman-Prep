@@ -36,7 +36,7 @@ export function ClearedNotice() {
   }, []);
   return (
     <div className="kp-conn" role="status" data-show={shown ? "" : undefined}>
-      {shown ? "You signed out, so this form was cleared" : null}
+      {shown ? "You’re signed out, so this form was cleared" : null}
     </div>
   );
 }
