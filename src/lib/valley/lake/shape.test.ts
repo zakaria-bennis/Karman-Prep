@@ -57,9 +57,9 @@ for (const [name, p] of PLACES)
       expect(banks).toBeGreaterThan(50);
     });
 
-    it("breaks plates off the shelf, all of them afloat, apart from each other and clear of the word", () => {
+    it("breaks plates off the shelf, all of them afloat, apart from each other and clear of the word", async () => {
       for (const much of [PIECES.small, PIECES.large]) {
-        const pieces = breakOff(ice, heights, spot, much);
+        const pieces = await breakOff(ice, heights, spot, much, () => {});
         for (const p of pieces) {
           for (const [x, z] of p.outline) expect(wet(p.x + x, p.z + z)).toBe(true);
           expect(spot.z - p.z).toBeGreaterThan(much.near);

@@ -2,8 +2,8 @@
  * The way into the museum and out of it (founder, 2026-12-25: "falling and land into this museum ... they go and rise back
  * up to where they were before"; "very seamless ... literally fall through the ceiling of the museum").
  *
- * The page the visitor is on lies on top of the museum, as the floor above. While a link to the research is in view, the
- * museum's entrance is made ready underneath (ride.ts). A press drops the visitor through its ceiling, all in the page they
+ * The page the visitor is on lies on top of the museum, as the floor above. Once a link to the research is in view and the page
+ * stands still, the museum's entrance is made ready underneath (ride.ts). A press drops the visitor through its ceiling, all in the page they
  * are on, and it answers at once, however far the hall is (lift.ts). Only once they stand still does the address change, and the research page opens on a picture of exactly what they
  * see (`data-way="in"`), so nothing shows of it.
  *
@@ -34,6 +34,10 @@ const STALE_MS = 9000;
 const PATIENCE_MS = 2500;
 /** The hall below is let go this long after the last link to it left the screen. */
 const IDLE_MS = 6000;
+/** The hall is made ready once the page has stood this long. In the footer the word on the lake comes up first: the two at
+ *  once made it stutter (founder's Mac, 2026-12-31). One that does not come is waited for no longer than this. */
+const STANDS_MS = 300;
+const WORD_MS = 4000;
 
 /** The pictures behind a page's words (SiteValley.tsx answers "karman:keep"). */
 export type Kept = (string | null)[];
@@ -223,11 +227,23 @@ export function startWay(ks: HTMLElement, signal: AbortSignal) {
   const near = (e: Event) => void (link(e) && walks() && ready());
   for (const type of ["pointerover", "touchstart", "focusin"])
     document.addEventListener(type, near, { passive: true, signal });
+  let moved = performance.now();
+  addEventListener("scroll", () => (moved = performance.now()), { passive: true, signal });
+  /** Makes it ready for a link that is only looked at, when nothing else moves. */
+  const soon = () => {
+    idle = window.setTimeout(() => {
+      const quiet = performance.now() - moved;
+      const word = /^(wait|up)$/.test(ks.dataset.lake ?? "") && !ks.dataset.word;
+      const below = [...seen].every((a) => a.closest(".ft"));
+      if (quiet < STANDS_MS || (word && below && quiet < WORD_MS)) soon();
+      else void ready();
+    }, STANDS_MS);
+  };
   if ("IntersectionObserver" in window) {
     const watch = new IntersectionObserver((entries) => {
       for (const e of entries) seen[e.isIntersecting ? "add" : "delete"](e.target);
       clearTimeout(idle);
-      if (seen.size && walks()) idle = window.setTimeout(ready, 300);
+      if (seen.size && walks()) soon();
       else if (!ks.dataset.way) idle = window.setTimeout(letGo, IDLE_MS);
     });
     ks.querySelectorAll(`a[href^="${MUSEUM}"]`).forEach((a) => watch.observe(a));

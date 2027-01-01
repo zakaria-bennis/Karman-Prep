@@ -238,12 +238,13 @@ const worn = (o: Point[], by = 0.06): Point[] =>
  *  edges that still fit; a few are large, most are small, and the finest crumbs gather round them. Between the groups
  *  the water is clear. `near` is how close to the eye the first may lie, where the footer's last words begin; `wide`
  *  how far to each side, for each step away, the screen still shows. */
-export function breakOff(
+export async function breakOff(
   ice: Ice,
   heights: Heights,
   spot: Spot,
-  { plates, crumbs, near, wide }: { plates: number; crumbs: number; near: number; wide: number }
-): Piece[] {
+  { plates, crumbs, near, wide }: { plates: number; crumbs: number; near: number; wide: number },
+  rest: () => Promise<void> | void
+): Promise<Piece[]> {
   const rand = dice(11);
   const out: Piece[] = [];
   const afloat = (x: number, z: number) =>
@@ -284,6 +285,7 @@ export function breakOff(
 
   const groups: { x: number; z: number; r: number }[] = [];
   for (let tries = 0; groups.length < plates && tries < plates * 500; tries++) {
+    await rest();
     const [x, z] = place();
     const r = 0.1 + 0.27 * rand() ** 1.7;
     const f = ice.at(x, z);
@@ -325,6 +327,7 @@ export function breakOff(
     if (laid) groups.push({ x, z, r });
   }
   for (let tries = 0, laid = 0; groups.length && laid < crumbs && tries < crumbs * 60; tries++) {
+    await rest();
     const g = groups[Math.floor(rand() * groups.length)];
     const a = rand() * Math.PI * 2;
     const d = g.r * (0.7 + 0.9 * rand());

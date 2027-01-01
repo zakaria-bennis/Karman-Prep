@@ -81,7 +81,7 @@ export interface Cover {
   end?: string;
 }
 
-/** `steps`: how many times each line of sight stops in the mist. */
+/** `steps`: how many times each line of sight stops in the mist, a multiple of 4. */
 export const landFrag = (steps: number, on: Cover = {}) =>
   COMMON +
   /* glsl */ `
@@ -176,8 +176,11 @@ void main() {
   float t0 = uCam.y > .48 ? (uCam.y - .48) / max(-V.y, .0005) : 0., t1 = dist;
   if (vP.y < .56 && t1 > t0) {
     t0 = max(t0, t1 - 9.);
-    float st = (t1 - t0) / ${steps}., j = .5 + (grain(gl_FragCoord.xy) - .5) * .55, T = 1.;
+    // over the lake only a tenth of it is left, and a few steps give the same picture
+    float stops = floor(mix(${steps}., ${steps / 4}., uLake) + .5);
+    float st = (t1 - t0) / stops, j = .5 + (grain(gl_FragCoord.xy) - .5) * .55, T = 1.;
     for (int i = 0; i < ${steps}; i++) {
+      if (float(i) >= stops) break;
       vec3 p = uCam + V * (t0 + st * (float(i) + j));
       T *= exp(-thick(p) * st * 1.35 * smoothstep(.5, 2.6, length(p - uCam)));
     }
