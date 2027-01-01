@@ -1,12 +1,48 @@
 /** Sign out in one press, from every Sign out button (founder, 2026-12-20: "it took me two attempts").
  *  Clerk ends the session first. Then the browser loads the home page afresh, instead of Clerk's in-page
- *  move, which keeps the old screen's state alive while the session ends. That state is the likely cause
- *  of the second attempt, from reading the code: it was not reproduced. A full page load starts from the
- *  cookies alone, which Clerk has already cleared. */
-type SignsOut = { signOut: (afterSignOut: () => void) => Promise<unknown> };
+ *  move, which keeps the old screen's state alive while the session ends.
+ *
+ *  Somebody at a shared computer presses it and walks away. So it holds: the page is covered while it lasts
+ *  (SigningOut.tsx); without a connection it waits for one and says so; and the session is noted on the device, so
+ *  whatever page opens next, with Back or in a new tab, shows nothing and ends it (whose.ts, ClerkAll.tsx). */
+import { LEAVING } from "./cleared";
+
+interface SignsOut {
+  signOut: (afterSignOut: () => void) => Promise<unknown>;
+  session?: { id: string } | null;
+}
 
 /** Where everyone lands after signing out, unless a button goes somewhere of its own: the home page. */
 export const AFTER_SIGN_OUT = "/";
+/** Asked again after this long without an answer. */
+const AGAIN_MS = 10_000;
+
+const note = (session: string | null) => {
+  try {
+    if (session) localStorage.setItem(LEAVING, session);
+    else localStorage.removeItem(LEAVING);
+  } catch {
+    // storage refused: this page still signs out, and no other finishes it
+  }
+};
+/** Whether Sign out was pressed for this session and has not ended it. */
+export const isLeaving = (session: string | null | undefined): boolean => {
+  try {
+    return !!session && localStorage.getItem(LEAVING) === session;
+  } catch {
+    return false;
+  }
+};
+
+let stop: (() => void) | null = null;
+/** The sign-out is given up: the page is there again. */
+export function stayHere() {
+  stop?.();
+  stop = null;
+  note(null);
+  window.karmanLeaves = false;
+  delete document.documentElement.dataset.leaving;
+}
 
 export function signOutFully(
   clerk: SignsOut,
@@ -14,15 +50,52 @@ export function signOutFully(
   /** What to do if Clerk fails. Left out, the page still loads, and it shows what the cookies say. */
   failed?: () => void
 ): Promise<void> {
+  stop?.();
   // the page goes where the button says; without this it may load itself again first (whose.ts)
   window.karmanLeaves = true;
-  const leave = () => window.location.assign(to);
-  return clerk.signOut(leave).then(
-    () => undefined,
-    () => {
-      if (!failed) return leave();
-      window.karmanLeaves = false;
-      failed();
-    }
-  );
+  note(clerk.session?.id ?? null);
+  const root = document.documentElement;
+  const cover = () =>
+    void (root.dataset.leaving = navigator.onLine ? (root.dataset.leaving ?? "") : "offline");
+  cover();
+  let over = false;
+  return new Promise((done) => {
+    const end = () => {
+      over = true;
+      clearInterval(again);
+      removeEventListener("online", back);
+      removeEventListener("offline", cover);
+      done();
+    };
+    const leave = () => {
+      if (over) return;
+      end();
+      window.location.assign(to);
+    };
+    const ended = () => {
+      note(null);
+      leave();
+    };
+    const ask = () =>
+      clerk.signOut(ended).then(
+        () => over || end(),
+        () => {
+          // no connection: asked again when there is one
+          if (over || !navigator.onLine) return;
+          if (!failed) return leave();
+          end();
+          stayHere();
+          failed();
+        }
+      );
+    const back = () => {
+      root.dataset.leaving = "";
+      void ask();
+    };
+    const again = setInterval(() => void (navigator.onLine && ask()), AGAIN_MS);
+    addEventListener("online", back);
+    addEventListener("offline", cover);
+    stop = end;
+    void ask();
+  });
 }

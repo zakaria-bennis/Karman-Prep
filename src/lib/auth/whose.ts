@@ -3,7 +3,7 @@
 // account has signed out, or another has signed in, what was typed goes. What was typed before anyone signed in stays
 // for the account then made (the study plan's answers become its own).
 // It runs in the page's head, before any form reads its store, so it is written as plain browser code.
-import { CLEARED } from "./cleared";
+import { CLEARED, LEAVING, OVER } from "./cleared";
 import { SESSION_COOKIE } from "./open-pages";
 
 /** In this tab: every form on the public site. */
@@ -17,6 +17,8 @@ const IN_TAB = [
 ];
 /** On the device. (What is kept there under an account's own id is only ever shown to that account.) */
 const ON_DEVICE = ["karman:known"];
+/** Pages of an account: nobody who has left goes back to one. */
+const PRIVATE = /^\/(dashboard|learn|diagnostic|tutor|school|admin|billing|checkout|portal)(\/|$)/;
 
 declare global {
   interface Window {
@@ -31,15 +33,24 @@ declare global {
 const body = `(function () {
   var KEY = "karman:whose", CHANGED = "karman:whose-changed";
   // whose page this is: the first account seen on it
-  var mine;
-  function asCookie() {
+  var mine, home;
+  function session() {
     try {
       if (!${SESSION_COOKIE}.test(document.cookie)) return null;
       var m = /(?:^|; )__session[^=]*=[^.;]+\\.([^.;]+)/.exec(document.cookie);
-      return (m && JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))).sub) || undefined;
+      return (m && JSON.parse(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))) || undefined;
     } catch (e) {
       return undefined;
     }
+  }
+  /** Whether this is the session noted under that name. */
+  function noted(name, s) {
+    try { return !!s && !!s.sid && localStorage.getItem(name) === s.sid; } catch (e) { return false; }
+  }
+  function asCookie() {
+    var s = session();
+    if (!s) return s;
+    return noted("${LEAVING}", s) || noted("${OVER}", s) ? null : s.sub || undefined;
   }
   /** True when it held something typed by somebody else. */
   function settle(store, names, who) {
@@ -61,16 +72,25 @@ const body = `(function () {
     try { if (mine) { sessionStorage.setItem(KEY, mine); localStorage.setItem(KEY, mine); } } catch (e) {}
     // said on the page that comes (ClearedNotice.tsx), when something typed was on the screen
     try {
-      if ([].some.call(document.querySelectorAll("input,textarea"), function (f) {
+      if (!home && [].some.call(document.querySelectorAll("input,textarea"), function (f) {
         return f.value && /^(text|email|tel|search|textarea)$/.test(f.type) && f.getClientRects().length;
       })) sessionStorage.setItem("${CLEARED}", "1");
     } catch (e) {}
     // and until it is there nothing shows: Safari draws the old page, its fields filled in again, for up to a second
     document.documentElement.style.setProperty("visibility", "hidden", "important");
-    location.replace(location.pathname + location.search);
+    location.replace(home ? "/" : location.pathname + location.search);
   }
   function differs(who) { return !!mine && who !== undefined && who !== mine; }
   window.karmanWhose = function (who) {
+    if (who === null && !window.karmanLeaves) {
+      // Clerk says it is over, and the cookie does not know yet: the server would go on drawing this page, and it
+      // would be asked for again and again
+      var s = session();
+      if (s && s.sid) {
+        try { localStorage.setItem("${OVER}", s.sid); } catch (e) {}
+        home = ${PRIVATE}.test(location.pathname);
+      }
+    }
     if (who === undefined) who = asCookie();
     if (who === undefined) return;
     var was;
@@ -83,6 +103,20 @@ const body = `(function () {
     mine = mine || who || undefined;
     return held;
   };
+  var here = session();
+  if (noted("${LEAVING}", here)) {
+    // Back was pressed, or the connection was lost, before the sign-out had ended: nothing shows until it has
+    // (ClerkAll.tsx ends it). Should that never come, the page is there again and says who is signed in
+    document.documentElement.dataset.leaving = "now";
+    setTimeout(function () {
+      if (window.karmanLeaves) return;
+      try { localStorage.removeItem("${LEAVING}"); } catch (e) {}
+      delete document.documentElement.dataset.leaving;
+    }, 30000);
+  } else if (noted("${OVER}", here) && ${PRIVATE}.test(location.pathname)) {
+    home = true;
+    return afresh();
+  }
   window.karmanWhose();
   // gone back to, in a tab where the account has changed: the browser fills the fields in again by itself, with what
   // the one before typed

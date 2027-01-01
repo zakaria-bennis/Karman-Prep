@@ -1,19 +1,34 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AFTER_SIGN_OUT, signOutFully } from "./sign-out";
+import { LEAVING } from "./cleared";
+import { AFTER_SIGN_OUT, isLeaving, signOutFully, stayHere } from "./sign-out";
 
 const assign = vi.fn();
+let online = true;
 beforeEach(() => {
-  assign.mockClear();
-  vi.stubGlobal("window", { location: { assign } });
+  online = true;
+  assign.mockReset();
+  localStorage.clear();
+  vi.stubGlobal("location", { assign });
+  vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  stayHere();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+const shown = () => document.documentElement.dataset.leaving;
+const session = { id: "sess_1" };
 
 describe("signOutFully", () => {
   it("lets Clerk end the session, then loads the home page afresh", async () => {
     const order: string[] = [];
     assign.mockImplementation(() => order.push("home page loads"));
     const clerk = {
+      session,
       signOut: vi.fn(async (after: () => void) => {
+        expect(isLeaving("sess_1")).toBe(true);
         order.push("session ended");
         after();
       }),
@@ -21,6 +36,7 @@ describe("signOutFully", () => {
     await signOutFully(clerk);
     expect(order).toEqual(["session ended", "home page loads"]);
     expect(assign).toHaveBeenCalledWith(AFTER_SIGN_OUT);
+    expect(localStorage.getItem(LEAVING)).toBeNull();
   });
 
   it("never hands the move to Clerk's in-page router", async () => {
@@ -30,17 +46,54 @@ describe("signOutFully", () => {
     expect(clerk.signOut).toHaveBeenCalledWith(expect.any(Function));
   });
 
-  it("still goes home when Clerk fails", async () => {
-    const clerk = { signOut: vi.fn(async () => Promise.reject(new Error("offline"))) };
+  it("still goes home when Clerk fails, and the next page knows it has to finish", async () => {
+    const clerk = { session, signOut: vi.fn(async () => Promise.reject(new Error("down"))) };
     await signOutFully(clerk);
     expect(assign).toHaveBeenCalledWith("/");
+    expect(isLeaving("sess_1")).toBe(true);
+    // a new sign-in is another session
+    expect(isLeaving("sess_2")).toBe(false);
   });
 
   it("goes nowhere when Clerk fails and the page has its own answer to that", async () => {
     const failed = vi.fn();
-    const clerk = { signOut: vi.fn(async () => Promise.reject(new Error("offline"))) };
+    const clerk = { session, signOut: vi.fn(async () => Promise.reject(new Error("down"))) };
     await signOutFully(clerk, "/auth/sign-in", failed);
     expect(failed).toHaveBeenCalledTimes(1);
     expect(assign).not.toHaveBeenCalled();
+    expect(shown()).toBeUndefined();
+    expect(isLeaving("sess_1")).toBe(false);
+  });
+
+  it("without a connection says so, and signs out when it is back", async () => {
+    online = false;
+    const clerk = {
+      session,
+      signOut: vi.fn(async (after: () => void) =>
+        online ? after() : Promise.reject(new Error("offline"))
+      ),
+    };
+    const done = signOutFully(clerk, "/", vi.fn());
+    await Promise.resolve();
+    expect(shown()).toBe("offline");
+    expect(assign).not.toHaveBeenCalled();
+    online = true;
+    window.dispatchEvent(new Event("online"));
+    await done;
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it("is asked again when no answer comes", async () => {
+    vi.useFakeTimers();
+    let asked = 0;
+    const clerk = {
+      session,
+      signOut: (after: () => void) =>
+        ++asked === 1 ? new Promise(() => {}) : Promise.resolve(after()),
+    };
+    const done = signOutFully(clerk);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await done;
+    expect(assign).toHaveBeenCalledTimes(1);
   });
 });

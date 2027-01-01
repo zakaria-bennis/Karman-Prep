@@ -5,7 +5,7 @@ import { whoseBootScript } from "./whose";
 
 let cookie = "";
 const signedIn = (id: string) => {
-  const body = btoa(JSON.stringify({ sub: id })).replace(/=+$/, "");
+  const body = btoa(JSON.stringify({ sub: id, sid: `sess_${id}` })).replace(/=+$/, "");
   cookie = `theme=dark; __client_uat_Ab1=1767000000; __session_Ab1=head.${body}.sign`;
 };
 const signedOut = () => (cookie = "__client_uat_Ab1=0");
@@ -44,6 +44,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.karmanLeaves = undefined;
   document.documentElement.removeAttribute("style");
+  delete document.documentElement.dataset.leaving;
 });
 
 it("goes when the account signs out, and when another one signs in", () => {
@@ -171,4 +172,38 @@ it("Back after the account has changed opens the page as a new visit", () => {
   replace.mockClear();
   load();
   expect(replace).not.toHaveBeenCalled();
+});
+
+it("a page opened before the sign-out had ended shows nothing, and what was typed is gone", () => {
+  signedIn("user_a");
+  load();
+  type();
+  localStorage.setItem("karman:leaving", "sess_user_a");
+  load();
+  expect(document.documentElement.dataset.leaving).toBe("now");
+  expect(left()).toBe(0);
+  // another session, also of the same account, is not the one that was ended
+  delete document.documentElement.dataset.leaving;
+  signedIn("user_b");
+  load();
+  expect(document.documentElement.dataset.leaving).toBeUndefined();
+});
+
+it("a deleted account's own page goes home, once, though its cookie lives on", () => {
+  signedIn("user_a");
+  const replace = vi.fn();
+  vi.stubGlobal("location", { replace, pathname: "/dashboard/student", search: "" });
+  load();
+  window.karmanWhose?.(null);
+  expect(replace).toHaveBeenLastCalledWith("/");
+  // the home page is not asked for again
+  vi.stubGlobal("location", { replace, pathname: "/", search: "" });
+  replace.mockClear();
+  load();
+  window.karmanWhose?.(null);
+  expect(replace).not.toHaveBeenCalled();
+  // and Back to the portal goes home again
+  vi.stubGlobal("location", { replace, pathname: "/dashboard/student", search: "" });
+  load();
+  expect(replace).toHaveBeenCalledWith("/");
 });

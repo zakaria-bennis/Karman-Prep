@@ -18,6 +18,7 @@ import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { DeploySafety } from "@/components/shared/DeploySafety";
 import { ClearedNotice } from "@/components/shared/ClearedNotice";
+import { SigningOut } from "@/components/shared/SigningOut";
 import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
 import { OfflineReady } from "@/components/shared/OfflineReady";
 import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
@@ -184,6 +185,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
         <ConnectionNotice />
         <ClearedNotice />
+        <SigningOut />
         {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
         <OfflineReady />
         <ClerkWhere look={karmanClerkAppearance}>
