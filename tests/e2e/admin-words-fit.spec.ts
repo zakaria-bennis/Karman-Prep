@@ -56,6 +56,38 @@ for (const [size, use] of SIZES) {
       expect(cut).toEqual([]);
     });
 
+    test("a school's window stays on the screen while it asks", async ({ page }) => {
+      await page.goto("/admin/schools");
+      const manage = page.getByRole("button", { name: "Manage", exact: true }).first();
+      await expect(manage).toBeVisible(FIRST);
+      const sheet = page.getByRole("dialog").last();
+      await expect(async () => {
+        await manage.click();
+        await expect(sheet).toBeVisible({ timeout: 2_000 });
+      }).toPass();
+      const fits = () =>
+        sheet.evaluate((el) => {
+          const edge = el.getBoundingClientRect();
+          return {
+            inside: el.scrollWidth <= el.clientWidth,
+            onScreen: edge.left >= 0 && edge.right <= window.innerWidth,
+          };
+        });
+      const whole = { inside: true, onScreen: true };
+      await sheet.getByRole("button", { name: "Mark paid" }).click();
+      await expect(sheet.getByRole("button", { name: /^Paid until .*\?$/ })).toBeVisible();
+      expect(await fits()).toEqual(whole);
+      // the longest an administrator's address may be expected to be, in the question about them
+      await sheet.getByRole("button", { name: "Remove", exact: true }).first().click();
+      const asks = sheet.getByRole("heading", { name: /^Remove .*\?$/ });
+      await expect(asks).toBeVisible();
+      await asks.evaluate((el) => {
+        el.textContent =
+          "Remove wilhelmina.featherstonehaugh.administrator@northwestconsolidatedschooldistrict.example.org?";
+      });
+      expect(await fits()).toEqual(whole);
+    });
+
     test("the browser tab names the page once", async ({ page }) => {
       await page.goto("/admin/emails");
       await expect(page).toHaveTitle("Emails | Karman admin", FIRST);

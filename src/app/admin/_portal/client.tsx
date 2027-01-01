@@ -151,6 +151,7 @@ export function Confirm({
       className={ui.btn}
       data-kind={kind}
       data-asking={(asking && kind !== "main") || undefined}
+      data-sure={asking || undefined}
       disabled={disabled}
       onClick={() => {
         if (asking) {

@@ -14,6 +14,9 @@
   right: 8px;
   bottom: max(8px, env(safe-area-inset-bottom));
   display: grid;
+  /* a long name or email wraps: nothing in a window makes it wider than the screen */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--pad);
   max-height: min(86dvh, 720px);
   overflow-y: auto;
@@ -26,6 +29,28 @@
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
   --glass: rgb(255 251 244 / 0.86);
+}
+
+.sheet h2 {
+  min-width: 0;
+}
+
+/* the title gives way, "Close" beside it does not */
+.sheet h2 + button {
+  flex: none;
+}
+
+/* a button keeps its words whole, and breaks only one that is longer than the window */
+.sheet.sheet.sheet :is(button, a) {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  padding-block: 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.sheet :is(input, select, textarea) {
+  max-width: 100%;
 }
 
 :global([data-kp-mode="dark"]) .sheet {

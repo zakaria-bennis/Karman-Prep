@@ -24,7 +24,7 @@ vi.mock("@/app/studio/live-words-actions", () => ({ undoWords: vi.fn() }));
 import ProClaimDecision from "../../claims/ProClaimDecision";
 import Workshops from "../../workshops/Workshops";
 import HelperList from "@/app/studio/_ui/helper/HelperList";
-import { DOUBLE_MS } from "../client";
+import { Confirm, DOUBLE_MS } from "../client";
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 const workshop = {
@@ -84,3 +84,19 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: answer }));
   await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
 });
+
+it.each(["main", "small", "danger"] as const)(
+  "a long question wraps, asked by a %s button",
+  (kind) => {
+    render(
+      <Confirm kind={kind} sure="Paid until September 30, 2027?" onConfirm={vi.fn()}>
+        Mark paid
+      </Confirm>
+    );
+    const button = screen.getByRole("button");
+    expect(button.dataset.sure).toBeUndefined();
+    fireEvent.click(button);
+    // admin.module.css lets a button wrap by this mark, the main one included, which never turns red
+    expect(screen.getByRole("button", { name: /^Paid until/ }).dataset.sure).toBe("true");
+  }
+);

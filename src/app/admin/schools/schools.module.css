@@ -19,8 +19,12 @@
 }
 
 .line > input {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 138px;
+  min-width: 138px;
+}
+
+.line > button {
+  flex: 0 1 auto;
 }
 
 .people {

@@ -502,6 +502,15 @@ button.row {
   font-size: 14px;
 }
 
+/* the question may be longer than what it asks about: it wraps in the place the button has */
+.btn.btn[data-sure] {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  padding-block: 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
 /* a choice among small buttons, picked: the main fill at the same size, so nothing beside it moves */
 .btn.btn[data-kind="small"][aria-pressed="true"] {
   background: var(--go);
