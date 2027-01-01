@@ -43,6 +43,7 @@ const OPEN: Record<string, string> = {
   "src/app/api/webhooks/tutor-zoom/route.ts#POST": "Zoom's signature",
   "src/app/api/webhooks/zoom/route.ts#POST": "Zoom's signature",
   "src/app/dev/as/route.ts#GET": "404 in production",
+  "src/app/dev/tutor-application/question.ts#askQuestion": "a drawing: gives nothing in production",
   "src/app/join/pay/[token]/actions.ts#openCardAction":
     "the parent's signed link with its checkout",
   "src/app/join/student/[token]/start/route.ts#GET": "keeps the visitor's own invite in a cookie",

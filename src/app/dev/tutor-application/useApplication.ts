@@ -1,18 +1,17 @@
 "use client";
 
-// The answers and the step, for both versions. They are kept in this browser, so leaving and coming back finds them;
+// The answers and the step. They are kept in this browser, so leaving and coming back finds them;
 // nothing is sent anywhere. A recorded video lives only as long as the page is open.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { W, type Subject } from "./words";
+import { W } from "./words";
 
-export type At = "open" | "you" | "teach" | "record" | "review" | "sent" | "later";
-export const STEPS: readonly At[] = ["open", "you", "teach", "record", "review", "sent"];
+export type At = "open" | "you" | "files" | "video" | "review" | "sent" | "later";
+export const STEPS: readonly At[] = ["open", "you", "files", "video", "review", "sent"];
 export type Video = { url: string | null; seconds: number };
 export interface Answers {
   name: string;
   email: string;
   adult: boolean;
-  subjects: Subject[];
   score: string;
   resume: string;
   video: Video | null;
@@ -23,7 +22,6 @@ export const NONE: Answers = {
   name: "",
   email: "",
   adult: false,
-  subjects: [],
   score: "",
   resume: "",
   video: null,
@@ -31,20 +29,28 @@ export const NONE: Answers = {
 const KEEP = "karman-dev-tutor-application";
 
 const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-export const youDone = (a: Answers) => a.name.trim().length > 1 && okEmail(a.email) && a.adult;
+/** How light it is over the lake: a little more with every answer. */
+export function dayOf(at: At, a: Answers) {
+  if (at === "sent") return 1;
+  if (at === "later") return 0.74;
+  const n = [a.name.trim().length > 1, okEmail(a.email), a.adult, a.score, a.resume, a.video];
+  return n.reduce<number>(
+    (sum, x, i) => sum + (x ? [0.07, 0.07, 0.07, 0.12, 0.12, 0.17][i] : 0),
+    0.02
+  );
+}
 const CHECKS: Record<Key, (a: Answers) => string> = {
   name: (a) => (a.name.trim().length > 1 ? "" : W.errors.name),
   email: (a) => (okEmail(a.email) ? "" : W.errors.email),
   adult: (a) => (a.adult ? "" : W.errors.adult),
-  subjects: (a) => (a.subjects.length ? "" : W.errors.subjects),
   score: (a) => (a.score ? "" : W.errors.score),
   resume: (a) => (a.resume ? "" : W.errors.resume),
   video: (a) => (a.video ? "" : W.errors.video),
 };
 const NEEDS: Partial<Record<At, Key[]>> = {
   you: ["name", "email", "adult"],
-  teach: ["subjects", "score", "resume"],
-  record: ["video"],
+  files: ["score", "resume"],
+  video: ["video"],
 };
 
 export interface Start {
@@ -72,7 +78,7 @@ export function useApplication(start: Start) {
       } | null;
       if (!was || !was.a.name || was.at === "sent" || was.at === "later") return;
       setA({ ...NONE, ...was.a, video: null });
-      setAt(was.at === "review" ? "record" : was.at);
+      setAt(was.at === "review" ? "video" : was.at);
       setBack(true);
     } catch {
       /* a private window keeps nothing */

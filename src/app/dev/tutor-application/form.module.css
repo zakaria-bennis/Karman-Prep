@@ -1,121 +1,144 @@
-/* What is filled in, in both versions (Fields.tsx, shared.tsx). */
-.kit.kit h1 {
+/* The tutor application (Application.tsx): one world, and the words and fields stand in it. The frame, its measures and
+   the progress bars are the onboarding's own (intake.css, StepFrame.tsx, Parts.tsx). */
+.world {
+  position: relative;
+  min-height: 100svh;
+  color: #fffaf0;
+  background: #161f33;
+  -webkit-tap-highlight-color: transparent;
+}
+.sky {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100lvh;
+  background: linear-gradient(#141c30, #1f2a45 52%, #2f3c58 60%, #1b2540 70%, #182036);
+}
+.sky canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.sky canvas[data-up] {
+  opacity: 1;
+}
+/* there is no logo here, so the bars begin at the edge */
+.world.world :global(.ob-seg) {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: min(100% - 2 * var(--gutter), 580px);
+}
+.world[data-away] :global(.ob) {
+  pointer-events: none;
+}
+.world[data-away] :global(.ob) > * {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.world:has([data-wide]) :global(.ob-in) {
+  width: min(100%, 1120px);
+}
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  text-shadow: 0 1px 14px rgb(10 12 28 / 0.55);
+}
+:global(#ks) .step h1 {
   margin: 0;
+  max-width: 17ch;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
-  font-size: clamp(26px, 2.5vw, 36px);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: clamp(34px, 9.4vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -0.012em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   color: inherit;
   outline: 0;
 }
-.kit p,
-.kit dl,
-.kit dd {
+.step > * {
+  animation: come 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.step > :nth-child(2) {
+  animation-delay: 0.09s;
+}
+.step > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.step > :nth-child(n + 4) {
+  animation-delay: 0.21s;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+:global(#ks) .step :global(.btn) {
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 400px);
+  margin-top: 6px;
+  border: 0;
+  text-shadow: none;
+}
+.world p {
   margin: 0;
 }
-.kit :global(.btn) {
-  justify-self: start;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
+.line {
+  max-width: 35em;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-.kit :global(.btn)::before {
-  animation: none;
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: min(100%, 440px);
+  margin-top: 4px;
+  text-align: left;
 }
 .field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  min-width: 0;
+  gap: 7px;
 }
-.kit :global(.rs-pill) {
-  color: var(--ink);
+:global(#ks) .fields :global(.rs-pill),
+.upload {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  box-shadow: none;
+  text-shadow: none;
+  transition: background-color 0.3s ease;
 }
-.kit :global(.rs-pill) input:is(:focus, :focus-visible) {
+:global(#ks) .fields :global(.rs-pill:focus-within) {
+  background: rgb(14 18 40 / 0.8);
+}
+.world :global(.rs-pill) input:is(:focus, :focus-visible) {
   outline: 0;
   box-shadow: none;
   border: 0;
   background: none;
 }
-.problem.problem,
-.problemRow .problem {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: #a3203a;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-:global(.ks.lit[data-mode="dark"]) .problem.problem {
-  color: #ffb4bf;
-}
-.problem svg {
-  width: 19px;
-  height: 19px;
-  flex: none;
-}
-.problemRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-}
-.problemRow:not(:has(p)) {
-  display: none;
-}
-.quiet.quiet {
-  flex: none;
-  min-height: 44px;
-  padding: 0 4px;
-  color: inherit;
-  font-size: 15.5px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 4px;
-}
-.line {
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.42;
-  text-wrap: pretty;
-}
-.tell {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.38;
-  text-wrap: pretty;
-  animation: tell 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes tell {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.tell[data-phone] {
-  display: none;
-}
-.go {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-}
-
-/* 18 or older */
 .adult {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   min-height: 48px;
-  padding-left: 8px;
+  padding-left: 10px;
   font-size: 17px;
   font-weight: 600;
   cursor: pointer;
@@ -131,17 +154,19 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: 10px;
+  background: rgb(14 18 40 / 0.62);
 }
-.adult svg {
+.adult svg,
+.mark svg {
   width: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.8;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.adult svg {
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
   transition: stroke-dashoffset 0.35s cubic-bezier(0.3, 1.2, 0.45, 1);
@@ -149,351 +174,214 @@
 .adult input:checked + i svg {
   stroke-dashoffset: 0;
 }
-.adult input:focus-visible + i {
-  outline: 3px solid var(--ink);
+.adult input:focus-visible + i,
+.upload:has(input:focus-visible) {
+  outline: 3px solid #fffaf0;
   outline-offset: 3px;
 }
-
-/* the two subjects */
-.subjects {
-  display: grid;
-  grid-template-columns: 1fr 1.55fr;
-  gap: 10px;
-}
-.subjects button {
-  --kind: #2f8bff;
-  min-height: 64px;
-  padding: 0 14px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--kind) 12%, var(--lens));
-  font-size: 18px;
-  font-weight: 700;
-  transition:
-    transform 0.35s cubic-bezier(0.3, 1.6, 0.45, 1),
-    background-color 0.25s ease;
-}
-.subjects button[data-kind="rw"] {
-  --kind: #ff5a8a;
-}
-.subjects button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--kind) 46%, var(--lens));
-}
-.subjects button:active {
-  transform: scale(0.97);
-}
-
-/* the two files */
-.upload.upload {
-  text-align: center;
-  gap: 8px;
-}
-.upload label {
-  align-content: center;
-  gap: 8px;
-  min-height: 176px;
-  padding: 14px 16px 16px;
-}
-.upload label > svg {
-  width: 32px;
-  height: 38px;
-}
-.what {
-  font-size: 17px;
-  font-weight: 700;
-}
-.big.big {
-  font-size: 16px;
-  font-weight: 600;
-}
-.quietPick.quietPick {
-  min-height: 44px;
-  color: inherit;
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-}
-.got {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-}
-.got u {
-  font-size: 15px;
-  font-weight: 600;
-  text-underline-offset: 4px;
-}
-.fileName {
-  font-size: 15px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.resume {
+.upload {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 14px;
-  min-height: 62px;
-  padding: 8px 12px 8px 18px;
-  border-radius: 18px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  min-height: 82px;
+  padding: 11px 18px 11px 12px;
+  border-radius: 31px;
   cursor: pointer;
 }
-.resume > span {
-  display: grid;
-  min-width: 0;
+.upload[data-over] {
+  background: rgb(14 18 40 / 0.85);
 }
-.resume b {
-  font-size: 17px;
-  font-weight: 700;
+.upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
-.resume small {
-  font-size: 14px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.resume em {
+.mark {
   flex: none;
   display: grid;
   place-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  font-style: normal;
-  font-size: 16px;
-  font-weight: 700;
+  width: 58px;
+  height: 58px;
+  border-radius: 21px;
+  overflow: hidden;
+  background: rgb(255 250 240 / 0.13);
 }
-.resume:has(input:focus-visible) {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
+.mark svg {
+  width: 26px;
+  stroke-width: 2;
 }
-
-/* the opening's three parts, in a row */
-.parts {
+.upload[data-in] .mark svg {
+  stroke-width: 2.6;
+  animation: settle 0.5s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+}
+.mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: settle 0.5s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.spin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgb(255 250 240 / 0.3);
+  border-top-color: #fffaf0;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.what {
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 14px 28px;
+  gap: 2px;
 }
-.parts dt {
-  font-size: 18px;
+.what b {
+  font-size: 17.5px;
   font-weight: 700;
 }
-.parts dd {
-  font-size: 15.5px;
+.what small {
+  font-size: 15px;
   font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.upload u,
+.quiet.quiet {
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration-color: rgb(255 250 240 / 0.5);
+  text-underline-offset: 4px;
+}
+.quiet.quiet {
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  background: none;
+  text-decoration-line: underline;
+  text-shadow: inherit;
+}
+.problem.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 440px;
+  color: #ffc9cf;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  text-shadow: 0 1px 10px rgb(10 12 28 / 0.9);
+}
+.problem svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
 }
 
-/* looking it over */
+/* a look over it */
 .look {
   display: grid;
+  width: min(100%, 460px);
+  margin: 0;
+  text-align: left;
 }
 .look > div {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr) auto;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 50px;
 }
-.look > div + div {
-  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
-}
 .look dt {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 500;
 }
 .look dd {
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
-/* sent */
-.sent {
+/* sent: the words stand in the sky, over the swan's way out */
+.world[data-at="sent"] :global(.ob)::before {
+  flex: 0 0 11svh;
+  min-height: 60px;
+}
+.world[data-at="sent"] .step > * {
+  animation-duration: 1.4s;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.index.index {
+  position: relative;
   display: grid;
-  justify-items: center;
-  gap: 16px;
-  text-align: center;
-}
-.sent > * {
-  animation: tell 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.kit.kit .sent h1 {
-  font-size: clamp(30px, 3.4vw, 46px);
-}
-.sent .line {
-  font-size: 18px;
-  overflow-wrap: anywhere;
-}
-.sent :global(.btn) {
-  justify-self: center;
-}
-.link {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  max-width: 100%;
-  padding: 10px 10px 10px 22px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  text-align: left;
-}
-.link > span {
-  display: grid;
-  min-width: 0;
-}
-.link small {
-  font-size: 14px;
-  font-weight: 500;
-}
-.link b {
-  font-size: 17px;
-  overflow-wrap: anywhere;
-}
-.link button {
-  flex: none;
-  min-width: 84px;
-  min-height: 46px;
-  padding: 0 16px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--ink) 15%, transparent);
-  font-weight: 700;
-}
-
-/* coming back */
-.back {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  font-size: 15.5px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.back p {
-  overflow-wrap: anywhere;
-}
-
-.index {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 40px 90px;
-  padding: 130px clamp(20px, 6vw, 90px) 60px;
-}
-.index section {
-  display: grid;
-  gap: 2px;
-  justify-items: start;
-}
-.index h1 {
-  margin: 0 0 12px;
-  font:
-    400 30px/1.15 var(--font-young-serif),
-    serif;
+  justify-content: center;
+  gap: 4px;
+  padding: 60px 24px;
 }
 .index a {
-  display: grid;
-  align-items: center;
-  min-height: 40px;
+  padding: 10px;
   color: inherit;
-  font-weight: 600;
-  text-underline-offset: 4px;
+  font-size: 18px;
 }
-
-@media (max-width: 820px) {
-  .tell[data-phone] {
-    display: block;
+@media (min-width: 900px) {
+  :global(#ks) .step h1 {
+    font-size: clamp(40px, 4.2vw, 62px);
+    max-width: 20ch;
   }
-  .subjects button {
-    min-height: 56px;
-    font-size: 17px;
+  .line {
+    font-size: 20px;
   }
-  .upload label {
-    min-height: 132px;
-    padding: 12px 14px 14px;
+}
+@media (max-height: 700px) {
+  .step {
+    gap: 11px;
   }
-  .upload label > svg {
-    display: none;
+  :global(#ks) .step h1 {
+    font-size: clamp(28px, 8.2vw, 40px);
   }
-  .parts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .parts > div {
-    display: grid;
-    grid-template-columns: 122px minmax(0, 1fr);
-    align-items: baseline;
-  }
-  .link {
-    gap: 10px;
-    padding: 10px 10px 10px 16px;
-  }
-  .link b {
-    font-size: 15px;
-  }
-  .link button {
-    min-width: 70px;
-    padding: 0 12px;
+  .line {
+    font-size: 16.5px;
   }
   .look > div {
-    grid-template-columns: 88px minmax(0, 1fr) auto;
-    gap: 8px;
-    min-height: 46px;
-  }
-}
-@media (max-width: 360px) {
-  .link {
-    flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-    padding: 14px;
-  }
-  .subjects {
-    grid-template-columns: 1fr;
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tell,
-  .sent > * {
-    animation: none;
+  .step > *,
+  .mark img,
+  .upload[data-in] .mark svg {
+    animation-name: fade;
+    animation-delay: 0s;
   }
-  .adult svg,
-  .subjects button {
-    transition: none;
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
   }
-}
-
-/* nothing stands under the bar until the page is scrolled, so its shade waits for that (painted.css) */
-:global(.ks.lit):has(.kit) :global(.hd)::before {
-  opacity: 0;
-}
-:global(.ks.lit):has(.kit) :global(.hd) {
-  background: none;
-}
-
-/* a title takes the focus so it is read out; it is not something to press */
-.kit.kit.kit h1:is(:focus, :focus-visible) {
-  outline: 0 !important;
-  box-shadow: none !important;
-}
-
-.sent {
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (max-width: 360px) {
-  .kit.kit :global(.btn) {
-    max-width: 100%;
-    padding-inline: 20px;
-    font-size: 16px;
-  }
-  .kit.kit .link {
-    justify-self: stretch;
-  }
-}
-
-.back b {
-  display: block;
-}
-.problem.problem {
-  text-align: left;
 }

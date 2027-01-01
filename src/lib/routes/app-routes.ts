@@ -178,6 +178,7 @@ export const APP_ROUTES: readonly string[] = [
   "/dev/scenes",
   "/dev/shell",
   "/dev/shell/sheet",
+  "/dev/tutor-application",
   "/dev/tutor-tour",
   "/dev/writing",
   "/faq",

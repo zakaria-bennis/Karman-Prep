@@ -1,74 +1,29 @@
-/* The private link: where they stand (Later.tsx). */
-.later {
-  display: grid;
-  justify-items: start;
-  gap: 16px;
-}
-.path.path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  margin-bottom: 6px;
-}
-.path li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15.5px;
-  font-weight: 500;
-}
-.path li[data-s="now"] {
-  font-weight: 750;
-}
-.path li[data-s="next"] {
-  opacity: 0.72;
-}
-.path svg {
-  display: none;
-  width: 19px;
-  fill: none;
-  stroke: var(--ok);
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.path li[data-s="done"] svg {
-  display: block;
-}
-.line {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-.before {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.4;
-}
+/* The private link (Later.tsx). */
 .times {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  width: 100%;
+  width: min(100%, 480px);
 }
 .times button {
   display: grid;
   place-content: center;
   justify-items: center;
-  min-height: 62px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.45, 1);
-}
-.times[data-of="time"] button {
-  min-height: 50px;
+  min-height: 60px;
+  border-radius: 20px;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  text-shadow: none;
+  transition:
+    background-color 0.25s ease,
+    transform 0.3s cubic-bezier(0.3, 1.6, 0.45, 1);
 }
 .times button:active {
   transform: scale(0.97);
 }
 .times button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ink) 27%, transparent);
+  color: #1c1a34;
+  background: #fff3e2;
 }
 .times b {
   font-size: 16px;
@@ -76,54 +31,31 @@
   white-space: nowrap;
 }
 .times small {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
-}
-.go {
-  margin-top: 4px;
 }
 .when.when {
   display: grid;
-  gap: 2px;
-}
-.when b {
-  font: 750 34px/1.1 var(--font-heading);
-}
-.when span {
-  font-size: 17px;
+  gap: 3px;
+  font-size: 19px;
   font-weight: 600;
 }
-.card {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: min(100%, 330px);
-  aspect-ratio: 1.6;
-  padding: 20px 24px;
-  border-radius: 20px;
-  color: #fffdf8;
-  background:
-    linear-gradient(rgb(20 14 40 / 0.1), rgb(20 14 40 / 0.62)),
-    url("/scenes/mountains-sunrise-painted.webp") center / cover;
-  box-shadow: 0 26px 46px -24px rgb(8 6 20 / 0.8);
-}
-.card span {
-  font-size: 17px;
+.when b {
+  font-size: 25px;
   font-weight: 700;
 }
-.card b {
-  font: 750 38px/1 var(--font-heading);
+.card.card {
+  max-width: 34em;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
-@media (max-width: 420px) {
-  .times {
-    gap: 6px;
-  }
-  .times b {
-    font-size: 15px;
-  }
-}
-@media (max-width: 360px) {
+@media (max-width: 380px) {
   .times {
     grid-template-columns: 1fr 1fr;
+  }
+  .times button {
+    min-height: 50px;
   }
 }

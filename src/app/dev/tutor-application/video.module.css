@@ -1,0 +1,282 @@
+/* Teaching one question (Video.tsx): the question lies on the lake, the camera beside it. */
+.record.record :global(.lb) {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+}
+.record i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #c8102e;
+}
+.on {
+  display: grid;
+  gap: 14px;
+  outline: 0;
+}
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.camera {
+  position: relative;
+  width: 92px;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgb(14 18 40 / 0.7);
+}
+.camera video,
+.lesson video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera video {
+  transform: scaleX(-1);
+}
+.live.live {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.live i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff4d5e;
+  animation: beat 1.6s ease-in-out infinite;
+}
+@keyframes beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+.live b {
+  display: block;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.finish.finish {
+  width: auto;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 24px;
+  border: 0;
+}
+.sheet {
+  /* a long question scrolls under the camera and the button, which stay */
+  max-height: calc(100svh - 162px);
+  margin: 0 -8px;
+  padding: 2px 8px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+  text-shadow: 0 1px 8px rgb(8 10 26 / 0.85);
+}
+.wait {
+  padding-top: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.question {
+  display: grid;
+  gap: 11px;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.42;
+}
+.question > * {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.asked {
+  animation-delay: 0.12s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.source > p {
+  order: -1;
+}
+.chart {
+  margin: 0;
+  font-size: 14px;
+}
+.chart figcaption {
+  margin-bottom: 5px;
+  font-weight: 700;
+}
+.chart figcaption span {
+  font-weight: 500;
+}
+.chart dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.chart dl > div {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  line-height: 1.15;
+}
+.chart dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-right: 34px;
+}
+.chart dd i {
+  height: 15px;
+  border-radius: 0 5px 5px 0;
+  background: #cfd6ff;
+  transform-origin: left;
+  animation: grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.chart dd b {
+  margin-right: -34px;
+  font-variant-numeric: tabular-nums;
+}
+.asked ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.asked li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 6px;
+  line-height: 1.34;
+}
+.asked li i {
+  font-style: normal;
+  font-weight: 800;
+}
+.lesson {
+  position: relative;
+  width: min(100%, 480px);
+  aspect-ratio: 16 / 10;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #0c1024;
+}
+.play.play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+  border-radius: 50%;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.72);
+}
+.play svg {
+  width: 34px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play path[data-on] {
+  stroke-width: 3.4;
+}
+.time {
+  position: absolute;
+  right: 14px;
+  bottom: 11px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: rgb(14 18 40 / 0.78);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 900px) {
+  .on {
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 44px;
+    align-items: start;
+  }
+  .top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+  }
+  .camera {
+    grid-column: 1 / -1;
+    width: 100%;
+    border-radius: 24px;
+  }
+  .sheet {
+    max-height: calc(100svh - 130px);
+  }
+  .question {
+    gap: 20px;
+    font-size: 17.5px;
+    line-height: 1.46;
+  }
+  .chart {
+    font-size: 15.5px;
+  }
+  .chart dl {
+    gap: 6px;
+  }
+  .chart dl > div {
+    grid-template-columns: 176px minmax(0, 420px);
+  }
+  .chart dd i {
+    height: 18px;
+  }
+}
+@media (min-width: 900px) and (max-height: 780px) {
+  .question {
+    gap: 14px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+}
+@media (max-width: 380px) {
+  .word {
+    display: none;
+  }
+  .camera {
+    width: 72px;
+  }
+  .top {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question > *,
+  .chart dd i,
+  .live i {
+    animation: none;
+  }
+}

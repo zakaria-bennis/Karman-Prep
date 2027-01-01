@@ -1,14 +1,11 @@
 "use client";
 
-// The pieces that are filled in, shared by both versions: a pill whose name rises, the two subjects, and the two files.
-// The score report's place is the guarantee's own upload (ScoreReportUpload.tsx): its look, its states and its words, for
-// an image in place of a PDF. Nothing is sent: an upload here is a short wait.
-import { useRef, useState } from "react";
-import up from "@/components/score-report/upload.module.css";
+// What is filled in: a pill whose name rises, one tick, and the two files. They stand in the scene itself, with nothing
+// round them. Nothing is sent: an upload here is a short wait.
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/site/parts";
 import type { Application, Key } from "./useApplication";
-import { SUBJECTS, W, type Subject } from "./words";
-import { fly } from "./fly";
+import { W } from "./words";
 import s from "./form.module.css";
 
 const MAX = 10 * 1024 * 1024;
@@ -39,7 +36,8 @@ export function Pill({ app, k, label }: { app: Application; k: "name" | "email";
           autoCapitalize={k === "email" ? "off" : "words"}
           autoCorrect="off"
           spellCheck={false}
-          maxLength={k === "email" ? 254 : 80}
+          enterKeyHint={k === "name" ? "next" : "done"}
+          maxLength={120}
           aria-invalid={bad || undefined}
           aria-describedby={bad ? `ta-${k}-msg` : undefined}
           onChange={(e) => app.set(k, e.target.value)}
@@ -50,6 +48,12 @@ export function Pill({ app, k, label }: { app: Application; k: "name" | "email";
     </div>
   );
 }
+
+const Tick = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12.500l4.200 4.200L19 7" />
+  </svg>
+);
 
 export function Adult({ app }: { app: Application }) {
   return (
@@ -63,9 +67,7 @@ export function Adult({ app }: { app: Application }) {
           onChange={(e) => app.set("adult", e.target.checked)}
         />
         <i aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M5 12.500l4.200 4.200L19 7" />
-          </svg>
+          <Tick />
         </i>
         <span>{W.you.adult}</span>
       </label>
@@ -74,98 +76,51 @@ export function Adult({ app }: { app: Application }) {
   );
 }
 
-/** Each one that is chosen leaves its button and settles on the page. */
-export function Subjects({ app }: { app: Application }) {
-  const press = (x: Subject, from: HTMLElement) => {
-    const on = app.a.subjects.includes(x);
-    app.set("subjects", on ? app.a.subjects.filter((y) => y !== x) : [...app.a.subjects, x]);
-    if (!on) fly(from, `[data-land="${x}"]`);
-  };
-  return (
-    <div className={s.field}>
-      <div className={s.subjects} role="group" aria-label={W.teach.pick}>
-        {SUBJECTS.map((x, i) => (
-          <button
-            key={x}
-            type="button"
-            id={i ? undefined : "ta-subjects"}
-            aria-pressed={app.a.subjects.includes(x)}
-            data-kind={x === "Math" ? "math" : "rw"}
-            onClick={(e) => press(x, e.currentTarget)}
-          >
-            {x}
-          </button>
-        ))}
-      </div>
-      <Problem app={app} k="subjects" />
-    </div>
-  );
-}
-
-/** A file on its way: a short wait here. The first try fails when the page is opened with ?fail=1. */
-function useUpload(app: Application, k: "score" | "resume", failFirst: boolean) {
+/** A file: chosen, or dropped on it. The first try fails when the page is opened with ?fail=1. */
+export function Upload({
+  app,
+  k,
+  fail = false,
+}: {
+  app: Application;
+  k: "score" | "resume";
+  fail?: boolean;
+}) {
   const [sending, setSending] = useState(false);
+  const [over, setOver] = useState(false);
+  const [seen, setSeen] = useState("");
   const last = useRef<File | null>(null);
-  const fail = useRef(failFirst);
+  const failing = useRef(fail);
+  const image = k === "score";
+  const name = app.a[k];
+  useEffect(() => () => void (seen && URL.revokeObjectURL(seen)), [seen]);
+
   const send = (file: File | undefined | null) => {
     if (!file || sending) return;
-    const right =
-      k === "score"
-        ? file.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name)
-        : file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    if (!right) return app.say(k, k === "score" ? W.errors.scoreType : W.errors.resumeType);
+    const right = image
+      ? file.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(file.name)
+      : file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!right) return app.say(k, image ? W.errors.scoreType : W.errors.resumeType);
     if (file.size > MAX) return app.say(k, W.errors.size);
     last.current = file;
     app.say(k, "");
     setSending(true);
     setTimeout(() => {
       setSending(false);
-      if (fail.current || !navigator.onLine) {
-        fail.current = false;
+      if (failing.current || !navigator.onLine) {
+        failing.current = false;
         return app.say(k, W.errors.failed);
       }
+      if (image) setSeen(URL.createObjectURL(file));
       app.set(k, file.name);
     }, 1100);
   };
-  return { sending, send, retry: () => send(last.current) };
-}
-
-function Chooser({
-  k,
-  onFile,
-  disabled,
-  className,
-}: {
-  k: "score" | "resume";
-  onFile: (f: File | undefined) => void;
-  disabled: boolean;
-  className: string;
-}) {
   return (
-    <input
-      id={`ta-${k}`}
-      type="file"
-      accept={k === "score" ? "image/*,.heic,.heif" : "application/pdf,.pdf"}
-      className={className}
-      disabled={disabled}
-      onChange={(e) => {
-        onFile(e.target.files?.[0]);
-        e.target.value = "";
-      }}
-    />
-  );
-}
-
-export function ScoreUpload({ app, fail }: { app: Application; fail: boolean }) {
-  const { sending, send, retry } = useUpload(app, "score", fail);
-  const [over, setOver] = useState(false);
-  const failed = app.problems.score === W.errors.failed;
-  return (
-    <div className={`${up.wrap} ${s.upload}`}>
+    <div className={s.field}>
       <label
-        className={up.drop}
+        className={s.upload}
         data-over={over || undefined}
-        data-busy={sending || undefined}
+        data-in={name ? "" : undefined}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -177,64 +132,49 @@ export function ScoreUpload({ app, fail }: { app: Application; fail: boolean }) 
           send(e.dataTransfer.files[0]);
         }}
       >
-        <Chooser k="score" onFile={send} disabled={sending} className={up.file} />
-        <b className={s.what}>{W.teach.score}</b>
-        {sending ? (
-          <span className={up.busy} aria-live="polite">
-            <span className={up.spin} aria-hidden="true" />
-            {W.teach.sending}
-          </span>
-        ) : app.a.score ? (
-          <span className={s.got} role="status">
-            <span className={up.received}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12.500l4.200 4.200L19 7" />
-              </svg>
-              {W.teach.scoreIn}
-            </span>
-            <span className={s.fileName}>{app.a.score}</span>
-            <u>{W.teach.replace}</u>
-          </span>
-        ) : (
-          <>
-            <svg className={up.doc} viewBox="0 0 40 48" aria-hidden="true">
-              <path d="M8 3h17l9 9v31a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-              <path d="M25 3v9h9" />
-              <path className={up.arrow} d="M20 36V21m-6 6l6-6 6 6" />
+        <input
+          id={`ta-${k}`}
+          type="file"
+          accept={image ? "image/*,.heic,.heif" : "application/pdf,.pdf"}
+          disabled={sending}
+          aria-describedby={app.problems[k] ? `ta-${k}-msg` : undefined}
+          onChange={(e) => {
+            send(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <span className={s.mark} aria-hidden="true">
+          {sending ? (
+            <i className={s.spin} />
+          ) : name && seen ? (
+            // eslint-disable-next-line @next/next/no-img-element -- their own file, from this browser's memory
+            <img src={seen} alt="" onError={() => setSeen("")} />
+          ) : name ? (
+            <Tick />
+          ) : (
+            <svg viewBox="0 0 24 24">
+              <path d="M12 16V5m-4.500 4.500L12 5l4.500 4.500M5 15v3.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V15" />
             </svg>
-            <span className={`${up.big} ${s.big}`}>{W.teach.scoreDrop}</span>
-            <span className={`${up.pick} ${s.quietPick}`}>{W.teach.scorePick}</span>
-          </>
-        )}
-      </label>
-      <p className={up.hint}>{W.teach.scoreHint}</p>
-      <div className={s.problemRow}>
-        <Problem app={app} k="score" />
-        {failed ? (
-          <button type="button" className={s.quiet} onClick={retry}>
-            Try again
-          </button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-export function ResumeUpload({ app }: { app: Application }) {
-  const { sending, send } = useUpload(app, "resume", false);
-  return (
-    <div className={s.field}>
-      <label className={s.resume}>
-        <Chooser k="resume" onFile={send} disabled={sending} className={up.file} />
-        <span>
-          <b>{W.teach.resume}</b>
-          {app.a.resume ? <small>{app.a.resume}</small> : null}
+          )}
         </span>
-        <em aria-live="polite">
-          {sending ? W.teach.sending : app.a.resume ? W.teach.replace : W.teach.resumePick}
-        </em>
+        <span className={s.what}>
+          <b>{image ? W.files.score : W.files.resume}</b>
+          <small aria-live="polite">
+            {sending ? W.files.sending : name || (image ? W.files.scoreHint : W.files.resumeHint)}
+          </small>
+        </span>
+        {name && !sending ? <u>{W.files.replace}</u> : null}
       </label>
-      <Problem app={app} k="resume" />
+      {app.problems[k] ? (
+        <div className={s.again}>
+          <Problem app={app} k={k} />
+          {app.problems[k] === W.errors.failed ? (
+            <button type="button" className={s.quiet} onClick={() => send(last.current)}>
+              {W.video.retry}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

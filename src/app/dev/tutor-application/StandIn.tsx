@@ -1,11 +1,11 @@
 // What the camera sees in the pictures and the films: a room at dusk, out of focus, with nobody in it. No face is made up
 // or borrowed. In the page itself the applicant's own camera takes its place.
-import s from "./page.module.css";
+import s from "./StandIn.module.css";
 
 export default function StandIn() {
   return (
     <svg
-      className={s.standIn}
+      className={s.room}
       viewBox="0 0 320 180"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
