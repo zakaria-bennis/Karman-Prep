@@ -6,8 +6,7 @@
 
 import { NextResponse } from "next/server";
 import { actionAnswerRunQuestion } from "@/app/learn/quiz-run-actions";
-import { answerSchema } from "@/lib/assembler/runs";
-import { nearLimitSchema } from "@/lib/quiz/near-limit";
+import { sentAnswerSchema } from "@/lib/quiz/sent-answer";
 import { fromOurPage } from "@/lib/security/our-page";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +17,7 @@ const refused = { ok: false, error: "That did not go through. Try again." };
 
 export async function POST(req: Request) {
   if (!fromOurPage(req)) return answer(refused, 403);
-  const asked = answerSchema.and(nearLimitSchema).safeParse(await req.json().catch(() => null));
+  const asked = sentAnswerSchema.safeParse(await req.json().catch(() => null));
   if (!asked.success) return answer(refused, 400);
   return answer(await actionAnswerRunQuestion(asked.data));
 }

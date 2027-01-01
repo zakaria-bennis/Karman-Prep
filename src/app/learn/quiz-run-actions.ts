@@ -3,7 +3,6 @@
 import { z } from "zod";
 import {
   answerQuestion,
-  answerSchema,
   openDailyTen,
   resumeRun,
   sectionSchema,
@@ -13,7 +12,7 @@ import {
 } from "@/lib/assembler/runs";
 import { loadQuizAccess, PlanLimitError } from "@/lib/assembler/plan-gate";
 import { FREE_QUESTIONS_MESSAGE } from "@/lib/assembler/plan-limit";
-import { nearLimitSchema } from "@/lib/quiz/near-limit";
+import { sentAnswerSchema, type SentAnswer } from "@/lib/quiz/sent-answer";
 import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import type { RunView } from "@/lib/assembler/run-types";
 import { trackServer } from "@/lib/analytics/server";
@@ -123,14 +122,13 @@ async function usedUp(
   return access?.questionsLeft === 0 ? FREE_QUESTIONS_MESSAGE : undefined;
 }
 
-export async function actionAnswerRunQuestion(
-  input: z.input<typeof answerSchema> & z.input<typeof nearLimitSchema>
-) {
+export async function actionAnswerRunQuestion(input: SentAnswer) {
   return wrap(async () => {
     // faster than a person can read and answer: the next answer waits out the minute
     const { id, allowed } = await starting("answer");
-    const graded = await answerQuestion(id, answerSchema.parse(input), allowed);
-    return { ...graded, usedUp: await usedUp(id, graded, nearLimitSchema.parse(input).nearLimit) };
+    const { nearLimit, ...answer } = sentAnswerSchema.parse(input);
+    const graded = await answerQuestion(id, answer, allowed);
+    return { ...graded, usedUp: await usedUp(id, graded, nearLimit) };
   });
 }
 
