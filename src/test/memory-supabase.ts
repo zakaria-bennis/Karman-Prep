@@ -5,6 +5,10 @@
 // each request waits that long, at most `slots` at a time (a Cloudflare Worker opens six connections
 // at once), so a flow's time shows how many rounds it waits for. No network.
 
+import { compare, passing } from "./memory-filters";
+import { chatRpcs } from "./chat-rpcs";
+import { runRpcs } from "./run-rpcs";
+
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 
@@ -72,6 +76,7 @@ const EMBEDS: Record<string, Join> = {
   "tutor_assignments.users": oneOf("users", "student_user_id"),
   "parent_student_links.users": oneOf("users", "parent_user_id"),
   "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
+  "bookings.student": { table: "users", many: false, local: "student_id", remote: "id" },
   "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
   "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
   "class_attendance.sessions": oneOf("sessions", "session_id"),
@@ -265,49 +270,6 @@ function valueAt(row: Row, path: string): unknown {
   return value === undefined ? null : value;
 }
 
-function compare(a: unknown, b: unknown): number {
-  if (a === b) return 0;
-  if (a === null || a === undefined) return 1;
-  if (b === null || b === undefined) return -1;
-  return (a as number | string) < (b as number | string) ? -1 : 1;
-}
-
-/** What a filter asks of a value. */
-function passing(op: string, value: unknown): (v: unknown) => boolean {
-  const some = (test: (v: unknown) => boolean) => (v: unknown) => v != null && test(v);
-  switch (op) {
-    case "eq":
-      return (v) => v === value;
-    case "neq":
-      return (v) => v !== value;
-    case "in":
-      return (v) => (value as unknown[]).includes(v);
-    case "contains":
-      return some((v) => (value as unknown[]).every((x) => (v as unknown[]).includes(x)));
-    case "gte":
-      return some((v) => compare(v, value) >= 0);
-    case "gt":
-      return some((v) => compare(v, value) > 0);
-    case "lte":
-      return some((v) => compare(v, value) <= 0);
-    case "lt":
-      return some((v) => compare(v, value) < 0);
-    case "is":
-      return (v) => (v ?? null) === value;
-    case "like": {
-      const pattern = new RegExp(
-        `^${String(value)
-          .split("%")
-          .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-          .join(".*")}$`
-      );
-      return (v) => pattern.test(String(v ?? ""));
-    }
-    default:
-      throw new Error(`memory supabase: no filter ${op}`);
-  }
-}
-
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
   const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [], writes: [] };
   let zero = performance.now();
@@ -340,7 +302,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       const embed = embedIn(item);
       if (item === "*") Object.assign(out, row);
       else if (embed) {
-        const join = joinOf(table, embed.table);
+        const join = EMBEDS[`${table}.${embed.name}`] ?? joinOf(table, embed.table);
         const match = narrow(
           embed.table,
           rows(join.table).filter((r) => r[join.remote] === row[join.local])
@@ -495,7 +457,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       let found = all.filter((r) => own.every((f) => f.passes((c) => read(r, c))) && inner(r));
       if (action === "update") {
         for (const r of found) Object.assign(r, payload);
-        return { data: returning ? found.map(shape) : null, error: null };
+        const changed = found.map(shape);
+        return { data: !returning ? null : single ? (changed[0] ?? null) : changed, error: null };
       }
       if (action === "delete") {
         tables[table] = all.filter((r) => !found.includes(r));
@@ -556,6 +519,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       eq: (c: string, v: unknown) => keep(c, cond(c, "eq", v)),
       neq: (c: string, v: unknown) => keep(c, cond(c, "neq", v)),
       in: (c: string, v: unknown[]) => keep(c, cond(c, "in", v)),
+      ilike: (c: string, v: unknown) => keep(c, cond(c, "ilike", v)),
       gte: (c: string, v: unknown) => keep(c, cond(c, "gte", v)),
       gt: (c: string, v: unknown) => keep(c, cond(c, "gt", v)),
       lte: (c: string, v: unknown) => keep(c, cond(c, "lte", v)),
@@ -644,29 +608,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     return chain;
   }
 
-  /** public.questions_as_asked: here a question never changed since it was asked. */
-  const asAsked = (args: Record<string, unknown>) =>
-    (args.p_ids as string[]).flatMap((id, i) => {
-      const question = (tables.quiz_questions ?? []).find((q) => q.id === id);
-      const choices = (tables.answer_choices ?? []).filter((c) => c.question_id === id);
-      return question ? [{ n: i + 1, question: { answer_choices: choices, ...question } }] : [];
-    });
-
-  /** public.run_with_question */
-  const withQuestion = (args: Record<string, unknown>) => {
-    const run = (tables.quiz_runs ?? []).find(
-      (r) => r.id === args.p_run && r.student_id === args.p_student
-    );
-    const [found] = asAsked({ p_ids: [args.p_question] });
-    const answers = (tables.quiz_run_responses ?? [])
-      .filter((a) => a.run_id === args.p_run)
-      .sort((a, b) => Number(a.ordinal) - Number(b.ordinal));
-    return run ? structuredClone({ ...run, question: found?.question ?? null, answers }) : null;
-  };
-  const runReads: Record<string, (args: Record<string, unknown>) => unknown> = {
-    questions_as_asked: asAsked,
-    run_with_question: withQuestion,
-  };
+  const ownRpcs = { ...runRpcs(tables), ...chatRpcs(tables) };
 
   async function rpc(
     name: string,
@@ -678,7 +620,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     try {
       stats.requests++;
       stats.byTable[`rpc:${name}`] = (stats.byTable[`rpc:${name}`] ?? 0) + 1;
-      const handler = options.rpc?.[name] ?? runReads[name];
+      const handler = options.rpc?.[name] ?? ownRpcs[name];
       let result: { data: unknown; error: { message: string; code?: string } | null };
       try {
         result = handler

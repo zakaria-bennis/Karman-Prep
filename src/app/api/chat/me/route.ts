@@ -8,7 +8,7 @@
 
 import { NextResponse } from "next/server";
 import { safeAuth as auth } from "@/lib/auth/dev-auth";
-import { channelUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
+import { chatBeat, classUnread, isHere, shortName, tutorOf } from "@/lib/chat/extras";
 import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { ensureClassChats } from "@/lib/chat/provisioning";
 import { hasClassSeat } from "@/lib/plans/class-seat";
@@ -29,7 +29,7 @@ export async function GET() {
   if (!selfUuid) return NextResponse.json({ error: "User profile not found" }, { status: 404 });
 
   const supa = createAdminClient();
-  const [{ data: member, error: membershipError }, standing, mine, seat] = await Promise.all([
+  const [{ data: member, error: membershipError }, standing, mine, seat, beat] = await Promise.all([
     supa
       .from("cohort_members")
       .select("cohort_id")
@@ -41,6 +41,7 @@ export async function GET() {
     getStanding(selfUuid),
     tutorOf(selfUuid, { strict: true }).catch(() => "unread" as const),
     hasClassSeat(userId).catch(() => "unread" as const),
+    chatBeat(selfUuid, null, null).catch(() => null),
   ]);
 
   // a class or a tutor that could not be read is a failure, never "no class" (the page then says it
@@ -52,7 +53,7 @@ export async function GET() {
   // named on their old classes and students: they have neither.
   const teaches = !membership?.cohort_id && (await stillTeaches(selfUuid));
   const { data: taught, error: taughtError } = teaches
-    ? await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid)
+    ? await supa.from("cohorts").select("id").eq("tutor_user_id", selfUuid).is("archived_at", null)
     : { data: null, error: null };
   if (taughtError) return notRead();
   // a tutor: one who teaches a class, or one with Private students of their own (tutor portal,
@@ -70,7 +71,7 @@ export async function GET() {
     ? [membership.cohort_id]
     : (taught ?? []).map((c) => c.id);
   let classes: { id: string; name: string }[] = [];
-  let unread = { chat: 0, announcements: 0 };
+  let marks: Awaited<ReturnType<typeof classUnread>> = {};
   if (cohortIds.length > 0) {
     const read = () =>
       supa
@@ -92,7 +93,10 @@ export async function GET() {
       ({ data: channels, error } = await read());
     if (error) return notRead();
     classes = (channels ?? []).map((c) => ({ id: c.id, name: c.display_name }));
-    if (!staff && classes[0]) unread = await channelUnread(selfUuid, classes[0].id);
+    marks = await classUnread(
+      selfUuid,
+      classes.map((c) => c.id)
+    );
   }
 
   let tutor: { clerkId: string; name: string; here: boolean } | null = null;
@@ -116,12 +120,16 @@ export async function GET() {
 
   return NextResponse.json({
     selfUuid,
+    // read before the chats are: what comes after it is news
+    news: beat?.news,
     classes,
     // a tutor: may post announcements, and writes to their students
     staff,
     tutor,
     ...(tutorClosed ? { tutorClosed } : {}),
-    unread,
+    // what is unread in each class; `unread` is the first class's, for a page opened before this
+    marks,
+    unread: marks[classes[0]?.id ?? ""] ?? { chat: 0, announcements: 0 },
     afterHours: isAfterHours(),
     paused: standing.paused,
     // who the pause waits for: their tutor, or with none Karman's team
