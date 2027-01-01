@@ -2,6 +2,7 @@
 // plan length it picked (2027-01-01).
 import { expect, test } from "@playwright/test";
 import { PRIVATE_PACKAGES, PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import { RESERVE } from "@/lib/marketing/reserve-copy";
 import {
   SIZES,
   expectNoSideScroll,
@@ -22,6 +23,7 @@ const follow = async (parent: Person, kid: Person) => {
     .insert({ parent_user_id: parent.id, student_user_id: kid.id });
   expect(error).toBeNull();
 };
+const TWICE = RESERVE.payPage.errors.twice;
 const PACK = PRIVATE_PACKAGES[0];
 const YEAR = PRO_TERMS.find((t) => t.term === "year")!;
 
@@ -70,6 +72,40 @@ for (const [size, look] of Object.entries(SIZES))
       await pay(dad).click();
       await expect.poll(() => held(db!, kid)).toEqual([PACK.id, PACK.id]);
       for (const page of [mum, dad]) await page.context().close();
+    });
+
+    test("Pay pressed on two devices at the same moment takes the hours once", async ({
+      browser,
+      baseURL,
+    }) => {
+      const kid = await person(db!, "Cal");
+      const parent = await person(db!, "June", "parent");
+      await follow(parent, kid);
+      const open = async () => {
+        const context = await browser.newContext({ ...look, baseURL });
+        await signIn(context, parent, baseURL!);
+        const page = await context.newPage();
+        await page.goto(`/checkout/start?plan=${PACK.id}`);
+        await fillCard(page);
+        return page;
+      };
+      const devices = [await open(), await open()];
+      const pay = (page: (typeof devices)[0]) => page.getByRole("button", { name: /^Pay \$/ });
+      for (const page of devices) await expect(pay(page)).toBeEnabled();
+      await Promise.all(devices.map((page) => pay(page).click()));
+      // both end on "paid": one took the money, the other says that it did not take it again
+      for (const page of devices)
+        await expect(
+          page.getByText(`You paid ${formatPrice(PACK.price)} for`).first()
+        ).toBeVisible();
+      await expect
+        .poll(async () => {
+          const said = await Promise.all(devices.map((page) => page.getByText(TWICE).count()));
+          return said.reduce((a, b) => a + b);
+        })
+        .toBe(1);
+      expect(await held(db!, kid)).toEqual([PACK.id]);
+      for (const page of devices) await page.context().close();
     });
 
     test("a new account that never said whose it is, is asked, and a parent stays a parent", async ({
