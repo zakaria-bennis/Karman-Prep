@@ -13,6 +13,7 @@ import {
   payTotals,
   rateOf,
   workshopName,
+  type HeldFor,
   type PayState,
   type PayTotals,
 } from "./rules";
@@ -35,6 +36,8 @@ export interface PaySession {
   /** Dollars an hour the amount was made at. */
   rate: number | null;
   state: PayState;
+  /** Why the site holds it by itself. Null when it is not held, or the admin holds it by hand. */
+  heldFor: HeldFor | null;
   /** The student didn't come (./missed.ts). */
   missed: boolean;
   /** A class that was held and nobody came to. */
@@ -79,6 +82,7 @@ type SessionRow = {
   tutor_hours: number | string | null;
   pay_approved_at: string | null;
   pay_held_at: string | null;
+  pay_held_for: HeldFor | null;
 };
 
 type Person = {
@@ -104,7 +108,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       db
         .from("sessions")
         .select(
-          "id, tutor_id, cohort_id, workshop:live_events (title), scheduled_start, duration_minutes, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at"
+          "id, tutor_id, cohort_id, workshop:live_events (title), scheduled_start, duration_minutes, status, payout_status, payout_amount, tutor_hours, pay_approved_at, pay_held_at, pay_held_for"
         )
         // an older one that has not been paid out stays: it still waits on someone
         .or(`scheduled_start.gte.${since},payout_status.eq.pending`)
@@ -188,6 +192,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
             now: num(t.hourly_rate),
           }),
           state: payStateOf(s, needsApproval),
+          heldFor: payStateOf(s, needsApproval) === "held" ? (s.pay_held_for ?? null) : null,
           missed: s.status === "no_show",
           nobody: !!s.cohort_id && !came.has(s.id),
         })

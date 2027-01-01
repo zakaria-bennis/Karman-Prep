@@ -33,7 +33,7 @@ import { computePayout } from "@/lib/payouts/compute-amount";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { livedZone, zoneFor } from "@/lib/mail/session-at";
 import { taughtIn } from "@/lib/student-memory/store";
-import { holdPay } from "@/lib/attendance/decide";
+import { holdUnheld } from "@/lib/tutor-pay/hold";
 import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -481,9 +481,10 @@ export async function sendStatus(
     .update({ recap_email_sent: true })
     .eq("id", bookingId)
     .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .not("status", "in", "(cancelled,no_show)")
     .select("id");
   if ((claim ?? []).length === 0)
-    return { ok: false, error: "This session's status already went out." };
+    return { ok: false, error: "This session was canceled, or its status already went out." };
   const release = async (error: string) => {
     await d.from("bookings").update({ recap_email_sent: false }).eq("id", bookingId);
     return { ok: false as const, error };
@@ -674,11 +675,7 @@ export async function sendStatus(
       .eq("id", bookingId),
     paid(),
   ]);
-  // read again: it may have been decided while this went out
-  if ((await outcomesOf(d, [bookingId])).get(bookingId) === "unclear")
-    await holdPay(d, st.session_id).catch((e: unknown) =>
-      console.error("[tutor] the pay of an unclear session was not held:", e)
-    );
+  await holdUnheld(d, bookingId, st.session_id);
   await d.from("status_email_log").insert({
     booking_id: bookingId,
     tutor_user_id: caller.userId,

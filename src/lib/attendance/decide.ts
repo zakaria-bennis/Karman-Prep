@@ -11,6 +11,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { holdPay } from "@/lib/tutor-pay/hold";
 import { payMissed } from "@/lib/tutor-pay/missed";
 import { allPages } from "@/lib/tutor-portal/paged";
 import { visitsOf } from "./read";
@@ -155,30 +156,13 @@ async function carryOut(
     case "tutor_absent":
     case "not_held":
       await releaseTokenFromBooking(b.id);
-      await holdPay(d, b.session_id);
+      await holdPay(d, b.session_id, "attendance");
       return true;
     case "unclear":
-      await holdPay(d, b.session_id);
+      // a status sent for a session Zoom doesn't show as held: its pay waits for the founder
+      await holdPay(d, b.session_id, "attendance");
       return true;
   }
-}
-
-/** A status sent for a session Zoom doesn't show as held: its pay waits for the founder. */
-export async function holdPay(d: SupabaseClient, sessionId: string | null): Promise<void> {
-  if (!sessionId) return;
-  must(
-    await d
-      .from("sessions")
-      .update({
-        pay_held_at: new Date().toISOString(),
-        pay_approved_at: null,
-        pay_approved_by_user_id: null,
-      })
-      .eq("id", sessionId)
-      .is("cohort_id", null)
-      .eq("payout_status", "pending")
-      .is("pay_held_at", null)
-  );
 }
 
 export type Decision = "held" | "missed" | "not_held";
@@ -202,7 +186,8 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
     .eq("id", bookingId)
     .maybeSingle();
   if (unread) throw new Error(unread.message);
-  if (!found) return false;
+  // canceled since: there is nothing left to decide, and its pay waits in Money
+  if (!found || (found as { status: string }).status === "cancelled") return false;
   const b = found as Booking;
   // one press at a time: the second finds it settled
   const outcome = as === "not_held" && was === "tutor_absent" ? was : as;

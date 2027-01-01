@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "neq", "order", "limit", "or"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "neq", "order", "limit", "or", "not"]) chain[k] = vi.fn(self);
       chain.eq = vi.fn((...a: unknown[]) => (db.eqs.push([table, ...a]), chain));
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
       chain.delete = () => (db.deletes.push(table), chain);
@@ -87,8 +87,8 @@ const zoom = vi.hoisted(() => ({ outcome: undefined as string | undefined }));
 vi.mock("@/lib/attendance/read", () => ({
   outcomesOf: async () => new Map(zoom.outcome ? [["b1", zoom.outcome]] : []),
 }));
-const holdPay = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/lib/attendance/decide", () => ({ holdPay }));
+const holdUnheld = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/tutor-pay/hold", () => ({ holdUnheld }));
 vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
@@ -133,7 +133,7 @@ beforeEach(() => {
   db.unpaid = true;
   db.status = "completed";
   zoom.outcome = undefined;
-  holdPay.mockClear();
+  holdUnheld.mockClear();
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
 });
 
@@ -226,18 +226,14 @@ describe("sendStatus", () => {
     expect(db.updates).toHaveLength(0);
   });
 
-  it("refuses one the tutor never came to, and holds the pay of one Zoom leaves unclear", async () => {
+  it("refuses one the tutor never came to, and looks at the session again once its pay is made", async () => {
     db.status = "scheduled";
     zoom.outcome = "tutor_absent";
     expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
     expect(db.updates).toHaveLength(0);
     zoom.outcome = "unclear";
     expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(true);
-    expect(holdPay).toHaveBeenCalledWith(expect.anything(), "sess-1");
-    zoom.outcome = "held";
-    holdPay.mockClear();
-    await sendStatus(caller, "b1", booking, status, ["portal"]);
-    expect(holdPay).not.toHaveBeenCalled();
+    expect(holdUnheld).toHaveBeenCalledWith(expect.anything(), "b1", "sess-1");
   });
 
   it("makes the pay record a newly booked Private session lacks, then sends", async () => {
@@ -286,7 +282,7 @@ describe("sendStatus", () => {
     db.lock = false; // the first press claimed the send between our read and our claim
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"])).toEqual({
       ok: false,
-      error: "This session's status already went out.",
+      error: "This session was canceled, or its status already went out.",
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();

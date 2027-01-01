@@ -1,0 +1,108 @@
+import "server-only";
+/*
+ * Pay that waits although its record is made: the holds the site places by itself on a Private session's pay, and
+ * takes off by itself. The admin's own hold (app/admin/money/pay-actions.ts) has no reason here, and is his alone.
+ * Pay that has left is never touched: the admin is told instead.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { outcomesOf } from "@/lib/attendance/read";
+import { isClassBooking } from "./class-rules";
+import type { HeldFor } from "./rules";
+
+const must = <T>(r: { data: T; error: { message: string } | null }): T => {
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+};
+
+/** Holds a Private session's pay while it is still with Karman. The admin's own hold stays his. */
+export async function holdPay(
+  d: SupabaseClient,
+  sessionId: string | null,
+  why: HeldFor
+): Promise<void> {
+  if (!sessionId) return;
+  const held = d
+    .from("sessions")
+    .update({
+      pay_held_at: new Date().toISOString(),
+      pay_held_for: why,
+      pay_approved_at: null,
+      pay_approved_by_user_id: null,
+    })
+    .eq("id", sessionId)
+    .is("cohort_id", null)
+    .eq("payout_status", "pending");
+  must(
+    await (why === "attendance"
+      ? held.is("pay_held_at", null)
+      : // a cancel or a move is what stands, whatever Zoom showed
+        held.or("pay_held_at.is.null,pay_held_for.in.(attendance,moved)"))
+  );
+}
+
+/**
+ * After a Private session was canceled, or moved to a later time: holds the pay it has already, and says where that
+ * pay stands, for the admin's email. Null when it has no pay and no status. Throws when it could not be held.
+ * Ask it once the booking is marked: a status going out at the same moment looks at the booking last (holdUnheld).
+ */
+export async function payAfter(
+  d: SupabaseClient,
+  bookingId: string,
+  why: "canceled" | "moved"
+): Promise<string | null> {
+  const b = must(
+    await d
+      .from("bookings")
+      .select("session_id, cohort_id, plan_tier, recap_email_sent, scheduled_start")
+      .eq("id", bookingId)
+      .maybeSingle()
+  ) as {
+    session_id: string | null;
+    cohort_id: string | null;
+    plan_tier: string;
+    recap_email_sent: boolean | null;
+    scheduled_start: string;
+  } | null;
+  if (!b || isClassBooking(b)) return null;
+  if (why === "moved" && Date.parse(b.scheduled_start) <= Date.now()) return null;
+  await holdPay(d, b.session_id, why);
+  const s = b.session_id
+    ? (must(
+        await d
+          .from("sessions")
+          .select("payout_status, payout_amount")
+          .eq("id", b.session_id)
+          .maybeSingle()
+      ) as { payout_status: string | null; payout_amount: number | string | null } | null)
+    : null;
+  const made = !!s?.payout_status && s.payout_status !== "not_eligible";
+  if (!made && !b.recap_email_sent) return null;
+  const before = b.recap_email_sent
+    ? "The tutor had already sent a status for it."
+    : "The tutor already had pay for it.";
+  const pay =
+    s?.payout_amount == null ? "The pay" : `The pay of $${Number(s.payout_amount).toFixed(2)}`;
+  if (!made || s?.payout_status === "pending")
+    return `${before} ${pay} is on hold. If the session was held, release it in Money, Tutor pay.`;
+  return `${before} ${pay} has already gone out, so it could not be held. Settle it with the tutor.`;
+}
+
+/** Right after a status made the pay: the session may have been decided, canceled or moved while it went out. Never
+ *  throws: the status has gone. */
+export async function holdUnheld(
+  d: SupabaseClient,
+  bookingId: string,
+  sessionId: string | null
+): Promise<void> {
+  try {
+    const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
+    const b = must(
+      await d.from("bookings").select("status, scheduled_start").eq("id", bookingId).maybeSingle()
+    ) as { status: string; scheduled_start: string } | null;
+    if (b?.status === "cancelled") await holdPay(d, sessionId, "canceled");
+    else if (b && Date.parse(b.scheduled_start) > Date.now()) await holdPay(d, sessionId, "moved");
+    else if (outcome === "unclear") await holdPay(d, sessionId, "attendance");
+  } catch (e) {
+    console.error("[tutor-pay] the pay of a session was not held:", e);
+  }
+}

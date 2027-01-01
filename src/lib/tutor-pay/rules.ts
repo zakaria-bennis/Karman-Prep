@@ -26,6 +26,16 @@ export type PayState =
   /** In the tutor's bank. */
   | "paid";
 
+/** Why the site put pay on hold by itself (./hold.ts). None: the admin did it by hand. */
+export type HeldFor = "attendance" | "canceled" | "moved";
+
+/** The same, as the admin reads it on a row. */
+export const HELD_WORDS: Record<HeldFor, string> = {
+  attendance: "Zoom doesn't show it was held",
+  canceled: "canceled after its pay was made",
+  moved: "moved after its pay was made",
+};
+
 export interface PayRecord {
   /** The session's own: "no_show" is paid in full, "cancelled" is not paid. */
   status: string;
