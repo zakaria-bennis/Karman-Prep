@@ -4,7 +4,7 @@
 // to teach next (the skills the most of it still misses, with who) and its homework at the left; its
 // students and its classes held at the right. Attendance is one sheet with everyone down as here
 // (AttendSheet.tsx); the guarantee counts it, so a student near the limit shows as slipping.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -17,6 +17,7 @@ import { Chev, Empty, Head } from "./Bits";
 import { markDone } from "./doneToday";
 import { actionClassView } from "./actions";
 import type { Go } from "./go";
+import { land } from "./keptFocus";
 import { Blank, TeachList } from "./TeachList";
 import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
@@ -97,6 +98,11 @@ function Class({
   const [assign, setAssign] = useState<string[] | null>(null);
   const [attend, setAttend] = useState<Held | null>(null);
   const [all, setAll] = useState(false);
+  // "Show all" goes as it is pressed: on to the first class it brought
+  const classesHeld = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (all) land(classesHeld.current?.children[SHOW]?.querySelector("button"));
+  }, [all]);
   const [plan, save, saveError] = usePlan(view.plan, { cohortId: view.id });
 
   // Assign is a page of its own, over the class: the whole class first, then any student in it
@@ -274,7 +280,7 @@ function Class({
                 }
               />
             ) : (
-              <ul className={c.held}>
+              <ul ref={classesHeld} className={c.held}>
                 {(all ? held : held.slice(0, SHOW)).map((x) => {
                   const out = view.members.filter((m) => x.marks[m.id] === false);
                   return (

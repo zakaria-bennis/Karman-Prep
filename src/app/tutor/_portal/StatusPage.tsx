@@ -20,6 +20,7 @@ import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
+import { land } from "./keptFocus";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
@@ -68,6 +69,11 @@ export default function StatusPage({
   const subject = draft?.subject ?? "";
   const [picks, setPicks] = useState<string[]>([]);
   const [all, setAll] = useState(false);
+  /** The first skill "Show more" brought: the button goes as it is pressed. */
+  const brought = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (all) land(brought.current);
+  }, [all]);
   const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
   const [busy, setBusy] = useState(false);
   const [ways, setWays] = useState(false);
@@ -85,6 +91,8 @@ export default function StatusPage({
     if (!told) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     word.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+    // Send is gone: the word of it is read out
+    land(word.current?.querySelector("h2"));
   }, [told]);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -200,6 +208,7 @@ export default function StatusPage({
 
   const offered = [...draft.picks, ...draft.others];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
+  const firstMore = offered.find((p, i) => i >= SHOW && !picks.includes(p.skill))?.skill;
   const dueOn = draft.due;
   const channels = (Object.keys(WHERE) as Channel[]).filter(
     (c) => c === "portal" || !!draft.can[c]
@@ -376,6 +385,7 @@ export default function StatusPage({
                     return (
                       <li key={p.skill}>
                         <button
+                          ref={p.skill === firstMore ? brought : undefined}
                           type="button"
                           aria-pressed={on}
                           data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}

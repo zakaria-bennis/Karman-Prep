@@ -28,6 +28,7 @@ vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
 vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
 
+import { Said } from "./keptFocus";
 import { AddSession } from "./OwnSession";
 import Schedule from "./Schedule";
 import { TutorProvider } from "./tutorData";
@@ -247,6 +248,7 @@ describe("a weekly session on Schedule", () => {
     render(
       <TutorProvider data={data(all)}>
         <Schedule onGo={vi.fn()} />
+        <Said />
       </TutorProvider>
     );
     // tomorrow may be next week
@@ -273,6 +275,7 @@ describe("a weekly session on Schedule", () => {
       )
     );
     await waitFor(() => expect(screen.queryByText("Leo Test")).toBeNull());
+    expect(screen.getByText("3 sessions canceled.")).toBeTruthy();
   });
 
   it("offers no later weeks once it has been held", async () => {

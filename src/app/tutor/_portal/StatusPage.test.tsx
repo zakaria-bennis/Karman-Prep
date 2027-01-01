@@ -127,9 +127,22 @@ describe("sending a status", () => {
       fireEvent.click(button);
       await screen.findByText("Ana's parents have it");
       await waitFor(() => expect(shown.at(-1)).toHaveTextContent("Ana's parents have it"));
+      // the keyboard too: Send is gone
+      expect(screen.getByRole("heading", { name: "Ana's parents have it" })).toHaveFocus();
     } finally {
       Element.prototype.scrollIntoView = real;
     }
+  });
+
+  it("goes on to the first skill Show more brings, as the button goes", async () => {
+    const more = ["Circle equations", "Percentages", "Transitions", "Inference", "Boundaries"];
+    calls.draft.mockResolvedValue({
+      ok: true,
+      value: { ...DRAFT, others: more.map((skill) => ({ skill, why: "Missed" })) },
+    });
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Show 3 more" }));
+    expect(screen.getByRole("button", { name: /^Transitions/ })).toHaveFocus();
   });
 
   it("says which parent's email did not go, and sends that one again", async () => {

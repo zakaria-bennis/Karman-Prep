@@ -7,6 +7,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { OwnSent } from "@/lib/tutor-portal/types";
+import { land, say } from "./keptFocus";
 import { clock, dateLong } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -42,6 +43,9 @@ export function SentStatus({
     if (!said) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     top.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+    // the button that sent it is gone
+    land(top.current?.querySelector("h2"));
+    say(said);
   }, [said]);
   return (
     <section className={`${glass} ${s.panel}`} aria-labelledby="sent">

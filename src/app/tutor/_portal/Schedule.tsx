@@ -22,6 +22,7 @@ import { actionCancelSession, actionTakeBackAsk } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { say } from "./keptFocus";
 import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Hears } from "./Hears";
@@ -369,7 +370,9 @@ function Session({
       if (r) refresh();
       return setError(r?.error ?? "That didn't cancel. Check the connection.");
     }
-    onCanceled(r.value ?? [of.id]);
+    const gone = r.value ?? [of.id];
+    say(gone.length === 1 ? "Session canceled." : `${gone.length} sessions canceled.`);
+    onCanceled(gone);
   };
 
   const takeBack = async () => {

@@ -161,6 +161,8 @@ it("once sent, shows what went and leaves no Send", async () => {
   const sent = screen.getByRole("textbox", { name: "Status" });
   expect(word.compareDocumentPosition(sent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(seen).toHaveBeenCalledOnce();
+  // and the keyboard, whose button is gone, is there too
+  expect(screen.getByRole("heading", { name: "What Ken's parents were told" })).toHaveFocus();
   expect(words()).toBe("Ken did well.");
   expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   expect(onKept).toHaveBeenCalled();

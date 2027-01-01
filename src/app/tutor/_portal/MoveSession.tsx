@@ -15,6 +15,7 @@ import { CHANGED, NOT_FOUND } from "@/lib/tutor-portal/own-session-words";
 import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionMoveOwnSession } from "./own-session-actions";
+import { say } from "./keptFocus";
 import { atOf, NewTime } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
@@ -99,6 +100,7 @@ export function MoveSession({
       return setError(r?.error ?? "The session wasn't moved. Check your connection.");
     }
     router.refresh();
+    say(`Moved to ${dateLong(ask.start)}, ${clock(ask.start)}.`);
     setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
   };
 

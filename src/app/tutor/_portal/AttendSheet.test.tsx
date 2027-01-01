@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 const save = vi.hoisted(() => vi.fn());
 vi.mock("./teach-actions", () => ({ actionSaveAttendance: save }));
 import { AttendSheet } from "./AttendSheet";
+import { Said } from "./keptFocus";
 
 const member = (id: string, name: string) => ({ id, name, first: name.split(" ")[0] });
 const OF = {
@@ -19,7 +20,12 @@ const OF = {
 const show = () => {
   const onClose = vi.fn();
   const onSaved = vi.fn();
-  render(<AttendSheet of={OF} readOnly={false} onClose={onClose} onSaved={onSaved} />);
+  render(
+    <>
+      <AttendSheet of={OF} readOnly={false} onClose={onClose} onSaved={onSaved} />
+      <Said />
+    </>
+  );
   return { onClose, onSaved };
 };
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -79,6 +85,8 @@ it("says whom they changed, so another page's marks stand", async () => {
   press("Save");
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(["a", "b"]));
   expect(save).toHaveBeenCalledWith({ sessionId: "k1", missed: ["a", "b"], changed: ["b"] });
+  // said out loud: the sheet only closes
+  expect(await screen.findByText("Attendance saved.")).toBeInTheDocument();
 });
 
 it("keeps Save in sight when it fails", async () => {

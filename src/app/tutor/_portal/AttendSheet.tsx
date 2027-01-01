@@ -7,6 +7,7 @@ import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Sheet } from "./Bits";
+import { say } from "./keptFocus";
 import { actionSaveAttendance } from "./teach-actions";
 import { Face, clock, dayWord } from "./tutorData";
 import s from "./today.module.css";
@@ -123,6 +124,7 @@ function Who({
     if (!r?.ok) return setError(r?.error ?? "That didn't save. Try again.");
     onSaved(list);
     onClose();
+    say("Attendance saved.");
   };
   const foot = (
     <>
