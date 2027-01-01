@@ -92,7 +92,11 @@ export async function actionJoinClass(input: unknown): Promise<JoinClassResult> 
   // a teacher is never shown an email in place of a name
   if (!who.student.firstName?.trim()) {
     if (!parsed.data.name)
-      return { ok: false, error: "Type your name first, so your teacher knows who you are." };
+      return {
+        ok: false,
+        nameless: true,
+        error: "Type your name first, so your teacher knows who you are.",
+      };
     const named = await actionSaveName(parsed.data.name);
     if (!named.ok) return named;
   }

@@ -8,7 +8,9 @@ import "server-only";
 import { SCHOOL_PLAN } from "@/lib/marketing/offer";
 import { untypedAdmin } from "./db";
 
-export type JoinClassResult = { ok: true; joined: string } | { ok: false; error: string };
+export type JoinClassResult =
+  | { ok: true; joined: string }
+  | { ok: false; error: string; /** Their first name is missing. */ nameless?: true };
 
 const NOT_NOW = "We couldn't add you just now. Try again in a moment.";
 /** Neither the class nor its school is named: whoever types the code may be a stranger to both. */
