@@ -43,6 +43,9 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: overPrivate,
   endPlansForSeat: endForSeat,
 }));
+const cohort = vi.hoisted(() => ({ bought: false, tell: vi.fn(async () => {}) }));
+vi.mock("@/lib/checkout/cohort-now", () => ({ boughtCohort: async () => cohort.bought }));
+vi.mock("@/lib/checkout/cohort-twice", () => ({ tellTwoSeats: cohort.tell }));
 const pauseIfUnpaid = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/installments-ended", () => ({ pauseIfUnpaid }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
@@ -141,6 +144,15 @@ it("the student gets the seat, and its parents are asked for, when Clerk does no
   expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
   expect(seat().clerk_user_id).toBe("c-kid");
   expect(hold.tables.parent_invites.map((i) => i.claimed_by_user_id)).toEqual(["dad"]);
+});
+
+it("tells the founder when the student had already bought a seat, and only then", async () => {
+  start("parent", "c-dad");
+  await pay();
+  cohort.bought = true;
+  expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+  cohort.bought = false;
+  expect(cohort.tell).toHaveBeenCalledExactlyOnceWith("c-kid", seat().stripe_checkout_session_id);
 });
 
 it("a parent who closed their account is not asked for, and leaves room on the seat", async () => {

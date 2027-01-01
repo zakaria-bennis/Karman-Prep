@@ -130,3 +130,20 @@ export async function tellSeatPaidTwice(
     ],
   });
 }
+
+/** A reserved seat was claimed by a student who had already paid for one: both are paid, and only the family knows
+ *  which they meant. The founder is told. Safe to repeat: once for each seat. */
+export async function tellTwoSeats(studentClerkId: string, ref: string): Promise<void> {
+  const buyer = await buyerOf(studentClerkId, null);
+  const first = buyer.name?.split(" ")[0] ?? "A student";
+  await alertUntilSent(`two-seats:${ref}`, "two-seats", {
+    subject: `CHECK: ${first} now holds two paid Cohort seats`,
+    lines: [
+      "A seat reserved on the site was claimed by a student who had already bought one. Both are paid.",
+      "Ask the family which one they want, and refund the other in Stripe.",
+      `The seat just claimed: ${ref}.`,
+      "",
+      ...about(buyer),
+    ],
+  });
+}

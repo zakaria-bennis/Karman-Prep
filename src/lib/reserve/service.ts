@@ -655,6 +655,8 @@ export async function claimReservation(
     return "yours";
   }
   if (!paid || (await seatWentBack(seat))) return "unpaid";
+  const { boughtCohort } = await import("@/lib/checkout/cohort-now");
+  const second = await boughtCohort(clerkUserId).catch(() => false);
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -667,6 +669,10 @@ export async function claimReservation(
   // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
+  if (second) {
+    const { tellTwoSeats } = await import("@/lib/checkout/cohort-twice");
+    await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
+  }
   await endPlansForSeat(clerkUserId, r.stripe_checkout_session_id);
   await rememberOnAccount(r, clerkUserId);
   await askForParents(r, clerkUserId);
