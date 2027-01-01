@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const calls = vi.hoisted(() => ({ back: vi.fn(), refresh: vi.fn() }));
+const calls = vi.hoisted(() => ({ back: vi.fn(), refresh: vi.fn(), start: vi.fn() }));
 const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: calls.refresh }) }));
@@ -18,7 +18,7 @@ vi.mock("./booking-actions", () => ({
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./MoveSession", () => ({ MoveSession: () => null, otherWeeks: () => [] }));
 vi.mock("./OwnSession", () => ({ AddSession: () => null, JoinNext: () => null }));
-vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
+vi.mock("./status-actions", () => ({ actionStartLink: calls.start }));
 vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
@@ -103,6 +103,37 @@ describe("an ask to move a session", () => {
     data.current.sessions = [session({ to, kept: true })];
     await openIt();
     expect(screen.queryByRole("button", { name: "Take it back" })).toBeNull();
+  });
+});
+
+describe("a session its tutor ended", () => {
+  const MIN = 60_000;
+  const ended = (ago: number) => {
+    const start = Date.now() - ago * MIN;
+    return { ...session(), start: new Date(start).toISOString(), end: at(start + 20 * MIN) };
+  };
+  const at = (ms: number) => new Date(ms).toISOString();
+  const go = () => screen.queryByRole("button", { name: "Start on Zoom" });
+
+  it("can be started again until the end it was booked for", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue({ location: {} } as never);
+    calls.start.mockResolvedValue({ ok: true, value: "https://zoom.us/j/1" });
+    data.current.sessions = [ended(30)];
+    await openIt();
+    fireEvent.click(go()!);
+    await waitFor(() => expect(calls.refresh).toHaveBeenCalledOnce());
+    expect(calls.start).toHaveBeenCalledWith({ bookingId: "b1" });
+    open.mockRestore();
+  });
+
+  it("is over after that, and when it wasn't held", async () => {
+    data.current.sessions = [ended(61)];
+    await openIt();
+    expect(go()).toBeNull();
+    cleanup();
+    data.current.sessions = [{ ...ended(30), status: "not_held" }];
+    await openIt();
+    expect(go()).toBeNull();
   });
 });
 

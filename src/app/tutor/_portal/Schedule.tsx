@@ -347,6 +347,12 @@ function Session({
   const held = useStillHeld([of], now).length > 0;
   const door = !over && Date.parse(of.start) - now < DOOR_MS;
   const ahead = Date.parse(of.start) > now;
+  /** Its tutor ended it, and the time it was booked for is not past: Start makes it stand again. */
+  const back =
+    of.kind === "private" &&
+    over &&
+    of.status === "scheduled" &&
+    Date.parse(of.start) + of.minutes * 60_000 > now;
 
   const others = sure && of.kind === "own" ? otherWeeks(of, sessions) : [];
   // the weeks after one already held may have been held too: they are canceled from one still ahead
@@ -477,8 +483,8 @@ function Session({
     );
 
   const zoom: ReactNode =
-    over && !held ? null : of.kind === "private" ? (
-      <StartZoom key="zoom" bookingId={of.id} quiet={!door} />
+    over && !held && !back ? null : of.kind === "private" ? (
+      <StartZoom key="zoom" bookingId={of.id} quiet={!door} onStart={back ? refresh : undefined} />
     ) : of.kind === "own" ? (
       <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
     ) : of.joinUrl ? (
