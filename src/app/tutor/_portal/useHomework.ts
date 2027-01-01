@@ -21,8 +21,13 @@ export const without = (h: StudentHomework, now: number): boolean =>
     dayIn(h.zone, now)
   );
 
-export function useHomework(clerkIds: readonly string[]) {
+export function useHomework(
+  clerkIds: readonly string[],
+  /** Of them, the ones no homework is set for now: nothing is chosen for these. */
+  off: readonly string[]
+) {
   const key = clerkIds.join(",");
+  const offKey = off.join(",");
   /** By Clerk id. Null until it is read. */
   const [list, setList] = useState<ReadonlyMap<string, StudentHomework> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -40,7 +45,10 @@ export function useHomework(clerkIds: readonly string[]) {
       if (mine !== turn.current) return;
       const all = got.flatMap((r) => r.list);
       setList(new Map(all.map((h) => [h.clerkId, h])));
-      const none = all.filter((h) => without(h, Date.now())).map((h) => h.clerkId);
+      const off = new Set(offKey.split(","));
+      const none = all
+        .filter((h) => !off.has(h.clerkId) && without(h, Date.now()))
+        .map((h) => h.clerkId);
       await Promise.all(
         chunks(none, OFFERS_MAX).map(async (some) => {
           const said = await ask("offers", some)
@@ -56,7 +64,7 @@ export function useHomework(clerkIds: readonly string[]) {
     } catch {
       if (mine === turn.current) setFailed(true);
     }
-  }, [key]);
+  }, [key, offKey]);
   useEffect(() => {
     const mine = turn;
     void read();

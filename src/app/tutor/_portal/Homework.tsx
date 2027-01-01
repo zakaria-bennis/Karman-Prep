@@ -3,7 +3,8 @@
 // Homework (the founder's choice and words of 2026-12-30): how many students have none, and Assign all, which
 // gives each their own. Under it every student's homework as Canvas lists it (HomeworkRows.tsx), and beside it two
 // folders, what is incomplete and what came in late. It opens on the students with none; once they have theirs it
-// shows everyone. What is chosen comes from the study plan and the last session (lib/tutor-portal/homework-offers.ts).
+// shows everyone. One who is away, paused or finished is listed with what they still have, and is never called
+// unassigned. What is chosen comes from the study plan and the last session (lib/tutor-portal/homework-offers.ts).
 import { useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { names } from "@/lib/tutor-portal/findings";
@@ -13,6 +14,7 @@ import { dueDays, type HomeworkItem } from "@/lib/tutor-portal/homework-list";
 import { chunks } from "@/lib/tutor-portal/paged";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import Assign from "./Assign";
+import { backOn } from "./Away";
 import { Empty, Head } from "./Bits";
 import type { Go } from "./go";
 import { actionGiveOffers } from "./homework-actions";
@@ -35,9 +37,11 @@ const Lens = () => (
   </svg>
 );
 
+/** No homework is set for them now. */
+const isOff = (x: RosterStudent) => x.homework === "off";
+
 export default function Homework({ onGo }: { onGo: Go }) {
   const data = useTutor();
-  const students = data.students.filter((x) => x.homework !== "off");
   const page = (title: string, line: string, press?: { label: string; go: () => void }) => (
     <div className={t.page}>
       <Head title="Homework" />
@@ -68,15 +72,19 @@ export default function Homework({ onGo }: { onGo: Go }) {
           go: () => onGo({ page: "code" }),
         })
       : page("No students yet", "Once you are matched with a student, their homework is here.");
-  if (students.length === 0)
+  if (data.students.every((x) => isOff(x) && !x.homeworkOpen))
     return page("No homework to assign", "Your students are away, paused or finished.");
-  return <Everyone students={students} onGo={onGo} />;
+  return <Everyone students={data.students} onGo={onGo} />;
 }
 
 function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const data = useTutor();
   const refresh = useQuietRefresh();
-  const { list, failed, offers, read } = useHomework(students.map((x) => x.clerkId));
+  const { list, failed, offers, read } = useHomework(
+    students.map((x) => x.clerkId),
+    students.filter(isOff).map((x) => x.clerkId)
+  );
+  const may = students.filter((x) => !isOff(x));
   const [now] = useState(() => Date.now());
   const [find, setFind] = useState("");
   const [everyone, setEveryone] = useState(false);
@@ -95,7 +103,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
         title="Write your own"
         back={{ label: "Homework", go: () => setOwn(null) }}
         source={{
-          clerkIds: [...students]
+          clerkIds: [...may]
             .sort((a, b) => Number(b.id === own.start) - Number(a.id === own.start))
             .map((x) => x.clerkId)
             .slice(0, ASSIGN_MAX),
@@ -117,6 +125,10 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
   const lines: Line[] = students.flatMap((student): Line[] => {
     const h = list?.get(student.clerkId);
     if (!h) return [];
+    if (isOff(student)) {
+      const why = student.away ? `Away until ${backOn(student.away)}` : "Paused or finished";
+      return [{ student, items: h.items, none: false, off: without(h, now) ? why : undefined }];
+    }
     if (!without(h, now)) return [{ student, items: h.items, none: false }];
     const chosen = offers[student.clerkId];
     const kept = (chosen ?? []).filter((x) => !off.has(`${student.clerkId} ${x.id}`));
@@ -142,6 +154,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     ];
   });
   const none = lines.filter((l) => l.none);
+  const have = lines.filter((l) => !l.none && !l.off).length;
   const ready = none.filter((l) => l.items.some((x) => x.state === "ready"));
   const reading = none.some((l) => l.wait === "reading");
   const unread = none.some((l) => l.wait === "unread");
@@ -195,7 +208,7 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
     pressed.current = false;
   };
 
-  const write = !data.readOnly && (
+  const write = !data.readOnly && may.length > 0 && (
     <button type="button" className={`${kit.quiet} ${s.own}`} onClick={() => setOwn({})}>
       Write your own
     </button>
@@ -262,9 +275,11 @@ function Everyone({ students, onGo }: { students: RosterStudent[]; onGo: Go }) {
             <h2>
               <Check />
               <span>
-                {lines.length === 1
+                {have === 1 && lines.length === 1
                   ? "Your student has homework"
-                  : `All ${lines.length} students have homework`}
+                  : have === lines.length
+                    ? `All ${have} students have homework`
+                    : `${have || "No"} ${have === 1 ? "student has" : "students have"} homework`}
               </span>
             </h2>
           )}

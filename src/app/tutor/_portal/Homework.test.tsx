@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   offers: {} as Record<string, unknown>,
   give: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("./actions", () => ({ actionCancelHomework: vi.fn() }));
 vi.mock("./Assign", () => ({
   default: ({ start }: { start?: string }) => <p>Assign to {start}</p>,
@@ -111,4 +112,38 @@ it("names who was not given theirs, and offers nothing made up for one with noth
   expect(h.give.mock.calls[0][0].offers).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Choose" }));
   await waitFor(() => expect(screen.getByText("Assign to u-Ben")).toBeInTheDocument());
+});
+
+it("counts and finds a student who is away, and never calls them unassigned", async () => {
+  const away = { ...student("Gia", "off"), away: "2099-01-05", homeworkOpen: 1 };
+  h.students = [student("Cy", "has"), away];
+  h.list = [with_("Cy", [assigned]), with_("Gia", [{ ...assigned, id: "2" }])];
+  render(<Homework onGo={() => {}} />);
+  expect(await title()).toHaveTextContent("All 2 students have homework");
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "gia" } });
+  expect(screen.getByText("Gia Test")).toBeInTheDocument();
+  expect(screen.queryByText("No student by that name")).toBeNull();
+});
+
+it("says a student with no homework is away, and offers them none", async () => {
+  h.students = [
+    student("Ada"),
+    student("Cy", "has"),
+    { ...student("Gia", "off"), away: "2099-01-05", homeworkOpen: 0 },
+  ];
+  h.list = [with_("Ada", [assigned]), with_("Cy", [assigned]), with_("Gia")];
+  render(<Homework onGo={() => {}} />);
+  expect(await title()).toHaveTextContent(/^2 students have homework$/);
+  expect(screen.getByText("Away until Jan 5")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Choose" })).toBeNull();
+  const asked = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+  expect(asked.some((url) => url.includes("offers="))).toBe(false);
+});
+
+it("opens on homework still out when every student is away", async () => {
+  h.students = [{ ...student("Gia", "off"), away: "2099-01-05", homeworkOpen: 1 }];
+  h.list = [with_("Gia", [assigned])];
+  render(<Homework onGo={() => {}} />);
+  expect(await title()).toHaveTextContent("Your student has homework");
+  expect(screen.queryByRole("button", { name: "Write your own" })).toBeNull();
 });

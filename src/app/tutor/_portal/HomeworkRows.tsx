@@ -17,6 +17,8 @@ export interface Line {
   items: HomeworkItem[];
   /** They have no homework now. */
   none: boolean;
+  /** Why none is set for one who has none: they are away, paused or finished. */
+  off?: string;
   /** What is chosen for them is still being read, or could not be. */
   wait?: "reading" | "unread";
 }
@@ -56,7 +58,7 @@ const Cells = ({ of }: { of: HomeworkItem }) => (
 );
 
 function Row({
-  line: { student, items, none, wait },
+  line: { student, items, none, off, wait },
   onStudent,
   onChoose,
 }: {
@@ -80,11 +82,13 @@ function Row({
           <span>
             {first
               ? first.title
-              : wait === "reading"
-                ? "Choosing"
-                : wait === "unread"
-                  ? "Couldn't be chosen"
-                  : "No work or session to choose from yet"}
+              : off
+                ? off
+                : wait === "reading"
+                  ? "Choosing"
+                  : wait === "unread"
+                    ? "Couldn't be chosen"
+                    : "No work or session to choose from yet"}
           </span>
           {rest.length > 0 && (
             <button
@@ -103,6 +107,7 @@ function Row({
           <Cells of={first} />
         ) : (
           !wait &&
+          !off &&
           onChoose && (
             <button type="button" className={s.choose} onClick={() => onChoose(student.id)}>
               Choose
