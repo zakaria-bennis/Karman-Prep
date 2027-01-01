@@ -244,14 +244,11 @@ export default function Assign({
         : null;
   const nextName =
     cohortId || demo || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
+  // homework is never due the day it is given (lib/tutor-portal/tasks.ts): with the class today, that is tomorrow
+  const nextDue = nextAt && [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!;
+  const nextWord = nextAt && keyOf(new Date(nextAt)) !== nextDue ? "Tomorrow" : nextName;
   const due = when === "next" && !nextAt ? "three" : (when ?? (nextAt ? "next" : "three"));
-  const dueOn =
-    due === "next" && nextAt
-      ? // due the day of the next class, never before tomorrow
-        [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!
-      : due === "week"
-        ? dayAhead(7)
-        : dayAhead(3);
+  const dueOn = due === "next" && nextDue ? nextDue : due === "week" ? dayAhead(7) : dayAhead(3);
 
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did
@@ -639,7 +636,7 @@ export default function Assign({
               <Seg
                 label="Due"
                 options={[
-                  ...(nextAt ? [{ id: "next" as const, name: nextName }] : []),
+                  ...(nextAt ? [{ id: "next" as const, name: nextWord }] : []),
                   { id: "three" as const, name: "In 3 days" },
                   { id: "week" as const, name: "In a week" },
                 ]}

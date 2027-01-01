@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The tutor's Assign screen (founder, 2026-12-19): the whole class or one student from the list,
 // their numbers and weak spots, any of the twenty exams, and the stamp once it is assigned.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { formOfShown as E } from "@/lib/exams/placement";
@@ -103,8 +103,13 @@ const show = (start = "all") =>
   );
 const pressed = () => screen.queryAllByRole("button", { pressed: true });
 
+/** The day on this computer's clock. */
+const today = (day: number) => vi.setSystemTime(new Date(2026, 11, day, 12, 0));
+afterEach(() => void vi.useRealTimers());
 beforeEach(() => {
   cleanup();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  today(19);
   vi.clearAllMocks();
   // jsdom has no canvas: the initials stay where the box's middle puts them
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
@@ -664,4 +669,20 @@ it("offers the next class of a student in a class, opened from Homework", async 
   expect(await screen.findByText(whenLong(CLASS_AT))).toBeInTheDocument();
   expect(screen.queryByText("Not scheduled")).toBeNull();
   expect(screen.getByRole("radio", { name: "Next class" })).toBeInTheDocument();
+});
+
+it.each([
+  [19, "Next class", "2026-12-22"],
+  [21, "Next class", "2026-12-22"],
+  // the class is today, and nothing is due the day it is given
+  [22, "Tomorrow", "2026-12-23"],
+])("on December %d the choice is called %s, and the work is due %s", async (day, name, dueOn) => {
+  today(day);
+  show();
+  expect(await screen.findByRole("radio", { name })).toBeChecked();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  const work = screen.getByRole("region", { name: "Whole class" });
+  fireEvent.click(within(work).getByRole("button", { name: new RegExp(A.name) }));
+  fireEvent.click(screen.getByRole("button", { name: "Assign 1 skill to the class" }));
+  await waitFor(() => expect(calls.klass).toHaveBeenCalledWith(expect.objectContaining({ dueOn })));
 });
