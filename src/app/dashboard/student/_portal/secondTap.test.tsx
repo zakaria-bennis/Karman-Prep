@@ -106,3 +106,36 @@ it("a page that a tap takes away has no second tap either, but the next month's 
   expect(screen.getByText("4")).toBeInTheDocument();
   off();
 });
+
+it("the second tap does not put the keyboard in a field of the next page, nor close what the first opened", () => {
+  const off = watchTaps();
+  function Account() {
+    const [at, setAt] = useState("list");
+    const [more, setMore] = useState(false);
+    return at === "list" ? (
+      <>
+        <button onClick={() => setAt("profile")}>Profile</button>
+        <button aria-expanded={more} onClick={() => setMore(!more)}>
+          More
+        </button>
+      </>
+    ) : (
+      <input aria-label="First name" />
+    );
+  }
+  render(<Account />);
+  const more = screen.getByText("More");
+  fireEvent.click(more, tap(300));
+  fireEvent.click(more, tap(300, 2));
+  expect(more.getAttribute("aria-expanded")).toBe("true");
+  vi.advanceTimersByTime(600);
+  fireEvent.click(more, tap(300));
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  vi.advanceTimersByTime(600);
+  fireEvent.click(screen.getByText("Profile"), tap(100));
+  // fireEvent answers false for a press that was held back: a browser then leaves the focus where it is
+  expect(fireEvent.mouseDown(screen.getByLabelText("First name"), tap(101, 2))).toBe(false);
+  vi.advanceTimersByTime(600);
+  expect(fireEvent.mouseDown(screen.getByLabelText("First name"), tap(101))).toBe(true);
+  off();
+});

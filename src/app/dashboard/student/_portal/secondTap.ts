@@ -8,10 +8,13 @@ const SAME_MS = 450;
 const NEAR = 40;
 
 let drop: ((e: MouseEvent) => void) | null = null;
+/** A press is where a field takes the keyboard, before its click: that of a second tap puts it nowhere. */
+let press: ((e: MouseEvent) => void) | null = null;
 let until = 0;
 const stop = () => {
   if (drop) document.removeEventListener("click", drop, true);
-  drop = null;
+  if (press) document.removeEventListener("mousedown", press, true);
+  drop = press = null;
 };
 
 /** Drops the second of two taps whose first is being answered now. A press by key, or code, has no second. `still`:
@@ -21,9 +24,15 @@ export function dropSecondTap(still?: (second: MouseEvent) => boolean) {
   if (!(first instanceof MouseEvent) || first.type !== "click" || !first.detail) return;
   stop();
   until = Date.now() + SAME_MS;
+  const isSecond = (e: MouseEvent) =>
+    Date.now() < until &&
+    e.detail > 0 &&
+    Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) < NEAR &&
+    !still?.(e);
+  press = (e) => void (isSecond(e) && e.preventDefault());
+  document.addEventListener("mousedown", press, true);
   drop = (e) => {
-    const near = Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) < NEAR;
-    const same = Date.now() < until && e.detail > 0 && near && !still?.(e);
+    const same = isSecond(e);
     stop();
     if (!same) return;
     e.preventDefault();
@@ -48,8 +57,11 @@ export function watchTaps(): () => void {
     if (!control || (drop && Date.now() < until)) return;
     const box = control.closest('[aria-modal="true"]');
     const name = nameOf(control);
+    const folds = control.hasAttribute("aria-expanded");
     dropSecondTap((second) => {
       if (box && !box.isConnected) return false;
+      // what the first tap opened ("More" in the phone's bar, a fold), the second does not close again
+      if (folds && control.isConnected) return false;
       return control.isConnected || nameOf(controlAt(second)) === name;
     });
   };
