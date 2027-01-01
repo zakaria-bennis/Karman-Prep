@@ -28,6 +28,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
+import { useFresh } from "./useFresh";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -52,6 +53,8 @@ import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
 import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
+
+const NONE: [] = [];
 
 export default function Portal({
   data,
@@ -208,6 +211,7 @@ export default function Portal({
   }, [note]);
   // after something sent or saved: the page stays as it is, never dimmed
   const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
+  useFresh(data, child?.upcoming ?? NONE, refresh);
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {
     if (!gone) return;
