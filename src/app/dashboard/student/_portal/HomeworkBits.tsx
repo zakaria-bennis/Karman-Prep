@@ -26,6 +26,7 @@ import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
 import { openTrialOffer } from "./trial/offerStore";
 import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
+import { examPath, formOfShown } from "@/lib/exams/placement";
 import { about } from "@/lib/study-plan/summary";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
@@ -302,7 +303,7 @@ export function ExamBanner({
   running = false,
 }: {
   character: boolean;
-  /** Started and not handed in: its clock runs, and the one thing to do is to go back to it. */
+  /** Started and not handed in: its clock runs, and the one thing to do is to go back to it, straight in. */
   running?: boolean;
   /** On a study plan: the day it is due. It can be started before then too. */
   due?: Date;
@@ -392,7 +393,10 @@ export function ExamBanner({
             type="button"
             className={kit.go}
             onClick={() => {
-              if (real) window.location.assign(FULL_LENGTH_TESTS.path);
+              if (real)
+                window.location.assign(
+                  running ? examPath(formOfShown(number)) : FULL_LENGTH_TESTS.path
+                );
             }}
           >
             {running ? "Back to the exam" : "Start exam"}

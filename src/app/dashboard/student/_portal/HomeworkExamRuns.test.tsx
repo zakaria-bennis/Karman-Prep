@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Today while a full-length exam's clock runs: it leads back to the exam, and says neither "Start anyway" nor a due day.
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -13,6 +13,11 @@ vi.mock("./SceneBanner", () => ({
       {children}
     </section>
   ),
+}));
+const data = vi.hoisted(() => ({ now: null as object | null }));
+vi.mock("./portalData", async (real) => ({
+  ...(await real<typeof import("./portalData")>()),
+  usePortalData: () => data.now,
 }));
 import { ExamBanner } from "./HomeworkBits";
 
@@ -38,4 +43,15 @@ it("leads back to an exam that is running", () => {
   unmount();
   draw(false);
   expect(screen.getByRole("button", { name: "Start anyway" })).toBeVisible();
+});
+
+it("goes straight back in, not to the list of exams", () => {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  data.now = {};
+  draw(true);
+  fireEvent.click(screen.getByRole("button", { name: "Back to the exam" }));
+  expect(assign).toHaveBeenCalledWith("/learn/exam/1");
+  vi.unstubAllGlobals();
+  data.now = null;
 });
