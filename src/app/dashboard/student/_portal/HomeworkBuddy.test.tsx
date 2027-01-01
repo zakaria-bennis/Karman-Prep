@@ -102,7 +102,7 @@ it("a workshop they signed up for stands on its day; one they did not, does not"
   const week = (spots: ReturnType<typeof spot>[], held = classes) =>
     realWeek(0, { work: [], classes: held }, new Date(2027, 0, 1), spots);
   const days = week([spot(17, true), spot(20, false)]);
-  expect(lessonLines(days[5])).toEqual(["Workshop at 5:00 PM", "Class at 7:00 PM CT"]);
+  expect(lessonLines(days[5])).toEqual(["Workshop at 5:00 PM", "Class at 7:00 PM"]);
   expect(days.filter((d) => d.workshop)).toHaveLength(1);
 
   // and the card that says what is next says it, with its own half hour before and its own end
