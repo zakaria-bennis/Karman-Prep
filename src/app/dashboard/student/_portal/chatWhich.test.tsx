@@ -5,7 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import Chat from "./Chat";
 import { connectLive } from "./chatLive";
-import { chat, store, type Thread } from "./chatStore";
+import { chat, meet, store, type Thread } from "./chatStore";
 
 vi.mock("@/lib/portal/sittings-actions", () => ({}));
 const signed = vi.hoisted(() => ({ who: "user_dana" as string | undefined }));
@@ -181,4 +181,15 @@ it("stays with the person, when a class's tutor takes the place their Private on
   expect(box()).toHaveValue("Dear Sam");
   await press(/Dana/);
   expect(box()).toHaveValue("");
+});
+
+it("New chat takes the keyboard to its first name, and Escape brings it back", async () => {
+  meet("user_zoe", "Zoe");
+  await open();
+  await act(async () => store.set({ ...store.get(), peers: ["user_zoe"] }));
+  await press(/New chat/);
+  expect(screen.getByRole("button", { name: /Zoe/ })).toHaveFocus();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("button", { name: /Zoe/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /New chat/ })).toHaveFocus();
 });

@@ -295,13 +295,19 @@ export default function Chat({
   const freshBox = useRef<HTMLDivElement>(null);
   // the names open under the button, which stands at the end of the list: with many chats, out of sight
   useEffect(() => {
-    if (starting) freshBox.current?.scrollIntoView?.({ block: "start" });
+    if (!starting) return;
+    freshBox.current?.scrollIntoView?.({ block: "start" });
+    freshBox.current?.querySelector<HTMLElement>("li button")?.focus({ preventScroll: true });
   }, [starting]);
   useEffect(() => {
     if (!starting) return;
     const away = (e: PointerEvent) =>
       !freshBox.current?.contains(e.target as Node) && setStarting(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setStarting(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setStarting(false);
+      freshBox.current?.querySelector("button")?.focus();
+    };
     window.addEventListener("pointerdown", away);
     window.addEventListener("keydown", key);
     return () => {
