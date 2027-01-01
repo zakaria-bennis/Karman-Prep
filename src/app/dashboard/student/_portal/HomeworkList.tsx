@@ -7,7 +7,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { DailyTen, Item } from "./HomeworkBits";
 import { ChallengeCard } from "./HomeworkChallenge";
 import type { HomeworkDay, Work } from "./homeworkData";
-import { begunBy, DAILY } from "./homeworkStart";
+import { startOf, DAILY } from "./homeworkStart";
 import { asksOut, held, laterExam } from "./nextTask";
 import { usePortalData } from "./portalData";
 import type { useBegun } from "./useBegun";
@@ -70,7 +70,7 @@ export function HomeworkList({
             work={w}
             quiet={behind || (challenge && !classFirst) || w !== first}
             out={asksOut(w, out)}
-            begun={has.begun(w.id, begunBy(w, real))}
+            begun={has.begun(w.id, startOf(w, real))}
             midway={has.midLesson(w)}
             // the plan's own days to come are a forecast; a teacher's work can be done early
             onStart={planned && day.from > 0 && w.task ? undefined : onStart}

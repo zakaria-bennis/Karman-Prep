@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { withBegun, workOfTask } from "@/lib/study-plan/work";
-import { begunBy, keyOf, startOf } from "./homeworkStart";
+import { keyOf, startOf } from "./homeworkStart";
 import { minutesOf, stepTo, tasksLeft } from "./nextTask";
 import { taskMinutes } from "@/lib/study-plan/minutes";
 
@@ -116,6 +116,6 @@ it("a tutor's homework that opens a skill is known by that skill's half done set
     href: "/dashboard/student?page=library&skill=m-percentages",
   };
   expect(startOf(given, true)).toBeNull();
-  expect(keyOf(begunBy(given, true))).toBe("set:m-percentages");
-  expect(begunBy({ ...given, href: "/learn/tests" }, true)).toBeNull();
+  expect(keyOf(startOf(given, true))).toBe("set:m-percentages");
+  expect(startOf({ ...given, href: "/learn/tests" }, true)).toBeNull();
 });

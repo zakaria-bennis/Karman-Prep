@@ -34,15 +34,11 @@ export function startOf(piece: Work, real: boolean): PlayRequest | null {
   if (piece.opens)
     return { kind: "trial", scope: { kind: "section", section: piece.opens.section } };
   if (piece.mistakes) return { kind: "review", homeworkId: piece.mistakes.id };
-  return piece.review ? { kind: "review", setId: piece.review } : null;
-}
-
-/** What a row's half done work is found by: what its Start opens here, or the skill set behind its link. */
-export function begunBy(piece: Work, real: boolean): PlayRequest | null {
-  const skill = skill72(piece.href?.match(/[?&]skill=([^&#]+)/)?.[1] ?? "");
-  return (
-    startOf(piece, real) ?? (skill ? { kind: "set", skillId: skill.id, skill: skill.name } : null)
-  );
+  if (piece.review) return { kind: "review", setId: piece.review };
+  // a skill a tutor or school set is its set: its link led to the skill's page, whose big button is the lesson
+  // (found 2027-01-01: the lesson was done, and the homework was not)
+  const set = piece.state !== "done" && skill72(piece.href?.match(/[?&]skill=([^&#]+)/)?.[1] ?? "");
+  return set ? { kind: "set", skillId: set.id, skill: set.name } : null;
 }
 
 /** Whether work a school teacher set is still to do, or the class is on Zoom now. Both come before anything
