@@ -14,6 +14,7 @@ import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { kit } from "@/components/portal-kit/kit";
+import type { ParentView } from "@/lib/parent/view";
 import { Piece } from "./bits";
 import { useParent } from "./context";
 import { SendLink } from "./SendLink";
@@ -112,7 +113,7 @@ function SeatBilling({ id }: { id: string }) {
   );
 }
 
-type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
+type Seat = ParentView["seats"][number];
 
 /** One paid seat whose student is not connected: its link to send, where it stands, and billing for
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
@@ -121,13 +122,17 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const [state, setState] = useState<"idle" | "sent" | "copied" | "ready">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
+  const { data } = useParent();
+  // the seat is not on an account yet, even where a student of that name is connected
+  const connected = data.children.some((c) => c.firstName === name);
+  const paid = seat.toCome ? `The deposit is paid. ${seat.toCome}` : "Paid.";
   if (!path)
     return (
       <Piece title={name ? `${name}'s seat` : "Seat"}>
         <p className={styles.lead}>
           {seat.asked
-            ? `Paid. Waiting for ${who} to connect you. They tap Connect in their Account, under Parent, tutor and class.`
-            : `Paid. ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
+            ? `${paid} Waiting for ${who} to connect you. They tap Connect in their Account, under Parent, tutor and class.`
+            : `${paid} ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
         </p>
         {seat.billingId && <SeatBilling id={seat.billingId} />}
       </Piece>
@@ -135,7 +140,10 @@ export function SeatLink({ seat }: { seat: Seat }) {
   return (
     <Piece title={name ? `${name}'s seat` : "Seat"}>
       <p className={styles.lead}>
-        Paid. Send {who} their link. Once they have an account and connect you, this page fills in.
+        {paid}{" "}
+        {connected
+          ? `Send ${who} their link. They open it to put the seat on their account.`
+          : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button
         type="button"

@@ -72,6 +72,22 @@ export const RESERVE = {
     button: "Open Karman",
     href: "/dashboard/student",
   },
+  /** In place of the payment, to a parent: the student they named has a seat already. */
+  haveOne: {
+    parent: {
+      headline: "{name} already has a seat",
+      line: "{name}'s Cohort seat is paid, so there's nothing to pay here. Is this for another student with the same name? Add the first letter of their last name.",
+      button: "Open Karman",
+      href: "/dashboard/parent",
+    },
+    /** On the seat's own link, signed in or not. */
+    byLink: {
+      headline: "{name} already has a seat",
+      line: "{name}'s Cohort seat is paid, so there's nothing to pay here.",
+      button: "Open Karman",
+      href: "/dashboard/parent",
+    },
+  },
   /** A seat paid from a bank, whose money has not arrived. */
   paying: {
     headline: "Your payment is on its way",

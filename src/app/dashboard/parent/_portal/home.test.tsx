@@ -21,7 +21,7 @@ vi.mock("@/app/dashboard/student/_portal/exam-scenes/ExamScene", () => ({
 
 import { sampleView } from "@/app/dev/parent/samples";
 import type { ChildView } from "@/lib/parent/view";
-import { Ctx, type ParentPortal } from "./context";
+import { Ctx, OneChild, type ParentPortal } from "./context";
 import { Home } from "./Home";
 import { Progress } from "./Progress";
 import { Schedule } from "./Schedule";
@@ -194,4 +194,22 @@ it("keeps the way to the Guarantee on a phone's Progress, where the bar has no r
   cleanup();
   show("private", {}, <Progress onDay={() => {}} tab="Score" onTab={() => {}} />);
   expect(screen.queryByRole("button", { name: /Guarantee/ })).toBeNull();
+});
+
+it("a page sliding away keeps its own child while the portal opens another (2027-01-01: it failed)", () => {
+  const at = (child: string) => {
+    const data = sampleView("two", child);
+    const value = { data, child: data.child, rail: true, still: true, dark: true } as ParentPortal;
+    return (
+      <Ctx.Provider value={{ ...value, go: () => {}, ask: () => {}, say: () => {} }}>
+        <OneChild>
+          <Progress onDay={() => {}} tab="Calendar" onTab={() => {}} />
+        </OneChild>
+      </Ctx.Provider>
+    );
+  };
+  const { container, rerender } = render(at("usual"));
+  const before = container.textContent;
+  rerender(at("quiet"));
+  expect(container.textContent).toBe(before);
 });

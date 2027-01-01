@@ -17,7 +17,8 @@
 import type Stripe from "stripe";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
-import { seatHoursFirst, type HoursFirst } from "./hours-first";
+import { otherSeatPaid, seatStopped } from "./held";
+import type { HoursFirst } from "./hours-first";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
@@ -52,7 +53,7 @@ import { detailsSchema, emailSchema, seatSchema } from "./schemas";
 export type ReserveResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: "invalid" | "closed" | "server" | "role" | "name" }
-  /** The student still has Private hours to use (hours-first.ts); `line` says so. */
+  /** The student has a seat already, or Private hours to use first (held.ts); `line` says so. */
   | { ok: false; error: "hours"; line: string };
 
 export type { Buyer, Reservation };
@@ -222,7 +223,7 @@ export async function saveDetails(
 }
 
 const hoursFirstOf = (filled_by: Reservation["filled_by"], buyer: string, name = "") =>
-  seatHoursFirst({ filled_by, student_first_name: name, details: { buyer } });
+  seatStopped({ filled_by, student_first_name: name, details: { buyer } });
 
 /** Opens the payment for the buyer's own reservation. */
 export async function checkoutReservation(
@@ -248,7 +249,7 @@ export async function checkoutReservation(
   if (made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
   try {
     // Private hours come first (package-rules.ts); hours that cannot be read sell nothing
-    const first = await seatHoursFirst(r);
+    const first = await seatStopped(r);
     if (first) return { ok: false, error: "hours", line: first.line };
     const customerId =
       r.stripe_customer_id ??
@@ -362,6 +363,10 @@ export async function settleReservation(
           ? "Paid by bank transfer. The money has arrived."
           : "Paid by card or wallet. The money is in.",
         ...(late ? ["Late: landed on or after the SAT date."] : []),
+        // two pages paid in the same moment: the gate (held.ts) saw neither
+        ...((await otherSeatPaid(r).catch(() => false))
+          ? ["CHECK: this account already paid for a seat under this name. Ask, and refund one."]
+          : []),
         "Place the student in a class in Admin, Cohorts.",
         "",
         ...describe(r),
@@ -444,7 +449,7 @@ export async function paymentFor(
     const sale = seatSale(seat.program_id ?? UNDECIDED, now);
     if (!sale.open) return null;
     // Private hours come first, those bought since this payment was opened included
-    const first = await seatHoursFirst(seat, !isSeatParent(seat, parentToken));
+    const first = await seatStopped(seat, !isSeatParent(seat, parentToken));
     if (first) return { state: "hours", seat, first };
     const until = sale.expiresAt ? { expiresAt: sale.expiresAt } : {};
     if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {

@@ -35,7 +35,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
-import { Ctx, isBooking, type Ask, type ParentPortal } from "./context";
+import { Ctx, isBooking, OneChild, type Ask, type ParentPortal } from "./context";
 import { Icon, type ParentIcon } from "./icons";
 import { LABEL, barOf, pageOf, pagesOf, railOf, type Page } from "./nav";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -418,13 +418,15 @@ export default function Portal({
                 animate="here"
                 exit={still ? undefined : "gone"}
               >
-                {page === "home" && <Home />}
-                {page === "progress" && <Progress onDay={openDay} tab={tab} onTab={setTab} />}
-                {page === "guarantee" && <Guarantee />}
-                {page === "chat" && <Chat />}
-                {page === "schedule" && <Schedule />}
-                {page === "account" && <Account />}
-                {page === "day" && <Day coming={pending ? coming : null} onDay={openDay} />}
+                <OneChild>
+                  {page === "home" && <Home />}
+                  {page === "progress" && <Progress onDay={openDay} tab={tab} onTab={setTab} />}
+                  {page === "guarantee" && <Guarantee />}
+                  {page === "chat" && <Chat />}
+                  {page === "schedule" && <Schedule />}
+                  {page === "account" && <Account />}
+                  {page === "day" && <Day coming={pending ? coming : null} onDay={openDay} />}
+                </OneChild>
               </motion.div>
             </AnimatePresence>
           )}

@@ -8,13 +8,13 @@ import PayStage from "@/components/site/reserve/PayStage";
 import SendToParent from "@/components/site/reserve/SendToParent";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
 import { ROUTES } from "@/components/site/routes";
-import { installmentDates } from "@/lib/admin/money/ledger";
 import { MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { allPrograms } from "@/lib/reserve/programs";
 import { seatEndsLine } from "@/lib/reserve/ends-line";
+import { laterPayments } from "@/lib/reserve/later-words";
 import { isSeatParent, seatPayPath } from "@/lib/reserve/pay-path";
 import { buyerOf, paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -27,18 +27,6 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 const W = RESERVE.payPage;
-
-/** "on March 1, March 15 and March 29"; "every two weeks" when the class has no days yet. */
-const daysWords = (days: number[]) =>
-  days.length
-    ? `on ${new Intl.ListFormat("en-US").format(
-        days.map((d) =>
-          new Date(d).toLocaleDateString("en-US", {
-            ...{ month: "long", day: "numeric", timeZone: "America/Chicago" },
-          })
-        )
-      )}`
-    : "every two weeks";
 
 /** The account looking at the page (for an admin viewing as a family, the family's), or null when
  *  nobody is signed in. Throws when it cannot be read. */
@@ -82,18 +70,7 @@ export default async function ReservePayPage({
   const sat = allPrograms().find((p) => p.id === seat.program_id)?.sat;
   const what = sat ? W.what.replace("{sat}", sat) : W.whatOpen;
   const amount = formatPrice(deposit ? MP.depositAmount : MP.price);
-  // the days Stripe takes the three payments on (installment-schedule.ts), counted from the day of the deposit
-  const days = deposit
-    ? installmentDates(seat.paid_at ? Date.parse(seat.paid_at) : Date.now(), seat.program_id)
-    : [];
-  const later = deposit
-    ? {
-        label: W.later
-          .replace("{count}", String(MP.installments.count))
-          .replace("{days}", daysWords(days)),
-        each: W.each.replace("{each}", formatPrice(MP.installments.amount)),
-      }
-    : null;
+  const later = deposit ? laterPayments(seat.paid_at, seat.program_id) : null;
   const paid = {
     name: seat.student_first_name ?? "",
     what,

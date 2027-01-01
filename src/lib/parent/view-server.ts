@@ -152,6 +152,7 @@ export async function loadParentView(
       path: s.claimPath,
       asked: s.asked,
       billingId: s.billingId,
+      toCome: s.toCome,
     })),
     settings: {
       dailyTime,

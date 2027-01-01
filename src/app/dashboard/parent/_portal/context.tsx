@@ -2,7 +2,7 @@
 
 // What every parent screen can reach: the data read on the server, a way to another page, the
 // placard for a message or a session, and the small note that says a thing was saved or sent.
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { SendKind } from "@/lib/parent/messages-model";
 import type { ChildView, ParentView } from "@/lib/parent/view";
 import type { Page } from "./nav";
@@ -47,4 +47,15 @@ export function useChild(): ChildView {
   const c = useParent().child;
   if (!c) throw new Error("no child open");
   return c;
+}
+
+/** One page of one child, to its last frame: while it slides away the portal has already opened another child,
+ *  and a calendar or a line with a day chosen on it must not be handed the other one's days (2027-01-01: the
+ *  whole page failed). */
+export function OneChild({ children }: { children: ReactNode }) {
+  const now = useParent();
+  const [mine, setMine] = useState(now);
+  const same = now.child?.id === mine.child?.id;
+  if (same && now !== mine) setMine(now);
+  return <Ctx.Provider value={same ? now : mine}>{children}</Ctx.Provider>;
 }

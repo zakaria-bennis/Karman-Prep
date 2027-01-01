@@ -213,9 +213,26 @@ describe("a paid seat's link", () => {
 
   it("is shown when the browser refuses to copy it", async () => {
     refuse(new DOMException("no", "NotAllowedError"));
-    render(<SeatLink seat={seat} />);
+    render(
+      <Ctx.Provider value={value}>
+        <SeatLink seat={seat} />
+      </Ctx.Provider>
+    );
     fireEvent.click(screen.getByRole("button", { name: "Send Theo their link" }));
     expect(await screen.findByDisplayValue(/\/join\/student\/abc$/)).toBeInTheDocument();
+  });
+
+  it("says what is still to come after a deposit, and never asks a connected child to connect", () => {
+    const name = data.children[0].firstName;
+    render(
+      <Ctx.Provider value={value}>
+        <SeatLink seat={{ ...seat, name, toCome: "3 payments to come." }} />
+      </Ctx.Provider>
+    );
+    expect(screen.getByText(/The deposit is paid\. 3 payments to come\./)).toHaveTextContent(
+      "put the seat on their account"
+    );
+    expect(screen.queryByText(/connect you/)).toBeNull();
   });
 });
 

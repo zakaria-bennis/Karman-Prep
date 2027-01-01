@@ -3,7 +3,8 @@ import "server-only";
 import { plainName } from "@/lib/marketing/lead-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 
-const same = (name: string | null) =>
+/** A first name as it is compared: two ways of typing it are one. */
+export const sameName = (name: string | null) =>
   plainName(name ?? "")
     .trim()
     .toLowerCase();
@@ -31,10 +32,12 @@ export async function childrenNamed(parentClerkId: string, firstName: string): P
     .eq("parent_user_id", (me as { id: string }).id);
   if (error) throw new Error("The connected students could not be read");
   type U = { id: string; clerk_id: string | null; first_name: string | null };
-  const want = same(firstName);
+  const want = sameName(firstName);
   return ((data ?? []) as { student: U | U[] | null }[])
     .map((l) => (Array.isArray(l.student) ? l.student[0] : l.student))
     .flatMap((s) =>
-      s?.clerk_id && want && same(s.first_name) === want ? [{ id: s.id, clerkId: s.clerk_id }] : []
+      s?.clerk_id && want && sameName(s.first_name) === want
+        ? [{ id: s.id, clerkId: s.clerk_id }]
+        : []
     );
 }
