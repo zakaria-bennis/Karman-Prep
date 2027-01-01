@@ -122,6 +122,13 @@ describe("the school page's sums", () => {
   });
 });
 
+it("an exam finished in the evening of a month's last day counts in that month", () => {
+  // 8:30 PM on November 30 in Central time
+  expect(examMonths([{ completedAt: "2026-12-01T02:30:00Z", total: 1200 }])[0].month).toBe(
+    "2026-11"
+  );
+});
+
 describe("the assign sheet's lists", () => {
   it("every Domain it offers makes a Domain quiz, and every skill a practice set", async () => {
     const { homeworkTitle } = await import("./homework");

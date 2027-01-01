@@ -1,12 +1,32 @@
 import "server-only";
 /*
  * Who canceled a session, for the words of its email: from what the site wrote down before the calendar was told
- * (./cancel.ts), else from the address the calendar names. Null when neither says: the email then does not either.
+ * (./cancel.ts), else from the address the calendar names. Null when neither says, or when it was Karman: the email then
+ * says only that it was canceled.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
+import { isParentOf } from "./family";
 
 export type CanceledBy = "tutor" | "student" | "parent";
+
+/** Whose account it was. An admin is none of the three. */
+export async function roleOn(
+  db: SupabaseClient,
+  booking: Pick<BookingRow, "student_id" | "tutor_id">,
+  actorId: string
+): Promise<CanceledBy | null> {
+  if (actorId === booking.tutor_id) return "tutor";
+  if (actorId === booking.student_id) return "student";
+  return isParentOf(db, actorId, booking.student_id).then(
+    (is) => (is ? "parent" : null),
+    (e: unknown) => {
+      // the email goes out without it rather than not at all
+      console.error("[bookings] who canceled could not be read", (e as Error)?.message ?? e);
+      return null;
+    }
+  );
+}
 
 export async function whoCanceled(
   db: SupabaseClient,
@@ -26,10 +46,8 @@ export async function whoCanceled(
     kept?.actor_id &&
     // a cancel of this very session: one moved since is another
     Date.parse(kept.scheduled_start) === Date.parse(booking.scheduled_start)
-  ) {
-    if (kept.actor_id === booking.tutor_id) return "tutor";
-    return kept.actor_id === booking.student_id ? "student" : "parent";
-  }
+  )
+    return roleOn(db, booking, kept.actor_id);
   const is = (email: string) => !!cal.by && email.trim().toLowerCase() === cal.by;
   if (is(cal.tutor)) return "tutor";
   if (is(cal.student)) return "student";

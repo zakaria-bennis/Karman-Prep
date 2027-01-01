@@ -583,6 +583,25 @@
   color: #ffd0ca;
 }
 
+/* "Send again", in the same pill: small, and pressed as 44 px */
+.chat .stopped button {
+  position: relative;
+  margin-left: 6px;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat .stopped button::after {
+  position: absolute;
+  inset: -14px -8px;
+  content: "";
+}
+
 /* the tutor's presence: a dot beside the name, and a pill that says it */
 .dot {
   display: inline-block;

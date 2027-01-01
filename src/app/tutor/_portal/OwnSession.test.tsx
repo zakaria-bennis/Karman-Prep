@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+// Setting up many students' sessions in a row, and canceling a weekly one with the weeks after it. Made-up people.
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RosterStudent, TutorData, TutorSession } from "@/lib/tutor-portal/types";
+
+const { add, cancel, mails } = vi.hoisted(() => ({
+  add: vi.fn(),
+  cancel: vi.fn(),
+  mails: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./own-session-actions", () => ({
+  actionAddOwnSession: add,
+  actionCancelOwnSession: cancel,
+  actionOwnMails: mails,
+  actionOwnSessionFits: async () => null,
+  actionOwnNoShow: vi.fn(),
+  actionMoveOwnSession: vi.fn(),
+}));
+vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
+vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
+vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
+vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
+
+import { AddSession } from "./OwnSession";
+import Schedule from "./Schedule";
+import { TutorProvider } from "./tutorData";
+
+const student = (n: string) =>
+  ({
+    id: `u-${n}`,
+    clerkId: `c-${n}`,
+    name: `${n} Test`,
+    first: n,
+    testDate: null,
+  }) as RosterStudent;
+const roster = ["Leo", "Mia", "Noa", "Ida"].map(student);
+const DAY = 86_400_000;
+const session = (id: string, who: string, days: number): TutorSession =>
+  ({
+    id,
+    kind: "own",
+    who: `${who} Test`,
+    studentId: `u-${who}`,
+    cohortId: null,
+    // noon, by the reader's clock
+    start: new Date(new Date().setHours(12, 0, 0, 0) + days * DAY).toISOString(),
+    end: new Date(new Date().setHours(13, 0, 0, 0) + days * DAY).toISOString(),
+    minutes: 60,
+    status: "scheduled",
+    noteSent: false,
+    joinUrl: null,
+  }) as unknown as TutorSession;
+const data = (sessions: TutorSession[]) =>
+  ({
+    kind: "affiliate",
+    readOnly: false,
+    now: new Date().toISOString(),
+    students: roster,
+    classes: [],
+    sessions,
+    seats: null,
+  }) as unknown as TutorData;
+
+const hush = { student: false, parents: "off" };
+beforeEach(() => {
+  add.mockResolvedValue({ ok: true, value: 8 });
+  mails.mockResolvedValue({ ok: true, value: { added: hush, canceled: hush, missed: hush } });
+  window.matchMedia = vi.fn(() => ({
+    matches: false,
+    addEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("adding sessions one after another", () => {
+  it("says what was added, and goes on to the next student with nothing ahead, right after it", async () => {
+    const close = vi.fn();
+    render(
+      <TutorProvider data={data([session("s1", "Mia", 2)])}>
+        <AddSession open students={roster} onGo={vi.fn()} onClose={close} />
+      </TutorProvider>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await screen.findByText(/^Leo Test: 8 sessions, every \w+ from \w+ \d+, 6:00 PM\.$/);
+    expect(close).not.toHaveBeenCalled();
+    // Mia meets already
+    expect((screen.getByLabelText("Student") as HTMLSelectElement).value).toBe("c-Noa");
+    expect((screen.getByLabelText("Starts") as HTMLInputElement).value).toBe("19:00");
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await screen.findByText(/^Noa Test/);
+    expect((screen.getByLabelText("Student") as HTMLSelectElement).value).toBe("c-Ida");
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(close).toHaveBeenCalled();
+  });
+
+  it("closes once added on one student's own page", async () => {
+    const [close, added] = [vi.fn(), vi.fn()];
+    render(
+      <TutorProvider data={data([])}>
+        <AddSession open students={[roster[0]]} onGo={vi.fn()} onClose={close} onAdded={added} />
+      </TutorProvider>
+    );
+    expect(await screen.findByText(/We don't email Leo or the parents about it/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add session" }));
+    await waitFor(() => expect(added).toHaveBeenCalled());
+    expect(close).toHaveBeenCalled();
+  });
+});
+
+describe("a weekly session on Schedule", () => {
+  const weeks = [session("a", "Leo", 1), session("b", "Leo", 8), session("far", "Leo", 71)];
+  const open = async (all = weeks, turn = "The week after") => {
+    render(
+      <TutorProvider data={data(all)}>
+        <Schedule onGo={vi.fn()} />
+      </TutorProvider>
+    );
+    // tomorrow may be next week
+    for (let i = 0; i < 2 && !screen.queryByText("Leo Test"); i++)
+      fireEvent.click(await screen.findByRole("button", { name: turn }));
+    fireEvent.click(screen.getByText("Leo Test"));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel session" }));
+  };
+
+  it("is canceled alone, or with the weeks after it", async () => {
+    cancel.mockResolvedValue({ ok: true, value: ["a", "b", "far"] });
+    await open();
+    expect(screen.getByText(/Your other weeks together stay/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("switch", { name: "Cancel the later weeks too" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel 3 sessions" }));
+    await waitFor(() =>
+      expect(cancel).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: "a",
+          from: weeks[0].start,
+          count: 3,
+          following: true,
+        })
+      )
+    );
+    await waitFor(() => expect(screen.queryByText("Leo Test")).toBeNull());
+  });
+
+  it("offers no later weeks once it has been held", async () => {
+    cancel.mockResolvedValue({ ok: true, value: ["held"] });
+    await open([session("held", "Leo", -8), session("b", "Leo", 13)], "The week before");
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
+    await waitFor(() =>
+      expect(cancel).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sessionId: "held", count: 1, following: false })
+      )
+    );
+  });
+
+  it("is reached however far ahead it was set", async () => {
+    render(
+      <TutorProvider data={data(weeks)}>
+        <Schedule onGo={vi.fn()} />
+      </TutorProvider>
+    );
+    const on = await screen.findByRole("button", { name: "The week after" });
+    let steps = 0;
+    while (!(on as HTMLButtonElement).disabled && steps < 60) {
+      fireEvent.click(on);
+      steps += 1;
+    }
+    expect(steps).toBeGreaterThanOrEqual(10);
+    expect(steps).toBeLessThanOrEqual(11);
+    expect(screen.getByText("Leo Test")).toBeTruthy();
+  });
+});

@@ -56,6 +56,8 @@ export const sendMessageBodySchema = z
     messageType: chatMessageTypeSchema,
     parentMessageId: z.string().uuid().optional(),
     question: sharedQuestionSchema.optional(),
+    /** The message's own key, the same on every try (lib/chat/idempotency.ts). */
+    sendKey: z.string().uuid().optional(),
   })
   .refine(hasBody, {
     message: "Message must have content or at least one image",
@@ -75,6 +77,8 @@ export const sendDmBodySchema = z
     mediaUrls: pictures,
     parentMessageId: z.string().uuid().optional(),
     question: sharedQuestionSchema.optional(),
+    /** The message's own key, the same on every try (lib/chat/idempotency.ts). */
+    sendKey: z.string().uuid().optional(),
   })
   .refine(hasBody, {
     message: "Message must have content or at least one image",

@@ -9,7 +9,7 @@
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
 import { useMemo, useState } from "react";
-import { fromReal, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
+import { fromReal, isWhole, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
@@ -119,7 +119,7 @@ function Teach({
   const asked = useMemo(
     (): Question[] =>
       fromReal([...(view.student.sittings ?? []), ...view.examMisses], buildSkills(view.skills))
-        .flatMap((x) => x.asked)
+        .flatMap((x) => x.asked.filter(isWhole))
         .map((q) => ({ ...q, skill: q.found.skill.name, domain: q.found.domain })),
     [view]
   );
@@ -141,7 +141,7 @@ function Teach({
     return view.flagged
       .filter((f) => !answered.includes(f.flag.id))
       .map(({ flag, from, question }) => {
-        const q = question && sitting?.asked.find((x) => x.id === question.id);
+        const q = question && sitting?.asked.filter(isWhole).find((x) => x.id === question.id);
         return {
           flag,
           q: q ? { ...q, ...from, skill: q.found.skill.name, domain: q.found.domain } : null,

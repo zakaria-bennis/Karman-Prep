@@ -11,7 +11,8 @@ import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { mergePrefs } from "@/lib/portal/own-student";
-import { CLASSES_KEY, classesSchema } from "@/lib/study-plan/classes";
+import { CLASSES_KEY } from "@/lib/study-plan/classes";
+import { classesSchema } from "@/lib/study-plan/classes-schema";
 import { saveSatDate } from "@/lib/student/save-sat-date";
 
 const answers = z.object({

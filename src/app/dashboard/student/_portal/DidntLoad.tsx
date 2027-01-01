@@ -13,11 +13,14 @@ export const UNREAD_WORDS = "This didn't load. Try again in a moment.";
 export default function DidntLoad({
   onRetry,
   inline = false,
+  waiting = false,
 }: {
   /** Inside a panel that is already glass (Homework's day): no glass of its own. */
   inline?: boolean;
   /** Reads it again; without it, the page is read again from the server. */
   onRetry?: () => void;
+  /** That read is on its way: the button waits. */
+  waiting?: boolean;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -28,8 +31,8 @@ export default function DidntLoad({
         type="button"
         // inside a panel it is one piece of a page that has its own main button
         className={inline ? kit.quiet : kit.go}
-        disabled={busy}
-        aria-busy={busy || undefined}
+        disabled={busy || waiting}
+        aria-busy={busy || waiting || undefined}
         onClick={() => (onRetry ? onRetry() : start(() => router.refresh()))}
       >
         Try again

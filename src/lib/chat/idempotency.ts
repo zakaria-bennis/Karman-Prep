@@ -16,6 +16,10 @@
 // a 60-second window produces the same UUID. After the window the
 // user can legitimately resend identical content (e.g. emphasis or
 // asking a stuck tutor again) and we don't block it.
+//
+// The portal's own chat names each message with a key of its own
+// (`sendKey`), the same on every try, so "Send again" can never post
+// it twice, however late: the key then stands in for the minute.
 // ============================================================
 
 import { createHash } from "node:crypto";
@@ -32,6 +36,8 @@ export interface DedupeContext {
   /** Image URLs in the order they were attached — order matters
    *  because a different order is a different message in practice. */
   mediaUrls: string[];
+  /** The message's own key, the same each time it is sent; without one, the minute stands in. */
+  sendKey?: string;
   /** Reference clock for testing. Defaults to Date.now(). */
   now?: () => number;
 }
@@ -49,7 +55,7 @@ export function deriveClientMsgId(ctx: DedupeContext): string {
     ctx.recipientUuid ?? "",
     ctx.content,
     ctx.mediaUrls.join("|"),
-    String(minuteBucket),
+    ctx.sendKey ?? String(minuteBucket),
   ].join("\x1F"); // unit separator; never appears in any field
   const hex = createHash("sha1").update(parts).digest("hex");
   // Format the first 32 hex chars as a v4-ish UUID. Not a true v4

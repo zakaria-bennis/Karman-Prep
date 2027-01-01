@@ -81,12 +81,21 @@ function hold(id: string, body: string | null) {
   else window.removeEventListener("beforeunload", askFirst);
 }
 
-export function MyNotes({ v }: { v: Pick<StudentView, "clerkId" | "first" | "myNote"> }) {
+export function MyNotes({
+  v,
+  onSaved,
+}: {
+  v: Pick<StudentView, "clerkId" | "first" | "myNote">;
+  /** With the words now kept: `v` was read before them. */
+  onSaved?: (words: string) => void;
+}) {
   const { readOnly } = useTutor();
   const id = v.clerkId;
   const [text, setText] = useState(() => unsaved.get(id) ?? v.myNote);
   const [said, setSaid] = useState<{ words: string; failed?: boolean }>({ words: "" });
   const saved = useRef(v.myNote);
+  const told = useRef(onSaved);
+  told.current = onSaved;
   const typed = useRef(text);
   /** The words on their way now, so nothing sends the same ones twice. */
   const sending = useRef<string | null>(null);
@@ -110,6 +119,7 @@ export function MyNotes({ v }: { v: Pick<StudentView, "clerkId" | "first" | "myN
       if (sending.current === body) sending.current = null;
       if (r?.ok) {
         saved.current = body;
+        told.current?.(body);
         wait.current = AGAIN_AFTER;
         if (unsaved.get(id) === body) hold(id, null);
       }

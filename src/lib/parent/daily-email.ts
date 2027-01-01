@@ -125,10 +125,7 @@ function ask(name: string, t: DayTask): string {
 const brief = (text: string) =>
   text.length > 280 ? `${text.slice(0, 279).trimEnd()}\u2026` : text;
 
-export function dailyHtml(
-  e: DailyEmail,
-  { day, home, stop }: { day: string; home: string; stop: string }
-): string {
+export function dailyHtml(e: DailyEmail, { day, stop }: { day: string; stop: string }): string {
   const title = dailySubject(e);
   const rows = taskRows(e.tasks);
   const body = e.good
@@ -145,7 +142,7 @@ export function dailyHtml(
         line("That happens. Here is what's waiting."),
         rows,
         e.small ? panel(ask(e.name, e.small), "do") : "",
-        button(`Remind ${e.name}`, home),
+        button(`Remind ${e.name}`, day),
         e.week.done > 0 ? weekBar(e.week) : "",
         e.note ? quote(`From ${e.note.from ?? "the tutor"}`, brief(e.note.body)) : "",
       ];

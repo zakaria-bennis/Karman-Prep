@@ -139,9 +139,17 @@ export class Village {
     return thing;
   }
 
+  /** The files of the village as it is seen from the pages above it. */
+  static files(): Promise<Shape[]> {
+    const far = loadShapes("far");
+    /* `load` is told when they fail; until then nobody is listening */
+    far.catch(() => undefined);
+    return far;
+  }
+
   /** The village as it is seen from the pages above it. */
-  static async load(uniforms: Uniforms, small: boolean): Promise<Village> {
-    const [houses, tree, places] = await loadShapes("far");
+  static async load(uniforms: Uniforms, small: boolean, far: Promise<Shape[]>): Promise<Village> {
+    const [houses, tree, places] = await far;
     const it = new Village(uniforms, small);
     const steps = small ? 8 : 12;
     it.afar.push(it.add(geometry(houses), it.paint(THING_VERT, thingFrag(steps)), -1));

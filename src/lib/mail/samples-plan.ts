@@ -1,4 +1,5 @@
 /* The emails about a plan's own news, for samples.ts. All made up. */
+import { schoolCallAsked } from "./answers";
 import * as news from "./plan-news";
 import type { Row } from "./samples";
 import { URL } from "./samples-tutor";
@@ -87,5 +88,13 @@ export const PLAN_ROWS: Row[] = [
       retry: "January 8",
       url: URL,
     }),
+  ],
+  [
+    "tutor",
+    "Schools",
+    "school-call",
+    "A school asks for a call",
+    "(site)/schools/school-call-actions.ts",
+    schoolCallAsked(),
   ],
 ];

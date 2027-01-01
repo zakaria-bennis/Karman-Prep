@@ -30,7 +30,7 @@ import {
   type Room,
 } from "./plan";
 import type { Eye } from "./eye";
-import { Museum } from "./scene";
+import type { Museum } from "./scene";
 
 export interface WalkOptions {
   /** Where the visitor is going, in stops. */
@@ -163,6 +163,9 @@ export class Walk {
   async start(): Promise<boolean> {
     try {
       const { small, soft } = this.sharp;
+      /* the 3D engine comes after the page's own code: with it, every button waited for its 186 KB */
+      const { Museum } = await import("./scene");
+      if (this.stop.signal.aborted) return false;
       const hour = this.day ? "day" : "dusk";
       const museum = await Museum.load(this.canvas, small, soft, hour, this.pose(0).bay);
       if (this.stop.signal.aborted) {

@@ -69,7 +69,8 @@ async function knownOf(alerts: readonly PaymentAlert[]): Promise<Known> {
           db
             .from("sessions")
             .select("payout_request_id")
-            .eq("payout_status", "requested")
+            // "approved": in the tutor's Stripe balance, not yet in their bank
+            .in("payout_status", ["requested", "approved"])
             .in("payout_request_id", payouts)
         )
       : [],

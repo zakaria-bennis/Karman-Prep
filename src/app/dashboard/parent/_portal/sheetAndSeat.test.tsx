@@ -78,6 +78,21 @@ describe("the parent's message sheet", () => {
     rerender(page({ kind: "message" }));
     expect(words().value).toBe("");
   });
+
+  it("never shows words about one child under another", () => {
+    const page = (id: string, ask: MessageAsk | null) => (
+      <Ctx.Provider value={{ ...value, child: { ...data.child!, id } }}>
+        <Sheet ask={ask} onClose={() => {}} />
+      </Ctx.Provider>
+    );
+    const words = () => screen.getByRole<HTMLTextAreaElement>("textbox");
+    const { rerender } = render(page("nora", { kind: "message" }));
+    fireEvent.change(words(), { target: { value: "About Nora" } });
+    rerender(page("nora", null));
+    rerender(page("theo", null));
+    rerender(page("theo", { kind: "message" }));
+    expect(words().value).toBe("");
+  });
 });
 
 describe("the parent's booking sheet", () => {

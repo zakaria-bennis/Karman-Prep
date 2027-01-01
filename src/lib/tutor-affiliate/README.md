@@ -48,8 +48,8 @@ One row in `public.tutor_homework` is one piece of work for one student:
   `assigned_by_user_id` = the teacher. Write your own rights check (a teacher
   may assign only to their class), the way `assignHomework` calls
   `resolveAffiliateManagement` before every write.
-- Rows are never deleted; cancelling keeps history. Removing a student from a
-  tutor's group cancels that tutor's open homework for them.
+- Rows are never deleted; cancelling keeps history. A student who is
+  removed from a tutor's group, leaves it or switches tutor loses that tutor's open homework.
 
 ## The status to the parents
 

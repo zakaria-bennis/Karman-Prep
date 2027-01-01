@@ -12,7 +12,7 @@ import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
 import Fireworks from "./Fireworks";
 import { ROUTES } from "@/components/site/routes";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
-import { SITE } from "@/lib/marketing/site-copy";
+import { PORTAL_LINK } from "@/lib/marketing/site-words";
 
 const W = RESERVE.payPage.paid;
 
@@ -153,7 +153,7 @@ export default function Paid({
         </a>
       ) : (
         <a className="btn pp-go" href={ROUTES.portal}>
-          <span className="lb">{SITE["portal link"]}</span>
+          <span className="lb">{PORTAL_LINK}</span>
         </a>
       )}
     </div>

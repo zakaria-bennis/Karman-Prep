@@ -536,6 +536,8 @@ export const missedSession: Reader = async ({ db, now, since }) => {
       .from("bookings")
       .select("id, student_id, tutor_id, scheduled_start")
       .eq("status", "no_show")
+      // a class's is missedClass (./sessions.ts), from the tutor's own marks
+      .is("cohort_id", null)
       .gte("scheduled_start", later(since, ago(now, DAY)))
       .lte("scheduled_start", now.toISOString())
       .limit(200)

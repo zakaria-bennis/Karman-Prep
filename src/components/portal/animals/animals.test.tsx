@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // The characters drawn as animals of their own (founder, 2026-12-25): each has all sixteen feelings, every one different,
 // each starts and ends at its everyday face, what is worn stays on the head, and less motion sees the feeling held still.
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const now = vi.hoisted(() => ({ still: false }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => now.still }));
@@ -32,6 +32,12 @@ const run = (seconds: number) =>
       due.forEach((f) => f(clock));
     }
   });
+// the animals are a file of their own, asked for by the first that is drawn (drawnAnimal.tsx): here before any test
+beforeAll(async () => {
+  const { container } = render(<Dressed face="owl" outfit={{}} size={120} />);
+  await waitFor(() => expect(container.querySelector("[data-animal]")).toBeTruthy());
+  cleanup();
+});
 beforeEach(() => {
   clock = 0;
   frames = [];

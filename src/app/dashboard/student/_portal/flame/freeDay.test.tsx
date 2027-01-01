@@ -17,7 +17,12 @@ const saved = vi.fn(async () => ({ ok: true }));
 vi.mock("@/lib/portal/free-day-actions", () => ({ actionFreeDayShown: () => saved() }));
 // motion off: it opens on the flame and the words
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => true }));
-vi.mock("next/dynamic", () => ({ default: () => FreeDay }));
+vi.mock("next/dynamic", () => ({
+  default: () =>
+    function Now(props: Parameters<typeof FreeDay>[0]) {
+      return <FreeDay {...props} />;
+    },
+}));
 
 let arrives = true;
 beforeEach(() => {
