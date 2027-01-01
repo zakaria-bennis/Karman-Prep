@@ -249,7 +249,7 @@ points: An update within 24 hours = What the tutor taught, what's improving and 
 alt: A sample text conversation on a parent's phone, with Elena, Wyatt's tutor, the day after a session.
 tutor: Elena
 when: Today 9:41 AM
-texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Thursday. | parent = Thank you! He has a school test on Wednesday. Can the homework be lighter? | tutor = Yes, one short set before Thursday is enough.
+texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Friday. | parent = Thank you! He has a school test on Thursday. Can the homework be lighter? | tutor = Yes, one short set before Friday is enough.
 
 ## 32 Private: booking
 headline: Sessions around your schedule
@@ -295,6 +295,7 @@ form last: Last name
 form phone: Phone
 form email: Email
 form button: Schedule my call
+form note: The call takes ${CALL_MINUTES} minutes. Times are in {zone}.
 form done: We'll call you at {time} on {day}.
 form home: Back to the home page
 
@@ -383,7 +384,7 @@ link: The guarantee, in full
 award badge: scholarship
 award badge sub: One student per cohort wins it
 award name: The Summit Scholarship
-award sub: {amount} awarded to the top student of every cohort.
+award sub: {amount} awarded to the top student of the cohort.
 award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the class that starts ${FIRST_COHORT.startLabel}.
@@ -394,7 +395,7 @@ included: Included in {plan}.
 
 ## 61 About: opening
 headline: SAT prep where parents can see everything
-text: Karman prints every rule of its guarantee where you can read it, and shows parents and tutors every answer a student gives. No black box. No "just trust us."
+text: Karman prints every rule of its guarantee where you can read it, and shows parents every practice day, score and session. No black box. No "just trust us."
 button: Get your study plan
 second button: See how we teach
 stat: +${TR.averageGain}

@@ -48,6 +48,14 @@ describe("the free-call form", () => {
     expect(field(words.last).value).toBe("O'Neil");
   });
 
+  it("says how long the call takes and whose clock the times are on", () => {
+    open();
+    const zone = new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" })
+      .formatToParts()
+      .find((p) => p.type === "timeZoneName")!.value;
+    expect(screen.getByText(/^The call takes 20 minutes\. Times are in/)).toHaveTextContent(zone);
+  });
+
   it("puts everything back after a reload", () => {
     open();
     fill();
@@ -75,5 +83,17 @@ describe("the free-call form", () => {
     await press();
     expect(send).toHaveBeenLastCalledWith("call", expect.objectContaining({ name: "Maya O'Neil" }));
     expect(sessionStorage.getItem("karman-call")).toBeNull();
+  });
+
+  it("sends once however fast it is pressed", async () => {
+    open();
+    fill();
+    send.mockResolvedValue({ ok: true });
+    await act(async () => {
+      const form = document.querySelector("form.cf")!;
+      for (let i = 0; i < 20; i++)
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(send).toHaveBeenCalledOnce();
   });
 });

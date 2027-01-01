@@ -102,7 +102,7 @@ export default function CookiesPage() {
           <>
             <p>Updated {UPDATED}.</p>
             <p>
-              karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.
+              karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.{" "}
               {named
                 ? "None are for advertising. One outside company, PostHog, receives a record of your visit, and only if you choose Allow all."
                 : "None are for advertising, and nothing is shared with outside analytics or advertising companies."}{" "}

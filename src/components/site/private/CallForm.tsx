@@ -36,6 +36,8 @@ export interface CallWords extends SlotWords {
   sending: string;
   /** One sentence, with {time} and {day} in it. */
   done: string;
+  /** How long the call takes and whose clock the times are on, with {zone} in it. */
+  note: string;
   /** The one way on after a booked call: back to the site. */
   home: string;
   errors: Record<Field | "slot" | "server" | "many" | "network", string>;
@@ -121,6 +123,16 @@ function centralInstant(d: Date, h: number): Date {
   return new Date(noon.getTime() + (h - central) * 36e5);
 }
 
+/** "Eastern Time": the visitor's zone by name, or plain words where the browser has no name for it. */
+function zoneName(): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" }).formatToParts();
+    return parts.find((p) => p.type === "timeZoneName")?.value || "your local time";
+  } catch {
+    return "your local time";
+  }
+}
+
 /** What a signed-in visitor's account already knows, so the form starts with it filled in. */
 export interface CallMe {
   first: string;
@@ -154,6 +166,8 @@ export default function CallForm({
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
+  /** The same, known at once: a second press can come before the screen has changed. */
+  const going = useRef(false);
   const [done, setDone] = useState(false);
   // the visitor's zone is only known in the browser; until then times read as Central, as the server drew them
   const [local, setLocal] = useState(false);
@@ -210,7 +224,7 @@ export default function CallForm({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (sending || !form.current) return;
+    if (going.current || !form.current) return;
     const data = Object.fromEntries(
       [...new FormData(form.current).entries()].map(([k, v]) => [k, String(v)])
     );
@@ -232,6 +246,7 @@ export default function CallForm({
         form.current.querySelector<HTMLElement>('.sp-days [role=radio][tabindex="0"]')
       )?.focus();
     setBanner("");
+    going.current = true;
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
     try {
@@ -246,6 +261,7 @@ export default function CallForm({
     } catch {
       result = null;
     }
+    going.current = false;
     setSending(false);
     if (!result) return setBanner(navigator.onLine ? w.errors.server : w.errors.network);
     if (!result.ok) {
@@ -358,6 +374,7 @@ export default function CallForm({
           timeLabel={timeLabel}
         />
         {/* the time picked reads under the calendar, where the slot's message goes too */}
+        <p className="cf-note">{w.note.replace("{zone}", local ? zoneName() : "Central Time")}</p>
         <p className="cf-sum" aria-live="polite">
           {when}
         </p>

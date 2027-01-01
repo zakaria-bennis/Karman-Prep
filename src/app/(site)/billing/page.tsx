@@ -136,12 +136,12 @@ export default async function BillingPage({
                   : ""
               }
               manage={s["plan manage"]}
-              trouble={s["plan trouble"].replace("{email}", CONTACT.support)}
+              trouble={s["plan trouble"].replace("{email}", CONTACT.billing)}
             />
           ) : failed ? (
             // checkout broke on the way to payment (checkout/start): the page's own line, the plan
             // still picked below, never the error itself; gone from the address once shown
-            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.support)} />
+            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.billing)} />
           ) : said ? (
             <CheckoutFailed line={said} />
           ) : params.required === "1" ? (

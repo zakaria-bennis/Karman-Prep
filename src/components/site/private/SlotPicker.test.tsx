@@ -213,6 +213,7 @@ describe("the call form", () => {
     sending: "Booking",
     done: "Booked for {time} on {day}.",
     home: "Home",
+    note: "20 minutes, {zone}",
     errors: {
       first: "Your first name",
       last: "Your last name",

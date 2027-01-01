@@ -7,7 +7,7 @@ import { ROUTES } from "@/components/site/routes";
 export const metadata = pageMeta(
   ROUTES.about,
   "About Karman Prep: SAT tutoring parents can follow",
-  "Karman prints every rule of its guarantee where you can read it, and shows parents and tutors every answer a student gives."
+  "Karman prints every rule of its guarantee where you can read it, and shows parents every practice day, score and session."
 );
 
 /* In the home page's world (founder, 2026-11-11): the landscape keeps travelling from page to page. About

@@ -65,6 +65,8 @@ export default function ContactChat({ words }: { words: CopySection }) {
   }, []);
   const [errors, setErrors] = useState<ContactProblems>({});
   const [sent, setSent] = useState<Message[]>([]);
+  /** A message was just sent and is not on the screen yet: a second press in that moment is the same one. */
+  const held = useRef(false);
 
   const value = (k: "name" | "email" | "company") =>
     String(new FormData(form.current!).get(k) ?? "");
@@ -88,6 +90,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
 
   // what was just said comes into view
   useEffect(() => {
+    held.current = false;
     if (sent.length)
       log.current?.lastElementChild?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
   }, [sent]);
@@ -124,7 +127,8 @@ export default function ContactChat({ words }: { words: CopySection }) {
     // one thing at a time, as in a conversation: the first that needs fixing
     const k = FIELDS.find((x) => CONTACT_RULES[x](now[x]));
     show(k ? { [k]: CONTACT_RULES[k](now[k]) } : {});
-    if (k) return;
+    if (k || held.current) return;
+    held.current = true;
     const m: Message = { id: newId(), ...now, state: "sending" };
     setSent((all) => [...all, m]);
     setText("");
