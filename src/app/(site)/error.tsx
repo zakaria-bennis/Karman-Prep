@@ -17,6 +17,9 @@ export default function SiteError({
 }) {
   useEffect(() => {
     console.error("[site] page failed:", error.digest ?? error.message);
+    // A screen that catches an error keeps it from the window, where errors are listened for. This hands it on, the
+    // way the browser does for one nobody caught. One made by the server (it has a digest) was reported there.
+    if (!error.digest) window.reportError?.(error);
   }, [error]);
   return <FailedPage reset={reset} />;
 }

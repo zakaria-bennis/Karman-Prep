@@ -2,6 +2,7 @@
  * One email, as its words and pieces: written once, drawn twice (the page a mail program shows, and the plain
  * text it falls back to, which also helps an email reach the inbox). Pure.
  */
+import { POSTAL_ADDRESS } from "@/lib/marketing/offer";
 import {
   button,
   facts,
@@ -37,6 +38,8 @@ export interface Mail {
   picture?: Picture;
   body: readonly (Piece | null | false | "" | undefined)[];
   foot?: string;
+  /** It advertises (kinds.ts). Without a postal address to put in it, or a way to stop it, it is not sent. */
+  offer?: true;
 }
 
 export const ASK = "Questions? Reply to this email.";
@@ -77,13 +80,13 @@ function say(p: Piece): string {
 /** What a mail program needs. `stop` is where this reader turns these emails off, when they can. */
 export function drawMail(
   m: Mail,
-  { stop }: { stop?: string } = {}
+  { stop, address = POSTAL_ADDRESS }: { stop?: string; address?: string } = {}
 ): { subject: string; html: string; text: string } {
   const body = pieces(m);
   return {
     subject: m.subject,
-    html: sheet({ ...m, body: body.map(draw).join("\n"), stop }),
-    text: [m.title, m.over, ...body.map(say), m.foot, stop && `Stop these emails: ${stop}`]
+    html: sheet({ ...m, body: body.map(draw).join("\n"), stop, address }),
+    text: [m.title, m.over, ...body.map(say), m.foot, stop && `Stop these emails: ${stop}`, address]
       .filter(Boolean)
       .join("\n\n"),
   };

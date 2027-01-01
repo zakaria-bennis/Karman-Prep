@@ -112,6 +112,11 @@ describe("one email", () => {
     await sendAgain({ ...wait, id: "student/card-failed" }, old);
     expect(t.send).toHaveBeenCalled();
   });
+  it("one that advertises is let go from the queue while there is no postal address", async () => {
+    const old = { id: "student/come-back", key: "k", to: one.to, mail };
+    expect(await sendAgain(old, new Date().toISOString())).toBe(false);
+    expect(t.send).not.toHaveBeenCalled();
+  });
   it("is held for a reader who turned off that one, and sent to one who turned off another", async () => {
     const stopped = (mails: string[]) => (op: FakeOp) =>
       op.table === "mail_stops" ? { data: { mails } } : {};

@@ -6,12 +6,14 @@ import "server-only";
 import { stopLink } from "@/lib/email-stop/link";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
+import { heldBack } from "./kinds";
 import type { Mail } from "./mail";
 import { sendOnce } from "./again";
 import { isStopped, stoppedBy } from "./stops";
 import { SWITCHED, isMailId, type MailId } from "./switches";
 
-/** The emails that are on, and since when: nothing from before then is written about. A failed read throws. */
+/** The emails that are on, and since when; one that advertises is off while there is no postal address (kinds.ts).
+ *  Nothing from before then is written about. A failed read throws. */
 export async function mailsOn(): Promise<Map<MailId, Date>> {
   const { data, error } = await untypedAdmin()
     .from("mail_switches")
@@ -20,7 +22,7 @@ export async function mailsOn(): Promise<Map<MailId, Date>> {
   if (error) throw new Error(`mail switches: ${error.message}`);
   return new Map(
     ((data ?? []) as { mail: string; changed_at: string }[]).flatMap((r) =>
-      isMailId(r.mail) ? [[r.mail, new Date(r.changed_at)] as const] : []
+      isMailId(r.mail) && !heldBack(r.mail) ? [[r.mail, new Date(r.changed_at)] as const] : []
     )
   );
 }

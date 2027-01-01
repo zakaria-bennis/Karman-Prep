@@ -5,6 +5,7 @@ import "server-only";
  * or two tabs, never send it twice. One claimed and never answered for counts as missed again after a while.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAddress } from "@/lib/mail/kinds";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import type { TutorCaller } from "./access";
 import { sendFromLinkedMail } from "./links";
@@ -68,7 +69,7 @@ export async function mailStatus(
         from: `${caller.name} via Karman <${FROM}>`,
         to: [to.email],
         subject: status.subject,
-        text: status.text,
+        text: withAddress(status.text),
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
       { idempotencyKey: await onceKey(bookingId, to, status) }

@@ -7,6 +7,7 @@ import "server-only";
 import { enqueueFailedEmail, HeldForTomorrow } from "@/lib/integrations/resend/email-queue";
 import { untypedAdmin } from "@/lib/school/db";
 import { mayGo } from "./allowance";
+import { heldBack } from "./kinds";
 import type { Mail } from "./mail";
 import { ownNewsOver } from "./own-over";
 import { sendMail } from "./send";
@@ -89,6 +90,8 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
+  // one that advertises, from before the postal address was asked for: let go, not kept trying
+  if (heldBack(w.id)) return false;
   const db = untypedAdmin();
   const old = await ownNewsOver(db, w.key);
   // its key is free again, so the next run writes what is true now

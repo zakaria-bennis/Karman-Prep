@@ -62,6 +62,7 @@ export const welcomePlan = (p: {
 });
 
 export const levelCheckWaiting = (p: { first: string | null; url: string }): Mail => ({
+  offer: true,
   subject: "22 questions, and you'll know your number",
   peek: "It's the fastest way to find out what to study.",
   picture: "river-day",
@@ -229,6 +230,7 @@ export const comeBack = (p: {
   minutes: string;
   url: string;
 }): Mail => ({
+  offer: true,
   subject: `${p.minutes} is enough to start again`,
   peek: "Your plan moved itself around the days you missed.",
   picture: "river-day",

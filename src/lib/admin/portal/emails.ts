@@ -1,5 +1,6 @@
 import "server-only";
 // Admin, Emails: the emails with a switch, in the order a family meets them, and which are on.
+import { heldBack } from "@/lib/mail/kinds";
 import { SAMPLES } from "@/lib/mail/samples";
 import { isMailId } from "@/lib/mail/switches";
 import { TIMED, TIMED_IDS, timedOn } from "@/lib/mail/timed";
@@ -11,6 +12,8 @@ export interface SwitchedEmail {
   when: string;
   subject: string;
   on: boolean;
+  /** It advertises and there is no postal address yet, so it does not go out, on or off (mail/kinds.ts). */
+  held: boolean;
 }
 export interface EmailGroup {
   to: "student" | "parent" | "tutor";
@@ -56,7 +59,13 @@ export async function loadEmails(): Promise<EmailGroup[] | null> {
     if (!isMailId(id)) continue;
     let g = groups.find((x) => x.to === s.to && x.name === s.group);
     if (!g) groups.push((g = { to: s.to, name: s.group, emails: [] }));
-    g.emails.push({ id, when: s.when, subject: s.mail.subject, on: on.has(id) });
+    g.emails.push({
+      id,
+      when: s.when,
+      subject: s.mail.subject,
+      on: on.has(id),
+      held: !!heldBack(id),
+    });
   }
   return groups;
 }

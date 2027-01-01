@@ -5,6 +5,7 @@
  * tables and inline styles; the few classes are for the programs that know a dark screen and a narrow one.
  * Nothing says it was opened. What each email says is beside this file (student.ts, parent.ts, tutor.ts). Pure.
  */
+import { POSTAL_ADDRESS } from "@/lib/marketing/offer";
 import { esc } from "@/lib/parent/esc";
 
 const INK = "#1d1a17";
@@ -142,7 +143,10 @@ const OUTLOOK = [
 ] as const;
 
 /** A whole email. `peek` is what an inbox shows beside the subject. */
-export function sheet(e: {
+export function sheet({
+  address = POSTAL_ADDRESS,
+  ...rest
+}: {
   title: string;
   /** "Tuesday, December 22", over the title. */
   over?: string;
@@ -153,10 +157,14 @@ export function sheet(e: {
   foot?: string;
   /** Where these emails are turned off. Left out for one that must be sent (a payment, a session). */
   stop?: string;
+  /** Karman's postal address; none while the setting is empty. A test passes its own. */
+  address?: string;
 }): string {
+  const e = { address, ...rest };
   const quiet = [
     e.foot ? esc(e.foot) : "",
     e.stop ? `<a href="${esc(e.stop)}" style="color:${SOFT}">Stop these emails</a>` : "",
+    e.address ? esc(e.address) : "",
   ].filter(Boolean);
   const round = e.picture ? "0 0 16px 16px" : "16px";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${esc(e.title)}</title><style>${DARK}</style></head>
