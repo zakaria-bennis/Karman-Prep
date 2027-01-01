@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   writer: vi.fn(),
   rights: vi.fn(),
   last: null as { body?: string; parent_email?: string } | null,
+  session: null as { studentId: string | null; start: string } | null,
   insert: vi.fn(),
   update: vi.fn(),
   mail: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   reopenOwnStatus: m.reopen,
   untold: m.untold,
 }));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({ ownSessionById: async () => m.session }));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
   userIdOf: vi.fn(async () => "u-leo"),
@@ -41,14 +43,14 @@ vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: m.rights }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
       const q = {
         select: () => q,
         eq: () => q,
         order: () => q,
         not: () => q,
         limit: () => q,
-        maybeSingle: async () => ({ data: m.last }),
+        maybeSingle: async () => ({ data: table === "users" ? { first_name: "Leo" } : m.last }),
         insert: m.insert,
         update: (row: unknown) => (m.update(row), q),
         is: () => Object.assign(Promise.resolve({ error: null }), { maybeSingle: q.maybeSingle }),
@@ -76,12 +78,14 @@ const send = (text = "Leo worked on circles.") =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.last = null;
+  m.session = { studentId: "u-leo", start: "2026-12-06T02:00:00Z" };
   m.writer.mockResolvedValue({
     kind: "affiliate",
     clerkId: "c-priya",
     userId: "u-priya",
     name: "Priya Shah",
     email: "priya@example.com",
+    zone: "America/Chicago",
   });
   m.take.mockResolvedValue({ ok: true, left: 1, giveBack: m.giveBack });
   m.mail.mockResolvedValue({ data: { id: "msg-1" }, error: null });
@@ -295,7 +299,6 @@ describe("sending a status", () => {
     actionSendCodeStatus({
       studentClerkId: "c-leo",
       email: "Parent@Example.com ",
-      subject: "Leo Status (12/5)",
       text: "Leo worked on circles.",
       sessionId: SESSION,
       ...more,
@@ -324,6 +327,17 @@ describe("sending a status", () => {
     expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION, "Leo worked on circles.", "karman");
   });
 
+  it("writes its subject here: the student, and the day of the session or the one picked", async () => {
+    const subjects = () => m.mail.mock.calls.map(([x]) => x.subject);
+    const page = { subject: "Other words", start: "2026-12-07T18:00:00Z", zone: "America/Chicago" };
+    await mail(page);
+    await mail({ ...page, sessionId: undefined });
+    // a session that is another student's gives no day
+    m.session = { studentId: "u-mia", start: "2026-12-20T18:00:00Z" };
+    await mail(page);
+    expect(subjects()).toEqual(["Leo Status (12/5)", "Leo Status (12/7)", "Leo Status (12/7)"]);
+  });
+
   it("says so when it didn't go, keeps nothing, and gives the try back", async () => {
     m.mail.mockResolvedValue({ data: null, error: { message: "no" } });
     expect((await mail()).ok).toBe(false);
@@ -332,12 +346,15 @@ describe("sending a status", () => {
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 
-  it("counts a changed address (the last one saved, joined again or not), and not a first one or the same one", async () => {
-    const counted = () => m.take.mock.calls.filter(([k]) => k === "status-address:c-priya").length;
+  it("counts a student's first address and a changed one, each to its own limit, and not the same one", async () => {
+    const count = (key: string) => m.take.mock.calls.filter(([k]) => k === key).length;
+    const counted = () => count("status-address:c-priya");
     expect((await mail()).ok).toBe(true);
+    expect(count("status-new-address:c-priya")).toBe(1);
     m.last = { parent_email: "parent@example.com" };
     expect((await mail()).ok).toBe(true);
     expect(counted()).toBe(0);
+    expect(count("status-new-address:c-priya")).toBe(1);
     m.last = { parent_email: "other@example.com" };
     expect((await mail()).ok).toBe(true);
     expect(counted()).toBe(1);
@@ -352,6 +369,25 @@ describe("sending a status", () => {
     expect(m.mail).not.toHaveBeenCalled();
     expect(m.update).not.toHaveBeenCalled();
     expect(m.giveBack).toHaveBeenCalledOnce();
+  });
+
+  it("lets ten new families through on a first evening, and stops before every status of a day is one", async () => {
+    const used = new Map<string, number>();
+    m.take.mockImplementation(async (key: string, most: number) => {
+      const n = (used.get(key) ?? 0) + 1;
+      used.set(key, n);
+      return n > most
+        ? { ok: false, why: "limit" }
+        : { ok: true, left: most - n, giveBack: m.giveBack };
+    });
+    const sent = async (n: number) => {
+      let ok = 0;
+      for (let i = 0; i < n; i++) if ((await mail({ email: `p${i}@example.com` })).ok) ok++;
+      return ok;
+    };
+    expect(await sent(10)).toBe(10);
+    expect(await sent(30)).toBe(5);
+    expect((await mail()).ok).toBe(false);
   });
 
   it("sends nothing to a bad address, past the day's limit, or for another tutor's student", async () => {

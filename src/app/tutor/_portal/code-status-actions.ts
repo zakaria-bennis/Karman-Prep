@@ -12,7 +12,12 @@ import { z } from "zod";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { createAdminClient } from "@/lib/supabase/server";
+import { isTimeZone } from "@/lib/parent/daily-email-schedule";
+import type { TutorCaller } from "@/lib/tutor-portal/access";
 import { codeStudent } from "@/lib/tutor-portal/code-student";
+import { ownSessionById } from "@/lib/tutor-portal/own-sessions";
+import { firstNameOr } from "@/lib/tutor-portal/person-name";
+import { statusSubject } from "@/lib/tutor-portal/status";
 import {
   keepOwnDraft,
   markOwnStatusSent,
@@ -26,9 +31,10 @@ import type { Done } from "./actions";
 
 /** Statuses a tutor may send in a day. */
 const SENT_A_DAY = 40;
-/** Saved addresses a tutor may change in a day. A student's first one is not a change; one after they left the
- *  code and joined again is. */
+/** Saved addresses a tutor may change in a day; one after the student left the code and joined again is a change. */
 const CHANGED_A_DAY = 5;
+/** Students' first addresses a tutor may save in a day: 40 new families take three days. */
+const NEW_A_DAY = 15;
 
 const studentClerkId = z.string().min(1).max(64);
 const text = z.string().trim().min(1).max(3800);
@@ -59,13 +65,32 @@ const sendInput = z.object({
   studentClerkId,
   text,
   sessionId,
-  subject: z.string().trim().min(1).max(120),
+  /** When it was, for one that is not on their Schedule. */
+  start: z.string().datetime().optional().catch(undefined),
+  zone: z.string().refine(isTimeZone).optional().catch(undefined),
   email: z.string().trim().toLowerCase().email().max(254),
 });
 const SENT_ALREADY = "This status has already been sent.";
 const NOT_KEPT = "It wasn't kept here. The copy you have is fine.";
 const NOT_NOW = "It couldn't be sent just now. Open it in your own email instead.";
 const db = () => createAdminClient() as unknown as SupabaseClient;
+
+/** "Maya Status (11/29)": their name as it is here, and the day of the session, else the day picked. */
+async function subjectOf(
+  who: { caller: TutorCaller; studentUserId: string },
+  about: Pick<z.infer<typeof sendInput>, "sessionId" | "start" | "zone">
+): Promise<string> {
+  const [{ data }, session] = await Promise.all([
+    db().from("users").select("first_name").eq("id", who.studentUserId).maybeSingle(),
+    about.sessionId ? ownSessionById(who.caller.userId, about.sessionId).catch(() => null) : null,
+  ]);
+  const start = session?.studentId === who.studentUserId ? session.start : about.start;
+  return statusSubject(
+    firstNameOr(data as { first_name: string | null } | null, "Student"),
+    start ?? new Date().toISOString(),
+    about.zone ?? who.caller.zone
+  );
+}
 
 /** Kept once, however many ways it went out. */
 async function keep(tutorUserId: string, studentUserId: string, body: string): Promise<boolean> {
@@ -156,7 +181,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
       error: "Check the parents' email address, and that the status isn't empty.",
     };
   if (!EMAIL_ON) return { ok: false, error: "Email is off here. Open it in your own email." };
-  const { studentClerkId: student, email, subject, text: body } = parsed.data;
+  const { studentClerkId: student, email, text: body } = parsed.data;
   const who = await codeStudent(student);
   if (typeof who === "string") return { ok: false, error: who };
   const { caller, studentUserId } = who;
@@ -180,15 +205,19 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     .limit(1)
     .maybeSingle();
   const had = (saved as { parent_email: string } | null)?.parent_email;
-  const change =
-    had && had !== email ? takeAsk(`status-address:${caller.clerkId}`, CHANGED_A_DAY) : null;
-  if (unread || (change && !(await change).ok)) {
+  const room = async () =>
+    had === email ||
+    (had
+      ? await takeAsk(`status-address:${caller.clerkId}`, CHANGED_A_DAY)
+      : await takeAsk(`status-new-address:${caller.clerkId}`, NEW_A_DAY)
+    ).ok;
+  if (unread || !(await room())) {
     await taken.giveBack();
     return {
       ok: false,
       error: unread
         ? NOT_NOW
-        : "You've changed a lot of addresses today. Open it in your own email instead.",
+        : `You've ${had ? "changed a lot of" : "added a lot of new"} addresses today. Open it in your own email instead.`,
     };
   }
   await db()
@@ -197,6 +226,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
     .eq("student_user_id", studentUserId)
     .is("removed_at", null);
   const id = parsed.data.sessionId;
+  const subject = await subjectOf(who, parsed.data);
   // about no session, the same words to the same address are the same email
   const same = JSON.stringify([caller.userId, studentUserId, email, subject, body]);
   const once = id ?? createHash("sha256").update(same).digest("hex");

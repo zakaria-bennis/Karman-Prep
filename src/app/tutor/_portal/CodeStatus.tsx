@@ -378,9 +378,10 @@ export function CodeStatus({
       const r = await actionSendCodeStatus({
         studentClerkId: v.clerkId,
         email,
-        subject: draft.subject,
         text,
         sessionId: held?.id,
+        start: start ?? undefined,
+        zone: zoneHere(),
       }).catch(() => null);
       if (r?.ok) {
         gone("karman", `Sent to ${email.trim()}.${andHomework}`);
