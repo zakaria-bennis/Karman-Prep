@@ -69,9 +69,9 @@ const WORD: Partial<Record<Session["state"], string>> = {
   unclear: "We're checking this one",
 };
 
-/** A past session opens only on its recording, once there is one to play. */
+/** A past session opens only on its recording, once there is one to play; an outside tutor's has nothing to change. */
 const opens = (s: Session) =>
-  s.state === "booked" || (!WORD[s.state] && s.recording?.state === "ready");
+  (s.state === "booked" && !s.outside) || (!WORD[s.state] && s.recording?.state === "ready");
 
 /** Being made, or tried again after it failed. */
 const onItsWay = (s: Session) => s.recording?.state === "making" || s.recording?.state === "failed";
@@ -144,16 +144,18 @@ function Row({
         </b>
         <small>
           {WORD[session.state] ??
-            (onItsWay(session)
-              ? "Recording on its way"
-              : session.focus.length > 0
-                ? session.focus.join(", ")
-                : (session.note ??
-                  (session.state === "booked"
-                    ? "Open session"
-                    : opens(session)
-                      ? "Recording"
-                      : "Done")))}
+            (session.outside
+              ? `With ${session.outside}`
+              : onItsWay(session)
+                ? "Recording on its way"
+                : session.focus.length > 0
+                  ? session.focus.join(", ")
+                  : (session.note ??
+                    (session.state === "booked"
+                      ? "Open session"
+                      : opens(session)
+                        ? "Recording"
+                        : "Done")))}
         </small>
       </span>
       <i>{session.minutes === 60 ? "1h" : session.minutes === 90 ? "1.5h" : "2h"}</i>
@@ -209,7 +211,10 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   /* a real student's own schedule is put in place after the first paint; until then the made-up
      one is never drawn */
   const waiting = real !== null && !loaded;
-  const { upcoming, past: gone } = split(account, now);
+  const { upcoming: booked, past: gone } = split(account, now);
+  const upcoming = [...booked, ...(real?.outside ?? NONE).filter((s) => now < endOf(s))].sort(
+    (a, b) => a.start - b.start
+  );
   // past its end and maybe still being held: its card and its Join stay, and it is behind once they go
   const late = useRunningOver(
     loaded ? gone.filter((s) => s.state === "done") : NONE,

@@ -102,6 +102,40 @@ it("once joined, reads again when the student comes back to the page, and an end
   expect(screen.queryByRole("button", { name: "Join" })).toBeNull();
 });
 
+describe("a session of an outside tutor's", () => {
+  const outside = (hours: number, joinUrl?: string) => ({
+    ...{ id: `o${hours}`, start: START + hours * 60 * MIN, minutes: 60, focus: [] },
+    ...{ state: "booked", joinUrl, outside: "Joan" },
+  });
+
+  it("is the next one on its card, joined there, with no Move or Cancel and no hours", () => {
+    h.real = { ...page("https://zoom.us/j/1"), outside: [outside(-1, "https://zoom.us/j/9")] };
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    vi.setSystemTime(START - 62 * MIN);
+    render(<Schedule onGo={() => {}} />);
+    const card = screen.getByRole("region", { name: "Next session" });
+    expect(card).toHaveTextContent("With Joan");
+    expect(screen.queryByRole("button", { name: "Move" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    act(() => screen.getByRole("button", { name: "Join" }).click());
+    expect(opened.mock.calls[0][0]).toBe("https://zoom.us/j/9");
+    expect(screen.getByLabelText("Hours")).toHaveTextContent("19");
+  });
+
+  it("is on the list with nothing to open, and without a link their Karman tutor is not asked for it", () => {
+    h.real = { ...page("https://zoom.us/j/1"), outside: [outside(24)] };
+    const { unmount } = render(<Schedule onGo={() => {}} />);
+    const row = screen.getByRole("region", { name: "Sessions" }).querySelector("li")!;
+    expect(row).toHaveTextContent("With Joan");
+    expect(row.querySelector("button")).toBeNull();
+    unmount();
+    vi.setSystemTime(START + 24 * 60 * MIN);
+    render(<Schedule onGo={() => {}} />);
+    expect(screen.getByText("This session has no link yet. Ask Joan for it.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Message/ })).toBeNull();
+  });
+});
+
 const room = (n: number) => `https://zoom.us/j/${n}`;
 const settle = async (minutes: number) => {
   for (let i = 0; i < minutes; i += 1)

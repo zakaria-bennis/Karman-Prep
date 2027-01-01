@@ -226,7 +226,7 @@ export function Next({
         <p className={styles.time}>
           {clock(session.start)} to {clock(endOf(session))}
         </p>
-        {(session.focus.length > 0 || session.note) && (
+        {(session.focus.length > 0 || session.note || session.outside) && (
           <p className={styles.tags}>
             {session.focus.map((f) => (
               <span key={f} data-kind={subjectOf(f)}>
@@ -234,6 +234,7 @@ export function Next({
               </span>
             ))}
             {session.note && <em>{session.note}</em>}
+            {session.outside && <em>With {session.outside}</em>}
           </p>
         )}
         <div className={styles.acts}>
@@ -245,10 +246,15 @@ export function Next({
           )}
           {door === "in" ? null : noLink ? (
             <>
-              <button type="button" className={styles.join} onClick={onChat}>
-                Message {tutorFirst()}
-              </button>
-              <small>This session has no link yet. Ask {tutorFirst()} for it.</small>
+              {/* an outside tutor has no Chat here */}
+              {!session.outside && (
+                <button type="button" className={styles.join} onClick={onChat}>
+                  Message {tutorFirst()}
+                </button>
+              )}
+              <small>
+                This session has no link yet. Ask {session.outside ?? tutorFirst()} for it.
+              </small>
             </>
           ) : (
             <button
@@ -275,7 +281,7 @@ export function Next({
               )}
             </button>
           )}
-          {door === "early" && (
+          {door === "early" && !session.outside && (
             <Changes
               account={account}
               session={session}

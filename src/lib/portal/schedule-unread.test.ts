@@ -140,3 +140,38 @@ it("a saved spot is read once more when it fails, and is never told as not saved
   expect((await open("cohort", "live_event_rsvps", 1)).workshops[0].saved).toBe(true);
   expect((await open("cohort", "live_event_rsvps")).workshops[0].saved).toBeNull();
 });
+
+it("a Private student on an outside tutor's code finds that tutor's sessions, and no hours go to them", async () => {
+  const base = student("private-10");
+  const outside = "outside-1";
+  const own = { student_user_id: MADE_UP.userId, minutes: 60, canceled_at: null };
+  state.db = memorySupabase({
+    ...base,
+    users: [
+      ...base.users,
+      { id: outside, clerk_id: "c_outside", role: "affiliate_tutor", first_name: "Joan" },
+    ],
+    tutor_affiliates: [{ id: "af1", tutor_user_id: outside }],
+    tutor_affiliate_redemptions: [
+      { affiliate_id: "af1", student_user_id: MADE_UP.userId, removed_at: null },
+    ],
+    tutor_own_sessions: [
+      {
+        ...own,
+        id: "o1",
+        tutor_user_id: outside,
+        starts_at: iso(3),
+        join_url: "https://zoom.example/o1",
+      },
+      // a tutor whose code they left
+      { ...own, id: "o2", tutor_user_id: "outside-2", starts_at: iso(4), join_url: null },
+    ],
+  } as never);
+  const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+  const data = await loadPortalData(ctx, undefined, { sittings: "none" });
+  expect(data.schedule?.outside).toMatchObject([
+    { id: "o1", minutes: 60, outside: "Joan", joinUrl: "https://zoom.example/o1" },
+  ]);
+  expect(data.schedule?.account.sessions.map((s) => s.id)).toEqual(["b1"]);
+  expect(data.homework?.classes.map((c) => c.joinUrl)).toEqual(["https://zoom.example/o1", LINK]);
+});

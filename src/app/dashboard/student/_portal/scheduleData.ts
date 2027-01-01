@@ -74,6 +74,8 @@ export interface Session {
   moved?: boolean;
   /** What there is of its recording; nothing while recordings are off (lib/recordings). */
   recording?: RecordingView;
+  /** Set by a tutor from outside Karman, by first name: it takes no hours, and is changed only by them. */
+  outside?: string;
 }
 export interface Account {
   pack: Pack;

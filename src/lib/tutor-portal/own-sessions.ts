@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { zoomGap, type ZoomGap } from "./no-transcript";
 import { zoomOpenTo } from "./links";
+import { firstNameOr } from "./person-name";
 import { personalZoomLinks } from "./zoom-links";
 import { keepTranscript, zoomMeeting, zoomTranscript } from "./zoom";
 import { inWindow } from "./zoom-parts";
@@ -179,32 +180,45 @@ export type OwnSessionRow = Pick<
 >;
 export const OWN_SESSION_COLUMNS = "id, tutor_user_id, starts_at, minutes, join_url";
 
-/** Those of the tutor whose code the student is on, for their own calendar. */
+export interface StudentOwnSession {
+  id: string;
+  start: string;
+  end: string;
+  join: string | null;
+  /** The tutor's first name, when it is saved. */
+  tutor: string | null;
+}
+
+/** Those of the tutor whose code the student is on, for their own calendar. Throws when that can't be read. */
 export async function ownSessionsOfStudent(
   studentUserId: string,
   rows: readonly OwnSessionRow[]
-): Promise<{ id: string; start: string; end: string; join: string | null; tutorId: string }[]> {
+): Promise<StudentOwnSession[]> {
   if (rows.length === 0) return [];
   const d = db();
   // a student who left the code no longer has that tutor's sessions
-  const { data: on } = await d
+  const { data: on, error } = await d
     .from("tutor_affiliate_redemptions")
     .select("tutor_affiliates(tutor_user_id)")
     .eq("student_user_id", studentUserId)
     .is("removed_at", null)
     .maybeSingle();
+  if (error) throw error;
   const tutorId = (on as { tutor_affiliates: { tutor_user_id: string } | null } | null)
     ?.tutor_affiliates?.tutor_user_id;
   if (!tutorId) return [];
-  const link = (await personalZoomLinks(d, [tutorId])).get(tutorId) ?? null;
+  const [links, { data: tutor }] = await Promise.all([
+    personalZoomLinks(d, [tutorId]),
+    d.from("users").select("first_name, last_name").eq("id", tutorId).maybeSingle(),
+  ]);
   return rows
     .filter((r) => r.tutor_user_id === tutorId)
     .map((r) => ({
       id: r.id,
       start: r.starts_at,
       end: endOf(r),
-      join: r.join_url ?? link,
-      tutorId,
+      join: r.join_url ?? links.get(tutorId) ?? null,
+      tutor: firstNameOr(tutor, "") || null,
     }));
 }
 

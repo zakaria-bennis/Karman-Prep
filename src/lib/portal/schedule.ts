@@ -16,6 +16,7 @@ import { recordingViews } from "@/lib/recordings/read";
 import type { RecordingView } from "@/lib/recordings/rules";
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
+import type { StudentOwnSession } from "@/lib/tutor-portal/own-sessions";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 
 export interface RealSchedule {
@@ -24,7 +25,21 @@ export interface RealSchedule {
   tutor: { name: string; clerkId: string; eventTypeId: number | null } | null;
   /** The SAT, as a time, when the student entered one. */
   satDay: number | null;
+  /** Sessions an outside tutor set with them: on no package, and changed only by that tutor. */
+  outside?: Session[];
 }
+
+/** An outside tutor's sessions with a Private student, as Schedule shows them. */
+export const outsideOf = (own: readonly StudentOwnSession[]): Session[] =>
+  own.map((s) => ({
+    id: s.id,
+    start: Date.parse(s.start),
+    minutes: (Date.parse(s.end) - Date.parse(s.start)) / 60_000,
+    focus: [],
+    state: "booked",
+    joinUrl: s.join ?? undefined,
+    outside: s.tutor ?? "your tutor",
+  }));
 
 /** `tutorLink`: the personal Zoom link of the tutor who holds it, for a session with no meeting of its own. */
 export function sessionOf(
