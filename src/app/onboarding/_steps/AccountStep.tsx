@@ -164,7 +164,10 @@ export function AccountStep({
                       value={email}
                       aria-invalid={problem === "email" || problem === "noEmail" || undefined}
                       aria-describedby={problem ? "ob-acct-msg" : undefined}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (problem === "noEmail" && e.target.value.trim()) flow.clearProblem();
+                      }}
                     />
                   </label>
                   {trouble}

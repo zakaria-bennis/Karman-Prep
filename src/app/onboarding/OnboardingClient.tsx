@@ -461,11 +461,13 @@ export default function OnboardingClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: "student" }),
       }).catch(() => {});
-    try {
-      forgetKept();
-    } catch {
-      // nothing kept, nothing to clear
-    }
+    // to a payment page or the free call they may come back: the answers open again where they were
+    if (href === LEVEL_CHECK)
+      try {
+        forgetKept();
+      } catch {
+        // nothing kept, nothing to clear
+      }
     // a plan goes on the student's account: checkout says so to a parent with no student connected yet, and keeps
     // what they picked. It has to find a parent there, so the account becomes one first
     await becoming.current;

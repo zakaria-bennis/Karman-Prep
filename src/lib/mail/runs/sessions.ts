@@ -16,6 +16,7 @@ import {
   dayOf,
   links,
   nameOf,
+  type ParentOf,
   pages,
   parentsOf,
   people,
@@ -377,28 +378,31 @@ const absent =
             db,
             all.map((b) => b.student_id)
           )
-        : new Map<string, Person[]>(),
+        : new Map<string, ParentOf[]>(),
     ]);
     return all.flatMap((b) => {
       const student = who.get(b.student_id);
       if (!student) return [];
-      return (to === "student" ? [student] : (parents.get(b.student_id) ?? [])).map((p) => ({
-        about: `booking:${b.id}`,
-        userId: p.id,
-        to: p.email,
-        mail: tutorAbsent({
-          to,
-          student: nameOf(student),
-          tutor: nameOf(who.get(b.tutor_id), "the tutor"),
-          session: sessionAt(
-            new Date(b.scheduled_start),
-            new Date(b.scheduled_end),
-            p.time_zone,
-            student.time_zone
-          ),
-          url: to === "student" ? links.student("schedule") : links.parent(student.id, "schedule"),
-        }),
-      }));
+      return ((to === "student" ? [student] : (parents.get(b.student_id) ?? [])) as ParentOf[]).map(
+        (p) => ({
+          about: `booking:${b.id}`,
+          userId: p.id,
+          to: p.email,
+          mail: tutorAbsent({
+            to,
+            student: nameOf(student, p.calls),
+            tutor: nameOf(who.get(b.tutor_id), "the tutor"),
+            session: sessionAt(
+              new Date(b.scheduled_start),
+              new Date(b.scheduled_end),
+              p.time_zone,
+              student.time_zone
+            ),
+            url:
+              to === "student" ? links.student("schedule") : links.parent(student.id, "schedule"),
+          }),
+        })
+      );
     });
   };
 export const studentTutorAbsent = absent("student");

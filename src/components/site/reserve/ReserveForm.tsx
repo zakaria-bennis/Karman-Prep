@@ -31,13 +31,13 @@ import {
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { track } from "@/lib/analytics/client";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
-import { formatPhone, okName } from "@/lib/marketing/lead-rules";
+import { formatPhone, savedName } from "@/lib/marketing/lead-rules";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 import { ROUTES } from "../routes";
 import { keptForm } from "../live/kept";
-import { INPUT, OK, WRONG, problem, tidied, type Field } from "./fields";
+import { INPUT, OK, WRONG, fullName, knownName, problem, tidied, type Field } from "./fields";
 
 type Who = "parent" | "student";
 type Pay = "full" | "installments";
@@ -59,10 +59,6 @@ const typedBy = (me: ReserveMe) =>
   keptForm<Record<Field, string>>(`karman-reserve:${me.account ?? ""}`);
 const classOf = (me: ReserveMe) =>
   keptForm<{ program: string }>(`karman-class:${me.account ?? ""}`, "device");
-/** The account's first name when a seat can hold it. One it cannot (a digit in it) would be refused at every
- *  step with nothing on the page to put right, so then the form asks. */
-const knownName = (me: ReserveMe): string => (okName(me.firstName) ? me.firstName : "");
-
 /** The account's unfinished reservation, carried on with. */
 export interface ReserveOpen {
   id: string;
@@ -113,7 +109,7 @@ function opening(
     pay: false,
   };
   const step = STEPS.findIndex((x) => !answered[x]);
-  return { role, program, student, name: role === "parent" ? me.fullName : "", skip, step };
+  return { role, program, student, name: role === "parent" ? fullName(me) : "", skip, step };
 }
 
 export default function ReserveForm({
@@ -158,7 +154,7 @@ export default function ReserveForm({
   const name = STEPS[step];
   const say = who ?? "parent";
   // a parent's own account already has their name
-  const nameKnown = who === "parent" && okName(me.fullName) && me.fullName.trim().length > 0;
+  const nameKnown = who === "parent" && Boolean(fullName(me));
   const stepRef = useRef(0);
   useEffect(() => {
     stepRef.current = step;
@@ -169,17 +165,21 @@ export default function ReserveForm({
     const typed = typedBy(me).read();
     if (fromPricing) classOf(me).keep({ program: fromPricing });
     const now = opening(programs, me, open, readKnown(), fromPricing, classOf(me).read().program);
+    // another child was typed and the page loaded again before it was saved: their step opens with that name, or the
+    // seat would be paid for under the one before
+    const other = typed.student && savedName(typed.student);
+    const renamed = Boolean(open?.student && other && other !== open.student);
     setWho(now.role);
     setProgram(now.program);
     setV((old) => ({
       ...old,
       email: old.email || typed.email || "",
-      student: now.student || old.student || typed.student || "",
+      student: (renamed && typed.student) || now.student || old.student || typed.student || "",
       name: old.name || now.name || typed.name || "",
       phone: old.phone || typed.phone || "",
     }));
     setSkip(now.skip);
-    setStep(now.step);
+    setStep(renamed ? Math.min(now.step, at("student")) : now.step);
     setReady(true);
   }, [programs, me, open, fromPricing]);
 
@@ -203,8 +203,7 @@ export default function ReserveForm({
       card.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     wasBusy.current = busy;
   }, [busy]);
-  // the reason sits under the choices, which on a phone is past the bottom of the screen: brought up,
-  // or the press looks as if it did nothing
+  // the reason sits under the choices, past the bottom of a phone's screen: brought up
   const why = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (bad.form) why.current?.scrollIntoView?.({ block: "nearest" });
@@ -309,9 +308,8 @@ export default function ReserveForm({
     }
     return !first;
   };
-  /** A save that never reached the server (the connection dropped, or the server did not answer)
-   *  fails like one the server refused: the form keeps what was typed and shows its "didn't go through"
-   *  line, where an uncaught error in the transition would put up the error screen instead. */
+  /** A save that never reached the server fails like one the server refused: the form keeps what was typed and says
+   *  "didn't go through", where an uncaught error in the transition would put up the error screen. */
   const reach = <T,>(call: Promise<T>) =>
     call.catch(() => ({ ok: false as const, error: "server" as const }));
   const failed = ({ error, line }: { error: string; line?: string }) => {
@@ -455,8 +453,18 @@ export default function ReserveForm({
                 const skipName = k === "student" && Boolean(knownName(me));
                 setV((old) => ({
                   ...old,
-                  student: skipName ? knownName(me) : old.student,
-                  name: old.name || (k === "parent" ? me.fullName : ""),
+                  // the account's own name, put in for the other answer, is not the other person's
+                  student: skipName
+                    ? knownName(me)
+                    : old.student === knownName(me)
+                      ? ""
+                      : old.student,
+                  name:
+                    k === "parent"
+                      ? old.name || fullName(me)
+                      : old.name === fullName(me)
+                        ? ""
+                        : old.name,
                 }));
                 setSkip((old) => ({ ...old, student: skipName }));
                 go(at(k === "parent" ? "student" : "email"));

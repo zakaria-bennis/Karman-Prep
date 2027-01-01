@@ -58,6 +58,8 @@ export interface AccountFlow {
   sendAgain: () => Promise<void>;
   /** Back to the ways in, to use another email. */
   startOver: () => void;
+  /** What was wrong has been put right. */
+  clearProblem: () => void;
 }
 
 /** The code being waited for, and the email it went to. */
@@ -412,7 +414,10 @@ export function useAccountFlow({
     setSentAgain(false);
   }, []);
 
+  const clearProblem = useCallback(() => setProblem(null), []);
+
   return {
+    clearProblem,
     stage,
     returning,
     email,

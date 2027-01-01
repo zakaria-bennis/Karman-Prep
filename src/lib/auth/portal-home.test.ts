@@ -28,6 +28,8 @@ it("knows an address that nothing can read, which would stop Clerk's own form", 
     expect(unreadable(bad)).toBe(true);
     expect(safeNext(bad)).toBe("/portal");
   }
+  // a sign-in page that leads to itself ends on an empty form
+  expect(unreadable("/auth/sign-in")).toBe(true);
   for (const fine of [undefined, "", "/reserve?sat=x", "https://elsewhere.test/"])
     expect(unreadable(fine)).toBe(false);
 });

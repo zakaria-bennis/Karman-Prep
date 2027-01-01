@@ -452,6 +452,33 @@ export default function CabinStage({
     };
   }, []);
 
+  // a password found in a leak: Clerk says so, and a tenth of a second later takes it away for "meets all the
+  // requirements". It stays until the password is changed
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const at = ".cl-signUp-start .cl-formField__password";
+    const keep = new MutationObserver(() => {
+      const field = root.querySelector<HTMLElement>(at);
+      const said = field?.querySelector(".cl-formFieldErrorText")?.textContent;
+      if (!field || !said || field.dataset.refused === said) return;
+      field.dataset.refused = said;
+      field.querySelector("input")?.setAttribute("aria-description", said);
+    });
+    const typed = (e: Event) => {
+      const field = (e.target as HTMLElement).closest<HTMLElement>(at);
+      if (!field?.dataset.refused) return;
+      delete field.dataset.refused;
+      field.querySelector("input")?.removeAttribute("aria-description");
+    };
+    keep.observe(root, { childList: true, subtree: true, characterData: true });
+    root.addEventListener("input", typed);
+    return () => {
+      keep.disconnect();
+      root.removeEventListener("input", typed);
+    };
+  }, []);
+
   // once the email field is unfolded, the cursor goes straight into it; folded away again, the focus goes
   // to the pill that opened it, since the Back button just pressed is gone
   const unfolded = useRef(false);

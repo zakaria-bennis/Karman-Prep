@@ -26,6 +26,8 @@ export const problem = (k: Field, value: string) =>
 /** What a field shows of what is typed in it: a phone number set out, a name with nothing but its letters. */
 export const tidied = (k: Field, field: HTMLInputElement, event?: Event) =>
   k === "phone" ? tidyPhone(field, event) : k === "email" ? field.value : tidyName(field, event);
+/** The longest a seat holds (lib/reserve/schemas.ts). */
+export const MAX = { name: 80, student: 40 } as const;
 export const INPUT: Record<Field, Record<string, string | number | boolean>> = {
   email: {
     type: "email",
@@ -42,7 +44,7 @@ export const INPUT: Record<Field, Record<string, string | number | boolean>> = {
     autoCapitalize: "words",
     autoCorrect: "off",
     spellCheck: false,
-    maxLength: 80,
+    maxLength: MAX.name,
   },
   student: {
     type: "text",
@@ -50,7 +52,15 @@ export const INPUT: Record<Field, Record<string, string | number | boolean>> = {
     autoCapitalize: "words",
     autoCorrect: "off",
     spellCheck: false,
-    maxLength: 40,
+    maxLength: MAX.student,
   },
   phone: PHONE_INPUT,
 };
+
+/** The account's first name when a seat can hold it. One it cannot (a digit in it) would be refused at every
+ *  step with nothing on the page to put right, so then the form asks. */
+export const knownName = (me: { firstName: string }): string =>
+  okName(me.firstName) && me.firstName.length <= MAX.student ? me.firstName : "";
+/** And its full name, for a parent's own seat. */
+export const fullName = (me: { fullName: string }): string =>
+  okName(me.fullName) && me.fullName.length <= MAX.name ? me.fullName.trim() : "";

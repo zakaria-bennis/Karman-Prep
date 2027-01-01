@@ -79,11 +79,25 @@ async function withPlan({ db }: Run, clerkIds: string[]): Promise<Set<string>> {
   ]);
   return new Set([...subs, ...grants].map((r) => r.user_id));
 }
-async function levelChecked({ db }: Run, ids: string[]): Promise<Set<string>> {
-  const done = await rowsOf<{ user_id: string }>(ids, (part, from, to) =>
-    db.from("diagnostic_results").select("user_id").in("user_id", part).order("id").range(from, to)
-  );
-  return new Set(done.map((r) => r.user_id));
+/** Who has a starting score already: from the level check, or from an exam (a class opens with the placement exam). */
+async function scored(run: Run, all: readonly Person[]): Promise<Set<string>> {
+  const [checks, exams] = await Promise.all([
+    rowsOf<{ user_id: string }>(
+      all.map((p) => p.id),
+      (part, from, to) =>
+        run.db
+          .from("diagnostic_results")
+          .select("user_id")
+          .in("user_id", part)
+          .order("id")
+          .range(from, to)
+    ),
+    scoredExams(
+      run,
+      all.map((p) => p.clerk_id)
+    ),
+  ]);
+  return new Set([...checks.map((r) => r.user_id), ...exams.map((e) => e.student_id)]);
 }
 
 /** Half an hour after sign-up, so someone who pays or takes the level check at once is not told to. */
@@ -94,13 +108,10 @@ export const welcomeFree: Reader = async (run) => {
       run,
       fresh.map((p) => p.clerk_id)
     ),
-    levelChecked(
-      run,
-      fresh.map((p) => p.id)
-    ),
+    scored(run, fresh),
   ]);
   return fresh
-    .filter((p) => !paid.has(p.clerk_id) && !checked.has(p.id))
+    .filter((p) => !paid.has(p.clerk_id) && !checked.has(p.id) && !checked.has(p.clerk_id))
     .map((p) => to(p, "account", say.welcomeFree({ first: first(p), url: links.levelCheck() })));
 };
 
@@ -109,12 +120,9 @@ export const levelCheckWaiting: Reader = async (run) => {
   const quiet = (
     await newPeople(run.db, "student", ago(run.now, 3 * DAY), ago(run.now, 2 * DAY))
   ).filter((p) => between(run.now, p.time_zone, 16, 19));
-  const checked = await levelChecked(
-    run,
-    quiet.map((p) => p.id)
-  );
+  const checked = await scored(run, quiet);
   return quiet
-    .filter((p) => !checked.has(p.id))
+    .filter((p) => !checked.has(p.id) && !checked.has(p.clerk_id))
     .map((p) => to(p, "once", say.levelCheckWaiting({ first: first(p), url: links.levelCheck() })));
 };
 

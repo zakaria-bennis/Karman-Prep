@@ -30,19 +30,23 @@ const STOP: Record<EmailKind, (userId: string) => Promise<void>> = {
   "session-reminder": stopSessionReminders,
   updates: stopUpdates,
 };
-/** What the page calls it: "Stop the daily email?" */
+/** What the page calls it: "Stop the daily email?", "The daily email is off" */
 const NAME: Record<EmailKind, string> = {
   "student-daily": "daily email",
   "parent-daily": "daily email",
   "session-reminder": "session reminder",
-  updates: "progress email",
+  updates: "news and reminders",
 };
 const BACK: Record<EmailKind, string> = {
   "student-daily": "Your study plan is still in your portal every day.",
   "parent-daily": "You can turn it back on in your parent portal, under Account.",
   "session-reminder": "Your sessions are still in your portal.",
-  updates: "You still get the ones about payments and booked sessions.",
+  updates: "You still get the ones about payments, sessions and your account.",
 };
+
+/** "The daily email is off", "News and reminders are off". */
+const now = (kind: EmailKind, how: string) =>
+  kind === "updates" ? `News and reminders are ${how}` : `The ${NAME[kind]} is ${how}`;
 
 const read = (req: Request) => readStopLink(new URL(req.url).searchParams, process.env.CRON_SECRET);
 const broken = () =>
@@ -53,7 +57,7 @@ const press = (label: string, on = false) =>
 /** It is off; the progress emails have no setting in a portal that turns all of them on again, so that is here. */
 const off = (kind: EmailKind) =>
   page(
-    `${title(`The ${NAME[kind]} is off`)}<p style="margin:0 0 24px">${BACK[kind]}</p>${kind === "updates" ? press("Turn it back on", true) : ""}`
+    `${title(now(kind, "off"))}<p style="margin:0 0 24px">${BACK[kind]}</p>${kind === "updates" ? press("Turn them back on", true) : ""}`
   );
 
 export async function GET(req: Request) {
@@ -62,7 +66,14 @@ export async function GET(req: Request) {
   // one already stopped says so; when that cannot be read, asking again does no harm
   if (who.kind === "updates" && (await stoppedBy(who.userId).catch(() => null)) === "all")
     return off(who.kind);
-  return page(`${title(`Stop the ${NAME[who.kind]}?`)}${press("Stop the email")}`);
+  // one link stops them all: said before the press, with what goes on
+  const all =
+    who.kind === "updates"
+      ? `<p style="margin:0 0 24px">All of them stop, not only the one you opened. ${BACK.updates}</p>`
+      : "";
+  return page(
+    `${title(`Stop ${all ? "" : "the "}${NAME[who.kind]}?`)}${all}${press(all ? "Stop them" : "Stop the email")}`
+  );
 }
 
 export async function POST(req: Request) {
@@ -73,7 +84,7 @@ export async function POST(req: Request) {
   try {
     if (on) {
       await resumeUpdates(who.userId);
-      return page(title(`The ${NAME[who.kind]} is back on`));
+      return page(title(now(who.kind, "back on")));
     }
     await STOP[who.kind](who.userId);
   } catch (error) {

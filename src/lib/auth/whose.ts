@@ -28,7 +28,9 @@ declare global {
 
 /** The account in Clerk's session cookie: null when nobody is signed in, undefined when it cannot be told. */
 const body = `(function () {
-  var KEY = "karman:whose", at;
+  var KEY = "karman:whose", CHANGED = "karman:whose-changed";
+  // whose page this is: the first account seen on it
+  var mine;
   function asCookie() {
     try {
       if (!${SESSION_COOKIE}.test(document.cookie)) return null;
@@ -52,23 +54,44 @@ const body = `(function () {
     } catch (e) {}
     return held;
   }
+  /** The page again, as a new visit: a reload would put back into the fields what was typed there. */
+  function afresh() {
+    location.replace(location.pathname + location.search);
+  }
+  function differs(who) { return !!mine && who !== undefined && who !== mine; }
   window.karmanWhose = function (who) {
     if (who === undefined) who = asCookie();
     if (who === undefined) return;
-    at = who;
+    var was;
+    try { was = sessionStorage.getItem(KEY); if (was && was !== who) sessionStorage.setItem(CHANGED, "1"); } catch (e) {}
     settle("localStorage", ${JSON.stringify(ON_DEVICE)}, who);
-    return settle("sessionStorage", ${JSON.stringify(IN_TAB)}, who);
+    var held = settle("sessionStorage", ${JSON.stringify(IN_TAB)}, who);
+    // Clerk says it on a page that is open: what is on the screen goes too, but never from the page whose own button
+    // signs out, which goes somewhere of its own
+    if (differs(who) && !window.karmanLeaves) afresh();
+    mine = mine || who || undefined;
+    return held;
   };
   window.karmanWhose();
-  // a page opened by one account, seen after it signed out or another came: with Back, or in another tab. There it is
-  // loaded again only for what was typed in it, and never the page whose own button signs out
-  function again(back) {
-    var now = asCookie();
-    if (window.karmanLeaves && !back) return;
-    if (at && now !== undefined && now !== at && (window.karmanWhose(now) || back)) location.reload();
+  // gone back to, in a tab where the account has changed: the browser fills the fields in again by itself, with what
+  // the one before typed
+  try {
+    var how = performance.getEntriesByType("navigation")[0];
+    if (how && how.type === "back_forward" && sessionStorage.getItem(CHANGED)) afresh();
+  } catch (e) {}
+  // kept whole by the browser, and shown again with Back
+  addEventListener("pageshow", function (e) { if (e.persisted && differs(asCookie())) afresh(); });
+  // signed out, or another account, in another tab: the cookie may follow a moment after the word of it
+  var asking;
+  function look(tries) {
+    clearTimeout(asking);
+    if (!mine || window.karmanLeaves) return;
+    if (differs(asCookie())) return afresh();
+    if (tries) asking = setTimeout(look, 250, tries - 1);
   }
-  addEventListener("storage", function (e) { if (e.key === KEY) again(false); });
-  addEventListener("pageshow", function (e) { if (e.persisted) again(true); });
+  addEventListener("storage", function (e) { if (e.key === KEY && e.newValue !== mine) look(12); });
+  // a tab the browser had put to sleep was told nothing
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) look(0); });
 })();`;
 
 export const whoseBootScript = () => body;

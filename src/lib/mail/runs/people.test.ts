@@ -12,8 +12,10 @@ vi.mock("@/lib/chat/extras", () => ({
 }));
 vi.mock("@/lib/supabase/queries/chat", () => ({ stillTeaches: async () => false }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: async () => ({ planId: "free" }) }));
+import { nameOf, parentsOf } from "./kit";
 import { connected } from "./parent";
 import { declined, seatEnds, tutorLost } from "./people";
+import { welcomeFree } from "./student";
 
 const person = (id: string, first_name: string, role: string) => ({
   id,
@@ -202,4 +204,36 @@ it("a student with no name yet goes by what the parent typed for the link, so tw
   expect(words[0]).toContain("Leo");
   expect(words[1]).toContain("Maya");
   expect(words[1]).not.toContain("Mimi");
+  // every later email of theirs says the same name
+  const mine = (await parentsOf(db.client as never, ["a", "b"])).get("a");
+  expect(mine?.map((p) => nameOf(undefined, p.calls))).toEqual(["Leo"]);
+});
+
+it("nobody with a score is asked to find their starting score, whichever test gave it", async () => {
+  const early = "2026-12-31T05:00:00Z";
+  const made = ["new", "checked", "examined"].map((id) => ({
+    ...person(id, "", "student"),
+    created_at: early,
+  }));
+  const db = memorySupabase({
+    users: made,
+    subscriptions: [],
+    plan_grants: [],
+    diagnostic_results: [{ id: "d", user_id: "checked" }],
+    exam_sittings: [
+      {
+        id: "e",
+        student_id: "c_examined",
+        completed_at: early,
+        total: 400,
+        result: { total: 400 },
+      },
+    ],
+  });
+  const due = await welcomeFree({
+    db: db.client as never,
+    now: new Date(at),
+    since: "2026-12-30T06:00:00Z",
+  });
+  expect(due.map((d) => d.userId)).toEqual(["new"]);
 });

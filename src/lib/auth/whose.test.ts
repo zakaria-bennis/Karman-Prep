@@ -22,12 +22,28 @@ const left = () =>
     .concat(localStorage.getItem("karman:known"))
     .filter(Boolean).length;
 
+/** What each load listens to, taken away after its test: a real page is gone by then. */
+let listening: [EventTarget, string, EventListener][] = [];
 beforeEach(() => {
+  for (const on of [window, document]) {
+    const listen = on.addEventListener.bind(on) as (type: string, heard: EventListener) => void;
+    vi.spyOn(on, "addEventListener").mockImplementation(((type: string, heard: EventListener) => {
+      listening.push([on, type, heard]);
+      listen(type, heard);
+    }) as never);
+  }
   sessionStorage.clear();
   localStorage.clear();
   vi.spyOn(document, "cookie", "get").mockImplementation(() => cookie);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  listening.forEach(([on, type, heard]) => on.removeEventListener(type, heard));
+  listening = [];
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.karmanLeaves = undefined;
+});
 
 it("goes when the account signs out, and when another one signs in", () => {
   for (const next of [signedOut, () => signedIn("user_b")]) {
@@ -80,22 +96,54 @@ it("touches nothing when it cannot be told who is signed in", () => {
   expect(left()).toBe(3);
 });
 
-it("a page that is signing out never loads itself again: its button says where it goes", () => {
-  const reload = vi.fn();
-  vi.stubGlobal("location", { reload });
-  for (const [leaves, times] of [
-    [true, 0],
-    [false, 1],
-  ] as const) {
-    signedIn("user_a");
-    load();
-    type();
-    window.karmanLeaves = leaves;
-    signedOut();
-    reload.mockClear();
-    window.dispatchEvent(new StorageEvent("storage", { key: "karman:whose" }));
-    expect(reload).toHaveBeenCalledTimes(times);
-    // every load above listens too, in this one window: only the last one still had an account
-  }
-  vi.unstubAllGlobals();
+/** The page as the browser opened it, and how often it was asked for again as a new visit. */
+const opened = (type: "navigate" | "back_forward") => {
+  const replace = vi.fn();
+  vi.stubGlobal("location", { replace, pathname: "/contact", search: "" });
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as never);
+  signedIn("user_a");
+  load();
+  replace.mockClear();
+  return replace;
+};
+const said = () =>
+  window.dispatchEvent(new StorageEvent("storage", { key: "karman:whose", newValue: null }));
+
+it("an open page is asked for again once its account is gone: what is on the screen is theirs", () => {
+  const replace = opened("navigate");
+  signedOut();
+  window.karmanWhose?.(null);
+  expect(replace).toHaveBeenCalledWith("/contact");
+});
+
+it("waits for the cookie when another tab says so first", () => {
+  vi.useFakeTimers();
+  const replace = opened("navigate");
+  said();
+  expect(replace).not.toHaveBeenCalled();
+  signedOut();
+  vi.advanceTimersByTime(300);
+  expect(replace).toHaveBeenCalled();
+});
+
+it("a page that is signing out is never asked for again: its button says where it goes", () => {
+  const replace = opened("navigate");
+  window.karmanLeaves = true;
+  signedOut();
+  window.karmanWhose?.(null);
+  said();
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("Back after the account has changed opens the page as a new visit", () => {
+  const replace = opened("back_forward");
+  signedOut();
+  load();
+  expect(replace).toHaveBeenCalled();
+  // and for the one who never left, Back is Back
+  sessionStorage.clear();
+  signedIn("user_b");
+  replace.mockClear();
+  load();
+  expect(replace).not.toHaveBeenCalled();
 });

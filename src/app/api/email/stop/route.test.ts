@@ -77,18 +77,18 @@ it("gives mail apps their own unsubscribe button", () => {
 
 it("one link stops every progress email", async () => {
   const done = await post(link("updates"));
-  expect(await done.text()).toContain("booked sessions");
+  expect(await done.text()).toContain("payments, sessions");
   expect(updates).toHaveBeenCalledWith(ID);
 });
 
 it("says the progress emails are off already, and turns them back on", async () => {
   expect(await (await GET(new Request(link("updates")))).text()).toContain(
-    "Stop the progress email?"
+    "Stop news and reminders?"
   );
   stopped.mockResolvedValueOnce("all");
   const page = await (await GET(new Request(link("updates")))).text();
-  expect(page).toContain("The progress email is off");
-  expect(page).toContain("Turn it back on");
+  expect(page).toContain("News and reminders are off");
+  expect(page).toContain("Turn them back on");
   const back = await POST(
     new Request(link("updates"), { method: "POST", body: new URLSearchParams({ on: "1" }) })
   );

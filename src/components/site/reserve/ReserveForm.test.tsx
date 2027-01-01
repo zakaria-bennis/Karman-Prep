@@ -442,3 +442,39 @@ it("a sign-in that ran out leads to sign in, and never blames the connection", a
   expect(screen.queryByText(RESERVE.errors.server)).toBeNull();
   vi.unstubAllGlobals();
 });
+
+describe("whose name is where", () => {
+  const form = (me: object, o: typeof open | null) =>
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: null, firstName: "", fullName: "", satDate: "2027-05-01", ...me }}
+        open={o}
+      />
+    );
+
+  it("another child typed and not saved yet is asked about again after a reload, never the one before", () => {
+    window.sessionStorage.setItem("karman-reserve:", JSON.stringify({ student: "Bo" }));
+    form({ who: "parent", fullName: "Rosa Doe" }, { ...open, who: "parent" });
+    expect(m.track.mock.calls.filter(([, e]) => e.kind === "view").at(-1)?.[1].step).toBe(
+      "student"
+    );
+    expect(document.querySelector<HTMLInputElement>("#rs-student")?.value).toBe("Bo");
+  });
+
+  it("the account's own name leaves the box when the answer to who changes", () => {
+    form({ firstName: "Sam", fullName: "Sam Doe" }, null);
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.who.student }));
+    // past the moment in which Back takes a press for the second half of a double tap
+    vi.setSystemTime(NOW.getTime() + 1000);
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.back }));
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.who.parent }));
+    expect(document.querySelector<HTMLInputElement>("#rs-student")?.value).toBe("");
+  });
+
+  it("a name longer than a seat holds is asked for, not sent and refused", () => {
+    const long = `${"Maximiliana".repeat(9)} Kons`;
+    form({ who: "parent", fullName: long }, { ...open, who: "parent", name: "", phone: "" });
+    expect(document.querySelector<HTMLInputElement>("#rs-name")?.value).toBe("");
+  });
+});

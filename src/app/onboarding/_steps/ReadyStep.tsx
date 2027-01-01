@@ -4,7 +4,7 @@
 // be very simple, just starting your placement exam"). It comes in where the account step was, in the same
 // frame, with no page loaded in between; while it is read, the account is finished and the level check is
 // made ready (components/level-check/ahead.ts), so its button opens the first question.
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useLevelCheckAhead } from "@/components/level-check/ahead";
 import { useWho } from "@/lib/auth/who";
 import { okScore } from "@/lib/marketing/lead-rules";
@@ -54,13 +54,18 @@ export function ReadyStep() {
   const id = useRef(user?.id);
   id.current = user?.id;
   const { go, busy } = useLevelCheckAhead(true, () => finishAccount(() => id.current));
+  // the form that was here is gone: the keyboard and a screen reader go on from this screen's title
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
     <>
       <Guide say={W.say} />
       <div className="rs-start">
         <div className="ob-card rs-start">
           <div className="ob-plan">
-            <h1>{W.title}</h1>
+            <h1 ref={title} tabIndex={-1}>
+              {W.title}
+            </h1>
             <p>{W.text}</p>
             <button
               type="button"

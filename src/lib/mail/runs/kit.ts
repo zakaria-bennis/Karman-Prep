@@ -107,11 +107,43 @@ export const newPeople = (db: UntypedAdmin, role: string, after: string, before:
       .range(from, to)
   );
 
+/** What a parent typed for a student who gave no name of their own yet, by "<parent> <student>": without it, two such
+ *  children read the same in the parent's emails. */
+export async function typedNames(
+  db: UntypedAdmin,
+  links: readonly { parent_user_id: string; student_user_id: string }[],
+  students: ReadonlyMap<string, Person>
+): Promise<Map<string, string>> {
+  const nameless = links.filter((l) => !students.get(l.student_user_id)?.first_name?.trim());
+  const typed = await rowsOf<{
+    parent_user_id: string;
+    accepted_by_user_id: string;
+    student_label: string;
+  }>(
+    nameless.map((l) => l.student_user_id),
+    (part, from, to) =>
+      db
+        .from("student_invites")
+        .select("parent_user_id, accepted_by_user_id, student_label")
+        .in("accepted_by_user_id", part)
+        .not("student_label", "is", null)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
+  );
+  return new Map(
+    typed.map((i) => [`${i.parent_user_id} ${i.accepted_by_user_id}`, i.student_label])
+  );
+}
+
+/** A student's parent, and what they call a child who gave no name of their own. */
+export type ParentOf = Person & { calls?: string };
+
 /** Each student's connected parents. */
 export async function parentsOf(
   db: UntypedAdmin,
   studentIds: readonly string[]
-): Promise<Map<string, Person[]>> {
+): Promise<Map<string, ParentOf[]>> {
   const links = await rowsOf<{ parent_user_id: string; student_user_id: string }>(
     studentIds,
     (part, from, to) =>
@@ -125,12 +157,14 @@ export async function parentsOf(
   );
   const who = await people(
     db,
-    links.map((l) => l.parent_user_id)
+    links.flatMap((l) => [l.parent_user_id, l.student_user_id])
   );
-  const out = new Map<string, Person[]>();
+  const typed = await typedNames(db, links, who);
+  const out = new Map<string, ParentOf[]>();
   for (const l of links) {
     const p = who.get(l.parent_user_id);
-    if (p) out.set(l.student_user_id, [...(out.get(l.student_user_id) ?? []), p]);
+    const calls = typed.get(`${l.parent_user_id} ${l.student_user_id}`);
+    if (p) out.set(l.student_user_id, [...(out.get(l.student_user_id) ?? []), { ...p, calls }]);
   }
   return out;
 }

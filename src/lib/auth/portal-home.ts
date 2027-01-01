@@ -17,12 +17,14 @@ export function portalFor(account: { role: string | null; schoolMember: boolean 
   return PORTALS.student;
 }
 
-/** An address nothing can read, which would also stop Clerk's own form: it reads the address bar by itself. */
+/** An address nothing can read, or a sign-in page itself, which nobody signed in has any use for. Either would also stop
+ *  Clerk's own form: it reads the address bar by itself. */
 export function unreadable(next: string | null | undefined): boolean {
   if (!next) return false;
   try {
     // a lone "%" is a fine address to a browser and breaks the server that reads it
-    return !decodeURIComponent(new URL(next, "https://karmanprep.com").pathname);
+    const path = decodeURIComponent(new URL(next, "https://karmanprep.com").pathname);
+    return !path || path.startsWith("/auth/");
   } catch {
     return true;
   }

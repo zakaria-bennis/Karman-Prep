@@ -424,6 +424,20 @@
 .ks .cb [data-typed] .cl-formFieldErrorText {
   display: none;
 }
+/* a password Clerk refused: why stays until it is changed, in place of "meets all the requirements" (CabinStage.tsx) */
+.ks .cb [data-refused] :is(.cl-formFieldErrorText, .cl-formFieldSuccessText) {
+  display: none;
+}
+.ks .cb [data-refused]::after {
+  content: attr(data-refused);
+  margin-top: 6px;
+  color: var(--alarm);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  text-shadow: var(--word-glow);
+}
 /* while the code is being checked Clerk already says "Success" */
 .ks .cb .cl-otpCodeField.cl-loading > :not(.cl-otpCodeFieldInputContainer) {
   visibility: hidden;

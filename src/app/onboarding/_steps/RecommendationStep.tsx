@@ -68,6 +68,11 @@ export function RecommendationStep({
   /** Every plan goes on its own way: checkout, or a seat. */
   const go = (_id: string, href: string) => void onContinue(href);
   const isPrivate = recommendation.planId.startsWith("private");
+  const invite = () => {
+    // with no name the answer says what is missing, and the cursor is already there
+    if (!who.trim()) name.current?.focus();
+    void send(who);
+  };
   return (
     <div className="ob-plan">
       <h1>{W.title}</h1>
@@ -88,6 +93,11 @@ export function RecommendationStep({
             autoComplete="off"
             maxLength={LABEL_MAX}
             onChange={(e) => setWho(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || state.kind === "busy") return;
+              e.preventDefault();
+              invite();
+            }}
           />
         </label>
       ) : null}
@@ -96,9 +106,7 @@ export function RecommendationStep({
         className="btn"
         onClick={() => {
           if (!sending) return void onContinue(LEVEL_CHECK);
-          // with no name the answer says what is missing, and the cursor is already there
-          if (!who.trim()) name.current?.focus();
-          void send(who);
+          invite();
         }}
         data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning

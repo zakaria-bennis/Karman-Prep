@@ -111,7 +111,7 @@ export const parentTutor: Reader = async (run) => {
         p,
         `assigned:${g.id}`,
         tutorGiven({
-          student: nameOf(s),
+          student: nameOf(s, p.calls),
           tutor: nameOf(t, "their tutor"),
           was:
             was && was.tutor_user_id !== t.id

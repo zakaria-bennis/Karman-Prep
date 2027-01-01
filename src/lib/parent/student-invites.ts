@@ -43,11 +43,11 @@ import "server-only";
  *                                    comes from the browser. Admin accounts cannot make them.
  *   A student silently re-parented   Accepting only adds a link, never removes or replaces one,
  *                                    and only by the student's own press. A student can have at
- *                                    most 4 parents, sees every one in Settings and can disconnect.
+ *                                    most 4 parents, sees every one in Account and can disconnect.
  *   Open redirects                   The page builds its own sign-up return address from the
  *                                    checked token, and after the choice always goes to
  *                                    STUDENT_INVITE_NEXT. Nothing is taken from a redirect_url.
- *   Flooding                         3 links per parent in any 24 hours; at most 3 waiting at
+ *   Flooding                         10 links per parent in any 24 hours; at most 3 waiting at
  *                                    once (a new one cancels the oldest).
  *   A leaked database or log         Only hashes are stored; a hash cannot be turned into a link.
  *   The link in the Referer header   The join page sends no referrer.
