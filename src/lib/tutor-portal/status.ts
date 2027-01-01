@@ -93,6 +93,10 @@ export function timeRange(start: string, end: string, zone: string, named = fals
   return `${from}–${clock(b)} ${b.ampm}${named ? ` ${a.zoneName}` : ""}`;
 }
 
+/** "from 7 to 8 PM", "from 11 PM to 12 AM": the same hours inside a sentence. */
+const fromTo = (...of: Parameters<typeof timeRange>) =>
+  `from ${timeRange(...of).replace("–", " to ")}`;
+
 /** "From 7 PM", for a session ended clearly before its time. */
 function fromWords(start: string, zone: string, named = false): string {
   const a = parts(start, zone);
@@ -159,10 +163,11 @@ export function skillTitle(name: string): string {
       .replace(/-([a-z])/g, (_, c: string) => `-${c.toUpperCase()}`);
   return tail ? `${cap(head)} (${cap(tail)})` : cap(head);
 }
-/** Skills named in a row. Two whose own names hold an "and" are kept apart by a comma. */
+/** Skills named in a row. Two whose own names hold an "and" are kept apart by a comma, unless a bracket closes the
+ *  first. */
 const titles = (names: readonly string[]) => {
   const all = names.map(skillTitle);
-  return all.length === 2 && all.some((n) => n.includes(" and "))
+  return all.length === 2 && all.some((n, i) => n.includes(" and ") && (i > 0 || !n.endsWith(")")))
     ? `${all[0]}, and ${all[1]}`
     : list(all);
 };
@@ -319,7 +324,7 @@ function nextSteps(i: StatusInput): string {
   );
   if (i.next)
     out.push(
-      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone, i.zoneNamed)}.`
+      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, ${fromTo(i.next.start, i.next.end, i.zone, i.zoneNamed)}.`
     );
   return out.join(" ");
 }

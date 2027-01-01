@@ -141,7 +141,9 @@ describe("draftStatus", () => {
       "For homework, Maya was assigned practice sets on Percentages and Transitions (Contrast) in the Karman portal, due Saturday, December 5."
     );
     expect(text).toContain("The earlier homework on Probability is still open.");
-    expect(text).toContain("The next session is scheduled for Saturday, December 5, from 7–8 PM.");
+    expect(text).toContain(
+      "The next session is scheduled for Saturday, December 5, from 7 to 8 PM."
+    );
   });
 
   it("says an exam that was already told once, without calling it new", () => {
@@ -156,6 +158,10 @@ describe("draftStatus", () => {
   it("keeps two skills apart when their own names hold an and", () => {
     const two = draftStatus({ ...base, homework: ["Area and perimeter", "Unit conversion"] });
     expect(two.text).toContain("practice sets on Area and Perimeter, and Unit Conversion in the");
+    const closed = ["Central ideas and details: key facts", "Volume"];
+    expect(draftStatus({ ...base, homework: closed }).text).toContain(
+      "practice sets on Central Ideas and Details (Key Facts) and Volume in the"
+    );
   });
 
   it("knows which homework a written status names", () => {
