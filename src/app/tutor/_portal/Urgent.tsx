@@ -158,7 +158,7 @@ const who = (x: Task): { id: string; name: string } =>
     ? { id: x.family.parentId, name: x.family.parent }
     : "student" in x
       ? person(x.student)
-      : "session" in x
+      : x.kind === "status"
         ? { id: x.session.studentId ?? x.session.who, name: x.session.who.split(" ")[0] }
         : { id: "", name: "" };
 
