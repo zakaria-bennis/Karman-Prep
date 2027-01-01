@@ -121,3 +121,13 @@ it("leaves a set whose questions are all gone as it is", async () => {
   expect(await makeSetsWhole(db, { write: true })).toMatchObject({ gone: 1, written: 0 });
   expect(saved[0].snapshots).toEqual([card(9)]);
 });
+
+it("names a set whose cards cannot be read, and goes on with the others", async () => {
+  const broken = { q: uuid(1), k: null, d: 4 };
+  saved.unshift(set(100, [broken]));
+  expect(await makeSetsWhole(db, { write: true })).toMatchObject({
+    ...{ found: 3, written: 2 },
+    unread: [uuid(100)],
+  });
+  expect(saved[0].snapshots).toEqual([broken]);
+});

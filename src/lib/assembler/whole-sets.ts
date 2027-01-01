@@ -3,6 +3,7 @@
    kept them, so a student goes on where they were. Answers, scores and coins are not touched, and the code of today
    reads both. Run by scripts/maintenance/whole-sets.ts, on the founder's word only: it rewrites saved rows. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fromSaved } from "./run-cards";
 import { readAllWords } from "./run-questions";
 
 type Row = { id: string; started_at: string; completed_at: string | null; snapshots: unknown[] };
@@ -15,6 +16,8 @@ export type WholeSets = {
   moved: number;
   /** None of their questions is in the bank any more: left as they are. */
   gone: number;
+  /** Its cards could not be read: left as they are, by id. One such set never stops the others. */
+  unread: string[];
   /** What the whole copies weigh, before the database presses them together. */
   bytes: number;
 };
@@ -23,7 +26,7 @@ export async function makeSetsWhole(
   db: SupabaseClient,
   { write, atOnce = 25 }: { write: boolean; atOnce?: number }
 ): Promise<WholeSets> {
-  const told: WholeSets = { found: 0, written: 0, moved: 0, gone: 0, bytes: 0 };
+  const told: WholeSets = { found: 0, written: 0, moved: 0, gone: 0, unread: [], bytes: 0 };
   for (let after = "00000000-0000-0000-0000-000000000000"; ; ) {
     const { data, error } = await db
       .from("quiz_runs")
@@ -34,9 +37,18 @@ export async function makeSetsWhole(
       .order("id")
       .limit(atOnce);
     if (error) throw new Error(`The saved sets could not be read: ${error.message}`);
-    const rows = (data ?? []) as Row[];
-    if (!rows.length) return told;
-    after = rows[rows.length - 1].id;
+    const all = (data ?? []) as Row[];
+    if (!all.length) return told;
+    after = all[all.length - 1].id;
+    const rows = all.filter((row) => {
+      try {
+        return !!fromSaved(row.snapshots);
+      } catch {
+        told.found++;
+        told.unread.push(row.id);
+        return false;
+      }
+    });
     const whole = await readAllWords(db, rows);
     for (const [i, row] of rows.entries()) {
       told.found++;
