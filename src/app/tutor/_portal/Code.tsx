@@ -106,6 +106,7 @@ export default function Code({ onGo }: { onGo: Go }) {
   };
 
   const unpaid = !!seats.status && UNPAID.has(seats.status);
+  const full = seats.used >= seats.limit;
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
     : // the day is the reader's own, which the server can't know: it shows once the page is open
@@ -124,9 +125,23 @@ export default function Code({ onGo }: { onGo: Go }) {
               <p className={c.code} aria-label={`Your code is ${seats.code.split("").join(" ")}`}>
                 {seats.code}
               </p>
-              <button type="button" className={kit.go} onClick={() => void share()}>
-                {copied ? "Link copied" : "Share link"}
-              </button>
+              {/* a link that would turn the student away is not one to send */}
+              {seats.active && (
+                <button
+                  type="button"
+                  className={full || unpaid ? kit.quiet : kit.go}
+                  onClick={() => void share()}
+                >
+                  {copied ? "Link copied" : "Share link"}
+                </button>
+              )}
+              {(!seats.active || full) && (
+                <p className={c.line}>
+                  {seats.active
+                    ? "Your group is full. New students can't join until you remove one."
+                    : "Your code works again once your plan is active."}
+                </p>
+              )}
               {!readOnly && seats.active && (
                 <button
                   type="button"

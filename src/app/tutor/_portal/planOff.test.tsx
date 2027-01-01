@@ -42,6 +42,7 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => h.tutor,
 }));
 
+import kit from "@/components/portal-kit/kit.module.css";
 import Code from "./Code";
 import Homework from "./Homework";
 import OwnStatuses from "./OwnStatuses";
@@ -122,6 +123,22 @@ it("removing a student says the coming sessions go too", () => {
   render(<Code onGo={() => {}} />);
   fireEvent.click(screen.getByRole("button", { name: "Remove Ken Walker" }));
   expect(screen.getByText(/coming sessions together are canceled/)).toBeInTheDocument();
+});
+
+describe("Share link on Code", () => {
+  const OFF = "Your code works again once your plan is active.";
+  const FULL = "Your group is full. New students can't join until you remove one.";
+  it.each([
+    ["works and has room", { active: true, status: "active" }, "go", null],
+    ["is full", { active: true, status: "active", used: 40 }, "quiet", FULL],
+    ["is off", { status: "canceled" }, null, OFF],
+  ])("for a code that %s", (_, more, look, line) => {
+    h.tutor.seats = { ...seats, ...more };
+    render(<Code onGo={() => {}} />);
+    const share = screen.queryByRole("button", { name: "Share link" });
+    expect(share?.className ?? null).toBe(look && kit[look]);
+    for (const x of [OFF, FULL]) expect(!!screen.queryByText(x)).toBe(x === line);
+  });
 });
 
 describe("the way back on Code", () => {
