@@ -8,7 +8,8 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { loadLocal, saveLocal } from "./resume";
-import type { Left } from "@/lib/student/strategy-left";
+import { signOf, type Left } from "@/lib/student/strategy-left";
+import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { dropLeft, keepLeft } from "./strategyLeft";
 import { useReadyEnd } from "./useReadyEnd";
 
@@ -118,6 +119,8 @@ export function LocalPlay({
     left.answers.forEach((a, i) => a && (answers[questions[i].id] = a));
     return { answers, index: left.index };
   });
+  // one left halfway goes on with its clock too, which started again at zero beside answers that were kept
+  const attemptKey = leftAs ? `strategy-${leftAs}-${signOf(made)}` : `local-${key}`;
   const [index, setIndex] = useState(() => Math.min(kept.index, Math.max(0, made.length - 1)));
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>(() => {
     const out: Record<string, StudentQuizReview> = {};
@@ -147,7 +150,7 @@ export function LocalPlay({
       mode={modeFor("skill", { hasTutor: false })}
       questions={questions}
       total={questions.length}
-      attemptKey={`local-${key}`}
+      attemptKey={attemptKey}
       index={index}
       section={section}
       topic={topic}
@@ -163,7 +166,10 @@ export function LocalPlay({
         setReviews((r) => ({ ...r, [id]: graded(m, answer) }));
       }}
       onFinish={() => {
-        if (leftAs) dropLeft(leftAs, made);
+        if (leftAs) {
+          dropLeft(leftAs, made);
+          clearWorkspaces(attemptKey);
+        }
         onFinished(
           questions.map((q) => reviews[q.id]?.isCorrect === true),
           questions.map((q) => (reviews[q.id]?.studentAnswer as string | undefined) ?? null)

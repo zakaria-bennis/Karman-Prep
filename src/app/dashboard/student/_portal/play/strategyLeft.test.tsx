@@ -7,6 +7,7 @@ import type { KeptLeft } from "@/lib/student/strategy-left";
 type Shell = {
   questions: { id: string }[];
   index: number;
+  attemptKey: string;
   reviews: Record<string, { studentAnswer: string }>;
   onSubmit(id: string, answer: string): void;
   onNavigate(i: number): void;
@@ -28,6 +29,7 @@ vi.mock("@/lib/student/strategy-left-actions", () => ({
     return { ok: true };
   },
 }));
+import { sectionStart } from "@/lib/quiz/workspace";
 import { LocalPlay } from "./LocalPlay";
 import { readLeft } from "./strategyLeft";
 
@@ -113,4 +115,16 @@ it("starts anew once it was finished, also with the line gone, and once its ques
   await open();
   expect(said()).toEqual([null, null, null]);
   expect(account.left).toBeNull();
+});
+
+it("goes on with its clock, and a finished one starts a new one", async () => {
+  await open();
+  // the quiz screen keeps its start under the play's own key
+  const first = sectionStart(shell.attemptKey, 1000);
+  await answer(0, "B");
+  await open();
+  expect(sectionStart(shell.attemptKey, 90_000)).toBe(first);
+  act(() => shell.onFinish());
+  await open();
+  expect(sectionStart(shell.attemptKey, 120_000)).toBe(120_000);
 });

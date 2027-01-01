@@ -1042,10 +1042,13 @@
     padding-right: 10px;
   }
 
-  /* a long email or school ends in dots, inside the panel */
-  .who small {
+  /* a long name, email or school ends in dots, inside the panel */
+  .who .word > * {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .who small {
     font-size: 12px;
     font-weight: 500;
     opacity: 0.8;
