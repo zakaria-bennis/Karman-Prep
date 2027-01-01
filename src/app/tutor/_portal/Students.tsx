@@ -69,7 +69,7 @@ function Row({
       </span>
       <span className={s.score}>
         <Of column="Predicted" />
-        {student.predicted ?? <span className="sr-only">None yet</span>}
+        {student.predicted ?? <span className={s.cell}>None yet</span>}
       </span>
       <span className={s.cell} data-wide>
         <Of column="SAT" />

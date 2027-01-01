@@ -34,3 +34,16 @@ it.each([
   );
   expect(screen.getByText(word)).toBeInTheDocument();
 });
+
+it("says each section's change apart from the other", () => {
+  const half = (change: number) => ({ score: 530, change });
+  const { container } = render(
+    <LastExam
+      exam={{
+        ...{ at: new Date().toISOString(), total: 1060, change: 20, costly: [] },
+        ...{ reading: half(20), math: half(0) },
+      }}
+    />
+  );
+  expect(container).toHaveTextContent("+20 Reading and Writing, 0 Math");
+});

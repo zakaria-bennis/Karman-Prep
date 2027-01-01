@@ -46,6 +46,7 @@ export function LastExam({ exam }: { exam: ExamGlance | null }) {
             {exam.reading.change !== null && exam.math.change !== null && (
               <p>
                 {signed(exam.reading.change)} Reading and Writing
+                <span className="sr-only">, </span>
                 <br />
                 {signed(exam.math.change)} Math
               </p>

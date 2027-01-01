@@ -108,6 +108,7 @@ it("a row says what its columns are, and that no score is predicted yet", () => 
   expect(screen.getByRole("button", { name: /Ada Test/ })).toHaveTextContent(
     /Predicted: None yetSAT: No dateHomework: 2 openThis week: 0 questionsNext session: None/
   );
+  for (const none of screen.getAllByText("None yet")) expect(none).not.toHaveClass("sr-only");
 });
 
 describe("Students", () => {
