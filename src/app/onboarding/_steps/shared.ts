@@ -149,7 +149,7 @@ export const FINDER = {
    *  never sent away to the sign-up page). AccountStep.tsx. No dashes, and never an order. */
   account: {
     say: "One quick step, so your score and plan are saved.",
-    title: "Save your score",
+    title: "Make your account",
     /** Headed to a plan instead of the level check. */
     planSay: "One quick step, so your plan is saved.",
     planTitle: "Save your plan",
