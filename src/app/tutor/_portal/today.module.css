@@ -142,9 +142,10 @@
   cursor: pointer;
 }
 
+/* over the portals' own ring, which stands outside a control: the card cuts off what is outside it */
 .today .whole:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: -5px;
+  outline: 3px solid #fff !important;
+  outline-offset: -5px !important;
 }
 
 /* the words let a press through to it; Join Meeting stands over it */
@@ -182,9 +183,10 @@
     color var(--t-ui, 0.2s) var(--out);
 }
 
+/* always white, as the pill is: the picture under it is dark by day too */
 .today .pill:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 3px solid #fff !important;
+  outline-offset: 3px !important;
 }
 
 .today .pill:active {

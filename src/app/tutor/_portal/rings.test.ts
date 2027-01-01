@@ -1,0 +1,21 @@
+// The portals' ring (portal-lit.css) outranks a page's own, and stands 4px outside the control. Where that is cut off
+// or can't be seen, the page's own has to win.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+
+const read = (file: string) => readFileSync(join(import.meta.dirname, file), "utf8");
+
+it("the next session's card shows its ring inside its own edge", () => {
+  const css = read("today.module.css");
+  expect(css).toMatch(
+    /\.today \.whole:focus-visible \{\s*outline: 3px solid #fff !important;\s*outline-offset: -5px !important;/
+  );
+  expect(css).toMatch(/\.today \.pill:focus-visible \{\s*outline: 3px solid #fff !important;/);
+});
+
+it("a heading the keyboard is put on shows none, and nothing focused stops under the phone's bar", () => {
+  const css = read("keptFocus.module.css");
+  expect(css).toMatch(/:is\(h1, h2, h3\):focus \{\s*outline: none !important;/);
+  expect(css).toMatch(/scroll-padding-bottom: calc\(/);
+});
