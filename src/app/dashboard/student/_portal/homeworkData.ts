@@ -324,21 +324,15 @@ export const emptyWeek = (done: { dailyDone: boolean; challengeDone: boolean }):
 /** "4:00 PM", on the student's own clock. */
 const clock = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-/** A class's own time, which is Central, says so on a clock that reads something else: "7:00 PM" stood beside a count
- *  that ran to 8:00 PM in New York (found 2027-01-01). */
-function classTime(time: string, at: number): string {
-  const here = clock(new Date(at));
-  return here === time ? time : `${time} CT`;
-}
-
 /** A real student's week, Sunday to Saturday, from the work and classes the server read. */
 export function realWeek(
   week: number,
   real: {
     work: readonly (Work & { from: number })[];
     classes: readonly {
-      from: number;
-      time: string;
+      /** The class's own day and time, Central: never shown, the student's own are worked out from `at`. */
+      from?: number;
+      time?: string;
       at: number;
       joinUrl?: string | null;
       minutes?: number;
@@ -358,13 +352,14 @@ export function realWeek(
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
-    // a session one to one is on the student's own clock, as on Schedule; a class keeps to Central, as it is run
+    // a class and a session are on the student's own day and clock, as on Schedule: a class read at Central time in
+    // London sent them in at the wrong hour (found 2027-01-01)
     // every one of the day: with the first alone, a second session had no way in from Home
     const classes = real.classes
-      .filter((c) => (c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from))
+      .filter((c) => daysBetween(today, new Date(c.at)) === from)
       .map(
         (c): Lesson => ({
-          class: c.minutes ? clock(new Date(c.at)) : classTime(c.time, c.at),
+          class: clock(new Date(c.at)),
           classAt: c.at,
           classEnds: c.ends,
           classJoin: c.joinUrl ?? null,
