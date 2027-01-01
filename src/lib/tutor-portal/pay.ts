@@ -50,6 +50,8 @@ export interface PayRow {
   why?: string;
   /** The student didn't come: paid in full all the same. */
   missed: boolean;
+  /** A class whose attendance makes its pay: its row opens the sheet. */
+  attend?: boolean;
 }
 
 /** A sessions row with a pay record. */
@@ -106,9 +108,10 @@ export function taughtClasses(
     scheduled_end: string;
     duration_minutes: number | null;
     status: string;
+    held_at?: string | null;
   }[],
   classes: readonly { id: string; name: string; tier: string }[],
-  /** The ones whose attendance was taken. Null when it couldn't be read. */
+  /** The ones whose attendance was taken, besides those said to be held. Null when it couldn't be read. */
   marked: ReadonlySet<string> | null,
   by: {
     tutorId: string;
@@ -140,7 +143,10 @@ export function taughtClasses(
           c?.tier !== "small_group"
             ? "not_ours"
             : marked && by.school !== null
-              ? classPayOf({ ...facts, school: by.school, marked: marked.has(s.id) }, by.now)
+              ? classPayOf(
+                  { ...facts, school: by.school, marked: !!s.held_at || marked.has(s.id) },
+                  by.now
+                )
               : "unread",
       };
     });
@@ -218,6 +224,7 @@ export function payRows(
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
       ...(step === "none" ? { why: whyNone(t, now) } : {}),
+      ...(t.kind === "class" && t.classPay === "unmarked" ? { attend: true } : {}),
       missed,
     });
   }

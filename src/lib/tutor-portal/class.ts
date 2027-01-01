@@ -42,6 +42,8 @@ export interface ClassView {
     end: string;
     status: string;
     joinUrl: string | null;
+    /** Somebody said it was held. */
+    held: boolean;
     /** users.id to present (true) or absent (false); unmarked students are missing. */
     marks: Record<string, boolean>;
   }[];
@@ -95,10 +97,11 @@ export async function loadClassView(
       scheduled_end: string;
       status: string;
       zoom_join_url: string | null;
+      held_at: string | null;
     }>(() =>
       d
         .from("sessions")
-        .select("id, tutor_id, scheduled_start, scheduled_end, status, zoom_join_url")
+        .select("id, tutor_id, scheduled_start, scheduled_end, status, zoom_join_url, held_at")
         .eq("cohort_id", cohortId)
         .neq("status", "cancelled")
         .order("scheduled_start")
@@ -189,6 +192,7 @@ export async function loadClassView(
       end: s.scheduled_end,
       status: s.status,
       joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
+      held: !!s.held_at,
       marks: Object.fromEntries(
         marks.filter((m) => m.session_id === s.id).map((m) => [m.student_user_id, m.present])
       ),

@@ -11,7 +11,9 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
+import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
+import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { money } from "./money";
 import { Payouts } from "./Payouts";
@@ -66,6 +68,8 @@ export default function Pay({ onGo }: { onGo: Go }) {
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** Paid out on this page, before the next read. */
   const [sent, setSent] = useState<string[]>([]);
+  /** The class whose attendance is being taken. */
+  const [attend, setAttend] = useState<AttendClass | null>(null);
   const rows = (pay?.rows ?? []).map((r) =>
     r.step === "ready" && sent.includes(r.id) ? { ...r, step: "sending" as const } : r
   );
@@ -169,7 +173,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 <ul>
                   {m.rows.map((r, i) => (
                     <li key={r.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
-                      <Row r={r} onGo={onGo} />
+                      <Row r={r} onGo={onGo} onAttend={() => setAttend(r)} />
                     </li>
                   ))}
                 </ul>
@@ -180,11 +184,20 @@ export default function Pay({ onGo }: { onGo: Go }) {
           )}
         </section>
       </div>
+      <AttendSheet
+        of={attend}
+        readOnly={readOnly}
+        onClose={() => setAttend(null)}
+        onSaved={() => {
+          if (attend) markDone({ id: `attend ${attend.id}`, kind: "attend" });
+          router.refresh();
+        }}
+      />
     </div>
   );
 }
 
-function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
+function Row({ r, onGo, onAttend }: { r: PayRow; onGo: Go; onAttend: () => void }) {
   const d = new Date(r.start);
   const inside = (
     <>
@@ -206,12 +219,15 @@ function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
     </>
   );
   const { bookingId } = r;
-  return bookingId ? (
+  return bookingId || r.attend ? (
     <button
       type="button"
       className={s.row}
-      data-step={r.step}
-      onClick={() => onGo({ page: "chat", view: "statuses", status: bookingId })}
+      // theirs to do: a status to send, or an attendance to take
+      data-step="status"
+      onClick={() =>
+        bookingId ? onGo({ page: "chat", view: "statuses", status: bookingId }) : onAttend()
+      }
     >
       {inside}
     </button>

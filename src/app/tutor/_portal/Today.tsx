@@ -129,15 +129,8 @@ export default function Today({ onGo }: { onGo: Go }) {
 
   const start = (task: Task) => {
     switch (task.kind) {
-      case "attend": {
-        const k = data.classes.find((c) => c.id === task.session.cohortId);
-        return setAttend({
-          id: task.session.id,
-          start: task.session.start,
-          name: task.session.who,
-          members: data.students.filter((x) => k?.memberIds.includes(x.id)),
-        });
-      }
+      case "attend":
+        return setAttend(task.session);
       case "status":
         return onGo(
           task.session.kind === "own"

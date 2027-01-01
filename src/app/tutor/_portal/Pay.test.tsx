@@ -15,6 +15,9 @@ const row = (id: string, step: string) => ({
   step,
 });
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
+vi.mock("./AttendSheet", () => ({
+  AttendSheet: ({ of }: { of: { id: string } | null }) => (of ? <p>sheet of {of.id}</p> : null),
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -24,7 +27,15 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => ({
     readOnly: false,
     setup: { calendar: true, payouts: calls.bank },
-    pay: { rate: 35, rows: [row("s1", "ready"), row("b1", "status")], payouts: calls.payouts },
+    pay: {
+      rate: 35,
+      rows: [
+        row("s1", "ready"),
+        row("b1", "status"),
+        { ...row("k1", "none"), who: "March", why: "Take attendance to be paid", attend: true },
+      ],
+      payouts: calls.payouts,
+    },
   }),
 }));
 
@@ -84,6 +95,12 @@ describe("the payouts already sent", () => {
     render(<Pay onGo={go} />);
     expect(screen.getByText(/couldn't be read/)).toBeTruthy();
   });
+});
+
+it("takes a class's attendance from its own row, also when the class is another tutor's now", () => {
+  render(<Pay onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: /March.*Take attendance to be paid/ }));
+  expect(screen.getByText("sheet of k1")).toBeInTheDocument();
 });
 
 describe("Pay out", () => {

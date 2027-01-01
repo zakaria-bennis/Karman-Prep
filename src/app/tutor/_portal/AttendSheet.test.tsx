@@ -5,19 +5,25 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const save = vi.hoisted(() => vi.fn());
-vi.mock("./teach-actions", () => ({ actionSaveAttendance: save }));
+const day = vi.hoisted(() => vi.fn());
+vi.mock("./teach-actions", () => ({ actionSaveAttendance: save, actionClassDay: day }));
 import { AttendSheet } from "./AttendSheet";
 import { Said } from "./keptFocus";
 
-const member = (id: string, name: string) => ({ id, name, first: name.split(" ")[0] });
+const member = (id: string, name: string) => ({
+  ...{ id, name, first: name.split(" ")[0] },
+  absent: 0,
+});
 const OF = {
   id: "k1",
   start: new Date(2026, 11, 28, 16).toISOString(),
-  name: "Saturday class",
+};
+const DAY = {
+  held: true,
   members: [member("a", "Ana Test"), member("b", "Ben Test")],
   marks: { a: false, b: true },
 };
-const show = () => {
+const show = async () => {
   const onClose = vi.fn();
   const onSaved = vi.fn();
   render(
@@ -26,6 +32,7 @@ const show = () => {
       <Said />
     </>
   );
+  await waitFor(() => expect(screen.queryByText("Opening")).toBeNull());
   return { onClose, onSaved };
 };
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -37,6 +44,7 @@ const reloadAsks = () => {
 
 beforeEach(() => {
   save.mockReset().mockResolvedValue({ ok: true });
+  day.mockReset().mockResolvedValue({ ok: true, value: DAY });
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener() {},
@@ -50,15 +58,15 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("closes at once when nothing was changed", () => {
-  const { onClose } = show();
+it("closes at once when nothing was changed", async () => {
+  const { onClose } = await show();
   expect(reloadAsks()).toBe(false);
   press("Close");
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it("asks before marks are lost, by the x, Escape, Back or a reload", async () => {
-  const { onClose } = show();
+  const { onClose } = await show();
   press("Ben Test: here");
   expect(reloadAsks()).toBe(true);
   for (const leave of [
@@ -80,7 +88,7 @@ it("asks before marks are lost, by the x, Escape, Back or a reload", async () =>
 });
 
 it("says whom they changed, so another page's marks stand", async () => {
-  const { onSaved } = show();
+  const { onSaved } = await show();
   press("Ben Test: here");
   press("Save");
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(["a", "b"]));
@@ -97,11 +105,31 @@ it("keeps Save in sight when it fails", async () => {
   };
   try {
     save.mockRejectedValue(new Error("offline"));
-    show();
+    await show();
     press("Save");
     expect(await screen.findByText("That didn't save. Try again.")).toBeInTheDocument();
     expect(shown.at(-1)).toHaveTextContent("Save");
   } finally {
     Element.prototype.scrollIntoView = real;
   }
+});
+
+it("with nobody in it, asks only whether it was held, and not again once it is said", async () => {
+  day.mockResolvedValue({ ok: true, value: { members: [], marks: {}, held: false } });
+  const { onSaved } = await show();
+  press("The class was held");
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith([]));
+  expect(save).toHaveBeenCalledWith({ sessionId: "k1", missed: [], changed: [], held: true });
+  cleanup();
+  day.mockResolvedValue({ ok: true, value: { members: [], marks: {}, held: true } });
+  await show();
+  expect(screen.getByText("Nobody was in this class. It was held.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "The class was held" })).toBeNull();
+});
+
+it("says why it did not open, and tries again", async () => {
+  day.mockResolvedValueOnce({ ok: false, error: "That didn't load. Try again." });
+  await show();
+  press("Try again");
+  expect(await screen.findByRole("button", { name: "Ben Test: here" })).toBeInTheDocument();
 });

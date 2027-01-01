@@ -117,13 +117,9 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const minutes = all.reduce((n, x) => n + x.minutes, 0);
   const hours =
     minutes % 60 ? hoursOf(minutes) : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`;
-  const sizeOf = (x: TutorSession) =>
-    data.classes.find((c) => c.id === x.cohortId)?.memberIds.length ?? 0;
   const wants = (x: TutorSession): Wants => {
     if (x.kind === "class")
-      return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) && sizeOf(x) > 0
-        ? "attendance"
-        : null;
+      return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) ? "attendance" : null;
     // none can be written while the plan is off
     return !off && statusLeft(x, now) !== null ? "status" : null;
   };
@@ -257,14 +253,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             onGo={onGo}
             onAttend={() => {
               setOpen(null);
-              setAttend({
-                id: open.id,
-                start: open.start,
-                name: open.who,
-                members: data.students.filter((st) =>
-                  data.classes.find((c) => c.id === open.cohortId)?.memberIds.includes(st.id)
-                ),
-              });
+              setAttend(open);
             }}
             onMissed={(missed) => setCame((was) => ({ ...was, [open.id]: !missed }))}
             onClose={() => setOpen(null)}

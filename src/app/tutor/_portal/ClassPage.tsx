@@ -33,7 +33,16 @@ type Held = ClassView["sessions"][number];
 const SHOW = 4;
 
 const here = (x: Held) => Object.values(x.marks).filter(Boolean).length;
-const marked = (x: Held) => Object.keys(x.marks).length > 0;
+const marked = (x: Held) => x.held || Object.keys(x.marks).length > 0;
+/** It was held, and nobody was in it. */
+const empty = (x: Held) => x.held && Object.keys(x.marks).length === 0;
+/** Who missed it: by name while they are in the class, and how many more have left it since. */
+const whoMissed = (x: Held, members: ClassView["members"]) => {
+  const out = members.filter((m) => x.marks[m.id] === false).map((m) => m.first);
+  const left = Object.values(x.marks).filter((here) => !here).length - out.length;
+  if (out.length + left === 0) return "Everyone came";
+  return `${names([...out, ...(left ? [`${left} who left`] : [])])} missed it`;
+};
 
 /** "Take today's", "Take yesterday's", "Take Dec 16". */
 const takeWord = (iso: string, now: number) => {
@@ -139,7 +148,7 @@ function Class({
   const door = !!next && Date.parse(next.start) - now < DOOR_MS;
   /** The next one from ten minutes before it, else one still going past its end. */
   const room = (door ? next : stillHeld.at(-1))?.joinUrl;
-  const toMark = !!last && !marked(last) && size > 0;
+  const toMark = !!last && !marked(last);
   const planned = plan.map((p) => ID_OF.get(p.skill)).filter((x): x is string => !!x);
   const practiced = view.members.filter((m) => m.week > 0).length;
 
@@ -172,6 +181,11 @@ function Class({
             <>
               <b className={s.big}>{dayWord(last.start, now)}</b>
               <p>Nobody is marked yet</p>
+            </>
+          ) : empty(last) ? (
+            <>
+              <b className={s.big}>{dayWord(last.start, now)}</b>
+              <p>Nobody was in it</p>
             </>
           ) : (
             <>
@@ -278,9 +292,7 @@ function Class({
                 </button>
               )}
             </header>
-            {size === 0 ? (
-              <Empty title="Nobody in this class yet" line="Students appear here as they join." />
-            ) : held.length === 0 ? (
+            {held.length === 0 ? (
               <Empty
                 title="No classes held yet"
                 line={
@@ -292,7 +304,6 @@ function Class({
             ) : (
               <ul ref={classesHeld} className={c.held}>
                 {(all ? held : held.slice(0, SHOW)).map((x) => {
-                  const out = view.members.filter((m) => x.marks[m.id] === false);
                   return (
                     <li key={x.id}>
                       <button
@@ -305,9 +316,9 @@ function Class({
                           <small>
                             {!marked(x)
                               ? "Not taken"
-                              : out.length === 0
-                                ? "Everyone came"
-                                : `${names(out.map((m) => m.first))} missed it`}
+                              : empty(x)
+                                ? "Nobody was in it"
+                                : whoMissed(x, view.members)}
                           </small>
                         </span>
                         <Chev />
@@ -357,16 +368,7 @@ function Class({
       </div>
 
       <AttendSheet
-        of={
-          attend && {
-            ...attend,
-            name: view.name,
-            // nobody who joined after it was held
-            members: view.members.filter(
-              (m) => m.id in attend.marks || Date.parse(m.joinedAt) <= Date.parse(attend.end)
-            ),
-          }
-        }
+        of={attend}
         readOnly={readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {

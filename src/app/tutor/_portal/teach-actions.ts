@@ -1,7 +1,7 @@
 "use server";
 
 // What a tutor records about teaching: who came to a class, a student's SAT dates, and the tutor's
-// own private notes. Each action reads the tutor again, checks they teach this student or lead this
+// own private notes. Each action reads the tutor again, checks they teach this student or this
 // class, and validates its input with Zod.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -10,7 +10,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { MAX_SAT_DATES, saveSatDates } from "@/lib/student/sat-dates";
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { payClasses } from "@/lib/tutor-pay/classes";
-import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
+import { mayTeach, tutorCaller, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
+import { classDay, classDaySheet, type ClassDaySheet } from "@/lib/tutor-portal/class-day";
 import { whyNot } from "@/lib/tutor-portal/code-student";
 import type { Done } from "./actions";
 
@@ -25,6 +26,8 @@ const attendSchema = z.object({
   /** Whoever they changed on the sheet. Someone else's mark may have been saved on another page since it
    *  opened, and stands. */
   changed: z.array(z.string().uuid()).max(LARGEST_CLASS).optional(),
+  /** Nobody was in the class, and it was held. */
+  held: z.boolean().optional(),
 });
 
 /** The whole class at once: everyone was there but the ones named. */
@@ -33,63 +36,63 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
   if (!parsed.success) return { ok: false, error: "That class wasn't found." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
-  const { sessionId, missed, changed } = parsed.data;
+  const { sessionId, missed, changed, held } = parsed.data;
   const d = db();
-  const { data } = await d
-    .from("sessions")
-    .select("cohort_id, scheduled_start, scheduled_end, status")
-    .eq("id", sessionId)
-    .maybeSingle();
-  const session = data as {
-    cohort_id: string | null;
-    scheduled_start: string;
-    scheduled_end: string;
-    status: string;
-  } | null;
-  if (!session?.cohort_id || !(await leadsClass(caller, session.cohort_id)))
-    return { ok: false, error: "This class isn't one of yours." };
-  if (session.status === "cancelled") return { ok: false, error: "This class was canceled." };
-  if (Date.parse(session.scheduled_start) > Date.now())
-    return { ok: false, error: "Attendance opens when the class begins." };
-  const [{ data: members, error: unread }, { data: marks, error: unmarked }] = await Promise.all([
-    d
-      .from("cohort_members")
-      .select("user_id, joined_at")
-      .eq("cohort_id", session.cohort_id)
-      .is("left_at", null),
-    d.from("class_attendance").select("student_user_id").eq("session_id", sessionId),
-  ]);
-  if (unread || unmarked) return { ok: false, error: "That didn't save. Try again." };
-  const all = (members ?? []) as { user_id: string; joined_at: string }[];
-  const ids = all.map((m) => m.user_id);
-  if (ids.length === 0) return { ok: false, error: "Nobody is in this class yet." };
+  const day = await classDay(caller, sessionId).catch(() => "That didn't save. Try again.");
+  if (typeof day === "string") return { ok: false, error: day };
+  const ids = day.there;
   if (missed.some((id) => !ids.includes(id)))
     return { ok: false, error: "That student isn't in this class." };
-  // whoever joined after this class was held was neither here nor missing
-  const was = new Set((marks ?? []).map((m) => (m as { student_user_id: string }).student_user_id));
-  const end = Date.parse(session.scheduled_end);
-  const there = all.filter((m) => was.has(m.user_id) || Date.parse(m.joined_at) <= end);
-  if (there.length === 0) return { ok: false, error: "Nobody was in this class yet." };
-  const toMark = there.filter(
-    (m) => !changed || changed.includes(m.user_id) || !was.has(m.user_id)
-  );
+  if (held ? ids.length > 0 : ids.length === 0)
+    return {
+      ok: false,
+      error: held
+        ? "There were students in this class. Open it again to take its attendance."
+        : "Nobody was in this class.",
+    };
+  const toMark = ids.filter((id) => !changed || changed.includes(id) || !(id in day.marks));
   const now = new Date().toISOString();
-  const { error } = await d.from("class_attendance").upsert(
-    toMark.map(({ user_id: id }) => ({
-      session_id: sessionId,
-      student_user_id: id,
-      present: !missed.includes(id),
-      marked_by: caller.userId,
-      marked_at: now,
-    }))
-  );
+  if (toMark.length > 0) {
+    const { error } = await d.from("class_attendance").upsert(
+      toMark.map((id) => ({
+        session_id: sessionId,
+        student_user_id: id,
+        present: !missed.includes(id),
+        marked_by: caller.userId,
+        marked_at: now,
+      }))
+    );
+    if (error) return { ok: false, error: "That didn't save. Try again." };
+  }
+  // the class itself says it was held, once, whoever was in it
+  const { error } = await d
+    .from("sessions")
+    .update({ held_at: now, held_by: caller.userId })
+    .eq("id", sessionId)
+    .is("held_at", null);
   if (error) return { ok: false, error: "That didn't save. Try again." };
   // a class that is over is paid now; the hourly job pays one marked before its end, or when this fails
-  if (Date.parse(session.scheduled_end) <= Date.now())
+  if (Date.parse(day.end) <= Date.now())
     await payClasses([sessionId]).catch((e: unknown) =>
       console.error("[tutor portal] the class's pay waits for the hourly job:", e)
     );
   return { ok: true, value: undefined };
+}
+
+/** The attendance sheet of one class held: who was in it on its day, and who was marked. */
+export async function actionClassDay(input: { sessionId: string }): Promise<Done<ClassDaySheet>> {
+  const parsed = z.object({ sessionId: z.string().uuid() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That class wasn't found." };
+  const caller = await tutorCaller();
+  if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
+  try {
+    const day = await classDay(caller, parsed.data.sessionId);
+    return typeof day === "string"
+      ? { ok: false, error: day }
+      : { ok: true, value: await classDaySheet(day) };
+  } catch {
+    return { ok: false, error: "That didn't load. Try again." };
+  }
 }
 
 const datesSchema = z.object({

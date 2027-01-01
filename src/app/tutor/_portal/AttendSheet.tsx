@@ -1,24 +1,22 @@
 "use client";
 
 // Who came to a class: everyone is down as here, so the tutor presses only those who missed it, then
-// Save. Opened from Today, the class's page and Schedule. Left with marks not saved, it asks first.
-import { useEffect, useRef, useState } from "react";
+// Save. With nobody in it on its day, one press says it was held. Opened from Today, the class's page, Schedule and
+// Pay; who was in it is read as it opens. Left with marks not saved, it asks first.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
+import type { ClassDaySheet } from "@/lib/tutor-portal/class-day";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Sheet } from "./Bits";
 import { say } from "./keptFocus";
-import { actionSaveAttendance } from "./teach-actions";
+import { actionClassDay, actionSaveAttendance } from "./teach-actions";
 import { Face, clock, dayWord } from "./tutorData";
 import s from "./today.module.css";
 
 export interface AttendClass {
   id: string;
   start: string;
-  name: string;
-  members: { id: string; name: string; first: string; absent?: number }[];
-  /** users.id already marked: true here, false missed. */
-  marks?: Record<string, boolean>;
 }
 
 export function AttendSheet({
@@ -51,7 +49,7 @@ export function AttendSheet({
       }}
     >
       {of && (
-        <Who
+        <Day
           key={of.id}
           of={of}
           readOnly={readOnly}
@@ -66,15 +64,7 @@ export function AttendSheet({
   );
 }
 
-function Who({
-  of,
-  readOnly,
-  asking,
-  onKeep,
-  onChanged,
-  onClose,
-  onSaved,
-}: {
+type Inside = {
   of: AttendClass;
   readOnly: boolean;
   /** They are leaving with marks not saved. */
@@ -83,16 +73,58 @@ function Who({
   onChanged: (changed: boolean) => void;
   onClose: () => void;
   onSaved: (missed: string[]) => void;
-}) {
+};
+
+/** Reads who was in it on its day. */
+function Day(props: Inside) {
+  const { id } = props.of;
+  const [day, setDay] = useState<ClassDaySheet | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(() => {
+    setError(null);
+    actionClassDay({ sessionId: id })
+      .then((r) => (r.ok ? setDay(r.value) : setError(r.error)))
+      .catch(() => setError("That didn't load. Try again."));
+  }, [id]);
+  useEffect(load, [load]);
+  if (error)
+    return (
+      <>
+        <Say tone="problem">{error}</Say>
+        <button type="button" className={`${kit.quiet} ${s.sheetGo}`} onClick={load}>
+          Try again
+        </button>
+      </>
+    );
+  if (!day)
+    return (
+      <p className={s.sheetLine} role="status">
+        Opening
+      </p>
+    );
+  return <Who {...props} day={day} />;
+}
+
+function Who({
+  of,
+  day,
+  readOnly,
+  asking,
+  onKeep,
+  onChanged,
+  onClose,
+  onSaved,
+}: Inside & { day: ClassDaySheet }) {
+  const nobody = day.members.length === 0;
   const [missed, setMissed] = useState(
-    () => new Set(of.members.filter((m) => of.marks?.[m.id] === false).map((m) => m.id))
+    () => new Set(day.members.filter((m) => day.marks[m.id] === false).map((m) => m.id))
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Whoever is not as they were when the sheet opened. */
-  const changed = of.members
+  const changed = day.members
     .map((m) => m.id)
-    .filter((id) => missed.has(id) !== (of.marks?.[id] === false));
+    .filter((id) => missed.has(id) !== (day.marks[id] === false));
   const some = changed.length > 0;
   useEffect(() => {
     onChanged(some);
@@ -117,14 +149,17 @@ function Who({
     setBusy(true);
     setError(null);
     const list = [...missed];
-    const r = await actionSaveAttendance({ sessionId: of.id, missed: list, changed }).catch(
-      () => null
-    );
+    const r = await actionSaveAttendance({
+      sessionId: of.id,
+      missed: list,
+      changed,
+      ...(nobody && { held: true }),
+    }).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't save. Try again.");
     onSaved(list);
     onClose();
-    say("Attendance saved.");
+    say(nobody ? "Saved." : "Attendance saved.");
   };
   const foot = (
     <>
@@ -136,10 +171,19 @@ function Who({
         disabled={readOnly || busy}
         onClick={() => void save()}
       >
-        Save
+        {nobody ? "The class was held" : "Save"}
       </button>
     </>
   );
+  if (nobody)
+    return (
+      <>
+        <p className={s.sheetLine}>
+          {day.held ? "Nobody was in this class. It was held." : "Nobody was in this class."}
+        </p>
+        {!day.held && foot}
+      </>
+    );
   if (asking)
     return (
       <>
@@ -164,9 +208,9 @@ function Who({
     <>
       <p className={s.sheetLine}>Press anyone who missed it.</p>
       <ul className={s.register}>
-        {of.members.map((m) => {
+        {day.members.map((m) => {
           const out = missed.has(m.id);
-          const gone = (m.absent ?? 0) + (out && of.marks?.[m.id] !== false ? 1 : 0);
+          const gone = m.absent + (out && day.marks[m.id] !== false ? 1 : 0);
           return (
             <li key={m.id}>
               <button

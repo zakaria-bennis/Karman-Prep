@@ -99,6 +99,25 @@ function world(down: string | null = null, times = Infinity) {
   m.db = memorySupabase(m.tables, { fails: (table) => table === down && failed++ < times });
 }
 
+it("keeps a class they taught and no longer lead in Pay, with its attendance to take, and nowhere else", async () => {
+  world();
+  m.tables.cohorts.push({ id: "class-2", name: "March", tier: "small_group", tutor_user_id: "t2" });
+  m.tables.sessions.push(
+    { ...held("mine", -72), cohort_id: "class-2" },
+    { ...held("theirs", -96), cohort_id: "class-2", tutor_id: "t2" },
+    { ...held("said", -120), cohort_id: "class-2", held_at: at(-119) }
+  );
+  m.tables.tutor_pay_settings = [{ id: true, classes_from: at(-900) }];
+  const data = await loadTutorData(caller("staff"), now);
+  const rows = data.pay!.rows.filter((r) => r.who === "March");
+  expect(rows.map((r) => [r.id, r.attend ?? false])).toEqual([
+    ["mine", true],
+    ["said", false],
+  ]);
+  expect(data.classes.map((c) => c.id)).toEqual(["class-1"]);
+  expect(data.sessions.some((s) => s.id === "mine")).toBe(false);
+});
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   m.overview.mockReset().mockResolvedValue({

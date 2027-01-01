@@ -33,6 +33,7 @@ import { classesFrom } from "@/lib/tutor-pay/classes";
 import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { payNeedsApproval } from "@/lib/tutor-pay/setting";
 import { payoutsOf } from "./payouts";
+import { pastDays } from "./class-day";
 import { payRows, taughtClasses, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
@@ -266,6 +267,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const paying = payoutsOf(d, caller.userId);
   const paidFrom = classesFrom();
   const school = onSchoolStaff(caller.userId).catch(() => null);
+  const pastClasses = pastDays(caller.userId, cohortIds, from, nowMs);
   const inClosed = closedClassStudents(caller.userId, scope.studentClerkIds);
   const [students, members, booked, classSessions, rate, needsApproval, records] =
     await Promise.all([
@@ -317,12 +319,13 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             zoom_join_url: string | null;
             status: string;
             recap_email_sent: boolean | null;
+            held_at: string | null;
           }>(
             (at, end) =>
               d
                 .from("sessions")
                 .select(
-                  "id, cohort_id, tutor_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent"
+                  "id, cohort_id, tutor_id, scheduled_start, scheduled_end, duration_minutes, zoom_join_url, status, recap_email_sent, held_at"
                 )
                 .in("cohort_id", cohortIds)
                 .gte("scheduled_start", from)
@@ -376,7 +379,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
       tourState(caller.userId),
     ]
   );
-  const taken = new Set((marks ?? []).map((m) => m.session_id));
+  const past = await pastClasses;
+  const taken = new Set([...(marks ?? []), ...past.marks].map((m) => m.session_id));
   const absences = new Map<string, number>();
   for (const m of marks ?? [])
     if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
@@ -429,7 +433,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         status: s.status,
         noteSent: !!s.recap_email_sent,
         // not known: it is not asked for, since it may have been taken
-        marked: !marks || taken.has(s.id),
+        marked: !marks || !!s.held_at || taken.has(s.id),
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -504,14 +508,19 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
             status: b.status,
             noteSent: !!b.recap_email_sent,
           })),
-          ...taughtClasses(classSessions, scope.cohorts, marks && taken, {
-            tutorId: caller.userId,
-            role: caller.role,
-            school: await school,
-            rate,
-            from: await paidFrom,
-            now: nowMs,
-          }),
+          ...taughtClasses(
+            [...classSessions, ...past.days],
+            [...scope.cohorts, ...past.classes],
+            marks && taken,
+            {
+              tutorId: caller.userId,
+              role: caller.role,
+              school: await school,
+              rate,
+              from: await paidFrom,
+              now: nowMs,
+            }
+          ),
         ],
         records,
         rate,
