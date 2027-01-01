@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ROUTES } from "@/components/site/routes";
 import kit from "@/components/portal-kit/kit.module.css";
 import { formatLongDate } from "@/lib/school/terms";
+import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
 import type { PlanEndWord } from "@/lib/portal/plan-word";
 import { actionPlanEndSeen } from "@/lib/portal/plan-word-actions";
 import { settingsHref } from "@/lib/portal/settings-rules";
@@ -21,7 +22,8 @@ const TITLE: Record<PlanEndWord["planId"], (day: string) => string> = {
 };
 
 export function PlanEnded() {
-  const end = usePortalData()?.planEnd;
+  const data = usePortalData();
+  const end = data?.planEnd;
   const [away, setAway] = useState<string | null>(null);
   if (!end || away === end.key) return null;
   const cohort = end.planId === "cohort";
@@ -40,10 +42,12 @@ export function PlanEnded() {
         )}
         {cohort && (
           <ul>
-            <li>
-              Official score out? <Link href={settingsHref("scholarship")}>Send your report</Link>{" "}
-              for the scholarship.
-            </li>
+            {data?.scholarship && (
+              <li>
+                Official score out? <Link href={settingsHref("scholarship")}>Send your report</Link>{" "}
+                for {COHORT_SCHOLARSHIP.name}.
+              </li>
+            )}
             <li>
               Didn&rsquo;t gain what we guarantee?{" "}
               <Link href={ROUTES.guarantee}>See what you get back</Link>.

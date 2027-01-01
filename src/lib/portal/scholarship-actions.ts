@@ -1,10 +1,11 @@
 "use server";
 
 /*
- * Settings, Scholarship (Cohort students): the student's cohorts and claims, read when the folder
+ * Settings, Scholarship (only a class it is for): the student's own such classes and claims, read when the folder
  * opens. The upload of their official SAT score report is POST /api/scholarship. The rules and the check
  * of the report are the scholarship's own (src/lib/scholarship/).
  */
+import { isScholarshipClass } from "@/lib/scholarship/class";
 import { getStudentCohorts, listStudentClaims } from "@/lib/scholarship/queries";
 import { viewedStudent, type Failure } from "./own-student";
 import type { ScholarshipClaim } from "./settings-rules";
@@ -25,7 +26,9 @@ export async function actionScholarship(
     ]);
     return {
       ok: true,
-      cohorts: cohorts.map((c) => ({ id: c.id, name: c.name })),
+      cohorts: cohorts
+        .filter((c) => isScholarshipClass(c))
+        .map((c) => ({ id: c.id, name: c.name })),
       claims: claims.map((k) => ({
         id: k.id,
         cohortId: k.cohort_id,

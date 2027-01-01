@@ -17,6 +17,8 @@ export const bought = (p: {
   next: string;
   button: string;
   url: string;
+  /** What comes back if they cancel before it starts; null when it was sold without that rule. */
+  cancel?: string | null;
 }): Mail => ({
   subject: `${p.student ? `${p.student}'s` : "Your"} ${p.what}: paid, and what comes next`,
   peek: p.next,
@@ -31,6 +33,7 @@ export const bought = (p: {
       ],
     },
     p.next,
+    !!p.cancel && p.cancel,
     { button: p.button, href: p.url },
   ],
   foot: ASK,

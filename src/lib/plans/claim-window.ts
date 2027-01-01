@@ -71,7 +71,7 @@ export function claimPlanOf(input: {
 /**
  * True when the student holds (or held) a Cohort purchase: a Cohort purchase grant that was never
  * refunded, whatever its SAT. This is what keeps the Settings Scholarship folder in view after the
- * Cohort plan has ended (VISIBILITY ONLY: which cohorts qualify, who qualifies, and every check made
+ * Cohort plan has ended, for a class the scholarship is for (scholarship/offered.ts; VISIBILITY ONLY: which cohorts qualify, who qualifies, and every check made
  * when a claim is sent are unchanged; scholarship/service.ts). It has no closing day yet, so it errs
  * toward the payer: the scholarship is claimed COHORT_SCHOLARSHIP.claimDays after scores come out, and
  * how long after a test that is waits for one number from the founder (FOR-FOUNDER.md).

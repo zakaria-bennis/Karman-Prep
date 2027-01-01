@@ -133,7 +133,7 @@ export function readChoice(get: (key: string) => string | null): { term: Billing
   return { term: isBillingTerm(term) ? term : PRO_DEFAULT_TERM };
 }
 
-// ---------------------------------------------------------------- the cohort scholarship
+// ---------------------------------------------------------------- The Summit Scholarship
 
 export interface ScholarshipClaim {
   id: string;
@@ -159,7 +159,7 @@ export function claimLine(
       };
     case "approved":
       return {
-        title: "You won the scholarship",
+        title: `You won ${COHORT_SCHOLARSHIP.name}`,
         body: `Congratulations. Your refund and the bank transfer for the bonus go out within ${COHORT_SCHOLARSHIP.payWithinDays} days.`,
       };
     case "rejected":
@@ -169,7 +169,7 @@ export function claimLine(
       };
     case "paid":
       return {
-        title: "Your scholarship is paid",
+        title: `${COHORT_SCHOLARSHIP.name} is paid`,
         body: `${centsToDollars(claim.refundCents ?? 0)} refunded to your original payment method${
           claim.bonusCents
             ? ` and a ${centsToDollars(claim.bonusCents)} merit bonus sent by bank transfer`

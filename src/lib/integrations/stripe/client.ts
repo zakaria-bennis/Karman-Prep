@@ -6,6 +6,7 @@ import Stripe from "stripe";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { ONE_TRIAL_RULE, TERMS_EFFECTIVE } from "@/lib/marketing/offer";
 import { type CohortPayment } from "./cohort-installments";
+import { CANCEL_TERMS } from "@/lib/plans/cancel-words";
 import { SEAT_TERMS } from "@/lib/plans/cohort-opening";
 import { TRIAL_RULE } from "./schemas";
 import {
@@ -140,6 +141,7 @@ export async function createCheckoutSession({
   cancelUrl,
   expiresAt,
   notice,
+  cancelRule = false,
   trialDays,
 }: {
   /** The payer's Stripe customer. Left out for a parent paying from a student's link with no account of
@@ -163,6 +165,8 @@ export async function createCheckoutSession({
   cancelUrl: string;
   /** When the page stops taking payment: a Cohort seat at midnight Central as its SAT day starts. */
   expiresAt?: number;
+  /** A Cohort seat bought before its first class: sold on the rule for canceling before it (plans/cancel-words.ts). */
+  cancelRule?: boolean;
 }) {
   const cohort: Record<string, string> =
     spec.planId === "cohort" && cohortId ? { cohort_id: cohortId } : {};
@@ -177,6 +181,7 @@ export async function createCheckoutSession({
       planId: spec.planId,
       term: "installments",
       ...SEAT_TERMS,
+      ...(cancelRule ? CANCEL_TERMS : {}),
       ...cohort,
       ...(programId ? { programId } : {}),
     };
@@ -204,7 +209,7 @@ export async function createCheckoutSession({
     userId,
     planId: spec.planId,
     term: spec.term,
-    ...(spec.planId === "cohort" ? SEAT_TERMS : {}),
+    ...(spec.planId === "cohort" ? { ...SEAT_TERMS, ...(cancelRule ? CANCEL_TERMS : {}) } : {}),
     ...cohort,
     ...(spec.planId === "cohort" && programId ? { programId } : {}),
   };
@@ -308,6 +313,7 @@ export async function createReservationCheckoutSession({
     planId: "cohort",
     term: payment,
     ...SEAT_TERMS,
+    ...CANCEL_TERMS,
     programId,
     ...(tap ? { way: "tap" } : {}),
   };
@@ -416,6 +422,8 @@ export async function createPlanPaySession({
     planId: spec.planId,
     term: spec.term,
     ...(buyerId ? { buyerId } : {}),
+    // a Private package (a renewing plan has its own way to cancel)
+    ...(spec.intervalMonths === null && spec.planId.startsWith("private") ? CANCEL_TERMS : {}),
   };
   const renews = spec.intervalMonths !== null;
   const trial = renews && trialDays ? trialDays : 0;

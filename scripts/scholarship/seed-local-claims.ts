@@ -1,5 +1,5 @@
 // ============================================================
-// Local-only demo data for the cohort scholarship.
+// Local-only demo data for The Summit Scholarship.
 //
 // Uploads sample score reports for three students of the
 // "Summer Cohort 1400 to 1600" (supabase/seeds/overnight/

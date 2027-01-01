@@ -27,6 +27,7 @@ export interface StudentRecord {
 export interface CohortRecord {
   id: string;
   name: string;
+  tier: string;
   status: string;
   createdAt: string;
   endedAt: string | null;
@@ -70,6 +71,7 @@ export async function getUserById(userId: string): Promise<StudentRecord | null>
 function toCohort(row: {
   id: string;
   name: string;
+  tier: string;
   status: string;
   created_at: string;
   ended_at: string | null;
@@ -78,6 +80,7 @@ function toCohort(row: {
   return {
     id: row.id,
     name: row.name,
+    tier: row.tier,
     status: row.status,
     createdAt: row.created_at,
     endedAt: row.ended_at,
@@ -85,17 +88,30 @@ function toCohort(row: {
   };
 }
 
-/** Every cohort the student belongs to or belonged to, newest first. */
-export async function getStudentCohorts(userId: string): Promise<CohortRecord[]> {
+/** Every cohort the student is in or stayed in to its end, newest first. One they left or were moved out of
+ *  before it ended is not theirs. */
+export async function getStudentCohorts(
+  userId: string
+): Promise<(CohortRecord & { joinedAt: string })[]> {
   const { data } = await db()
     .from("cohort_members")
-    .select("cohort_id, joined_at, cohorts(id, name, status, created_at, ended_at, sat_date)")
+    .select(
+      "cohort_id, joined_at, left_at, cohorts(id, name, tier, status, created_at, ended_at, sat_date)"
+    )
     .eq("user_id", userId)
     .order("joined_at", { ascending: false });
-  const out: CohortRecord[] = [];
-  for (const row of (data ?? []) as Array<{ cohorts: unknown }>) {
+  const out: (CohortRecord & { joinedAt: string })[] = [];
+  for (const row of (data ?? []) as Array<{
+    joined_at: string;
+    left_at: string | null;
+    cohorts: unknown;
+  }>) {
     const c = Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts;
-    if (c) out.push(toCohort(c as Parameters<typeof toCohort>[0]));
+    if (!c) continue;
+    const cohort = toCohort(c as Parameters<typeof toCohort>[0]);
+    const end = cohortWindow(cohort).end;
+    if (row.left_at && (!end || row.left_at.slice(0, 10) < end)) continue;
+    out.push({ ...cohort, joinedAt: row.joined_at });
   }
   return out;
 }
@@ -103,7 +119,7 @@ export async function getStudentCohorts(userId: string): Promise<CohortRecord[]>
 export async function getCohort(cohortId: string): Promise<CohortRecord | null> {
   const { data } = await db()
     .from("cohorts")
-    .select("id, name, status, created_at, ended_at, sat_date")
+    .select("id, name, tier, status, created_at, ended_at, sat_date")
     .eq("id", cohortId)
     .maybeSingle();
   return data ? toCohort(data) : null;

@@ -18,6 +18,7 @@ import type Stripe from "stripe";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
 import { seatHoursFirst, type HoursFirst } from "./hours-first";
+import { soldWithCancelRule } from "@/lib/plans/cancel-words";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
@@ -368,7 +369,7 @@ export async function settleReservation(
       ],
       r.parent_email
     );
-    await welcomeFamily(r, paid);
+    await welcomeFamily(r, paid, soldWithCancelRule(session.metadata));
   });
   return "paid";
 }

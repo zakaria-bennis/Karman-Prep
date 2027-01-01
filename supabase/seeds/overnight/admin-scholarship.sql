@@ -1,5 +1,5 @@
 -- ============================================================
--- Local-only seed for the cohort scholarship (admin-scholarship
+-- Local-only seed for The Summit Scholarship (admin-scholarship
 -- session, 2026-11-08). A finished summer cohort with four
 -- students, so the scholarship can be tried end to end:
 --   Ella Brooks, Omar Haddad, Zoe Martin  get sample score
@@ -22,11 +22,12 @@ ON CONFLICT (clerk_id) DO UPDATE
       role = 'student';
 
 INSERT INTO public.cohorts (id, name, tier, sat_date, tutor_user_id, max_size, status, created_at, ended_at)
-SELECT '5c0a1a10-0002-4000-8000-000000000001', 'Summer Cohort 1400 to 1600', 'small_group', DATE '2026-10-03',
+SELECT '5c0a1a10-0002-4000-8000-000000000001', 'Summer Cohort 1400 to 1600', 'small_group', DATE '2027-05-01',
        u.id, 6, 'completed', TIMESTAMPTZ '2026-07-27 17:00:00-05', TIMESTAMPTZ '2026-09-28 18:00:00-05'
   FROM public.users u
  WHERE u.clerk_id = 'dev_seed_tutor_david'
-ON CONFLICT (id) DO NOTHING;
+-- the SAT of the class the scholarship is for (SCHOLARSHIP_COHORTS in offer.ts), or the server refuses the claims
+ON CONFLICT (id) DO UPDATE SET sat_date = EXCLUDED.sat_date;
 
 INSERT INTO public.cohort_members (cohort_id, user_id, joined_at, left_at)
 SELECT '5c0a1a10-0002-4000-8000-000000000001', u.id,

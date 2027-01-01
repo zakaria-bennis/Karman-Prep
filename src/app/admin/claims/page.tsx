@@ -29,7 +29,12 @@ import {
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
 import { adminClaims } from "@/lib/pro-guarantee/store";
-import { PRO_GUARANTEE_EARLIER as EARLIER, proRulesFor } from "@/lib/marketing/offer";
+import { SCHOLARSHIP_CLASS } from "@/lib/scholarship/class";
+import {
+  COHORT_SCHOLARSHIP,
+  PRO_GUARANTEE_EARLIER as EARLIER,
+  proRulesFor,
+} from "@/lib/marketing/offer";
 import { PRO_FREE, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 
 export const metadata: Metadata = { title: "Claims | Karman admin" };
@@ -119,11 +124,11 @@ export default async function ClaimsPage({
       </Pane>
 
       {tab === "claims" && (
-        <Pane title="Scholarship">
+        <Pane title={COHORT_SCHOLARSHIP.name}>
           {claims.length === 0 ? (
             <Empty title="No claims yet">
-              When a cohort student uploads their final score report for the scholarship, it shows
-              here.
+              When a student in {SCHOLARSHIP_CLASS} uploads their final score report for the
+              scholarship, it shows here.
             </Empty>
           ) : (
             <Rows label="Scholarship claims">

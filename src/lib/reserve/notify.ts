@@ -6,6 +6,7 @@ import { GUARANTEE, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/off
 import { captured } from "@/lib/mail/capture";
 import { accountReady, seatReserved } from "@/lib/mail/parent";
 import { sendMail } from "@/lib/mail/send";
+import { cancelSeatWords, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
 import { seatOpening } from "@/lib/plans/cohort-deposits";
 import { opensWhen } from "@/lib/plans/opening-words";
 import { UNDECIDED, allPrograms, satLabel } from "./programs";
@@ -52,18 +53,21 @@ export const describe = (r: Reservation) => [
 ];
 
 /** When a seat opens, in words; null when it is open now. */
-async function opensOf(r: Reservation): Promise<string | null> {
-  const opening = await seatOpening(r.stripe_checkout_session_id);
-  return opening.open ? null : opensWhen(opening);
-}
+const opensOf = (opening: Awaited<ReturnType<typeof seatOpening>>) =>
+  opening.open ? null : opensWhen(opening);
 
 /** The family's next steps, by email. `paid` is what Stripe really took today ("$895" with a promotion
- *  code), when it is known. */
-export async function welcomeFamily(r: Reservation, paid: string | null = null) {
+ *  code), when it is known; `cancelRule`, that it was sold on the rule for canceling before class. */
+export async function welcomeFamily(
+  r: Reservation,
+  paid: string | null = null,
+  cancelRule = false
+) {
   // their own cohort, named by its SAT and the week it starts, as on Reserve
   const cohort = allPrograms().find((p) => p.id === r.program_id);
   const parts = r.payment_option === "installments";
   try {
+    const opening = await seatOpening(r.stripe_checkout_session_id);
     await sendMail(
       r.parent_email,
       seatReserved({
@@ -78,7 +82,8 @@ export async function welcomeFamily(r: Reservation, paid: string | null = null) 
         later: parts
           ? `${MP.installments.count} payments of ${formatPrice(MP.installments.amount)}, every ${MP.installments.everyWeeks === 2 ? "two" : MP.installments.everyWeeks} weeks from the first class`
           : null,
-        opens: await opensOf(r),
+        opens: opensOf(opening),
+        cancel: cancelRule ? `${cancelSeatWords(opening, !parts)} ${HOW_TO_CANCEL}` : null,
         byStudent: r.filled_by === "student",
         startUrl: `${appUrl()}/reserve/welcome?r=${r.claim_token}`,
         portalUrl: `${appUrl()}/reserve/parent?p=${r.parent_token}`,
@@ -99,7 +104,7 @@ export async function tellParents(r: Reservation) {
         student: r.student_first_name ?? "Your student",
         portalUrl: `${appUrl()}/reserve/parent?p=${r.parent_token}`,
         joinUrl: `${appUrl()}/join`,
-        opens: await opensOf(r),
+        opens: opensOf(await seatOpening(r.stripe_checkout_session_id)),
       })
     );
   } catch (e) {

@@ -35,6 +35,7 @@ import { formatPhone, okEmail, okName, okPhone } from "@/lib/marketing/lead-rule
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
 import { RESERVE as W } from "@/lib/marketing/reserve-copy";
+import { cancelSeatBefore } from "@/lib/plans/cancel-words";
 import { keepKnown, readKnown, type Known } from "@/lib/onboarding/known";
 import { UNDECIDED, type OpenProgram } from "@/lib/reserve/programs";
 
@@ -588,7 +589,9 @@ export default function ReserveForm({
               />
               <span>{label}</span>
               <b className="num">{price}</b>
-              <small>{note}</small>
+              <small>
+                {note} {cancelSeatBefore(picked?.startDate ?? null, k === "full")}
+              </small>
             </label>
           ))}
         </fieldset>

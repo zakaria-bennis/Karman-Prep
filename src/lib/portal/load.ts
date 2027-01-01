@@ -40,6 +40,7 @@ import { besideClass, hasStudyPlan, ownDone, planAnswers, withSetWork } from "./
 import { endingToSay, ENDING_SEEN } from "@/lib/school/ending";
 import { FREE_DAY_SHOWN, dayKey, freeDayOf } from "@/lib/student/streak";
 import { ownSessionsOfStudent } from "@/lib/tutor-portal/own-sessions";
+import { scholarshipOffered } from "@/lib/scholarship/offered";
 import { examOpensAt } from "./exam-hold";
 import { givenBy } from "./given-work";
 import { lastReinforce } from "./last-reinforce";
@@ -430,6 +431,7 @@ export async function loadPortalData(
       ? quiet(getClaimState(ctx.clerkId, requestPlanSource(), new Date(nowMs)).catch(() => null))
       : null;
   // a Cohort seat that has not opened yet takes its starting score already, as an open one does
+  const scholarshipRead = quiet(scholarshipOffered(ctx, plan === "cohort" || claimRead));
   const entryPlan = plan === "practice" && ctx.cohortOpens ? "cohort" : plan;
   const entryRead =
     entryPlan === "practice"
@@ -691,8 +693,7 @@ export async function loadPortalData(
     proGuarantee: proGuarantee?.covered ? proGuarantee : null,
     lessons: lessonProgressOf(account?.lesson_progress ?? []),
     begun,
-    // the Scholarship folder: on the Cohort, or bought before (no closing day yet; plans/claim-window.ts)
-    heldCohort: plan === "cohort" || Boolean((await claimRead)?.heldCohort),
+    scholarship: await scholarshipRead,
     ...unreadOf(early.unread, drawSittings?.failed ?? false, rewards.failed, homework?.failed),
   };
 }

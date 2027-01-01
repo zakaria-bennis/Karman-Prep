@@ -15,7 +15,8 @@ import {
   listEvents,
   toRankInput,
 } from "@/lib/scholarship/queries";
-import { canApprove, rankClaims } from "@/lib/scholarship/ranking";
+import { isScholarshipClass } from "@/lib/scholarship/class";
+import { type ApproveCheck, canApprove, rankClaims } from "@/lib/scholarship/ranking";
 import { Avatar, Chip, Facts, Fold, Pane, Row, Rows, day, ui, when } from "../../_portal/ui";
 import op from "../../_portal/opens.module.css";
 import {
@@ -73,7 +74,10 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
   );
   // The claim's share: set at approval, or what approving it now would give (a tie splits it).
   const awardCents = COHORT_SCHOLARSHIP.amount * 100;
-  const approval = canApprove(claim.id, siblings.map(toRankInput), awardCents);
+  const approval: ApproveCheck =
+    claim.status === "submitted" && cohort && !isScholarshipClass(cohort)
+      ? { ok: false, reason: "other_class" }
+      : canApprove(claim.id, siblings.map(toRankInput), awardCents);
   const shareCents = claim.award_cents ?? (approval.ok ? approval.shareCents : awardCents);
   const split = computePayoutSplit({
     awardCents: shareCents,

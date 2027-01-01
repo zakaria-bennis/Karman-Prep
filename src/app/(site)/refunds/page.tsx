@@ -1,4 +1,10 @@
 import { PRO_REMEDY } from "@/lib/pro-guarantee/words";
+import {
+  CANCEL_COHORT,
+  CANCEL_EARLIER,
+  CANCEL_PRIVATE,
+  HOW_TO_CANCEL,
+} from "@/lib/plans/cancel-words";
 import SitePage from "@/components/site/SitePage";
 import LegalFrame, { type LegalPart } from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
@@ -33,7 +39,7 @@ const halfOf = (price: number) =>
   `$${(price / 2).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 
 /** The day these words last changed. Change it with them. */
-const UPDATED = "December 28, 2026";
+const UPDATED = "January 1, 2027";
 
 /** The parts of the page, for the contents card (each is a section's heading below). */
 const CONTENTS: LegalPart[] = [
@@ -85,8 +91,10 @@ export default function RefundsPage() {
           <p>
             The cohort is {$(MP.price)}, paid in full or with a {$(MP.depositAmount)} deposit and{" "}
             {MP.installments.count} payments of {$(MP.installments.amount)}. The deposit is part of
-            the {$(MP.price)}, not extra, and it is refunded in full if you cancel before the first
-            class.
+            the {$(MP.price)}, not extra.
+          </p>
+          <p>
+            {CANCEL_COHORT} {HOW_TO_CANCEL}
           </p>
           <p>
             A seat paid in full opens everything in {PRO_PLAN.name} {FULL_OPENS.before}, and a seat
@@ -106,13 +114,15 @@ export default function RefundsPage() {
           <h2>{CONTENTS[2].title}</h2>
           <p>
             {P10.name} ({P10.hours} hours, {$(P10.price)}) and {P20.name} ({P20.hours} hours,{" "}
-            {$(P20.price)}) are paid before the first session. Both carry the guarantee: if every
-            requirement is met and the SAT misses the target, the guarantee works as it does on the
-            cohort: half or all of the price back, depending on the SAT score. Instead of money, the
-            family can take {bonus[P10.id].freeSessions} free sessions on {P10.name} or{" "}
-            {bonus[P20.id].freeSessions} on {P20.name}. You choose. A session cancelled with less
-            than {G.private.cancelHours} hours&apos; notice counts as a used session. A session
-            beyond the package is {halfOf(G.private.extraSessionPrice * 2)}.
+            {$(P20.price)}) are paid before the first session. {CANCEL_PRIVATE} {HOW_TO_CANCEL}
+          </p>
+          <p>
+            Both carry the guarantee: if every requirement is met and the SAT misses the target, the
+            guarantee works as it does on the cohort: half or all of the price back, depending on
+            the SAT score. Instead of money, the family can take {bonus[P10.id].freeSessions} free
+            sessions on {P10.name} or {bonus[P20.id].freeSessions} on {P20.name}. You choose. A
+            session cancelled with less than {G.private.cancelHours} hours&apos; notice counts as a
+            used session. A session beyond the package is {halfOf(G.private.extraSessionPrice * 2)}.
           </p>
         </section>
 
@@ -141,7 +151,7 @@ export default function RefundsPage() {
           <p>
             These terms do not replace or reduce terms attached to an earlier purchase. If your
             confirmation or account shows different terms, contact billing so the purchase record
-            can be reviewed.
+            can be reviewed. {CANCEL_EARLIER}
           </p>
         </section>
 

@@ -8,6 +8,9 @@
 // the student only typed does not, and is shown as such.
 // ============================================================
 
+import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
+import { SCHOLARSHIP_CLASS } from "./class";
+
 export type ClaimStatus = "submitted" | "approved" | "rejected" | "paid";
 
 export interface RankInput {
@@ -94,7 +97,13 @@ export type ApproveCheck =
   | { ok: true; shareCents: number; tiedWith: number }
   | {
       ok: false;
-      reason: "not_found" | "not_submitted" | "already_awarded" | "not_top" | "uneven_split";
+      reason:
+        | "not_found"
+        | "not_submitted"
+        | "other_class"
+        | "already_awarded"
+        | "not_top"
+        | "uneven_split";
     };
 
 /**
@@ -129,6 +138,7 @@ export const APPROVE_BLOCK_MESSAGES: Record<Exclude<ApproveCheck, { ok: true }>[
   {
     not_found: "This claim no longer exists.",
     not_submitted: "Only a claim waiting for review can be approved.",
+    other_class: `${COHORT_SCHOLARSHIP.name} is only for ${SCHOLARSHIP_CLASS}. This student is in another class.`,
     already_awarded: "This cohort's scholarship has already been awarded to another student.",
     not_top:
       "Another claim in this cohort has a higher score. Reject it first if it doesn't qualify.",

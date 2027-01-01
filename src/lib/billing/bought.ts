@@ -10,6 +10,13 @@ import { MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { sendOnce } from "@/lib/mail/again";
 import { bought } from "@/lib/mail/family-news";
 import { name, userBy } from "@/lib/mail/money-kit";
+import {
+  CANCEL_PRIVATE,
+  HOW_TO_CANCEL,
+  cancelSeatWords,
+  soldWithCancelRule,
+} from "@/lib/plans/cancel-words";
+import { seatOpening } from "@/lib/plans/cohort-deposits";
 import { appUrl } from "@/lib/reserve/notify";
 import { money } from "./alert-text";
 
@@ -29,6 +36,7 @@ async function tell(p: {
   what: string;
   cohort: boolean;
   paid: string;
+  cancel?: string | null;
 }): Promise<void> {
   try {
     const [who, buyer] = await Promise.all([
@@ -63,6 +71,7 @@ async function tell(p: {
         next,
         button: p.cohort ? "Open the portal" : "Open Schedule",
         url: `${appUrl()}${page}`,
+        cancel: p.cancel,
       }),
     });
   } catch (e) {
@@ -71,12 +80,23 @@ async function tell(p: {
 }
 
 /** A package or a Cohort paid at checkout, on an account. */
-export const tellBought = (session: Stripe.Checkout.Session, planId: string, clerkId: string) => {
+export const tellBought = async (
+  session: Stripe.Checkout.Session,
+  planId: string,
+  clerkId: string
+) => {
   const cohort = planId === "cohort";
   const what = cohort
     ? `${MARCH_PROGRAM.weeks}-week Cohort`
     : PRIVATE_PACKAGES.find((p) => p.id === planId)?.name;
-  if (!what) return Promise.resolve();
+  if (!what) return;
+  const parts = session.metadata?.term === "installments";
+  // a purchase from before the rule keeps the words it was sold with: its email says nothing of it
+  const cancel = !soldWithCancelRule(session.metadata)
+    ? null
+    : cohort
+      ? cancelSeatWords(await seatOpening(session.id, new Date(), clerkId), !parts)
+      : CANCEL_PRIVATE;
   return tell({
     ref: session.id,
     clerkId,
@@ -84,7 +104,8 @@ export const tellBought = (session: Stripe.Checkout.Session, planId: string, cle
     payerEmail: session.customer_details?.email ?? null,
     what,
     cohort,
-    paid: amountWords(session.amount_total ?? 0, session.metadata?.term === "installments"),
+    paid: amountWords(session.amount_total ?? 0, parts),
+    cancel: cancel && `${cancel} ${HOW_TO_CANCEL}`,
   });
 };
 

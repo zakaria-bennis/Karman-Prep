@@ -1,5 +1,6 @@
 // The Settings folders: their names and their three sets (Settings.tsx). The shell's heading reads them
 // too, to name the open folder before the screen is known (Heading.tsx), without loading Settings.
+import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
 import type { PortalData } from "@/lib/portal/data";
 import type { Plan } from "./plans";
 import type { FolderKey } from "./SettingsPanes";
@@ -8,7 +9,7 @@ export const NAMES: Record<FolderKey, string> = {
   profile: "Profile",
   people: "Parent, tutor and class",
   sat: "My SAT",
-  scholarship: "Scholarship",
+  scholarship: COHORT_SCHOLARSHIP.name,
   guarantee: "Guarantee",
   look: "Display",
   quiz: "Quizzes and calculator",
@@ -21,7 +22,7 @@ export const NAMES: Record<FolderKey, string> = {
    portal looks, and the account itself. */
 export function setsFor(
   plan: Plan,
-  cohort: boolean,
+  scholarship: boolean,
   guarantee = false
 ): { name: string; keys: FolderKey[] }[] {
   return [
@@ -32,7 +33,7 @@ export function setsFor(
         "people",
         "sat",
         ...(guarantee ? ["guarantee" as const] : []),
-        ...(cohort ? ["scholarship" as const] : []),
+        ...(scholarship ? ["scholarship" as const] : []),
       ],
     },
     {
@@ -47,10 +48,10 @@ export function setsFor(
   ];
 }
 
-/** Whether the Scholarship folder shows: it stays after the Cohort plan ends for a student who bought
- *  it, since the claim comes after the SAT (visibility only, no closing day yet; plans/claim-window.ts). */
-export const hasCohort = (real: PortalData | null, plan: Plan) =>
-  real ? real.planId === "cohort" || real.heldCohort === true : plan === "cohort";
+/** Whether the Scholarship folder shows: only for a class the scholarship is for, and after that class's
+ *  plan ends too, since the claim comes after the SAT (visibility only, no closing day yet; scholarship/offered.ts). */
+export const hasScholarship = (real: PortalData | null, plan: Plan) =>
+  real ? real.scholarship === true : plan === "cohort";
 
 /** Whether the Guarantee folder holds the advertisement (GuaranteeAds.tsx) and not a checklist: a
  *  Free student, or one on Pro from their school, whom no guarantee covers. A student whose Pro comes from an
@@ -73,9 +74,9 @@ export const hasGuarantee = (real: PortalData | null, plan: Plan) =>
 export function askedFolder(
   folder: string | null | undefined,
   plan: Plan,
-  cohort: boolean,
+  scholarship: boolean,
   guarantee = false
 ): FolderKey | null {
-  const keys: string[] = setsFor(plan, cohort, guarantee).flatMap((set) => set.keys);
+  const keys: string[] = setsFor(plan, scholarship, guarantee).flatMap((set) => set.keys);
   return folder && keys.includes(folder) ? (folder as FolderKey) : null;
 }

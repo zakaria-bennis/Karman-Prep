@@ -198,6 +198,9 @@ export const FULL_OPENS = {
   monthsBefore: 1,
   before: "one month before the first class",
 } as const;
+/** Canceled from the day Pro opens until the first class or session, this much is kept; earlier, nothing (founder,
+ *  2027-01-01: "Keep $95 once Pro has opened"). The words: plans/cancel-words.ts. */
+export const CANCEL_KEEPS = MARCH_PROGRAM.depositAmount;
 /** Said after either: a seat paid for later than its day opens at once. */
 export const OPENS_NOW = "or right away if that day has passed";
 
@@ -612,14 +615,15 @@ export const INTAKE_NOTE =
   "Students at every score, 1500 and higher included: at that level a few small weaknesses are left, and the study plan in Pro or a private tutor works on those. If your SAT is less than four weeks away, a program can't finish in time, so start with Pro.";
 
 /**
- * The cohort scholarship (founder decision 2026-11-08): one award to the
- * top-scoring student in each cohort, paid as a refund of the cohort price plus a
- * merit bonus for the rest. The full rules are the "Cohort Scholarship" section of
+ * The Summit Scholarship (founder decision 2026-11-08): one award to the
+ * top-scoring student in a class it is for (SCHOLARSHIP_COHORTS), paid as a refund of the cohort price
+ * plus a merit bonus for the rest. The full rules are its own section of
  * /terms (src/lib/scholarship/terms-section.ts). The app pays the refund of what
  * the family actually paid and makes up the rest with the bonus.
  * Reviewed by a lawyer; the refund plus a bank transfer for the rest (founder, 2026-11-09).
  */
 export const COHORT_SCHOLARSHIP = {
+  name: "The Summit Scholarship",
   amount: 1500,
   /** The refund part: the cohort price. */
   refund: MARCH_PROGRAM.price,
@@ -633,8 +637,10 @@ export const COHORT_SCHOLARSHIP = {
   payWithinDays: 30,
 } as const;
 
-/** The cohort whose card carries the scholarship badge: the class of March 1 (founder, 2026-12-27). */
-export const SCHOLARSHIP_COHORT: string = FIRST_COHORT.id;
+/** The classes the scholarship is for: March 1 only (founder, 2027-01-01). To offer it to a later class too, add
+ *  that class's id, such as "cohort-june-2027". Every page, email and check reads this one list
+ *  (src/lib/scholarship/class.ts). */
+export const SCHOLARSHIP_COHORTS: readonly string[] = [FIRST_COHORT.id];
 
 export const CONTACT = {
   general: "hello@karmanprep.com",
@@ -655,7 +661,7 @@ export const SOCIALS = {
  * to the on-site lead form (see LeadForm).
  */
 export const ENROLL_LINKS = {
-  /** Stripe Payment Link for the $95 refundable cohort deposit (part of the $995). */
+  /** Stripe Payment Link for the $95 cohort deposit (part of the $995). */
   cohortDepositUrl: process.env.NEXT_PUBLIC_COHORT_DEPOSIT_URL || null,
   /** Cal.com (or similar) link for a free private-tutoring strategy call. */
   strategyCallUrl: process.env.NEXT_PUBLIC_STRATEGY_CALL_URL || null,

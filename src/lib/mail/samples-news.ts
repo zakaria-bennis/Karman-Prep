@@ -1,5 +1,6 @@
 /* The emails about chat, about what a family bought, and the payer's copies about Pro, for samples.ts. All made up. */
 import { claimLine } from "@/lib/portal/settings-rules";
+import { CANCEL_PRIVATE, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
 import { reportRefused, scholarshipAnswer } from "./answers";
 import { announcement, chatWaiting } from "./chat";
 import { bought, claimAnswered, proEnded, proStarted } from "./family-news";
@@ -91,6 +92,7 @@ export const NEWS_ROWS: Row[] = [
       next: "Next, we choose Maya's tutor. Then the times to book open in Schedule.",
       button: "Open Schedule",
       url: URL,
+      cancel: `${CANCEL_PRIVATE} ${HOW_TO_CANCEL}`,
     }),
   ],
   [

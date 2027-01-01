@@ -59,9 +59,10 @@ it("tells each scholarship decision once, in the portal's words", async () => {
   await tellScholarship(claim({}));
   await tellScholarship(claim({}));
   expect(t.send).toHaveBeenCalledOnce();
-  expect(text()).toContain("You won the scholarship");
+  expect(text()).toContain("You won The Summit Scholarship");
   await tellScholarship(claim({ status: "rejected", review_reason: "The name does not match." }));
   expect(text(1)).toContain("The name does not match.");
+  expect(JSON.stringify(t.send.mock.calls[1])).toContain("your claim for The Summit Scholarship");
   await tellScholarship(claim({ status: "paid", refund_amount_cents: 99_500 }));
   expect(text(2)).toContain("$995 refunded");
 });

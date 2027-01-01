@@ -5,6 +5,7 @@
 // ============================================================
 
 import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
+import { isScholarshipClass, SCHOLARSHIP_CLASS } from "./class";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { CHECK_VERSION, runScoreReportCheck } from "./pdf-check";
 import { looksLikePdf, readPdfFacts } from "./pdf-read";
@@ -100,8 +101,10 @@ export async function submitClaim(input: SubmitInput, store?: PrivateFileStore):
   if (!student) throw new ScholarshipError("We couldn't find your Karman account.");
   if (student.role !== "student") throw new ScholarshipError("Only students can apply.");
   const cohorts = await getStudentCohorts(student.id);
-  if (!cohorts.some((c) => c.id === input.cohortId)) {
-    throw new ScholarshipError("You can only apply for a cohort you joined.");
+  const cohort = cohorts.find((c) => c.id === input.cohortId);
+  if (!cohort) throw new ScholarshipError("You can only apply for a cohort you joined.");
+  if (!isScholarshipClass(cohort)) {
+    throw new ScholarshipError(`${COHORT_SCHOLARSHIP.name} is only for ${SCHOLARSHIP_CLASS}.`);
   }
   if (!looksLikePdf(input.bytes)) {
     throw new ScholarshipError(
@@ -208,6 +211,10 @@ export async function approveClaim(
   if (claim.report_sha256 !== report) throw new ScholarshipError(NEW_REPORT);
   if (claim.check_verdict !== "pass" && note.trim().length < 3) {
     throw new ScholarshipError("The automatic check didn't pass. Write what you checked by hand.");
+  }
+  const cohort = await getCohort(claim.cohort_id);
+  if (!cohort || !isScholarshipClass(cohort)) {
+    throw new ScholarshipError(APPROVE_BLOCK_MESSAGES.other_class);
   }
   const check = canApprove(
     claimId,

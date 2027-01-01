@@ -1,5 +1,6 @@
 /* The answers to something sent to us: a scholarship claim, a score report we could not accept, a school that asks for a
  * call. Pure. */
+import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import { ASK, type Mail } from "./mail";
 import { named } from "./student";
@@ -13,7 +14,7 @@ export const scholarshipAnswer = (p: {
 }): Mail => {
   const no = p.status === "rejected";
   return {
-    subject: no ? named(p.first, "about your scholarship claim") : p.said.title,
+    subject: no ? named(p.first, `about your claim for ${COHORT_SCHOLARSHIP.name}`) : p.said.title,
     peek: no ? "We checked it, and here is why it was not accepted." : p.said.body,
     picture: no ? "river-night" : "river-day",
     title: p.said.title,

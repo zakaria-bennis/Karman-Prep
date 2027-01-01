@@ -16,6 +16,10 @@ vi.mock("@/lib/school/db", async () => {
   const { memorySupabase: db } = await import("@/test/memory-supabase");
   return { untypedAdmin: () => db(t.tables).client };
 });
+vi.mock("@/lib/supabase/server", async () => {
+  const { memorySupabase: db } = await import("@/test/memory-supabase");
+  return { createAdminClient: () => db(t.tables).client };
+});
 vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => t.tutor }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => t.payer }));
 vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://k.test" }));
@@ -144,4 +148,38 @@ it("knows who canceled from what the site kept, else from the calendar, else say
   // kept for the time before a move: not this session's
   kept("u_t", "2026-12-30T10:00:00Z");
   expect(await ask()).toBeNull();
+});
+
+it("says what comes back if they cancel, only when it was sold on that rule", async () => {
+  const told = async (planId: string, metadata: Record<string, string>, id: string) => {
+    t.send.mockClear();
+    await tellBought(session({ id, metadata }), planId, "c_maya");
+    return sent()[0].text.replace(/\s+/g, " ");
+  };
+  const rule = { buyerId: "c_dana", cancelKeeps: "95" };
+  expect(await told("private-10", { buyerId: "c_dana" }, "cs_old")).not.toMatch(/cancel/i);
+  expect(await told("private-10", rule, "cs_new")).toContain(
+    "If you cancel before the first session, you get everything back except $95. To cancel, write to billing@karmanprep.com."
+  );
+  const seat = (id: string, full: boolean) => ({
+    checkout_session_id: id,
+    program_id: "cohort-may-2027",
+    cohort_id: null,
+    start_day: "2027-03-01",
+    opens_at: null,
+    paid_at: "2027-01-02T18:00:00Z",
+    paid_in_full_at: full ? "2027-01-02T18:00:00Z" : null,
+    full_month_before: true,
+  });
+  t.tables.cohort_deposits = [seat("cs_full", true), seat("cs_dep", false), seat("cs_late", true)];
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-02T18:00:00Z") });
+  expect(await told("cohort", rule, "cs_full")).toContain("Free to cancel before February 1,");
+  expect(await told("cohort", { ...rule, term: "installments" }, "cs_dep")).toContain(
+    "Free to cancel before February 15,"
+  );
+  vi.setSystemTime(new Date("2027-02-20T18:00:00Z"));
+  const late = await told("cohort", rule, "cs_late");
+  vi.useRealTimers();
+  expect(late).toContain("Pro opens right away with this seat.");
+  expect(late).not.toContain("Free to cancel");
 });

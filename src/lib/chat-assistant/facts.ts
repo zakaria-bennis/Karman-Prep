@@ -29,7 +29,14 @@ import {
 import { ROUTES } from "@/components/site/routes";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { endOfCentralDay, testDateOpen } from "@/lib/dates/test-day";
-import { openPrograms, runningPrograms, satLabel } from "@/lib/reserve/programs";
+import { openPrograms, runningPrograms, satLabel, withYear } from "@/lib/reserve/programs";
+import {
+  CANCEL_COHORT,
+  CANCEL_EARLIER,
+  CANCEL_PRIVATE,
+  HOW_TO_CANCEL,
+} from "@/lib/plans/cancel-words";
+import { SCHOLARSHIP_CLASS, SCHOLARSHIP_ONE_EACH } from "@/lib/scholarship/class";
 import { nextCohortAnswer, withNextCohort } from "@/lib/marketing/next-cohort";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { dailyAsks } from "@/lib/question-ask/model";
@@ -79,10 +86,6 @@ export const COHORT_TERMS = Object.fromEntries(
   Object.entries(MARCH_PROGRAM).filter(([key]) => !DATED.has(key))
 );
 
-/** "March 1" with its year when the words lack it: "the week of March 1, 2027". */
-const withYear = (words: string, day: string) =>
-  words.includes(day.slice(0, 4)) ? words : `${words}, ${day.slice(0, 4)}`;
-
 /** The cohorts the assistant may name (src/lib/dates/test-day.ts): a cohort whose SAT is today or
  *  behind is never handed over, and one whose registration has closed is marked closed, so it is
  *  never offered. Each date carries its year. */
@@ -113,6 +116,7 @@ export function karmanFacts(now = new Date(), tutorOn = false): string {
     "THE OFFER, AS DATA (prices are in US dollars)",
     lines("Cohort program (every cohort)", COHORT_TERMS),
     lines("Cohorts", cohortsFor(now)),
+    `Canceling before the start: Cohort: ${CANCEL_COHORT} Private: ${CANCEL_PRIVATE} ${HOW_TO_CANCEL} Once classes or sessions have started, this rule no longer applies; the guarantee is a separate promise. ${CANCEL_EARLIER} Only Karman's team cancels or refunds; never say one is done.`,
     lines("The next SAT dates, for anyone", nextSats(now)),
     lines("Private tutoring packages", PRIVATE_PACKAGES),
     lines("Private tutoring includes", PRIVATE_INCLUDES),
@@ -127,7 +131,10 @@ export function karmanFacts(now = new Date(), tutorOn = false): string {
     lines("Score guarantee", GUARANTEE),
     `Pro guarantee: ${PRO_ONE_LINE} What the student does: ${PRO_REQUIREMENTS.join(" ")} ${PRO_REMEDY} The Free plan, and Pro from a school or a tutor's code, have no guarantee.`,
     `Who the program takes: ${INTAKE_NOTE}`,
-    lines("Cohort scholarship", COHORT_SCHOLARSHIP),
+    lines(
+      `${COHORT_SCHOLARSHIP.name} (only for ${SCHOLARSHIP_CLASS}, one award ${SCHOLARSHIP_ONE_EACH}; no other class has it, so never offer it for one)`,
+      COHORT_SCHOLARSHIP
+    ),
     `A first call with Karman is ${CALL_MINUTES} minutes and free.`,
     lines("Contact", CONTACT),
   ].join("\n\n");
