@@ -122,3 +122,23 @@ it("says what happened, and the same words again", () => {
   act(() => say("Attendance saved."));
   expect(line()).not.toBe(first);
 });
+
+it("a box on its way out takes no press: the menu under it can be used at once", async () => {
+  // with motion: without it the box is gone at once
+  const moves = { matches: false, addEventListener: () => {}, removeEventListener: () => {} };
+  vi.stubGlobal("matchMedia", () => moves);
+  const shell = (open: boolean) => (
+    <Sheet open={open} title="Leaving" onClose={() => {}}>
+      <button>Inside</button>
+    </Sheet>
+  );
+  const { rerender } = render(shell(true));
+  const box = screen.getByRole("dialog", { name: "Leaving" });
+  const veil = box.parentElement!.previousElementSibling as HTMLElement;
+  expect(veil.style.pointerEvents).not.toBe("none");
+  rerender(shell(false));
+  await waitFor(() => {
+    expect(veil.style.pointerEvents).toBe("none");
+    expect(box.style.pointerEvents).toBe("none");
+  });
+});

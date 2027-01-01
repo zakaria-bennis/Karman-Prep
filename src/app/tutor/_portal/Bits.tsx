@@ -246,7 +246,8 @@ export function Sheet({
             className={t.veil}
             initial={still ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={still ? undefined : { opacity: 0 }}
+            // on its way out it takes no press: the menu and the page under it can be used at once
+            exit={still ? undefined : { opacity: 0, pointerEvents: "none" }}
             onClick={onClose}
           />
           <motion.div key="wrap" className={t.sheetWrap} exit={{ opacity: 1 }}>
@@ -259,7 +260,11 @@ export function Sheet({
               aria-label={title}
               initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-              exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
+              exit={
+                still
+                  ? undefined
+                  : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)", pointerEvents: "none" }
+              }
               transition={still ? STILL : OPEN}
             >
               <div className={t.sheetHead}>
