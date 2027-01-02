@@ -1,0 +1,7 @@
+[
+  { "id": "phone-school-class", "title": "School: one class", "text": ["The buttons stood pushed to the right, and every student was a small box with the number under the name.", "The buttons fill one line from edge to edge, and each student is one line: the name, then the number."], "picture": "school-class.jpg" },
+  { "id": "phone-school-homework", "title": "School: one homework", "text": ["The date broke in two, the class name hung alone under the ring, and the tabs broke into two rows.", "The date, the class and the ring stand together, and the tabs are one even row."], "picture": "school-homework.jpg" },
+  { "id": "phone-school-today", "title": "School: Today", "text": ["Homework names and dates broke into two and three lines and nearly touched the next one.", "Names and dates that fit stay on one line, with room between the rows."], "picture": "school-today.jpg" },
+  { "id": "phone-school-student", "title": "School: one student", "text": ["Three buttons of three sizes shared the last line, and the card had no handle and did not close with Back.", "The main button is full width with the two small ones under it. The card has a handle, and it closes with a swipe down or with Back."], "picture": "school-student.jpg" },
+  { "id": "phone-school-practice", "title": "School: start a practice in class", "text": ["The Start button was hidden under the menu.", "Everything fits on the first screen, Start included."], "picture": "school-practice.jpg" }
+]
