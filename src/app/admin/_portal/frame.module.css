@@ -92,6 +92,7 @@
    shows through its words in the daytime */
 @media (min-width: 700px) {
   .find.find {
+    border-radius: 12px;
     background: var(--glass);
   }
 }

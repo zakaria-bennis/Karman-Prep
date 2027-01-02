@@ -200,6 +200,14 @@
   transform: scale(0.985);
 }
 
+/* on a wide screen the corner and the words of every other button */
+@media (min-width: 700px) {
+  .more.more {
+    border-radius: 12px;
+    font-size: 16px;
+  }
+}
+
 .folds {
   display: grid;
   gap: 8px;
