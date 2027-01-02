@@ -15,7 +15,7 @@ import Assign from "./Assign";
 import { Confetti, Initials } from "./AssignParts";
 import { Head } from "./Bits";
 import a from "./assign.module.css";
-import { land } from "./keptFocus";
+import { land, say } from "./keptFocus";
 import type { TourPlace } from "./useTour";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -133,9 +133,22 @@ export function Guide({
 }) {
   const id = useId();
   const name = useRef<HTMLHeadingElement>(null);
-  // what it was opened with is gone, so the keyboard comes to the card, which is read out. From step to step it
-  // stays on the practice class, and the card is only heard
+  const press = useRef<HTMLButtonElement>(null);
+  // what it was opened with is gone, so the keyboard comes to the card, which is read out
   useEffect(() => land(name.current), []);
+  // from step to step it stays on the practice class, and what to do next is said
+  const words = `${title}. ${line}`;
+  const heard = useRef(words);
+  const last = !!button;
+  useEffect(() => {
+    if (heard.current === words) return;
+    heard.current = words;
+    say(words);
+    // the one thing left to press, after what the page itself starts on
+    if (!last) return;
+    const id = requestAnimationFrame(() => press.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(id);
+  }, [words, last]);
   const out = onEnd ?? button?.go;
   const leave = useRef(out);
   useEffect(() => {
@@ -154,7 +167,7 @@ export function Guide({
     return () => window.removeEventListener("keydown", key, true);
   }, []);
   return (
-    <aside className={`${t.glass} ${s.guide}`} aria-label="Tour" aria-live="polite">
+    <aside className={`${t.glass} ${s.guide}`} aria-label="Tour">
       <div className={s.dots} aria-hidden="true">
         {Array.from({ length: of }, (_, i) => (
           <i key={i} data-on={i < step || undefined} />
@@ -165,7 +178,7 @@ export function Guide({
       </h2>
       <p id={id}>{line}</p>
       {button && (
-        <button type="button" className={kit.go} onClick={button.go}>
+        <button ref={press} type="button" className={kit.go} onClick={button.go}>
           {button.name}
         </button>
       )}

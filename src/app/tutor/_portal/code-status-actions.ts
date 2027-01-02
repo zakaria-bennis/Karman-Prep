@@ -67,6 +67,12 @@ const draftInput = z.object({
     .nullable()
     .catch(null),
   next: nextInput,
+  /** When the session was, as put right beside them; left out where they came without it. */
+  at: z
+    .object({ start: z.string().datetime(), minutes: z.number().int().min(15).max(240) })
+    .nullable()
+    .optional()
+    .catch(null),
 });
 const sendInput = z.object({
   studentClerkId,
@@ -169,11 +175,11 @@ export async function actionKeepCodeDraft(
   if (!parsed.success) return { ok: false, error: unkept };
   const who = await codeStudent(parsed.data.studentClerkId);
   if (typeof who === "string") return { ok: false, error: who };
-  const { sessionId: id, text: words, homework, next } = parsed.data;
+  const { sessionId: id, text: words, homework, next, at } = parsed.data;
   const kept = await keepOwnDraft(
     { tutorUserId: who.caller.userId, studentUserId: who.studentUserId },
     id,
-    { text: words, homework, next },
+    { text: words, homework, next, at },
     parsed.data.mark,
     parsed.data.seen
   );

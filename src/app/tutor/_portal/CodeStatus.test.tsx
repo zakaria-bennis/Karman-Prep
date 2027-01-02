@@ -123,7 +123,7 @@ it("keeps what the tutor changes as they type, and as they leave, and opens with
     sessionId: held.id,
     text: "Ken did well.",
     homework: [],
-    next: null,
+    ...{ next: null, at: null },
     mark: { by: expect.any(String), n: expect.any(Number) },
     seen: null,
   });

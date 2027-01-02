@@ -154,6 +154,16 @@ describe("draftStatus", () => {
     );
   });
 
+  it("names homework set since, or not due yet, with its day, and not as still open", () => {
+    const ahead = [
+      { name: "Volume", due: "2026-12-08" },
+      { name: "Transitions: contrast", due: "2026-12-08" },
+    ];
+    const said = draftStatus({ ...base, facts: { ...facts, open: [], ahead } }).text;
+    expect(said).toContain("Maya also has homework on Volume, due Tuesday, December 8.");
+    expect(said).not.toContain("earlier homework");
+  });
+
   it("says an exam that was already told once, without calling it new", () => {
     const old = draftStatus({
       ...base,

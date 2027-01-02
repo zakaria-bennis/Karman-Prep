@@ -48,7 +48,7 @@ export async function keptStatuses(
       {
         // all taken back: only which save it was is kept
         draft:
-          (r.status_draft?.text ?? r.status_draft?.homework ?? null) !== null
+          (r.status_draft?.text ?? r.status_draft?.homework ?? r.status_draft?.at ?? null) !== null
             ? r.status_draft!
             : null,
         went: r.status_sent_at
@@ -70,7 +70,7 @@ export async function keptStatuses(
 export async function keepOwnDraft(
   who: Who,
   id: string,
-  words: Pick<OwnDraft, "text" | "homework" | "next">,
+  words: Pick<OwnDraft, "text" | "homework" | "next" | "at">,
   mark: DraftMark,
   seen: DraftMark | null
 ): Promise<"kept" | "failed" | "missed" | { newer: OwnDraft } | { sent: OwnSent }> {
@@ -94,6 +94,7 @@ export async function keepOwnDraft(
       write()
         .is("status_draft->>text", null)
         .is("status_draft->>homework", null)
+        .is("status_draft->>at", null)
         .neq("status_draft->>by", mark.by),
     ...(seen
       ? [() => write().eq("status_draft->>by", seen.by).eq("status_draft->>n", String(seen.n))]

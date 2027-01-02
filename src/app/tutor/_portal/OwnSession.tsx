@@ -248,7 +248,7 @@ function Fields({
             }}
           >
             {!who && (
-              <option value="" disabled>
+              <option value="" disabled hidden>
                 Choose a student
               </option>
             )}

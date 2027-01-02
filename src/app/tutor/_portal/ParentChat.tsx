@@ -4,7 +4,7 @@
 // are, and one parent's chat open beside the list. It looks as every chat there does (chat.module.css).
 import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
-import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
+import { isTooLong, TooLong } from "@/app/dashboard/student/_portal/ChatFull";
 import { drafts } from "@/app/dashboard/student/_portal/chatStore";
 import { unsent } from "@/app/dashboard/student/_portal/chatUnsent";
 import { useChatScroll } from "@/app/dashboard/student/_portal/useChatScroll";
@@ -163,7 +163,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   };
   const send = () => {
     const body = draft.trim();
-    if (body)
+    if (body && !isTooLong(body, MOST))
       void press(
         () => actionWriteParent({ parentId, studentId, body }),
         // what was typed while it was on its way stays
@@ -230,7 +230,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       )}
       {!readOnly && (
         <footer>
-          <FullWords words={draft} max={MOST} />
+          <TooLong words={draft} max={MOST} />
           <form
             className={chat.write}
             onSubmit={(e) => {
@@ -242,7 +242,6 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
               className={chat.field}
               rows={1}
               value={draft}
-              maxLength={MOST}
               placeholder="Message"
               aria-label="Message"
               onChange={(e) => setDraft(e.target.value)}
@@ -258,7 +257,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
               type="submit"
               className={chat.send}
               aria-label="Send"
-              disabled={busy || !draft.trim()}
+              disabled={busy || !draft.trim() || isTooLong(draft, MOST)}
             >
               <svg viewBox="0 0 24 24" width="20" height="20">
                 <path d="M12 19V5.500M6 11l6-6 6 6" />

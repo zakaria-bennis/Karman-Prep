@@ -2,6 +2,7 @@
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
 import { startOf, type SessionTime } from "@/lib/tutor-portal/code-status";
 import { asOpened, byClock } from "@/lib/tutor-portal/status-due";
+import { addHours, hoursOf, withHours, withoutHours } from "@/lib/tutor-portal/status";
 import type {
   DraftMark,
   NextSession,
@@ -9,6 +10,7 @@ import type {
   OwnSent,
   StudentView,
 } from "@/lib/tutor-portal/types";
+import { NO_TIME, timeOf } from "./CodeStatusParts";
 import { zoneHere } from "./useFits";
 
 type Held = NonNullable<StudentView["code"]>["held"][number];
@@ -46,6 +48,41 @@ export function lasted(at: SessionTime) {
   return { start, end: new Date(Date.parse(start) + at.minutes * 60_000).toISOString() };
 }
 
+/** The same, when it isn't what the Schedule says: kept with the words. */
+export function putRight(at: SessionTime, held: Pick<Held, "start" | "minutes"> | undefined) {
+  const now = held && JSON.stringify(at) !== JSON.stringify(timeOf(held)) ? lasted(at) : null;
+  return now && { start: now.start, minutes: at.minutes };
+}
+
+/** A session's hours, as the letter tells them. */
+export function hoursAt(at: SessionTime, zone: string): string | null {
+  const session = lasted(at);
+  return session && hoursOf({ ...session, zone });
+}
+
+/** The tutor's words once its day or time is put in otherwise. A letter about no session gets its hours with them, and
+ *  has none again once both are taken out. */
+export function retimed(
+  words: string,
+  [was, now]: readonly [SessionTime, SessionTime],
+  zone: string,
+  held: boolean
+): string {
+  const hours = hoursAt(now, zone);
+  if (!held && hours && !lasted(was)) return addHours(words, hours);
+  if (!held && !now.day && !now.time) return withoutHours(words);
+  return withHours(words, hours);
+}
+
+/** What is kept of a status, to tell whether it has changed. */
+export const asKept = (d: Partial<Pick<OwnDraft, "text" | "homework" | "at">> | null): string =>
+  JSON.stringify([
+    d?.text ?? null,
+    d?.homework ?? null,
+    d?.at?.start ?? null,
+    d?.at?.minutes ?? null,
+  ]);
+
 /** Words written before, beside the next session there is now, and what to tell the tutor when it is another one. */
 export function upToDate(
   words: string,
@@ -81,6 +118,10 @@ export function remember(key: string, change: Partial<Kept>) {
 }
 export const remembered = (key: string) => memory.get(key);
 
+/** When the session was, as it was left: here, else with the words, else on the Schedule. */
+export const timeLeft = (key: string, held: Held | undefined): SessionTime =>
+  memory.get(key)?.at ?? (held ? timeOf(held.draft?.at ?? held) : NO_TIME);
+
 /** The parents' address as typed on this page, by student. It is saved only as a status is sent, so it is kept here
  *  until then, and only over the saved one it was typed over. In the tab, so a reload does not lose it. */
 const ADDRESS = "karman-tutor-parents-email:";
@@ -109,14 +150,21 @@ export function asLeft(h: Held): Held {
   if (went) return { ...h, went };
   const read = h.draft;
   const newer = m.saved && read && read.by !== me && !m.seen.some((x) => same(x, read));
-  if (newer) return { ...h, went };
+  if (newer) {
+    // the time put in goes with the words
+    remember(h.id, { at: undefined });
+    return { ...h, went };
+  }
+  const at =
+    (m.at && putRight(m.at, h)) ?? (read?.text && read.at === undefined ? undefined : null);
   const draft: OwnDraft | null =
-    m.text === null && m.homework === null
+    m.text === null && m.homework === null && !at
       ? null
       : {
           text: m.text,
           homework: m.homework,
           next: m.next,
+          at,
           ...(m.seen.at(-1) ?? { by: me, n: 0 }),
         };
   return { ...h, draft, went };

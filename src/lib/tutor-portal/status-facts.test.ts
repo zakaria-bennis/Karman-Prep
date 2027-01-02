@@ -78,11 +78,30 @@ describe("statusFacts", () => {
       exam: null,
       done: [],
       open: [],
+      ahead: [],
       week: null,
       improving: [],
       weak: [],
       habit: null,
       sat: null,
     });
+  });
+
+  it("calls only homework from before the session, or late, open from earlier", () => {
+    const set = (title: string, state: string, dueOn: string | null, setAt: string) => ({
+      ...{ title, state, dueOn, setAt, doneAt: null },
+    });
+    const homework = [
+      set("Practice: Radians", "open", "2026-12-26", "2026-12-20T17:00:00Z"),
+      set("Practice: Volume", "late", "2026-12-15", "2026-12-10T17:00:00Z"),
+      set("Practice: Percentages", "open", null, "2026-12-10T17:00:00Z"),
+      set("Practice: Probability", "late", "2026-12-19", "2026-12-17T17:00:00Z"),
+    ] as unknown as StudentView["homework"];
+    const f = statusFacts({ ...view, homework }, NOW, "2026-12-16T18:00:00Z");
+    expect(f.open).toEqual(["Volume", "Percentages"]);
+    expect(f.ahead).toEqual([
+      { name: "Probability", due: "2026-12-19" },
+      { name: "Radians", due: "2026-12-26" },
+    ]);
   });
 });

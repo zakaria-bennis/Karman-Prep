@@ -186,3 +186,97 @@ it("sends the tutor's own way of saying it at the second press", async () => {
   fireEvent.click(button(/^Send/));
   await waitFor(() => expect(h.mail).toHaveBeenCalledOnce());
 });
+
+/** What the page saved, opened as another tab or a reload does. */
+const elsewhere = async (change = {}) => {
+  await waitFor(() => expect(row().status_draft).not.toBeNull(), { timeout: 3000 });
+  cleanup();
+  const draft = { ...(row().status_draft as object), ...change };
+  ID = ID.replace(/^2/, "3");
+  row().id = ID;
+  row().status_draft = draft;
+  open(true, draft);
+};
+
+it("the day and time put in are kept with the words, and alone", async () => {
+  open();
+  put("Status", `Hi Ms. Park,\n\n${words()}`);
+  put("Day", "2026-12-28");
+  put("Length", "90");
+  put("Started", "06:30");
+  const said = words();
+  expect(said).toContain("6:30–8 AM (90 minutes)");
+  await elsewhere();
+  expect(words()).toBe(said);
+  expect(screen.getByLabelText("Day")).toHaveValue("2026-12-28");
+  expect(screen.getByLabelText("Started")).toHaveValue("06:30");
+  expect(screen.getByLabelText("Length")).toHaveValue("90");
+  fireEvent.click(button(/^Send/));
+  await waitFor(() => expect(h.mail).toHaveBeenCalledOnce());
+  expect(row()).toMatchObject({ minutes: 90 });
+});
+
+it("a time put in with no word changed is kept too", async () => {
+  open();
+  put("Length", "90");
+  await elsewhere();
+  expect(screen.getByLabelText("Length")).toHaveValue("90");
+  expect(words()).toContain("11:30 AM–1 PM (90 minutes)");
+});
+
+it("words kept with no time of their own are not told that theirs are wrong", async () => {
+  open();
+  put("Status", OWN.replace("11:30 AM–12:30 PM (1 hour)", "1–2:30 AM (90 minutes)"));
+  await elsewhere({ at: undefined });
+  const typed = `${words()} And more.`;
+  put("Status", typed);
+  await elsewhere();
+  fireEvent.click(button(/^Send/));
+  await waitFor(() => expect(h.mail).toHaveBeenCalledOnce());
+  expect(h.mail.mock.calls[0][0].text).toBe(typed);
+});
+
+it("a letter about no session gets its hours once the day and time are in, under what was typed", () => {
+  open(false);
+  const before = `Hi Ms. Park,\n\n${words()}`;
+  put("Status", before);
+  put("Day", "2026-12-29");
+  expect(words()).toBe(before);
+  put("Started", "16:00");
+  expect(words()).toMatch(/^Hi Ms\. Park,\n\nSession Duration\n\n4–5 PM \(1 hour\)\n\n/);
+  put("Length", "90");
+  expect(words()).toContain("4–5:30 PM (90 minutes)");
+  // kept while the page is open, as its words are
+  cleanup();
+  open(false);
+  expect(screen.getByLabelText("Started")).toHaveValue("16:00");
+  put("Day", "");
+  put("Started", "");
+  expect(words()).toBe(before);
+  put("Status", "Hi Ms. Park,\n\nLeo did well.");
+  put("Day", "2026-12-29");
+  put("Started", "16:00");
+  expect(words()).toBe(
+    "Hi Ms. Park,\n\nSession Duration\n\n4–5:30 PM (90 minutes)\n\nLeo did well."
+  );
+  fireEvent.click(button("Undo my changes"));
+  put("Day", "");
+  put("Started", "");
+});
+
+it("words used from another page bring the time put in with them", async () => {
+  const at = { start: new Date(2026, 11, 28, 16).toISOString(), minutes: 90 };
+  row().status_draft = { text: "Theirs.", homework: [], next: null, at, by: ID, n: 3 };
+  open();
+  put("Status", "Mine.");
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Use those words" }, { timeout: 3000 })
+  );
+  expect(words()).toBe("Theirs.");
+  for (const again of [false, true]) {
+    if (again) cleanup();
+    if (again) open();
+    expect(screen.getByLabelText("Day")).toHaveValue("2026-12-28");
+    expect(screen.getByLabelText("Length")).toHaveValue("90");
+  }
+});

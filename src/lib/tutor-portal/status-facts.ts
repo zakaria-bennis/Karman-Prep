@@ -15,9 +15,11 @@ export interface StatusFacts {
     /** The skills that cost the most points on it, most first. */
     costly: readonly string[];
   } | null;
-  /** Homework finished since the last session, and homework still to do: skills or exams. */
+  /** Homework finished since the last session, and homework still to do from before this one: skills or exams. */
   done: readonly string[];
   open: readonly string[];
+  /** Homework set since this session, or not due yet, by the day it is due: nobody is behind with it. */
+  ahead?: readonly { name: string; due: string | null }[];
   /** The last seven days in the portal. */
   week: { answered: number; right: number } | null;
   /** Skills answered clearly better in the last two weeks than in the six before: percent right. */
@@ -76,7 +78,17 @@ const HABITS: Readonly<Record<string, string>> = {
   pace: "spending too long on each question",
 };
 
-export function statusFacts(v: Facts, now = Date.now()): StatusFacts {
+export function statusFacts(
+  v: Facts,
+  now = Date.now(),
+  /** When the session the status is about began (ISO). */
+  session: string | null = null
+): StatusFacts {
+  const began = session ? Date.parse(session) : now;
+  const todo = v.homework.filter((h) => h.state !== "done");
+  const ahead = todo.filter(
+    (h) => (h.state === "open" && h.dueOn) || (h.setAt && Date.parse(h.setAt) > began)
+  );
   // with no session on record, the last ten days stand in for "since the last session"
   const since = v.last ? Date.parse(v.last.at) : now - 10 * 86_400_000;
   const week = (v.student.sittings ?? [])
@@ -97,9 +109,13 @@ export function statusFacts(v: Facts, now = Date.now()): StatusFacts {
       .filter((h) => h.state === "done" && h.doneAt && Date.parse(h.doneAt) >= since)
       .map((h) => homeworkName(h.title))
       .slice(0, 3),
-    open: v.homework
-      .filter((h) => h.state !== "done")
+    open: todo
+      .filter((h) => !ahead.includes(h))
       .map((h) => homeworkName(h.title))
+      .slice(0, 3),
+    ahead: ahead
+      .map((h) => ({ name: homeworkName(h.title), due: h.dueOn }))
+      .sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9"))
       .slice(0, 3),
     week:
       week.length >= 10

@@ -236,12 +236,23 @@ describe("the box a message is written in", () => {
     expect(box().enterKeyHint ?? box().getAttribute("enterkeyhint")).toBe("send");
   });
 
-  it("says so when one message can hold no more", () => {
+  it("keeps a text too long for one message whole, says by how much, and sends it once it fits", () => {
+    const send = vi.spyOn(chat, "send").mockImplementation(() => {});
     render(page(true));
-    fireEvent.change(box(), { target: { value: "a".repeat(1999) } });
-    expect(screen.queryByText(/2,000/)).toBeNull();
+    expect(box()).not.toHaveAttribute("maxlength");
+    fireEvent.change(box(), { target: { value: "a".repeat(2001) } });
+    expect(
+      screen.getByText("1 character too long. One message can hold 2,000.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    fireEvent.keyDown(box(), { key: "Enter" });
+    fireEvent.submit(box().closest("form")!);
+    expect(send).not.toHaveBeenCalled();
+    expect(box()).toHaveValue("a".repeat(2001));
     fireEvent.change(box(), { target: { value: "a".repeat(2000) } });
-    expect(screen.getByText(/the most one message can hold \(2,000 characters\)/)).toBeTruthy();
+    expect(screen.queryByText(/too long/)).toBeNull();
+    fireEvent.submit(box().closest("form")!);
+    expect(send).toHaveBeenCalledOnce();
   });
 });
 

@@ -11,3 +11,10 @@ it("the choices are readable in light and in dark", () => {
   expect(rule).toMatch(/background-color: Canvas;/);
   expect(rule).toMatch(/[^-]color: CanvasText;/);
 });
+
+// the browser grays a choice that can't be chosen, whatever its color here: on dark nobody can read it
+it("the row that only says what to choose is not in the list", () => {
+  const page = readFileSync(join(__dirname, "OwnSession.tsx"), "utf8");
+  for (const row of page.match(/<option[^>]*disabled[^>]*>/g) ?? [])
+    expect(row).toContain("hidden");
+});

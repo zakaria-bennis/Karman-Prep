@@ -174,3 +174,12 @@ it("doesn't take one student's session for another's", async () => {
   await expect(ownStatusEmailed({ ...who, studentUserId: "mia" }, "s1")).rejects.toThrow();
   await expect(ownStatusEmailed({ ...who, tutorUserId: "omar" }, "s1")).rejects.toThrow();
 });
+
+it("keeps a time put in alone, and another page does not write over it", async () => {
+  const at = { start: "2027-01-04T18:00:00.000Z", minutes: 90 };
+  await keepOwnDraft(who, "s1", { ...words(null), homework: null, at }, { by: "a", n: 1 }, null);
+  expect((await keptStatuses("priya", ["s1"])).get("s1")?.draft).toMatchObject({ at });
+  expect(await keepOwnDraft(who, "s1", words("B1"), { by: "b", n: 1 }, null)).toMatchObject({
+    newer: { at },
+  });
+});

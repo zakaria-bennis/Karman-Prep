@@ -18,7 +18,6 @@ import {
   addHours,
   homeworkIn,
   homeworkOf,
-  hoursOf,
   mailtoLink,
   MOST_HOMEWORK,
   NEXT,
@@ -50,7 +49,7 @@ import {
   localDay,
   MISSED,
   Newer,
-  NO_TIME,
+  ParentsEmail,
   Pills,
   SessionTimes,
   timeOf,
@@ -66,13 +65,17 @@ import { SentStatus } from "./SentStatus";
 import { Empty, Full } from "./Bits";
 import { zoneHere } from "./useFits";
 import {
+  asKept,
   asLeft,
   emailFor,
-  lasted,
+  hoursAt,
   nextMark,
+  putRight,
   remember,
   rememberEmail,
   remembered,
+  retimed,
+  timeLeft,
   upToDate,
   type Told,
 } from "./statusMemory";
@@ -80,8 +83,7 @@ import st from "./statuses.module.css";
 import s from "./student.module.css";
 
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
-/** Homework offered at once. */
-const SHOW = 4;
+const SHOW = 4; // homework offered at once
 /** The most characters a status holds (code-status-actions.ts). */
 const MOST_WORDS = 3800;
 /** Changes are kept this long after the last one. */
@@ -112,10 +114,11 @@ export function CodeStatus({
   const [next, setNext] = useState(v.code?.next ?? null);
   /** About no session: this letter, until it has gone. */
   const [letter, setLetter] = useState(() => remembered(key)?.letter ?? crypto.randomUUID());
-  const [at, setAt] = useState(() => remembered(key)?.at ?? (held ? timeOf(held) : NO_TIME));
+  const [at, setAt] = useState(() => timeLeft(key, held));
   /** The clock the status goes by: the family's own when it is known, else the tutor's. */
   const [zone] = useState(() => v.code?.zone ?? zoneHere());
-  const asNow = (words: string, was: OwnDraft["next"]) => upToDate(words, was, next, zone, at);
+  const asNow = (words: string, was: OwnDraft["next"], of = at) =>
+    upToDate(words, was, next, zone, of);
   const [opened] = useState(() => (left?.text ? asNow(left.text, left.next) : null));
   /** The homework ticked by the tutor, or ticked when they first changed a word; until then, what the written
    *  status names, else what fits the student's week. */
@@ -177,14 +180,11 @@ export function CodeStatus({
   const isSet = set === setting;
   /** What became of it, in words. */
   const became = useRef(HOMEWORK_SET);
-  /** The session's hours as they are put in here, and the words with them. */
-  const hours = (of = at) => {
-    const session = lasted(of);
-    return session && hoursOf({ ...session, zone });
-  };
-  const timed = (words: string, of = at) => withHours(words, hours(of));
+  const hours = hoursAt(at, zone);
   const wrongTime = timeProblem(at, !!held);
-  const moved = !!held && JSON.stringify(at) !== JSON.stringify(timeOf(held));
+  const moved = putRight(at, held);
+  /** Kept with no time of its own, before one was. */
+  const [unsure] = useState(() => !!held?.draft?.text && held.draft.at === undefined);
   // the written one's homework sentence always names what is ticked
   const base =
     written &&
@@ -192,11 +192,12 @@ export function CodeStatus({
       withNext(written, NEXT.exec(written)?.[0] ?? "", next, { zone }),
       ...([v.first, homework, due, next, zone] as const)
     );
-  const text = own ?? (base ? (moved || zone !== zoneHere() ? timed(base) : base) : draft.text);
+  const text =
+    own ?? (base ? (moved || zone !== zoneHere() ? withHours(base, hours) : base) : draft.text);
   /** Ticked, and the words have no sentence of it: said once they are to go. */
   const unnamed = homework.length > 0 && homeworkIn(text) === null;
   const [pressed, setPressed] = useState(false);
-  const astray = useAstray(own, hours(), moved || !held);
+  const astray = useAstray(own, hours, !!moved || !held, unsure);
   /** True when something in the words keeps them here. */
   const amiss = () => {
     if (stop) problem(stop);
@@ -221,8 +222,8 @@ export function CodeStatus({
     };
   }, [asking, held]);
   // what the tutor changed is kept a moment after they stop, and as they leave
-  const mine = JSON.stringify([own, picked]);
-  const saved = useRef(unsaved ? "" : JSON.stringify([left?.text ?? null, left?.homework ?? null]));
+  const mine = asKept({ text: own, homework: picked, at: moved });
+  const saved = useRef(unsaved ? "" : asKept(held?.draft ?? { ...left, at: null }));
   const seen = useRef<DraftMark | null>(
     held?.draft?.n ? { by: held.draft.by, n: held.draft.n } : null
   );
@@ -240,14 +241,16 @@ export function CodeStatus({
       text: own,
       homework: picked && [...picked],
       next,
+      at: moved ?? (unsure ? undefined : null),
       mark: nextMark(),
       seen: seen.current,
     }).catch(() => ({ ok: false as const, error: unkept() }));
     if (r.ok && !r.value) {
       const now = remembered(key);
       // typed on since: those words have a save of their own to come
-      if (now && now.text === own && now.homework === picked) remember(key, { saved: true });
-      setKept(own === null && picked === null ? null : EDITS_KEPT);
+      if (now && now.text === own && now.homework === picked && now.at === at)
+        remember(key, { saved: true });
+      setKept(own === null && picked === null && !moved ? null : EDITS_KEPT);
       return "kept";
     }
     if (saved.current === mine) saved.current = before;
@@ -293,29 +296,31 @@ export function CodeStatus({
     remember(key, {
       text: own,
       homework: picked,
-      next,
+      ...{ next, at },
       saved: false,
       seen: [...(remembered(key)?.seen ?? []), ...(seen.current ? [seen.current] : [])],
     });
-  }, [key, mine, own, picked, next, readOnly]);
+  }, [key, mine, own, picked, next, at, readOnly]);
   useEffect(() => {
     const id = window.setTimeout(() => keep.current(), KEEP_AFTER);
     return () => window.clearTimeout(id);
   }, [mine, busy, newer]);
   useEffect(() => () => keep.current(), []);
   const choose = (theirs: boolean) => {
-    if (!newer) return;
+    if (!newer || !held) return;
+    const then = timeOf(newer.at ?? held);
     seen.current = { by: newer.by, n: newer.n };
     if (theirs) {
-      saved.current = JSON.stringify([newer.text, newer.homework]);
-      const now = newer.text ? asNow(newer.text, newer.next) : null;
+      saved.current = asKept(newer);
+      setAt(then);
+      const now = newer.text ? asNow(newer.text, newer.next, then) : null;
       setOwn(now?.text ?? newer.text);
       setSaid(now?.told ?? null);
       setPicked(newer.homework);
       setKept(EDITS_KEPT);
     } else saved.current = "";
     remember(key, {
-      ...(theirs ? { text: newer.text, homework: newer.homework } : {}),
+      ...(theirs ? { text: newer.text, homework: newer.homework, at: then } : {}),
       saved: theirs,
       seen: [...(remembered(key)?.seen ?? []), seen.current],
     });
@@ -475,7 +480,7 @@ export function CodeStatus({
     const typed = remembered(key)?.unsent;
     setStill(remembered(key)?.set ?? homework.length > 0);
     seen.current = mark;
-    saved.current = JSON.stringify([words, homework]);
+    saved.current = asKept({ text: words, homework });
     remember(key, {
       text: words,
       homework,
@@ -488,7 +493,7 @@ export function CodeStatus({
     const now = asNow(words, remembered(key)?.next);
     setOwn(typed ?? now.text);
     // typed on this page before another took it out: the tutor says which stay
-    if (typed) setNewer({ text: words, homework, ...mark });
+    if (typed) setNewer({ text: words, homework, at: moved, ...mark });
     setPicked(homework);
     // about no session, they live only while this page is open
     setKept(held ? EDITS_KEPT : null);
@@ -556,19 +561,13 @@ export function CodeStatus({
       <div className={st.write}>
         <div>
           {sends && (
-            <label className={st.to}>
-              Parents&apos; email
-              <input
-                type="email"
-                value={email}
-                autoComplete="off"
-                placeholder="name@gmail.com"
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  rememberEmail(v.clerkId, e.target.value, v.code?.parentEmail ?? "");
-                }}
-              />
-            </label>
+            <ParentsEmail
+              value={email}
+              onType={(typed) => {
+                setEmail(typed);
+                rememberEmail(v.clerkId, typed, v.code?.parentEmail ?? "");
+              }}
+            />
           )}
           {!written && !asking && own === null && (start || v.code?.gap) && (
             <NoTranscript
@@ -674,9 +673,9 @@ export function CodeStatus({
             at={at}
             onChange={(now) => {
               setAt(now);
-              if (held) remember(key, { at: now });
+              remember(key, { at: now });
               // the letter tells the same time, whoever wrote its words
-              setOwn((was) => was && timed(was, now));
+              setOwn((was) => was && retimed(was, [at, now], zone, !!held));
             }}
           />
           {(work.offered.length > 0 || homework.length > 0) && (

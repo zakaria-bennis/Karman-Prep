@@ -98,6 +98,10 @@ it("makes up no session, unless the tutor says when it was", () => {
   fireEvent.change(screen.getByLabelText("Day"), { target: { value: "2026-12-29" } });
   fireEvent.change(screen.getByLabelText("Started"), { target: { value: "16:00" } });
   expect(words()).toMatch(/^Session Duration\n\n4[^\n]*5[^\n]*PM/);
+  // emptied again, they go; what was put in stays with the letter as long as the page does
+  for (const box of ["Day", "Started"])
+    fireEvent.change(screen.getByLabelText(box), { target: { value: "" } });
+  expect(words()).toMatch(/^Next Steps/);
 });
 
 it("once sent is on the Statuses page, and goes again from there", async () => {
