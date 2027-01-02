@@ -33,6 +33,8 @@
   /* a picked answer: a bright blue */
   /* a picked answer: its letter is white on this blue, 4.9:1 (#0a6cff was 4.4) */
   --quiz-pick: #0a64f0;
+  /* the circle of a calculator line: one line color is black by day, so the circle is cream */
+  --quiz-disc: #fffaf1;
   --quiz-correct: #12834a;
   /* the question grid's answered green: a little deeper by day, to read on a light sky */
   --quiz-grid-answered: #22b25f;
@@ -89,6 +91,7 @@
     --quiz-choice-edge: rgb(246 241 231 / 0.4);
     --quiz-accent: #a9c1ff;
     --quiz-pick: #2e8bff;
+    --quiz-disc: #12131f;
     --quiz-correct: #3ddc84;
     --quiz-grid-answered: #3ddc84;
     --quiz-correct-soft: rgb(143 224 176 / 0.18);
@@ -127,6 +130,7 @@
   --quiz-choice-edge: rgb(246 241 231 / 0.4);
   --quiz-accent: #a9c1ff;
   --quiz-pick: #2e8bff;
+  --quiz-disc: #12131f;
   --quiz-correct: #3ddc84;
   --quiz-grid-answered: #3ddc84;
   --quiz-correct-soft: rgb(143 224 176 / 0.18);
@@ -1258,16 +1262,23 @@
   --kc-toolbar-bottom: color-mix(in srgb, var(--quiz-ink) 5%, transparent);
   --kc-tab: color-mix(in srgb, var(--quiz-ink) 6%, transparent);
   --kc-rule: color-mix(in srgb, var(--quiz-ink) 16%, transparent);
-  /* the row in hand: the pick's blue, thinned so it is not harsh */
-  --kc-focus-bar: color-mix(in srgb, var(--quiz-pick) 50%, transparent);
-  --kc-focus-bar-label: #ffffff;
-  --kc-accent: var(--quiz-pick);
+  /* the row in hand, the slider's dot and Enter: the logo's gold, whole, as thinned over the dark it
+     turned muddy (founder, 2027-01-01). A line's circle is dark by night, cream by day, with the line in its own colour.
+     The Mistake Log has no gold of its own, so there it is the ink. */
+  --kc-gold: var(--quiz-go, var(--quiz-pick));
+  --kc-on-gold: var(--quiz-on-go, var(--quiz-solid));
+  --kc-focus-bar: var(--kc-gold);
+  --kc-focus-bar-label: var(--kc-on-gold);
+  --kc-accent: var(--kc-gold);
+  --kc-accent-label: var(--kc-on-gold);
+  --kc-disc: var(--quiz-disc, var(--quiz-solid));
+  --kc-disc-tint: 100%;
   --kc-boundary: color-mix(in srgb, var(--quiz-ink) 45%, transparent);
   /* The screens finished on 2026-11-22 (tables, sliders, regressions, error tips, statistics):
-     the focus ring and the selection in the quiz's own pick, so no calculator skin's blue shows
+     the focus ring and the selection in the same gold, so no calculator skin's blue shows
      through, and the tones the calculator mixes into a solid made see-through. */
-  --kc-focus-ring: color-mix(in srgb, var(--quiz-pick) 75%, transparent);
-  --kc-selection: color-mix(in srgb, var(--quiz-pick) 28%, transparent);
+  --kc-focus-ring: color-mix(in srgb, var(--kc-gold) 70%, var(--quiz-ink));
+  --kc-selection: color-mix(in srgb, var(--kc-gold) 28%, transparent);
   --kc-hidden-ring: color-mix(in srgb, var(--quiz-ink) 40%, transparent);
   --kc-letter-top: color-mix(in srgb, var(--quiz-ink) 5%, transparent);
   --kc-letter-bottom: color-mix(in srgb, var(--quiz-ink) 8%, transparent);
@@ -1299,7 +1310,7 @@
   --kc-tr-danger: var(--kc-error);
   --kc-tr-danger-edge: transparent;
   --kc-tr-control-edge: 1px solid var(--quiz-line);
-  --kc-tr-option-on: color-mix(in srgb, var(--quiz-pick) 18%, transparent);
+  --kc-tr-option-on: color-mix(in srgb, var(--kc-gold) 18%, transparent);
   --kc-tr-plot-edge: var(--quiz-line);
   --kc-tr-plot-radius: 9px;
 
@@ -1336,6 +1347,7 @@
   --kc-graph-button: 34px !important;
   /* the line in hand is marked in ink, not in blue */
   --kc-focus-bar: color-mix(in srgb, var(--quiz-ink) 24%, transparent) !important;
+  --kc-focus-bar-label: var(--quiz-ink) !important;
   --kc-focus-ring: color-mix(in srgb, var(--quiz-ink) 55%, transparent) !important;
 }
 /* Docked, the graph is as tall as 55% of the calculator's width, so with x from -10 to 10 the
