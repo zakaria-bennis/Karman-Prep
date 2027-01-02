@@ -19,11 +19,10 @@ describe("the portals' loading frame", () => {
     ]);
   });
 
-  it("draws the wide screens' panels with one sheet of their own", () => {
+  it("draws the wide screens' panels with no sheet of a portal", () => {
     expect(from(read("components/portal-kit/LoadingWide.tsx"))).toEqual([
       "react",
       "./loadingShapes",
-      "./loadingWide.module.css",
     ]);
   });
 

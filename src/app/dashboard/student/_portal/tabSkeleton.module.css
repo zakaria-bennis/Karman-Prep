@@ -24,7 +24,7 @@
   padding: calc(var(--pad, 12px) + 6px);
 }
 
-/* a phone's panels, one for each of the tab's own; a wider screen has its own (loadingWide.module.css) */
+/* a phone's panels, one for each of the tab's own; a wider screen has its own (src/app/loading-wide.css) */
 @media (min-width: 700px) {
   .phone.phone {
     display: none;

@@ -28,6 +28,7 @@ import "./tokens.css";
 import "./no-select.css";
 import "./touch.css";
 import "./phone.css";
+import "./loading-wide.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
 import "./still.css";

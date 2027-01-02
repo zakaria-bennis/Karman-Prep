@@ -1,15 +1,17 @@
 /*
  * Where a page's panels stand while it is on its way, wider than a phone (LoadingWide.tsx, loadingShapes.ts). The
  * glass is the caller's. The panels fill the window from the page's first panel to its foot and never make it scroll.
+ * A plain sheet, loaded with the site's own (layout.tsx): as a module of two loading frames it made the build bind the
+ * portals' sheets together, and 22 pages took 6 to 24 KB more (2027-01-02).
  * `--top`: where the first panel starts (the frame that draws this says it). `--foot`: what stays free under a panel
  * that fills the rest: the menu's bar, or the page's own edge beside the rail.
  */
-.wide {
+.wait-wide {
   display: none;
 }
 
 /* doubled: the page's own glass rises a little as it arrives, and these stand where they are at once */
-.panel.panel {
+.wait-panel.wait-panel {
   flex: none;
   animation: none;
   box-sizing: border-box;
@@ -18,18 +20,18 @@
   border-radius: 16px;
 }
 
-.panel[data-rest],
-.row[data-rest] {
+.wait-panel[data-rest],
+.wait-row[data-rest] {
   flex: 1;
 }
 
-.row {
+.wait-row {
   display: grid;
   flex: none;
   gap: var(--space, 12px) var(--apart, var(--space, 12px));
 }
 
-.stack {
+.wait-stack {
   display: flex;
   flex-direction: column;
   gap: var(--space, 12px);
@@ -38,7 +40,7 @@
 }
 
 @media (min-width: 700px) {
-  .wide {
+  .wait-wide {
     --foot: calc(max(12px, env(safe-area-inset-bottom)) + 102px);
     box-sizing: border-box;
     flex-direction: column;
@@ -51,29 +53,29 @@
     overflow: hidden;
   }
 
-  .wide[data-form="pad"] {
+  .wait-wide[data-form="pad"] {
     display: flex;
   }
 }
 
 @media (min-width: 960px) {
-  .wide[data-form="pad"]:not([data-both]) {
+  .wait-wide[data-form="pad"]:not([data-both]) {
     display: none;
   }
 
-  .wide[data-form="side"] {
+  .wait-wide[data-form="side"] {
     display: flex;
   }
 }
 
 @media (min-width: 960px) and (hover: hover) {
-  .wide[data-form="pad"],
-  .wide[data-form="side"],
-  .wide[data-form="pad"]:not([data-both]) {
+  .wait-wide[data-form="pad"],
+  .wait-wide[data-form="side"],
+  .wait-wide[data-form="pad"]:not([data-both]) {
     display: none;
   }
 
-  .wide[data-form="desk"] {
+  .wait-wide[data-form="desk"] {
     --foot: 22px;
     display: flex;
   }

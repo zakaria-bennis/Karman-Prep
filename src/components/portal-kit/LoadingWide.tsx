@@ -1,9 +1,8 @@
 // The panels of a page that is on its way, on every screen wider than a phone (loadingShapes.ts): an iPad's, an iPad's
 // on its side and a laptop's are all drawn, and the screen's own width shows one, so they stand right in the first
-// paint and when the iPad is turned. No hooks: the server draws it too.
+// paint and when the iPad is turned. No hooks: the server draws it too. Its rules are in src/app/loading-wide.css.
 import type { CSSProperties } from "react";
 import type { Row, Shape, Tall, Wide } from "./loadingShapes";
-import s from "./loadingWide.module.css";
 
 const px = (n?: number) => (n === undefined ? undefined : `${n}px`);
 const FORMS = ["pad", "side", "desk"] as const;
@@ -13,7 +12,7 @@ export function LoadingWide({ shape, glass }: { shape: Shape; glass: string }) {
   const panel = (tall: Tall, i: number) => (
     <i
       key={i}
-      className={`${glass} ${s.panel}`}
+      className={`${glass} wait-panel`}
       data-rest={tall === "rest" || undefined}
       style={tall === "rest" ? undefined : { height: tall }}
     />
@@ -24,12 +23,12 @@ export function LoadingWide({ shape, glass }: { shape: Shape; glass: string }) {
     return (
       <div
         key={i}
-        className={s.row}
+        className="wait-row"
         data-rest={stacks.some((stack) => stack.includes("rest")) || undefined}
         style={{ gridTemplateColumns: cols }}
       >
         {stacks.map((stack, k) => (
-          <div key={k} className={s.stack}>
+          <div key={k} className="wait-stack">
             {stack.map(panel)}
           </div>
         ))}
@@ -39,7 +38,7 @@ export function LoadingWide({ shape, glass }: { shape: Shape; glass: string }) {
   const form = (name: (typeof FORMS)[number], { rows, max, space, apart }: Wide) => (
     <div
       key={name}
-      className={s.wide}
+      className="wait-wide"
       data-form={name}
       data-both={(name === "pad" && !shape.side) || undefined}
       style={{ maxWidth: max, "--space": px(space), "--apart": px(apart) } as CSSProperties}

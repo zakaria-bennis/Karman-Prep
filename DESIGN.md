@@ -73,6 +73,10 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 - Weights: **500 and 600**. 700 only for the page title and a pill.
 - Big numbers: Nunito 750, `tabular-nums lining-nums`, at 30 (a fact), 44 (a ring's middle) or 56 (the
   one hero number of a screen). The predicted score on Progress is 96 (76 on a phone).
+- A number that changes (a timer, a score, a price that switches, a count) is `Digits`
+  (`src/components/shared/Digits.tsx`), in the portals, the quiz and the site: equal digits, and the room of its
+  longest value from the first moment, so nothing beside it moves. Fredoka, Fraunces, Anton and Caveat have no
+  equal digits: there it takes `boxed`.
 - Line height: 1.2 for headings, 1.3 for controls and rows, 1.5 for a paragraph.
 - Nothing a person must read is under 13px. Nothing typed into is under 16px (smaller makes iPhone
   Safari zoom the page).
@@ -150,7 +154,7 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 - Round icon buttons are `IconButton` (`K/pieces.tsx`): 44 by 44, corner 50%, press `scale(0.92)`, with an `aria-label`.
 - A segmented choice (filters, views, spans) is `Seg` (`K/Seg.tsx`): a tray, choices 44 tall with corner 10,
   and a lens that slides to the choice on the `SLIDE` spring. Arrow keys move it.
-- A row that opens something is `Row` (`K/pieces.tsx`): hover `--hover`, press `scale(0.985)`, a chevron that
+- A row that opens something is `Row` (`K/pieces.tsx`): hover `--over`, press `scale(0.985)`, a chevron that
   moves 3px on hover.
 
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
@@ -198,8 +202,8 @@ ink, 2px away), on `:focus-visible` only. The shell sets it for everything insid
 - Never `outline: none` without the ring drawn another way.
 - A parent must not cut the ring off: no `overflow: hidden` or `clip-path` tight around a focusable
   child.
-- **To be replaced:** `.kp-shell` at offset 3; the lit look at 3px and
-  offset 4; the quiz's 2px accent ring; rings clipped by `.nav .items`, `.homework .list`.
+- On a phone the lit look keeps its 3px ring at offset 4, as approved.
+- **To be replaced:** the quiz's 2px accent ring; rings clipped by `.nav .items`, `.homework .list`.
 
 ## 11. Motion
 
@@ -260,8 +264,9 @@ they are (section 1), unused by new code.
 - **Loading a panel:** a skeleton the size of what is coming (a `--track` block, corner `--r-lens`), with
   `role="status"` and `aria-label="Loading"`. Never a spinner in the middle of a page, never a layout
   that moves when the content lands.
-- **Loading a page:** a `loading.tsx` that draws the shell and the page's own outline. On a phone each page has its
-  measured one in `K/loadingShapes.ts`: when a page's top changes, its line there changes too.
+- **Loading a page:** a `loading.tsx` that draws the shell and the page's own outline, for a phone, an iPad held either way
+  and a window with the side menu, all measured in `K/loadingShapes.ts`. When a page's top changes, its line there
+  changes too: `node scripts/dev/loading-check.mjs` opens each page beside its outline and says what would jump.
 - **Empty:** `Empty` from `K/kit.tsx`: an optional drawing, a title, one line saying what will appear,
   at most one button.
 - **Error in place:** `Say` from `P/settingsControls.tsx` (`tone="problem"`, `role="alert"`), beside what
@@ -370,7 +375,42 @@ public site. Every shared piece stands on one page, with the longest words it ha
 **Still to come to this** (sheets read on 2027-01-02; the owners of each are in the phone pull requests): 70 sizes of
 words where there should be 3, 33 corners where there should be 4. New code adds none.
 
-## 16. What a finished screen passes
+## 16. On an iPad, a laptop and a large screen
+
+Settled on 2027-01-02. "Wide" is 700 and up in the portals. **Beauty, balance and the family come before every
+number here** (founder, 2027-01-02: "I want it to feel really harmonized, balanced, and visually appealing").
+A number below is a reason to look at a spot, never by itself a reason to change one he made on purpose.
+
+**One family.** The first pages of the five portals, side by side, are the same page with other contents:
+
+| What              | iPad (bar at the foot)                               | With the side menu (960 and up, and a mouse)                |
+| ----------------- | ---------------------------------------------------- | ----------------------------------------------------------- |
+| The page stands   | 24 from both sides                                   | 108 from the left, 24 from the right                        |
+| Past 1800 of page |                                                      | in the middle of the window                                 |
+| The page's name   | 16 from the top, 34 tall, corner 12, words 16 at 650 | the same                                                    |
+| First card        | 70 from the top                                      | 66 from the top                                             |
+| Between two cards | 12                                                   | 12                                                          |
+| A card            | corner 16, `--glass`, 16 inside (24 in a hero card)  | the same                                                    |
+| A card's heading  | 20 at 600                                            | the same                                                    |
+| A button          | 44 tall, corner 12 (`kit.go`, `kit.quiet`)           | the same                                                    |
+| The menu          | the bar: names always shown, 460 wide at most        | icons, 72 wide; open at 232 with names, on rest or on focus |
+
+**The pieces**
+
+- **Window** (`sheetPhone` with `sheetWide`, and `<SheetPhone onClose/>`): from 700 up it stands in the middle,
+  `--sheet` wide (440 unless told), 24 inside, corner 24. Tab stays in it, Escape closes the one on top, and the
+  focus goes back to what opened it (`K/useWindowKeys.ts`). The page behind does not shift.
+- **Small menu** (the account menu): opens from its button, corner of the button plus its inset. Arrows go through
+  it, Escape and a press elsewhere close it, and so does the keyboard going on to the page.
+- **A message for a moment** (`K/toast.module.css`): the same size, words and corner on every screen, in the
+  middle, above the bar or 24 from the foot.
+- **Under the mouse:** one look, `--over` (a tenth of the ink), in 0.1 s. Nothing moves, grows or lifts.
+- **Two cards beside each other** share their top and their bottom and hold about as much; otherwise they stay
+  under each other. Calm room is part of the look: it is not a hole to fill.
+- **Turned or resized,** a screen keeps what was open and where one was. Width decides the layout; the mouse
+  decides only the side menu.
+
+## 17. What a finished screen passes
 
 1. One primary button, in the kit's shape, with hover, press, focus, disabled and loading.
 2. Every control reachable by keyboard, with the ring showing and not cut off.
