@@ -250,6 +250,10 @@
     opacity: 1;
   }
 }
+/* every digit is as wide as the next, so a climbing number never shivers */
+.ks.tight .cu {
+  font-variant-numeric: lining-nums tabular-nums;
+}
 .ks.still-motion .cu,
 .ks.still-motion .cu > span,
 .ks.still-motion .cu::after {

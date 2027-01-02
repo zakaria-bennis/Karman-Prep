@@ -2,12 +2,38 @@
    "tight"). They stay as they were made; here stand only the places that were out of balance (founder, 2027-01-02).
    Loaded by those pages alone, after the site's own sheets. Everything begins at 641px, so a phone never meets it. */
 @media (min-width: 641px) {
-  /* one left edge down the page, the bar's own */
-  .ks.tight main .pg-in:is(.co-in, .pg-two, .sc-in, .au-tour, .gq-open) {
+  /* on a laptop these begin where the bar begins; the wide pictures of For tutors and Schools keep their own width */
+  .ks.tight main .pg-in:is(.co-in, .gq-open, .pg-two:not(:has(.au-set, .sc-set))) {
     width: min(1296px, 100%);
   }
   .ks.tight .pg-hero .lede {
     text-wrap: pretty;
+  }
+}
+
+/* ---------- a wide iPad: what broke in the narrowest two columns ---------- */
+@media (min-width: 961px) and (max-width: 1199px) {
+  /* About: three even lines, and the button and its neighbor on one left edge */
+  .ks.tight.lit .pg-hero .pg-two:has(.ab-stat) h1 {
+    font-size: 4.5vw;
+  }
+  .ks.tight .pg-hero .pg-two .go-row {
+    justify-content: flex-start;
+  }
+  /* For tutors: the button's words stay on one line */
+  .ks.tight .au-hero .pg-two:has(.au-set) .btn {
+    padding-inline: 22px;
+    font-size: 17px;
+    white-space: nowrap;
+  }
+  /* Schools: "1 of 2 exams" stays inside its piece */
+  .ks.tight .cv-groups {
+    column-gap: 14px;
+  }
+  .ks.tight .cv-groups li {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 15px;
   }
 }
 
