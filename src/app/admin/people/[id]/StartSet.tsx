@@ -7,7 +7,10 @@
 import { useState } from "react";
 import { Toast, useAction } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
+import { day } from "../../_portal/ui";
 import { actionSetStart } from "../start-actions";
+import { LongLine } from "../../_portal/long";
+import { useFormDraft } from "../../_portal/draft";
 
 const TYPED = "typed";
 
@@ -23,11 +26,21 @@ export function StartSet({
   open?: boolean;
 }) {
   const { run, pending, said } = useAction();
-  const [open, setOpen] = useState(always);
-  const [reason, setReason] = useState("");
-  // nothing to choose from: the typed score is the only way
-  const [pick, setPick] = useState(choices.length ? "" : TYPED);
-  const [typed, setTyped] = useState("");
+  const {
+    form,
+    put,
+    typed: begun,
+    reset,
+  } = useFormDraft(`start-set:${"seatId" in who ? who.seatId : who.clerkId}`, {
+    reason: "",
+    // nothing to choose from: the typed score is the only way
+    pick: choices.length ? "" : TYPED,
+    typed: "",
+  });
+  const { reason, pick, typed } = form;
+  // open on its own when words he typed came back
+  const [opened, setOpen] = useState<boolean | null>(always || null);
+  const open = opened ?? begun;
   const chosen = choices.find((c) => c.id === pick);
   const typing = pick === TYPED;
   const typedScore = Number(typed);
@@ -42,7 +55,7 @@ export function StartSet({
             className={ui.btn}
             data-kind="small"
             aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
+            onClick={() => setOpen(!open)}
           >
             Set start
           </button>
@@ -69,9 +82,7 @@ export function StartSet({
               (r) => {
                 if (r.ok) {
                   setOpen(false);
-                  setReason("");
-                  setPick(choices.length ? "" : TYPED);
-                  setTyped("");
+                  reset();
                 }
               }
             );
@@ -82,14 +93,14 @@ export function StartSet({
             <select
               className={ui.select}
               value={pick}
-              onChange={(e) => setPick(e.target.value)}
+              onChange={(e) => put({ pick: e.target.value })}
               required
             >
               {choices.length > 0 && <option value="">Choose an exam or report</option>}
               {choices.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.source === "placement" ? "Placement exam" : "Score report"} {c.score},{" "}
-                  {c.at.slice(0, 10)}
+                  {day(c.at)}
                 </option>
               ))}
               <option value={TYPED}>A score I read on the report</option>
@@ -102,7 +113,7 @@ export function StartSet({
                 className={ui.input}
                 inputMode="numeric"
                 value={typed}
-                onChange={(e) => setTyped(e.target.value.trim())}
+                onChange={(e) => put({ typed: e.target.value.trim() })}
                 placeholder="1200"
                 aria-invalid={typed !== "" && !typedOk}
                 required
@@ -111,13 +122,13 @@ export function StartSet({
           )}
           <label className={ui.field}>
             <span>Why (kept in the start&apos;s log)</span>
-            <input
+            <LongLine
               className={ui.input}
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => put({ reason: e.target.value })}
               placeholder="The report was checked by hand"
               minLength={10}
-              maxLength={500}
+              most={500}
               required
             />
           </label>

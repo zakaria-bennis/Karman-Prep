@@ -35,6 +35,7 @@ export function fakeSupabase(answer: (op: FakeOp) => FakeAnswer = () => ({})) {
       chain[a] = start(a);
     for (const f of [
       "eq",
+      "filter",
       "gt",
       "lte",
       "ilike",

@@ -19,7 +19,8 @@ import {
 import type { NextUp } from "@/lib/admin/portal/today";
 import { useStill } from "@/lib/painting/useStill";
 import { DayTile, Follows, OpenList, OpenRow, op } from "../_portal/opens";
-import { Avatar } from "../_portal/ui";
+import ui from "../_portal/admin.module.css";
+import { Avatar, soft } from "../_portal/ui";
 import { unsettleNeed } from "../today-actions";
 import NeedBody from "./NeedBody";
 import type { Gone } from "./settle";
@@ -31,6 +32,8 @@ const SHOWN = 3;
 /** How many rows of every kind show before the rest wait behind "12 more": a day's list reads at a
  *  glance, and a pane much taller than the screen loses its frost at a Mac's sharpness. */
 const FIRST = 8;
+/** How many more of a kind one press adds: 200 reported questions at once make a page nobody can get around. */
+const STEP = 20;
 const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "renewal",
   "private",
@@ -51,19 +54,28 @@ const PERSON: ReadonlySet<NeedKind> = new Set<NeedKind>([
   "paused",
 ]);
 
+/** One line of "Done today": what, when, and which admin. */
+export interface DoneLine {
+  words: string;
+  at: string;
+  by: string | null;
+  /** It waited on him, so the ring counts it. */
+  waited: boolean;
+}
+
 export default function Waiting({
   needs,
   doneToday,
   next,
 }: {
   needs: Needs;
-  /** What he settled today, in words, newest first. */
-  doneToday: string[];
+  /** What was settled or changed today, newest first. */
+  doneToday: DoneLine[];
   next: NextUp[];
 }) {
   const router = useRouter();
   // what he settled here, by the row's id, with the words for it
-  const [gone, setGone] = useState<ReadonlyMap<string, string>>(new Map());
+  const [gone, setGone] = useState<ReadonlyMap<string, DoneLine>>(new Map());
   // read again without a row he settled: the same trouble tomorrow is a new row, not a settled one
   useEffect(() => {
     const here = new Set(needs.list.map((n) => n.id));
@@ -73,21 +85,52 @@ export default function Waiting({
     });
   }, [needs]);
   const [said, setSaid] = useState<Gone | null>(null);
-  const [wide, setWide] = useState<ReadonlySet<NeedKind>>(new Set());
+  // how many of a kind he opened
+  const [wide, setWide] = useState<ReadonlyMap<NeedKind, number>>(new Map());
   const [whole, setWhole] = useState(false);
+  // what a press on "6 more messages" did, for a screen reader
+  const [told, setTold] = useState("");
+  // the row the keyboard goes to once it is drawn: the button he pressed is gone or has moved
+  const main = useRef<HTMLElement>(null);
+  const goTo = useRef<string | null>(null);
+  useEffect(() => {
+    const id = goTo.current;
+    if (!id) return;
+    goTo.current = null;
+    const rows = main.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [];
+    for (const row of rows)
+      if (row.dataset.row === id) (row.querySelector("button") ?? row).focus();
+  }, [wide, whole]);
+  const widen = (k: NeedKind, to: number | null, row: string, words: string) => {
+    goTo.current = row;
+    setTold(words);
+    setWide((s) => {
+      const next = new Map(s);
+      if (to === null) next.delete(k);
+      else next.set(k, to);
+      return next;
+    });
+  };
+  const open = (all: boolean, row: string, words: string) => {
+    goTo.current = row;
+    setTold(words);
+    setWhole(all);
+  };
   const [reading, reread] = useTransition();
   const list = useMemo(() => needs.list.filter((n) => !gone.has(n.id)), [needs, gone]);
   // settled here and not read again yet: they count, and are listed, before the ones the server knows of
   const did = [...needs.list.flatMap((n) => gone.get(n.id) ?? []).reverse(), ...doneToday];
-  const done = did.length;
-  const left = list.length;
+  const done = did.filter((d) => d.waited).length;
+  const beyond = needs.beyond ?? [];
+  const left = list.length + beyond.reduce((n, b) => n + b.n, 0);
 
   // The menu's numbers and the day under this follow once he pauses: reading the page again after every
   // press would make the next press wait behind it.
   const pause = useRef(0);
   const leave = useCallback(
     (id: string, title: string, g: Gone) => {
-      setGone((s) => new Map(s).set(id, `${title}: ${g.said}`));
+      const line = { words: `${title}: ${g.said}`, by: "You", waited: true };
+      setGone((s) => new Map(s).set(id, { ...line, at: new Date().toISOString() }));
       setSaid(g);
       window.clearTimeout(pause.current);
       pause.current = window.setTimeout(() => router.refresh(), 3000);
@@ -101,12 +144,21 @@ export default function Waiting({
     return () => window.clearTimeout(timer);
   }, [said]);
 
-  const kinds = [...new Set(list.map((n) => n.kind))];
+  const kinds = [...new Set([...list.map((n) => n.kind), ...beyond.map((b) => b.kind)])];
   let i = 0;
+  // what a row that is not one thing stands for ("4 more calls"), by its key
+  const stands = new Map<string, number>();
+  // a kind he opened makes the first screen longer, and pushes nothing off it
+  let opened = 0;
   const rows = kinds.flatMap((k) => {
     const all = list.filter((n) => n.kind === k);
+    const to = wide.get(k) ?? SHOWN;
     // one more is shown, never hidden behind a button as tall as itself
-    const shown = wide.has(k) || all.length <= SHOWN + 1 ? all : all.slice(0, SHOWN);
+    const shown = all.length <= to + 1 ? all : all.slice(0, to);
+    const rest = all.length - shown.length;
+    const key = `more-${k}`;
+    stands.set(key, rest);
+    if (wide.has(k)) opened += Math.max(0, shown.length - SHOWN);
     return [
       ...shown.map((n) => (
         <OpenRow
@@ -121,23 +173,61 @@ export default function Waiting({
           <NeedBody need={n} onGone={(g) => leave(n.id, n.title, g)} />
         </OpenRow>
       )),
-      ...(all.length > shown.length
+      ...(rest > 0 || wide.has(k)
         ? [
-            <li key={`more-${k}`} className={op.item}>
-              <button
-                type="button"
-                className={t.more}
-                onClick={() => setWide((s) => new Set(s).add(k))}
-              >
-                {all.length - shown.length} more {KIND_MANY[k]}
-              </button>
+            <li key={key} className={`${op.item} ${t.folds}`} data-row={key}>
+              {rest > 0 && (
+                <button
+                  type="button"
+                  className={t.more}
+                  onClick={() => {
+                    const next = shown.length + STEP;
+                    const now = all.length <= next + 1 ? all.length : next;
+                    widen(
+                      k,
+                      next,
+                      all[shown.length].id,
+                      `${now - shown.length} more ${KIND_MANY[k]} listed`
+                    );
+                  }}
+                >
+                  {rest} more {KIND_MANY[k]}
+                </button>
+              )}
+              {wide.has(k) && (
+                <button
+                  type="button"
+                  className={t.more}
+                  onClick={() => widen(k, null, key, "Fewer listed")}
+                >
+                  Show fewer {KIND_MANY[k]}
+                </button>
+              )}
             </li>,
           ]
         : []),
+      ...beyond
+        .filter((b) => b.kind === k)
+        .map((b) => {
+          stands.set(`beyond-${k}`, b.n);
+          return (
+            <li
+              key={`beyond-${k}`}
+              className={`${op.item} ${t.beyond}`}
+              data-row={`beyond-${k}`}
+              tabIndex={-1}
+            >
+              {b.what} not listed here: {b.n.toLocaleString("en-US")}
+            </li>
+          );
+        }),
     ];
   });
-  const first = rows.slice(0, FIRST);
-  const seen = first.filter((r) => !String(r.key).startsWith("more-")).length;
+  const fits = FIRST + opened;
+  const first = rows.slice(0, fits);
+  // the rows on screen and what their own "more" buttons stand for: the last button is for the rest, so the page
+  // adds up to the number in the ring
+  const seen = first.reduce((n, r) => n + (stands.get(String(r.key)) ?? 1), 0);
   return (
     <div className={t.today}>
       <section className={`${glass} ${t.side}`} aria-label="At a glance">
@@ -145,7 +235,10 @@ export default function Waiting({
         <ComingUp next={next} />
       </section>
 
-      <section className={`${glass} ${t.main}`} aria-label="Needs you">
+      <section ref={main} className={`${glass} ${t.main}`} aria-label="Needs you">
+        <p className={ui.srOnly} role="status">
+          {told}
+        </p>
         <header className={t.head}>
           <h2>Needs you</h2>
         </header>
@@ -170,13 +263,30 @@ export default function Waiting({
           )
         ) : (
           <OpenList label="What needs you">
-            {whole || rows.length <= FIRST + 1 ? (
+            {rows.length <= fits + 1 ? (
               rows
+            ) : whole ? (
+              <>
+                {rows}
+                <li key="more" className={op.item} data-row="more">
+                  <button
+                    type="button"
+                    className={t.more}
+                    onClick={() => open(false, "more", "Fewer listed")}
+                  >
+                    Show fewer
+                  </button>
+                </li>
+              </>
             ) : (
               <>
                 {first}
-                <li key="more" className={op.item}>
-                  <button type="button" className={t.more} onClick={() => setWhole(true)}>
+                <li key="more" className={op.item} data-row="more">
+                  <button
+                    type="button"
+                    className={t.more}
+                    onClick={() => open(true, String(rows[fits].key), "The rest is listed")}
+                  >
                     {left - seen} more
                   </button>
                 </li>
@@ -185,7 +295,7 @@ export default function Waiting({
           </OpenList>
         )}
         <Follows className={t.foot}>
-          <Finished words={did} />
+          <Finished lines={did} />
           <AnimatePresence>
             {said && (
               <motion.p
@@ -281,6 +391,7 @@ function Ring({ left, done }: { left: number; done: number }) {
 /** The next things on the calendar, the first with a clock counting down to it. */
 function ComingUp({ next }: { next: NextUp[] }) {
   const now = useClock();
+  const [all, setAll] = useState(false);
   const ahead = next.filter((n) => Date.parse(n.at) > now - 3_600_000).slice(0, 3);
   if (!ahead.length) return null;
   const time = (iso: string) =>
@@ -291,16 +402,16 @@ function ComingUp({ next }: { next: NextUp[] }) {
       minute: "2-digit",
     });
   return (
-    <ul className={t.next} aria-label="Coming up">
+    <ul className={t.next} aria-label="Coming up" data-all={all || undefined}>
       {ahead.map((n, i) => {
         const c = cut(Date.parse(n.at) - now);
         return (
-          <li key={`${n.at}-${n.title}`}>
+          <li key={n.id}>
             <Link href={n.href}>
               <small>
                 {n.what}, {time(n.at)}
               </small>
-              <b>{n.title}</b>
+              <b>{soft(n.title)}</b>
               {i === 0 && (
                 <em suppressHydrationWarning>
                   {c.days
@@ -314,17 +425,43 @@ function ComingUp({ next }: { next: NextUp[] }) {
           </li>
         );
       })}
+      {/* a phone shows the first one only */}
+      {ahead.length > 1 && !all && (
+        <li className={t.nextMore}>
+          <button type="button" className={t.more} onClick={() => setAll(true)}>
+            {ahead.length === 2 ? "Show the next one" : `Show the next ${ahead.length - 1}`}
+          </button>
+        </li>
+      )}
     </ul>
   );
 }
 
-/** What was settled today, behind one button at the foot, as the student's finished work is. */
-function Finished({ words }: { words: string[] }) {
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-US", {
+    timeZone: "America/Chicago",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/** What was done today, behind one button at the foot, as the student's finished work is. */
+function Finished({ lines }: { lines: DoneLine[] }) {
   const still = useStill();
   const [open, setOpen] = useState(false);
-  if (!words.length) return null;
+  if (!lines.length) return null;
   return (
     <div className={t.finished}>
+      <button
+        type="button"
+        className={t.completed}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Done today <b>{lines.length}</b>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M6.500 9.500L12 15l5.500-5.500" />
+        </svg>
+      </button>
       <AnimatePresence initial={false}>
         {open && (
           <motion.ul
@@ -333,23 +470,15 @@ function Finished({ words }: { words: string[] }) {
             exit={still ? undefined : { opacity: 0, y: -6, transition: { duration: 0.16 } }}
             transition={still ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            {words.map((w, i) => (
-              <li key={i}>{w}</li>
+            {lines.map((d, i) => (
+              <li key={i}>
+                {d.words}
+                <small>{[clock(d.at), d.by].filter(Boolean).join(", ")}</small>
+              </li>
             ))}
           </motion.ul>
         )}
       </AnimatePresence>
-      <button
-        type="button"
-        className={t.completed}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        Done today <b>{words.length}</b>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M6.500 14.500L12 9l5.500 5.500" />
-        </svg>
-      </button>
     </div>
   );
 }

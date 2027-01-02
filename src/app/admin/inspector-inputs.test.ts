@@ -36,7 +36,10 @@ describe("inspector actions take every shape their callers send today", () => {
       accepted: 0,
       resolvedFindings: 0,
     });
-    expect(await actionBulkFlagQuestions({ questionIds: [] })).toEqual({ flagged: 0 });
+    expect(await actionBulkFlagQuestions({ questionIds: [] })).toEqual({
+      held: [],
+      say: "",
+    });
   });
 });
 

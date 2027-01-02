@@ -4,37 +4,17 @@
 // one tap away. Read only: nothing here writes to the bank.
 import type { Metadata } from "next";
 import Link from "next/link";
-import MathText from "@/components/learn/MathText";
-import { searchBank, skillLabel } from "@/lib/admin/bank";
+import { SEARCH_MOST, searchBank } from "@/lib/admin/bank";
 import { adminPage } from "@/lib/admin/portal/guard";
-import {
-  TARGET_LEVEL,
-  TARGET_SKILL,
-  loadReports,
-  loadBankCounts,
-  shortfall,
-} from "@/lib/admin/portal/bank";
-import SearchBox from "../_portal/SearchBox";
+import { TARGET_LEVEL, TARGET_SKILL, loadBankCounts, shortfall } from "@/lib/admin/portal/bank";
+import { reportsWaiting } from "@/lib/admin/portal/reports";
+import BankSearch from "./BankSearch";
 import BankTabs from "./BankTabs";
-import {
-  Chip,
-  Empty,
-  Facts,
-  Figure,
-  Figures,
-  Meter,
-  Pane,
-  Row,
-  Rows,
-  Sub,
-  outOf,
-  show,
-  ui,
-} from "../_portal/ui";
+import { Chip, Facts, Figure, Figures, Meter, Pane, Sub, outOf, show, ui } from "../_portal/ui";
 import t from "./bank.module.css";
-import { SKILLS72, skill72 } from "@/lib/skills/ids72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
-export const metadata: Metadata = { title: "Questions | Karman admin" };
+export const metadata: Metadata = { title: "Questions" };
 export const dynamic = "force-dynamic";
 
 const SECTIONS = [
@@ -55,8 +35,8 @@ export default async function BankPage({
     typeof sp.section === "string" && ["math", "rw"].includes(sp.section) ? sp.section : "all";
   const [{ counts, generatedRead }, reports, search] = await Promise.all([
     loadBankCounts(),
-    loadReports(),
-    q ? searchBank(q).catch(() => ({ hits: [], more: false })) : Promise.resolve(null),
+    reportsWaiting(),
+    q ? searchBank(q).catch(() => "failed" as const) : Promise.resolve(null),
   ]);
   const practice = counts.reduce((n, c) => n + c.practice, 0);
   const exams = counts.reduce((n, c) => n + c.exams, 0);
@@ -97,9 +77,9 @@ export default async function BankPage({
       >
         <Figures n={4}>
           <Figure
-            label="For practice"
+            label="Real questions"
             value={show(practice)}
-            note={`${show(exams)} held for exams`}
+            note={`For practice. ${show(exams)} more held for exams`}
           />
           <Figure
             label="Skills at 210"
@@ -118,7 +98,7 @@ export default async function BankPage({
         <Facts
           items={[
             {
-              label: "Generated",
+              label: "Generated, apart from the real ones",
               value: generatedRead
                 ? `${show(generated)}, ${show(reviewed)} read`
                 : `Counts did not load, ${show(reviewed)} read`,
@@ -126,13 +106,14 @@ export default async function BankPage({
             },
             {
               label: "Reported",
-              value: !reports ? (
-                "Not read"
-              ) : reports.length ? (
-                <Chip tone="warn">{show(reports.length)}</Chip>
-              ) : (
-                show(reports.length)
-              ),
+              value:
+                reports === null ? (
+                  "Not read"
+                ) : reports ? (
+                  <Chip tone="warn">{show(reports)}</Chip>
+                ) : (
+                  show(reports)
+                ),
               href: "/admin/bank/reports",
             },
           ]}
@@ -140,38 +121,7 @@ export default async function BankPage({
       </Pane>
 
       <Pane title="Find a question">
-        <SearchBox placeholder="Words from the question, or its id" label="Search questions" />
-        {search &&
-          (search.hits.length === 0 ? (
-            <Empty title="No question matches">
-              Try fewer words, or the first characters of its id.
-            </Empty>
-          ) : (
-            <Rows label="Questions found">
-              {search.hits.map((h) => (
-                <Row
-                  key={h.id}
-                  href={`/admin/bank/${h.id}`}
-                  title={
-                    h.stem ? (
-                      <span className={t.stem}>
-                        <MathText text={h.stem} />
-                      </span>
-                    ) : (
-                      "No text"
-                    )
-                  }
-                  detail={[
-                    h.skillId ? (skill72(h.skillId)?.name ?? skillLabel(h.skillId)) : null,
-                    h.level ? `Level ${h.level}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                  end={h.archived ? <Chip>Archived</Chip> : undefined}
-                />
-              ))}
-            </Rows>
-          ))}
+        <BankSearch q={q} found={search} most={SEARCH_MOST} />
       </Pane>
 
       <Pane
@@ -192,8 +142,7 @@ export default async function BankPage({
         }
       >
         <p className={ui.note}>
-          Fewest first. Open a domain for its skills; a level is in full ink once it has{" "}
-          {TARGET_LEVEL}.
+          Fewest first. Open a domain for its skills; a level is in bold once it has {TARGET_LEVEL}.
         </p>
         {domains.map((d) => (
           <Sub
@@ -245,7 +194,12 @@ export default async function BankPage({
                         <b>{c.practice}</b>
                       </td>
                       {c.levels.map((n, i) => (
-                        <td key={i} data-num data-short={n < TARGET_LEVEL || undefined}>
+                        <td
+                          key={i}
+                          data-num
+                          data-short={n < TARGET_LEVEL || undefined}
+                          data-full={n >= TARGET_LEVEL || undefined}
+                        >
                           {n}
                         </td>
                       ))}

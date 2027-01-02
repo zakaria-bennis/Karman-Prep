@@ -24,7 +24,13 @@ const chart = (over: Partial<ChartFigure>): ChartFigure => ({
 
 const editor = (initial: ChartFigure) =>
   render(
-    <ChartFigureEditor initial={initial} subject="math" onSave={vi.fn()} onCancel={vi.fn()} />
+    <ChartFigureEditor
+      initial={initial}
+      stored={initial}
+      subject="math"
+      onSave={vi.fn()}
+      onCancel={vi.fn()}
+    />
   );
 
 describe("ChartFigureEditor", () => {
@@ -42,6 +48,6 @@ describe("ChartFigureEditor", () => {
       })
     );
     expect(screen.queryByRole("button", { name: /Add series/ })).toBeNull();
-    expect(screen.getByText(/Pie charts can.t be drawn by the figure engine/)).toBeTruthy();
+    expect(screen.getByText(/A pie chart can.t be changed here/)).toBeTruthy();
   });
 });

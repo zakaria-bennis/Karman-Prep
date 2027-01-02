@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { glass } from "@/components/portal-kit/kit";
-import { didSince } from "@/lib/admin/portal/activity";
+import { adminNames, didSince } from "@/lib/admin/portal/activity";
 import { DAY } from "@/lib/admin/portal/db";
-import { dayOf, loadDays } from "@/lib/admin/portal/days";
+import { anyTestAccounts, dayOf, loadDays } from "@/lib/admin/portal/days";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadNeeds } from "@/lib/admin/portal/needs";
 import { loadNextUp } from "@/lib/admin/portal/today";
@@ -14,7 +14,8 @@ import Days from "./_today/Days";
 import Waiting from "./_today/Waiting";
 import t from "./_today/today.module.css";
 
-export const metadata: Metadata = { title: "Today | Karman admin" };
+// the layout's template is for the pages under it: this one, beside it, would get the site's ("| Karman")
+export const metadata: Metadata = { title: { absolute: "Today | Karman admin" } };
 export const dynamic = "force-dynamic";
 
 export default async function TodayPage() {
@@ -24,9 +25,10 @@ export default async function TodayPage() {
     <div className={t.page}>
       <Suspense fallback={<WaitingSoon />}>
         <NeedsHim now={now} />
-      </Suspense>
-      <Suspense fallback={<div className={`${glass} ${t.daysSoon}`} aria-hidden="true" />}>
-        <TheDays now={now} />
+        {/* they come under the list once it is there: drawn sooner, they jumped as its height changed */}
+        <Suspense fallback={<div className={`${glass} ${t.daysSoon}`} aria-hidden="true" />}>
+          <TheDays now={now} />
+        </Suspense>
       </Suspense>
     </div>
   );
@@ -38,21 +40,31 @@ async function NeedsHim({ now }: { now: number }) {
     loadNextUp(now),
     didSince(new Date(now - DAY).toISOString()),
   ]);
+  const today = did.filter((d) => dayOf(d.at) === dayOf(now));
+  const names = await adminNames(today.map((d) => d.admin_id));
   return (
     <Waiting
       needs={needs}
       next={next}
-      doneToday={did.filter((d) => dayOf(d.at) === dayOf(now)).map((d) => d.words)}
+      doneToday={today.map((d) => ({
+        words: d.words,
+        at: d.at,
+        by: names.get(d.admin_id ?? "") ?? null,
+        waited: d.waited,
+      }))}
     />
   );
 }
 
 async function TheDays({ now }: { now: number }) {
-  const days = await loadDays(now).catch((err) => {
-    console.error("[admin/today] the days could not be read", err);
-    return null;
-  });
-  return days ? <Days days={days} /> : <DidntLoad />;
+  const [days, testers] = await Promise.all([
+    loadDays(now).catch((err) => {
+      console.error("[admin/today] the days could not be read", err);
+      return null;
+    }),
+    anyTestAccounts(),
+  ]);
+  return days ? <Days days={days} testers={testers} /> : <DidntLoad />;
 }
 
 /** The shape of the first screen while it is read. */

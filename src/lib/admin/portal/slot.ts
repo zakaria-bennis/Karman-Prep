@@ -3,6 +3,7 @@
  * every time, and whether it has passed. Pure.
  */
 import { centralMoment } from "./workshop-rules";
+import { yearOf } from "./year";
 
 export function slotWords(
   slot: string | null,
@@ -18,6 +19,7 @@ export function slotWords(
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(at, now),
     hour: "numeric",
     minute: "2-digit",
   });

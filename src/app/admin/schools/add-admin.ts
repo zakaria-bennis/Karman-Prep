@@ -7,6 +7,7 @@ import { provenEmail } from "@/lib/auth/proven-email";
 import { sendInviteEmail } from "@/lib/school/email";
 import { saveInvite } from "@/lib/school/invites";
 import { tellRole } from "@/lib/school/member-news";
+import { closeInvites } from "@/lib/school/teachers";
 
 /** Why this person can't run it: one account opens one school (lib/school/access.ts), and they are at another that is
  *  open. Null when they can. */
@@ -28,6 +29,17 @@ export async function atAnotherSchool(
   return other
     ? `${email} already has access to ${other.name}. An account can belong to one school only. Use another email address.`
     : null;
+}
+
+/** Someone who is a student or a parent here already, in words, to be read before they also run a school. Null for
+ *  anyone else. */
+export function whoTheyAre(
+  u: { first_name?: string | null; last_name?: string | null; role?: string | null } | undefined,
+  email: string
+): string | null {
+  if (u?.role !== "student" && u?.role !== "parent") return null;
+  const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+  return `${email} is the ${u.role} account of ${name || "someone with no name yet"}.`;
 }
 
 /** Whether the account found by this email has it confirmed. */
@@ -52,6 +64,8 @@ export async function addAdmin(
       );
     if (error) console.error("[schools] admin not added:", error.message);
     if (error) return null;
+    // the school may have invited them already: they are in now, and no longer waited for
+    await closeInvites(school.id, email);
     await tellRole(userId, { from: "Karman support", school, admin: true });
     return `${email} is now an administrator. They sign in at karmanprep.com/school.`;
   }

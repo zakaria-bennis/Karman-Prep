@@ -22,7 +22,7 @@ export function failedFor(r: ReviewOutcome): string {
 export function saidFor(verdict: "real" | "fake", r: ReviewOutcome): string {
   if (verdict === "fake")
     return r.isStart
-      ? "Marked fake. This report is the student's guarantee start. Void it to remove it."
+      ? "Marked fake. This report is the student's guarantee start. To remove it, press Void the start on the student's page."
       : "Marked fake.";
   if (r.start === "set") return `Marked real. Guarantee start set at ${r.score}.`;
   if (r.start === "already")

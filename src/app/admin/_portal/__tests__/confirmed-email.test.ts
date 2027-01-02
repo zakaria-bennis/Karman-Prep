@@ -56,6 +56,7 @@ vi.mock("@/lib/admin/portal/db", async () => {
       return Array.isArray(r.data) ? r.data : [];
     },
     fullName: (u: { first_name?: string | null } | null) => u?.first_name ?? "Someone",
+    namesApart: () => new Map(),
   };
 });
 vi.mock("@/lib/admin/money/snapshot", () => ({
@@ -108,7 +109,7 @@ describe("a confirmed email is required", () => {
       op.table === "users"
         ? { data: people[op.filters.some(([, c]) => c === "email") ? 1 : 0] }
         : {};
-    const link = () => linkFamily({ userId: U1, email: "kid@example.com" });
+    const link = () => linkFamily({ userId: U1, email: "kid@example.com", told: U2 });
     const both = { "c-mom": "mom@example.com", "c-kid": "kid@example.com" };
     for (const [confirmed, who] of [
       [{ "c-mom": both["c-mom"] }, "kid@example.com"],
@@ -123,7 +124,7 @@ describe("a confirmed email is required", () => {
       expect(db.ops.filter((o) => o.action === "insert")).toEqual([]);
     }
     clerk.confirmed = both;
-    expect(await link()).toEqual({ ok: true, message: "Linked." });
+    expect(await link()).toEqual({ ok: true, message: expect.stringContaining("is linked to") });
   });
 
   it("addByEmail places nobody whose email is not confirmed", async () => {

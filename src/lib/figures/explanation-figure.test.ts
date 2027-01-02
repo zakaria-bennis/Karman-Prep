@@ -83,12 +83,13 @@ describe("the admin edit's check", () => {
   it("lets a valid figure and a removal through, and stops an invalid one", () => {
     expect(explanationFigureSchema.safeParse(triangle).success).toBe(true);
     const edit = (explanation_figure: unknown) =>
-      inspectedQuestionEditSchema.safeParse({ questionId: "q1", explanation_figure }).success;
+      inspectedQuestionEditSchema.safeParse({ questionId: "q1", was: {}, explanation_figure })
+        .success;
     expect(edit(table)).toBe(true);
     expect(edit(null)).toBe(true);
     expect(edit({ type: "table" })).toBe(false);
     // an edit that does not name the figure is still valid
-    expect(inspectedQuestionEditSchema.safeParse({ questionId: "q1" }).success).toBe(true);
+    expect(inspectedQuestionEditSchema.safeParse({ questionId: "q1", was: {} }).success).toBe(true);
   });
 });
 

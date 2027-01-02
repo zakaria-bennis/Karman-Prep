@@ -10,6 +10,7 @@ import { z } from "zod";
 import { settleSession } from "@/lib/attendance/decide";
 import { keepWhereItIs, moveAsAsked } from "@/lib/bookings/move-asks";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { calledIn, ofProClaim } from "@/lib/admin/portal/apart";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { actionReviewReport } from "@/lib/score-reports/actions";
@@ -37,6 +38,7 @@ const subject = z
     "Unknown row."
   );
 
+const LONG = z.string().max(2000, "Keep it under 2,000 letters.");
 const input = z.object({
   /** The row's id, and its name for the log. */
   id: z.string().min(3).max(200),
@@ -52,10 +54,10 @@ const input = z.object({
     z.object({
       do: z.literal("approve"),
       claimId: uuid,
-      note: z.string().max(2000),
+      note: LONG,
       report: z.string().regex(/^[0-9a-f]{64}$/, "Unknown report."),
     }),
-    z.object({ do: z.literal("reject"), claimId: uuid, reason: z.string().max(2000) }),
+    z.object({ do: z.literal("reject"), claimId: uuid, reason: LONG }),
     z.object({
       do: z.literal("score"),
       reportId: uuid,
@@ -75,7 +77,7 @@ const input = z.object({
       do: z.literal("answer"),
       reportId: uuid,
       karmanWas: z.enum(["wrong", "right"]),
-      words: z.string().max(2000),
+      words: LONG,
     }),
     z.object({ do: z.literal("question"), reportId: uuid }),
     z.object({ do: z.literal("remix-back"), remixId: uuid }),
@@ -115,6 +117,9 @@ const DONE: Record<string, string> = {
   people: "Saw",
   remix: "Kept a remix out",
 };
+/** These presses are another page's action, which writes its own line: a second one would count the same work
+ *  twice. */
+const LOGGED_THERE: ReadonlySet<How["do"]> = new Set(["place", "approve", "reject", "remix-back"]);
 const wordsFor = (id: string, how: How["do"], title: string) => {
   const front = how === "done" ? (DONE[id.split(":")[0]] ?? WORDS.done) : WORDS[how];
   // "Called Rebecca Okafor", "Saw 3 new people"; the others name the row after a colon
@@ -231,6 +236,7 @@ export async function settleNeed(raw: unknown): Promise<SettleResult> {
   const done = await work(id, how, admin);
   if (!done.ok) return done;
   const { log, ...r } = done;
+  if (LOGGED_THERE.has(how.do)) return r;
   const kept = await logAdmin(
     admin,
     how.do === "done" ? SETTLED : how.do,
@@ -267,11 +273,12 @@ export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide |
   if (!v.success) return null;
   try {
     await requireAdmin();
-    const claim = (await adminClaims()).find((c) => c.id === v.data.claimId);
+    const claims = await adminClaims();
+    const claim = claims.find((c) => c.id === v.data.claimId);
     if (!claim || claim.status !== "submitted") return null;
     return {
       id: claim.id,
-      who: claim.studentName ?? claim.email ?? "this student",
+      who: calledIn(claims, ofProClaim)(claim),
     };
   } catch (err) {
     if (!(err instanceof AdminRequiredError)) console.error("[admin] claim:", err);

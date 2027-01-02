@@ -54,7 +54,7 @@ export function sourceKey(source: string): string {
 
 export const SOURCE_LABEL: Readonly<Record<string, string>> = {
   cohort: "Cohort application",
-  private: "Private tutoring call",
+  private: "Free call",
   "practice-test": "Free practice test",
   scholarship: "Scholarship enquiry",
   newsletter: "Newsletter",
@@ -309,6 +309,7 @@ const planName = (p: PlanId | null) => (p ? PLAN_LABEL[p] : "Unknown plan");
 
 /** The whole CRM list: merged contacts with stages, money, events, links and the admins' additions. */
 export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
+  const nowIso = now.toISOString();
   const contacts = mergeContacts(raw);
   const sponsors = activeAffiliateSponsors(raw.subs, now);
   const subsBy = group(raw.subs, (s) => s.userId);
@@ -377,7 +378,12 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
           ev.push({ at: seat.joinedAt, kind: "school", title: `Got a seat at ${school.name}` });
         }
         if (seat.removedAt) {
-          ev.push({ at: seat.removedAt, kind: "school", title: `Seat at ${school.name} removed` });
+          ev.push({
+            at: seat.removedAt,
+            kind: "school",
+            title: `Seat at ${school.name} removed`,
+            byOthers: true,
+          });
         }
         c.links.push({ label: `${school.name} (school)`, href: "/admin/schools" });
       }
@@ -386,7 +392,12 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
         if (!school) continue;
         schoolStatuses.push(school.standing);
         if (m.createdAt) {
-          ev.push({ at: m.createdAt, kind: "school", title: `Joined ${school.name} as ${m.role}` });
+          ev.push({
+            at: m.createdAt,
+            kind: "school",
+            title: `Joined ${school.name} as ${m.role}`,
+            ...(m.role === "admin" && { byOthers: true as const }),
+          });
         }
         c.links.push({ label: `${school.name} (school)`, href: "/admin/schools" });
         pay.push({
@@ -522,7 +533,8 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
     c.stage = s?.stageOverride ?? c.derivedStage;
     c.events.sort((a, b) => b.at.localeCompare(a.at));
     c.payments.sort((a, b) => byTime(b.at, a.at));
-    c.lastActivity = c.events[0]?.at ?? null;
+    // the newest thing that happened: a plan that ends next month is in the list, and has not
+    c.lastActivity = c.events.find((e) => e.at <= nowIso)?.at ?? null;
     const seen = new Set<string>();
     c.links = c.links.filter((l) => {
       const k = `${l.label}|${l.href ?? ""}|${l.contactId ?? ""}`;
@@ -552,7 +564,7 @@ function addLead(l: RawLead, sources: string[], ev: CrmEvent[]) {
 function addSubscription(s: CrmSubscription, now: Date, ev: CrmEvent[], pay: CrmPayment[]) {
   const name = `${planName(s.planId)}${s.billingTerm ? `, ${isBillingTerm(s.billingTerm) ? TERM_LABEL[s.billingTerm] : s.billingTerm}` : ""}`;
   if (s.createdAt) ev.push({ at: s.createdAt, kind: "subscription", title: `Started ${name}` });
-  if (s.canceledAt) ev.push({ at: s.canceledAt, kind: "subscription", title: `Cancelled ${name}` });
+  if (s.canceledAt) ev.push({ at: s.canceledAt, kind: "subscription", title: `Canceled ${name}` });
   const per = subscriptionPeriodCents(s.planId, s.billingTerm);
   const periods = periodsStarted(s, now);
   pay.push({
@@ -581,8 +593,11 @@ function addGrant(g: GrantInfo, ev: CrmEvent[], pay: CrmPayment[]) {
     at: g.startsAt,
     kind: g.source === "purchase" ? "purchase" : "school",
     title: (GRANT_TITLE[g.source] ?? GRANT_TITLE.admin)(plan),
+    // a plan from a school or a code follows from a join, which is its own line
+    ...(g.source !== "purchase" && { byOthers: true as const }),
   });
-  if (g.revokedAt) ev.push({ at: g.revokedAt, kind: "purchase", title: `${plan} withdrawn` });
+  if (g.revokedAt)
+    ev.push({ at: g.revokedAt, kind: "purchase", title: `${plan} withdrawn`, byOthers: true });
   if (g.source !== "purchase") return;
   pay.push({
     at: g.startsAt,

@@ -93,6 +93,11 @@
   min-width: 0;
 }
 
+/* a shut line beside an open one keeps its own height */
+.cols > .fold {
+  align-self: start;
+}
+
 @media (min-width: 900px) {
   .cols {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -158,6 +163,18 @@
   line-height: 1.45;
 }
 
+/* one that stands outside the panes has a strip of their glass under it: the sky behind can be too bright to read on */
+.onSky {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: var(--r-piece);
+  color: var(--ink);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
 /* a small heading over a list inside a pane */
 .sub3 {
   font-size: 13px;
@@ -172,8 +189,10 @@
   }
 }
 
+/* the smallest text in the portal: a <small> with no size of its own would be 80% of the label, 10.4px */
 .figNote {
   display: block;
+  font-size: 12px;
 }
 
 .figLink {
@@ -211,6 +230,7 @@
 
 .fold > summary {
   min-height: 56px;
+  padding-block: 12px;
   font-size: 20px;
   font-weight: 600;
 }
@@ -221,7 +241,12 @@
   min-width: 0;
 }
 
+.fold > summary > span {
+  overflow-wrap: anywhere;
+}
+
 .fold > summary small {
+  flex: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--soft);
@@ -340,11 +365,10 @@ button.row {
   gap: 2px;
 }
 
+/* a name is read whole, on as many lines as it takes */
 .rowMain b {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* a row's note wraps to a second line rather than losing its end */
@@ -352,6 +376,11 @@ button.row {
   font-size: 13px;
   color: var(--soft);
   overflow-wrap: anywhere;
+}
+
+/* a name that is a link is as big as one that is not */
+.rowMain b > a {
+  font-size: inherit;
 }
 
 .rowEnd {
@@ -367,11 +396,6 @@ button.row {
 
 /* on a phone a name is whole, and two things (or a choice) at a row's end go under its words, not beside them */
 @media (max-width: 699px) {
-  .rowMain b {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
   .row:has(> .rowEnd > :nth-child(2), > .rowEnd select) {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -385,6 +409,20 @@ button.row {
   .row > .avatar ~ .rowEnd:has(> :nth-child(2), select) {
     padding-left: 48px;
   }
+}
+
+/* a note he wrote, whole, as it was typed */
+.said {
+  display: grid;
+  gap: 2px;
+  padding: 8px calc(var(--pad) * 0.5 + 4px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.said small {
+  font-size: 13px;
+  color: var(--soft);
 }
 
 /* a form that belongs to the row above it, at the row's own inset */
@@ -469,7 +507,8 @@ button.row {
   }
 }
 
-.btn.btn[data-kind="danger"] {
+.btn.btn[data-kind="danger"],
+.btn.btn[data-asking] {
   background: var(--bad-tint);
   box-shadow: none;
   color: var(--bad-ink);
@@ -479,6 +518,22 @@ button.row {
   min-height: 36px;
   padding: 0 14px;
   font-size: 14px;
+}
+
+/* the question may be longer than what it asks about: it wraps in the place the button has */
+.btn.btn[data-sure] {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  padding-block: 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* a choice among small buttons, picked: the main fill at the same size, so nothing beside it moves */
+.btn.btn[data-kind="small"][aria-pressed="true"] {
+  background: var(--go);
+  box-shadow: none;
+  color: var(--on-go);
 }
 
 .btn.btn:disabled,
@@ -704,6 +759,16 @@ button.row {
   gap: 10px 16px;
 }
 
+.facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
+  .facts > [data-wide] {
+    grid-column: span 2;
+  }
+}
+
 .facts dt {
   font-size: 13px;
   font-weight: 600;
@@ -720,6 +785,12 @@ button.row {
 .facts dd a {
   font-size: inherit;
   color: inherit;
+}
+
+/* close around the words: further out it ran through the name above them */
+.facts dd a:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
 }
 
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or

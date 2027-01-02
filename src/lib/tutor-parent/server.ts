@@ -11,6 +11,7 @@ import "server-only";
  * A parent's chat with Karman support is another table (family_messages): nothing here reads it, so a tutor
  * never sees it.
  */
+import { calledIn } from "@/lib/admin/portal/apart";
 import { tutorOf } from "@/lib/chat/extras";
 import { closedAmong } from "@/lib/chat/refunded";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
@@ -455,18 +456,24 @@ export async function supportNotes(
     .is("support_done_at", null);
   if (family)
     q = q.match({ parent_user_id: family.parentUserId, student_user_id: family.studentUserId });
-  return must<NoteRow[]>(await q.order("created_at", { ascending: false }).limit(1000)).map(
-    (r) => ({
-      id: r.id,
-      parentUserId: r.parent_user_id,
-      studentUserId: r.student_user_id,
-      parentName: nameOf(pick(r.parent), "A parent"),
-      studentName: nameOf(pick(r.student), "A student"),
-      tutor: pick(r.tutor)?.first_name ?? null,
-      body: r.body,
-      at: r.created_at,
-    })
-  );
+  const rows = must<NoteRow[]>(await q.order("created_at", { ascending: false }).limit(1000));
+  const who = (id: string, u: One<Named>, or: string) => ({
+    id,
+    name: nameOf(pick(u), or),
+    email: pick(u)?.email,
+  });
+  const parentOf = calledIn(rows, (r) => who(r.parent_user_id, r.parent, "A parent"));
+  const studentOf = calledIn(rows, (r) => who(r.student_user_id, r.student, "A student"));
+  return rows.map((r) => ({
+    id: r.id,
+    parentUserId: r.parent_user_id,
+    studentUserId: r.student_user_id,
+    parentName: parentOf(r),
+    studentName: studentOf(r),
+    tutor: pick(r.tutor)?.first_name ?? null,
+    body: r.body,
+    at: r.created_at,
+  }));
 }
 
 /** What the founder reads with a family's waiting notes: from the few messages before the first of them to

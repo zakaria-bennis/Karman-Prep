@@ -1,6 +1,10 @@
 // Money, Tutor pay (founder, 2026-12-02): each tutor's rate, and their sessions with where the pay
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
+import Link from "next/link";
+import { tellApart } from "@/lib/admin/portal/apart";
+import { adb, rows as read } from "@/lib/admin/portal/db";
+import { schoolStaff } from "@/lib/admin/portal/school-staff";
 import { loadTutorPay, type PaySession } from "@/lib/tutor-pay/load";
 import { PAY_WORDS, type PayState } from "@/lib/tutor-pay/rules";
 import {
@@ -18,6 +22,7 @@ import {
   ui,
   type Tone,
 } from "../_portal/ui";
+import { yearOf } from "@/lib/admin/portal/year";
 import { ApproveAll, RateEditor, SessionPay, ApprovalSetting } from "./PayControls";
 
 const TZ = "America/Chicago";
@@ -27,6 +32,7 @@ const dayOf = (iso: string) =>
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
   });
 const hoursOf = (h: number | null) => (h === null ? null : h === 1 ? "1 hour" : `${h} hours`);
 
@@ -72,11 +78,36 @@ function SessionRow({ s }: { s: PaySession }) {
 }
 
 export default async function TutorPay({ now }: { now: number }) {
-  const d = await loadTutorPay(now);
+  const [d, school] = await Promise.all([loadTutorPay(now), schoolStaff()]);
   const t = d.totals;
+  // pay waiting on him stands first (load.ts), then pay a tutor can send: approving one does not lose it
+  // among a hundred names
+  const rank = (p: (typeof d.tutors)[number]) => (p.totals.waiting ? 2 : p.totals.approved ? 1 : 0);
+  // a school pays its own teachers: one is here only when we taught with them too
+  const ours = d.tutors.filter((p) => !school.has(p.id) || p.sessions.length > 0);
+  const twins = ours.filter((p) => ours.some((o) => o.id !== p.id && o.name === p.name));
+  const emails = new Map(
+    twins.length
+      ? (
+          await read<{ id: string; email: string | null }>(
+            adb()
+              .from("users")
+              .select("id, email")
+              .in(
+                "id",
+                twins.slice(0, 200).map((p) => p.id)
+              )
+          )
+        ).map((u) => [u.id, u.email])
+      : []
+  );
+  const tutors = tellApart(ours, (p) => emails.get(p.id)).sort((a, b) => rank(b) - rank(a));
   return (
     <div className={ui.stack}>
-      <Pane title="Tutor pay" action={<ApprovalSetting on={d.needsApproval} />}>
+      <Pane
+        title="Tutor pay"
+        action={<ApprovalSetting on={d.needsApproval} ready={t.ready ? money(t.ready) : null} />}
+      >
         <Figures n={4}>
           <Figure
             label="Ready"
@@ -92,13 +123,13 @@ export default async function TutorPay({ now }: { now: number }) {
         </Figures>
       </Pane>
 
-      {d.tutors.length === 0 ? (
+      {tutors.length === 0 ? (
         <Pane>
           <Empty title="No tutors yet">Make someone a tutor on their page in People.</Empty>
         </Pane>
       ) : (
         <div className={ui.cols}>
-          {d.tutors.map((tutor) => (
+          {tutors.map((tutor) => (
             <Fold
               key={tutor.id}
               title={tutor.name}
@@ -106,18 +137,27 @@ export default async function TutorPay({ now }: { now: number }) {
               hint={
                 tutor.totals.waiting
                   ? `${money(tutor.totals.ready)} ready`
-                  : tutor.rate === null
-                    ? "No rate"
-                    : `${money(tutor.rate)} an hour`
+                  : tutor.totals.approved
+                    ? `${money(tutor.totals.approved)} approved`
+                    : tutor.rate === null
+                      ? "No rate"
+                      : `${money(tutor.rate)} an hour`
               }
             >
               <div className={ui.actions} style={{ justifyContent: "space-between" }}>
                 <span className={ui.actions}>
                   <Avatar name={tutor.name} role="tutor" />
                   <RateEditor tutorId={tutor.id} rate={tutor.rate} />
+                  <Link className={ui.link} href={`/admin/people/${tutor.id}`}>
+                    Open their page
+                  </Link>
                 </span>
                 {tutor.totals.waiting > 0 && (
-                  <ApproveAll tutorId={tutor.id} count={tutor.totals.waiting} />
+                  <ApproveAll
+                    tutorId={tutor.id}
+                    count={tutor.totals.waiting}
+                    amount={money(tutor.totals.ready)}
+                  />
                 )}
               </div>
               {!tutor.bank && (
@@ -137,7 +177,7 @@ export default async function TutorPay({ now }: { now: number }) {
         </div>
       )}
 
-      <p className={ui.note}>
+      <p className={`${ui.note} ${ui.onSky}`}>
         {d.needsApproval
           ? "A session is ready once its status has gone to the parents. Nothing is paid until you approve it and the tutor presses Pay out."
           : "A session can be paid out by its tutor once its status has gone to the parents."}{" "}

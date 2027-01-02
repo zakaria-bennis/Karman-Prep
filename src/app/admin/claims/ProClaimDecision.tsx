@@ -3,13 +3,14 @@
 // Approve or refuse a Pro guarantee claim (the action checks the admin role). Approving adds the free Pro
 // (founder, 2026-12-27: a free month to try again, never money back) and asks once more, in a sheet
 // that names the family. A refusal always carries its reason, which the family sees.
-import { useState } from "react";
-import { actionDecideProClaim } from "@/lib/pro-guarantee/actions";
 import { PRO_GUARANTEE_EARLIER as EARLIER } from "@/lib/marketing/offer";
 import type { Remedy } from "@/lib/pro-guarantee/rules";
 import { PRO_FREE, sayDay } from "@/lib/pro-guarantee/words";
-import { Sheet, Toast, useAction } from "../_portal/client";
+import { Sheet, Toast, useAction, useAsk } from "../_portal/client";
+import { useDraft } from "../_portal/draft";
+import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
+import { decideProClaim } from "./actions";
 
 export default function ProClaimDecision({
   id,
@@ -26,16 +27,18 @@ export default function ProClaimDecision({
   paid?: { through: string; renews: boolean } | null;
 }) {
   const { run, pending, said } = useAction();
-  const [reason, setReason] = useState("");
-  const [asking, setAsking] = useState(false);
+  const { words: reason, change: setReason, reset } = useDraft(`pro-claim:${id}`);
+  const { sure: sureOf, sheet } = useSure();
+  const { asking, ask, shut, sure } = useAsk();
   const decide = (decision: "paid" | "refused", message: string, remedy?: Remedy) =>
     run(async () => {
-      const r = await actionDecideProClaim({
+      const r = await decideProClaim({
         id,
         decision,
         ...(reason.trim() ? { reason } : {}),
         ...(remedy ? { remedy } : {}),
       });
+      if (r.ok) reset();
       const told = r.untold ? "The email did not go out: write to them." : "They were emailed.";
       return r.ok
         ? { ok: true, message: `${message} ${told}` }
@@ -53,7 +56,7 @@ export default function ProClaimDecision({
         />
       </label>
       <span className={ui.actions}>
-        <button type="button" className={ui.btn} disabled={pending} onClick={() => setAsking(true)}>
+        <button type="button" className={ui.btn} disabled={pending} onClick={ask}>
           Approve
         </button>
         <button
@@ -61,13 +64,21 @@ export default function ProClaimDecision({
           className={ui.btn}
           data-kind="danger"
           disabled={pending || reason.trim().length < 3}
-          onClick={() => decide("refused", "Refused, with the reason recorded.")}
+          onClick={async () => {
+            const yes = await sureOf({
+              title: `Refuse the claim of ${who}?`,
+              say: "They are emailed your reason.",
+              yes: "Refuse it",
+            });
+            if (yes) decide("refused", "Refused, with the reason recorded.");
+          }}
         >
           Refuse
         </button>
         <Toast said={said} />
       </span>
-      <Sheet open={asking} close={() => setAsking(false)} title="Confirm">
+      {sheet}
+      <Sheet open={asking} close={shut} title="Confirm">
         <div className={ui.stack}>
           {earlier ? (
             <p>
@@ -104,20 +115,17 @@ export default function ProClaimDecision({
                 key={label}
                 type="button"
                 className={ui.btn}
-                onClick={() => {
-                  setAsking(false);
-                  decide("paid", message, remedy);
-                }}
+                onClick={() =>
+                  sure(() => {
+                    shut();
+                    decide("paid", message, remedy);
+                  })
+                }
               >
                 {label}
               </button>
             ))}
-            <button
-              type="button"
-              className={ui.btn}
-              data-kind="small"
-              onClick={() => setAsking(false)}
-            >
+            <button type="button" className={ui.btn} data-kind="small" onClick={shut}>
               Cancel
             </button>
           </span>

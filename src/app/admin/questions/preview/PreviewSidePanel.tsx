@@ -51,7 +51,7 @@ export function PreviewSidePanel({
     <aside className="flex h-full w-full flex-col gap-3 overflow-y-auto rounded-xl border border-[color-mix(in_srgb,var(--accent)_20%,transparent)] bg-[color-mix(in_srgb,var(--card)_40%,transparent)] p-3">
       {openPanels.has("desmos") && (
         <PanelCard
-          title="Desmos strategy"
+          title="Calculator tip"
           Icon={Compass}
           tone="sky"
           onClose={() => onClose("desmos")}
@@ -62,10 +62,11 @@ export function PreviewSidePanel({
             <div className="text-[14px] leading-[1.6] text-[color:var(--info)]">
               <EditableMathText
                 value={q.desmos_strategy ?? ""}
-                onSave={(v) => edit.onSave("desmos_strategy", v)}
+                onSave={(v, was) => edit.onSave("desmos_strategy", v, was)}
+                label="Calculator tip"
                 className="block whitespace-pre-wrap"
                 allowEmpty
-                placeholder="(no Desmos strategy — click to add)"
+                placeholder="Add a calculator tip"
               />
             </div>
           ) : q.desmos_strategy ? (
@@ -73,7 +74,7 @@ export function PreviewSidePanel({
               <MathText text={q.desmos_strategy} className="block whitespace-pre-wrap" />
             </div>
           ) : (
-            <EmptyHint>No Desmos strategy stored for this question.</EmptyHint>
+            <EmptyHint>This question has no calculator tip.</EmptyHint>
           )}
         </PanelCard>
       )}
@@ -91,10 +92,11 @@ export function PreviewSidePanel({
             <div className="text-[14px] leading-[1.6] text-[color:var(--warn)]">
               <EditableMathText
                 value={q.hint ?? ""}
-                onSave={(v) => edit.onSave("hint", v)}
+                onSave={(v, was) => edit.onSave("hint", v, was)}
+                label="Hint"
                 className="block whitespace-pre-wrap"
                 allowEmpty
-                placeholder="(no hint — click to add)"
+                placeholder="Add a hint"
               />
             </div>
           ) : q.hint ? (
@@ -102,7 +104,7 @@ export function PreviewSidePanel({
               <MathText text={q.hint} className="block whitespace-pre-wrap" />
             </div>
           ) : (
-            <EmptyHint>No hint stored for this question.</EmptyHint>
+            <EmptyHint>This question has no hint.</EmptyHint>
           )}
         </PanelCard>
       )}
@@ -126,7 +128,7 @@ export function PreviewSidePanel({
 
       {showSourceAssetPanels && openPanels.has("crop") && (
         <PanelCard
-          title="Question crop"
+          title="Picture of the question"
           Icon={ImageIcon}
           tone="slate"
           onClose={() => onClose("crop")}
@@ -134,14 +136,14 @@ export function PreviewSidePanel({
           <SourceAssetImagePanel
             lineage={q.sourceLineage}
             assetType="question_crop"
-            emptyLabel="Phase 3 ran, but no matched question crop is attached."
+            emptyLabel="No picture was found for this question."
           />
         </PanelCard>
       )}
 
       {showSourceAssetPanels && openPanels.has("expanded") && (
         <PanelCard
-          title="Expanded crop"
+          title="Wider picture"
           Icon={ImageIcon}
           tone="slate"
           onClose={() => onClose("expanded")}
@@ -149,13 +151,18 @@ export function PreviewSidePanel({
           <SourceAssetImagePanel
             lineage={q.sourceLineage}
             assetType="expanded_question_crop"
-            emptyLabel="Phase 3 ran, but no expanded crop is attached."
+            emptyLabel="No wider picture was found."
           />
         </PanelCard>
       )}
 
       {openPanels.has("grader") && (
-        <PanelCard title="Grader votes" Icon={Vote} tone="slate" onClose={() => onClose("grader")}>
+        <PanelCard
+          title="What the checkers said"
+          Icon={Vote}
+          tone="slate"
+          onClose={() => onClose("grader")}
+        >
           <GraderBody question={q} />
         </PanelCard>
       )}
@@ -241,7 +248,7 @@ function ExplanationsBody({ question: q }: { question: PreviewQuestionWithLineag
   const hasAnything =
     !!q.explanation_text || (perChoiceMap && Object.keys(perChoiceMap).length > 0);
   if (!hasAnything) {
-    return <EmptyHint>No explanation stored for this question.</EmptyHint>;
+    return <EmptyHint>This question has no explanation.</EmptyHint>;
   }
   return (
     <>
@@ -349,20 +356,20 @@ function PdfPanel({ question: q }: { question: PreviewQuestionWithLineage }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2 text-[10px] text-[color:var(--mute)]">
         {q.source_pdf && (
           <span>
-            <span className="text-[color:var(--mute)]">file:</span>{" "}
+            <span className="text-[color:var(--mute)]">File</span>{" "}
             <span className="font-mono text-[color:var(--ink)]">{q.source_pdf}</span>
           </span>
         )}
         {q.source_page != null && (
           <span>
-            <span className="text-[color:var(--mute)]">page:</span>{" "}
-            <span className="font-mono text-[color:var(--ink)]">p{q.source_page}</span>
+            <span className="text-[color:var(--mute)]">Page</span>{" "}
+            <span className="font-mono text-[color:var(--ink)]">{q.source_page}</span>
           </span>
         )}
         {hasFigure && (
           <span>
-            <span className="text-[color:var(--mute)]">figure:</span>{" "}
-            <span className="font-mono text-[color:var(--ink)]">stored in R2</span>
+            <span className="text-[color:var(--mute)]">Picture</span>{" "}
+            <span className="font-mono text-[color:var(--ink)]">saved</span>
           </span>
         )}
       </div>
@@ -381,7 +388,7 @@ function useStateForPdfPanel<T>(initial: T): [T, (next: T) => void] {
 function GraderBody({ question: q }: { question: PreviewQuestionWithLineage }) {
   const votes = (q as unknown as { grader_votes?: unknown }).grader_votes;
   if (!votes || typeof votes !== "object") {
-    return <EmptyHint>This question has not been graded yet.</EmptyHint>;
+    return <EmptyHint>No AI has checked this answer yet.</EmptyHint>;
   }
   const v = votes as Record<string, unknown>;
   const pass1 = v.pass1 as Record<string, unknown> | undefined;
@@ -392,11 +399,11 @@ function GraderBody({ question: q }: { question: PreviewQuestionWithLineage }) {
       {pass1 && (
         <div className="space-y-1">
           <div className="text-[10px] uppercase tracking-wider text-[color:var(--mute)]">
-            Pass 1 voters
+            What each AI answered
           </div>
           {Object.entries(pass1).map(([voter, value]) => (
             <div key={voter} className="flex items-center justify-between">
-              <span className="font-mono text-[color:var(--mute)]">{voter}</span>
+              <span className="font-mono text-[color:var(--mute)]">{voter.replace(/_/g, " ")}</span>
               <span className="font-mono text-[color:var(--ink)]">{String(value ?? "—")}</span>
             </div>
           ))}
@@ -404,11 +411,11 @@ function GraderBody({ question: q }: { question: PreviewQuestionWithLineage }) {
       )}
       <div className="space-y-1 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2">
         <div className="flex items-center justify-between">
-          <span className="text-[color:var(--mute)]">adjudicator</span>
+          <span className="text-[color:var(--mute)]">The last look</span>
           <span className="font-mono text-[color:var(--ink)]">{adjudicator ?? "—"}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[color:var(--mute)]">final</span>
+          <span className="text-[color:var(--mute)]">Decided</span>
           <span className="font-mono font-bold text-[color:var(--good)]">{final ?? "—"}</span>
         </div>
       </div>

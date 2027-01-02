@@ -24,7 +24,8 @@ const sampleOf = (id: string) => SAMPLES.find((s) => `${s.to}/${s.id}` === id)!;
 async function run<S extends z.ZodType, T>(
   schema: S,
   input: unknown,
-  work: (v: z.output<S>, admin: AdminUser) => Promise<Done<T>>
+  work: (v: z.output<S>, admin: AdminUser) => Promise<Done<T>>,
+  failed = "That did not go through. Nothing was changed."
 ): Promise<Done<T>> {
   const v = schema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
@@ -33,7 +34,7 @@ async function run<S extends z.ZodType, T>(
   } catch (err) {
     if (err instanceof AdminRequiredError) return { ok: false, error: "Only admins can do this." };
     console.error("[admin/emails]", err);
-    return { ok: false, error: "That did not go through. Nothing was changed." };
+    return { ok: false, error: failed };
   }
 }
 
@@ -71,26 +72,37 @@ export async function switchEmail(input: unknown): Promise<Done> {
 
 /** The email as its reader sees it, about an invented student. */
 export async function seeEmail(input: unknown): Promise<Done<{ html: string }>> {
-  return run(z.object({ id: mailId }), input, async ({ id }) => ({
-    ok: true,
-    html: drawMail(sampleOf(id).mail, { stop: SWITCHED[id as MailId].stop ? "#" : undefined }).html,
-  }));
+  return run(
+    z.object({ id: mailId }),
+    input,
+    async ({ id }) => ({
+      ok: true,
+      html: drawMail(sampleOf(id).mail, { stop: SWITCHED[id as MailId].stop ? "#" : undefined })
+        .html,
+    }),
+    "The email could not be shown. Close it and open it again."
+  );
 }
 
 /** The same one, to the address of whoever pressed. */
 export async function sendMeEmail(input: unknown): Promise<Done> {
-  return run(z.object({ id: mailId }), input, async ({ id }, admin): Promise<Done> => {
-    const { data, error } = await adb()
-      .from("users")
-      .select("email")
-      .eq("id", admin.userId)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    const to = (data as { email: string | null } | null)?.email;
-    if (!to) return { ok: false, error: "Your account has no email address." };
-    // one that advertises may always be seen by whoever decides about it
-    if (!(await sendMail(to, { ...sampleOf(id).mail, offer: undefined })))
-      return { ok: false, error: "Email is not set up here, so nothing was sent." };
-    return { ok: true, message: `Sent to ${to}.` };
-  });
+  return run(
+    z.object({ id: mailId }),
+    input,
+    async ({ id }, admin): Promise<Done> => {
+      const { data, error } = await adb()
+        .from("users")
+        .select("email")
+        .eq("id", admin.userId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      const to = (data as { email: string | null } | null)?.email;
+      if (!to) return { ok: false, error: "Your account has no email address." };
+      // one that advertises may always be seen by whoever decides about it
+      if (!(await sendMail(to, { ...sampleOf(id).mail, offer: undefined })))
+        return { ok: false, error: "Email is not set up here, so nothing was sent." };
+      return { ok: true, message: `Sent to ${to}.` };
+    },
+    "The email could not be sent. Try again in a moment."
+  );
 }

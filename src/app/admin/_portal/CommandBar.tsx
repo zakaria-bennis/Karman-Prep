@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { WINDOW_OPENS } from "./hold";
 import { ADMIN_MENU } from "./nav";
 import { AdminIcon } from "./icons";
 import { findEverything, type Found } from "./search-actions";
@@ -20,6 +21,29 @@ interface Choice {
   href: string;
   group: string;
 }
+
+const GROUP = {
+  person: "People",
+  lead: "Leads",
+  applicant: "Applications",
+  school: "Schools",
+  class: "Classes",
+  workshop: "Workshops",
+} as const;
+
+/** Pages inside a place, found by typing their name; the list before he types stays short. */
+const INSIDE: Choice[] = [
+  ["Applications", "People, applied to teach", "/admin/applications"],
+  ["Ledger", "Money, every payment", "/admin/money?tab=ledger"],
+  ["Due", "Money, what is coming in", "/admin/money?tab=due"],
+  ["Growth", "Money", "/admin/money?tab=growth"],
+  ["Tutor pay", "Money", "/admin/money?tab=pay"],
+  ["Messages", "Leads, from families", "/admin/leads?tab=messages"],
+  ["Reservations", "Leads, seats in a class", "/admin/leads?tab=seats"],
+  ["Score reports", "Claims", "/admin/claims?tab=reports"],
+  ["Guarantee", "Claims", "/admin/claims?tab=guarantee"],
+  ["Pro claims", "Claims", "/admin/claims?tab=pro"],
+].map(([title, detail, href]) => ({ key: href, title, detail, href, group: "Places" }));
 
 const DOING: Choice[] = [
   {
@@ -99,6 +123,8 @@ export default function CommandBar({
   const still = useStill();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[]>([]);
+  // the last answer: the words it was for, whether more people have them than are listed, and whether it came at all
+  const [answer, setAnswer] = useState<{ term: string; more: boolean; ok: boolean } | null>(null);
   const [at, setAt] = useState(0);
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
@@ -106,6 +132,7 @@ export default function CommandBar({
 
   useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event(WINDOW_OPENS));
     setQ("");
     setFound([]);
     setAt(0);
@@ -118,17 +145,24 @@ export default function CommandBar({
     };
   }, [open]);
 
-  /* people, schools and classes, asked of the server a moment after typing stops */
+  /* people, schools, classes and workshops, asked of the server a moment after typing stops */
   useEffect(() => {
     const term = q.trim();
+    setAnswer(null);
     if (term.length < 2) return setFound([]);
+    let old = false;
     const t = window.setTimeout(() => {
       start(async () => {
-        const res = await findEverything({ q: term });
-        setFound(res.ok ? res.found : []);
+        const res = await findEverything({ q: term }).catch(() => null);
+        if (old) return; // he typed on: another answer is coming
+        setFound(res?.ok ? res.found : []);
+        setAnswer({ term, more: Boolean(res?.ok && res.more), ok: Boolean(res?.ok) });
       });
     }, 160);
-    return () => window.clearTimeout(t);
+    return () => {
+      old = true;
+      window.clearTimeout(t);
+    };
   }, [q]);
 
   const choices = useMemo<Choice[]>(() => {
@@ -141,15 +175,42 @@ export default function CommandBar({
       group: "Places",
     }));
     const match = (c: Choice) => !term || `${c.title} ${c.detail}`.toLowerCase().includes(term);
-    const people = found.map((f) => ({
+    const all = found.map((f) => ({
       key: `${f.kind}-${f.id}`,
       title: f.title,
       detail: f.detail,
       href: f.href,
-      group: f.kind === "person" ? "People" : f.kind === "school" ? "Schools" : "Classes",
+      group: GROUP[f.kind],
     }));
-    return [...people, ...DOING.filter(match), ...places.filter(match)];
-  }, [q, found]);
+    const people = all.filter((c) => c.group === GROUP.person);
+    return [
+      ...people,
+      ...(answer?.more
+        ? [
+            {
+              key: "more-people",
+              title: "More people",
+              detail: `Everyone found by “${answer.term}”`,
+              href: `/admin/people?q=${encodeURIComponent(answer.term)}`,
+              group: GROUP.person,
+            },
+          ]
+        : []),
+      ...all.slice(people.length),
+      ...DOING.filter(match),
+      ...places.filter(match),
+      ...(term ? INSIDE.filter(match) : []),
+    ];
+  }, [q, found, answer]);
+  // said once the answer is in, and not at every letter
+  const results = choices.filter((c) => c.key !== "more-people").length;
+  const said = !answer
+    ? ""
+    : !answer.ok
+      ? "People didn’t load. Type it again."
+      : results
+        ? `${results} ${results === 1 ? "result" : "results"}`
+        : "Nothing by that name yet";
 
   useEffect(() => setAt(0), [choices.length]);
 
@@ -231,9 +292,14 @@ export default function CommandBar({
                 Close
               </button>
             </div>
+            <p className={ui.srOnly} role="status">
+              {said}
+            </p>
             <ul id="admin-find-list" className={cb.list} role="listbox">
               {choices.length === 0 && (
-                <li className={cb.none}>{pending ? "Looking" : "Nothing by that name yet"}</li>
+                <li className={cb.none}>
+                  {said || (q.trim().length < 2 ? "Type one more letter" : "Looking")}
+                </li>
               )}
               {choices.map((c, i) => {
                 const head = c.group !== lastGroup ? c.group : null;

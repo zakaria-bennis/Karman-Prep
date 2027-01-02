@@ -143,7 +143,7 @@ export async function moveClassDay(input: unknown): Promise<Result> {
       `Moved ${c.name} from ${dayWords(d.scheduled_start)} to ${dayWords(to.start)}`
     );
     later(() => tellClassDay(d.id));
-    return `Moved to ${dayWords(to.start)}. Everyone in the class is being emailed.`;
+    return `Moved to ${dayWords(to.start)}. The tutor and anyone in the class are being emailed.`;
   });
 }
 
@@ -159,6 +159,6 @@ export async function callOffClassDay(input: unknown): Promise<Result> {
       `Called off ${c.name} on ${dayWords(d.scheduled_start)}`
     );
     later(() => tellClassDay(d.id));
-    return "Called off. Everyone in the class is being emailed.";
+    return "Called off. The tutor and anyone in the class are being emailed.";
   });
 }

@@ -24,6 +24,8 @@
 
 import { useMemo, useState } from "react";
 import { Plus, Trash2, Save, X, AlertCircle } from "lucide-react";
+import { leaving, useUnsaved } from "@/app/admin/_portal/unsaved";
+import { sameWords } from "@/lib/admin/changed";
 import { cn } from "@/lib/utils";
 import ChartFigure from "@/components/learn/ChartFigure";
 import { parseEquation, parsePoints, parseBars } from "@/lib/chart/parse-input";
@@ -36,6 +38,8 @@ import type {
 
 interface Props {
   initial: ChartFigureType;
+  /** The chart as it is stored: what differs from it is typed and not saved (_portal/unsaved.tsx). */
+  stored: ChartFigureType;
   subject?: string | null;
   onSave: (next: ChartFigureType) => void | Promise<void>;
   onCancel: () => void;
@@ -44,12 +48,14 @@ interface Props {
 
 export default function ChartFigureEditor({
   initial,
+  stored,
   subject,
   onSave,
   onCancel,
   saving = false,
 }: Props) {
   const [draft, setDraft] = useState<ChartFigureType>(initial);
+  useUnsaved(!sameWords(draft, stored));
 
   function update<K extends keyof ChartFigureType>(key: K, value: ChartFigureType[K]) {
     setDraft((d) => ({ ...d, [key]: value }));
@@ -183,7 +189,7 @@ export default function ChartFigureEditor({
         <div className="flex items-center justify-end gap-2 border-t border-[color:var(--line)] pt-3">
           <button
             type="button"
-            onClick={onCancel}
+            onClick={() => leaving(onCancel)}
             disabled={saving}
             className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)] disabled:opacity-40"
           >
@@ -386,8 +392,8 @@ function SeriesEditor({
       ) : (
         <p className="mt-1.5 text-[11px] text-[color:var(--mute)]">
           {series.kind === "boxplot"
-            ? "Box-and-whisker data isn\u2019t editable in this form yet — edit the underlying JSON directly."
-            : "Pie charts can\u2019t be drawn by the figure engine, so they aren\u2019t editable here."}
+            ? "A box plot can\u2019t be changed here."
+            : "A pie chart can\u2019t be changed here."}
         </p>
       )}
       {/* Show a hint when chart_kind and series kind don't align —

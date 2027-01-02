@@ -15,11 +15,16 @@ import { useStill } from "@/lib/painting/useStill";
 import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
+import { DOUBLE_MS } from "../../_portal/client";
+import { holdPage } from "../../_portal/hold";
+import { useRoom } from "./useRoom";
 import { Empty, Meter, Panel } from "@/components/portal-kit/kit";
 import { outOf } from "@/components/portal-kit/format";
+import { useDraft } from "../../_portal/draft";
 import ui from "../../_portal/admin.module.css";
 import rv from "./review.module.css";
 import { decideGenerated, undoDecision } from "./actions";
+import { LongText } from "../../_portal/long";
 
 type Verdict = "approved" | "rejected" | "needs_fixing";
 type Item = { question: StudentQuizQuestion; review: StudentQuizReview; level: number | null };
@@ -28,6 +33,12 @@ const WORD: Record<Verdict, string> = {
   approved: "Approved",
   needs_fixing: "Needs fixing",
   rejected: "Rejected",
+};
+
+/** The keyboard is in the card, or nowhere. */
+const holdsKeys = (card: HTMLElement | null) => {
+  const on = document.activeElement;
+  return !on || on === document.body || !!card?.contains(on);
 };
 
 /** The quiz's finish has nothing to do here: the decision card carries the reader on. */
@@ -57,14 +68,35 @@ export default function ReviewReader({
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>({});
   const [decided, setDecided] = useState<Record<string, Verdict>>({});
   const [last, setLast] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const noteRef = useRef<HTMLTextAreaElement>(null);
+  // one decision at a time, even for two presses in one moment
+  const saving = useRef(false);
+  // the next question takes this one's place: the second half of a double press is no decision on it
+  const pressed = useRef(0);
+  // what a press did, for a screen reader: the card only slides away
+  const [told, setTold] = useState("");
+  // the button that was pressed leaves with its card: the keyboard goes on from the card that comes
+  const [room, cardHere] = useRoom();
+  const card = useRef<HTMLElement | null>(null);
+  const carry = useRef(false);
+  const cardRef = useCallback(
+    (el: HTMLElement | null) => {
+      card.current = el;
+      cardHere(el);
+      if (!el || !carry.current) return;
+      carry.current = false;
+      el.focus({ preventScroll: true });
+    },
+    [cardHere]
+  );
   const mode = useMemo(() => modeFor("skill", { hasTutor: false }), []);
   const questions = useMemo(() => items.map((i) => i.question), [items]);
   const q = items[index];
+  // a note typed and not decided is there again when he comes back to its question
+  const { words: note, change: setNote, reset } = useDraft(`review-note:${q?.question.id ?? ""}`);
   const doneCount = Object.keys(decided).length;
   const allDone = items.length > 0 && doneCount >= items.length;
 
@@ -75,11 +107,23 @@ export default function ReviewReader({
     return () => root.removeAttribute("data-quiz-up");
   }, []);
 
+  // nothing the quiz covers can be reached by the keyboard
+  const all = useRef<HTMLDivElement>(null);
+  const reading = items.length > 0;
+  useEffect(() => (reading ? holdPage(all.current!) : undefined), [reading]);
+
   useEffect(() => {
-    setNote("");
     setNoting(false);
     setError(null);
   }, [index]);
+
+  /** The note is put away with what was typed in it, and the keyboard goes back to the card. */
+  const closeNote = useCallback(() => {
+    setNoting(false);
+    reset();
+    setError(null);
+    card.current?.focus({ preventScroll: true });
+  }, [reset]);
 
   const nextOpen = useCallback(
     (from: number, done: Record<string, Verdict>) => {
@@ -94,7 +138,7 @@ export default function ReviewReader({
 
   const decide = useCallback(
     (verdict: Verdict) => {
-      if (!q || pending) return;
+      if (!q || saving.current || Date.now() - pressed.current < DOUBLE_MS) return;
       if (verdict === "needs_fixing" && !note.trim()) {
         setNoting(true);
         setError("Say what needs fixing, then press it again.");
@@ -102,42 +146,61 @@ export default function ReviewReader({
         return;
       }
       const id = q.question.id;
+      saving.current = true;
+      pressed.current = Date.now();
       start(async () => {
         const r = await decideGenerated({
           questionId: id,
           verdict,
           note: note.trim() || undefined,
           skillId: skill.id,
-        });
+        }).catch(() => ({ ok: false as const, error: "The decision could not be saved." }));
+        saving.current = false;
         if (!r.ok) {
           setError(r.error);
           buzz(20);
           return;
         }
+        reset();
         const done = { ...decided, [id]: verdict };
+        const next = nextOpen(index, done);
+        carry.current = holdsKeys(card.current);
         setDecided(done);
         setLast(id);
-        setIndex((i) => nextOpen(i, done));
+        setIndex(next);
+        setTold(
+          Object.keys(done).length >= items.length
+            ? `${WORD[verdict]}. Set done.`
+            : `${WORD[verdict]}. Now question ${next + 1} of ${items.length}.`
+        );
       });
     },
-    [q, pending, note, skill.id, decided, nextOpen]
+    [q, note, reset, skill.id, decided, nextOpen, index, items.length]
   );
 
   const undo = useCallback(() => {
-    if (!last || pending) return;
+    if (!last || saving.current) return;
     const id = last;
+    saving.current = true;
     start(async () => {
-      const r = await undoDecision({ questionId: id });
+      const r = await undoDecision({ questionId: id }).catch(() => ({
+        ok: false as const,
+        error: "Could not undo.",
+      }));
+      saving.current = false;
       if (!r.ok) return setError(r.error);
+      const back = items.findIndex((i) => i.question.id === id);
+      carry.current = holdsKeys(card.current);
       setDecided((d) => {
         const n = { ...d };
         delete n[id];
         return n;
       });
-      setIndex(items.findIndex((i) => i.question.id === id));
+      setIndex(back);
       setLast(null);
+      setTold(`Undone. Back on question ${back + 1} of ${items.length}.`);
     });
-  }, [last, pending, items]);
+  }, [last, items]);
 
   const reveal = useCallback(() => {
     if (!q) return;
@@ -145,6 +208,9 @@ export default function ReviewReader({
       ...r,
       [q.question.id]: { ...q.review, isCorrect: true, studentAnswer: q.review.correct_answer },
     }));
+    setTold("The answer is shown.");
+    // its button goes away
+    if (holdsKeys(card.current)) card.current?.focus({ preventScroll: true });
   }, [q]);
 
   /* keys: digits decide; they run before the quiz's own keys (capture), and never while typing */
@@ -152,7 +218,12 @@ export default function ReviewReader({
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) {
-        if (e.key === "Escape") (t as HTMLElement).blur();
+        if (e.key === "Escape" && t === noteRef.current) {
+          e.stopPropagation(); // it is for the note, not for the quiz behind it
+          // with words in it the note stays: only "Cancel the note" throws them away
+          if (note.trim()) card.current?.focus({ preventScroll: true });
+          else closeNote();
+        } else if (e.key === "Escape") t.blur();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -180,7 +251,7 @@ export default function ReviewReader({
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, [decide, undo]);
+  }, [decide, undo, closeNote, note]);
 
   /* the card follows a finger sideways; let go far enough and it decides */
   const x = useMotionValue(0);
@@ -263,12 +334,20 @@ export default function ReviewReader({
   }
 
   return (
-    <>
-      {quiz}
+    <div ref={all}>
+      <div className={rv.under} style={room}>
+        {quiz}
+      </div>
+      <p className={ui.srOnly} role="status">
+        {told}
+      </p>
       <AnimatePresence mode="wait">
         <motion.aside
           key={allDone ? "done" : q?.question.id}
+          ref={cardRef}
+          tabIndex={-1}
           className={rv.card}
+          data-noting={(!allDone && (noting || !!note)) || undefined}
           aria-label="Your decision"
           style={allDone ? undefined : { x, rotate: tilt }}
           drag={allDone || still ? false : "x"}
@@ -304,9 +383,7 @@ export default function ReviewReader({
             <div className={rv.where}>
               <b>{skill.name}</b>
               <small>
-                {allDone
-                  ? `${doneCount} decided`
-                  : `${Math.min(doneCount + 1, items.length)} of ${items.length} here`}
+                {allDone ? `${doneCount} decided` : `${index + 1} of ${items.length} here`}
                 {q?.level ? `, level ${q.level}` : ""}
               </small>
             </div>
@@ -339,7 +416,7 @@ export default function ReviewReader({
               </div>
               {last && (
                 <div className={rv.small}>
-                  <button type="button" onClick={undo} disabled={pending}>
+                  <button type="button" onClick={undo} aria-disabled={pending || undefined}>
                     Undo the last one
                   </button>
                 </div>
@@ -351,15 +428,15 @@ export default function ReviewReader({
                 <p className={rv.was}>{WORD[decided[q.question.id]]}. Pick again to change it.</p>
               )}
               {(noting || note) && (
-                <textarea
+                <LongText
                   ref={noteRef}
                   className={ui.textarea}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="What is wrong, or what to fix"
                   aria-label="Note"
-                  rows={2}
-                  maxLength={2000}
+                  rows={1}
+                  most={2000}
                 />
               )}
               {error && (
@@ -372,7 +449,7 @@ export default function ReviewReader({
                   type="button"
                   className={rv.choice}
                   data-tone="bad"
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => decide("rejected")}
                 >
                   Reject <kbd>3</kbd>
@@ -381,7 +458,7 @@ export default function ReviewReader({
                   type="button"
                   className={rv.choice}
                   data-tone="warn"
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => decide("needs_fixing")}
                 >
                   Fix <kbd>2</kbd>
@@ -390,7 +467,7 @@ export default function ReviewReader({
                   type="button"
                   className={rv.choice}
                   data-tone="good"
-                  disabled={pending}
+                  aria-disabled={pending || undefined}
                   onClick={() => decide("approved")}
                 >
                   Approve <kbd>1</kbd>
@@ -400,6 +477,11 @@ export default function ReviewReader({
                 {!reviews[q?.question.id ?? ""] && (
                   <button type="button" onClick={reveal}>
                     Show answer
+                  </button>
+                )}
+                {(noting || note) && (
+                  <button type="button" onClick={closeNote}>
+                    Cancel the note
                   </button>
                 )}
                 {!noting && !note && (
@@ -414,7 +496,7 @@ export default function ReviewReader({
                   </button>
                 )}
                 {last && (
-                  <button type="button" onClick={undo} disabled={pending}>
+                  <button type="button" onClick={undo} aria-disabled={pending || undefined}>
                     Undo
                   </button>
                 )}
@@ -423,7 +505,7 @@ export default function ReviewReader({
           )}
         </motion.aside>
       </AnimatePresence>
-    </>
+    </div>
   );
 }
 

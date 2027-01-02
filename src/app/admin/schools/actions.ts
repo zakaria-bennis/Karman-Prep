@@ -17,9 +17,12 @@ import { SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { createSchoolInput, type CreateSchoolInput } from "./schemas";
 import { exactly } from "@/lib/db/exact-email";
 import { formatLongDate } from "@/lib/school/terms";
-import { addAdmin, atAnotherSchool } from "./add-admin";
+import { addAdmin, atAnotherSchool, whoTheyAre } from "./add-admin";
 
-export type CreateSchoolResult = { ok: true; message: string } | { ok: false; error: string };
+/** With `ask`, nothing was made: it says who the administrator is, and the next press, with `sure`, makes it. */
+export type CreateSchoolResult =
+  | { ok: true; message: string }
+  | { ok: false; error: string; ask?: boolean };
 
 export async function createSchool(input: CreateSchoolInput): Promise<CreateSchoolResult> {
   const parsed = createSchoolInput.safeParse(input);
@@ -32,14 +35,14 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
     if (err instanceof AdminRequiredError) return { ok: false, error: "Admins only." };
     throw err;
   }
-  const { name, paid, until, adminEmail, requestId } = parsed.data;
+  const { name, paid, until, adminEmail, requestId, sure } = parsed.data;
   const db = adminDb();
   let told = "";
 
   try {
     const people = await db
       .from("users")
-      .select("id, email")
+      .select("id, email, first_name, last_name, role")
       .ilike("email", exactly(adminEmail))
       .limit(2);
     if (people.error) throw new Error(people.error.message);
@@ -49,7 +52,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
         ok: false,
         error: `Two Karman accounts use ${adminEmail}. Open People, find which one is theirs, and remove or fix the other first.`,
       };
-    const person = (people.data ?? [])[0] as { id: string } | undefined;
+    const person = (people.data ?? [])[0] as { id: string; role?: string } | undefined;
 
     let request: { id: string; details: Record<string, unknown> } | null = null;
     if (requestId) {
@@ -97,6 +100,8 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
 
     const elsewhere = person && (await atAnotherSchool(person.id, adminEmail, null));
     if (elsewhere) return { ok: false, error: elsewhere };
+    const who = sure ? null : whoTheyAre(person, adminEmail);
+    if (who) return { ok: false, error: `${who} Make them an administrator too?`, ask: true };
 
     const school = await db
       .from("schools")

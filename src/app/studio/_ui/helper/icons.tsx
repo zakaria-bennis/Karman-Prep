@@ -27,6 +27,13 @@ export const Back = () => (
   </Icon>
 );
 
+/** Out of the studio. */
+export const Leave = () => (
+  <Icon>
+    <path d="M13 5h4.5A1.5 1.5 0 0 1 19 6.5v11a1.5 1.5 0 0 1-1.5 1.5H13M8.5 8l-4 4 4 4M4.5 12H14" />
+  </Icon>
+);
+
 export const Next = () => (
   <Icon>
     <path d="M9.5 6l6 6-6 6" />

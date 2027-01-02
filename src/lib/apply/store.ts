@@ -4,6 +4,7 @@ import "server-only";
 // place only. Migration: 20261224090100_tutor_applications.sql.
 import { readAllCounted } from "@/lib/db/read-all";
 import { exactly } from "@/lib/db/exact-email";
+import { wouldWipe } from "@/lib/admin/changed";
 import { untypedAdmin } from "@/lib/school/db";
 import type { ApplyFile, ApplyStatus } from "./rules";
 
@@ -198,12 +199,24 @@ export async function decide(
   return who && { ...who, at };
 }
 
-export async function saveNote(id: string, note: string): Promise<void> {
-  const { error } = await untypedAdmin()
+/** False when the note is no longer the one he opened; nothing is written then. */
+export async function saveNote(id: string, { note, was }: { note: string; was: string }) {
+  const read = await untypedAdmin()
+    .from(TABLE)
+    .select("note, updated_at")
+    .eq("id", id)
+    .maybeSingle();
+  if (read.error) throw new Error(`note: ${read.error.message}`);
+  const row = read.data as { note: string; updated_at: string } | null;
+  if (!row || wouldWipe(was, row.note, note)) return false;
+  const { data, error } = await untypedAdmin()
     .from(TABLE)
     .update({ note, updated_at: now() })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("updated_at", row.updated_at)
+    .select("id");
   if (error) throw new Error(`note: ${error.message}`);
+  return !!(data as unknown[] | null)?.length;
 }
 
 /** Throws unless both are gone: storage can answer without an error and leave a file. */

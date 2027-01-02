@@ -4,13 +4,16 @@ import "server-only";
  * The hours are counted as the student's own Schedule counts them (src/lib/bookings): the packages in force
  * plus extra hours still paid for, less the sessions held, missed or booked. Students on a private plan with no tutor are waiting.
  */
+import { NOT_ERASED } from "@/lib/account/erased";
 import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { outcomesOf } from "@/lib/attendance/read";
 import { shownStatus } from "@/lib/attendance/rules";
 import { hoursLedger, hoursStillPaid } from "@/lib/bookings/rules";
 import { sessionFrom, type BookingRecord } from "@/lib/bookings/state";
-import { readAll } from "@/lib/db/read-all";
-import { adb, fullName, rows } from "./db";
+import { readAll, readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
+import { tellApart } from "./apart";
+import { adb, fullName, namesApart, rows } from "./db";
+import { schoolStaff } from "./school-staff";
 import { must, peopleBy, type Person } from "./needs-read";
 
 export interface PrivateStudent {
@@ -77,14 +80,16 @@ export interface NoTutorYet {
  *  cannot be read, so a family who waits is never shown as nobody. */
 export async function waitingForTutor(): Promise<NoTutorYet[]> {
   const db = adb();
-  const grants = await must<{ user_id: string; plan_id: string; created_at: string }>(
-    db
-      .from("plan_grants")
-      .select("user_id, plan_id, created_at")
-      .in("plan_id", ["private-10", "private-20"])
-      .is("revoked_at", null)
-      .order("created_at")
-      .limit(1000)
+  const grants = await readAllCounted<{ user_id: string; plan_id: string; created_at: string }>(
+    (from, to, count) =>
+      db
+        .from("plan_grants")
+        .select("user_id, plan_id, created_at", count)
+        .in("plan_id", ["private-10", "private-20"])
+        .is("revoked_at", null)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
   );
   if (!grants.length) return [];
   const keys = [...new Set(grants.map((g) => g.user_id))];
@@ -107,27 +112,37 @@ export async function waitingForTutor(): Promise<NoTutorYet[]> {
         since: g.created_at,
       });
   }
+  for (const [id, name] of namesApart([...byClerk.values(), ...byId.values()]))
+    if (found.has(id)) found.get(id)!.name = name;
   const ids = [...found.keys()];
   if (!ids.length) return [];
   const [assignments, bookings] = await Promise.all([
-    must<{ tutor_user_id: string; student_user_id: string }>(
-      db
-        .from("tutor_assignments")
-        .select("tutor_user_id, student_user_id")
-        .is("ended_at", null)
-        .in("student_user_id", ids)
+    readByIds(ids, (some) =>
+      must<{ tutor_user_id: string; student_user_id: string }>(
+        db
+          .from("tutor_assignments")
+          .select("tutor_user_id, student_user_id")
+          .is("ended_at", null)
+          .in("student_user_id", some)
+      )
     ),
-    must<{ student_id: string; tutor_id: string | null }>(
+    // a student books up to twenty sessions, and more with extra hours
+    readAllOf<{ student_id: string; tutor_id: string | null }>(ids, (some, from, to, count) =>
       db
         .from("bookings")
-        .select("student_id, tutor_id")
+        .select("student_id, tutor_id", count)
         .is("cohort_id", null)
         .neq("status", "cancelled")
         .not("tutor_id", "is", null)
-        .in("student_id", ids)
+        .in("student_id", some)
+        .order("id")
+        .range(from, to)
     ),
   ]);
-  return [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings));
+  return tellApart(
+    [...found.values()].filter((s) => !tutorIdOf(s.id, assignments, bookings)),
+    (s) => s.email
+  );
 }
 
 type Grant = {
@@ -145,10 +160,10 @@ type Booking = BookingRecord & {
 };
 const tenth = (n: number) => Math.round(n * 10) / 10;
 
+/** Throws when it cannot be read: the page says so, rather than that nobody is there. */
 export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
   const db = adb();
-  const none = () => [];
-  const [grants, purchases, assignments, bookings, tutors] = await Promise.all([
+  const [grants, purchases, assignments, bookings, tutors, school] = await Promise.all([
     readAll<Grant>((f, t) =>
       db
         .from("plan_grants")
@@ -157,7 +172,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
         .is("revoked_at", null)
         .order("id")
         .range(f, t)
-    ).catch(none),
+    ),
     readAll<{ user_id: string; hours: number; amount_cents: number; refunded_cents: number }>(
       (f, t) =>
         db
@@ -165,7 +180,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
           .select("id, user_id, hours, amount_cents, refunded_cents")
           .order("id")
           .range(f, t)
-    ).catch(none),
+    ),
     readAll<{ tutor_user_id: string; student_user_id: string }>((f, t) =>
       db
         .from("tutor_assignments")
@@ -173,7 +188,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
         .is("ended_at", null)
         .order("id")
         .range(f, t)
-    ).catch(none),
+    ),
     readAll<Booking>((f, t) =>
       db
         .from("bookings")
@@ -183,13 +198,15 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
         .is("cohort_id", null)
         .order("id")
         .range(f, t)
-    ).catch(none),
+    ),
     rows<U>(
       db
         .from("users")
         .select("id, clerk_id, first_name, last_name, email, role")
         .in("role", ["tutor", "affiliate_tutor", "admin"])
+        .not(...NOT_ERASED)
     ),
+    schoolStaff(),
   ]);
   const extra = purchases.map((p) => ({
     user_id: p.user_id,
@@ -200,8 +217,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     }),
   }));
   const keys = grants.map((g) => g.user_id);
-  const people = (column: "id" | "clerk_id", ids: string[]) =>
-    peopleBy(column, ids).catch(() => new Map<string, Person>());
+  const people = (column: "id" | "clerk_id", ids: string[]) => peopleBy(column, ids);
   const [byClerk, byId] = await Promise.all([
     people("clerk_id", keys),
     people(
@@ -209,7 +225,13 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
       keys.filter((c) => /^[0-9a-f-]{36}$/i.test(c))
     ),
   ]);
-  const tutorBy = new Map(tutors.map((t) => [t.id, t]));
+  // ours: not a school's teacher, an outside tutor or an admin, unless they have a student here
+  const ours = tutors.filter(
+    (t) =>
+      assignments.some((a) => a.tutor_user_id === t.id) || (t.role === "tutor" && !school.has(t.id))
+  );
+  const taught = new Set(bookings.map((b) => b.tutor_id));
+  const tutorNames = namesApart([...ours, ...tutors.filter((t) => taught.has(t.id))]);
   const hoursOf = (plan: string) => PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? 0;
   /** Sessions that were not canceled: only the hours look at the others (a late one may be used up). */
   const kept = bookings.filter((b) => b.status !== "cancelled");
@@ -261,7 +283,7 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
       used: tenth(hours.used),
       booked: tenth(hours.booked),
       left: tenth(hours.left),
-      tutor: tutorId ? { id: tutorId, name: fullName(tutorBy.get(tutorId)) } : null,
+      tutor: tutorId ? { id: tutorId, name: tutorNames.get(tutorId) ?? "Someone" } : null,
       next,
       since: all[0].created_at,
     });
@@ -279,31 +301,33 @@ export async function loadPrivate(now = Date.now()): Promise<PrivateData> {
     "id",
     soon.map((b) => b.student_id)
   );
+  // two of one name are told apart, so a tutor is never given to the wrong one
+  const names = namesApart([...[...grantsOf.values()].map((g) => g.person), ...students.values()]);
+  const named = list.map((s) => ({ ...s, name: names.get(s.id) ?? s.name }));
   const calendar = soon.map((b) => {
-    const student = students.get(b.student_id);
     return {
       id: b.id,
       at: b.scheduled_start,
       minutes: b.duration_minutes ?? 60,
       tutorId: b.tutor_id,
-      tutor: b.tutor_id ? fullName(tutorBy.get(b.tutor_id)) : "No tutor",
+      tutor: b.tutor_id ? (tutorNames.get(b.tutor_id) ?? "Someone") : "No tutor",
       studentId: b.student_id,
-      student: student ? fullName(student) : "A student",
+      student: names.get(b.student_id) ?? "A student",
     };
   });
 
   const week = now + 7 * 86_400_000;
   return {
-    students: list.filter((s) => s.tutor).sort((a, b) => a.left - b.left),
-    waiting: list.filter((s) => !s.tutor),
-    tutors: tutors
-      .filter((t) => t.role !== "admin" || assignments.some((a) => a.tutor_user_id === t.id))
+    students: named.filter((s) => s.tutor).sort((a, b) => a.left - b.left),
+    waiting: named.filter((s) => !s.tutor),
+    tutors: ours
       .map((t) => ({
         id: t.id,
-        name: fullName(t),
+        name: tutorNames.get(t.id) ?? fullName(t),
         students: assignments.filter((a) => a.tutor_user_id === t.id).length,
         thisWeek: calendar.filter((c) => c.tutorId === t.id && Date.parse(c.at) <= week).length,
-      })),
+      }))
+      .sort((a, b) => b.students - a.students || a.name.localeCompare(b.name)),
     calendar,
     sold: {
       packages: grants.length,

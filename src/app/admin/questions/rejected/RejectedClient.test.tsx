@@ -11,6 +11,7 @@ const a = vi.hoisted(() => ({
 vi.mock("@/app/admin/actions", () => a);
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import RejectedClient from "./RejectedClient";
 
 const row = {
@@ -51,5 +52,16 @@ describe("rejected questions", () => {
       />
     );
     expect(container.querySelector(".katex")).not.toBeNull();
+  });
+
+  it("asks in the portal's own sheet before one is deleted for good", async () => {
+    a.actionHardDeleteRejectedQuestion.mockResolvedValue({ deleted: true });
+    render(<RejectedClient rows={[{ ...row, subject: "math", domain: "advanced_math" }]} />);
+    expect(screen.getByText("Advanced Math")).toBeInTheDocument();
+    expect(screen.getByText("Math")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+    await sayYes("Delete this question for good?", "Delete it");
+    expect(await screen.findByText("Deleted for good.")).toBeInTheDocument();
+    expect(a.actionHardDeleteRejectedQuestion).toHaveBeenCalledWith("r1");
   });
 });

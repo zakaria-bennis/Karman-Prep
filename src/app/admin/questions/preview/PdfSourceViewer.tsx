@@ -23,7 +23,7 @@
 // what the browser viewer provides.
 // ============================================================
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, FileText, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -38,9 +38,23 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
   const initialPage = sourcePage ?? 1;
   const [page, setPage] = useState(initialPage);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const pdfUrl = `/api/admin/source-pdf?file=${encodeURIComponent(sourcePdf)}`;
+  // An iframe loads an error as gladly as a file, and shows a white box. The file is asked for first, and the
+  // viewer then opens it from the browser's own copy (the route lets it keep one).
+  const [file, setFile] = useState<{ url: string; state: "here" | "gone" | "failed" } | null>(null);
+  useEffect(() => {
+    const stop = new AbortController();
+    setLoading(true);
+    fetch(pdfUrl, { signal: stop.signal })
+      .then(async (r) => {
+        if (r.ok) await r.blob();
+        setFile({ url: pdfUrl, state: r.ok ? "here" : r.status === 404 ? "gone" : "failed" });
+      })
+      .catch(() => !stop.signal.aborted && setFile({ url: pdfUrl, state: "failed" }));
+    return () => stop.abort();
+  }, [pdfUrl]);
+  const state = file?.url === pdfUrl ? file.state : null;
+
   // The `#page=N&toolbar=1` fragment is honored by Chrome/Edge/Firefox
   // built-in PDF viewers (PDFium / Mozilla pdf.js). Safari ignores it.
   const iframeSrc = `${pdfUrl}#page=${page}&toolbar=1&zoom=page-width`;
@@ -96,24 +110,26 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
       {/* ── PDF viewer iframe ──────────────────────────────── */}
       <div
         className={cn(
-          "relative h-[600px] w-full overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--sunk)]"
+          "relative w-full overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--sunk)]",
+          state === "gone" || state === "failed" ? "h-40" : "h-[600px]"
         )}
       >
-        {loading && !error && (
+        {(!state || (state === "here" && loading)) && (
           <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-[color:var(--mute)]">
-            <Loader2 className="h-3 w-3 animate-spin" /> loading PDF…
+            <Loader2 className="h-3 w-3 animate-spin" /> Loading the PDF
           </div>
         )}
-        {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center text-xs text-[color:var(--late)]">
-            <div className="font-semibold">Failed to load PDF</div>
-            <div className="text-[11px] text-[color-mix(in_srgb,var(--late)_70%,transparent)]">
-              {error}
-            </div>
-            <div className="mt-1 text-[10px] italic text-[color:var(--mute)]">
-              The PDF may have been imported via the older CSV path, which doesn&rsquo;t store
-              source PDFs in R2.
-            </div>
+        {(state === "gone" || state === "failed") && (
+          <div
+            role="alert"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center text-sm text-[color:var(--ink)]"
+          >
+            <b>{state === "gone" ? "This PDF was not kept" : "The PDF did not load"}</b>
+            <span>
+              {state === "gone"
+                ? "The question came in without its file."
+                : "Close this panel and open it again."}
+            </span>
           </div>
         )}
         {/* Key on `pdfUrl` (the file part) so changing question doesn't
@@ -121,21 +137,15 @@ export function PdfSourceViewer({ sourcePdf, sourcePage }: Props) {
             the URL fragment which doesn't require a full reload but
             re-mounting via the `page` key catches Safari which ignores
             fragments. */}
-        <iframe
-          key={`${pdfUrl}-p${page}`}
-          src={iframeSrc}
-          className="h-full w-full"
-          title={`Source PDF ${sourcePdf} page ${page}`}
-          onLoad={() => setLoading(false)}
-          onError={() => {
-            setLoading(false);
-            setError("Browser couldn't render the PDF.");
-          }}
-        />
-      </div>
-      <div className="mt-1 text-[10px] italic text-[color:var(--mute)]">
-        Built-in browser viewer · #page jumping works on Chrome / Edge / Firefox; Safari ignores
-        fragments.
+        {state === "here" && (
+          <iframe
+            key={`${pdfUrl}-p${page}`}
+            src={iframeSrc}
+            className="h-full w-full"
+            title={`Source PDF ${sourcePdf} page ${page}`}
+            onLoad={() => setLoading(false)}
+          />
+        )}
       </div>
     </div>
   );

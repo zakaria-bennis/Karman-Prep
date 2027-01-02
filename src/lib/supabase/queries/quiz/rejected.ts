@@ -10,6 +10,7 @@
 // it never touches quiz_questions.
 // ============================================================
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { Json, Database } from "@/types/supabase";
 import type { QuestionTableData } from "@/types/question-table";
@@ -23,6 +24,7 @@ export interface RejectedQuestionRow {
     choice_text: string;
     raw_choice_text?: string | null;
     choice_table_data?: QuestionTableData | null;
+    choice_figure_spec?: unknown;
     is_correct?: boolean;
   }>;
   rejected_at: string;
@@ -35,6 +37,13 @@ export interface RejectedQuestionRow {
   question_preview: string | null;
   created_at: string;
 }
+
+/** What the database deletes with a question and a student cannot do without: its skill, and its checked key. They
+ *  are kept in the question's snapshot, under their table's name. */
+const GOES_WITH_IT = ["question_skills72", "answer_key_entries"] as const;
+
+/** The database works these out by itself and refuses a value for them. */
+const WORKED_OUT = ["is_live"];
 
 /** Recent rejections first. Used by /admin/questions/rejected. */
 export async function selectRejectedQuestions(limit = 200): Promise<RejectedQuestionRow[]> {
@@ -57,6 +66,17 @@ export async function selectRejectedQuestionCount(): Promise<number> {
   return count ?? 0;
 }
 
+/** Whether the question with this id was rejected and can still be put back. */
+export async function wasRejected(questionId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("rejected_questions")
+    .select("id")
+    .eq("original_id", questionId)
+    .limit(1);
+  if (error) throw error;
+  return !!data?.length;
+}
+
 /** Move a quiz_questions row → rejected_questions. Idempotent
  *  in the sense that re-rejecting an already-deleted row is a
  *  no-op (returns false). */
@@ -67,22 +87,25 @@ export async function softRejectQuestion(
   const supabase = createAdminClient();
 
   // Fetch the full row + its choices.
-  const { data: q, error: qErr } = await supabase
+  const untyped = supabase as unknown as SupabaseClient;
+  const { data: q, error: qErr } = await untyped
     .from("quiz_questions")
     .select(
-      "*, answer_choices(letter, choice_text, raw_choice_text, choice_table_data, is_correct)"
+      "*, answer_choices(letter, choice_text, raw_choice_text, choice_table_data, choice_figure_spec, is_correct), " +
+        GOES_WITH_IT.map((table) => `${table}(*)`).join(", ")
     )
     .eq("id", questionId)
     .maybeSingle();
   if (qErr) throw qErr;
   if (!q) return { rejected: false };
 
-  const { answer_choices: choices, ...questionRow } = q as Record<string, unknown> & {
+  const { answer_choices: choices, ...questionRow } = q as unknown as Record<string, unknown> & {
     answer_choices?: Array<{
       letter: string;
       choice_text: string;
       raw_choice_text?: string | null;
       choice_table_data?: QuestionTableData | null;
+      choice_figure_spec?: unknown;
       is_correct?: boolean;
     }>;
   };
@@ -135,6 +158,7 @@ export async function restoreRejectedQuestion(
   rejectedId: string
 ): Promise<{ restored: boolean; restoredQuestionId?: string }> {
   const supabase = createAdminClient();
+  const untyped = supabase as unknown as SupabaseClient;
 
   const { data: rejected, error: rErr } = await supabase
     .from("rejected_questions")
@@ -154,8 +178,9 @@ export async function restoreRejectedQuestion(
   // that through the JSONB column, so we cast through the table's
   // generated Insert type.
   type QuizQuestionInsert = Database["public"]["Tables"]["quiz_questions"]["Insert"];
+  const left = new Set<string>([...WORKED_OUT, ...GOES_WITH_IT]);
   const insertPayload = {
-    ...snapshot,
+    ...Object.fromEntries(Object.entries(snapshot).filter(([column]) => !left.has(column))),
     id: rejected.original_id,
   } as unknown as QuizQuestionInsert;
 
@@ -176,17 +201,29 @@ export async function restoreRejectedQuestion(
       question_id: rejected.original_id,
       letter: c.letter as "A" | "B" | "C" | "D",
       choice_text: c.choice_text,
-      choice_table_data: (c.choice_table_data as unknown as Json) ?? null,
+      choice_table_data: c.choice_table_data ?? null,
+      choice_figure_spec: c.choice_figure_spec ?? null,
       // Older snapshots predate raw_choice_text and is_correct. Recover
       // those from the display text and saved question key only then.
       raw_choice_text: c.raw_choice_text ?? c.choice_text,
       is_correct: c.is_correct ?? snapshot.correct_answer === c.letter,
     }));
-    const { error: cErr } = await supabase.from("answer_choices").insert(choiceRows);
+    const { error: cErr } = await untyped.from("answer_choices").insert(choiceRows);
     if (cErr) {
       // Best-effort cleanup of the question we just restored.
       await supabase.from("quiz_questions").delete().eq("id", rejected.original_id);
       throw new Error(`Restore failed inserting choices: ${cErr.message}`);
+    }
+  }
+
+  for (const table of GOES_WITH_IT) {
+    // one row, several, or none: an older snapshot has neither
+    const kept = [snapshot[table] ?? []].flat();
+    if (!kept.length) continue;
+    const { error } = await untyped.from(table).insert(kept);
+    if (error) {
+      await supabase.from("quiz_questions").delete().eq("id", rejected.original_id);
+      throw new Error(`Restore failed inserting ${table}: ${error.message}`);
     }
   }
 

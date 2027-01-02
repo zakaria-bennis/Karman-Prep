@@ -21,7 +21,7 @@ import {
   when,
 } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Private | Karman admin" };
+export const metadata: Metadata = { title: "Private" };
 export const dynamic = "force-dynamic";
 
 const TZ = "America/Chicago";
@@ -35,6 +35,9 @@ export default async function PrivatePage() {
   const all = [...d.waiting, ...d.students];
   const used = all.reduce((t, s) => t + s.used, 0);
   const left = all.reduce((t, s) => t + s.left, 0);
+  const booked = all.reduce((t, s) => t + s.booked, 0);
+  /** As the rows say it: to a tenth. */
+  const tenth = (n: number) => show(Math.round(n * 10) / 10);
   const days = new Map<string, typeof d.calendar>();
   for (const c of d.calendar) {
     const k = day(c.at);
@@ -50,8 +53,8 @@ export default async function PrivatePage() {
             value={show(d.sold.packages)}
             note={`${show(d.sold.hours + d.sold.extra)} hours sold`}
           />
-          <Figure label="Hours used" value={show(Math.round(used))} />
-          <Figure label="Hours left" value={show(Math.round(left))} note="Across every student" />
+          <Figure label="Hours used" value={tenth(used)} note={`${tenth(booked)} more booked`} />
+          <Figure label="Hours left" value={tenth(left)} note="Across every student" />
           <Figure
             label="Waiting"
             value={show(d.waiting.length)}

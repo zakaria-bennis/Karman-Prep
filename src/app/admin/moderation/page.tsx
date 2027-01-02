@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
-import { loadHeld } from "@/lib/admin/portal/held";
+import { heldInAll, loadHeld, MOST } from "@/lib/admin/portal/held";
 import { pausedForAdmin } from "@/lib/chat/pause";
+import { First } from "../_portal/First";
 import SearchBox from "../_portal/SearchBox";
 import { Pane, ui } from "../_portal/ui";
 import { HeldList, PausedList } from "./Held";
 
-export const metadata: Metadata = { title: "Moderation | Karman admin" };
+export const metadata: Metadata = { title: "Moderation" };
 export const dynamic = "force-dynamic";
 
 export default async function ModerationPage({
@@ -22,15 +23,19 @@ export default async function ModerationPage({
   const params = await searchParams;
   const kept = params.tab === "history";
   const q = params.q?.trim() || undefined;
-  const read = await Promise.all([loadHeld(kept, q), pausedForAdmin()]).catch((err) => {
+  const read = await Promise.all([
+    loadHeld(kept, q),
+    pausedForAdmin(),
+    q ? null : heldInAll(kept),
+  ]).catch((err) => {
     console.error("[admin/moderation] could not be read", err);
     return null;
   });
   if (!read) return <DidntLoad />;
-  const [list, paused] = read;
+  const [list, paused, all] = read;
   return (
     <div className={ui.stack}>
-      {paused.length > 0 && <PausedList paused={paused} />}
+      <PausedList paused={paused} />
       <Pane
         title={kept ? "Kept out" : "Held"}
         action={
@@ -46,6 +51,7 @@ export default async function ModerationPage({
       >
         {(q || kept) && <SearchBox label="Find a message" placeholder="Words in the message" />}
         <HeldList key={`${kept}`} list={list} kept={kept} searched={!!q} />
+        {list.length >= MOST && <First n={list.length} of={all} />}
       </Pane>
     </div>
   );

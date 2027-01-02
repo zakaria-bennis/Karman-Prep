@@ -7,6 +7,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { logAbout } from "@/lib/admin/portal/act-log";
+import { logAdmin } from "@/lib/admin/portal/activity";
 import { adb } from "@/lib/admin/portal/db";
 import { rateSchema } from "@/lib/tutor-pay/rules";
 import { setPayNeedsApproval } from "@/lib/tutor-pay/setting";
@@ -26,6 +28,18 @@ async function guarded(fn: (admin: AdminUser) => Promise<Result>): Promise<Resul
   }
 }
 
+/** "$40", or "$42.50" when there are cents. */
+const dollars = (n: number) =>
+  n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+  });
+type Paid = { tutor_id: string; payout_amount: number | string | null };
+const sum = (list: Paid[]) =>
+  Math.round(list.reduce((t, s) => t + Number(s.payout_amount ?? 0), 0) * 100) / 100;
+const PAID = "id, tutor_id, payout_amount";
+
 const first = (e: z.ZodError) => e.issues[0]?.message ?? "Check what you typed.";
 
 const approvalInput = z.object({ on: z.boolean() });
@@ -36,6 +50,12 @@ export async function setPayApproval(input: unknown): Promise<Result> {
   if (!v.success) return { ok: false, error: "Check what you chose." };
   return guarded(async (admin) => {
     await setPayNeedsApproval(v.data.on, admin.userId);
+    await logAdmin(
+      admin,
+      "pay approval",
+      "setting:pay-approval",
+      v.data.on ? "Tutor pay waits for approval" : "Tutor pay no longer waits for approval"
+    );
     return {
       ok: true,
       message: v.data.on
@@ -51,7 +71,14 @@ const rateInput = z.object({ tutorId: z.string().uuid(), rate: rateSchema });
 export async function setTutorRate(input: unknown): Promise<Result> {
   const v = rateInput.safeParse(input);
   if (!v.success) return { ok: false, error: first(v.error) };
-  return guarded(async () => {
+  return guarded(async (admin) => {
+    const before = await adb()
+      .from("users")
+      .select("hourly_rate")
+      .eq("id", v.data.tutorId)
+      .eq("role", "tutor")
+      .maybeSingle();
+    const was = (before.data as { hourly_rate: number | string | null } | null)?.hourly_rate;
     const { data, error } = await adb()
       .from("users")
       .update({ hourly_rate: v.data.rate })
@@ -60,6 +87,12 @@ export async function setTutorRate(input: unknown): Promise<Result> {
       .select("id");
     if (error) throw new Error(error.message);
     if (!data?.length) return { ok: false, error: "That tutor was not found." };
+    const now = dollars(v.data.rate);
+    await logAbout(admin, "rate changed", v.data.tutorId, (name) =>
+      was === null || was === undefined
+        ? `Set the rate of ${name} to ${now} an hour${before.error ? " (the old one could not be read)" : ""}`
+        : `Changed the rate of ${name} from ${dollars(Number(was))} to ${now} an hour`
+    );
     return { ok: true, message: "Rate saved." };
   });
 }
@@ -84,11 +117,17 @@ export async function approveSessionPay(input: unknown): Promise<Result> {
   return guarded(async (admin) => {
     const { data, error } = await waiting(adb().from("sessions"), admin)
       .eq("id", v.data.sessionId)
-      .select("id");
+      .select(PAID);
     if (error) throw new Error(error.message);
-    return data?.length
-      ? { ok: true, message: "Approved." }
-      : { ok: false, error: "That session's pay is not waiting on you." };
+    const done = (data ?? []) as Paid[];
+    if (!done.length) return { ok: false, error: "That session's pay is not waiting on you." };
+    await logAbout(
+      admin,
+      "pay approved",
+      done[0].tutor_id,
+      (name) => `Approved ${dollars(sum(done))} for 1 session of ${name}`
+    );
+    return { ok: true, message: "Approved." };
   });
 }
 
@@ -99,12 +138,18 @@ export async function approveAllPay(input: unknown): Promise<Result> {
   return guarded(async (admin) => {
     const { data, error } = await waiting(adb().from("sessions"), admin)
       .eq("tutor_id", v.data.tutorId)
-      .select("id");
+      .select(PAID);
     if (error) throw new Error(error.message);
-    const n = data?.length ?? 0;
-    return n
-      ? { ok: true, message: n === 1 ? "1 session approved." : `${n} sessions approved.` }
-      : { ok: false, error: "Nothing is waiting for this tutor." };
+    const done = (data ?? []) as Paid[];
+    if (!done.length) return { ok: false, error: "Nothing is waiting for this tutor." };
+    const said = done.length === 1 ? "1 session" : `${done.length} sessions`;
+    await logAbout(
+      admin,
+      "pay approved",
+      v.data.tutorId,
+      (name) => `Approved ${dollars(sum(done))} for ${said} of ${name}`
+    );
+    return { ok: true, message: `${said} approved.` };
   });
 }
 
@@ -113,7 +158,7 @@ export async function approveAllPay(input: unknown): Promise<Result> {
 export async function holdSessionPay(input: unknown): Promise<Result> {
   const v = sessionInput.safeParse(input);
   if (!v.success) return { ok: false, error: "That session was not found." };
-  return guarded(async () => {
+  return guarded(async (admin) => {
     const { data, error } = await adb()
       .from("sessions")
       .update({
@@ -124,11 +169,18 @@ export async function holdSessionPay(input: unknown): Promise<Result> {
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
       .is("pay_held_at", null)
-      .select("id");
+      .select(PAID);
     if (error) throw new Error(error.message);
-    return data?.length
-      ? { ok: true, message: "On hold." }
-      : { ok: false, error: "That pay has already gone out, or is already on hold." };
+    const done = (data ?? []) as Paid[];
+    if (!done.length)
+      return { ok: false, error: "That pay has already gone out, or is already on hold." };
+    await logAbout(
+      admin,
+      "pay held",
+      done[0].tutor_id,
+      (name) => `Held ${dollars(sum(done))} for 1 session of ${name}`
+    );
+    return { ok: true, message: "On hold." };
   });
 }
 
@@ -136,17 +188,23 @@ export async function holdSessionPay(input: unknown): Promise<Result> {
 export async function releaseSessionPay(input: unknown): Promise<Result> {
   const v = sessionInput.safeParse(input);
   if (!v.success) return { ok: false, error: "That session was not found." };
-  return guarded(async () => {
+  return guarded(async (admin) => {
     const { data, error } = await adb()
       .from("sessions")
       .update({ pay_held_at: null })
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
       .not("pay_held_at", "is", null)
-      .select("id");
+      .select(PAID);
     if (error) throw new Error(error.message);
-    return data?.length
-      ? { ok: true, message: "Released." }
-      : { ok: false, error: "That session is not on hold." };
+    const done = (data ?? []) as Paid[];
+    if (!done.length) return { ok: false, error: "That session is not on hold." };
+    await logAbout(
+      admin,
+      "pay released",
+      done[0].tutor_id,
+      (name) => `Released ${dollars(sum(done))} for 1 session of ${name}`
+    );
+    return { ok: true, message: "Released." };
   });
 }

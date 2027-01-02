@@ -23,12 +23,13 @@ import {
   selectInspectorFilterOptions,
   selectRecentActivity,
 } from "@/lib/supabase/queries/quiz/findings";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
 import InspectorClient from "./InspectorClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Inspector | Karman" };
+export const metadata: Metadata = { title: "Inspector" };
 
 interface PageProps {
   searchParams: Promise<{
@@ -81,6 +82,8 @@ export default async function InspectorPage({ searchParams }: PageProps) {
     selectRecentActivity(168, scopeOpts),
   ]);
 
+  const skills = await skillNames(list.rows.map((r) => r.question_id));
+
   const hrefOf = (to: number) => {
     const q = new URLSearchParams();
     for (const key of ["severity", "source", "category", "source_pdf", "domain", "q"] as const)
@@ -99,49 +102,44 @@ export default async function InspectorPage({ searchParams }: PageProps) {
 
   return (
     <WbPage
-      title="Inspector"
-      summary={
-        <>
-          Questions with at least one open audit or grader finding, worst first. Filled by{" "}
-          <code>scripts/question-audit/ingest-findings.mjs</code>; run it again after each audit
-          pass.
-        </>
-      }
+      title="Problems found"
+      summary="Questions where a check found a possible problem, worst first."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/chart-review">
-            Chart review
+            Charts
           </Link>
           <Link className="wb-btn" href="/admin/questions/geometry-review">
-            Geometry review
+            Shapes
           </Link>
           <Link className="wb-btn" href="/admin/questions/dashboard">
-            Quality dashboard
+            Totals
           </Link>
         </>
       }
     >
       {params.accepted && (
         <p className="wb-alert" data-tone="ok" role="status">
-          Question accepted as live. All its findings were resolved.
+          Accepted. All its problems are marked as fixed.{" "}
+          <Link href={`/admin/bank/${params.accepted}`}>See whether students get it</Link>
         </p>
       )}
 
       {filter.source_pdf && (
         <p className="wb-note">
-          Counts are scoped to <code>{filter.source_pdf}</code>.{" "}
+          Showing only <code>{filter.source_pdf}</code>.{" "}
           <Link href="/admin/questions/inspect">Clear</Link>
         </p>
       )}
 
       <WbStats
         items={[
-          { label: "Questions with findings", value: summary.questions_with_findings },
-          { label: "Findings in total", value: summary.total_findings },
+          { label: "Questions with a problem", value: summary.questions_with_findings },
+          { label: "Problems in total", value: summary.total_findings },
           { label: "Blocking", value: summary.blocking },
           { label: "Warning", value: summary.warning },
           { label: "Notice", value: summary.notice },
-          { label: "Distinct codes", value: summary.unique_codes },
+          { label: "Kinds of problem", value: summary.unique_codes },
         ]}
       />
 
@@ -165,7 +163,7 @@ export default async function InspectorPage({ searchParams }: PageProps) {
         // another filter or page starts with nothing ticked: a bulk action must never take a question that is
         // not on the screen
         key={hrefOf(list.page)}
-        rows={list.rows}
+        rows={list.rows.map((r) => ({ ...r, skill: skills.get(r.question_id) ?? null }))}
         filterOptions={filterOpts}
         activeFilters={filter}
         summary={summary}
@@ -199,26 +197,26 @@ function ActivityCard({
   return (
     <WbSection title={label}>
       <dl className="wb-dl">
-        <dt>Net change</dt>
+        <dt>Change</dt>
         <dd style={{ color: netColor, fontWeight: 600 }}>
           {netSign}
           {n(data.net_change)}{" "}
           <span className="wb-note">
             {data.new_findings === 0 && data.resolved_findings === 0
-              ? "no activity"
+              ? "nothing new"
               : isShrinking
-                ? "backlog shrinking"
+                ? "fewer than before"
                 : isGrowing
-                  ? "backlog growing"
-                  : "steady"}
+                  ? "more than before"
+                  : "no change"}
           </span>
         </dd>
-        <dt>New findings</dt>
+        <dt>New problems</dt>
         <dd>
           {n(data.new_findings)}
           {newParts.length > 0 && <span className="wb-note"> ({newParts.join(", ")})</span>}
         </dd>
-        <dt>Resolved</dt>
+        <dt>Fixed</dt>
         <dd style={{ color: "var(--good)" }}>{n(data.resolved_findings)}</dd>
       </dl>
     </WbSection>

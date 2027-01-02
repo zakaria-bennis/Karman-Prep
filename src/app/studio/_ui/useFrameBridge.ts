@@ -3,7 +3,8 @@
 // The studio's hold on the page inside its frame (same site, so the frame's document is reachable).
 // It follows the frame's address as you click around, and in Comment and Edit words modes it stops
 // the page's own clicks and keys, highlights what is under the pointer, and reports what you picked
-// or retyped. Saved copy edits are shown on the page again each time it loads. Nothing here writes
+// or retyped. On a keyboard, up and down go from words to words there, and Enter picks them.
+// Saved copy edits are shown on the page again each time it loads. Nothing here writes
 // to the server; Studio.tsx saves.
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
@@ -16,6 +17,7 @@ import {
   snippet,
   squash,
   textTarget,
+  wordStops,
 } from "@/lib/page-studio/dom";
 import type { StudioNote } from "@/lib/page-studio/types";
 import type { Box, Mode } from "./devices";
@@ -50,6 +52,8 @@ interface Options {
   onPick: (pick: Pick) => void;
   onEdit: (edit: Edit) => void;
   onMiss: (message: string) => void;
+  /** A press or a key in the page itself: where it goes next is his own doing. */
+  onTouch?: () => void;
 }
 
 const FRAME_CSS = `
@@ -100,6 +104,8 @@ export function useFrameBridge(o: Options) {
   const hoverEl = useRef<Element | null>(null);
   const selectedSel = useRef<string | null>(null);
   const editing = useRef<{ el: Element; undo: () => void; before: string } | null>(null);
+  /** The words the arrow keys are on, and how to make them as they were. */
+  const reached = useRef<{ el: Element; leave: () => void } | null>(null);
   const [hover, setHover] = useState<Box | null>(null);
   const [selected, setSelected] = useState<Box | null>(null);
   const [pins, setPins] = useState<Pin[]>([]);
@@ -187,6 +193,35 @@ export function useFrameBridge(o: Options) {
     setSelected(sel ? boxOf(sel, scale) : null);
   }, []);
 
+  /** To the next words on the page, or the ones before: the keyboard goes onto them, so they are read out too. */
+  const step = useCallback((by: 1 | -1) => {
+    const d = doc.current;
+    if (!d) return;
+    const stops = wordStops(d);
+    if (!stops.length) return;
+    const was = reached.current?.el.isConnected ? reached.current.el : d.activeElement;
+    const near = was && was !== d.body ? was : null;
+    const at = near ? stops.indexOf(near) : -1;
+    let next: Element | undefined;
+    if (at >= 0) next = stops[at + by];
+    else if (near) {
+      const side = by > 0 ? 4 : 2; // Node.DOCUMENT_POSITION_FOLLOWING, and PRECEDING
+      const beyond = stops.filter((s) => near.compareDocumentPosition(s) & side);
+      next = by > 0 ? beyond[0] : beyond[beyond.length - 1];
+    } else next = stops.find((s) => s.getBoundingClientRect().top >= 0) ?? stops[0];
+    if (!next) return;
+    reached.current?.leave();
+    const el = next as HTMLElement;
+    const lent = !el.hasAttribute("tabindex");
+    if (lent) el.setAttribute("tabindex", "-1");
+    reached.current = { el, leave: () => lent && el.removeAttribute("tabindex") };
+    el.scrollIntoView?.({ block: "center" });
+    live.current.frame.current?.focus();
+    el.focus({ preventScroll: true });
+    hoverEl.current = el;
+    setHover(boxOf(el, live.current.scale));
+  }, []);
+
   const attach = useCallback(
     (d: Document) => {
       doc.current = d;
@@ -227,6 +262,9 @@ export function useFrameBridge(o: Options) {
         }
         startEdit(words);
       };
+      const touch = () => live.current.onTouch?.();
+      for (const type of ["pointerdown", "click", "keydown"] as const)
+        w.addEventListener(type, touch, { capture: true });
       for (const type of STOPPED) w.addEventListener(type, stop, { capture: true, passive: false });
 
       w.addEventListener(
@@ -249,7 +287,27 @@ export function useFrameBridge(o: Options) {
 
       // While typing, the page's own keyboard shortcuts stay quiet. Enter keeps, Escape undoes.
       const keys = (e: KeyboardEvent) => {
-        if (!editing.current) return;
+        if (!editing.current) {
+          if (e.type !== "keydown" || live.current.mode === "browse") return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            e.stopPropagation();
+            step(e.key === "ArrowDown" ? 1 : -1);
+          } else if (e.key === "Enter" && reached.current && e.target === reached.current.el) {
+            e.preventDefault();
+            e.stopPropagation();
+            const el = reached.current.el as HTMLElement;
+            reached.current.leave();
+            el.click(); // as if it was tapped: `stop` above takes it from here
+          } else if (e.key === "Escape") {
+            // the studio hears it, and the keyboard is back there
+            live.current.frame.current?.blur();
+            document.body.dispatchEvent(
+              new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+            );
+          }
+          return;
+        }
         e.stopPropagation();
         if (e.type !== "keydown") return;
         if (e.key === "Enter" && !e.shiftKey) {
@@ -269,7 +327,7 @@ export function useFrameBridge(o: Options) {
       w.addEventListener("resize", refresh);
       refresh();
     },
-    [finishEdit, refresh, startEdit]
+    [finishEdit, refresh, startEdit, step]
   );
 
   // Follow the frame: a new document after each full load, a new address after each click.
@@ -295,6 +353,7 @@ export function useFrameBridge(o: Options) {
       }
       if (d && d !== doc.current && d.readyState !== "loading" && url) {
         editing.current = null;
+        reached.current = null;
         setIsEditing(false);
         attach(d);
       }
@@ -312,6 +371,10 @@ export function useFrameBridge(o: Options) {
     if (o.mode !== "edit") finishEdit(true);
     hoverEl.current = null;
     setHover(null);
+    if (o.mode === "browse") {
+      reached.current?.leave();
+      reached.current = null;
+    }
     if (o.mode !== "comment") {
       selectedSel.current = null;
       setSelected(null);
@@ -339,5 +402,5 @@ export function useFrameBridge(o: Options) {
     [refresh]
   );
 
-  return { hover, selected, pins, isEditing, finishEdit, clearSelection, focusSelector };
+  return { hover, selected, pins, isEditing, finishEdit, clearSelection, focusSelector, step };
 }

@@ -5,9 +5,10 @@ import "server-only";
  */
 import { centralDay } from "@/lib/dates/test-day";
 import { CALL_BACK, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { between } from "@/lib/portal/progress";
 import { SOON_DAYS } from "@/lib/school/ending";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 import { day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -47,15 +48,23 @@ export async function schoolTimes(now: number): Promise<Need[]> {
   if (!say.length) return [];
   const ids = say.map((s) => s.id);
   const [members, seats] = await Promise.all([
-    must<{ school_id: string; user_id: string }>(
-      db
-        .from("school_members")
-        .select("school_id, user_id")
-        .eq("role", "admin")
-        .in("school_id", ids)
+    readByIds(ids, (some) =>
+      must<{ school_id: string; user_id: string }>(
+        db
+          .from("school_members")
+          .select("school_id, user_id")
+          .eq("role", "admin")
+          .in("school_id", some)
+      )
     ),
-    must<{ school_id: string }>(
-      db.from("school_seats").select("school_id").is("removed_at", null).in("school_id", ids)
+    readAllOf<{ school_id: string }>(ids, (some, from, to, count) =>
+      db
+        .from("school_seats")
+        .select("school_id", count)
+        .is("removed_at", null)
+        .in("school_id", some)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   const who = await peopleBy(
@@ -89,14 +98,19 @@ export async function schoolTimes(now: number): Promise<Need[]> {
 export async function followUps(now: number): Promise<Need[]> {
   const db = adb();
   const today = centralDay(new Date(now));
-  const due = await must<{ id: string; contact_key: string; title: string; due_on: string }>(
+  const due = await readAllCounted<{
+    id: string;
+    contact_key: string;
+    title: string;
+    due_on: string;
+  }>((from, to, count) =>
     db
       .from("crm_tasks")
-      .select("id, contact_key, title, due_on")
+      .select("id, contact_key, title, due_on", count)
       .is("done_at", null)
       .lte("due_on", today)
-      .order("due_on")
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   if (!due.length) return [];
   const keys = [...new Set(due.map((t) => t.contact_key))];
@@ -104,20 +118,21 @@ export async function followUps(now: number): Promise<Need[]> {
   const emails = keys.filter((k) => !k.startsWith("user:"));
   const [byId, byEmail, leads] = await Promise.all([
     peopleBy("id", ids),
-    emails.length
-      ? must<Person>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email, role")
-            .in("email", emails)
-        )
-      : [],
-    emails.length
-      ? must<{ id: string; email: string; name: string | null; source: string }>(
-          db.from("marketing_leads").select("id, email, name, source").in("email", emails)
-        )
-      : [],
+    readByIds(emails, (some) =>
+      must<Person>(
+        db
+          .from("users")
+          .select("id, clerk_id, first_name, last_name, email, role")
+          .in("email", some)
+      )
+    ),
+    readByIds(emails, (some) =>
+      must<{ id: string; email: string; name: string | null; source: string }>(
+        db.from("marketing_leads").select("id, email, name, source").in("email", some)
+      )
+    ),
   ]);
+  const names = namesApart([...byId.values(), ...byEmail]);
   return due.flatMap((t): Need[] => {
     const asked = leads.filter((l) => l.email === t.contact_key);
     if (t.title.startsWith(CALL_BACK) && asked.some((l) => l.source === SCHOOL_CALL_SOURCE))
@@ -131,7 +146,7 @@ export async function followUps(now: number): Promise<Need[]> {
       {
         kind: "task",
         id: `task:${t.id}`,
-        title: user ? fullName(user) : (lead?.name ?? t.contact_key),
+        title: user ? (names.get(user.id) ?? fullName(user)) : (lead?.name ?? t.contact_key),
         detail: t.title,
         at: `${t.due_on}T12:00:00.000Z`,
         late,

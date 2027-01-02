@@ -43,15 +43,15 @@ const VERDICT_TONE: Record<GraderVerdict, string> = {
 };
 
 const VERDICT_LABEL: Record<GraderVerdict, string> = {
-  verified: "3-voter consensus ✓",
-  verified_pro: "Pro tiebreak ✓",
-  verified_opus: "Opus arbiter ✓",
-  likely_wrong: "Likely wrong key",
-  pass1_split: "Pass-1 split",
-  pass1_disagree: "Pass-1 disagree",
-  pass2_disagree: "Pass-2 disagree",
-  uncertain_parse: "Couldn't parse",
-  error: "Grader error",
+  verified: "All three agree",
+  verified_pro: "Agreed after a second look",
+  verified_opus: "Agreed after a third look",
+  likely_wrong: "The answer may be wrong",
+  pass1_split: "They do not agree",
+  pass1_disagree: "They do not agree",
+  pass2_disagree: "They still do not agree",
+  uncertain_parse: "The check could not be read",
+  error: "The check failed",
 };
 
 function VoterChip({
@@ -77,7 +77,7 @@ function VoterChip({
         title={`${name} did not vote`}
       >
         <span className="font-semibold">{name}</span>
-        <span className="font-mono">—</span>
+        <span>no answer</span>
       </span>
     );
   }
@@ -105,7 +105,7 @@ export function GraderVotesBadge({ votes, storedAnswer }: Props) {
   if (!votes || typeof votes !== "object") {
     return (
       <span className="text-[10px] italic text-[color:var(--mute)]">
-        Ungraded — run the multi-vote grader to populate per-LLM votes
+        No AI has checked this answer yet
       </span>
     );
   }

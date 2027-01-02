@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef } from "react";
 import { AREAS, type StudioPage } from "@/lib/page-studio/inventory";
 import { Close } from "./icons";
+import { usePanel } from "./usePanel";
 import styles from "./helper.module.css";
 
 interface Props {
@@ -16,13 +17,19 @@ interface Props {
 
 export default function PagePicker({ pages, currentId, noteCounts, onOpen, onClose }: Props) {
   const titleId = useId();
+  const panel = usePanel(onClose);
   const current = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     current.current?.scrollIntoView({ block: "center" });
   }, []);
 
   return (
-    <section className={`${styles.panel} ${styles.glass}`} aria-labelledby={titleId}>
+    <section
+      ref={panel}
+      tabIndex={-1}
+      className={`${styles.panel} ${styles.glass}`}
+      aria-labelledby={titleId}
+    >
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle} id={titleId}>
           All pages

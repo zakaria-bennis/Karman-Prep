@@ -28,7 +28,7 @@ import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Geometry review | Karman" };
+export const metadata: Metadata = { title: "Geometry review" };
 export const dynamic = "force-dynamic";
 
 type KindFilter = "all" | "geometry" | "3d";
@@ -63,19 +63,19 @@ export default async function GeometryReviewPage({
 
   return (
     <WbPage
-      title="Geometry and 3D review"
-      summary="Structured figure extractions next to the screenshot students see. Students keep seeing the screenshot for now; use this to judge whether extraction is reliable enough to render later."
+      title="Shapes"
+      summary="Shapes read by AI, next to the picture students see. Nothing here changes what students see."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/chart-review">
-            Chart review
+            Charts
           </Link>
         </>
       }
     >
       <WbStats
         items={[
-          { label: "Extractions", value: all },
+          { label: "All", value: all },
           { label: "Geometry", value: flat },
           { label: "3D shapes", value: solids },
         ]}
@@ -96,8 +96,8 @@ export default async function GeometryReviewPage({
       {shown.rows.length === 0 ? (
         all === 0 ? (
           <div className="wb-empty">
-            <b>No geometry or 3D extractions yet.</b>
-            They appear after the figure-structure pass runs on a PDF with geometry or 3D figures.
+            <b>No shapes yet.</b>
+            They show here when a file with shapes is read.
           </div>
         ) : (
           <div className="wb-empty">

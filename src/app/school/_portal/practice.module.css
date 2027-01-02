@@ -146,6 +146,7 @@
   font-size: 18px;
 }
 .lists {
+  isolation: isolate;
   --row: 54px;
   --bar: #1b2347;
   overflow-y: auto;
@@ -159,7 +160,8 @@
 /* solid, and stuck to both ends, so the names pass under them and every count is always in sight */
 .lists h2 {
   position: sticky;
-  z-index: 1;
+  /* each over the next one's fade, or it would gray the count */
+  z-index: calc(3 - var(--i));
   top: calc(var(--i) * var(--row));
   bottom: calc((2 - var(--i)) * var(--row));
   height: var(--row);

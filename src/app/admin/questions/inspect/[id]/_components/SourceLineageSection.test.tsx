@@ -79,7 +79,7 @@ describe("SourceLineageSection", () => {
 
   it("renders the section header when lineage is processed", () => {
     render(<SourceLineageSection lineage={lineage([makeAsset()])} />);
-    expect(screen.getByText("Source lineage")).toBeInTheDocument();
+    expect(screen.getByText("Where it came from")).toBeInTheDocument();
     // /complete/i is too loose — matches both the status word AND the
     // "Crop complete" pill on each asset row. Match the labeled
     // status field text precisely instead.
@@ -120,7 +120,7 @@ describe("SourceLineageSection", () => {
   it("collapses when the header button is clicked", () => {
     render(<SourceLineageSection lineage={lineage([makeAsset()])} />);
     expect(screen.getByText(/p17-q5\.png/)).toBeInTheDocument();
-    const header = screen.getByText("Source lineage").closest("button");
+    const header = screen.getByText("Where it came from").closest("button");
     expect(header).not.toBeNull();
     // Use fireEvent (not native .click()) so React's state batching
     // flushes synchronously inside the test.

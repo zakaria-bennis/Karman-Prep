@@ -136,6 +136,8 @@ export type Need = Base &
         kind: "message";
         parentId: string;
         studentId: string;
+        /** The child it is about: a parent may have two here, and two parents one name. */
+        about: string;
         said: string;
         /** The tutor it was written to: a parent's message about a payment. The answer goes to the parent's
          *  chat with Karman support. */
@@ -286,10 +288,20 @@ export type Need = Base &
       }
   );
 
+/** Things that wait and are on no row: the store they come from hands over only so many. */
+export interface Beyond {
+  kind: NeedKind;
+  /** "Score reports". */
+  what: string;
+  n: number;
+}
+
 export interface Needs {
   list: Need[];
   /** Lists that could not be read, in plain words: said on the page, never shown as nothing. */
   unread: string[];
+  /** Counted, so the ring holds them too. */
+  beyond?: Beyond[];
 }
 
 /** Without what he marked done (unless it happened again since), the most pressing kind first; within a

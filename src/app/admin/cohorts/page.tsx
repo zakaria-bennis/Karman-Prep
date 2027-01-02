@@ -23,7 +23,7 @@ import {
 } from "../_portal/ui";
 import { NewClass, PlaceSeat, BringBack } from "./ClassControls";
 
-export const metadata: Metadata = { title: "Classes | Karman admin" };
+export const metadata: Metadata = { title: "Classes" };
 export const dynamic = "force-dynamic";
 
 export default async function ClassesPage({
@@ -45,6 +45,10 @@ export default async function ClassesPage({
   const seats = live.reduce((t, c) => t + c.seats, 0);
   const filled = live.reduce((t, c) => t + c.filled, 0);
   const open = live.filter((c) => c.filled < c.seats);
+  // class by class: one with more students than seats takes no open seat away from another
+  const openSeats = open.reduce((t, c) => t + c.seats - c.filled, 0);
+  // so the two figures add up: what is filled past a class's limit is in "Filled" too
+  const over = live.reduce((t, c) => t + Math.max(0, c.filled - c.seats), 0);
   const past = classes.filter((c) => c.ended);
 
   return (
@@ -56,8 +60,12 @@ export default async function ClassesPage({
         }
       >
         <Figures n={4}>
-          <Figure label="Filled" value={outOf(filled, seats)} note="In open classes" />
-          <Figure label="Open seats" value={show(seats - filled)} />
+          <Figure
+            label="Filled"
+            value={outOf(filled, seats)}
+            note={over ? `${show(over)} over a class’s limit` : "In open classes"}
+          />
+          <Figure label="Open seats" value={show(openSeats)} />
           <Figure
             label="To place"
             value={show(toPlace?.length)}
@@ -97,9 +105,10 @@ export default async function ClassesPage({
                   end={
                     <PlaceSeat
                       userId={s.userId}
+                      name={s.who}
                       classes={(fits.length ? fits : open).map((c) => ({
                         id: c.id,
-                        name: c.name,
+                        name: c.label,
                         left: c.seats - c.filled,
                       }))}
                     />
@@ -120,13 +129,18 @@ export default async function ClassesPage({
               <Row
                 key={c.id}
                 href={`/admin/cohorts/${c.id}`}
-                title={c.name}
+                title={c.label}
                 detail={
                   <span style={{ display: "grid", gap: 6 }}>
                     <span>
                       {[
                         c.tutor,
-                        c.startsOn ? `starts ${day(c.startsOn)}` : null,
+                        c.tutorId && !tutors.some((x) => x.id === c.tutorId)
+                          ? "no longer a tutor"
+                          : null,
+                        c.startsOn
+                          ? `${Date.parse(c.startsOn) > now ? "starts" : "started"} ${day(c.startsOn)}`
+                          : null,
                         c.total ? `${outOf(c.held, c.total)} classes held` : null,
                       ]
                         .filter(Boolean)
@@ -139,9 +153,13 @@ export default async function ClassesPage({
                   </span>
                 }
                 end={
-                  <Chip tone={c.filled >= c.seats ? "good" : undefined}>
-                    {c.filled >= c.seats ? "Full" : `${c.seats - c.filled} open`}
-                  </Chip>
+                  c.filled > c.seats ? (
+                    <Chip tone="warn">{`${show(c.filled - c.seats)} over the limit`}</Chip>
+                  ) : (
+                    <Chip tone={c.filled === c.seats ? "good" : undefined}>
+                      {c.filled === c.seats ? "Full" : `${c.seats - c.filled} open`}
+                    </Chip>
+                  )
                 }
               />
             ))}
@@ -156,7 +174,7 @@ export default async function ClassesPage({
               <Row
                 key={c.id}
                 href={c.archived ? undefined : `/admin/cohorts/${c.id}`}
-                title={c.name}
+                title={c.label}
                 detail={c.tutor ?? undefined}
                 end={c.archived ? <BringBack cohortId={c.id} /> : <Chip>Done</Chip>}
               />

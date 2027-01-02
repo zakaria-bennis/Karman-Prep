@@ -10,14 +10,13 @@
 // import surfaces always agree on CSV semantics.
 // ============================================================
 
-import { useRef, useState } from "react";
-import {
-  CSV_HEADERS,
-  parseCsv,
-  toBulkRows,
-  ImportResultBanner,
-} from "@/components/admin/BulkImportPanel";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useDraft } from "@/app/admin/_portal/draft";
+import { STATUS_WORD } from "@/lib/admin/reach";
+import { CSV_HEADERS, ImportResultBanner, manyQuestions } from "@/components/admin/BulkImportPanel";
 import { WbPill } from "@/components/admin/workbench";
+import { readQuestions } from "@/lib/question-bank/read-file";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
 
 type InputMode = "file" | "paste";
@@ -63,32 +62,21 @@ function buildBankTemplate(): string {
 export default function BankImportClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<InputMode>("file");
+  // what he pasted is there when he comes back, and its box with it
+  const { words: pastedText, typed, change: setPastedText, reset } = useDraft("bank-import");
+  useEffect(() => {
+    if (typed) setMode("paste");
+  }, [typed]);
   const [filename, setFilename] = useState<string | null>(null);
-  const [pastedText, setPastedText] = useState("");
   const [preview, setPreview] = useState<BulkImportRow[] | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
 
-  function parseRows(text: string, isJson: boolean): BulkImportRow[] {
-    let rows: BulkImportRow[];
-    if (isJson) {
-      const data = JSON.parse(text);
-      if (!Array.isArray(data)) throw new Error("JSON must be an array of question objects");
-      rows = data as BulkImportRow[];
-    } else {
-      rows = toBulkRows(parseCsv(text));
-    }
-    if (rows.length === 0) throw new Error("No rows found");
-    const missingDomain = rows.findIndex((r) => !r.domain?.trim());
-    if (missingDomain >= 0) {
-      throw new Error(
-        `Row ${missingDomain + 2} has no \`domain\` value. The bank importer derives subject from domain — every row needs one of the 8 SAT domain slugs.`
-      );
-    }
-    return rows;
-  }
+  // the rule comes with the first file: its library is a good part of the page's code
+  const parseRows = async (text: string, isJson: boolean) =>
+    readQuestions(text, isJson, (await import("@/app/admin/schemas")).bulkImportRowSchema, true);
 
   async function handleFile(file: File) {
     setParseError(null);
@@ -96,7 +84,7 @@ export default function BankImportClient() {
     setFilename(file.name);
     const text = await file.text();
     try {
-      setPreview(parseRows(text, file.name.endsWith(".json")));
+      setPreview(await parseRows(text, file.name.endsWith(".json")));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");
       setPreview(null);
@@ -129,19 +117,19 @@ export default function BankImportClient() {
     setDragActive(false);
   }
 
-  function handleParsePasted() {
+  async function handleParsePasted() {
     setParseError(null);
     setResult(null);
     setFilename(null);
     const text = pastedText.trim();
     if (!text) {
-      setParseError("Paste a CSV or JSON payload first.");
+      setParseError("Paste the questions first.");
       setPreview(null);
       return;
     }
     try {
       const isJson = text.startsWith("[") || text.startsWith("{");
-      setPreview(parseRows(text, isJson));
+      setPreview(await parseRows(text, isJson));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");
       setPreview(null);
@@ -155,7 +143,7 @@ export default function BankImportClient() {
       const r = await actionBulkImport(null, null, preview);
       setResult(r);
       setPreview(null);
-      setPastedText("");
+      reset();
       if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
       console.error(err);
@@ -176,30 +164,21 @@ export default function BankImportClient() {
   }
 
   // Counts in the parsed preview, for at-a-glance triage.
-  const previewBreakdown = preview
-    ? preview.reduce(
-        (acc, r) => {
-          if (r.import_status === "needs_review") acc.flagged++;
-          else acc.ok++;
-          return acc;
-        },
-        { ok: 0, flagged: 0 }
-      )
-    : null;
+  const flagged = preview?.filter((r) => r.import_status === "needs_review").length ?? 0;
+  const breakdown =
+    preview && `${manyQuestions(preview.length)}, ${flagged ? flagged : "none"} flagged`;
 
   return (
     <section className="wb-section" aria-labelledby="bank-import-title">
       <div className="wb-head" style={{ marginBottom: 12 }}>
         <div>
           <h2 id="bank-import-title" style={{ margin: 0, fontSize: "1rem", fontWeight: 600 }}>
-            Routine output to bank
+            Questions from a file
           </h2>
           <p className="wb-note" style={{ marginTop: 4, maxWidth: "70ch" }}>
-            Upload the <code>questions.csv</code> and <code>questions_needs_review.csv</code> the
-            PDF-ingestion routine writes to <code>question-imports/runs/&lt;timestamp&gt;/</code>.
-            Rows land in the bank with no node. Triage flagged rows on{" "}
-            <a href="/admin/questions/review">the review page</a>; Modify there lets you assign a
-            curriculum node before a question goes live.
+            Choose a CSV or JSON file of questions. They go into the bank, and no student gets them
+            until they are published, whether they have a skill and a lesson or not. Pick lessons
+            and check flagged ones on <Link href="/admin/questions/review">the review page</Link>.
           </p>
         </div>
         <button type="button" className="wb-btn" onClick={handleDownloadTemplate}>
@@ -248,12 +227,7 @@ export default function BankImportClient() {
               <>
                 <b style={{ color: "var(--good)" }}>{filename}</b>
                 Drop a different file or click to replace
-                {previewBreakdown && (
-                  <>
-                    {" "}
-                    · {previewBreakdown.ok} ok / {previewBreakdown.flagged} flagged
-                  </>
-                )}
+                {breakdown && <> · {breakdown}</>}
               </>
             ) : (
               <>
@@ -288,7 +262,7 @@ export default function BankImportClient() {
                 type="button"
                 className="wb-btn"
                 onClick={() => {
-                  setPastedText("");
+                  reset();
                   setPreview(null);
                   setParseError(null);
                 }}
@@ -296,11 +270,7 @@ export default function BankImportClient() {
                 Clear
               </button>
             )}
-            {previewBreakdown && (
-              <span className="wb-note">
-                {previewBreakdown.ok} ok / {previewBreakdown.flagged} flagged
-              </span>
-            )}
+            {breakdown && <span className="wb-note">{breakdown}</span>}
           </div>
         </div>
       )}
@@ -316,7 +286,7 @@ export default function BankImportClient() {
       {preview && (
         <div style={{ marginTop: 16, display: "grid", gap: 8 }}>
           <h3 style={{ margin: 0, fontSize: "0.9rem", fontWeight: 600 }}>
-            Preview: {preview.length} rows
+            Preview: {manyQuestions(preview.length)}
           </h3>
           <div className="wb-table-wrap" style={{ maxHeight: "28rem", overflowY: "auto" }}>
             <table className="wb-table">
@@ -325,7 +295,7 @@ export default function BankImportClient() {
                 <tr>
                   <th scope="col">Question</th>
                   <th scope="col">Domain</th>
-                  <th scope="col">Slug</th>
+                  <th scope="col">Skill</th>
                   <th scope="col" style={{ textAlign: "right" }}>
                     Difficulty
                   </th>
@@ -341,8 +311,8 @@ export default function BankImportClient() {
                         {r.question_text}
                       </span>
                     </td>
-                    <td data-label="Domain">{r.domain ?? "—"}</td>
-                    <td data-label="Slug">{r.concept_slug ?? "—"}</td>
+                    <td data-label="Domain">{r.domain}</td>
+                    <td data-label="Skill">{r.concept_slug ?? "No skill"}</td>
                     <td data-label="Difficulty" data-num="">
                       {r.difficulty}
                     </td>
@@ -350,12 +320,12 @@ export default function BankImportClient() {
                       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                         {r.source_pdf
                           ? `${r.source_pdf}${r.source_page ? `:${r.source_page}` : ""}`
-                          : "—"}
+                          : "No file"}
                       </span>
                     </td>
                     <td data-label="Status">
                       <WbPill tone={r.import_status === "needs_review" ? "warn" : "ok"}>
-                        {r.import_status ?? "ok"}
+                        {STATUS_WORD[r.import_status ?? "ok"]}
                       </WbPill>
                     </td>
                   </tr>
@@ -381,16 +351,14 @@ export default function BankImportClient() {
               onClick={handleConfirm}
               disabled={importing}
             >
-              {importing ? "Importing…" : `Import ${preview.length} questions`}
+              {importing ? "Importing…" : `Import ${manyQuestions(preview.length)}`}
             </button>
           </div>
         </div>
       )}
 
       <p className="wb-note" style={{ marginTop: 16 }}>
-        Uploading the same file again is safe: the importer skips rows whose source_pdf and
-        content_hash pair is already in the database. To force a re-import after editing the source
-        PDF, delete the affected rows on the review page first.
+        You can bring in the same file again. Questions already here are skipped.
       </p>
     </section>
   );

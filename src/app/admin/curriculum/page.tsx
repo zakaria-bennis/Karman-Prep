@@ -30,7 +30,7 @@ import {
   ui,
 } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Curriculum | Karman admin" };
+export const metadata: Metadata = { title: "Curriculum" };
 export const dynamic = "force-dynamic";
 
 /** Live questions a lesson should have. */

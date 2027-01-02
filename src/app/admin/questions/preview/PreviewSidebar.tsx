@@ -18,8 +18,10 @@
 import { useMemo } from "react";
 import { AlertTriangle, ImageIcon, Loader2, CheckCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SUBJECT_LABEL } from "@/lib/question-bank/domains";
 import MathText from "@/components/learn/MathText";
 import { hasOrphanCropsOnPage } from "@/lib/source-lineage/helpers";
+import { SaidHere, type Said } from "./PreviewActionBar";
 import type { PreviewQuestionWithLineage } from "./types";
 
 interface Props {
@@ -33,6 +35,8 @@ interface Props {
   onClearSelection: () => void;
   onBulkApprove: () => void;
   onBulkReject: () => void;
+  /** What the last press on several did. */
+  said: Said | null;
 }
 
 export function PreviewSidebar({
@@ -46,6 +50,7 @@ export function PreviewSidebar({
   onClearSelection,
   onBulkApprove,
   onBulkReject,
+  said,
 }: Props) {
   const allSelected = useMemo(
     () => questions.length > 0 && questions.every((q) => selectedIds.has(q.id)),
@@ -106,6 +111,10 @@ export function PreviewSidebar({
             ))}
           </ul>
         )}
+      </div>
+
+      <div className={said ? "px-3" : undefined}>
+        <SaidHere said={said} />
       </div>
 
       {/* ── Bulk action bar (only when something selected) ── */}
@@ -200,7 +209,7 @@ function SidebarRow({
               {q.question_text ? <MathText text={q.question_text} /> : "(no question text)"}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[color:var(--mute)]">
-              <Badge tone="slate">{q.subject}</Badge>
+              <Badge tone="slate">{SUBJECT_LABEL[q.subject ?? ""] ?? q.subject}</Badge>
               <Badge tone="slate">L{q.difficulty_level ?? "—"}</Badge>
               {q.image_url && (
                 <span
@@ -220,14 +229,14 @@ function SidebarRow({
               )}
               {hasOrphans && (
                 <span
-                  title="Orphan crops exist on this PDF page"
+                  title="This page has pictures that belong to no question"
                   className="inline-flex items-center text-[color:var(--warn)]"
                 >
                   <AlertTriangle className="h-3 w-3" />
                 </span>
               )}
               <span className="max-w-[7rem] truncate text-[color:var(--mute)]">
-                {q.concept_slug ?? "(no slug)"}
+                {q.skill ?? "No skill"}
               </span>
             </div>
           </div>

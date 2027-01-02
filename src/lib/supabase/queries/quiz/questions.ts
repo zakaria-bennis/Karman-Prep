@@ -251,18 +251,6 @@ export async function insertQuestion(input: NewQuestionInput): Promise<InsertQue
   };
 }
 
-export async function updateQuestionDifficulty(
-  questionId: string,
-  difficulty: QuizDifficulty
-): Promise<void> {
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("quiz_questions")
-    .update({ difficulty, updated_at: new Date().toISOString() })
-    .eq("id", questionId);
-  if (error) throw error;
-}
-
 /** Set a question's 1-7 difficulty level. Also updates the legacy enum so old readers stay in sync. */
 export async function updateQuestionDifficultyLevel(
   questionId: string,
@@ -278,65 +266,12 @@ export async function updateQuestionDifficultyLevel(
   if (error) throw error;
 }
 
-export async function updateQuestion(
-  questionId: string,
-  patch: Partial<
-    Pick<
-      QuizQuestion,
-      | "question_text"
-      | "difficulty"
-      | "difficulty_level"
-      | "answer_format"
-      | "correct_answer"
-      | "numeric_tolerance"
-      | "explanation_text"
-      | "explanation_per_choice"
-      | "hint"
-      | "topic_cluster"
-      | "desmos_strategy"
-      | "display_order"
-      | "image_url"
-      | "image_storage_path"
-      | "image_alt"
-    >
-  >
-): Promise<void> {
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("quiz_questions")
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .eq("id", questionId);
-  if (error) throw error;
-}
-
 export async function reorderQuestions(orderedIds: string[]): Promise<void> {
   const supabase = createAdminClient();
   const updates = orderedIds.map((id, idx) =>
     supabase.from("quiz_questions").update({ display_order: idx }).eq("id", id)
   );
   await Promise.all(updates);
-}
-
-export async function deleteQuestion(questionId: string): Promise<void> {
-  const supabase = createAdminClient();
-  const { error } = await supabase.from("quiz_questions").delete().eq("id", questionId);
-  if (error) throw error;
-}
-
-/** Bulk-delete a set of questions in a single round trip. Used by
- *  /admin/questions/review's "Reject N selected" action.
- *  Returns the number of rows that actually existed and were
- *  removed; callers compare this against the requested count to
- *  surface "X of Y already gone" warnings if needed. */
-export async function deleteQuestions(questionIds: string[]): Promise<number> {
-  if (questionIds.length === 0) return 0;
-  const supabase = createAdminClient();
-  const { error, count } = await supabase
-    .from("quiz_questions")
-    .delete({ count: "exact" })
-    .in("id", questionIds);
-  if (error) throw error;
-  return count ?? 0;
 }
 
 // ── Question image upload / remove (R2-backed) ──────────────

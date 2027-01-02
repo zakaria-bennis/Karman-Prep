@@ -47,6 +47,69 @@
   }
 }
 
+.card:focus-visible {
+  outline: 3px solid var(--p2, #38a47b);
+  outline-offset: 3px;
+}
+
+/* the quiz under the card (--card-room, useRoom.ts). On a computer the card lies over the end of the right side, so
+   what scrolls there scrolls far enough for its last line to clear it: the explanation, or the question before it. */
+.under {
+  --lift: 0px;
+  --over: var(--card-room, 0px);
+}
+.under [data-explanation-panel]:not([data-flow]) > :first-child > header + div {
+  padding-bottom: var(--over);
+  scroll-padding-bottom: var(--over);
+}
+/* with no next step and no tutor under it, the explanation is as tall as the question (their two gaps were kept) */
+.under [data-explanation-panel]:not([data-flow]):not(:has(> :nth-child(2))) {
+  grid-template-rows: minmax(0, 1fr);
+}
+.under :not([data-aside]) > [data-quiz-split-frame] [data-quiz-page] {
+  padding-bottom: var(--over);
+}
+
+/* Anything smaller, or zoomed in: the card is as wide as the screen nearly, so the quiz ends above it and the two
+   share the height. It never takes more than two fifths of a screen; the rest is scrolled, as above. */
+@media (max-width: 1099px) {
+  .under {
+    --lift: min(var(--card-room, 0px), 40dvh);
+    --over: calc(var(--card-room, 0px) - var(--lift));
+  }
+  .under :has(> [data-quiz-split-frame]) {
+    margin-bottom: var(--lift);
+  }
+}
+
+/* a low, wide screen (a laptop at 200 percent): everything in the card side by side, as low as it can be */
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 560px) {
+  .card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    max-width: 680px;
+    padding: 8px 14px;
+  }
+  .card > * {
+    flex: 1 1 100%;
+  }
+  .card > .where,
+  .card > .choices {
+    flex: 1 1 0;
+  }
+  .card > .small {
+    flex: 0 0 auto;
+  }
+  .card .choice {
+    height: 40px;
+  }
+  .card .flag {
+    grid-template-columns: 180px minmax(0, 1fr) auto;
+  }
+}
+
 .wash {
   position: absolute;
   inset: 0;
@@ -133,12 +196,13 @@
   transform: scale(0.94);
 }
 
-.choice:disabled {
+.choice[aria-disabled="true"] {
   opacity: 0.5;
 }
 
+/* white on it: 4.58 to 1 (the lighter #2f9e6f was 3.36) */
 .choice[data-tone="good"] {
-  background: #2f9e6f;
+  background: #27855d;
   color: #fff;
 }
 
@@ -161,6 +225,36 @@
 
 @media (hover: none) {
   .choice kbd {
+    display: none;
+  }
+}
+
+/* the flag form, as low as it can be: one line to choose, one to write (it grows as he writes, up to
+   four lines), and its two buttons beside each other */
+.flag {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.flag textarea {
+  min-height: 44px;
+  max-height: 116px;
+  field-sizing: content;
+  resize: none;
+}
+
+/* while a note is written the card holds the note and its buttons alone, so that on a phone the explanation he writes
+   about can still be read over it */
+.card textarea {
+  min-height: 44px;
+  max-height: 116px;
+  field-sizing: content;
+  resize: none;
+}
+@media (max-width: 1099px) {
+  .card[data-noting] > .top,
+  .card[data-noting] > .top + * {
     display: none;
   }
 }

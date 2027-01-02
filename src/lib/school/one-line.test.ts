@@ -45,6 +45,11 @@ it("is cut at a word, never inside an equation", () => {
   expect(oneLine("short", { most: 30 })).toBe("short");
 });
 
+it("says a title in italics as its words, and leaves the signs of a math question alone", () => {
+  expect(oneLine("From the novel <i>Iola Leroy</i>.")).toBe("From the novel Iola Leroy.");
+  expect(oneLine("Where $a<b>c$, what is b?", { math: true })).toBe("Where $a<b>c$, what is b?");
+});
+
 it("tells reading questions apart by how their passage begins, for they all ask the same", () => {
   const ask = "Which choice completes the text?";
   expect(rowLine({ prompt: ask, above: { passage: "The <i>museum</i> opened." } }, false)).toBe(

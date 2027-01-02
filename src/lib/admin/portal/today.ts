@@ -3,7 +3,7 @@ import "server-only";
  * Small rules Today shares with Money: what a sale alert is, and a lead's source in plain words; and
  * what is next on the calendar. What waits on the founder is ./needs.ts, and each day is ./days.ts.
  */
-import { adb, DAY, fullName, rows } from "./db";
+import { adb, DAY, namesApart, rows } from "./db";
 
 export type AlertKind = "sale" | "refund" | "failed" | "installment" | "action" | "note";
 
@@ -30,7 +30,7 @@ export function alertKind(type: string, subject: string, lines: readonly string[
 
 /** A lead's source in plain words. */
 export function leadWords(source: string): string {
-  if (source === "private") return "Asked for a call about Private";
+  if (source === "private") return "Asked for a free call";
   if (source === "school_call") return "A school asked for a call";
   if (source.startsWith("cohort-")) return "Applied for a cohort";
   if (source === "newsletter") return "Joined the newsletter";
@@ -40,6 +40,8 @@ export function leadWords(source: string): string {
 }
 
 export interface NextUp {
+  /** Two sessions can start at one time with students of one name, so each row has an id of its own. */
+  id: string;
   title: string;
   /** "Workshop", "Session with Elena Marsh". */
   what: string;
@@ -59,10 +61,10 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
   const db = adb();
   const from = new Date(now - 60 * 60_000).toISOString();
   const [booked, events] = await Promise.all([
-    rows<{ student_id: string; tutor_id: string | null; scheduled_start: string }>(
+    rows<{ id: string; student_id: string; tutor_id: string | null; scheduled_start: string }>(
       db
         .from("bookings")
-        .select("student_id, tutor_id, scheduled_start")
+        .select("id, student_id, tutor_id, scheduled_start")
         .gte("scheduled_start", from)
         .lte("scheduled_start", new Date(now + 14 * DAY).toISOString())
         .eq("status", "scheduled")
@@ -70,10 +72,10 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
         .order("scheduled_start")
         .limit(3)
     ),
-    rows<{ title: string; starts_at: string }>(
+    rows<{ id: string; title: string; starts_at: string }>(
       db
         .from("live_events")
-        .select("title, starts_at")
+        .select("id, title, starts_at")
         .eq("kind", "workshop")
         .is("cancelled_at", null)
         .gte("starts_at", from)
@@ -84,22 +86,23 @@ export async function loadNextUp(now = Date.now()): Promise<NextUp[]> {
   const ids = [...new Set(booked.flatMap((b) => [b.student_id, b.tutor_id]))].filter(
     (x): x is string => !!x
   );
-  const names = new Map(
-    (ids.length
+  const names = namesApart(
+    ids.length
       ? await rows<Person>(
           db.from("users").select("id, first_name, last_name, email").in("id", ids)
         )
       : []
-    ).map((u) => [u.id, fullName(u)])
   );
   return [
     ...booked.map((b) => ({
+      id: b.id,
       title: names.get(b.student_id) ?? "A student",
       what: b.tutor_id ? `With ${names.get(b.tutor_id) ?? "a tutor"}` : "Session",
       at: b.scheduled_start,
       href: `/admin/people/${b.student_id}`,
     })),
     ...events.map((e) => ({
+      id: e.id,
       title: e.title,
       what: "Workshop",
       at: e.starts_at,

@@ -13,7 +13,12 @@ import { fetchNodeContent } from "@/lib/supabase/queries/content";
 import NodeTabs from "@/components/admin/NodeTabs";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Edit Node — Karman Admin" };
+/** The lesson's own name, from the list in the code. */
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { nodeId } = await params;
+  const node = [...getNodes("reading"), ...getNodes("math")].find((n) => n.id === nodeId);
+  return { title: node?.topic ?? "Edit lesson" };
+}
 
 interface Params {
   params: Promise<{ nodeId: string }>;
@@ -45,16 +50,16 @@ export default async function NodeEditorPage({ params, searchParams }: Params) {
       summary={node.description}
       actions={
         <Link className="wb-btn" href="/admin/curriculum">
-          All nodes
+          All lessons
         </Link>
       }
     >
       <dl className="wb-dl">
-        <dt>Node</dt>
+        <dt>Id</dt>
         <dd>
           <code>{node.id}</code>
         </dd>
-        <dt>Tier</dt>
+        <dt>Level</dt>
         <dd>{atmo}</dd>
         <dt>Subject</dt>
         <dd>{node.subject === "reading" ? "Reading & Writing" : "Math"}</dd>

@@ -2,7 +2,7 @@
 // A sheet: rises from the bottom of a phone, settles in the middle of a desktop. Escape, the way out
 // and a press outside close it; focus moves in when it opens and goes back when it closes.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -16,6 +16,7 @@ const OPENED: object[] = [];
 
 /** The second press of a double press lands on what has just opened under the finger. */
 const SAME_PRESS_MS = 400;
+const never = () => () => {};
 /** Whether a press on it can be meant for it: not in the first moment, when it was meant for what it covers. A
  *  button that waits for this looks as if it does (aria-disabled, sheet.module.css), and wakes by itself. */
 export function useReady(open: boolean): boolean {
@@ -51,6 +52,12 @@ export default function Sheet({
   small?: boolean;
 }) {
   const still = useCalm();
+  // nothing on the server, and the same in the browser's first draw: a page can come with a sheet open
+  const there = useSyncExternalStore(
+    never,
+    () => true,
+    () => false
+  );
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const ready = useReady(open);
@@ -108,7 +115,7 @@ export default function Sheet({
       else focusNear(near);
     };
   }, [open]);
-  if (typeof document === "undefined") return null;
+  if (!there) return null;
   return createPortal(
     <AnimatePresence>
       {open && (

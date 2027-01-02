@@ -5,9 +5,10 @@ import "server-only";
  * charges on that same day unless he moves the payment there. Karman reads whether he did.
  */
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 import { day, facts, must, peopleBy } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -40,39 +41,47 @@ export function stillCharges(
 
 export async function paymentsToMove(now: number): Promise<Need[]> {
   const db = adb();
-  const claims = await must<{ id: string; student_clerk_id: string; decided_at: string | null }>(
+  const claims = await readAllCounted<{
+    id: string;
+    student_clerk_id: string;
+    decided_at: string | null;
+  }>((from, to, count) =>
     db
       .from("pro_guarantee_claims")
-      .select("id, student_clerk_id, decided_at")
+      .select("id, student_clerk_id, decided_at", count)
       .eq("status", "paid")
       .eq("remedy", "pro-months")
-      .order("created_at", { ascending: false })
-      .limit(500)
+      .order("id")
+      .range(from, to)
   );
   if (!claims.length) return [];
   const students = [...new Set(claims.map((c) => c.student_clerk_id))];
   const [grants, subs, who] = await Promise.all([
-    must<{ source_ref: string; starts_at: string; expires_at: string | null }>(
-      db
-        .from("plan_grants")
-        .select("source_ref, starts_at, expires_at")
-        .is("revoked_at", null)
-        .in(
-          "source_ref",
-          claims.map((c) => `pro-guarantee:${c.id}`)
+    readByIds(
+      claims.map((c) => `pro-guarantee:${c.id}`),
+      (some) =>
+        must<{ source_ref: string; starts_at: string; expires_at: string | null }>(
+          db
+            .from("plan_grants")
+            .select("source_ref, starts_at, expires_at")
+            .is("revoked_at", null)
+            .in("source_ref", some)
         )
     ),
-    must<Renewing & { user_id: string; stripe_subscription_id: string }>(
-      db
-        .from("subscriptions")
-        .select(
-          "user_id, stripe_subscription_id, status, billing_term, cancel_at_period_end, current_period_end, trial_end, created_at"
-        )
-        .eq("plan_id", PRO_PLAN.id)
-        .in("user_id", students)
+    readByIds(students, (some) =>
+      must<Renewing & { user_id: string; stripe_subscription_id: string }>(
+        db
+          .from("subscriptions")
+          .select(
+            "user_id, stripe_subscription_id, status, billing_term, cancel_at_period_end, current_period_end, trial_end, created_at"
+          )
+          .eq("plan_id", PRO_PLAN.id)
+          .in("user_id", some)
+      )
     ),
     peopleBy("clerk_id", students),
   ]);
+  const names = namesApart(who.values());
   return claims.flatMap((c): Need[] => {
     const free = grants.find((g) => g.source_ref === `pro-guarantee:${c.id}`);
     const person = who.get(c.student_clerk_id);
@@ -91,7 +100,7 @@ export async function paymentsToMove(now: number): Promise<Need[]> {
       {
         kind: "renewal",
         id: `renewal:${c.id}`,
-        title: fullName(person),
+        title: names.get(person.id) ?? fullName(person),
         detail: passed
           ? `May have paid on ${day(free.starts_at)} for their free Pro`
           : `Pays on ${day(free.starts_at)}, though their Pro is free then`,

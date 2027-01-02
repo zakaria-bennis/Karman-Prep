@@ -1,7 +1,8 @@
 // Which questions an admin list shows, kept in the page's address: the filters, the page, or one question by
 // its id. The bank holds tens of thousands, so a page is read at a time and the filters are asked of the
 // database, never worked out in the browser over the rows that happened to come.
-import { CLUSTER_BY_DOMAIN, SAT_DOMAINS } from "@/lib/question-bank/taxonomy";
+import { STATUS_WORD } from "./reach";
+import { CLUSTER_BY_DOMAIN, SAT_DOMAINS } from "@/lib/question-bank/domains";
 
 /** Questions on one page. */
 export const PAGE_SIZE = 100;
@@ -39,7 +40,23 @@ export const DOMAINS = [
   { value: NONE, label: "No domain" },
 ];
 
-export const STATUS_WORD = { ok: "Accepted", needs_review: "Needs review" } as const;
+export { STATUS_WORD };
+
+/** What became of a question, in a word or two. Out of the bank comes before anything else. A generated one goes by
+ *  what the founder said of it in Review: it is in the bank from the moment it is made, so its status says nothing. */
+export function statusOf(q: {
+  import_status?: string | null;
+  archived_at?: string | null;
+  origin?: string | null;
+  verdict?: string | null;
+}): { word: string; good: boolean } {
+  if (q.archived_at) return { word: "Archived", good: false };
+  if (q.import_status === "needs_review") return { word: STATUS_WORD.needs_review, good: false };
+  if (q.origin !== "generated") return { word: STATUS_WORD.ok, good: true };
+  if (q.verdict === "approved") return { word: "Approved", good: true };
+  if (q.verdict === "rejected") return { word: "Rejected", good: false };
+  return { word: q.verdict === "needs_fixing" ? "Needs fixing" : "Not read yet", good: false };
+}
 
 export function pageNumber(value: unknown): number {
   const n = typeof value === "string" && /^\d{1,6}$/.test(value) ? Number(value) : 1;

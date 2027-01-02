@@ -12,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -46,6 +47,7 @@ import { AdminIcon } from "./icons";
 import CommandBar from "./CommandBar";
 import { LateWords } from "./late";
 import ui from "./admin.module.css";
+import barsCss from "./bars.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
 import "../admin-shell.css";
@@ -74,9 +76,12 @@ export default function AdminPortal({
   const railNow = useRailNow();
   const rail = railNow === true;
   const [account, setAccount] = useState(false);
+  const accountId = useId();
+  const who = useRef<HTMLButtonElement>(null);
   /* the desktop rail: closed to its icons, open over the page on hover (useHoverRail.ts) */
   const hoverRail = useHoverRail(rail, account);
   const [more, setMore] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const [command, setCommand] = useState(false);
   const { signOut, leaving } = useSignOut();
 
@@ -143,13 +148,16 @@ export default function AdminPortal({
         setCommand((c) => !c);
       }
       if (e.key === "Escape") {
+        // what had the keyboard goes away with it: back to the button that opened it
+        if (document.activeElement?.closest(`[id="${accountId}"]`)) who.current?.focus();
+        if (document.activeElement?.closest("[data-more]")) moreButton.current?.focus();
         setAccount(false);
         setMore(false);
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [accountId]);
   useEffect(() => {
     if (!account) return;
     const away = (e: PointerEvent) => {
@@ -172,12 +180,15 @@ export default function AdminPortal({
 
   return (
     <div
-      className={`kp-shell ${portalFontVars} ${shell.shell} ${ui.admin}`}
+      className={`kp-shell ${portalFontVars} ${shell.shell} ${ui.admin} ${barsCss.bars}`}
       data-mode={dark ? "dark" : "light"}
       suppressHydrationWarning
       data-admin-root=""
     >
       <KeptModeScript />
+      <a className={fr.skip} href="#admin-page">
+        Skip to content
+      </a>
       {/* no EarlyTaps here: the menu is links, and most of the rest approves, sends or refunds at once */}
       <PortalPlace />
       <motion.nav
@@ -235,6 +246,7 @@ export default function AdminPortal({
                     {item === "more" ? (
                       <button
                         type="button"
+                        ref={moreButton}
                         className={shell.item}
                         aria-expanded={more}
                         aria-current={lit === "more" ? "page" : undefined}
@@ -260,9 +272,11 @@ export default function AdminPortal({
         {railNow !== false && (
           <button
             type="button"
+            ref={who}
             className={shell.who}
             data-account
             aria-expanded={account}
+            aria-controls={account ? accountId : undefined}
             onClick={() => setAccount((a) => !a)}
           >
             <span className={shell.face} aria-hidden="true">
@@ -281,20 +295,22 @@ export default function AdminPortal({
           <motion.div
             className={shell.account}
             data-account
-            role="menu"
+            id={accountId}
+            role="group"
+            aria-label="Account"
             initial={still ? false : { opacity: 0, scale: 0.9, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 6, transition: { duration: 0.12 } }}
             transition={still ? STILL : POP}
           >
             <Modes dark={dark} choose={chooseDark} />
-            <Link className={shell.row} href="/dashboard/student" role="menuitem">
+            <Link className={shell.row} href="/dashboard/student">
               Student view
             </Link>
-            <Link className={shell.row} href="/" role="menuitem">
+            <Link className={shell.row} href="/">
               Public site
             </Link>
-            <button className={shell.row} type="button" role="menuitem" onClick={signOut}>
+            <button className={shell.row} type="button" onClick={signOut}>
               {leaving ? "Signing out" : "Sign out"}
             </button>
           </motion.div>
@@ -305,6 +321,7 @@ export default function AdminPortal({
         {more && !rail && (
           <motion.div
             className={fr.moreSheet}
+            data-more=""
             role="dialog"
             aria-label="More"
             initial={still ? false : { opacity: 0, y: 24, scale: 0.97 }}
@@ -346,7 +363,7 @@ export default function AdminPortal({
         )}
       </AnimatePresence>
 
-      <main className={`${shell.main} ${fr.main}`}>
+      <main id="admin-page" tabIndex={-1} className={`${shell.main} ${fr.main}`}>
         <div className={fr.top}>
           {up ? (
             // a tool says its own name on the page, so its bar says only where it leads

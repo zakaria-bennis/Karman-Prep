@@ -64,6 +64,35 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
     expect([linked(4), linked(5)]).toEqual(["t", "f"]);
   });
 
+  it("work set for one student alone goes with them, and work set for two keeps the other", () => {
+    const NAMED = "20261231235000_erase_named_work";
+    const again = () => q(readFileSync(`supabase/migrations/${NAMED}.sql`, "utf8"));
+    q(readFileSync(`supabase/rollbacks/${NAMED}.down.sql`, "utf8"));
+    q(`insert into public.users (id, clerk_id, email, role) values
+         ('${id(9)}', 'c_named', 'nine@example.com', 'student');
+       insert into public.schools (id, name, free_until) values ('${id(1)}', 'Made-up High', '2099-08-31');
+       insert into public.school_classes (id, school_id, name, join_code)
+         values ('${id(1)}', '${id(1)}', 'Period 1', 'ABC234');
+       insert into public.school_assignments
+         (school_id, class_id, assigned_by_user_id, kind, target_id, title, student_user_ids, due_on) values
+         ('${id(1)}', '${id(1)}', '${id(3)}', 'skill_practice', 'm-circles', 'Alone', array['${id(9)}']::uuid[], '2099-01-01'),
+         ('${id(1)}', '${id(1)}', '${id(3)}', 'skill_practice', 'm-circles', 'Two', array['${id(9)}', '${id(4)}']::uuid[], '2099-01-01'),
+         ('${id(1)}', '${id(1)}', '${id(3)}', 'skill_practice', 'm-circles', 'Everyone', null, '2099-01-01');`);
+    const erase = () => q(`select public.erase_person('${id(9)}');`);
+    expect(erase).toThrow(/school_assignments_students_check/);
+    again();
+    again();
+    erase();
+    expect(
+      q(
+        "select title, coalesce(cardinality(student_user_ids), 0) from public.school_assignments order by 1;"
+      )
+    ).toBe("Everyone|0\nTwo|1");
+    expect(q(`select email from public.users where id = '${id(9)}';`)).toContain(
+      "@deleted.invalid"
+    );
+  });
+
   it("only the server may call them, and it goes on and comes back twice", () => {
     const up = readFileSync(`supabase/migrations/${NAME}.sql`, "utf8");
     const down = readFileSync(`supabase/rollbacks/${NAME}.down.sql`, "utf8");

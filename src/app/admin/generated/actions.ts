@@ -6,7 +6,13 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin } from "@/lib/auth/admin-guard";
-import { generatedAmong, reportGeneratedQuestion } from "@/lib/generator/admin";
+import { logAdmin, type OnlyKept } from "@/lib/admin/portal/activity";
+import {
+  generatedAmong,
+  putBackPulled,
+  reportGeneratedQuestion,
+  type PulledOut,
+} from "@/lib/generator/admin";
 import { gradedReadyCount, gradedUnsorted, setGradedShown } from "@/lib/generator/switch";
 
 export type GeneratedActionResult = { ok: true } | { ok: false; error: string };
@@ -22,17 +28,55 @@ const reportSchema = z.object({
   reason: z.string().trim().min(1, "Say what is wrong").max(500),
 });
 
-/** Report a bad generated question: it leaves every pool at once. */
-export async function reportGenerated(input: unknown): Promise<GeneratedActionResult> {
+/** Report a bad generated question: it leaves every pool at once. `undo` is what putBackGenerated needs. */
+export async function reportGenerated(
+  input: unknown
+): Promise<{ ok: true; undo?: PulledOut } | { ok: false; error: string }> {
   const v = reportSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   try {
     const admin = await requireAdmin();
-    await reportGeneratedQuestion(v.data.questionId, v.data.reason, admin.clerkId);
-    revalidatePath("/admin/generated");
-    return { ok: true };
+    const undo = await reportGeneratedQuestion(v.data.questionId, v.data.reason, admin.clerkId);
+    await logAdmin(
+      admin,
+      "question pulled",
+      `question:${v.data.questionId}`,
+      `Pulled out a generated question: ${v.data.reason}`
+    );
+    // no revalidatePath: it draws the page he is on again, without this question, and takes what was said and its Undo
+    return { ok: true, undo };
   } catch (err) {
     return fail(err, "The report could not be saved.");
+  }
+}
+
+const backSchema = z.object({
+  questionId: z.string().uuid(),
+  undo: z.object({
+    reportId: z.string().uuid().nullable(),
+    was: z.object({
+      import_status: z.enum(["ok", "needs_review"]).nullable(),
+      publish_status: z.string().min(1).max(60),
+    }),
+  }),
+});
+
+/** Undo of the report above: the question is in the pools it was in, and its report is gone. */
+export async function putBackGenerated(input: unknown): Promise<GeneratedActionResult> {
+  const v = backSchema.safeParse(input);
+  if (!v.success) return { ok: false, error: "Check the question." };
+  try {
+    const admin = await requireAdmin();
+    await putBackPulled(v.data.questionId, v.data.undo);
+    await logAdmin(
+      admin,
+      "question put back" satisfies OnlyKept,
+      `question:${v.data.questionId}`,
+      "Put back a generated question"
+    );
+    return { ok: true };
+  } catch (err) {
+    return fail(err, "It could not be put back.");
   }
 }
 
@@ -54,6 +98,12 @@ export async function setGradedRelease(input: unknown): Promise<GeneratedActionR
         error: "These questions are still filed under the older list of skills. Sort them first.",
       };
     await setGradedShown(v.data.on, admin.clerkId);
+    await logAdmin(
+      admin,
+      "graded questions",
+      "switch:graded",
+      v.data.on ? "Turned graded questions on for students" : "Turned graded questions off"
+    );
     revalidatePath("/admin/settings");
     revalidatePath("/admin/bank/review");
     return { ok: true };

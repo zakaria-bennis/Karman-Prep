@@ -3,13 +3,12 @@
 //
 // Covers the highest-stakes schemas — the ones that gate
 // DB inserts and updates against the question bank. Trivial
-// single-string ID schemas (deleteQuestion, resolveFlagged,
+// single-string ID schemas (resolveFlagged,
 // etc.) follow the same pattern and aren't individually tested.
 // ============================================================
 
 import { describe, expect, it } from "vitest";
 import {
-  acceptFlaggedQuestionInputSchema,
   bulkImportInputSchema,
   bulkImportRowSchema,
   cohortMemberMutationInputSchema,
@@ -23,7 +22,6 @@ import {
   reorderQuestionsInputSchema,
   saveVideoURLInputSchema,
   setUserRoleInputSchema,
-  updateQuestionInputSchema,
 } from "./schemas";
 
 const goodChoices = [
@@ -151,57 +149,17 @@ describe("inspectedQuestionEditSchema", () => {
     expect(
       inspectedQuestionEditSchema.safeParse({
         questionId: "q-1",
+        was: { choice_tables: { D: null } },
         choice_tables: { D: { header_row: ["x", "y"], rows: [["1", "69/10"]] } },
       }).success
     ).toBe(true);
     expect(
       inspectedQuestionEditSchema.safeParse({
         questionId: "q-1",
+        was: { choice_tables: { D: null } },
         choice_tables: { D: { header_row: ["x", "y"], rows: [["1"]] } },
       }).success
     ).toBe(false);
-  });
-});
-
-describe("updateQuestionInputSchema", () => {
-  it("accepts a partial patch with just one field", () => {
-    const r = updateQuestionInputSchema.safeParse({
-      questionId: "q-123",
-      patch: { hint: "Think about the inverse." },
-      nodeId: "ma-00",
-    });
-    expect(r.success).toBe(true);
-  });
-
-  it("rejects empty questionId", () => {
-    expect(
-      updateQuestionInputSchema.safeParse({ questionId: "", patch: {}, nodeId: "x" }).success
-    ).toBe(false);
-  });
-
-  it("rejects unknown fields in patch — guards against accidental writes to non-allowed columns", () => {
-    const r = updateQuestionInputSchema.safeParse({
-      questionId: "q-123",
-      patch: { stripe_customer_id: "cus_evil" }, // not on the allowlist
-      nodeId: "ma-00",
-    });
-    // Zod's default is strip-unknown for `.partial()` objects, which
-    // means the bogus key is silently dropped rather than rejected.
-    // That's actually fine — it can't reach the DB write either way.
-    // What matters is the schema rejects WRONG SHAPES on allowed fields.
-    expect(r.success).toBe(true);
-    if (r.success) {
-      expect("stripe_customer_id" in r.data.patch).toBe(false);
-    }
-  });
-
-  it("rejects a typo'd difficulty inside the patch", () => {
-    const r = updateQuestionInputSchema.safeParse({
-      questionId: "q-123",
-      patch: { difficulty: "hard" },
-      nodeId: "ma-00",
-    });
-    expect(r.success).toBe(false);
   });
 });
 
@@ -479,64 +437,6 @@ describe("cohortMemberMutationInputSchema", () => {
   it("rejects empty studentUserId", () => {
     expect(
       cohortMemberMutationInputSchema.safeParse({ cohortId: "c1", studentUserId: "" }).success
-    ).toBe(false);
-  });
-});
-
-describe("acceptFlaggedQuestionInputSchema", () => {
-  it("accepts a real curriculum node id (CRIT-6 guard)", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({
-        questionId: "q-1",
-        opts: { nodeId: "ma-00" },
-      }).success
-    ).toBe(true);
-  });
-
-  it("rejects an invented node id (no orphan writes)", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({
-        questionId: "q-1",
-        opts: { nodeId: "rw-99" },
-      }).success
-    ).toBe(false);
-  });
-
-  it("rejects an empty string node id", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({
-        questionId: "q-1",
-        opts: { nodeId: "" },
-      }).success
-    ).toBe(false);
-  });
-
-  it("accepts an explicit null node id (admin intentionally clearing the link)", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({
-        questionId: "q-1",
-        opts: { nodeId: null },
-      }).success
-    ).toBe(true);
-  });
-
-  it("accepts opts with no node id at all (admin leaving the assignment untouched)", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({
-        questionId: "q-1",
-        opts: {},
-      }).success
-    ).toBe(true);
-  });
-
-  it("accepts the input with opts entirely missing (default applies)", () => {
-    expect(acceptFlaggedQuestionInputSchema.safeParse({ questionId: "q-1" }).success).toBe(true);
-  });
-
-  it("rejects an empty questionId", () => {
-    expect(
-      acceptFlaggedQuestionInputSchema.safeParse({ questionId: "", opts: { nodeId: "ma-00" } })
-        .success
     ).toBe(false);
   });
 });

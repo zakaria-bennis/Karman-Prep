@@ -1,11 +1,24 @@
 // One page of questions for the admin lists, and the true count of all that match. The count is asked for
 // first and on its own (no rows come with it), so a page past the end is brought back to the last one.
 import { NONE, pageAt, type QuestionList } from "@/lib/admin/question-list";
+import { adb } from "@/lib/admin/portal/db";
+import { readByIds } from "@/lib/db/read-all";
+import { labelFromSlug } from "@/lib/question-bank/taxonomy";
+import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 
+/** A question of the bank, with what became of it (statusOf). */
+export type BankQuestion = QuizQuestionWithChoices & {
+  origin?: string | null;
+  /** When it was archived: no student gets it, and every past quiz still shows it. */
+  archived_at?: string | null;
+  /** What the founder said of a generated one in Review. */
+  verdict?: string | null;
+};
+
 export interface QuestionPage {
-  rows: QuizQuestionWithChoices[];
+  rows: BankQuestion[];
   total: number;
   page: number;
   pages: number;
@@ -59,5 +72,56 @@ export async function selectQuestionPage(list: QuestionList): Promise<QuestionPa
     .order("id", { ascending: true })
     .range(from, to);
   if (error) throw error;
-  return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
+  const found = (data ?? []) as BankQuestion[];
+  const said = await verdicts(found.flatMap((q) => (q.origin === "generated" ? [q.id] : [])));
+  const rows = found.map((q) => (said.has(q.id) ? { ...q, verdict: said.get(q.id) } : q));
+  return { rows, total, page, pages, from };
+}
+
+/** What the founder said of each generated question he read. */
+async function verdicts(ids: readonly string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { data, error } = await adb()
+    .from("generated_question_reviews")
+    .select("question_id, verdict")
+    .in("question_id", [...ids]);
+  if (error) throw error;
+  return new Map(
+    ((data ?? []) as { question_id: string; verdict: string }[]).map((r) => [
+      r.question_id,
+      r.verdict,
+    ])
+  );
+}
+
+/** The skill of each of these questions, by its name, as every admin page shows it: the one practice goes by, or while
+ *  it has none the one it was imported with. One with neither is left out. */
+export async function skillNames(ids: readonly string[]): Promise<Map<string, string>> {
+  const read = <T>(table: string, columns: string, key: string, of: readonly string[]) =>
+    readByIds<T>(of, async (some) => {
+      const { data, error } = await adb()
+        .from(table)
+        .select(columns)
+        .in(key, [...some]);
+      if (error) throw error;
+      return (data ?? []) as T[];
+    });
+  const tags = await read<{ question_id: string; skill_id: string }>(
+    "question_skills72",
+    "question_id, skill_id",
+    "question_id",
+    ids
+  );
+  const names = new Map(
+    tags.map((t) => [t.question_id, skill72(t.skill_id)?.name ?? t.skill_id] as const)
+  );
+  const bare = ids.filter((id) => !names.has(id));
+  for (const q of await read<{ id: string; concept_slug: string | null }>(
+    "quiz_questions",
+    "id, concept_slug",
+    "id",
+    bare
+  ))
+    if (q.concept_slug) names.set(q.id, labelFromSlug(q.concept_slug));
+  return names;
 }

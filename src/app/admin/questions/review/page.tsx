@@ -23,13 +23,14 @@ import {
   selectNeedsReviewSourcePdfs,
   selectBankQuestions,
 } from "@/lib/supabase/queries/quiz";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import { selectRejectedQuestionCount } from "@/lib/supabase/queries/quiz/rejected";
 import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
 import ReviewClient from "./ReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Question review | Karman" };
+export const metadata: Metadata = { title: "Question review" };
 
 interface PageProps {
   searchParams: Promise<{
@@ -71,6 +72,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
     countNeedingReview({ flag_type: "skip" }),
     countNeedingReview({ flag_type: "partial_emit" }),
   ]);
+  const skills = await skillNames(questions.rows.map((q) => q.id));
   const counts = { flagged, bank, skip, partial_emit };
   const hrefOf = (to: number) => {
     const q = new URLSearchParams();
@@ -86,7 +88,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Question review"
-      summary="Triage imported questions. Flagged rows need a decision; bank rows need a curriculum node before they go live."
+      summary="Decide on imported questions. Flagged ones need a yes or no. The rest are in the bank. Students get one in practice once it is published, by its skill, with a lesson or without. No student gets one that is not published yet, such as one from a pasted file. Generated questions are in Review, not here."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/rejected">
@@ -97,10 +99,17 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
     >
       <WbStats
         items={[
-          { label: "In the bank", value: counts.bank },
+          // imported, accepted, and in no lesson of the map, published or not: archived, flagged and lesson questions
+          // are not in it, nor the ones held for an exam, nor the generated ones
+          { label: "In the bank, in no lesson", value: counts.bank },
           { label: "Flagged", value: counts.flagged },
-          { label: "Needs review", value: counts.partial_emit },
-          { label: "Unsolvable", value: counts.skip },
+          // the three kinds of flag, which add up to Flagged: most were held by the import, with no kind given
+          {
+            label: "Held at import",
+            value: counts.flagged - counts.partial_emit - counts.skip,
+          },
+          { label: "Needs a look", value: counts.partial_emit },
+          { label: "No right answer", value: counts.skip },
         ]}
       />
 
@@ -110,7 +119,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
         // take a question that is not on the screen
         key={hrefOf(questions.page)}
         activeTab={activeTab}
-        questions={questions.rows}
+        questions={questions.rows.map((q) => ({ ...q, skill: skills.get(q.id) ?? null }))}
         sourcePdfs={sourcePdfs}
         counts={counts}
         activeFilters={{

@@ -3,6 +3,7 @@ import "server-only";
  * People: everyone in one list, and one person on one page (plan, payments, progress, guarantee,
  * family, class, sessions, notes). Reads only; the actions are in src/app/admin/people/actions.ts.
  */
+import { foldName, nameWords } from "@/lib/admin/find-name";
 import { NOT_ERASED } from "@/lib/account/erased";
 import {
   PLAN_LABEL,
@@ -23,14 +24,17 @@ import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted";
-import { cohortEnded } from "@/lib/checkout/cohort-ended";
-import { adb, fullName, rows, type Row } from "./db";
+import { whyGiven } from "./act-log";
+import { tellApart } from "./apart";
+import { listClasses } from "./classes";
+import { adb, fullName, namesApart, rows, type Row } from "./db";
+import { loadClassesOf, loadSessionsOf, type PersonSession } from "./person-sessions";
+import { openSchoolRoles, schoolStaff, schoolWord } from "./school-staff";
 import {
   loadOfficialStart,
   UNKNOWN_START,
   type OfficialStart,
 } from "@/lib/guarantee/official-start";
-import { centralDay } from "@/lib/dates/test-day";
 import { personStripeUrl, stripeTestMode } from "@/lib/admin/stripe-link";
 import { startChoicesFor, type StartChoice } from "./start-choices";
 
@@ -75,48 +79,63 @@ function group<T>(items: T[], key: (t: T) => string): Map<string, T[]> {
   return m;
 }
 
-/** Every answer the student has saved: quiz runs (Daily 10, sets, endless, reviews, trials, tests),
- *  skill practice, full-length exams, the daily challenge, and the retired lesson quizzes. This once
- *  read only the retired lesson quizzes, so it showed about none for every student (data audit,
- *  2026-12-04). A count each, never the rows; an unreadable one counts as none. */
-export async function answeredBy(db: ReturnType<typeof adb>, clerkId: string): Promise<number> {
-  const count = (q: PromiseLike<{ count: number | null }>) =>
+/** Every answer the student has saved, and when the last one was: quiz runs (Daily 10, sets, endless, reviews,
+ *  trials, tests), skill practice, full-length exams, the daily challenge, and the retired lesson quizzes. The
+ *  count once read only the retired lesson quizzes, so it showed about none for every student (data audit,
+ *  2026-12-04); the last one once read only quiz runs, so a student with 86 answers had practiced "Not yet". Both
+ *  come from the same read of each table: its count and its newest row; an unreadable one counts as none. */
+export async function answeredBy(
+  db: ReturnType<typeof adb>,
+  clerkId: string
+): Promise<{ count: number; last: string | null }> {
+  type Read = PromiseLike<{ count: number | null; data: unknown }>;
+  const read = (q: Read) =>
     Promise.resolve(q).then(
-      (r) => r.count ?? 0,
-      () => 0
+      (r) => ({
+        count: r.count ?? 0,
+        last: (r.data as Array<{ at: string | null }> | null)?.[0]?.at ?? null,
+      }),
+      () => ({ count: 0, last: null })
     );
-  const head = { count: "exact" as const, head: true };
-  const counts = await Promise.all([
-    count(
-      db
-        .from("quiz_run_responses")
-        .select("id", head)
-        .eq("student_id", clerkId)
+  const of = (table: string, at = "answered_at") =>
+    db.from(table).select(`at:${at}`, { count: "exact" }).eq("student_id", clerkId);
+  const newest = { ascending: false, nullsFirst: false };
+  const all = await Promise.all([
+    read(
+      of("quiz_run_responses")
         // a time trial keeps its unanswered questions as blank rows: not answers
         .neq("student_answer", "")
+        .order("answered_at", newest)
+        .limit(1)
     ),
-    count(db.from("catalog_practice_responses").select("id", head).eq("student_id", clerkId)),
-    count(
-      db
-        .from("exam_responses")
-        .select("question_id", head)
-        .eq("student_id", clerkId)
+    read(of("catalog_practice_responses").order("answered_at", newest).limit(1)),
+    read(
+      of("exam_responses", "updated_at")
         .not("answer", "is", null)
+        .order("updated_at", newest)
+        .limit(1)
     ),
-    count(db.from("daily_challenge_answers").select("day", head).eq("student_id", clerkId)),
-    count(db.from("question_responses").select("id", head).eq("student_id", clerkId)),
+    read(of("daily_challenge_answers").order("answered_at", newest).limit(1)),
+    read(of("question_responses").order("answered_at", newest).limit(1)),
   ]);
-  return counts.reduce((a, b) => a + b, 0);
+  return {
+    count: all.reduce((n, r) => n + r.count, 0),
+    last: all.reduce<string | null>(
+      (last, r) => (r.last && (!last || Date.parse(r.last) > Date.parse(last)) ? r.last : last),
+      null
+    ),
+  };
 }
 
-/** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. */
+/** Everyone, newest first, with the plan each is on now. Filtered by words, role and plan. Throws when they cannot
+ *  be read: an empty list would say nobody has signed up. */
 export async function listPeople(opts: {
   q?: string;
   role?: RoleFilter;
   plan?: string;
 }): Promise<{ people: PersonRow[]; counts: Record<string, number> }> {
   const now = new Date();
-  const [users, subs, grants] = await Promise.all([
+  const [users, subs, grants, school] = await Promise.all([
     readAll<U>((f, t) =>
       adb()
         .from("users")
@@ -125,9 +144,11 @@ export async function listPeople(opts: {
         .order("created_at", { ascending: false })
         .order("id")
         .range(f, t)
-    ).catch(() => [] as U[]),
+    ),
     loadSubscriptions(),
     loadGrants(),
+    // unread, a teacher is called what their account is
+    openSchoolRoles().catch(() => null),
   ]);
   const subsBy = group(subs.rows, (s) => s.userId);
   const grantsBy = group(grants.rows, (g) => g.userId);
@@ -139,29 +160,32 @@ export async function listPeople(opts: {
       now,
       sponsors
     );
+    const atSchool = u.role === "admin" || u.role === "parent" ? undefined : school?.get(u.id);
     return {
       id: u.id,
       name: fullName(u),
       email: u.email,
       role: u.role,
-      plan: u.role === "student" ? PLAN_LABEL[plan.planId] : roleWord(u.role),
+      plan: atSchool
+        ? schoolWord(atSchool)
+        : u.role === "student"
+          ? PLAN_LABEL[plan.planId]
+          : roleWord(u.role),
       planId: plan.planId,
       createdAt: u.created_at,
     };
   });
-  const counts: Record<string, number> = { all: all.length };
-  for (const p of all) {
-    const r = p.role === "affiliate_tutor" ? "tutor" : p.role;
-    counts[r] = (counts[r] ?? 0) + 1;
-  }
-  const words = (opts.q ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const people = all.filter((p) => {
-    const role = p.role === "affiliate_tutor" ? "tutor" : p.role;
-    if (opts.role && opts.role !== "all" && role !== opts.role) return false;
+  const words = nameWords(opts.q ?? "");
+  const found = all.filter((p) => {
     if (opts.plan && p.planId !== opts.plan) return false;
-    const hay = `${p.name} ${p.email ?? ""}`.toLowerCase();
+    const hay = foldName(`${p.name} ${p.email ?? ""}`);
     return words.every((w) => hay.includes(w));
   });
+  const roleOf = (p: PersonRow) => (p.role === "affiliate_tutor" ? "tutor" : p.role);
+  // each role's number is what pressing it shows: of the people the search found
+  const counts: Record<string, number> = { all: found.length };
+  for (const p of found) counts[roleOf(p)] = (counts[roleOf(p)] ?? 0) + 1;
+  const people = found.filter((p) => !opts.role || opts.role === "all" || roleOf(p) === opts.role);
   return { people, counts };
 }
 
@@ -199,15 +223,23 @@ export interface Person {
   /** A Cohort paid for after its first class, which has no guarantee. */
   noGuarantee: boolean;
   answered: number;
+  /** When they last answered a question, anywhere `answered` counts. */
   lastActive: string | null;
   family: Array<{ id: string; name: string; role: string; email: string | null }>;
   cohort: { id: string; name: string; joinedAt: string } | null;
   tutor: { id: string; name: string } | null;
-  sessions: Array<{ id: string; at: string; status: string; minutes: number | null }>;
+  /** To come, the nearest first, then the ones that are over. */
+  sessions: PersonSession[];
+  /** Tutors: the classes they teach now. */
+  teaches: Array<{ id: string; name: string; satDate: string | null }>;
   notes: Array<{ id: string; body: string; at: string; author: string }>;
   /** Tutors: the students they teach. */
   students: Array<{ id: string; name: string }>;
   retakes: number;
+  /** A school's teacher or administrator: their school, and whether it is closed. */
+  school: { name: string; admin: boolean; closed: boolean } | null;
+  /** Why each plan an admin gave them was given, by the plan's id. */
+  why: Map<string, string>;
 }
 
 const newest = <T>(list: T[], at: (t: T) => string | null | undefined): T[] =>
@@ -261,6 +293,8 @@ async function seatsFor(grants: readonly GrantRow[]): Promise<SeatRow[]> {
   return [...byId, ...byCheckout];
 }
 
+type School = { name: string; closed_at: string | null };
+
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 /** One person, everything the founder needs on one page; null when there is no such person. */
@@ -272,6 +306,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const clerkId = String(u.clerk_id ?? "");
   const role = String(u.role ?? "student");
   const now = Date.now();
+  const isTutor = role === "tutor" || role === "affiliate_tutor";
   const [
     subRows,
     grantRows,
@@ -285,8 +320,9 @@ export async function loadPerson(id: string): Promise<Person | null> {
     sessions,
     notes,
     answered,
-    lastRun,
     taught,
+    staff,
+    teaches,
   ] = await Promise.all([
     rows<Row>(db.from("subscriptions").select("*").eq("user_id", clerkId)),
     rows<Row>(db.from("plan_grants").select("*").in("user_id", [clerkId, id])),
@@ -328,15 +364,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .is("ended_at", null)
         .limit(1)
     ),
-    rows<{ id: string; scheduled_start: string; status: string; duration_minutes: number | null }>(
-      db
-        .from("bookings")
-        .select("id, scheduled_start, status, duration_minutes")
-        .or(`student_id.eq.${id},tutor_id.eq.${id}`)
-        .is("cohort_id", null)
-        .order("scheduled_start", { ascending: false })
-        .limit(30)
-    ),
+    loadSessionsOf(id, isTutor, now),
     rows<{ id: string; body: string; created_at: string; author_user_id: string | null }>(
       db
         .from("crm_notes")
@@ -349,15 +377,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .limit(30)
     ),
     answeredBy(db, clerkId),
-    rows<{ started_at: string }>(
-      db
-        .from("quiz_runs")
-        .select("started_at")
-        .eq("student_id", clerkId)
-        .order("started_at", { ascending: false })
-        .limit(1)
-    ),
-    role === "tutor" || role === "affiliate_tutor"
+    isTutor
       ? rows<{ student_user_id: string }>(
           db
             .from("tutor_assignments")
@@ -366,16 +386,30 @@ export async function loadPerson(id: string): Promise<Person | null> {
             .is("ended_at", null)
         )
       : Promise.resolve([] as Array<{ student_user_id: string }>),
+    rows<{ role: string; school: School | School[] | null }>(
+      db
+        .from("school_members")
+        .select("role, school:schools!school_members_school_id_fkey (name, closed_at)")
+        .eq("user_id", id)
+        .order("created_at", { ascending: true })
+    ),
+    isTutor ? loadClassesOf(id, now) : Promise.resolve([]),
   ]);
 
   const subscriptions = subRows.map(mapSubscription);
   const grants = grantRows.map(mapGrant);
   // Pro from a tutor's code stands while the tutor's own plan does
   const sponsorIds = grants.flatMap((g) => (g.sponsorUserId ? [g.sponsorUserId] : []));
-  const [sponsors, seats] = await Promise.all([
+  const [sponsors, seats, why] = await Promise.all([
     loadSubscriptions([...new Set(sponsorIds)]),
     seatsFor(grantRows as unknown as GrantRow[]),
+    whyGiven(id, grants),
   ]);
+  const staffAt = staff.flatMap((m) =>
+    [m.school].flat().flatMap((s) => (s ? [{ ...s, admin: m.role === "admin" }] : []))
+  );
+  // the school their own portal opens: the first that is open (lib/school/access.ts)
+  const theirs = staffAt.find((s) => !s.closed_at) ?? staffAt[0];
   const plan = effectivePlan(
     subscriptions,
     grants,
@@ -426,6 +460,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .in("id", [...new Set(otherIds)])
     ))
       others.set(o.id, o);
+  const names = namesApart(others.values());
+  const called = (who: string) => names.get(who) ?? "Someone";
 
   return {
     id,
@@ -468,13 +504,13 @@ export async function loadPerson(id: string): Promise<Person | null> {
       guaranteed && !late
         ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
         : null,
-    answered,
-    lastActive: lastRun[0]?.started_at ?? null,
+    answered: answered.count,
+    lastActive: answered.last,
     family: links.map((l) => {
       const other = others.get(l.parent_user_id === id ? l.student_user_id : l.parent_user_id);
       return {
         id: other?.id ?? "",
-        name: fullName(other),
+        name: other ? called(other.id) : "Someone",
         role: other?.role ?? "",
         email: other?.email ?? null,
       };
@@ -489,26 +525,24 @@ export async function loadPerson(id: string): Promise<Person | null> {
     tutor: assignment[0]
       ? {
           id: assignment[0].tutor_user_id,
-          name: fullName(others.get(assignment[0].tutor_user_id)),
+          name: called(assignment[0].tutor_user_id),
         }
       : null,
-    sessions: sessions.map((s) => ({
-      id: s.id,
-      at: s.scheduled_start,
-      status: s.status,
-      minutes: s.duration_minutes,
-    })),
+    sessions,
+    teaches,
     notes: notes.map((n) => ({
       id: n.id,
       body: n.body,
       at: n.created_at,
-      author: n.author_user_id ? fullName(others.get(n.author_user_id)) : "Admin",
+      author: n.author_user_id ? called(n.author_user_id) : "Admin",
     })),
-    students: taught.map((t) => ({
+    students: [...new Map(taught.map((t) => [t.student_user_id, t])).values()].map((t) => ({
       id: t.student_user_id,
-      name: fullName(others.get(t.student_user_id)),
+      name: called(t.student_user_id),
     })),
     retakes: Number(u.diagnostic_retakes_remaining ?? 0),
+    school: theirs ? { name: theirs.name, admin: theirs.admin, closed: !!theirs.closed_at } : null,
+    why,
   };
 }
 
@@ -517,55 +551,37 @@ export async function loadPerson(id: string): Promise<Person | null> {
 export async function tutorChoices(): Promise<
   Array<{ id: string; name: string; calendar: boolean }>
 > {
-  const list = await rows<Row>(
-    adb()
-      .from("users")
-      .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
-      .eq("role", "tutor")
-      .not(...NOT_ERASED)
-      .limit(500)
-  );
-  return list
-    .map((u) => ({
-      id: String(u.id),
-      name: fullName(u),
-      calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
-    }))
+  const [list, school] = await Promise.all([
+    rows<Row>(
+      adb()
+        .from("users")
+        .select("id, first_name, last_name, email, cal_connected_at, cal_event_type_id")
+        .eq("role", "tutor")
+        .not(...NOT_ERASED)
+    ),
+    schoolStaff(),
+  ]);
+  return tellApart(
+    list
+      .filter((u) => !school.has(String(u.id)))
+      .map((u) => ({
+        id: String(u.id),
+        name: fullName(u),
+        email: typeof u.email === "string" ? u.email : null,
+        calendar: !!u.cal_connected_at && !!u.cal_event_type_id,
+      })),
+    (u) => u.email
+  )
+    .map(({ id, name, calendar }) => ({ id, name, calendar }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Classes a student can be placed in: not finished (cohortEnded: closed, archived, completed or its
- *  SAT past), with their seats. */
+ *  SAT past), with their seats, each under the name that tells it apart. */
 export async function openClasses(): Promise<
   Array<{ id: string; name: string; seats: number; filled: number }>
 > {
-  const db = adb();
-  // the Central day, as the Cohort check counts it (src/lib/dates/test-day.ts)
-  const today = centralDay();
-  const [classes, members] = await Promise.all([
-    rows<{
-      id: string;
-      name: string;
-      max_size: number | null;
-      status: string;
-      sat_date: string | null;
-      ended_at: string | null;
-      archived_at: string | null;
-    }>(
-      db
-        .from("cohorts")
-        .select("id, name, max_size, status, sat_date, ended_at, archived_at")
-        .is("archived_at", null)
-        .order("created_at", { ascending: false })
-    ),
-    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
-  ]);
-  return classes
-    .filter((c) => !cohortEnded(c, today))
-    .map((c) => ({
-      id: c.id,
-      name: c.name,
-      seats: c.max_size ?? 6,
-      filled: members.filter((m) => m.cohort_id === c.id).length,
-    }));
+  return (await listClasses())
+    .filter((c) => !c.ended)
+    .map((c) => ({ id: c.id, name: c.label, seats: c.seats, filled: c.filled }));
 }

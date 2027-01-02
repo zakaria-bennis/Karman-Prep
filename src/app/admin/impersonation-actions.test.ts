@@ -7,6 +7,8 @@ const s = vi.hoisted(() => ({
   insertFails: false,
   role: "admin",
   cookies: new Map<string, string>(),
+  target: "student",
+  schools: [] as Array<{ closed_at: string | null }>,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -36,10 +38,16 @@ vi.mock("@/lib/supabase/server", () => ({
 client.make = () => ({
   from: (table: string) => {
     const chain: Record<string, unknown> = {};
-    for (const k of ["select", "eq"]) chain[k] = () => chain;
+    for (const k of ["select", "eq", "in", "order", "range"]) chain[k] = () => chain;
+    if (table === "school_members")
+      chain.data = s.schools.map((school) => ({
+        user_id: "11111111-1111-4111-8111-111111111111",
+        role: "admin",
+        school,
+      }));
     chain.maybeSingle = async () =>
       table === "users"
-        ? { data: { id: "11111111-1111-4111-8111-111111111111", role: "student" }, error: null }
+        ? { data: { id: "11111111-1111-4111-8111-111111111111", role: s.target }, error: null }
         : { data: null, error: null };
     chain.insert = async (row: Record<string, unknown>) => {
       s.inserts.push({ table, row });
@@ -62,6 +70,30 @@ beforeEach(() => {
   s.insertFails = false;
   s.role = "admin";
   s.cookies.clear();
+  s.target = "student";
+  s.schools = [];
+});
+
+describe("where it lands", () => {
+  it.each(["tutor", "student", "parent"])(
+    "a school's own people (%s) land in the school's portal",
+    async (role) => {
+      s.target = role;
+      s.schools = [{ closed_at: "2026-01-01" }, { closed_at: null }];
+      await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/school");
+      expect(s.cookies.get("kp-as-user")).toBe("11111111-1111-4111-8111-111111111111");
+    }
+  );
+  it("a parent at no school lands on the parent portal", async () => {
+    s.target = "parent";
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/dashboard/parent");
+  });
+  it("a tutor of ours, and one whose school is closed, land where they did", async () => {
+    s.target = "tutor";
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/tutor");
+    s.schools = [{ closed_at: "2026-01-01" }];
+    await expect(actionImpersonateUser(TARGET)).rejects.toThrow("redirect:/tutor");
+  });
 });
 
 describe("view as is recorded", () => {
@@ -93,6 +125,13 @@ describe("view as is recorded", () => {
     await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/people");
     expect(s.inserts[0]?.row).toMatchObject({ event: "stop", target_user_id: TARGET });
     expect(s.cookies.size).toBe(0);
+  });
+  it("goes back to where it was started: the person, or Settings for a role", async () => {
+    s.cookies.set("kp-as-user", TARGET);
+    s.cookies.set("kp-as-role", "student");
+    await expect(actionClearImpersonation()).rejects.toThrow(`redirect:/admin/people/${TARGET}`);
+    s.cookies.set("kp-as-role", "student");
+    await expect(actionClearImpersonation()).rejects.toThrow("redirect:/admin/settings#view-as");
   });
 });
 

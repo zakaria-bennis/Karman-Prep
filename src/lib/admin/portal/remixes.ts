@@ -8,11 +8,12 @@ import type { Who } from "@/lib/ai/parts";
 import { readSwitches } from "@/lib/ai/switches";
 import type { BlindSolve, SideBySide } from "@/lib/remix/draft";
 import type { Remix } from "@/lib/remix/check";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { remixReview } from "@/lib/remix/review";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import { loadAsStudent, type Shown } from "./as-student";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 
 export type RemixStatus = "making" | "ready" | "failed" | "pulled";
 export interface AdminRemix {
@@ -29,6 +30,8 @@ export interface AdminRemix {
   right: number;
   /** What students said is wrong with it. */
   problems: Array<{ who: string; said: string }>;
+  /** Among the newest ones; the others are listed because they were reported or taken out. */
+  latest: boolean;
 }
 export interface RemixPair {
   id: string;
@@ -42,6 +45,8 @@ export interface RemixPair {
 }
 export interface RemixList {
   list: AdminRemix[];
+  /** How many there are in all. */
+  all: number;
   /** Of the last thirty days. */
   counts: { ready: number; pulled: number; failed: number; answered: number; right: number };
   /** Who has it (/admin/ai); null when that could not be read. */
@@ -56,6 +61,7 @@ type Row = {
   status: RemixStatus;
   question: StudentQuizQuestion | null;
   created_at: string;
+  seq: number;
 };
 type TryRow = {
   remix_id: string;
@@ -77,16 +83,50 @@ const plain = (t: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The latest ones, newest first; null when they could not be read. */
+/** The latest ones, and every one reported or taken out, newest first; null when they could not be read. */
 export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
   const db = adb();
-  const { data, error } = await db
-    .from("question_remixes")
-    .select("id, source_question_id, skill72, asked_by, status, question, created_at")
-    .order("seq", { ascending: false })
-    .limit(LATEST);
-  if (error) return null;
-  const rows = (data ?? []) as Row[];
+  const COLUMNS = "id, source_question_id, skill72, asked_by, status, question, created_at, seq";
+  const [newest, settled] = await Promise.all([
+    db
+      .from("question_remixes")
+      .select(COLUMNS, { count: "exact" })
+      .order("seq", { ascending: false })
+      .limit(LATEST),
+    Promise.all([
+      readAllCounted<Row>((from, to, count) =>
+        db
+          .from("question_remixes")
+          .select(COLUMNS, count)
+          .eq("status", "pulled")
+          .order("id")
+          .range(from, to)
+      ),
+      readAllCounted<{ remix_id: string }>((from, to, count) =>
+        db
+          .from("question_remix_tries")
+          .select("remix_id", count)
+          .not("problem", "is", null)
+          .order("remix_id")
+          .order("student_id")
+          .range(from, to)
+      ),
+    ]).catch(() => null),
+  ]);
+  if (newest.error || !settled) return null;
+  const [out, told] = settled;
+  const known = new Map([...((newest.data ?? []) as Row[]), ...out].map((r) => [r.id, r] as const));
+  const older = await readByIds(
+    [...new Set(told.map((t) => t.remix_id))].filter((x) => !known.has(x)),
+    async (some) => {
+      const { data, error } = await db.from("question_remixes").select(COLUMNS).in("id", some);
+      if (error) throw error;
+      return (data ?? []) as Row[];
+    }
+  ).catch(() => null);
+  if (!older) return null;
+  const rows = [...known.values(), ...older].sort((a, b) => b.seq - a.seq);
+  const latest = new Set(((newest.data ?? []) as Row[]).map((r) => r.id));
   const since = new Date(now - 30 * DAY).toISOString();
   const month = (status: RemixStatus) =>
     db
@@ -102,41 +142,44 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       .gte("given_at", since);
   const [switches, tries, ready, pulled, failed, answered, right] = await Promise.all([
     readSwitches(),
-    rows.length
-      ? db
+    readAllOf<TryRow>(
+      rows.map((r) => r.id),
+      (some, from, to, count) =>
+        db
           .from("question_remix_tries")
-          .select("remix_id, student_id, is_correct, answer, problem")
-          .in(
-            "remix_id",
-            rows.map((r) => r.id)
-          )
-          .limit(5000)
-      : { data: [], error: null },
+          .select("remix_id, student_id, is_correct, answer, problem", count)
+          .in("remix_id", some)
+          .order("remix_id")
+          .order("student_id")
+          .range(from, to)
+    ).catch(() => null),
     month("ready"),
     month("pulled"),
     month("failed"),
     answers(),
     answers().eq("is_correct", true),
   ]);
-  if (tries.error || ready.error || pulled.error || failed.error || answered.error || right.error)
+  if (!tries || ready.error || pulled.error || failed.error || answered.error || right.error)
     return null;
-  const given = (tries.data ?? []) as TryRow[];
+  const triesOf = Map.groupBy(tries, (t) => t.remix_id);
   const who = new Map<string, string>();
   const ids = [
     ...new Set([
       ...rows.map((r) => r.asked_by),
-      ...given.filter((t) => t.problem).map((t) => t.student_id),
+      ...tries.filter((t) => t.problem).map((t) => t.student_id),
     ]),
   ];
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data: users } = await db
+  const people = await readByIds(ids, async (some) => {
+    const { data } = await db
       .from("users")
-      .select("clerk_id, first_name, last_name, email")
-      .in("clerk_id", ids.slice(i, i + 200));
-    for (const u of (users ?? []) as Array<{ clerk_id: string } & Parameters<typeof fullName>[0]>)
-      who.set(u.clerk_id, fullName(u));
-  }
+      .select("id, clerk_id, first_name, last_name, email")
+      .in("clerk_id", some);
+    return (data ?? []) as Array<{ id: string; clerk_id: string } & Parameters<typeof fullName>[0]>;
+  });
+  const names = namesApart(people);
+  for (const u of people) who.set(u.clerk_id, names.get(u.id) ?? fullName(u));
   return {
+    all: newest.count ?? rows.length,
     who: switches?.remix ?? null,
     counts: {
       ready: ready.count ?? 0,
@@ -146,10 +189,11 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       right: right.count ?? 0,
     },
     list: rows.map((r) => {
-      const mine = given.filter((t) => t.remix_id === r.id);
+      const mine = triesOf.get(r.id) ?? [];
       const skill = skill72(r.skill72);
       return {
         id: r.id,
+        latest: latest.has(r.id),
         status: r.status,
         skill: skill?.name ?? named(r.skill72),
         math: skill ? skill.section === "Math" : r.skill72.startsWith("m-"),

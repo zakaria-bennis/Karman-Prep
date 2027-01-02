@@ -8,6 +8,7 @@
 import { useRef, useState, useTransition } from "react";
 import { Upload, Trash2, ExternalLink, Link2, Video, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSure } from "@/app/admin/_portal/sure";
 import { actionSaveVideoURL, actionUploadVideo, actionDeleteVideo } from "@/app/admin/actions";
 
 // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
@@ -82,8 +83,14 @@ export default function VideoUploader({
     }
   }
 
+  const { sure, sheet } = useSure();
   async function handleDelete() {
-    if (!confirm("Remove the current video? The file will also be deleted from storage.")) return;
+    const yes = await sure({
+      title: "Remove this video?",
+      say: "If you uploaded the file here, it is deleted too.",
+      yes: "Remove it",
+    });
+    if (!yes) return;
     startTransition(async () => {
       try {
         await actionDeleteVideo(nodeId, storagePath);
@@ -101,6 +108,7 @@ export default function VideoUploader({
 
   return (
     <div className="space-y-8">
+      {sheet}
       {/* Current video preview */}
       <section>
         <h2 className="mb-1 text-base font-bold text-[color:var(--ink)]">Current video</h2>
@@ -214,7 +222,8 @@ export default function VideoUploader({
           <button
             onClick={handleSaveUrl}
             disabled={pending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--accent)] px-4 py-2.5 text-sm font-semibold text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)] disabled:opacity-60"
+            className="wb-btn"
+            data-variant="primary"
           >
             {pending ? "Saving…" : "Save URL"}
           </button>

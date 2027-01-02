@@ -2,15 +2,26 @@
 // narrow by role; each row opens the person's page.
 import type { Metadata } from "next";
 import Link from "next/link";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal/people";
+import { First } from "../_portal/First";
 import SearchBox from "../_portal/SearchBox";
-import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when } from "../_portal/ui";
+import { shownOf } from "../_portal/shown";
+import { Avatar, Chip, Empty, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "People | Karman admin" };
+export const metadata: Metadata = { title: "People" };
 export const dynamic = "force-dynamic";
 
-const SHOWN = 200;
+/** Everyone with the role is in a group: a school's teachers and outside tutors stand with our own tutors, whom Private
+ *  counts alone. */
+const GROUP: Record<RoleFilter, string> = {
+  all: "Everyone",
+  student: "Students",
+  parent: "Parents",
+  tutor: "Tutors and school staff",
+  admin: "Admins",
+};
 
 export default async function PeoplePage({
   searchParams,
@@ -24,14 +35,25 @@ export default async function PeoplePage({
   const role: RoleFilter =
     roleQ && (ROLES as readonly string[]).includes(roleQ) ? (roleQ as RoleFilter) : "all";
   const q = one("q") ?? "";
-  const { people, counts } = await listPeople({ q, role, plan: one("plan") });
+  const plan = one("plan");
+  const read = await listPeople({ q, role, plan }).catch((err: unknown) => {
+    console.error("[admin/people] the list could not be read", err);
+    return null;
+  });
+  if (!read) return <DidntLoad />;
+  const { people, counts } = read;
   const now = Date.now();
+  const shown = shownOf(sp.show);
   const href = (r: RoleFilter) => {
     const p = new URLSearchParams();
     if (r !== "all") p.set("role", r);
     if (q) p.set("q", q);
     return `/admin/people${p.size ? `?${p}` : ""}`;
   };
+  // the list as it is: its next ones are of the same people
+  const here = new URLSearchParams(
+    Object.entries({ role: role === "all" ? "" : role, q, plan: plan ?? "" }).filter(([, v]) => v)
+  );
 
   return (
     <div className={ui.stack}>
@@ -45,8 +67,8 @@ export default async function PeoplePage({
               aria-current={r === role ? "page" : undefined}
               scroll={false}
             >
-              {r === "all" ? "Everyone" : `${roleWord(r)}s`}
-              <small>{counts[r] ?? 0}</small>
+              {GROUP[r]}
+              <small>{show(counts[r] ?? 0)}</small>
             </Link>
           ))}
         </nav>
@@ -60,7 +82,7 @@ export default async function PeoplePage({
           </Empty>
         ) : (
           <Rows label="People">
-            {people.slice(0, SHOWN).map((p) => (
+            {people.slice(0, shown).map((p) => (
               <Row
                 key={p.id}
                 href={`/admin/people/${p.id}`}
@@ -70,16 +92,21 @@ export default async function PeoplePage({
                 end={
                   <>
                     <Chip>{p.plan}</Chip>
-                    <span className={ui.note}>{when(p.createdAt, now)}</span>
+                    <span className={ui.note}>
+                      Joined{" "}
+                      {when(p.createdAt, now).replace(/^(Today|Yesterday)/, (d) => d.toLowerCase())}
+                    </span>
                   </>
                 }
               />
             ))}
           </Rows>
         )}
-        {people.length > SHOWN && (
-          <p className={ui.note}>The first {SHOWN} are shown. Search to find anyone else.</p>
-        )}
+        <First
+          n={Math.min(people.length, shown)}
+          of={people.length}
+          path={`/admin/people?${here}`}
+        />
       </Pane>
     </div>
   );

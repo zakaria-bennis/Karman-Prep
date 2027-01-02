@@ -126,7 +126,7 @@ describe("setTutorRate", () => {
       ok: true,
       message: "Rate saved.",
     });
-    const [op] = db.ops;
+    const op = db.ops.find((o) => o.action === "update")!;
     expect(op).toMatchObject({ table: "users", action: "update", payload: { hourly_rate: 42.5 } });
     expect(has(op, "eq", "id", T1)).toBe(true);
     expect(has(op, "eq", "role", "tutor")).toBe(true);

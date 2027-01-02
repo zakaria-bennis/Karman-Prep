@@ -242,6 +242,8 @@ describe("checking new words", () => {
   });
 
   it("refuses empty words, the same words and words much longer than the old ones", () => {
+    for (const sign of ["\u200b", "\u202e", "\u2066", "\u3164"])
+      expect(wordsLock(`Ask us ${sign}anything.`, was, was)).toMatch(/hidden sign/);
     expect(wordsLock("   ", was, was)).toMatch(/Write the new words/);
     expect(wordsLock(was, was, was)).toMatch(/already the words/);
     expect(maxLength(was)).toBe(Math.ceil(was.length * 1.4));

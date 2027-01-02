@@ -4,6 +4,8 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { calledIn, ofClaim, ofProClaim, ofReport } from "@/lib/admin/portal/apart";
+import { adb, count } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { adminReports } from "@/lib/score-reports/store";
@@ -26,6 +28,7 @@ import {
   when,
   type Tone,
 } from "../_portal/ui";
+import { First } from "../_portal/First";
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
 import ProgramClaims from "./ProgramClaims";
@@ -34,7 +37,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_GUARANTEE_EARLIER as EARLIER, proRulesFor } from "@/lib/marketing/offer";
 import { PRO_FREE, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 
-export const metadata: Metadata = { title: "Claims | Karman admin" };
+export const metadata: Metadata = { title: "Claims" };
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -60,6 +63,8 @@ const WHY = {
   bad_total: "Placement exam total unreadable",
 } as const;
 
+const reportsCount = () => adb().from("score_reports").select("*", { count: "exact", head: true });
+
 export default async function ClaimsPage({
   searchParams,
 }: {
@@ -69,19 +74,25 @@ export default async function ClaimsPage({
   const sp = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
   const now = Date.now();
-  const [claims, reports, guaranteed, toSet, proClaims, programClaims] = await Promise.all([
-    listClaimsForAdmin().catch(() => []),
-    adminReports().catch(() => []),
-    tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
-    tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
-    adminClaims().catch(() => []),
-    adminGuaranteeClaims().catch(() => null),
-  ]);
+  const [claims, reports, guaranteed, toSet, proClaims, programClaims, toCheck, allReports] =
+    await Promise.all([
+      listClaimsForAdmin().catch(() => []),
+      adminReports().catch(() => []),
+      tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
+      tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
+      adminClaims().catch(() => []),
+      adminGuaranteeClaims().catch(() => null),
+      // counted, not taken from the list: it holds the newest ones only
+      count(reportsCount().is("reviewed_at", null)),
+      tab === "reports" ? count(reportsCount()) : null,
+    ]);
   const proWaiting = [...proClaims, ...(programClaims ?? [])].filter(
     (c) => c.status === "submitted"
   );
+  const claimOf = calledIn(claims, ofClaim);
+  const reportOf = calledIn(reports, ofReport);
+  const proOf = calledIn(proClaims, ofProClaim);
   const waiting = claims.filter((c) => c.status === "submitted");
-  const toCheck = reports.filter((r) => !r.reviewVerdict);
 
   return (
     <div className={ui.stack}>
@@ -95,9 +106,9 @@ export default async function ClaimsPage({
           />
           <Figure
             label="Reports to check"
-            value={show(toCheck.length)}
+            value={show(toCheck)}
             href="/admin/claims?tab=reports"
-            tone={toCheck.length ? "warn" : undefined}
+            tone={toCheck ? "warn" : undefined}
           />
           <Figure
             label="Paid out"
@@ -138,7 +149,7 @@ export default async function ClaimsPage({
                   <Row
                     key={c.id}
                     href={`/admin/scholarship/${c.id}`}
-                    title={c.studentName}
+                    title={claimOf(c)}
                     detail={[
                       c.cohortName,
                       (c.extracted_total_score ?? c.declared_total_score)
@@ -172,15 +183,16 @@ export default async function ClaimsPage({
                   title={
                     r.link ? (
                       <a className={ui.link} href={r.link} target="_blank" rel="noreferrer">
-                        {r.studentName ?? r.readName ?? "A student"}
+                        {reportOf(r)}
                       </a>
                     ) : (
-                      (r.studentName ?? r.readName ?? "A student")
+                      reportOf(r)
                     )
                   }
                   detail={[
                     r.kind === "before" ? "Starting score" : "Final score",
                     r.total ? String(r.total) : "not read",
+                    r.link ? null : "no report to open",
                     r.flags[0]?.say,
                     day(r.uploadedAt),
                   ]
@@ -202,6 +214,7 @@ export default async function ClaimsPage({
               ))}
             </Rows>
           )}
+          {allReports !== null && <First n={reports.length} of={allReports} />}
         </Pane>
       )}
 
@@ -221,14 +234,18 @@ export default async function ClaimsPage({
           ) : (
             <Rows label="Pro guarantee claims">
               {proClaims.map((c) => {
-                const [word, tone] = STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
-                  c.status,
-                  undefined,
-                ];
+                // approved with free Pro is saved as "paid": no money went anywhere
+                const [word, tone]: [string, Tone] =
+                  c.status === "paid" && c.remedy !== "refund"
+                    ? ["Approved", "good"]
+                    : (STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
+                        c.status,
+                        undefined,
+                      ]);
                 return (
                   <Fragment key={c.id}>
                     <Row
-                      title={c.studentName ?? c.email ?? "A student"}
+                      title={proOf(c)}
                       detail={[
                         `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
                         c.finalScore === c.finalRead
@@ -250,7 +267,7 @@ export default async function ClaimsPage({
                       <li className={ui.rowUnder}>
                         <ProClaimDecision
                           id={c.id}
-                          who={c.studentName ?? c.email ?? "this student"}
+                          who={proOf(c)}
                           earlier={proRulesFor(c.startDay).earlier}
                           paid={c.paid && { ...c.paid, through: day(c.paid.through) }}
                         />

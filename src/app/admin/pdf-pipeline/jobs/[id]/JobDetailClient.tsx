@@ -21,12 +21,12 @@ import { STAGE_LABEL } from "@/types/pdf-job";
 // ── Pipeline stage definitions for the v2 (Gemini) flow ──
 //   Order matters: rendered top-to-bottom as a checklist.
 const V2_STAGES = [
-  { key: "extracting", label: "Extract questions" },
-  { key: "figures", label: "Crop figures" },
-  { key: "csv", label: "Generate CSV" },
-  { key: "importing", label: "Write to database" },
-  { key: "filling", label: "Generate explanations" },
-  { key: "grading", label: "Validate answer keys" },
+  { key: "extracting", label: "Read questions" },
+  { key: "figures", label: "Cut out pictures" },
+  { key: "csv", label: "Make a list" },
+  { key: "importing", label: "Save to the bank" },
+  { key: "filling", label: "Write explanations" },
+  { key: "grading", label: "Check answers" },
 ] as const;
 
 type Stage = (typeof V2_STAGES)[number];
@@ -53,17 +53,19 @@ const STAGE_PILL: Record<StageState, { label: string; tone: Tone }> = {
   failed: { label: "Failed", tone: "fail" },
 };
 
+const many = (n: number | string, what: string) => `${n} ${what}${Number(n) === 1 ? "" : "s"}`;
+
 function stageDetail(stage: Stage, s: StageState, job: PdfProcessingJob): string | null {
   const stats = job.progress?.stats ?? {};
   const parts: string[] = [];
   if (stage.key === "extracting" && typeof stats.questions_extracted === "number") {
-    parts.push(`${stats.questions_extracted} questions`);
+    parts.push(many(stats.questions_extracted, "question"));
   }
   if (stage.key === "figures" && typeof stats.figures_extracted === "number") {
-    parts.push(`${stats.figures_extracted} figures`);
+    parts.push(many(stats.figures_extracted, "picture"));
   }
   if (s === "active" && job.progress?.message) parts.push(job.progress.message);
-  return parts.length ? parts.join(" · ") : null;
+  return parts.length ? parts.join(", ") : null;
 }
 
 export default function JobDetailClient({ initialJob }: { initialJob: PdfProcessingJob }) {
@@ -145,7 +147,7 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
       {job.status === "failed" && job.error_message && (
         <div className="wb-alert" role="alert">
           <b>
-            Failed at stage:{" "}
+            Failed at this step:{" "}
             <code>{job.progress?.error_stage ?? job.progress?.stage ?? "unknown"}</code>
           </b>
           <pre
@@ -165,7 +167,7 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
               rel="noreferrer"
               style={{ display: "inline-block", marginTop: 8, fontWeight: 600 }}
             >
-              View full logs on GitHub Actions
+              See the full record
             </a>
           )}
         </div>
@@ -173,12 +175,12 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
 
       {/* Pipeline stage checklist */}
       <WbTable<Stage>
-        caption="Pipeline stages"
+        caption="Steps"
         rows={[...V2_STAGES]}
         rowKey={(s) => s.key}
-        empty="No stages."
+        empty="No steps"
         columns={[
-          { key: "stage", label: "Stage", cell: (s) => s.label },
+          { key: "stage", label: "Step", cell: (s) => s.label },
           {
             key: "status",
             label: "Status",
@@ -198,15 +200,15 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
       {/* Footer: result links when complete */}
       {job.status === "complete" && (
         <div className="wb-alert" data-tone="ok" role="status">
-          <b>Pipeline complete.</b>{" "}
+          <b>Finished.</b>{" "}
           {typeof job.progress?.stats?.questions_extracted === "number" && (
             <>
-              {job.progress.stats.questions_extracted} questions extracted,{" "}
-              {job.progress?.stats?.figures_extracted ?? 0} figures.{" "}
+              {many(job.progress.stats.questions_extracted, "question")},{" "}
+              {many(job.progress?.stats?.figures_extracted ?? 0, "picture")}.{" "}
             </>
           )}
           <Link href={`/admin/questions/review?source_pdf=${encodeURIComponent(job.source_pdf)}`}>
-            View extracted questions in the review queue
+            See its questions on the review page
           </Link>
         </div>
       )}
@@ -215,7 +217,7 @@ export default function JobDetailClient({ initialJob }: { initialJob: PdfProcess
       {polling && job.progress?.github_run_url && (
         <p className="wb-note">
           <a href={job.progress.github_run_url} target="_blank" rel="noreferrer">
-            Watching GitHub Actions run
+            See it running
           </a>
         </p>
       )}

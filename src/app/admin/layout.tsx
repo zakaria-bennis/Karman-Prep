@@ -4,6 +4,7 @@
 // (src/lib/admin/portal/guard.ts, src/lib/auth/admin-guard.ts).
 // ============================================================
 
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { readAccount } from "@/lib/auth/account-read";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -11,6 +12,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { badgesOf, loadWaiting } from "@/lib/admin/portal/waiting";
 import AdminPortal from "./_portal/AdminPortal";
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
+
+/** Each page gives its own name alone. Absolute, or the site's own template would add "| Karman" after it. */
+export const metadata: Metadata = {
+  title: { absolute: "Karman admin", template: "%s | Karman admin" },
+};
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { userId } = await safeAuth();

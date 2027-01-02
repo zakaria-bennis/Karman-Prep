@@ -18,12 +18,14 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { logByClerk } from "@/lib/admin/portal/act-log";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import type { Database } from "@/types/supabase";
 import type { Json } from "@/types/supabase";
 import type { QuestionTableData } from "@/types/question-table";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
 import { parseExplanationFigure } from "@/lib/figures/explanation-figure";
+import { CHANGED, wouldWipe, type Saved } from "@/lib/admin/changed";
 import { inspectedQuestionEditSchema, restoreVersionInputSchema } from "./schemas";
 
 async function guardAdmin(): Promise<string> {
@@ -76,6 +78,35 @@ export interface InspectedQuestionEdit {
   explanation_figure?: unknown;
   /** Curriculum concept slug (one of the 89 in src/data/curriculum). */
   concept_slug?: string;
+  /** What each of these fields held when he opened it, in the same shape. */
+  was: Record<string, unknown>;
+}
+
+type StoredQuestion = Record<string, unknown> & {
+  answer_choices: { letter: string; choice_text: string; choice_table_data?: unknown }[];
+};
+
+/** Whether this edit would wipe one saved since he opened the question. */
+function wiped({ questionId: _, was, ...next }: InspectedQuestionEdit, row: StoredQuestion) {
+  const choice = (letter: string) => row.answer_choices.find((c) => c.letter === letter);
+  const byLetter: Record<string, (letter: string) => unknown> = {
+    choices: (letter) => choice(letter)?.choice_text,
+    choice_tables: (letter) => choice(letter)?.choice_table_data,
+  };
+  return Object.entries(next).some(([field, value]) => {
+    if (value === undefined) return false;
+    const stored = byLetter[field];
+    if (stored)
+      return Object.entries(value as object).some(([letter, words]) =>
+        wouldWipe(
+          (was[field] as Record<string, unknown> | undefined)?.[letter],
+          stored(letter),
+          words
+        )
+      );
+    const column = field === "explanations_per_choice" ? "explanation_per_choice" : field;
+    return wouldWipe(was[field], row[column], value);
+  });
 }
 
 export async function actionUpdateInspectedQuestion(
@@ -84,7 +115,7 @@ export async function actionUpdateInspectedQuestion(
   // "preview" so /admin/questions/inspect/[id]'s history list can show
   // where each edit came from.
   source: "inspector" | "preview" = "inspector"
-): Promise<void> {
+): Promise<Saved> {
   inspectedQuestionEditSchema.parse(input);
   const userId = await guardAdmin();
   const { createAdminClient } = await import("@/lib/supabase/server");
@@ -103,6 +134,7 @@ export async function actionUpdateInspectedQuestion(
     .maybeSingle();
   if (beforeErr) throw beforeErr;
   if (!beforeRow) throw new Error(`Question ${input.questionId} not found`);
+  if (wiped(input, beforeRow as unknown as StoredQuestion)) return { ok: false, error: CHANGED };
   const beforeSnapshot = buildSnapshot(beforeRow as unknown as Parameters<typeof buildSnapshot>[0]);
 
   // ── 1. quiz_questions row update ───────────────────────────
@@ -136,11 +168,13 @@ export async function actionUpdateInspectedQuestion(
     patch.explanation_per_choice = Object.keys(epc).length > 0 ? epc : null;
   }
 
-  const { error: qErr } = await supabase
-    .from("quiz_questions")
-    .update(patch)
-    .eq("id", input.questionId);
+  // one saved between the read above and this write is not wiped either
+  const write = supabase.from("quiz_questions").update(patch).eq("id", input.questionId);
+  const { data: written, error: qErr } = await (
+    beforeRow.updated_at ? write.eq("updated_at", beforeRow.updated_at) : write
+  ).select("id");
   if (qErr) throw qErr;
+  if (!written?.length) return { ok: false, error: CHANGED };
 
   // ── 2. answer_choices updates (MC choice text + is_correct) ─
   type AnswerLetter = "A" | "B" | "C" | "D";
@@ -181,6 +215,15 @@ export async function actionUpdateInspectedQuestion(
     if (r2) throw r2;
   }
 
+  const answerMoved =
+    input.correct_answer !== undefined && input.correct_answer !== beforeRow.correct_answer;
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${input.questionId}`,
+    answerMoved ? "Edited a question and its right answer" : "Edited a question"
+  );
+
   // Snapshot AFTER state and record the history row.
   const { data: afterRow, error: afterErr } = await supabase
     .from("quiz_questions")
@@ -205,6 +248,7 @@ export async function actionUpdateInspectedQuestion(
   if (source === "preview") {
     revalidatePath("/admin/questions/preview");
   }
+  return { ok: true };
 }
 
 // ── Preview-page wrapper ─────────────────────────────────────
@@ -214,7 +258,7 @@ export async function actionUpdateInspectedQuestion(
 // edit_source = "preview" so the inspect page's edit log can
 // distinguish where each edit came from.
 
-export async function actionUpdatePreviewQuestion(input: InspectedQuestionEdit): Promise<void> {
+export async function actionUpdatePreviewQuestion(input: InspectedQuestionEdit): Promise<Saved> {
   return actionUpdateInspectedQuestion(input, "preview");
 }
 
@@ -225,7 +269,9 @@ export async function actionUpdatePreviewQuestion(input: InspectedQuestionEdit):
  *  restore action itself is auditable + further reversible).
  *
  *  Restores quiz_questions row fields AND answer_choices in lockstep
- *  with the snapshot's `choices` array. */
+ *  with the snapshot's `choices` array. Whether students get the question is
+ *  not part of an edit and stays as it is now: an old version saved while the
+ *  question was held back must not take it out of a practice exam. */
 export async function actionRestoreQuestionVersion(input: {
   questionId: string;
   historyId: string;
@@ -283,7 +329,6 @@ export async function actionRestoreQuestionVersion(input: {
     concept_slug: target.concept_slug,
     domain: target.domain,
     topic_cluster: target.topic_cluster ?? undefined,
-    import_status: target.import_status,
     updated_at: new Date().toISOString(),
   } as unknown as QQUpdate;
   const { error: qErr } = await supabase
@@ -307,11 +352,18 @@ export async function actionRestoreQuestionVersion(input: {
     if (cErr) throw cErr;
   }
 
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${input.questionId}`,
+    "Took an edit to a question back"
+  );
+
   // 5. Record the restore as its own history entry.
   await insertHistoryRow({
     questionId: input.questionId,
     beforeState: currentSnapshot,
-    afterState: target,
+    afterState: { ...target, import_status: currentSnapshot.import_status },
     editedBy: userId,
     source: "inspector",
     note: `Restored to snapshot ${input.historyId}`,

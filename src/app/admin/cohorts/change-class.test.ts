@@ -13,16 +13,24 @@ vi.mock("@/lib/auth/admin-guard", () => ({
   AdminRequiredError: class extends Error {},
   requireAdmin: async () => ({ userId: "boss" }),
 }));
-vi.mock("@/lib/admin/portal/db", () => ({ adb: () => t.db.client }));
+vi.mock("@/lib/admin/portal/db", async (real) => ({
+  ...(await real<typeof import("@/lib/admin/portal/db")>()),
+  adb: () => t.db.client,
+}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => t.db.client }));
+vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
+vi.mock("@/lib/admin/portal/act-log", () => ({ logAbout: vi.fn() }));
+vi.mock("@/lib/admin/portal/pay-owed", () => ({ owesPay: async () => false }));
+vi.mock("@/lib/mail/welcome-team", () => ({ welcomeTeam: vi.fn() }));
 vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: vi.fn() }));
-vi.mock("../people/actions", () => ({ placeInClass: vi.fn() }));
 vi.mock("@/lib/classes/tell-tutor", () => ({
   tellTutorChanged: t.changed,
   tellTutorClosed: t.closed,
   tellTutorGiven: vi.fn(),
 }));
 
-import { closeClass, saveClass } from "./class-actions";
+import { setRole, takeOutOfClass, takeTutorAway } from "../people/actions";
+import { bringBack, closeClass, saveClass } from "./class-actions";
 
 const CLASS = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 const THEO = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5c";
@@ -73,10 +81,30 @@ beforeEach(() => {
 });
 
 describe("changing a class", () => {
+  it("changes only what is sent, so a name saved here keeps the seats another window saved", async () => {
+    tables.cohorts[0].max_size = 9;
+    expect(await saveClass({ cohortId: CLASS, name: "Tuesday" })).toMatchObject({ ok: true });
+    expect(tables.cohorts[0]).toMatchObject({
+      name: "Tuesday",
+      max_size: 9,
+      tutor_user_id: THEO,
+      sat_date: "2027-05-01",
+    });
+  });
+
   it("gives the new tutor the days still to come, never one that was held", async () => {
+    tables.users = [{ id: THEO, role: "tutor", first_name: "Theo", clerk_id: "user_theo" }];
     expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({ ok: true });
     expect(tables.sessions.map((s) => s.tutor_id)).toEqual([THEO, NINA, NINA]);
-    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO);
+    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO, true);
+  });
+
+  it("says, and tells, only the new tutor when the one it leaves is no longer a tutor", async () => {
+    tables.users = [{ id: THEO, role: "student", first_name: "Theo", clerk_id: "user_theo" }];
+    expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({
+      message: "Saved. The class and its new tutor are being emailed.",
+    });
+    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO, false);
   });
 
   it("is refused when the new tutor teaches then", async () => {
@@ -111,5 +139,138 @@ describe("closing a class", () => {
     expect(tables.cohorts[0].archived_at).not.toBeNull();
     expect(tables.sessions.map((s) => s.status)).toEqual(["scheduled", "cancelled", "scheduled"]);
     expect(t.closed).toHaveBeenCalledWith(CLASS);
+  });
+});
+
+describe("a tutor who stops being one", () => {
+  const MAYA = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5e";
+  const person = (id: string, first_name: string, last_name: string, role: string) => ({
+    id,
+    first_name,
+    last_name,
+    role,
+    email: null,
+  });
+  beforeEach(() => {
+    Object.assign(tables, {
+      users: [person(THEO, "Theo", "Park", "tutor"), person(MAYA, "Maya", "Reed", "student")],
+      tutor_assignments: [],
+      parent_student_links: [],
+      school_members: [],
+      tutor_applications: [],
+      live_events: [],
+      school_seats: [],
+      school_classes: [],
+      schools: [],
+    });
+  });
+  const change = () => setRole({ userId: THEO, role: "student" });
+
+  it("is held back by a class still open and by a student, both by name, with what to do", async () => {
+    tables.tutor_assignments = [{ tutor_user_id: THEO, student_user_id: MAYA, ended_at: null }];
+    expect(await change()).toEqual({
+      ok: false,
+      error:
+        "They still teach Cohort. In Classes, open each and press Change: give it to another tutor, or close it. They are still the tutor of Maya Reed. Give each another tutor on their own page.",
+    });
+    expect(tables.users[0].role).toBe("tutor");
+  });
+
+  it("is held back by a workshop that is coming, and not by one called off or over", async () => {
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    const at = (starts: string, over: object = {}) => ({
+      kind: "workshop",
+      host_user_id: THEO,
+      starts_at: starts,
+      ends_at: starts,
+      cancelled_at: null,
+      ...over,
+    });
+    tables.live_events = [
+      at("2020-01-05T23:30:00Z"),
+      at("2099-01-04T23:30:00Z", { cancelled_at: "2027-01-01T00:00:00Z" }),
+      at("2099-01-05T23:30:00Z"),
+    ];
+    expect(await change()).toEqual({
+      ok: false,
+      error:
+        "They still teach the workshop of Mon, Jan 5, 2099, 5:30 PM. In Workshops, pick someone else to teach, or call it off.",
+    });
+    expect(tables.users[0].role).toBe("tutor");
+    tables.live_events.pop();
+    expect(await change()).toMatchObject({ ok: true });
+  });
+
+  it("keeps a student of a school's class a student, and names the class and the school", async () => {
+    tables.school_seats = [
+      { student_user_id: MAYA, class_id: "k1", school_id: "s1", removed_at: null },
+    ];
+    tables.school_classes = [{ id: "k1", name: "Period 1", school_id: "s1", archived_at: null }];
+    tables.schools = [{ id: "s1", name: "Lakeside High", closed_at: null }];
+    const grow = () => setRole({ userId: MAYA, role: "tutor" });
+    expect(await grow()).toEqual({
+      ok: false,
+      error:
+        "They are still a student in Period 1 at Lakeside High. Ask the school to take them out first.",
+    });
+    expect(tables.users[1].role).toBe("student");
+    // a school that is closed holds nobody
+    tables.schools[0].closed_at = "2027-01-01T00:00:00Z";
+    expect(await grow()).toMatchObject({ ok: true });
+  });
+
+  it("says when a new tutor is on a school's staff, for no list of our tutors has them", async () => {
+    tables.schools = [{ id: "s1", name: "Lakeside High", closed_at: null }];
+    tables.school_members = [{ user_id: MAYA, school_id: "s1", role: "admin" }];
+    expect(await setRole({ userId: MAYA, role: "tutor" })).toEqual({
+      ok: true,
+      message:
+        "Role changed. Maya Reed is a Karman tutor now. They are still on the staff of Lakeside High, so they cannot be given Karman classes or students.",
+    });
+  });
+
+  it("does not say a student was taken out of a class they are no longer in", async () => {
+    tables.cohort_members[0].user_id = MAYA;
+    const out = () => takeOutOfClass({ userId: MAYA, cohortId: CLASS });
+    expect(await out()).toMatchObject({ ok: true });
+    expect(await out()).toEqual({
+      ok: false,
+      error: "They are not in Cohort any more. Reload to see where they are.",
+    });
+  });
+
+  it("is not held back by a closed class, which says so when it is brought back", async () => {
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    expect(await bringBack({ cohortId: CLASS })).toEqual({
+      ok: true,
+      message: "Back in the list.",
+    });
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    expect(await change()).toMatchObject({ ok: true });
+    expect(tables.users[0].role).toBe("student");
+    expect(await bringBack({ cohortId: CLASS })).toEqual({
+      ok: true,
+      message:
+        "Back in the list. Theo Park is no longer a tutor. Open the class, press Change, and pick another one.",
+    });
+    expect(tables.cohorts[0].archived_at).toBeNull();
+  });
+
+  it("keeps a student a student while they sit in a class or have a tutor, and says how to get on", async () => {
+    tables.cohort_members[0].user_id = MAYA;
+    tables.tutor_assignments = [{ tutor_user_id: THEO, student_user_id: MAYA, ended_at: null }];
+    const grow = () => setRole({ userId: MAYA, role: "parent" });
+    expect(await grow()).toEqual({
+      ok: false,
+      error:
+        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Remove the tutor under Work, Class.",
+    });
+    expect(tables.users[1].role).toBe("student");
+    expect(await takeTutorAway({ userId: MAYA, tutorId: THEO })).toMatchObject({ ok: true });
+    expect(await grow()).toMatchObject({ ok: false });
+    // a class whose SAT has passed holds nobody
+    tables.cohorts[0].sat_date = "2027-03-01";
+    expect(await grow()).toMatchObject({ ok: true });
+    expect(tables.users[1].role).toBe("parent");
   });
 });

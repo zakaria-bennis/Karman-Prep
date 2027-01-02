@@ -12,15 +12,20 @@
 // preview to thread through that pipeline.
 // ============================================================
 
+import type { Saved } from "@/lib/admin/changed";
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import ChartFigure from "@/components/learn/ChartFigure";
+import FigureFrame from "@/components/learn/FigureFrame";
 import GeometryFigure from "@/components/learn/GeometryFigure";
+import { MissingFigure } from "@/app/admin/bank/MissingFigure";
+import { drawnFigure } from "@/lib/figures/question-figure";
 import { cn } from "@/lib/utils";
 import type { QuizQuestionWithChoices, AnswerLetter } from "@/types/quiz";
+import { leaving } from "@/app/admin/_portal/unsaved";
 import { EditableMathText } from "./EditableMathText";
 import { EditedChip } from "@/components/admin/EditedChip";
 import { TableChoiceOption } from "@/components/learn/quiz/TableChoiceOption";
@@ -33,7 +38,7 @@ const LETTERS: AnswerLetter[] = ["A", "B", "C", "D"];
 export interface PreviewEditProps {
   questionId: string;
   editedFields: Set<string>;
-  onSave: (field: string, value: string) => Promise<void>;
+  onSave: (field: string, value: string, was: string) => Promise<Saved>;
 }
 
 export function QuestionPreview({
@@ -97,7 +102,7 @@ export function QuestionPreview({
         Reset
       </button>
       <button
-        onClick={() => setShowExplanations(true)}
+        onClick={() => leaving(() => setShowExplanations(true))}
         className="rounded-xl bg-[color:var(--accent)] px-8 py-3 text-sm font-semibold text-[color:var(--accent-ink)] underline-offset-4 transition-colors hover:bg-[color:var(--accent)] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ink)] active:bg-[color:var(--accent)] active:underline"
       >
         Show explanations
@@ -196,7 +201,15 @@ export function QuestionPreview({
                 {showCorrect ? <Check className="h-3.5 w-3.5" /> : letter}
               </span>
               <span className="flex-1 text-[16px] leading-[1.5] text-[color:var(--ink)]">
-                <MathText text={choice.choice_text} />
+                {choice.choice_figure_spec ? (
+                  <FigureFrame
+                    spec={choice.choice_figure_spec}
+                    alt={choice.choice_text}
+                    className="my-0"
+                  />
+                ) : (
+                  <MathText text={choice.choice_text} />
+                )}
               </span>
             </button>
           );
@@ -214,7 +227,8 @@ export function QuestionPreview({
           <>
             <EditableMathText
               value={q.question_text ?? ""}
-              onSave={(v) => edit.onSave("question_text", v)}
+              onSave={(v, was) => edit.onSave("question_text", v, was)}
+              label="Question text"
             />
             <FieldChip edit={edit} field="question_text" />
           </>
@@ -246,7 +260,8 @@ export function QuestionPreview({
             <>
               <EditableMathText
                 value={q.explanation_text ?? ""}
-                onSave={(v) => edit.onSave("explanation_text", v)}
+                onSave={(v, was) => edit.onSave("explanation_text", v, was)}
+                label="Explanation"
                 className="block whitespace-pre-wrap"
               />
               <FieldChip edit={edit} field="explanation_text" />
@@ -323,10 +338,11 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.desmos_strategy ?? ""}
-                onSave={(v) => edit.onSave("desmos_strategy", v)}
+                onSave={(v, was) => edit.onSave("desmos_strategy", v, was)}
+                label="Calculator tip"
                 className="block whitespace-pre-wrap"
                 allowEmpty
-                placeholder="(no Desmos strategy — click to add)"
+                placeholder="Add a calculator tip"
               />
             ) : (
               <MathText text={q.desmos_strategy ?? ""} className="block whitespace-pre-wrap" />
@@ -337,7 +353,7 @@ export function QuestionPreview({
 
       <div className="mt-6 flex justify-end gap-3 border-t border-[color-mix(in_srgb,var(--line)_60%,transparent)] pt-2">
         <button
-          onClick={() => setShowExplanations(false)}
+          onClick={() => leaving(() => setShowExplanations(false))}
           className="rounded-xl border border-[color:var(--line)] bg-[color:var(--raised)] px-6 py-3 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
         >
           Hide explanations
@@ -346,43 +362,38 @@ export function QuestionPreview({
     </motion.div>
   );
 
-  // Figure card — mirror the student QuizEngine's native-figure dispatch
-  // exactly so preview shows what a student actually sees:
-  //   figure_kind='table'     → QuestionTable (HTML)
-  //   figure_kind='chart'     → ChartFigure (SVG)
-  //   figure_kind='geometric' → GeometryFigure (SVG, post-gate)
-  //   else                    → the raster image_url screenshot.
-  const isNativeTable = q.figure_kind === "table" && q.figure_table_data;
-  const isNativeChart = q.figure_kind === "chart" && q.figure_chart_data;
-  const isNativeGeometry = q.figure_kind === "geometric" && q.figure_geometry_data;
-  const hasFigure = !!q.image_url || isNativeTable || isNativeChart || isNativeGeometry;
-  const figureCard = isNativeTable ? (
-    <div className="mb-6 flex justify-center">
-      <QuestionTable data={q.figure_table_data!} />
-    </div>
-  ) : isNativeChart ? (
-    <div className="mb-6 flex justify-center">
-      <ChartFigure
-        data={q.figure_chart_data!}
-        subject={q.subject ?? null}
-        alt={q.image_alt ?? undefined}
-        className="max-w-2xl"
-      />
-    </div>
-  ) : isNativeGeometry ? (
-    <div className="mb-6 flex justify-center">
-      <GeometryFigure data={q.figure_geometry_data!} className="max-w-2xl" />
-    </div>
-  ) : q.image_url ? (
-    <figure className="mb-6 rounded-xl border border-[color-mix(in_srgb,var(--line)_50%,transparent)] bg-[color:var(--card)] p-3 shadow-md shadow-black/40">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+  // Figure card: the figure a student screen draws (drawnFigure), or a line that says it is missing.
+  const figure = drawnFigure(q);
+  const hasFigure = !!figure || !!q.figure_kind;
+  const figureCard =
+    figure === "table" ? (
+      <div className="mb-6 flex justify-center">
+        <QuestionTable data={q.figure_table_data!} />
+      </div>
+    ) : figure === "chart" ? (
+      <div className="mb-6 flex justify-center">
+        <ChartFigure
+          data={q.figure_chart_data!}
+          subject={q.subject ?? null}
+          alt={q.image_alt ?? undefined}
+          className="max-w-2xl"
+        />
+      </div>
+    ) : figure === "geometric" ? (
+      <div className="mb-6 flex justify-center">
+        <GeometryFigure data={q.figure_geometry_data!} className="max-w-2xl" />
+      </div>
+    ) : figure ? (
+      <FigureFrame
+        spec={q.figure_spec}
         src={q.image_url}
-        alt={q.image_alt ?? ""}
-        className="mx-auto block max-h-[28rem] w-auto rounded object-contain"
+        svg={q.figure_svg}
+        alt={q.image_alt ?? "Question figure"}
+        className="mb-6"
       />
-    </figure>
-  ) : null;
+    ) : (
+      <MissingFigure q={q} />
+    );
 
   const passageBlock = (
     <article className="mx-auto max-w-prose font-serif text-[17px] leading-[1.7] text-[color:var(--ink)]">
@@ -395,7 +406,8 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.passage_a ?? ""}
-                onSave={(v) => edit.onSave("passage_a", v)}
+                onSave={(v, was) => edit.onSave("passage_a", v, was)}
+                label="Text 1"
                 className="block whitespace-pre-wrap"
               />
             ) : (
@@ -409,7 +421,8 @@ export function QuestionPreview({
             {edit ? (
               <EditableMathText
                 value={q.passage_b ?? ""}
-                onSave={(v) => edit.onSave("passage_b", v)}
+                onSave={(v, was) => edit.onSave("passage_b", v, was)}
+                label="Text 2"
                 className="block whitespace-pre-wrap"
               />
             ) : (
@@ -425,9 +438,10 @@ export function QuestionPreview({
                 <>
                   <EditableMathText
                     value={q.passage_intro ?? ""}
-                    onSave={(v) => edit.onSave("passage_intro", v)}
+                    onSave={(v, was) => edit.onSave("passage_intro", v, was)}
+                    label="Opening line"
                     allowEmpty
-                    placeholder="(no passage intro — click to add)"
+                    placeholder="Add an opening line"
                   />
                   <FieldChip edit={edit} field="passage_intro" />
                 </>
@@ -441,10 +455,11 @@ export function QuestionPreview({
               <>
                 <EditableMathText
                   value={q.passage ?? ""}
-                  onSave={(v) => edit.onSave("passage", v)}
+                  onSave={(v, was) => edit.onSave("passage", v, was)}
+                  label="Passage"
                   className="block whitespace-pre-wrap"
                   allowEmpty
-                  placeholder="(no passage — click to add)"
+                  placeholder="Add a passage"
                 />
                 <FieldChip edit={edit} field="passage" />
               </>

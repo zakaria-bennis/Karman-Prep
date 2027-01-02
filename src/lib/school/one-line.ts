@@ -38,7 +38,8 @@ export function oneLine(
     most?: number;
   } = {}
 ): string {
-  const lines = text
+  // a title in italics is its words here: the line is cut short, and is read aloud. In math "<" is a sign.
+  const lines = (math ? text : text.replace(/<\/?[a-z]+>/gi, ""))
     .replace(/\$\$([\s\S]+?)\$\$/g, (_, x: string) => `$${x.replace(/\s+/g, " ").trim()}$`)
     .split("\n")
     .map((x) => x.trim())
@@ -75,11 +76,7 @@ export const rowLine = (
 ): string =>
   math
     ? askedOf(q.prompt, math)
-    : oneLine(
-        // a title in italics is its words here: the row is cut, and is read aloud
-        (q.above?.passage || q.above?.passage_a || q.prompt).replace(/<\/?[a-z]+>/gi, ""),
-        { most: 260 }
-      );
+    : oneLine(q.above?.passage || q.above?.passage_a || q.prompt, { most: 260 });
 
 /** The same line for a screen reader, which hears no gap. */
 export const heardOf = (line: string): string => line.replaceAll(GAP, ". ");

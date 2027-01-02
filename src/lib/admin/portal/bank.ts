@@ -6,7 +6,8 @@ import "server-only";
  * questions students reported.
  */
 import { SKILLS72, currentSkillId, endedInto, skill72, type Section72 } from "@/lib/skills/ids72";
-import { readAll } from "@/lib/db/read-all";
+import { readAll, readAllCounted } from "@/lib/db/read-all";
+import { openGenerated } from "./reports";
 import { adb, rows } from "./db";
 
 export const TARGET_SKILL = 210;
@@ -161,26 +162,11 @@ export interface Reported {
   kind: "student" | "generated";
 }
 
-/** Questions students reported (not yet resolved), and generated questions reported in the portal. */
-/** Null when the students' reports could not be read: never shown as none. */
+/** Every question students reported (not yet resolved), and generated questions reported in the portal and not
+ *  dealt with.
+ *  Null when the students' reports could not be read: never shown as none. */
 export async function loadReports(): Promise<Reported[] | null> {
   const db = adb();
-  const [flags, gen] = await Promise.all([
-    db
-      .from("flagged_questions")
-      .select("id, question_id, flag_note, created_at, student_id")
-      .eq("resolved", false)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    rows<{ question_id: string; reason: string; created_at: string }>(
-      db
-        .from("generated_question_reports")
-        .select("question_id, reason, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100)
-    ),
-  ]);
-  if (flags.error) return null;
   type Flag = {
     id: string;
     question_id: string;
@@ -188,8 +174,20 @@ export async function loadReports(): Promise<Reported[] | null> {
     created_at: string;
     student_id: string | null;
   };
+  const [flags, gen] = await Promise.all([
+    readAllCounted<Flag>((from, to, count) =>
+      db
+        .from("flagged_questions")
+        .select("id, question_id, flag_note, created_at, student_id", count)
+        .eq("resolved", false)
+        .order("id")
+        .range(from, to)
+    ).catch(() => null),
+    openGenerated().catch(() => []),
+  ]);
+  if (!flags) return null;
   return [
-    ...((flags.data ?? []) as Flag[]).map((f) => ({
+    ...flags.map((f) => ({
       id: f.id,
       questionId: f.question_id,
       note: f.flag_note?.trim() || "Something is wrong with this one",
@@ -198,7 +196,7 @@ export async function loadReports(): Promise<Reported[] | null> {
       kind: "student" as const,
     })),
     ...gen.map((g) => ({
-      id: `${g.question_id}:${g.created_at}`,
+      id: g.id,
       questionId: g.question_id,
       note: g.reason,
       at: g.created_at,
@@ -306,4 +304,38 @@ export async function reviewTotals(): Promise<
     one("needs_fixing"),
   ]);
   return { approved, rejected, needs_fixing };
+}
+
+export interface RejectedReview {
+  questionId: string;
+  text: string | null;
+  skill: string | null;
+  note: string | null;
+  at: string;
+}
+
+/** The generated questions he rejected, the last first. Null when unread. */
+export async function rejectedReviews(most: number): Promise<RejectedReview[] | null> {
+  const { data, error } = await adb()
+    .from("generated_question_reviews")
+    .select("question_id, skill_id, note, reviewed_at, quiz_questions!inner(question_text)")
+    .eq("verdict", "rejected")
+    .order("reviewed_at", { ascending: false })
+    .order("question_id")
+    .limit(most);
+  if (error) return null;
+  type Row = {
+    question_id: string;
+    skill_id: string | null;
+    note: string | null;
+    reviewed_at: string;
+    quiz_questions: { question_text: string | null } | null;
+  };
+  return ((data ?? []) as unknown as Row[]).map((r) => ({
+    questionId: r.question_id,
+    text: r.quiz_questions?.question_text ?? null,
+    skill: (r.skill_id && skill72(r.skill_id)?.name) ?? null,
+    note: r.note,
+    at: r.reviewed_at,
+  }));
 }

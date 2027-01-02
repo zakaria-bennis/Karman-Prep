@@ -14,54 +14,47 @@
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { logByClerk } from "@/lib/admin/portal/act-log";
+import { holdBack, type HeldBack, type TakenOut } from "@/lib/admin/reject-questions";
 import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import { requireRole } from "@/lib/supabase/queries/admin";
-import { createAdminClient } from "@/lib/supabase/server";
+import { CHANGED, type Saved } from "@/lib/admin/changed";
 import {
   insertQuestion,
-  updateQuestion,
-  updateQuestionDifficulty,
   updateQuestionDifficultyLevel,
   reorderQuestions,
-  deleteQuestion,
-  deleteQuestions,
   uploadQuestionImage,
   removeQuestionImage,
   acceptFlaggedQuestion,
+  selectBankSlugs,
   type NewQuestionInput,
 } from "@/lib/supabase/queries/quiz";
 import {
-  upsertTextbook,
+  saveTextbook,
   upsertVideoURL,
   uploadVideoFile,
   deleteVideo,
 } from "@/lib/supabase/queries/content";
 import {
-  softRejectQuestion,
   restoreRejectedQuestion,
   hardDeleteRejectedQuestion,
 } from "@/lib/supabase/queries/quiz/rejected";
 import { assertQuestionImageFile, LESSON_VIDEO_TYPES } from "@/lib/admin/question-image";
 import { selectFieldHistory, selectChangedFieldsSet } from "@/lib/supabase/queries/quiz/history";
-import type { QuizDifficulty, QuizQuestion } from "@/types/quiz";
 import {
-  acceptFlaggedQuestionInputSchema,
   bulkImportInputSchema,
-  bulkRejectQuestionsInputSchema,
   deleteQuestionInputSchema,
   deleteVideoInputSchema,
   newQuestionInputSchema,
-  rejectFlaggedQuestionInputSchema,
   removeQuestionImageInputSchema,
   reorderQuestionsInputSchema,
   saveTextbookInputSchema,
   saveVideoURLInputSchema,
-  updateQuestionDifficultyInputSchema,
   updateQuestionDifficultyLevelInputSchema,
-  updateQuestionInputSchema,
   uploadQuestionImageArgsSchema,
   uploadVideoArgsSchema,
 } from "./schemas";
+import { rejectPreviewed } from "./questions/preview/actions";
 
 async function guardAdmin(): Promise<string> {
   const { userId } = await safeAuth();
@@ -73,21 +66,17 @@ async function guardAdmin(): Promise<string> {
 
 export async function actionAddQuestion(input: NewQuestionInput) {
   const v = newQuestionInputSchema.parse(input);
-  await guardAdmin();
-  const { question } = await insertQuestion(v as NewQuestionInput);
+  const admin = await guardAdmin();
+  const { question, duplicateSkipped } = await insertQuestion(v as NewQuestionInput);
+  if (!duplicateSkipped)
+    await logByClerk(
+      admin,
+      "lesson changed",
+      v.node_id ? `lesson:${v.node_id}` : `question:${question.id}`,
+      v.node_id ? "Added a question to a lesson" : "Added a question"
+    );
   if (v.node_id) revalidatePath(`/admin/curriculum/${v.node_id}`);
   return question;
-}
-
-export async function actionUpdateQuestionDifficulty(
-  questionId: string,
-  difficulty: QuizDifficulty,
-  nodeId: string
-) {
-  updateQuestionDifficultyInputSchema.parse({ questionId, difficulty, nodeId });
-  await guardAdmin();
-  await updateQuestionDifficulty(questionId, difficulty);
-  revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
 export async function actionUpdateQuestionDifficultyLevel(
@@ -95,40 +84,31 @@ export async function actionUpdateQuestionDifficultyLevel(
   level: 1 | 2 | 3 | 4 | 5 | 6 | 7
 ) {
   updateQuestionDifficultyLevelInputSchema.parse({ questionId, level });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await updateQuestionDifficultyLevel(questionId, level);
-}
-
-export async function actionUpdateQuestion(
-  questionId: string,
-  patch: Partial<
-    Pick<
-      QuizQuestion,
-      | "question_text"
-      | "difficulty"
-      | "correct_answer"
-      | "explanation_text"
-      | "explanation_per_choice"
-      | "hint"
-      | "topic_cluster"
-      | "desmos_strategy"
-    >
-  >,
-  nodeId: string
-) {
-  updateQuestionInputSchema.parse({ questionId, patch, nodeId });
-  await guardAdmin();
-  await updateQuestion(questionId, patch);
-  revalidatePath(`/admin/curriculum/${nodeId}`);
+  await logByClerk(
+    admin,
+    "question edited",
+    `question:${questionId}`,
+    `Changed a question’s level to ${level}`
+  );
+  revalidatePath("/admin/curriculum", "layout");
 }
 
 // ── Content (textbook + video) actions ────────────────────
 
-export async function actionSaveTextbook(nodeId: string, textbook: string) {
-  saveTextbookInputSchema.parse({ nodeId, textbook });
+/** `was`: the page as he opened it. One saved since then, in another window, is not written over. */
+export async function actionSaveTextbook(
+  nodeId: string,
+  textbook: string,
+  was: string
+): Promise<Saved> {
+  saveTextbookInputSchema.parse({ nodeId, textbook, was });
   const userId = await guardAdmin();
-  await upsertTextbook(nodeId, textbook, userId);
+  if (!(await saveTextbook(nodeId, { textbook, was }, userId)))
+    return { ok: false, error: CHANGED };
   revalidatePath(`/admin/curriculum/${nodeId}`);
+  return { ok: true };
 }
 
 export async function actionSaveVideoURL(
@@ -163,21 +143,30 @@ export async function actionDeleteVideo(nodeId: string, storagePath: string | nu
   deleteVideoInputSchema.parse({ nodeId, storagePath });
   const userId = await guardAdmin();
   await deleteVideo(nodeId, storagePath, userId);
+  await logByClerk(userId, "lesson video deleted", `lesson:${nodeId}`, "Deleted a lesson's video");
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
 export async function actionReorderQuestions(orderedIds: string[], nodeId: string) {
   reorderQuestionsInputSchema.parse({ orderedIds, nodeId });
-  await guardAdmin();
+  const admin = await guardAdmin();
   await reorderQuestions(orderedIds);
+  await logByClerk(
+    admin,
+    "lesson changed",
+    `lesson:${nodeId}`,
+    "Put a lesson’s questions in another order"
+  );
   revalidatePath(`/admin/curriculum/${nodeId}`);
 }
 
-export async function actionDeleteQuestion(questionId: string, nodeId: string) {
+/** The lesson page's Delete takes a question out as Reject on the preview page does, with the same line in the log:
+ *  the database refuses to delete one that students have answered, so that one is archived. */
+export async function actionDeleteQuestion(questionId: string, nodeId: string): Promise<TakenOut> {
   deleteQuestionInputSchema.parse({ questionId, nodeId });
-  await guardAdmin();
-  await deleteQuestion(questionId);
+  const r = await rejectPreviewed({ ids: [questionId] });
   revalidatePath(`/admin/curriculum/${nodeId}`);
+  return r;
 }
 
 export async function actionUploadQuestionImage(
@@ -216,6 +205,9 @@ export type { BulkImportRow, BulkImportResult } from "@/lib/question-bank/bulk-i
 import { bulkImportRows } from "@/lib/question-bank/bulk-import";
 import type { BulkImportRow, BulkImportResult } from "@/lib/question-bank/bulk-import";
 
+/** "1 question", "12 questions". */
+const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+
 /** Bulk-import questions from a parsed CSV/JSON array.
  *
  *  - When `nodeId` is a string, every imported row is tied to that
@@ -233,46 +225,18 @@ export async function actionBulkImport(
   rows: BulkImportRow[]
 ): Promise<BulkImportResult> {
   bulkImportInputSchema.parse({ nodeId, subject, rows });
-  await guardAdmin();
+  const admin = await guardAdmin();
   const result = await bulkImportRows(nodeId, subject, rows);
+  if (result.inserted)
+    await logByClerk(
+      admin,
+      "questions imported",
+      nodeId ? `lesson:${nodeId}` : "question:many",
+      `Imported ${questions(result.inserted)}`
+    );
   if (nodeId) revalidatePath(`/admin/curriculum/${nodeId}`);
   revalidatePath("/admin/questions/review");
   return result;
-}
-
-// ── Question Review (acceptance / rejection of flagged rows) ─
-
-export async function actionAcceptFlaggedQuestion(
-  questionId: string,
-  opts: { nodeId?: string | null } = {}
-): Promise<void> {
-  acceptFlaggedQuestionInputSchema.parse({ questionId, opts });
-  await guardAdmin();
-  await acceptFlaggedQuestion(questionId, opts);
-  revalidatePath("/admin/questions/review");
-  if (opts.nodeId) revalidatePath(`/admin/curriculum/${opts.nodeId}`);
-}
-
-export async function actionRejectFlaggedQuestion(questionId: string): Promise<void> {
-  rejectFlaggedQuestionInputSchema.parse({ questionId });
-  await guardAdmin();
-  await deleteQuestion(questionId);
-  revalidatePath("/admin/questions/review");
-}
-
-/** Reject (DELETE) every question in `questionIds` in one round trip.
- *  Used by /admin/questions/review's "Reject N selected" control.
- *  A bad PDF can spray dozens of flagged rows; click-by-click reject
- *  is what audit issue #15 calls out. */
-export async function actionBulkRejectQuestions(questionIds: string[]): Promise<{
-  rejected: number;
-  requested: number;
-}> {
-  bulkRejectQuestionsInputSchema.parse({ questionIds });
-  await guardAdmin();
-  const rejected = await deleteQuestions(questionIds);
-  revalidatePath("/admin/questions/review");
-  return { rejected, requested: questionIds.length };
 }
 
 /** Bulk-accept every question in the BANK tab — flips each to live
@@ -289,29 +253,16 @@ export async function actionAcceptAllBank(): Promise<{
   errored: number;
   errors: Array<{ questionId: string; message: string }>;
 }> {
-  await guardAdmin();
+  const admin = await guardAdmin();
 
   const { nodeIdFromSlug } = await import("@/lib/question-bank/taxonomy");
   const { classifyBankRowsForAccept } = await import("@/lib/question-bank/classify-bank-accept");
-  const supabase = (await import("@/lib/supabase/server")).createAdminClient();
 
-  // Bank rows: status=ok AND node_id IS NULL, at most ACCEPT_AT_ONCE in one press (the button says
-  // so). We pull id+slug (cheap — just two columns) and process locally.
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("id, concept_slug")
-    .is("node_id", null)
-    .eq("is_live", true)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: true })
-    .limit(ACCEPT_AT_ONCE);
-  if (error) throw new Error(`Bank query failed: ${error.message}`);
+  // at most ACCEPT_AT_ONCE in one press (the button says so)
+  const waiting = await selectBankSlugs(ACCEPT_AT_ONCE);
 
   // ── Classification (pure, unit-tested) ────────────────────
-  const { toAccept, skippedIds } = classifyBankRowsForAccept(
-    (data ?? []) as Array<{ id: string; concept_slug: string | null }>,
-    nodeIdFromSlug
-  );
+  const { toAccept, skippedIds } = classifyBankRowsForAccept(waiting, nodeIdFromSlug);
 
   // ── Accept the matched rows in parallel ───────────────────
   // Was a sequential for-await loop — for a 50-row bank that's 50
@@ -334,6 +285,13 @@ export async function actionAcceptAllBank(): Promise<{
     })
   );
 
+  if (accepted)
+    await logByClerk(
+      admin,
+      "questions accepted",
+      "question:many",
+      `Accepted ${questions(accepted)} from the bank`
+    );
   revalidatePath("/admin/questions/review");
   revalidatePath("/admin/curriculum");
   return {
@@ -348,36 +306,19 @@ export async function actionAcceptAllBank(): Promise<{
 const Id = z.string().uuid();
 const Ids = z.array(Id).max(500);
 
-// ── Preview-validation actions (rejected_questions recovery bin) ──
-//
-// Used by /admin/questions/preview's Reject button (soft delete)
-// and /admin/questions/rejected (restore + permanent delete).
-// Soft-delete is distinct from the existing actionRejectFlaggedQuestion
-// which HARD-deletes; this path is reversible.
-
-export async function actionSoftRejectQuestion(
-  questionId: string,
-  reason?: string
-): Promise<{ rejected: boolean }> {
-  Id.parse(questionId);
-  z.string().max(2000).optional().parse(reason);
-  const userId = await guardAdmin();
-  const result = await softRejectQuestion(questionId, {
-    rejectedByUserId: userId,
-    reason: reason?.trim() || undefined,
-  });
-  revalidatePath("/admin/questions/preview");
-  revalidatePath("/admin/questions/review");
-  revalidatePath("/admin/questions/rejected");
-  return { rejected: result.rejected };
-}
-
 export async function actionRestoreRejectedQuestion(
   rejectedId: string
 ): Promise<{ restored: boolean; restoredQuestionId?: string }> {
   Id.parse(rejectedId);
-  await guardAdmin();
+  const admin = await guardAdmin();
   const result = await restoreRejectedQuestion(rejectedId);
+  if (result.restored)
+    await logByClerk(
+      admin,
+      "questions accepted",
+      `question:${result.restoredQuestionId ?? rejectedId}`,
+      "Put a rejected question back in the bank"
+    );
   revalidatePath("/admin/questions/preview");
   revalidatePath("/admin/questions/review");
   revalidatePath("/admin/questions/rejected");
@@ -388,8 +329,15 @@ export async function actionHardDeleteRejectedQuestion(
   rejectedId: string
 ): Promise<{ deleted: boolean }> {
   Id.parse(rejectedId);
-  await guardAdmin();
+  const admin = await guardAdmin();
   const result = await hardDeleteRejectedQuestion(rejectedId);
+  if (result.deleted)
+    await logByClerk(
+      admin,
+      "question deleted",
+      `question:${rejectedId}`,
+      "Deleted a rejected question for good"
+    );
   revalidatePath("/admin/questions/rejected");
   return result;
 }
@@ -400,54 +348,44 @@ export async function actionHardDeleteRejectedQuestion(
  *  is a no-op write of the same status. */
 export async function actionApproveQuestion(questionId: string): Promise<{ approved: boolean }> {
   Id.parse(questionId);
-  await guardAdmin();
+  const admin = await guardAdmin();
   await acceptFlaggedQuestion(questionId, {});
+  await logByClerk(admin, "questions accepted", `question:${questionId}`, "Approved a question");
   revalidatePath("/admin/questions/preview");
   revalidatePath("/admin/questions/review");
   return { approved: true };
 }
 
-/** Mark a question as needs_review with a manual flag note —
- *  used by the preview page's Flag button. Distinct from Reject
- *  (which removes the question via the soft-reject bin); Flag keeps
- *  the question in the bank but surfaces it on /admin/questions/review
- *  for someone (or a re-grader) to fix. */
-export async function actionFlagQuestion(
-  questionId: string,
-  note: string
-): Promise<{ flagged: boolean }> {
+/** Hold a question back with a note, from the preview page's Flag button: it stays in the bank, waits on
+ *  /admin/questions/review, and no student gets it. One in a practice exam stays live (holdBack). */
+export async function actionFlagQuestion(questionId: string, note: string): Promise<HeldBack> {
   Id.parse(questionId);
   z.string().max(2000).parse(note);
-  await guardAdmin();
+  const admin = await guardAdmin();
   const trimmed = note.trim();
   if (!trimmed) throw new Error("Flag note is required.");
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("quiz_questions")
-    .update({
-      import_status: "needs_review",
-      import_flag_type: "manual",
-      import_flag_reason: trimmed,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", questionId);
-  if (error) throw error;
+  const r = await holdBack([questionId], { reason: trimmed });
+  if (r.held.length)
+    await logByClerk(
+      admin,
+      "questions held back",
+      `question:${questionId}`,
+      `Flagged a question. Why: ${trimmed}`
+    );
   revalidatePath("/admin/questions/preview");
   revalidatePath("/admin/questions/review");
-  return { flagged: true };
+  return r;
 }
 
-/** Bulk variants of approve / soft-reject — used by the sidebar
- *  checkbox + bulk-action bar in the preview page. Each is a
- *  parallel Promise.all over individual writes; per-row failures
- *  are collected and returned so the UI can show partial success. */
+/** Approve every question ticked in the preview page's list. Failures are counted one by one, so the page can say
+ *  how many went through. */
 export async function actionBulkApproveQuestions(questionIds: string[]): Promise<{
   approved: number;
   errored: number;
   errors: Array<{ questionId: string; message: string }>;
 }> {
   Ids.parse(questionIds);
-  await guardAdmin();
+  const admin = await guardAdmin();
   let approved = 0;
   const errors: Array<{ questionId: string; message: string }> = [];
   await Promise.all(
@@ -460,34 +398,16 @@ export async function actionBulkApproveQuestions(questionIds: string[]): Promise
       }
     })
   );
+  if (approved)
+    await logByClerk(
+      admin,
+      "questions accepted",
+      "question:many",
+      `Approved ${questions(approved)}`
+    );
   revalidatePath("/admin/questions/preview");
   revalidatePath("/admin/questions/review");
   return { approved, errored: errors.length, errors };
-}
-
-export async function actionBulkSoftRejectQuestions(questionIds: string[]): Promise<{
-  rejected: number;
-  errored: number;
-  errors: Array<{ questionId: string; message: string }>;
-}> {
-  Ids.parse(questionIds);
-  const userId = await guardAdmin();
-  let rejected = 0;
-  const errors: Array<{ questionId: string; message: string }> = [];
-  await Promise.all(
-    questionIds.map(async (qid) => {
-      try {
-        const r = await softRejectQuestion(qid, { rejectedByUserId: userId });
-        if (r.rejected) rejected++;
-      } catch (err) {
-        errors.push({ questionId: qid, message: err instanceof Error ? err.message : String(err) });
-      }
-    })
-  );
-  revalidatePath("/admin/questions/preview");
-  revalidatePath("/admin/questions/review");
-  revalidatePath("/admin/questions/rejected");
-  return { rejected, errored: errors.length, errors };
 }
 
 /** Get the set of fields that have any history for one question.

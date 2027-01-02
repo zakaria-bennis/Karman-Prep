@@ -23,7 +23,9 @@ import { SITE_KEY, matchPalette } from "@/lib/themes/portal-mode";
 import { actionMarkPage, actionViewAs } from "../../actions";
 import Frame from "../Frame";
 import { useFrameBridge } from "../useFrameBridge";
-import { pageUrl, personaLabel, remember, viewAsFor, viewKey } from "../viewer";
+import { useKeepViewing } from "../useKeepViewing";
+import { usePlace } from "../usePlace";
+import { noSample, pageUrl, personaLabel, remember, viewAsFor, viewKey } from "../viewer";
 import Bar from "./Bar";
 import Dock, { type Choice } from "./Dock";
 import DoneList from "./DoneList";
@@ -106,6 +108,8 @@ export default function HelperStudio({
   const [viewing, setViewing] = useState(initialViewing);
   const viewingRef = useRef(viewing);
   viewingRef.current = viewing;
+  useKeepViewing(viewingRef);
+  const { at, asked, touch, landed, beside } = usePlace(pages);
   const [pageId, setPageId] = useState<string | null>(null);
   const [liveUrl, setLiveUrl] = useState<string | null>(null);
   const [src, setSrc] = useState<string | null>(null);
@@ -114,6 +118,8 @@ export default function HelperStudio({
   const [scale, setScale] = useState(1);
   const [viewport, setViewport] = useState<Viewport>("laptop");
   const [choice, setChoice] = useState<Choice>("look");
+  const choiceRef = useRef(choice);
+  choiceRef.current = choice;
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<LocalNote | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean; action?: ToastAction } | null>(
@@ -177,9 +183,12 @@ export default function HelperStudio({
 
   const go = useCallback(
     async (p: StudioPage) => {
+      asked(p.id); // also when it cannot be opened: Next goes on from here
       setPanel((now) => (now === "more" ? now : null));
       setDraft(null);
       const v = await matchViewer(p);
+      const empty = noSample(p, v);
+      if (empty) say(empty);
       let url = pageUrl(p, viewKey(v), samples, seen.current);
       if (!url) {
         const from = p.from ? (matchRoute(p.from)?.page ?? null) : null;
@@ -197,7 +206,7 @@ export default function HelperStudio({
       setReloadKey((k) => k + 1);
       keep({ pageId: p.id });
     },
-    [matchViewer, samples, say]
+    [matchViewer, samples, say, asked]
   );
 
   // First visit: the page from the link (?p=), else the last one, else Home. The welcome once.
@@ -231,22 +240,26 @@ export default function HelperStudio({
     };
   }, []);
 
-  const onUrl = useCallback((url: string | null) => {
-    if (url === null) {
-      setLeftSite(true);
-      return;
-    }
-    setLeftSite(false);
-    setLiveUrl(url);
-    const m = matchRoute(url);
-    setPageId(m?.page.id ?? null);
-    if (!m) return;
-    remember(seen.current, viewKey(viewingRef.current), m.page, m.params);
-    keep({ seen: seen.current, pageId: m.page.id });
-    const studio = new URL(window.location.href);
-    studio.searchParams.set("p", m.page.id);
-    window.history.replaceState(null, "", studio);
-  }, []);
+  const onUrl = useCallback(
+    (url: string | null) => {
+      if (url === null) {
+        setLeftSite(true);
+        return;
+      }
+      setLeftSite(false);
+      setLiveUrl(url);
+      const m = matchRoute(url);
+      setPageId(m?.page.id ?? null);
+      if (!m) return;
+      landed(m.page.id);
+      remember(seen.current, viewKey(viewingRef.current), m.page, m.params);
+      keep({ seen: seen.current, pageId: m.page.id });
+      const studio = new URL(window.location.href);
+      studio.searchParams.set("p", m.page.id);
+      window.history.replaceState(null, "", studio);
+    },
+    [landed]
+  );
 
   const base = useCallback(
     (fields: Partial<LocalNote>): LocalNote | null => {
@@ -314,6 +327,7 @@ export default function HelperStudio({
       say("Saved. Zakaria will see it.", true);
     },
     onMiss: () => say("There are no words there. Tap right on the words you want to change."),
+    onTouch: touch,
   });
 
   /** Puts words on the page back as they were (after an undo), before the saved ones show again. */
@@ -337,13 +351,7 @@ export default function HelperStudio({
     say("Undone.", true);
   }, [mine, unshow, draft, say]);
 
-  const flip = useCallback(
-    (step: 1 | -1) => {
-      const i = pages.findIndex((p) => p.id === pageId);
-      void go(pages[(i + step + pages.length) % pages.length]);
-    },
-    [pageId, pages, go]
-  );
+  const flip = useCallback((step: 1 | -1) => void go(beside(step)), [beside, go]);
 
   const pick = (c: Choice) => {
     bridge.finishEdit(true);
@@ -354,6 +362,7 @@ export default function HelperStudio({
     }
   };
 
+  const { step } = bridge;
   // Keys, when the studio (not the page or a box) has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -367,7 +376,11 @@ export default function HelperStudio({
         return;
       if (e.key === "ArrowRight") flip(1);
       else if (e.key === "ArrowLeft") flip(-1);
-      else if (e.key === "Escape") {
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (choiceRef.current === "look" || t.closest("section")) return;
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.key === "Escape") {
         setPanel(null);
         setDraft(null);
         setChoice("look");
@@ -376,9 +389,9 @@ export default function HelperStudio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flip]);
+  }, [flip, step]);
 
-  const index = pages.findIndex((p) => p.id === pageId);
+  const index = pages.findIndex((p) => p.id === at);
   const area = page ? AREAS.find((a) => a.id === page.area)?.label : null;
   const draftExists = draft ? mine.notes.some((n) => n.key === draft.key) : false;
   const fromHelpers = useMemo(() => byOthers(helperWords), [helperWords]);
@@ -388,6 +401,7 @@ export default function HelperStudio({
       setPanel("note");
     } else setPanel(null);
     if (n.pageKey !== pageId) {
+      asked(n.pageKey);
       setPageId(n.pageKey);
       setSrc(n.pagePath);
       setReloadKey((k) => k + 1);
@@ -403,6 +417,7 @@ export default function HelperStudio({
     showPage: (n) => {
       setPanel(null);
       setChoice("look");
+      asked(n.pageKey);
       setPageId(n.pageKey);
       setSrc(n.pagePath);
       setLeftSite(false);
@@ -423,10 +438,11 @@ export default function HelperStudio({
       data-keyboard={kb > 120 ? "" : undefined}
     >
       <Bar
+        admin={!helper}
         title={page?.title}
         where={
-          page && index >= 0
-            ? `${area ?? "Page"}, ${index + 1} of ${pages.length}`
+          index >= 0
+            ? `${at === pageId ? (area ?? "Page") : `${pages[index].title} sends you here`}, ${index + 1} of ${pages.length}`
             : "Not in the list of pages"
         }
         panel={panel}
@@ -449,6 +465,11 @@ export default function HelperStudio({
                 : bridge.isEditing
                   ? "Type your new words"
                   : "Tap any words to change them"}
+              {!bridge.isEditing && (
+                <span className={styles.srOnly}>
+                  . On a keyboard, up and down go from words to words, and Enter picks them.
+                </span>
+              )}
               {nextUpdate && <span className={styles.hintSub}>{NEXT_UPDATE}</span>}
             </span>
             {choice === "note" && (

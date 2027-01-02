@@ -2,6 +2,7 @@
 // the plan questions one by one, the pricing page, who practices and comes back, trials, and what is
 // broken. Counts only; lib/analytics/week.ts reads them, and GET /api/numbers gives the same to Claude.
 import Link from "next/link";
+import { yearOf } from "@/lib/admin/portal/year";
 import { WEEKS_BACK, loadWeeks, type StepRow, type Week } from "@/lib/analytics/week";
 import {
   Chip,
@@ -62,6 +63,7 @@ const date = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    ...yearOf(`${d}T12:00:00Z`),
     timeZone: "UTC",
   });
 const NAMED: Record<string, string> = {

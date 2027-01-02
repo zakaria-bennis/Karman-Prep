@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import type { InspectorRow } from "@/lib/supabase/queries/quiz/findings";
 
 const pills = vi.hoisted(() => ({ drawn: 0 }));
@@ -14,9 +15,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+const flag = vi.hoisted(() => vi.fn());
 vi.mock("@/app/admin/inspector-actions", () => ({
   actionBulkAcceptQuestions: vi.fn(),
-  actionBulkFlagQuestions: vi.fn(),
+  actionBulkFlagQuestions: flag,
   actionBulkResolveFindings: vi.fn(),
 }));
 vi.mock("@/components/admin/workbench", () => ({
@@ -75,4 +77,28 @@ describe("the findings table", () => {
     expect(screen.getByText("3 selected")).toBeTruthy();
     expect(rowsDrawn).toBe(3);
   });
+});
+
+it("says which questions stayed live when several are held back", async () => {
+  flag.mockResolvedValue({ held: ["q3"], say: "1 held back. 1 stays: it is in a practice exam." });
+  render(
+    <InspectorClient
+      rows={rows.slice(0, 5)}
+      summary={{
+        total_findings: 5,
+        questions_with_findings: 5,
+        blocking: 0,
+        warning: 5,
+        notice: 0,
+        unique_codes: 1,
+      }}
+      filterOptions={{ source_pdfs: [], categories: [] }}
+      activeFilters={{}}
+    />
+  );
+  for (const i of [3, 4])
+    fireEvent.click(screen.getByRole("checkbox", { name: `Select row q${i}` }));
+  fireEvent.click(screen.getByRole("button", { name: /hold back|flag/i }));
+  await sayYes("Hold back 2 questions?", "Hold back");
+  expect(await screen.findByText(/1 stays: it is in a practice exam/)).toBeTruthy();
 });

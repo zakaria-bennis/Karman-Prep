@@ -6,7 +6,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { fetchHomeworkForStudent } from "@/lib/admin/students";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { personName, titled } from "@/lib/admin/portal/titles";
+import { loadSchoolSeats, withSchoolHomework } from "@/lib/admin/portal/school-seat";
+import { schoolProDay } from "@/lib/school/ending";
+import { schoolWord } from "@/lib/admin/portal/school-staff";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
+import { dayWords } from "@/lib/admin/portal/class-fit";
+import type { PersonSession } from "@/lib/admin/portal/person-sessions";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
@@ -44,7 +50,14 @@ import {
   UnlinkButton,
 } from "./PersonControls";
 
-export const metadata: Metadata = { title: "Person | Karman admin" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Person", () => personName(p.id));
+}
 export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = {
@@ -65,6 +78,9 @@ const SOURCE: Record<string, string> = {
   none: "No paid plan",
 };
 
+/** SAT scores are written without a comma: 1300. */
+const sat = (score: number | null | undefined) => score ?? "–";
+
 /** A session's stored state in the words the other portals use. */
 const SESSION_WORD: Record<string, string> = {
   scheduled: "Booked",
@@ -73,7 +89,29 @@ const SESSION_WORD: Record<string, string> = {
   no_show: "Missed",
   not_held: "Not held",
   unclear: "Unclear",
+  late: "Not written up",
 };
+const TONE: Record<string, "good" | "bad"> = { completed: "good", cancelled: "bad" };
+
+/** When each is, and for a tutor's with whom. */
+function Sessions({ label, list }: { label: string; list: PersonSession[] }) {
+  return (
+    <Rows label={label} max={4}>
+      {list.map((s) => {
+        const facts = [dayWords(s.at), s.minutes && `${s.minutes} minutes`].filter(Boolean);
+        return (
+          <Row
+            key={s.id}
+            href={s.who?.href}
+            title={s.who?.name ?? facts[0]}
+            detail={facts.slice(s.who ? 0 : 1).join(", ") || undefined}
+            end={<Chip tone={TONE[s.status]}>{SESSION_WORD[s.status] ?? s.status}</Chip>}
+          />
+        );
+      })}
+    </Rows>
+  );
+}
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   await adminPage();
@@ -83,15 +121,18 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const now = Date.now();
   const student = p.role === "student";
   const privatePlan = p.plan.planId === "private-10" || p.plan.planId === "private-20";
-  const [classes, homework, tutors, ends] = await Promise.all([
+  const [classes, homework, tutors, ends, seats] = await Promise.all([
     student ? openClasses() : Promise.resolve([]),
     student
-      ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId }).catch(() => null)
+      ? fetchHomeworkForStudent({ id: p.id, clerkId: p.clerkId })
+          .then((h) => withSchoolHomework(h.items, { userId: p.id, clerkId: p.clerkId }))
+          .catch(() => null)
       : Promise.resolve(null),
     student && (privatePlan || p.tutor) ? tutorChoices() : Promise.resolve([]),
     p.role === "tutor" || p.role === "affiliate_tutor"
       ? endsForStudents(p.id).then(endsWords)
       : Promise.resolve(null),
+    student ? loadSchoolSeats(p.id).catch(() => []) : Promise.resolve([]),
   ]);
   const paid =
     p.charges.reduce((t, c) => t + c.amount, 0) + p.hourPurchases.reduce((t, h) => t + h.amount, 0);
@@ -99,14 +140,41 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
   const g = p.guarantee;
   // the plan in force: a 12-month one ends, and so does a canceled one
   const inForce = p.plan.subscription;
-  const planEnds = inForce?.cancelAt ?? inForce?.currentPeriodEnd ?? p.plan.grant?.expiresAt;
+  const grantEnds = p.plan.grant?.expiresAt;
+  const planEnds =
+    inForce?.cancelAt ??
+    inForce?.currentPeriodEnd ??
+    (grantEnds && p.plan.grant?.source === "school" ? schoolProDay(grantEnds) : grantEnds);
   const renews =
     !!inForce && inForce.billingTerm !== "year" && !inForce.cancelAtPeriodEnd && !inForce.cancelAt;
   const sub = p.subscriptions.find((s) => s.status === "active" || s.status === "past_due") ?? null;
   const comps = p.grants.filter((gr) => gr.source === "admin" && !gr.revokedAt);
 
+  const givenBy = (grant: { id: string; source: string }) => {
+    const source = SOURCE[grant.source] ?? grant.source;
+    const why = p.why.get(grant.id);
+    return why ? `${source}: ${why}` : source;
+  };
+  // a school's teacher keeps the account they signed up with; what they are is in the school's list
+  const atSchool =
+    p.school && !p.school.closed ? schoolWord(p.school.admin ? "admin" : "teacher") : null;
+  const both = p.role === "admin" || p.role === "parent";
+
   const facts = [
-    { label: "Email", value: isErased(p.email) ? "Deleted" : (p.email ?? "None") },
+    {
+      label: "Email",
+      value: isErased(p.email) ? "Deleted" : (p.email ?? "None"),
+      wide: true,
+    },
+    ...(p.school
+      ? [
+          {
+            label: "School",
+            value: p.school.closed ? `${p.school.name}, closed` : p.school.name,
+            wide: true,
+          },
+        ]
+      : []),
     { label: "Joined", value: day(p.createdAt) },
     ...(student
       ? [
@@ -117,8 +185,12 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       : []),
   ];
   const noPayments = p.charges.length + p.refunds.length + p.hourPurchases.length === 0;
-  const hasWork = student || p.sessions.length > 0;
+  const hasWork = student || p.sessions.length + p.teaches.length > 0;
+  const [ahead, over] = [false, true].map((o) => p.sessions.filter((x) => x.over === o));
   const hasFamily = p.role === "student" || p.role === "parent";
+  // who has a page in Leads, where their History is (lib/admin/crm/model.ts, typeOf)
+  const hasHistory =
+    !isErased(p.email) && (hasFamily || p.role === "affiliate_tutor" || !!p.school);
   const moreHint = [
     hasFamily ? "Family" : null,
     p.students.length > 0 ? "Students" : null,
@@ -137,7 +209,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <div className={ui.whoMain}>
               <h2>{p.name}</h2>
               <div className={ui.chips}>
-                <Chip>{roleWord(p.role)}</Chip>
+                {(!atSchool || both) && <Chip>{roleWord(p.role)}</Chip>}
+                {atSchool && <Chip>{atSchool}</Chip>}
                 {student && <Chip>{p.planLabel}</Chip>}
                 {student && !p.onboarded && <Chip tone="warn">Not onboarded</Chip>}
               </div>
@@ -145,6 +218,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             {p.role !== "admin" && <SeeAs userId={p.id} />}
           </div>
           <Facts items={facts} />
+          {hasHistory && (
+            <Link className={ui.link} href={`/admin/crm/u-${p.id}`}>
+              See what happened and who did it
+            </Link>
+          )}
         </Pane>
 
         {student && (
@@ -161,7 +239,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <Figures n={g ? 3 : 2}>
               <Figure
                 label="Predicted"
-                value={show(p.score.current)}
+                value={sat(p.score.current)}
                 note={p.score.first ? `First exam ${p.score.first}` : "No exam yet"}
               />
               <Figure label="Questions" value={show(p.answered)} note="Answered" />
@@ -200,8 +278,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 </p>
               ) : (
                 <p className={ui.note}>
-                  Started at {g.baseline}, target {show(g.target)}. Predicted {show(g.predicted)}: a
-                  prediction, not a result.
+                  Started at {g.baseline}, target {sat(g.target)}.{" "}
+                  {g.predicted === null
+                    ? "No predicted score yet."
+                    : `Predicted ${g.predicted}: a prediction, not a result.`}
                 </p>
               ))}
             {g && p.startVoided ? (
@@ -232,7 +312,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               <Rows>
                 <Row
                   title={p.planLabel}
-                  detail={SOURCE[p.plan.source] ?? p.plan.source}
+                  detail={
+                    p.plan.grant
+                      ? givenBy(p.plan.grant)
+                      : p.plan.planId === "free" && seats.length > 0
+                        ? // the seat is listed under Class: both are true, so this says how
+                          `No paid plan. The seat at ${seats[0].school} gives no Pro now`
+                        : (SOURCE[p.plan.source] ?? p.plan.source)
+                  }
                   end={
                     planEnds ? (
                       <span className={ui.note}>
@@ -247,7 +334,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     <Row
                       key={gr.id}
                       title={gr.planId ? PLAN_LABEL[gr.planId] : "Plan"}
-                      detail={SOURCE[gr.source] ?? gr.source}
+                      detail={givenBy(gr)}
                       end={
                         <Chip>
                           {gr.revokedAt
@@ -262,6 +349,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               </Rows>
               <PlanControls
                 userId={p.id}
+                name={p.name}
                 comps={comps.map((c) => ({
                   id: c.id,
                   label: c.planId ? PLAN_LABEL[c.planId] : "Plan",
@@ -329,9 +417,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {student && (
                 <div className={ui.stack}>
                   <h3 className={ui.sub3}>Homework</h3>
-                  {homework && homework.items.length > 0 ? (
+                  {homework && homework.length > 0 ? (
                     <Rows label="Homework" max={4}>
-                      {homework.items.slice(0, 12).map((h) => (
+                      {homework.map((h) => (
                         <Row
                           key={h.key}
                           title={h.title}
@@ -362,7 +450,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {student && (
                 <div className={ui.stack}>
                   <h3 className={ui.sub3}>Class</h3>
-                  {p.cohort || p.tutor ? (
+                  {p.cohort || p.tutor || seats.length > 0 ? (
                     <Rows>
                       {p.cohort && (
                         <Row
@@ -371,6 +459,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                           detail={`Since ${day(p.cohort.joinedAt)}`}
                         />
                       )}
+                      {seats.map((x) => (
+                        <Row
+                          key={x.classId}
+                          title={x.name}
+                          detail={`${x.school}, since ${day(x.joinedAt)}`}
+                        />
+                      ))}
                       {p.tutor && (
                         <Row
                           href={`/admin/people/${p.tutor.id}`}
@@ -380,42 +475,42 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                       )}
                     </Rows>
                   ) : null}
-                  {!p.cohort && <p className={ui.note}>Not in a class.</p>}
-                  <ClassControls userId={p.id} current={p.cohort?.id ?? null} classes={classes} />
+                  {!p.cohort && !seats.length && <p className={ui.note}>Not in a class.</p>}
+                  <ClassControls userId={p.id} name={p.name} current={p.cohort} classes={classes} />
                   {(privatePlan || p.tutor) && (
-                    <TutorControls userId={p.id} current={p.tutor?.id ?? null} tutors={tutors} />
+                    <TutorControls userId={p.id} name={p.name} current={p.tutor} tutors={tutors} />
                   )}
+                </div>
+              )}
+              {p.teaches.length > 0 && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Classes</h3>
+                  <Rows label="Classes" max={4}>
+                    {p.teaches.map((c) => (
+                      <Row
+                        key={c.id}
+                        href={`/admin/cohorts/${c.id}`}
+                        title={c.name}
+                        detail={c.satDate ? `SAT ${day(c.satDate)}` : undefined}
+                      />
+                    ))}
+                  </Rows>
                 </div>
               )}
               <div className={ui.stack}>
                 <h3 className={ui.sub3}>Sessions</h3>
-                {p.sessions.length > 0 ? (
-                  <Rows label="Sessions" max={4}>
-                    {p.sessions.slice(0, 8).map((s) => (
-                      <Row
-                        key={s.id}
-                        title={when(s.at, now)}
-                        detail={s.minutes ? `${s.minutes} minutes` : undefined}
-                        end={
-                          <Chip
-                            tone={
-                              s.status === "completed"
-                                ? "good"
-                                : s.status === "cancelled"
-                                  ? "bad"
-                                  : undefined
-                            }
-                          >
-                            {SESSION_WORD[s.status] ?? s.status}
-                          </Chip>
-                        }
-                      />
-                    ))}
-                  </Rows>
+                {ahead.length > 0 ? (
+                  <Sessions label="Sessions" list={ahead} />
                 ) : (
                   <p className={ui.note}>None booked.</p>
                 )}
               </div>
+              {over.length > 0 && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Past sessions</h3>
+                  <Sessions label="Past sessions" list={over} />
+                </div>
+              )}
             </div>
           </Pane>
         )}
@@ -442,12 +537,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                                 {f.name}
                               </Link>
                             }
-                            detail={f.email ?? roleWord(f.role)}
+                            detail={
+                              f.email && !f.name.includes(f.email) ? f.email : roleWord(f.role)
+                            }
                             end={
-                              <UnlinkButton
-                                parentId={student ? f.id : p.id}
-                                studentId={student ? p.id : f.id}
-                              />
+                              <UnlinkButton parent={student ? f : p} student={student ? p : f} />
                             }
                           />
                         ))}
@@ -479,14 +573,24 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               {p.notes.length > 0 && (
                 <Rows label="Notes" max={4}>
                   {p.notes.map((n) => (
-                    <Row key={n.id} title={n.body} detail={`${n.author}, ${when(n.at, now)}`} />
+                    <li key={n.id} className={ui.said}>
+                      <p>{n.body}</p>
+                      <small>{`${n.author}, ${when(n.at, now)}`}</small>
+                    </li>
                   ))}
                 </Rows>
               )}
             </div>
             <div className={ui.stack}>
               <h3 className={ui.sub3}>Account</h3>
-              <MoreControls userId={p.id} role={p.role} student={student} retakes={p.retakes} />
+              <MoreControls
+                userId={p.id}
+                name={p.name}
+                role={p.role}
+                student={student}
+                retakes={p.retakes}
+                school={p.school}
+              />
               {p.role !== "admin" && p.email && (
                 <DeletePerson
                   userId={p.id}

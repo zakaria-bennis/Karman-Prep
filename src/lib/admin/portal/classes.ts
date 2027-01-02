@@ -10,7 +10,10 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
-import { adb, fullName, rows } from "./db";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
+import { classLabels, tellApart } from "./apart";
+import { adb, fullName, namesApart, rows } from "./db";
+import { schoolStaff } from "./school-staff";
 import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { isTheirs } from "@/lib/guarantee/seats";
@@ -45,6 +48,8 @@ export function bandInName(name: string): string | null {
 export interface ClassRow {
   id: string;
   name: string;
+  /** The name as a list or a menu says it: told apart from another class of the same name. */
+  label: string;
   status: string;
   archived: boolean;
   /** Finished (cohortEnded): closed, archived, completed or its SAT past. Never offered for placing. */
@@ -52,6 +57,7 @@ export interface ClassRow {
   seats: number;
   filled: number;
   tutor: string | null;
+  tutorId: string | null;
   band: string | null;
   startsOn: string | null;
   held: number;
@@ -70,9 +76,28 @@ type C = {
   created_at: string;
 };
 
+/** How many are in each class now: every membership, a thousand at a time. Empty when unread. */
+export async function filledByClass(): Promise<Map<string, number>> {
+  const members = await readAllCounted<{ cohort_id: string }>((from, to, count) =>
+    adb()
+      .from("cohort_members")
+      .select("cohort_id", count)
+      .is("left_at", null)
+      .order("cohort_id")
+      .order("user_id")
+      .range(from, to)
+  ).catch((e) => {
+    console.error("[admin] who is in each class could not be read:", e);
+    return [];
+  });
+  const filled = new Map<string, number>();
+  for (const m of members) filled.set(m.cohort_id, (filled.get(m.cohort_id) ?? 0) + 1);
+  return filled;
+}
+
 export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
   const db = adb();
-  const [classes, members, sessions] = await Promise.all([
+  const [classes, filled, sessions] = await Promise.all([
     rows<C>(
       db
         .from("cohorts")
@@ -81,26 +106,34 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
         )
         .order("created_at", { ascending: false })
     ),
-    rows<{ cohort_id: string }>(db.from("cohort_members").select("cohort_id").is("left_at", null)),
-    rows<{ cohort_id: string; scheduled_start: string; status: string }>(
-      db.from("sessions").select("cohort_id, scheduled_start, status").not("cohort_id", "is", null)
-    ),
+    filledByClass(),
+    readAllCounted<{ cohort_id: string; scheduled_start: string; status: string }>(
+      (from, to, count) =>
+        db
+          .from("sessions")
+          .select("cohort_id, scheduled_start, status", count)
+          .not("cohort_id", "is", null)
+          .order("id")
+          .range(from, to)
+    ).catch((e) => {
+      console.error("[admin] the classes' sessions could not be read:", e);
+      return [];
+    }),
   ]);
   const tutorIds = [
     ...new Set(classes.map((c) => c.tutor_user_id).filter((x): x is string => !!x)),
   ];
-  const tutors = new Map(
-    (tutorIds.length
-      ? await rows<{
-          id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(db.from("users").select("id, first_name, last_name, email").in("id", tutorIds))
-      : []
-    ).map((t) => [t.id, fullName(t)])
+  const tutors = namesApart(
+    await readByIds(tutorIds, (some) =>
+      rows<{
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        email: string | null;
+      }>(db.from("users").select("id, first_name, last_name, email").in("id", some))
+    )
   );
-  return classes.map((c) => {
+  const list = classes.map((c) => {
     const mine = sessions.filter((s) => s.cohort_id === c.id && s.status !== "cancelled");
     return {
       id: c.id,
@@ -109,14 +142,19 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       archived: !!c.archived_at,
       ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
-      filled: members.filter((m) => m.cohort_id === c.id).length,
+      filled: filled.get(c.id) ?? 0,
+      tutorId: c.tutor_user_id,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
       band: bandInName(c.name),
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
       held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
       total: mine.length,
+      satDate: c.sat_date,
+      createdAt: c.created_at,
     };
   });
+  const labels = classLabels(list);
+  return list.map(({ satDate: _sat, createdAt: _made, ...c }, i) => ({ ...c, label: labels[i] }));
 }
 
 export interface ClassMember {
@@ -225,6 +263,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   }
   const recorded = held.filter((s) => marked.has(s.id) || Array.isArray(s.zoom_attended_emails));
   const byId = new Map(users.map((u) => [u.id, u]));
+  const names = namesApart(users);
   const row = all.find((r) => r.id === id)!;
   return {
     row,
@@ -258,7 +297,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       const predicted = predictionOf((u && scores.get(u.clerk_id)) ?? [], now).now;
       return {
         id: m.user_id,
-        name: fullName(u),
+        name: names.get(m.user_id) ?? fullName(u),
         email: u?.email ?? null,
         joinedAt: m.joined_at,
         predicted,
@@ -291,21 +330,31 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
 
 /** Tutors who can teach a class. */
 export async function tutorsList(): Promise<Array<{ id: string; name: string }>> {
-  return (
-    await rows<{
+  const [staff, school] = await Promise.all([
+    rows<{
       id: string;
       first_name: string | null;
       last_name: string | null;
       email: string | null;
+      role: string;
     }>(
       adb()
         .from("users")
-        .select("id, first_name, last_name, email")
+        .select("id, first_name, last_name, email, role")
         .in("role", ["tutor", "admin"])
         .not(...NOT_ERASED)
         .order("first_name")
-    )
-  ).map((t) => ({ id: t.id, name: fullName(t) }));
+    ),
+    schoolStaff(),
+  ]);
+  return tellApart(
+    staff
+      .filter((t) => t.role === "admin" || !school.has(t.id))
+      .map((t) => ({ id: t.id, name: fullName(t), email: t.email })),
+    (t) => t.email
+  )
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The official SAT dates still ahead, soonest first: the only dates a new class can prepare for. */

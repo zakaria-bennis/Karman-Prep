@@ -17,6 +17,7 @@ import {
   glass,
 } from "@/components/portal-kit/kit";
 import { count, money as kitMoney, outOf, pct, signed } from "@/components/portal-kit/format";
+import { yearOf } from "@/lib/admin/portal/year";
 import ui from "./admin.module.css";
 import gr from "./graph.module.css";
 
@@ -71,7 +72,7 @@ export function Pane({
   );
 }
 
-function Chevron() {
+export function Chevron() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M6.5 9.5l5.5 5.5 5.5-5.5" />
@@ -96,7 +97,7 @@ export function Fold({
   return (
     <details className={`${glass} ${ui.fold} ${wide ? ui.wide : ""}`} open={open}>
       <summary>
-        <span>{title}</span>
+        <span>{soft(title)}</span>
         {hint !== undefined && hint !== null ? <small>{hint}</small> : null}
         <Chevron />
       </summary>
@@ -185,20 +186,21 @@ export function Figure({
 export function Facts({
   items,
 }: {
-  items: Array<{ label: string; value: ReactNode; href?: string }>;
+  /** `wide`: an email address, which a single column would cut in the middle of a word. */
+  items: Array<{ label: string; value: ReactNode; href?: string; wide?: boolean }>;
 }) {
   return (
     <dl className={ui.facts}>
       {items.map((f) => (
-        <div key={f.label}>
+        <div key={f.label} data-wide={f.wide || undefined}>
           <dt>{f.label}</dt>
           <dd>
             {f.href ? (
               <Link className={ui.link} href={f.href}>
-                {f.value}
+                {soft(f.value)}
               </Link>
             ) : (
-              f.value
+              soft(f.value)
             )}
           </dd>
         </div>
@@ -236,6 +238,14 @@ export function Rows({
   );
 }
 
+/** Words in which an email address may break after its @ or before a dot, and not in the middle of a word. */
+export function soft(words: ReactNode): ReactNode {
+  if (typeof words !== "string" || !words.includes("@")) return words;
+  return words
+    .split(/(?<=\S@)(?=\S)|(?<=@[^\s,]*)(?=\.)/)
+    .flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
+}
+
 /** One row. What it means (late, at risk, done) is said by a Pill in `end`, never by a tinted row. */
 export function Row({
   href,
@@ -243,19 +253,22 @@ export function Row({
   detail,
   end,
   lead,
+  say,
 }: {
   href?: string;
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
   lead?: ReactNode;
+  /** The whole row in words, where its title is drawn math a screen reader would pass over. */
+  say?: string;
 }) {
   const inner = (
     <>
       {lead}
       <span className={ui.rowMain}>
-        <b>{title}</b>
-        {detail && <small>{detail}</small>}
+        <b>{soft(title)}</b>
+        {detail && <small>{soft(detail)}</small>}
       </span>
       {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
     </>
@@ -263,7 +276,7 @@ export function Row({
   return (
     <li>
       {href ? (
-        <Link className={ui.row} href={href}>
+        <Link className={ui.row} href={href} aria-label={say}>
           {inner}
         </Link>
       ) : (
@@ -323,14 +336,15 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 /* ---------------- charts ---------------- */
 
 /** The kit's DayBars, one bar per period. Names are thinned to about five so they never run into each
- *  other; every bar says its number when there are few, only the tallest when there are many. */
+ *  other; every bar shows its number when there are few, only the tallest when there are many. A screen
+ *  reader hears each period with its amount instead: `full` is its whole name, where `label` is cut short. */
 export function BarChart({
   bars,
   label,
   format = count,
   tall,
 }: {
-  bars: Array<{ label: string; value: number }>;
+  bars: Array<{ label: string; value: number; full?: string }>;
   label: string;
   format?: (n: number) => string;
   tall?: boolean;
@@ -340,15 +354,24 @@ export function BarChart({
   const few = bars.length <= 14 && format === count;
   const lead = bars.findIndex((b) => b.value === top);
   return (
-    <DayBars
-      label={label}
-      tall={tall}
-      bars={bars.map((b, i) => ({
-        name: (bars.length - 1 - i) % every === 0 ? b.label : "",
-        value: Math.max(0, b.value),
-        say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
-      }))}
-    />
+    <div style={{ position: "relative" }}>
+      <ul className={ui.srOnly} aria-label={label}>
+        {bars.map((b, i) => (
+          <li key={i}>{`${b.full ?? b.label}, ${format(b.value)}`}</li>
+        ))}
+      </ul>
+      <div aria-hidden="true">
+        <DayBars
+          label={label}
+          tall={tall}
+          bars={bars.map((b, i) => ({
+            name: (bars.length - 1 - i) % every === 0 ? b.label : "",
+            value: Math.max(0, b.value),
+            say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
+          }))}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -447,7 +470,7 @@ export const show = (n: number | null | undefined) =>
 
 const TZ = "America/Chicago";
 
-/** "Today 3:40 PM", "Yesterday", "Nov 24". Server-rendered in the founder's own time zone. */
+/** "Today 3:40 PM", "Yesterday", "Nov 24", "Nov 24, 2025". Server-rendered in the founder's own time zone. */
 export function when(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const t = new Date(iso).getTime();
@@ -461,11 +484,16 @@ export function when(iso: string | null | undefined, now = Date.now()): string {
   if (day(t) === day(now)) return `Today ${time}`;
   if (day(t) === day(now - 86_400_000)) return `Yesterday ${time}`;
   if (t > now && day(t) === day(now + 86_400_000)) return `Tomorrow ${time}`;
-  return new Date(t).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+  return new Date(t).toLocaleDateString("en-US", {
+    timeZone: TZ,
+    month: "short",
+    day: "numeric",
+    ...yearOf(t, now),
+  });
 }
 
 /** A date with its weekday: "Tue, Jan 5". */
-export function day(iso: string | null | undefined): string {
+export function day(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   return d.toLocaleDateString("en-US", {
@@ -473,5 +501,6 @@ export function day(iso: string | null | undefined): string {
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(d.getTime(), now),
   });
 }

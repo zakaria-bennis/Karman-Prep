@@ -26,7 +26,9 @@ import NotesPanel from "./NotesPanel";
 import PageList from "./PageList";
 import Toolbar from "./Toolbar";
 import { useFrameBridge, type Pick } from "./useFrameBridge";
-import { pageUrl, personaLabel, remember, viewAsFor, viewKey } from "./viewer";
+import { useKeepViewing } from "./useKeepViewing";
+import { usePlace } from "./usePlace";
+import { noSample, pageUrl, personaLabel, remember, viewAsFor, viewKey } from "./viewer";
 import styles from "./studio.module.css";
 
 const STORE = "page-studio:v1";
@@ -94,6 +96,8 @@ export default function Studio({
   const roleAccount = useRef<Record<string, string>>({});
   const viewingRef = useRef(viewing);
   viewingRef.current = viewing;
+  useKeepViewing(viewingRef);
+  const { asked, touch, landed, beside } = usePlace(FLIP_PAGES);
 
   const say = useCallback((text: string) => {
     setToast(text);
@@ -142,11 +146,14 @@ export default function Studio({
 
   const go = useCallback(
     async (p: StudioPage) => {
+      asked(p.id); // also when it cannot be opened: Next goes on from here
       setPick(null);
       setPanel("none");
       setBusy(true);
       const v = matchPage ? await matchViewer(p) : viewingRef.current;
       setBusy(false);
+      const empty = noSample(p, v);
+      if (empty) say(empty);
       let url = urlFor(p, v);
       if (!url) {
         const from = p.from ? (matchRoute(p.from)?.page ?? null) : null;
@@ -164,7 +171,7 @@ export default function Studio({
       setReloadKey((k) => k + 1);
       save({ pageId: p.id });
     },
-    [matchPage, matchViewer, urlFor, say]
+    [matchPage, matchViewer, urlFor, say, asked]
   );
 
   // First visit: the page from the link (?p=), else the last one, else the home page.
@@ -192,23 +199,27 @@ export default function Studio({
     return () => window.clearInterval(t);
   }, []);
 
-  const onUrl = useCallback((url: string | null) => {
-    if (url === null) {
-      setLeftSite(true);
-      return;
-    }
-    setLeftSite(false);
-    setLiveUrl(url);
-    const m = matchRoute(url);
-    setPageId(m?.page.id ?? null);
-    if (m) {
-      remember(seen.current, viewKey(viewingRef.current), m.page, m.params);
-      save({ seen: seen.current, pageId: m.page.id });
-      const studio = new URL(window.location.href);
-      studio.searchParams.set("p", m.page.id);
-      window.history.replaceState(null, "", studio);
-    }
-  }, []);
+  const onUrl = useCallback(
+    (url: string | null) => {
+      if (url === null) {
+        setLeftSite(true);
+        return;
+      }
+      setLeftSite(false);
+      setLiveUrl(url);
+      const m = matchRoute(url);
+      setPageId(m?.page.id ?? null);
+      if (m) {
+        landed(m.page.id);
+        remember(seen.current, viewKey(viewingRef.current), m.page, m.params);
+        save({ seen: seen.current, pageId: m.page.id });
+        const studio = new URL(window.location.href);
+        studio.searchParams.set("p", m.page.id);
+        window.history.replaceState(null, "", studio);
+      }
+    },
+    [landed]
+  );
 
   const saveNote = useCallback(
     async (fields: Record<string, unknown>) => {
@@ -265,17 +276,13 @@ export default function Studio({
       }).then((ok) => ok && say("Edit saved as a note. Send it to Claude when you're ready."));
     },
     onMiss: say,
+    onTouch: touch,
   });
 
-  const flip = useCallback(
-    (step: 1 | -1) => {
-      const i = FLIP_PAGES.findIndex((p) => p.id === pageId);
-      const next = FLIP_PAGES[(i + step + FLIP_PAGES.length) % FLIP_PAGES.length];
-      void go(next);
-    },
-    [pageId, go]
-  );
+  const flip = useCallback((step: 1 | -1) => void go(beside(step)), [beside, go]);
 
+  const { step } = bridge;
+  const marking = mode !== "browse";
   // Keys (when the studio, not the page, has focus): arrows flip, B C E pick a mode.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -289,7 +296,12 @@ export default function Studio({
         return;
       if (e.key === "ArrowRight") flip(1);
       else if (e.key === "ArrowLeft") flip(-1);
-      else if (e.key === "Escape") setPick(null);
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        // on the preview's words, once he comments or edits; elsewhere the arrows scroll
+        if (t !== document.body || !marking) return;
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+      } else if (e.key === "Escape") setPick(null);
       else {
         const m = MODES.find((x) => x.key === e.key.toLowerCase());
         if (m) setMode(m.id);
@@ -297,7 +309,7 @@ export default function Studio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flip]);
+  }, [flip, step, marking]);
 
   const viewAs = async (value: string) => {
     let input: ViewAsInput = { mode: "self" };
@@ -410,6 +422,8 @@ export default function Studio({
           >
             {pick && (
               <NoteComposer
+                key={`${pageId}:${pick.whole ? "" : pick.selector}`}
+                about={`${pageId}:${pick.whole ? "" : pick.selector}`}
                 label={pick.whole ? "The whole page" : pick.label}
                 box={pick.whole ? null : bridge.selected}
                 room={room}
@@ -433,6 +447,7 @@ export default function Studio({
                     bridge.clearSelection();
                     say("Note saved. Send it to Claude when you're ready.");
                   }
+                  return ok;
                 }}
               />
             )}
@@ -455,6 +470,7 @@ export default function Studio({
           if (n.pageKey !== pageId) {
             const p = pageById(n.pageKey);
             if (p) {
+              asked(p.id);
               setPageId(p.id);
               setSrc(n.pagePath);
               setReloadKey((k) => k + 1);
