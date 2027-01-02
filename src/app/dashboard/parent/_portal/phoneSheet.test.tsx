@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // On a phone (2027-01-02): a sheet has a cross that closes it and holds the page behind it still, and a page whose
 // words are not here yet shows its empty glass, never the bare landscape.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 
@@ -11,6 +11,7 @@ vi.mock("next/font/local", () => ({
 }));
 
 import { Ctx, type ParentPortal } from "./context";
+import { Meanwhile } from "./Meanwhile";
 import { Opening, PageGlass } from "./Opening";
 import { Placard } from "./Placard";
 
@@ -53,5 +54,15 @@ describe("a page before its words", () => {
   it("says whose page is opening", () => {
     render(<Opening name="Cody" page="home" />);
     expect(screen.getByRole("status").textContent).toBe("Opening Cody");
+  });
+
+  it("holds a paying parent's plan for a while, then shows the plain card", () => {
+    vi.useFakeTimers();
+    const { container } = render(<Meanwhile receipts={3}>Plan</Meanwhile>);
+    expect(container.querySelectorAll("i").length).toBe(4);
+    expect(container.querySelector("[data-late]")).toBeNull();
+    act(() => void vi.advanceTimersByTime(4000));
+    expect(container.querySelector("[data-late]")?.textContent).toBe("Plan");
+    vi.useRealTimers();
   });
 });

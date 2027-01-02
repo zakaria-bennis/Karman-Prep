@@ -529,3 +529,19 @@
     text-wrap: balance;
   }
 }
+
+/* a paying parent's plan while its card and receipts load (Meanwhile.tsx): glass on a phone, until it is late */
+.meanwhile,
+.meanwhile > div:first-child {
+  display: contents;
+}
+
+.meanwhile[data-late] > .openingPage {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .meanwhile:not([data-late]) > div:first-child {
+    display: none;
+  }
+}
