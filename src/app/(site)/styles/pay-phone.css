@@ -39,7 +39,7 @@
   /* parent or student: the card is as tall as its picture and its words, with no empty room under them */
   .ks .rs-pick button {
     min-height: 0;
-    padding-block: 18px;
+    padding: 18px 6px;
     line-height: 1.25;
   }
   /* Back begins where the words above it begin; Change sits in its line without pushing the lines apart */
@@ -134,5 +134,27 @@
   }
   .ks .rs-dates {
     gap: 8px 6px;
+  }
+}
+
+/* a small phone has no room for the two side by side with their words on one line: one under the other, the
+   picture beside the words */
+@media (max-width: 374px) {
+  .ks .rs-pick {
+    grid-template-columns: 1fr;
+  }
+  .ks .rs-pick button {
+    grid-template-columns: 58px minmax(0, 150px);
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 10px;
+    font-size: 17px;
+    text-align: start;
+  }
+  .ks .rs-pick button .rs-pic {
+    width: auto;
+    height: 76px;
+    justify-self: center;
   }
 }
