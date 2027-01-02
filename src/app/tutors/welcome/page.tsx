@@ -14,6 +14,7 @@ import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import { ROUTES } from "@/components/site/routes";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { CONTACT } from "@/lib/marketing/offer";
 import { pairs, section } from "@/lib/marketing/site-copy";
 import { TUTOR_WELCOME_FROM_STRIPE, TUTOR_WELCOME_PATH } from "@/lib/tutor-affiliate/buyer";
 import { CHECKS, CHECK_SECONDS, tutorWelcome } from "@/lib/tutor-affiliate/welcome";
@@ -26,6 +27,8 @@ export const dynamic = "force-dynamic";
 const querySchema = z.object({
   /** Stripe's return address carries it (buyer.ts). It only chooses words. */
   from: z.literal("stripe").optional().catch(undefined),
+  /** /billing sends a tutor on here when the payment page broke. It only chooses words. */
+  said: z.literal("checkout-failed").optional().catch(undefined),
   try: z.coerce.number().int().min(0).max(CHECKS).catch(0),
 });
 
@@ -79,6 +82,8 @@ export default async function TutorWelcomePage({
   if (found.state === "open") redirect("/tutor");
 
   const words = section(145);
+  // no plan, because the payment page never opened: one more try, rather than "we don't see your plan"
+  const failed = found.state === "late" && !!query.said;
   const busy = words.leaving;
   const email =
     "email" in found && found.email ? (
@@ -112,8 +117,18 @@ export default async function TutorWelcomePage({
         {/* a change that comes by itself (no plan after a minute) is read out */}
         <section className="tw" aria-live={found.state === "refused" ? undefined : "polite"}>
           <div className="tw-in">
-            <h1>{words[`${found.state === "refused" ? found.as : found.state} headline`]}</h1>
-            <p>{withEmail(words[`${found.state} text`], email)}</p>
+            <h1>
+              {
+                words[
+                  `${failed ? "failed" : found.state === "refused" ? found.as : found.state} headline`
+                ]
+              }
+            </h1>
+            <p>
+              {failed
+                ? words["failed text"].replace("{billing}", CONTACT.billing)
+                : withEmail(words[`${found.state} text`], email)}
+            </p>
             {found.state === "refused" ? (
               <div className="tw-ways">
                 <LeaveButton
@@ -149,6 +164,14 @@ export default async function TutorWelcomePage({
                     content={`${CHECK_SECONDS};url=${here}&try=${query.try + 1}`}
                   />
                 </noscript>
+              </>
+            ) : failed ? (
+              <>
+                <a className="tw-go tw-main" href={PAY}>
+                  {words["failed button"]}
+                  {ARROW}
+                </a>
+                <div className="tw-links">{help}</div>
               </>
             ) : found.state === "late" ? (
               <>

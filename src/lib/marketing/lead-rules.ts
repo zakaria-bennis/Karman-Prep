@@ -10,7 +10,7 @@ export function okEmail(v: string): boolean {
 export function okPhone(v: string): boolean {
   const s = v.trim();
   const digits = s.replace(/\D/g, "").length;
-  return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15;
+  return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15 && /[1-9]/.test(s);
 }
 
 /** A phone number as it is typed, or as a phone or a payment provider holds it ("+15125550142"):
@@ -58,6 +58,18 @@ export function savedName(v: string): string {
  *  It may open with an apostrophe ('t Hooft). No digits and no other symbols. */
 export function okName(v: string): boolean {
   return /^'?\p{L}[\p{L}\p{M}' .-]*$/u.test(plainName(v).trim());
+}
+
+/** Whether a name holds a web address, which letters and full stops alone can spell: "freya.com", "www.freya". An
+ *  initial or a saint's name is none ("J.R.", "St.John"). */
+export function namesLink(v: string): boolean {
+  return (
+    /(^|[^\p{L}])www\./iu.test(v) ||
+    /\p{L}{2}\.\p{Ll}{2}/u.test(v) ||
+    /\p{L}{2}\.(com|net|org|info|co|io|me|app|ai|gg|tv|ly|xyz|site|link|edu|gov|us|uk)(?!\p{L})/iu.test(
+      v
+    )
+  );
 }
 
 /** A name as it is typed: anything a name cannot hold is dropped at once. */

@@ -37,7 +37,9 @@ describe.runIf(local)("each reader, on the local database", () => {
       for (const now of MOMENTS)
         for (const d of await READERS[id]!({ db: untypedAdmin(), now, since: ago(now, DAY) })) {
           due += 1;
-          const { subject, text } = drawMail(d.mail);
+          const mail = "write" in d ? await d.write() : d.mail;
+          if (!mail) continue;
+          const { subject, text } = drawMail(mail);
           expect(`${subject} ${text}`).not.toMatch(/undefined|null|NaN|Invalid Date|\[object/);
           seen.push(
             `${id} | ${d.to ? "to someone" : "NO ADDRESS"} | ${d.about}\n   ${subject}\n   ${text.replace(/\s+/g, " ").slice(0, 330)}`

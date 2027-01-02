@@ -303,9 +303,13 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
 
   // The pressed row goes with its list: the keyboard goes on from the new list, not from the top of the page.
   useEffect(() => {
-    if (refocus.current) list.current?.focus({ preventScroll: true });
+    if (refocus.current) {
+      const chosen = list.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (chosen) chosen.focus();
+      else list.current?.focus({ preventScroll: true });
+    }
     refocus.current = false;
-  }, [state]);
+  }, [state, pin]);
 
   // Escape flies back out.
   useEffect(() => {
@@ -496,6 +500,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && results[0]) {
                       open(results[0].state, results[0].name);
+                      refocus.current = true;
                       setQuery("");
                     }
                   }}

@@ -25,6 +25,9 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: t.alert }));
 // each has its own tests (src/lib/auth/clerk-closed.test.ts)
 vi.mock("@/lib/parent/closed", () => ({ closeParentInvites: t.closeInvites }));
+vi.mock("@/lib/mail/stops", () => ({ closedAccount: async () => {} }));
+vi.mock("@/lib/student-email/settings", () => ({ stopStudentEmail: async () => {} }));
+vi.mock("@/lib/session-reminders/settings", () => ({ stopSessionReminders: async () => {} }));
 vi.mock("@/lib/school/only-admin", () => ({ onlySchoolAdmin: async () => false }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {

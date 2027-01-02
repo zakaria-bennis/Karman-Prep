@@ -106,4 +106,13 @@ describe("/billing after checkout broke", () => {
     await open({ said: "staff-plan" });
     expect(screen.getByRole("alert")).toHaveTextContent(/^This is a tutor or teacher account/);
   });
+
+  it("sends a tutor whose payment page broke to the tutor plan's own page, whatever the account", async () => {
+    for (const role of ["student", null, "affiliate_tutor"] as const) {
+      m.role = role as typeof m.role;
+      m.redirectedTo = null;
+      await open({ plan: "tutor-affiliate", said: "checkout-failed" }).catch(() => {});
+      expect(m.redirectedTo).toBe("/tutors/welcome?said=checkout-failed");
+    }
+  });
 });

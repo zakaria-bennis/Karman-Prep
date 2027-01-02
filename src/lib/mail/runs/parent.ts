@@ -16,7 +16,7 @@ import {
   satIn,
   scoresToday,
   sundayEvening,
-  unsaid,
+  sundaySomewhere,
 } from "./student";
 import {
   DAY,
@@ -24,12 +24,17 @@ import {
   dayOf,
   links,
   nameOf,
+  typedNames,
+  type ParentOf,
   pages,
   parentsOf,
   people,
   rows,
+  rowsOf,
   today,
   type Due,
+  type DueLater,
+  type LateReader,
   type Person,
   type Reader,
   type Run,
@@ -42,22 +47,34 @@ const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
   to: p.email,
   mail,
 });
+const late = (p: Person, about: string, write: DueLater["write"]): DueLater => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  write,
+});
 
 export const connected: Reader = async ({ db, since }) => {
-  const made = await rows<{ parent_user_id: string; student_user_id: string }>(
+  const made = await pages<{ parent_user_id: string; student_user_id: string }>((from, to) =>
     db
       .from("parent_student_links")
       .select("parent_user_id, student_user_id")
       .gte("created_at", since)
-      .limit(300)
+      .order("parent_user_id")
+      .order("student_user_id")
+      .range(from, to)
   );
   const who = await people(
     db,
     made.flatMap((l) => [l.parent_user_id, l.student_user_id])
   );
+  const typed = await typedNames(db, made, who);
   return made.flatMap((l) => {
     const p = who.get(l.parent_user_id);
-    const student = nameOf(who.get(l.student_user_id));
+    const student = nameOf(
+      who.get(l.student_user_id),
+      typed.get(`${l.parent_user_id} ${l.student_user_id}`)
+    );
     return p
       ? [
           to(
@@ -73,14 +90,16 @@ export const connected: Reader = async ({ db, since }) => {
 /** The plan that carries the guarantee, for each student who has one: not a Cohort paid for after its first class. */
 async function guaranteed({ db, now }: Run, clerkIds: string[]): Promise<Map<string, string>> {
   if (!clerkIds.length) return new Map();
-  const grants = await rows<{ user_id: string; plan_id: string }>(
+  const grants = await rowsOf<{ user_id: string; plan_id: string }>(clerkIds, (part, from, to) =>
     db
       .from("plan_grants")
       .select("user_id, plan_id, starts_at")
-      .in("user_id", clerkIds)
+      .in("user_id", part)
       .in("plan_id", [...GUARANTEE.planIds])
       .is("revoked_at", null)
       .order("starts_at")
+      .order("id")
+      .range(from, to)
   );
   const late = await lateBuyers(
     db,
@@ -91,14 +110,15 @@ async function guaranteed({ db, now }: Run, clerkIds: string[]): Promise<Map<str
 }
 
 export const guaranteeOn: Reader = async (run) => {
-  const set = await rows<{ id: string; student_clerk_id: string; score: number }>(
+  const set = await pages<{ id: string; student_clerk_id: string; score: number }>((from, to) =>
     run.db
       .from("guarantee_starts")
       .select("id, student_clerk_id, score")
       .not("student_clerk_id", "is", null)
       .is("voided_at", null)
       .gte("created_at", run.since)
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   if (!set.length) return [];
   const [who, plans] = await Promise.all([
@@ -120,7 +140,8 @@ export const guaranteeOn: Reader = async (run) => {
     const student = who.get(s.student_clerk_id);
     const plan = plans.get(s.student_clerk_id);
     const g = plan ? guaranteeFor(plan, s.score, null) : null;
-    if (!student || !g?.target) return [];
+    const target = g?.target;
+    if (!student || !target) return [];
     const needs: [string, string][] =
       plan === "cohort"
         ? [
@@ -135,15 +156,16 @@ export const guaranteeOn: Reader = async (run) => {
             ["Full-length test", "Every week"],
             ["The SAT", `Within ${GUARANTEE.private.satWithinDays} days of the last session`],
           ];
-    const mail = say.guaranteeOn({
-      student: nameOf(student),
-      start: s.score,
-      target: g.target,
-      needs,
-      back: "half your money back, or all of it if the score rose less than half way.",
-      url: links.parent(student.id, "guarantee"),
-    });
-    return (parents.get(student.id) ?? []).map((p) => to(p, `start:${s.id}`, mail));
+    const mail = (p: ParentOf) =>
+      say.guaranteeOn({
+        student: nameOf(student, p.calls),
+        start: s.score,
+        target,
+        needs,
+        back: "half your money back, or all of it if the score rose less than halfway.",
+        url: links.parent(student.id, "guarantee"),
+      });
+    return (parents.get(student.id) ?? []).map((p) => to(p, `start:${s.id}`, mail(p)));
   });
 };
 
@@ -171,27 +193,23 @@ export const examDone: Reader = async (run) => {
     const from = all
       .filter((x) => x.student_id === d.student_id && x.completed_at < d.completed_at)
       .sort((a, b) => a.completed_at.localeCompare(b.completed_at))[0];
-    const mail = say.examDone({
-      student: nameOf(student),
-      exam: isPlacement(d.form) ? "the placement exam" : examName(d.form, true),
-      score: d.result!.total,
-      reading: d.result!.reading.score,
-      math: d.result!.math.score,
-      since: from ? Math.max(0, d.result!.total - from.total) : 0,
-      url: links.parent(student.id, "progress"),
-    });
-    return (parents.get(student.id) ?? []).map((p) => to(p, `sitting:${d.id}`, mail));
+    const mail = (p: ParentOf) =>
+      say.examDone({
+        student: nameOf(student, p.calls),
+        exam: isPlacement(d.form) ? "the placement exam" : examName(d.form, true),
+        score: d.result!.total,
+        reading: d.result!.reading.score,
+        math: d.result!.math.score,
+        since: from ? Math.max(0, d.result!.total - from.total) : 0,
+        url: links.parent(student.id, "progress"),
+      });
+    return (parents.get(student.id) ?? []).map((p) => to(p, `sitting:${d.id}`, mail(p)));
   });
 };
 
 /** Sunday evening where the parent is, for each connected student with a plan, a quiet week included. */
-export const week: Reader = async (run) => {
-  if (
-    !["America/New_York", "Pacific/Honolulu", "America/Chicago"].some((z) =>
-      sundayEvening(run.now, z)
-    )
-  )
-    return [];
+export const week: LateReader = async (run) => {
+  if (!(await sundaySomewhere(run))) return [];
   const all = await pages<{ parent_user_id: string; student_user_id: string }>((from, to) =>
     run.db
       .from("parent_student_links")
@@ -210,24 +228,21 @@ export const week: Reader = async (run) => {
       all.map((l) => l.student_user_id)
     ),
   ]);
+  const typed = await typedNames(run.db, all, students);
   const active = new Set((await practicedThisWeek(run)).map((p) => p.id));
-  const out: Due[] = [];
-  for (const [studentId, student] of students) {
-    if (out.length >= 25) break;
-    const about = (p: Person) => `sunday:${today(run.now, p.time_zone)}:${studentId}`;
-    const mine = all
-      .filter((l) => l.student_user_id === studentId)
-      .flatMap((l) => parents.get(l.parent_user_id) ?? [])
-      .filter((p) => p.email && sundayEvening(run.now, p.time_zone));
-    const waiting = mine.length ? await unsaid(run, "parent/week", mine, about) : [];
-    if (!waiting.length) continue;
-    // a week with nothing in it is only news for someone who has been practicing
-    if (!active.has(studentId) && !(await practicedBefore(run, student.clerk_id))) continue;
-    const w = await weekOf(run, student);
-    const mail = say.week({ ...w, student: nameOf(student), url: links.parent(studentId) });
-    out.push(...waiting.map((p) => to(p, about(p), mail)));
-  }
-  return out;
+  return all.flatMap((l) => {
+    const [p, student] = [parents.get(l.parent_user_id), students.get(l.student_user_id)];
+    if (!p?.email || !student || !sundayEvening(run.now, p.time_zone)) return [];
+    return [
+      late(p, `sunday:${today(run.now, p.time_zone)}:${student.id}`, async () => {
+        // a week with nothing in it is only news for someone who has been practicing
+        if (!active.has(student.id) && !(await practicedBefore(run, student.clerk_id))) return null;
+        const w = await weekOf(run, student);
+        const calls = typed.get(`${p.id} ${student.id}`);
+        return say.week({ ...w, student: nameOf(student, calls), url: links.parent(student.id) });
+      }),
+    ];
+  });
 };
 const practicedBefore = async ({ db, now }: Run, clerkId: string) =>
   (
@@ -247,14 +262,15 @@ export const hoursLow: Reader = async (run) => {
   if (!hoursSalesOpen(process.env)) return [];
   const { db, now, since } = run;
   // only someone who used an hour just now can have become low
-  const used = await rows<{ student_id: string }>(
+  const used = await pages<{ student_id: string }>((from, to) =>
     db
       .from("bookings")
       .select("student_id")
       .eq("plan_tier", "private")
       .gte("scheduled_end", since)
       .lte("scheduled_end", now.toISOString())
-      .limit(500)
+      .order("id")
+      .range(from, to)
   );
   const students = await people(
     db,
@@ -276,12 +292,13 @@ export const hoursLow: Reader = async (run) => {
       { strict: true }
     );
     if (hours.left > LOW_HOURS) continue;
-    const mail = say.hoursLow({
-      student: nameOf(student),
-      left: hoursWords(hours.left),
-      url: links.parent(id, "account"),
-    });
-    out.push(...(parents.get(id) ?? []).map((p) => to(p, `bought:${id}:${hours.total}`, mail)));
+    const mail = (p: ParentOf) =>
+      say.hoursLow({
+        student: nameOf(student, p.calls),
+        left: hoursWords(hours.left),
+        url: links.parent(id, "account"),
+      });
+    out.push(...(parents.get(id) ?? []).map((p) => to(p, `bought:${id}:${hours.total}`, mail(p))));
   }
   return out;
 };
@@ -297,7 +314,11 @@ export const satWeek: Reader = async (run) => {
       to(
         p,
         `sat:${date}:${student.id}`,
-        say.satWeek({ student: nameOf(student), day: dayOf(date), url: links.parent(student.id) })
+        say.satWeek({
+          student: nameOf(student, p.calls),
+          day: dayOf(date),
+          url: links.parent(student.id),
+        })
       )
     )
   );
@@ -321,7 +342,7 @@ export const scoresOut: Reader = async (run) => {
         p,
         `sat:${date}:${student.id}`,
         say.scoresOut({
-          student: nameOf(student),
+          student: nameOf(student, p.calls),
           url: links.parent(student.id, "progress"),
           claimBy: plans.has(student.clerk_id)
             ? dayOf(addDayKey(date, GUARANTEE.claimDays)).split(", ")[1]

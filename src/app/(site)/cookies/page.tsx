@@ -61,6 +61,14 @@ const STORAGE: [string, string][] = [
     "karman-call",
     "What you type and the time you pick while you book a free call, so a refresh doesn't lose them. Gone when you send it or close the tab.",
   ],
+  [
+    "karman:finder, karman:known, karman-contact, karman-reserve and karman-class",
+    "Your answers while you build a plan, write to us or reserve a seat, so nothing is asked twice. When you sign out they go, or open again only for your account.",
+  ],
+  [
+    "karman:whose",
+    "Your account's random id, so those answers are never shown to the next person.",
+  ],
   ["karman-motion", "Whether you paused the film on the home page."],
   [
     "karman-theme and the calculator and quiz settings",
@@ -102,7 +110,7 @@ export default function CookiesPage() {
           <>
             <p>Updated {UPDATED}.</p>
             <p>
-              karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.
+              karmanprep.com uses a few cookies and small notes in your browser&apos;s own storage.{" "}
               {named
                 ? "None are for advertising. One outside company, PostHog, receives a record of your visit, and only if you choose Allow all."
                 : "None are for advertising, and nothing is shared with outside analytics or advertising companies."}{" "}

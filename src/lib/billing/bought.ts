@@ -61,7 +61,7 @@ async function tell(p: {
         what: p.what,
         paid: p.paid,
         next,
-        button: p.cohort ? "Open the portal" : "Open Schedule",
+        button: p.cohort || !tutored ? "Open the portal" : "Open Schedule",
         url: `${appUrl()}${page}`,
       }),
     });

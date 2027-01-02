@@ -26,15 +26,23 @@ import {
   type CallField,
 } from "@/lib/marketing/school-call";
 import { CONTACT } from "@/lib/marketing/offer";
-import { ERROR_RETRY, FORM_NETWORK, FORM_SENDING, formServer } from "@/lib/marketing/site-words";
+import {
+  ERROR_RETRY,
+  FORM_NETWORK,
+  FORM_SENDING,
+  formMany,
+  formServer,
+} from "@/lib/marketing/site-words";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
+import { keptForm } from "../live/kept";
 import { busy } from "../live/kit";
 import { Arrow, Icon } from "../parts";
 import SchoolField from "./SchoolField";
 
 const STEP_TITLES = ["About your school", "How to reach you"];
 const ID = "call";
+const typedHere = keptForm<Record<CallField, string>>("karman-school-call");
 
 /** Brings the top of this part of the card out from under the site's bar, or up from below the screen. How far
  *  the bar and its fade reach is its scroll margin (school-call.css). Already in view, nothing moves. It moves at
@@ -55,6 +63,21 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
   const [banner, setBanner] = useState("");
   const [done, setDone] = useState<{ name: string; email: string } | null>(null);
   const sending = useRef(false);
+  /** The school's name typed before a reload; the other fields are filled below. */
+  const [school, setSchool] = useState("");
+  useEffect(() => {
+    const was = typedHere.read();
+    if (was.school) setSchool(was.school);
+    for (const k of CALL_STEPS.flat()) {
+      const el = ref.current?.elements.namedItem(k);
+      if (k !== "school" && was[k] && el && "value" in el) el.value = was[k];
+    }
+  }, []);
+  const keepTyped = () => {
+    if (!ref.current) return;
+    const now = new FormData(ref.current);
+    typedHere.keep(Object.fromEntries(CALL_STEPS.flat().map((k) => [k, String(now.get(k) ?? "")])));
+  };
   /** The field to focus once a step change has painted. */
   const want = useRef<string | null>(null);
 
@@ -128,9 +151,15 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
         else focus(bad);
         return;
       }
-      return setBanner(formServer(CONTACT.general));
+      return setBanner((result.error === "many" ? formMany : formServer)(CONTACT.general));
     }
-    setDone({ name: (data.name ?? "").split(" ")[0] ?? "", email: data.email ?? "" });
+    typedHere.forget();
+    // "Dr. Rot" is thanked as Dr. Rot, not as "Dr."
+    const words = (data.name ?? "").trim().split(/\s+/);
+    const titled = /^(dr|mr|mrs|ms|miss|prof|professor|principal|coach|rev|sr|fr)\.?$/i.test(
+      words[0]
+    );
+    setDone({ name: (titled ? words.join(" ") : words[0]) ?? "", email: data.email ?? "" });
   }
 
   const doneTitle = done?.name
@@ -218,6 +247,7 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
             noValidate
             ref={ref}
             onSubmit={onSubmit}
+            onChange={keepTyped}
           >
             {[0, 1].map((n) => (
               <fieldset key={n} className="au-step" hidden={step !== n}>
@@ -231,10 +261,13 @@ export default function SchoolCallForm({ heading }: { heading: string }) {
                       "School name",
                       <SchoolField
                         {...base("school")}
+                        key={school}
+                        start={school}
                         maxLength={120}
-                        onSettled={(v, left) =>
-                          left ? v && check("school", v) : errors.school && check("school", v)
-                        }
+                        onSettled={(v, left) => {
+                          typedHere.keep({ school: v });
+                          if (left ? v : errors.school) check("school", v);
+                        }}
                       />
                     )}
                     <div className="k-pair">

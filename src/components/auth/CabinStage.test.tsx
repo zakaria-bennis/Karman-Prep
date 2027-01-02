@@ -75,4 +75,34 @@ describe("the sign-in page as React takes it over", () => {
       expect(marks[0].closest("button")?.textContent).toBe(`${words}Last used`);
       await act(async () => root.unmount());
     });
+
+  it("does not take a double tap on email for a tap on the other page's link", async () => {
+    const root = await act(async () => hydrateRoot(box, page));
+    const tap = (at: Element) => {
+      const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+      act(() => void at.dispatchEvent(click));
+      return click.defaultPrevented;
+    };
+    const other = box.querySelector(".cb-foot a")!;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    tap(box.querySelector(".cb-email-pill")!);
+    clock.mockReturnValue(1_000_200);
+    expect(tap(other)).toBe(true);
+    clock.mockReturnValue(1_002_000);
+    expect(tap(other)).toBe(false);
+    clock.mockRestore();
+    await act(async () => root.unmount());
+  });
+
+  it("says at once that cookies are blocked, and nothing where they are not", async () => {
+    const root = await act(async () => hydrateRoot(box, page));
+    expect(box.textContent).not.toContain("blocking cookies");
+    await act(async () => root.unmount());
+    box.innerHTML = renderToString(page);
+    const jar = vi.spyOn(Document.prototype, "cookie", "get").mockReturnValue("");
+    const blocked = await act(async () => hydrateRoot(box, page));
+    jar.mockRestore();
+    expect(box.textContent).toContain("Your browser is blocking cookies");
+    await act(async () => blocked.unmount());
+  });
 });
