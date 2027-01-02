@@ -5,7 +5,7 @@ import { kit } from "@/components/portal-kit/kit";
 import { Held, useHeld } from "../_portal/held";
 import { saveLate } from "../_portal/late";
 import ui from "../_portal/admin.module.css";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { settleNeed } from "../today-actions";
 import { Facts } from "./Facts";
 import { Problem, useSettle, type Done, type Of } from "./settle";

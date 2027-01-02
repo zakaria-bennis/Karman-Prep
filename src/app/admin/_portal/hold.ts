@@ -1,3 +1,7 @@
+/** The second half of a double press is never an answer: it lands on a question, or an Undo, that took the
+ *  button's place under the finger and was not read yet. */
+export const DOUBLE_MS = 600;
+
 /** Said when a window opens over the page: a small message still on the screen goes, so it covers none of it. */
 export const WINDOW_OPENS = "karman-admin-window";
 

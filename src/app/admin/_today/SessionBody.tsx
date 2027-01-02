@@ -3,7 +3,7 @@
 // A session whose tutor never came, or one Zoom's record leaves unclear (src/lib/attendance/decide.ts): he says
 // what became of it. Until then nobody is charged or paid.
 import { kit } from "@/components/portal-kit/kit";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { useSure, type Question } from "../_portal/sure";
 import { Facts } from "./Facts";
 import { Problem, useSettle, type Done, type Of } from "./settle";

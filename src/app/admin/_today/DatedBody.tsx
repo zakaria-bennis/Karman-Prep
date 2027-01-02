@@ -3,7 +3,7 @@
 // The rows of what comes due on a day (lib/admin/portal/needs-dates.ts).
 import Link from "next/link";
 import { kit } from "@/components/portal-kit/kit";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { Facts } from "./Facts";
 import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";

@@ -17,7 +17,6 @@ import { STATUS_WORD } from "@/lib/admin/question-list";
 import { CSV_HEADERS, ImportResultBanner, manyQuestions } from "@/components/admin/BulkImportPanel";
 import { WbPill } from "@/components/admin/workbench";
 import { readQuestions } from "@/lib/question-bank/read-file";
-import { bulkImportRowSchema } from "@/app/admin/schemas";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
 
 type InputMode = "file" | "paste";
@@ -75,8 +74,9 @@ export default function BankImportClient() {
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
 
-  const parseRows = (text: string, isJson: boolean) =>
-    readQuestions(text, isJson, bulkImportRowSchema, true);
+  // the rule comes with the first file: its library is a good part of the page's code
+  const parseRows = async (text: string, isJson: boolean) =>
+    readQuestions(text, isJson, (await import("@/app/admin/schemas")).bulkImportRowSchema, true);
 
   async function handleFile(file: File) {
     setParseError(null);
@@ -84,7 +84,7 @@ export default function BankImportClient() {
     setFilename(file.name);
     const text = await file.text();
     try {
-      setPreview(parseRows(text, file.name.endsWith(".json")));
+      setPreview(await parseRows(text, file.name.endsWith(".json")));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");
       setPreview(null);
@@ -117,7 +117,7 @@ export default function BankImportClient() {
     setDragActive(false);
   }
 
-  function handleParsePasted() {
+  async function handleParsePasted() {
     setParseError(null);
     setResult(null);
     setFilename(null);
@@ -129,7 +129,7 @@ export default function BankImportClient() {
     }
     try {
       const isJson = text.startsWith("[") || text.startsWith("{");
-      setPreview(parseRows(text, isJson));
+      setPreview(await parseRows(text, isJson));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");
       setPreview(null);

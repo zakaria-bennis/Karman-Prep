@@ -9,14 +9,19 @@
 //   · /admin/questions/review (Flagged + Bank tabs)
 // ============================================================
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import AsStudent from "@/app/admin/bank/AsStudent";
 import { MissingFigure } from "@/app/admin/bank/MissingFigure";
 import { holdSheet } from "@/app/admin/_portal/hold";
+import op from "@/app/admin/_portal/opens.module.css";
 import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-payload";
+
+// the quiz's own parts are a lot of code, so they come when the window opens (as in bank/QuestionHere.tsx)
+const Wait = () => <div className={op.wait} role="status" aria-label="Loading" />;
+const AsStudent = dynamic(() => import("@/app/admin/bank/AsStudent"), { loading: Wait });
 
 interface Props {
   question: QuizQuestionWithChoices;

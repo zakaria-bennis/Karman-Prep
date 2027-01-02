@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { kit } from "@/components/portal-kit/kit";
 import ui from "../_portal/admin.module.css";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { Problem, useSettle, type Done, type Of } from "../_today/settle";
 import QuestionHere from "../bank/QuestionHere";
 import { doubtedQuestion } from "./actions";

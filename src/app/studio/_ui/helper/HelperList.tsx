@@ -6,7 +6,7 @@
 // live, or take them off. Words a removed or expired helper left live stay listed here, each with its
 // own "Take off the site".
 import { useRef, useState } from "react";
-import { DOUBLE_MS } from "@/app/admin/_portal/client";
+import { DOUBLE_MS } from "@/app/admin/_portal/hold";
 import type { HelperLiveWord, HelperRow } from "@/lib/page-studio/access";
 import { actionRemoveHelper } from "../../helper-actions";
 import { undoWords } from "../../live-words-actions";

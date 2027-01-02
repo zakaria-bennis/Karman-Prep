@@ -6,7 +6,7 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import { kit } from "@/components/portal-kit/kit";
 import ui from "./admin.module.css";
 import { Sheet, useAsk } from "./client";
-import { op } from "./opens";
+import op from "./opens.module.css";
 
 export interface Question {
   title: string;

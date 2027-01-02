@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The preview stands in the portal's root, never inside the page's glass: a backdrop-filter there would hold its
 // "fixed" to the whole list instead of the screen. It takes the keyboard and hands it back.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it } from "vitest";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -29,7 +29,7 @@ function Page() {
   );
 }
 
-it("lies over the screen, not in the page, and holds the keyboard until it closes", () => {
+it("lies over the screen, not in the page, and holds the keyboard until it closes", async () => {
   render(<Page />);
   const button = screen.getByText("Preview");
   button.focus();
@@ -40,7 +40,7 @@ it("lies over the screen, not in the page, and holds the keyboard until it close
   expect(sheet.parentElement).toHaveAttribute("data-admin-root");
   expect(document.activeElement).toBe(sheet);
   expect(glass).toHaveAttribute("inert");
-  expect(sheet).toHaveTextContent("What is 2 + 1?");
+  await waitFor(() => expect(sheet).toHaveTextContent("What is 2 + 1?"));
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(glass).not.toHaveAttribute("inert");
@@ -55,10 +55,12 @@ const shown = (more: object) =>
     />
   );
 
-it("draws an imported question's own table, kept as a figure spec", () => {
+it("draws an imported question's own table, kept as a figure spec", async () => {
   shown({ figure_kind: null, figure_spec: { type: "table", title: "Sales", parts: [] } });
   const sheet = screen.getByRole("dialog");
-  expect(sheet.querySelector('[data-ink-figure="q1:figure"]')?.childElementCount).toBe(1);
+  await waitFor(() =>
+    expect(sheet.querySelector('[data-ink-figure="q1:figure"]')?.childElementCount).toBe(1)
+  );
   expect(sheet).not.toHaveTextContent("is missing");
 });
 
