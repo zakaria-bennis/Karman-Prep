@@ -1679,17 +1679,17 @@ html.claim-go .ks .claim .fine {
   height: 100%;
   object-fit: cover;
 }
-/* every tutor stands in front of the same plain frosted glass, sky blue by day and evening violet by night: the photos
+/* every tutor stands in front of the same plain color, sky blue by day and evening violet by night: the photos
    are cut out, so only what is behind each person is ours (founder, 2026-12-28: "a solid, frosted color over the
    original background"). Both are a clear step away from the valley behind them: nearer to its color, the circles
-   looked empty, as if the background were missing. Also on the phone's moonrise (tutor-moon.css) and the About page (about-who.css). */
+   looked empty, as if the background were missing. Also on the phone's moonrise (tutor-moon.css) and the About page (about-who.css).
+   It was glass with a blur behind it, of which a twentieth showed through: these are the colors it gave. The blur was
+   worked out again for every picture of the valley, for each tutor, seen or not (2027-01-01). */
 .ks :is(.arc-dot, .mo-face img, .aw img) {
-  background: rgb(146 181 222 / 0.94);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: rgb(149 182 222);
 }
 .ks[data-mode="dark"] :is(.arc-dot, .mo-face img, .aw img) {
-  background: rgb(112 98 170 / 0.94);
+  background: rgb(110 95 165);
 }
 .ks .arc-title {
   position: absolute;
@@ -2031,8 +2031,9 @@ html.claim-go .ks .claim .fine {
 .ks .rcp-list button.on .gain {
   transform: scale(1.1);
 }
-.ks .rcp-list li:has(button.on),
-.ks .rcp-list li:has(button.on) + li {
+/* marked on the row, never :has(button.on): with that here, each block that fades in (.on) restyled the whole page */
+.ks .rcp-list li[data-at],
+.ks .rcp-list li[data-at] + li {
   border-top-color: transparent;
 }
 .ks .rcp-phone {

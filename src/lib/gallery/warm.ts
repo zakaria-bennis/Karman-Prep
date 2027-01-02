@@ -99,3 +99,10 @@ export class Warmer {
     this.rest(true);
   }
 }
+
+/** Work that waits its turn: one thing at a time, with long enough in between for the page on the screen to draw a picture
+ *  of its own. */
+export function oneByOne(): () => Promise<void> {
+  let last = Promise.resolve();
+  return () => (last = last.then(() => new Promise((go) => setTimeout(go, 20))));
+}
