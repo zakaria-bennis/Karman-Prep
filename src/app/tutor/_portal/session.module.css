@@ -493,3 +493,10 @@
     font-size: 13px;
   }
 }
+
+/* a very low window, or a page seen at twice its size: the bar stands under the question, not over it */
+@media (min-width: 700px) and (max-height: 520px) {
+  .foot {
+    position: static;
+  }
+}

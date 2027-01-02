@@ -77,6 +77,26 @@
   margin-bottom: 8px;
 }
 
+/* a quiet button on the painting: on glass of its own its words can be read by day too. Twice, to be stronger
+   than the button's own rule (kit.module.css .quiet) */
+.onSky.onSky {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
+.headEnd > span {
+  background-image: linear-gradient(var(--glass), var(--glass));
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .onSky.onSky:hover:not(:disabled) {
+    background: linear-gradient(var(--hover), var(--hover)), var(--glass);
+  }
+}
+
 /* from 700 wide the name and the first card stand at the same height on every page, whatever is at the end of the
    line: going from page to page, neither moves */
 @media (min-width: 700px) {
@@ -516,20 +536,6 @@ a.row:active {
   .head:has(> [data-page-bar]) > .headEnd > :is(a, button) {
     flex: 1 1 0;
     white-space: nowrap;
-  }
-
-  /* a quiet button on the painting: on glass of its own its words can be read by day too. Twice, to be stronger
-     than the button's own rule (kit.module.css .quiet) */
-  .onSky.onSky {
-    background: var(--glass);
-    -webkit-backdrop-filter: var(--frost);
-    backdrop-filter: var(--frost);
-  }
-
-  .headEnd > span {
-    background-image: linear-gradient(var(--glass), var(--glass));
-    -webkit-backdrop-filter: var(--frost);
-    backdrop-filter: var(--frost);
   }
 
   /* a choice between the page's views is as wide as what it changes */
