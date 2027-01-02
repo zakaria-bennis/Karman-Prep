@@ -9,6 +9,7 @@ import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { buildRevenue } from "@/lib/admin/money/metrics";
 import { PERIODS, type PeriodId } from "@/lib/admin/money/types";
 import { WEEKS_BACK } from "@/lib/analytics/week";
+import { Seg } from "../_portal/Seg";
 import PageTabs from "../_portal/PageTabs";
 import {
   BarChart,
@@ -32,7 +33,7 @@ import { Growth } from "./Growth";
 import { Due, Ledger, MoneyNotRead } from "./tabs";
 import SnapshotButton from "./SnapshotButton";
 
-export const metadata: Metadata = { title: "Money | Karman admin" };
+export const metadata: Metadata = { title: "Money" };
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -73,6 +74,13 @@ export default async function MoneyPage({
         here={hrefOf(tab)}
         tabs={TABS.map(([k, label]) => [hrefOf(k), label] as const)}
       />
+      {tab !== "pay" && (
+        <p className={`${ui.note} ${ui.onSky}`}>
+          {tab === "growth"
+            ? "Students and customers are real accounts only. Visits and steps count everyone but admins."
+            : "Test accounts are left out here. People shows them too."}
+        </p>
+      )}
       {tab === "pay" ? (
         <TutorPay now={now} />
       ) : tab === "ledger" ? (
@@ -106,7 +114,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
         title="Revenue"
         wide
         action={
-          <nav className={ui.seg} aria-label="Period">
+          <Seg label="Period">
             {PERIODS.map((id) => (
               <Link
                 key={id}
@@ -117,7 +125,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
                 {PERIOD_WORD[id]}
               </Link>
             ))}
-          </nav>
+          </Seg>
         }
       >
         <Figure
@@ -132,7 +140,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
         {anyMoney ? (
           <BarChart
             tall
-            bars={p.buckets.map((b) => ({ label: b.short, value: b.net }))}
+            bars={p.buckets.map((b) => ({ label: b.short, full: b.label, value: b.net }))}
             label={`Net revenue by ${p.grain}`}
             format={(n) => money(n)}
           />
@@ -163,7 +171,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
             <Row
               key={pl.id}
               title={pl.label}
-              detail={`${pl.customers} ${pl.customers === 1 ? pl.unit.replace(/s$/, "") : pl.unit}, ${pl.price}${pl.note ? `. ${pl.note}` : ""}`}
+              detail={`${show(pl.customers)} ${pl.customers === 1 ? pl.unit.replace(/s$/, "") : pl.unit}, ${pl.price}${pl.note ? `. ${pl.note}` : ""}`}
               end={money(pl.revenue)}
             />
           ))}
@@ -232,7 +240,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
                   key={t.tutorId}
                   href={`/admin/people/${t.tutorId}`}
                   title={t.name}
-                  detail={`${t.sessions} sessions`}
+                  detail={t.sessions === 1 ? "1 session" : `${t.sessions} sessions`}
                   end={money(t.revenue)}
                 />
               ))}

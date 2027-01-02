@@ -48,3 +48,57 @@ export function makeInitialForm(question: QuizQuestionWithChoices) {
 }
 
 export type EditFormShape = ReturnType<typeof makeInitialForm>;
+
+const TEXTS = [
+  "question_text",
+  "hint",
+  "explanation_text",
+  "desmos_strategy",
+  "image_alt",
+  "passage_intro",
+  "passage",
+  "passage_a",
+  "passage_b",
+  "correct_answer",
+  "concept_slug",
+] as const;
+const LETTERS = [
+  ["A", "a"],
+  ["B", "b"],
+  ["C", "c"],
+  ["D", "d"],
+] as const;
+
+/** Only what he changed since the form opened, so nothing he did not touch is written, and beside it what each of
+ *  those fields held when it opened. */
+export function changesOf(form: EditFormShape, opened: EditFormShape, isMc: boolean) {
+  const edit: Record<string, unknown> = {};
+  const was: Record<string, unknown> = {};
+  let changes = 0;
+  const change = (field: string, next: unknown, before: unknown, letter?: string) => {
+    if (JSON.stringify(next) === JSON.stringify(before)) return;
+    changes++;
+    if (!letter) {
+      edit[field] = next;
+      was[field] = before;
+      return;
+    }
+    edit[field] = { ...(edit[field] as object | undefined), [letter]: next };
+    was[field] = { ...(was[field] as object | undefined), [letter]: before };
+  };
+  for (const field of TEXTS) change(field, form[field], opened[field]);
+  if (isMc) {
+    for (const [letter, l] of LETTERS) {
+      change("choices", form[`choice_${l}`], opened[`choice_${l}`], letter);
+      change("choice_tables", form[`choice_table_${l}`], opened[`choice_table_${l}`], letter);
+    }
+    // one column holds all four, so they are saved together (the action leaves out the empty ones)
+    const why = (f: EditFormShape) =>
+      Object.fromEntries(LETTERS.map(([letter, l]) => [letter, f[`explanation_${l}`]]));
+    change("explanations_per_choice", why(form), why(opened));
+  }
+  const number = (v: string) => (v.trim() === "" ? null : Number.parseFloat(v));
+  if (form.numeric_tolerance !== opened.numeric_tolerance)
+    change("numeric_tolerance", number(form.numeric_tolerance), number(opened.numeric_tolerance));
+  return { edit, was, changes };
+}

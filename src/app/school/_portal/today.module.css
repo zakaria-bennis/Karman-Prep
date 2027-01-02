@@ -145,6 +145,46 @@
     font-size: 16px;
   }
 
+  /* as wide as the lesson under it, with the portal's own arrow (portal-kit/select.module.css) */
+  .pick.pick.pick {
+    justify-self: stretch;
+    padding-right: 36px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500 5.500-5.500'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    background-size: 18px;
+    text-overflow: ellipsis;
+  }
+
+  :global([data-kp-mode="dark"]) .pick.pick.pick {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500 5.500-5.500'/%3E%3C/svg%3E");
+  }
+
+  .rows > li:not(:has(> .work)),
+  .rows .work {
+    gap: 10px;
+  }
+
+  .rows .work {
+    padding-block: 8px;
+  }
+
+  .sort {
+    width: 32px;
+    height: 32px;
+  }
+
+  .rows li > span:first-child[aria-hidden] {
+    width: 36px;
+    height: 36px;
+  }
+
+  .rows li > :is(button, a):not(.work) {
+    padding-inline: 12px;
+  }
+
   .lesson .miss {
     font-size: 20px;
   }
@@ -173,6 +213,10 @@
 /* the smallest phones: the names need the arrow's room */
 @media (max-width: 359px) {
   .done + svg {
+    display: none;
+  }
+
+  .rows li > span:first-child[aria-hidden] {
     display: none;
   }
 }

@@ -40,6 +40,8 @@ export interface InspectorRow {
   source_page: number | null;
   domain: string | null;
   concept_slug: string | null;
+  /** Its name, as every admin page shows it (skillNames). */
+  skill?: string | null;
   import_status: string | null;
   is_live: boolean | null;
   question_text: string;
@@ -356,13 +358,13 @@ export async function selectQuestionForInspection(questionId: string): Promise<{
   const supabase = createAdminClient();
   const { data: q, error } = await supabase
     .from("quiz_questions")
-    .select("*, answer_choices(*)")
+    .select("*, servable, answer_choices(*)")
     .eq("id", questionId)
     .maybeSingle();
   if (error) throw error;
   if (!q) return null;
   const findings = await selectFindingsForQuestion(questionId);
-  return { question: q as QuizQuestionWithChoices, findings };
+  return { question: q as unknown as QuizQuestionWithChoices, findings };
 }
 
 // ── Quality Dashboard data ────────────────────────────────

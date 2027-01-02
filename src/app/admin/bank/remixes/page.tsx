@@ -11,7 +11,7 @@ import { Chip, Figure, Figures, Pane, outOf, show, ui } from "../../_portal/ui";
 import BankTabs from "../BankTabs";
 import RemixList from "./RemixList";
 
-export const metadata: Metadata = { title: "Remixes | Karman admin" };
+export const metadata: Metadata = { title: "Remixes" };
 export const dynamic = "force-dynamic";
 
 export default async function RemixesPage({
@@ -53,7 +53,7 @@ export default async function RemixesPage({
           <Figure label="Not used" value={show(c.failed)} />
         </Figures>
       </Pane>
-      <RemixList list={data.list} first={typeof id === "string" ? id : null} />
+      <RemixList list={data.list} all={data.all} first={typeof id === "string" ? id : null} />
     </div>
   );
 }

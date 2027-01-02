@@ -11,7 +11,10 @@
 
 import type { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { logContact } from "@/lib/admin/crm/history";
+import { STAGE_LABEL } from "@/lib/admin/crm/types";
 import { adminDb } from "@/lib/admin/plans";
+import { fullName } from "@/lib/admin/portal/db";
 import {
   addNoteInput,
   addTaskInput,
@@ -74,19 +77,27 @@ export async function crmSetStage(input: z.input<typeof setStageInput>): Promise
         })
         .eq("contact_key", key)
     );
+    await logContact(
+      admin,
+      key,
+      "contact stage",
+      stage ? `Moved to ${STAGE_LABEL[stage]}` : "Stage follows their payments again"
+    );
   });
 }
 
 export async function crmSetOwner(input: z.input<typeof setOwnerInput>): Promise<CrmResult> {
   return run(setOwnerInput, input, async ({ key, ownerUserId }, admin) => {
+    let owner: string | null = null;
     if (ownerUserId) {
       const { data } = await adminDb()
         .from("users")
-        .select("id")
+        .select("id, first_name, last_name, email")
         .eq("id", ownerUserId)
         .eq("role", "admin")
         .maybeSingle();
       if (!data) throw new Error("owner is not an admin");
+      owner = fullName(data);
     }
     await ensureContact(key);
     check(
@@ -99,6 +110,7 @@ export async function crmSetOwner(input: z.input<typeof setOwnerInput>): Promise
         })
         .eq("contact_key", key)
     );
+    await logContact(admin, key, "contact owner", owner ? `Given to ${owner}` : "Nobody has it");
   });
 }
 
@@ -114,8 +126,16 @@ export async function crmAddNote(input: z.input<typeof addNoteInput>): Promise<C
 }
 
 export async function crmDeleteNote(input: z.input<typeof deleteNoteInput>): Promise<CrmResult> {
-  return run(deleteNoteInput, input, async ({ key, id }) => {
-    check(await adminDb().from("crm_notes").delete().eq("id", id).eq("contact_key", key));
+  return run(deleteNoteInput, input, async ({ key, id }, admin) => {
+    const gone = await adminDb()
+      .from("crm_notes")
+      .delete()
+      .eq("id", id)
+      .eq("contact_key", key)
+      .select("id");
+    check(gone);
+    // the note itself is not kept: that it is gone is the point of deleting it
+    if (gone.data?.length) await logContact(admin, key, "contact note deleted", "Note deleted");
   });
 }
 
@@ -143,21 +163,26 @@ export async function crmSetTaskDone(input: z.input<typeof setTaskDoneInput>): P
 }
 
 export async function crmAddTag(input: z.input<typeof tagInput>): Promise<CrmResult> {
-  return run(tagInput, input, async ({ key, tag }) => {
+  return run(tagInput, input, async ({ key, tag }, admin) => {
     await ensureContact(key);
-    check(
-      await adminDb()
-        .from("crm_tags")
-        .upsert(
-          { contact_key: key, tag },
-          { onConflict: "contact_key,tag", ignoreDuplicates: true }
-        )
-    );
+    const added = await adminDb()
+      .from("crm_tags")
+      .upsert({ contact_key: key, tag }, { onConflict: "contact_key,tag", ignoreDuplicates: true })
+      .select("tag");
+    check(added);
+    if (added.data?.length) await logContact(admin, key, "contact tag", `Tag ${tag} added`);
   });
 }
 
 export async function crmRemoveTag(input: z.input<typeof tagInput>): Promise<CrmResult> {
-  return run(tagInput, input, async ({ key, tag }) => {
-    check(await adminDb().from("crm_tags").delete().eq("contact_key", key).eq("tag", tag));
+  return run(tagInput, input, async ({ key, tag }, admin) => {
+    const gone = await adminDb()
+      .from("crm_tags")
+      .delete()
+      .eq("contact_key", key)
+      .eq("tag", tag)
+      .select("tag");
+    check(gone);
+    if (gone.data?.length) await logContact(admin, key, "contact tag", `Tag ${tag} taken off`);
   });
 }

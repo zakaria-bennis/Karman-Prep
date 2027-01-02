@@ -3,10 +3,10 @@
 import { ErrorPanel } from "../_portal/Missing";
 import s from "../_portal/school.module.css";
 
-export default function SchoolError({ reset }: { error: Error; reset: () => void }) {
+export default function SchoolError({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className={s.page}>
-      <ErrorPanel reset={reset} />
+      <ErrorPanel error={error} reset={reset} />
     </div>
   );
 }

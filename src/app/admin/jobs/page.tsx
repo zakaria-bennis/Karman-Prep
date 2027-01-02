@@ -18,12 +18,12 @@ import type { PdfProcessingJob } from "@/types/pdf-job";
 import JobsClient from "./JobsClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
+export const metadata: Metadata = { title: "Uploaded files" };
 export const dynamic = "force-dynamic";
 
-const TITLE = "PDF jobs";
+const TITLE = "Uploaded files";
 const SUMMARY =
-  "Each row follows one uploaded SAT PDF through the extraction steps. Finished files import into the bank on their own.";
+  "PDF files uploaded before, and what came out of each. New questions now come in on the import page.";
 
 export default async function AdminJobsPage() {
   await adminPage();
@@ -42,7 +42,7 @@ export default async function AdminJobsPage() {
   const actions = (
     <>
       <Link className="wb-btn" href="/admin/questions/import">
-        Upload a PDF
+        Import questions
       </Link>
     </>
   );
@@ -51,7 +51,7 @@ export default async function AdminJobsPage() {
     return (
       <WbPage title={TITLE} summary={SUMMARY} actions={actions}>
         <p role="alert" className="wb-alert">
-          Failed to load jobs: {error.message}
+          These files did not load. Reload the page.
         </p>
       </WbPage>
     );
@@ -69,8 +69,8 @@ export default async function AdminJobsPage() {
     <WbPage title={TITLE} summary={SUMMARY} actions={actions}>
       <WbStats
         items={[
-          { label: "Jobs", value: jobs.length.toLocaleString("en-US") },
-          { label: "Queued or running", value: active.toLocaleString("en-US") },
+          { label: "Files", value: jobs.length.toLocaleString("en-US") },
+          { label: "Not finished", value: active.toLocaleString("en-US") },
           { label: "Failed", value: failed.toLocaleString("en-US") },
           { label: "Questions imported", value: imported.toLocaleString("en-US") },
         ]}

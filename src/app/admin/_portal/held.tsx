@@ -1,15 +1,14 @@
 "use client";
 
 // A press that cannot be taken back once it is saved (a score report marked fake emails the student) waits a moment,
-// with Undo beside it. Leaving the row or the page inside the admin saves it at once; closing the tab saves nothing,
-// so the row is still there the next time.
+// with Undo beside it. Leaving the row or the page inside the admin saves it at once; closing or
+// reloading the tab saves nothing, so the browser asks first, and the row is still there the next time.
 import { useEffect, useRef, useState } from "react";
 import { kit } from "@/components/portal-kit/kit";
-import { op } from "./opens";
+import { DOUBLE_MS } from "./client";
+import op from "./opens.module.css";
 
 export const HOLD_MS = 7000;
-/** The second half of a double press lands on Undo, which takes the button's place: that one is not meant. */
-export const DOUBLE_MS = 500;
 
 /** `left` says the row is gone already, so what became of it has to be said somewhere else (late.tsx). */
 export function useHeld<T>(save: (v: T, left: boolean) => void) {
@@ -22,9 +21,17 @@ export function useHeld<T>(save: (v: T, left: boolean) => void) {
     if (held === null) return;
     const t = window.setTimeout(() => {
       setHeld(null);
+      // a row that leaves in the same draw must not save it a second time
+      now.current.held = null;
       now.current.save(held, false);
     }, HOLD_MS);
     return () => window.clearTimeout(t);
+  }, [held]);
+  useEffect(() => {
+    if (held === null) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
   }, [held]);
   useEffect(
     () => () => {
@@ -48,8 +55,14 @@ export function Held({ words, onUndo }: { words: string; onUndo: () => void }) {
         type="button"
         className={kit.quiet}
         autoFocus
-        onClick={() => {
-          if (Date.now() - since.current >= DOUBLE_MS) onUndo();
+        onClick={(e) => {
+          if (Date.now() - since.current < DOUBLE_MS) return;
+          // the buttons come back in its place: the keyboard goes on from the first of them
+          const place = e.currentTarget.parentElement?.parentElement;
+          onUndo();
+          requestAnimationFrame(() =>
+            place?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true })
+          );
         }}
       >
         Undo

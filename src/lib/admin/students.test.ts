@@ -13,6 +13,7 @@ import {
   mapCatalogAssignment,
   mapCheckpointAssignment,
   mapCohortHomework,
+  mapSchoolHomework,
   mapStudentAssignment,
   mapTutorHomework,
   sortHomework,
@@ -148,7 +149,7 @@ describe("homework mappers", () => {
       completedAt: "2026-11-03T09:00:00Z",
       detail: "Skill practice. Show work",
     });
-    expect(mapTutorHomework(tutorRow({ status: "cancelled" }), NOW).status).toBe("Cancelled");
+    expect(mapTutorHomework(tutorRow({ status: "cancelled" }), NOW).status).toBe("Canceled");
   });
 
   it("maps question sets, checkpoints, cohort homework and assigned tests", () => {
@@ -203,5 +204,23 @@ describe("homework mappers", () => {
     const b = mapTutorHomework(tutorRow({ id: "b", created_at: "2026-11-05T00:00:00Z" }), NOW);
     const c = { ...a, key: "x", assignedAt: null };
     expect(sortHomework([a, c, b]).map((i) => i.key)).toEqual(["tutor:b", "tutor:a", "x"]);
+  });
+});
+
+describe("homework a school's class set", () => {
+  const now = new Date("2027-01-05T18:00:00Z");
+  const piece = {
+    id: "a1",
+    title: "Practice: Percentages",
+    className: "Period 2",
+    dueOn: "2027-01-04",
+    completedAt: null,
+  };
+  it("is named by its class, and is overdue, out or done", () => {
+    expect(mapSchoolHomework(piece, now)).toMatchObject({ detail: "Period 2", status: "Overdue" });
+    expect(mapSchoolHomework({ ...piece, dueOn: "2027-01-05" }, now).status).toBe("Assigned");
+    expect(mapSchoolHomework({ ...piece, completedAt: "2027-01-04T10:00:00Z" }, now).status).toBe(
+      "Completed"
+    );
   });
 });

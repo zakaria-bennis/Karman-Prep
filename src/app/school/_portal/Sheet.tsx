@@ -2,12 +2,14 @@
 // A sheet: rises from the bottom of a phone, settles in the middle of a desktop. Escape, the way out
 // and a press outside close it; focus moves in when it opens and goes back when it closes.
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { kitRoot } from "@/components/portal-kit/kit";
+import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
 import { useCalm } from "./useCalm";
 import { around, focusNear } from "./useKeepFocus";
+import { usePhone } from "./usePhone";
 import c from "./sheet.module.css";
 
 /** The sheets open now, the top one last: a question asked over Settings is answered first, so its
@@ -16,6 +18,9 @@ const OPENED: object[] = [];
 
 /** The second press of a double press lands on what has just opened under the finger. */
 const SAME_PRESS_MS = 400;
+const RISE = { duration: 0.32, ease: [0.16, 1, 0.3, 1] } as const;
+const FALL = { duration: 0.22, ease: [0.16, 1, 0.3, 1] } as const;
+const never = () => () => {};
 /** Whether a press on it can be meant for it: not in the first moment, when it was meant for what it covers. A
  *  button that waits for this looks as if it does (aria-disabled, sheet.module.css), and wakes by itself. */
 export function useReady(open: boolean): boolean {
@@ -51,9 +56,16 @@ export default function Sheet({
   small?: boolean;
 }) {
   const still = useCalm();
+  // nothing on the server, and the same in the browser's first draw: a page can come with a sheet open
+  const there = useSyncExternalStore(
+    never,
+    () => true,
+    () => false
+  );
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const ready = useReady(open);
+  const phone = usePhone();
   // The latest onClose, read when Escape is pressed. It is a new function on every render of the
   // page, so the effect below must not depend on it: it would run again on each keystroke in a field,
   // hand focus back to the button behind and take it again 60 ms later (walk, 2026-12-01: quick
@@ -108,7 +120,7 @@ export default function Sheet({
       else focusNear(near);
     };
   }, [open]);
-  if (typeof document === "undefined") return null;
+  if (!there) return null;
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -123,17 +135,28 @@ export default function Sheet({
           />
           <motion.div
             ref={box}
-            className={c.sheet}
+            className={`${c.sheet} ${sheetPhone}`}
             data-wide={wide || undefined}
             data-small={small || undefined}
             role="dialog"
             aria-modal="true"
             aria-labelledby={id}
-            initial={still ? false : { opacity: 0, y: 40, scale: 0.98, filter: "blur(8px)" }}
-            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-            exit={still ? undefined : { opacity: 0, y: 30, filter: "blur(6px)" }}
-            transition={still ? STILL : OPEN}
+            {...(phone
+              ? {
+                  // it comes up whole from the foot of the screen, and goes back down there
+                  initial: still ? false : { y: window.innerHeight },
+                  animate: { y: 0 },
+                  exit: still ? undefined : { y: window.innerHeight, transition: FALL },
+                  transition: still ? STILL : RISE,
+                }
+              : {
+                  initial: still ? false : { opacity: 0, y: 40, scale: 0.98, filter: "blur(8px)" },
+                  animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+                  exit: still ? undefined : { opacity: 0, y: 30, filter: "blur(6px)" },
+                  transition: still ? STILL : OPEN,
+                })}
           >
+            <SheetPhone onClose={onClose} />
             <header className={c.top}>
               <h2 id={id}>{title}</h2>
               <button type="button" className={c.close} onClick={onClose} aria-label="Close">

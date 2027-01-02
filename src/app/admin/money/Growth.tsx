@@ -2,7 +2,9 @@
 // the plan questions one by one, the pricing page, who practices and comes back, trials, and what is
 // broken. Counts only; lib/analytics/week.ts reads them, and GET /api/numbers gives the same to Claude.
 import Link from "next/link";
+import { yearOf } from "@/lib/admin/portal/year";
 import { WEEKS_BACK, loadWeeks, type StepRow, type Week } from "@/lib/analytics/week";
+import { Seg } from "../_portal/Seg";
 import {
   Chip,
   Empty,
@@ -18,6 +20,7 @@ import {
   show,
   ui,
 } from "../_portal/ui";
+import wide from "../_portal/wide.module.css";
 
 const PATH: Array<[keyof Week["site"]["path"], string]> = [
   ["visited", "Visited the site"],
@@ -62,6 +65,7 @@ const date = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    ...yearOf(`${d}T12:00:00Z`),
     timeZone: "UTC",
   });
 const NAMED: Record<string, string> = {
@@ -115,7 +119,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
         title={`${date(week.from)} to ${date(week.to)}`}
         wide
         action={
-          <nav className={ui.seg} aria-label="Week">
+          <Seg label="Week">
             {back < WEEKS_BACK && (
               <Link href={link(back + 1)} scroll={false}>
                 Week before
@@ -126,7 +130,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
                 Week after
               </Link>
             )}
-          </nav>
+          </Seg>
         }
       >
         <Figures n={4}>
@@ -175,18 +179,20 @@ export async function Growth({ now, back }: { now: number; back: number }) {
             note={cash ? was(last.money?.customers) : "Not read"}
           />
         </Figures>
-        <Facts
-          items={[
-            { label: "Money in", value: cash ? money(cash.moneyIn) : show(null) },
-            { label: "Canceled", value: show(cash?.canceled) },
-            { label: "Visits", value: show(site.visits) },
-          ]}
-        />
+        <div className={wide.under}>
+          <Facts
+            items={[
+              { label: "Money in", value: cash ? money(cash.moneyIn) : show(null) },
+              { label: "Canceled", value: show(cash?.canceled) },
+              { label: "Visits", value: show(site.visits) },
+            ]}
+          />
+        </div>
       </Pane>
 
       <Pane title="How far they come">
         {site.path.visited ? (
-          <Rows label="How far visitors come">
+          <Rows line="close" label="How far visitors come">
             {PATH.map(([key, label]) => (
               <Row
                 key={key}
@@ -242,7 +248,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
               <Figure label="Visits that opened it" value={show(price.visits)} />
               <Figure label="Looked at for" value={long(price.seconds)} note="The middle visit" />
             </Figures>
-            <Rows label="What came after the pricing page">
+            <Rows line="close" label="What came after the pricing page">
               {next.map(([label, n]) => (
                 <Row key={label} title={label} detail={share(n, price.visits)} end={show(n)} />
               ))}
@@ -263,7 +269,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
 
       <Pane title="Where they come from">
         {site.sources.length ? (
-          <Rows label="Where visitors come from">
+          <Rows line="close" label="Where visitors come from">
             {site.sources.map((s) => (
               <Row
                 key={s.source}
@@ -280,7 +286,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
 
       <Pane title="Last page of a visit">
         {site.lastPages.length ? (
-          <Rows label="The last page of each visit">
+          <Rows line="close" label="The last page of each visit">
             {site.lastPages.map((p) => (
               <Row key={p.path} title={address(p.path)} end={show(p.visits)} />
             ))}

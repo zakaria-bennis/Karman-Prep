@@ -4,6 +4,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readList } from "@/lib/admin/question-list";
 
+vi.mock("server-only", () => ({}));
+
 type Row = Record<string, unknown>;
 const KIND = "figure_geometry_data->>kind";
 const kindOf = (r: Row) => (r.figure_geometry_data as { kind?: string } | null)?.kind;
@@ -19,6 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
       const q = {
         select: (_: string, o?: { head?: boolean }) => ((head = !!o?.head), q),
         eq: (c: string, v: unknown) => keep((r) => (c === KIND ? kindOf(r) === v : r[c] === v)),
+        filter: (c: string, _: string, v: unknown) => keep((r) => r[c] === v),
         neq: (c: string, v: unknown) => keep((r) => (r[c] ?? null) !== null && r[c] !== v),
         is: (c: string, v: unknown) => keep((r) => (r[c] ?? null) === v),
         not: (c: string) => keep((r) => (r[c] ?? null) !== null),
@@ -73,6 +76,8 @@ beforeEach(() => {
   db.tables = {
     quiz_questions: Array.from({ length: 2550 }, (_, n) => ({
       id: pad(n),
+      origin: "original",
+      pool: "practice",
       subject: n % 2 ? "math" : "reading",
       import_status: n < 1530 ? "needs_review" : n % 2 ? "ok" : null,
       is_live: n >= 1530,

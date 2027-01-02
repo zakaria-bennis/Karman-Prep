@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { STATUS_WORD } from "@/lib/apply/rules";
+import { CHANGED } from "@/lib/admin/changed";
 import { decide, openedAccount, remove, saveNote } from "@/lib/apply/store";
 import { OPEN_DAYS } from "@/lib/apply/open-account";
 import { isWaiting, sendOnce } from "@/lib/mail/again";
@@ -94,10 +95,14 @@ async function tell(
 
 export async function noteApplication(input: unknown): Promise<Result> {
   return run(
-    z.object({ id: z.uuid(), note: z.string().trim().max(4000, "Keep the note shorter.") }),
+    z.object({
+      id: z.uuid(),
+      note: z.string().trim().max(4000, "Keep the note shorter."),
+      was: z.string(),
+    }),
     input,
-    async ({ id, note }) => {
-      await saveNote(id, note);
+    async ({ id, note, was }) => {
+      if (!(await saveNote(id, { note, was }))) return { ok: false, error: CHANGED };
       return { ok: true, message: "Saved." };
     }
   );

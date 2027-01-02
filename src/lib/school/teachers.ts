@@ -131,13 +131,17 @@ export async function takeOffSchool(schoolId: string, userId: string): Promise<b
     .eq("id", userId)
     .maybeSingle();
   const email = (removed?.email as string | null | undefined) ?? null;
-  if (email)
-    await supabase
-      .from("school_invites")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("school_id", schoolId)
-      .ilike("email", exactly(email))
-      .is("accepted_at", null)
-      .is("revoked_at", null);
+  if (email) await closeInvites(schoolId, email);
   return true;
+}
+
+/** Closes the invites still open for an email: the person is in the school by another way, or off it. */
+export async function closeInvites(schoolId: string, email: string): Promise<void> {
+  await untypedAdmin()
+    .from("school_invites")
+    .update({ revoked_at: new Date().toISOString() })
+    .eq("school_id", schoolId)
+    .ilike("email", exactly(email))
+    .is("accepted_at", null)
+    .is("revoked_at", null);
 }

@@ -21,12 +21,16 @@ import { cameWords, type Came } from "@/lib/attendance/rules";
 import { waitingAsks } from "@/lib/bookings/move-asks";
 import { momentAt } from "@/lib/mail/session-at";
 import { dateAsks } from "@/lib/student/keep-pro-open";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
+import { opening } from "@/lib/integrity/opening";
 import { settledAt } from "./activity";
+import { beyondOf } from "./beyond";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
+import { calledIn, ofClaim, ofProClaim, ofReport } from "./apart";
 import { adb, DAY } from "./db";
-import { inboxOf, type InboxTriage } from "./inbox";
-import { TZ, day, facts, must, text } from "./needs-read";
+import { inboxOf } from "./inbox";
+import { TZ, day, facts, must, readTriage, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
 import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
@@ -47,21 +51,23 @@ const cityTime = (zone: string) => `${(zone.split("/").pop() ?? zone).replace(/_
 
 /** People who asked for a call, about Private or for their school, and have not had one. */
 async function calls(now: number): Promise<Need[]> {
-  const leads = await must<{
+  const leads = await readAllCounted<{
     id: string;
     email: string;
     name: string | null;
     source: string;
     details: Record<string, unknown> | null;
     updated_at: string;
-  }>(
+  }>((from, to, count) =>
     adb()
       .from("marketing_leads")
-      .select("id, email, name, source, details, updated_at")
+      .select("id, email, name, source, details, updated_at", count)
       .or(`source.eq.private,source.eq.${SCHOOL_CALL_SOURCE},source.like.cohort-%`)
-      .order("updated_at", { ascending: false })
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
+  // two families of one name are told apart by their email, as everywhere else on Today
+  const called = calledIn(leads, (l) => ({ id: l.id, name: l.name ?? l.email, email: l.email }));
   return leads.flatMap((l): Need[] => {
     const d = l.details ?? {};
     const base = { email: l.email, phone: text(d.phone), at: l.updated_at };
@@ -92,7 +98,7 @@ async function calls(now: number): Promise<Need[]> {
         ...base,
         kind: "call",
         id: `call:${l.id}`,
-        title: l.name ?? l.email,
+        title: called(l),
         detail: slot
           ? `Call ${slot.words}`
           : l.source === "private"
@@ -114,12 +120,7 @@ async function messages(): Promise<Need[]> {
   const [families, notes, triage] = await Promise.all([
     listFamilies(),
     supportNotes(),
-    must<InboxTriage>(
-      adb()
-        .from("family_message_triage")
-        .select("parent_user_id, student_user_id, state, summary, asking, updated_at")
-        .limit(2000)
-    ),
+    readTriage(),
   ]);
   const last = new Map(families.map((f) => [`${f.parentUserId}:${f.studentUserId}`, f]));
   return inboxOf(families, triage, notes)
@@ -130,10 +131,11 @@ async function messages(): Promise<Need[]> {
         kind: "message",
         id: `message:${key}`,
         title: r.parentName,
-        detail: r.detail ?? `About ${r.studentName}`,
+        detail: [`About ${r.studentName}`, r.detail].filter(Boolean).join(": "),
         at: r.note?.at ?? last.get(key)?.lastAt ?? r.at,
         parentId: r.parentUserId,
         studentId: r.studentUserId,
+        about: r.studentName,
         said: r.note?.body ?? last.get(key)?.lastBody ?? r.detail ?? "",
         wroteTo: r.note ? (r.note.tutor ?? "the tutor") : undefined,
         page: `/admin/messages/${r.parentUserId}/${r.studentUserId}`,
@@ -203,12 +205,14 @@ const VERDICT: Record<string, string> = {
 };
 
 async function scholarship(): Promise<Need[]> {
-  return (await listClaimsForAdmin())
+  const claims = await listClaimsForAdmin();
+  const called = calledIn(claims, ofClaim);
+  return claims
     .filter((c) => c.status === "submitted" || c.status === "approved")
     .map((c) => ({
       kind: "claim",
       id: `claim:${c.id}`,
-      title: c.studentName,
+      title: called(c),
       decided: c.status === "approved",
       detail:
         c.status === "approved"
@@ -230,12 +234,14 @@ async function scholarship(): Promise<Need[]> {
 }
 
 async function pro(): Promise<Need[]> {
-  return (await adminClaims())
+  const claims = await adminClaims();
+  const called = calledIn(claims, ofProClaim);
+  return claims
     .filter((c) => c.status === "submitted")
     .map((c) => ({
       kind: "pro",
       id: `pro:${c.id}`,
-      title: c.studentName ?? c.email ?? "A student",
+      title: called(c),
       detail: `${c.startScore} to ${c.finalScore}, under the target`,
       at: c.sentAt,
       claimId: c.id,
@@ -252,12 +258,14 @@ async function pro(): Promise<Need[]> {
 }
 
 async function scores(): Promise<Need[]> {
-  return (await adminReports())
+  const reports = await adminReports();
+  const called = calledIn(reports, ofReport);
+  return reports
     .filter((r) => !r.reviewVerdict)
     .map((r) => ({
       kind: "score",
       id: `score:${r.id}`,
-      title: r.studentName ?? r.readName ?? "A student",
+      title: called(r),
       detail: `${r.kind === "before" ? "Starting" : "Final"} score${r.total ? `, ${r.total}` : ", not read"}`,
       at: r.uploadedAt,
       reportId: r.id,
@@ -312,7 +320,7 @@ async function seats(now: number): Promise<Need[]> {
       userId: s.userId,
       classes: (fits.length ? fits : open).map((c) => ({
         id: c.id,
-        name: c.name,
+        name: c.label,
         left: c.seats - c.filled,
       })),
     };
@@ -354,25 +362,37 @@ async function workshops(now: number): Promise<Need[]> {
 
 async function questions(): Promise<Need[]> {
   const db = adb();
-  const flags = await must<{
+  const flags = await readAllCounted<{
     id: string;
     question_id: string;
     flag_note: string | null;
     created_at: string;
-  }>(
+  }>((from, to, count) =>
     db
       .from("flagged_questions")
-      .select("id, question_id, flag_note, created_at")
+      .select("id, question_id, flag_note, created_at", count)
       .eq("resolved", false)
-      .order("created_at", { ascending: false })
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
-  if (!flags.length) return [];
+  const about = new Map(
+    (
+      await readByIds(
+        [...new Set(flags.map((f) => f.question_id))],
+        (part) =>
+          must<{ id: string; question_text: string | null }>(
+            db.from("quiz_questions").select("id, question_text").in("id", part)
+          )
+        // without their words the reports are still there to settle
+      ).catch(() => [])
+    ).map((q) => [q.id, opening(q.question_text ?? "", 14)])
+  );
   return flags.map((f) => ({
     kind: "question",
     id: `question:${f.id}`,
-    title: f.flag_note?.trim() || "Something is wrong with this one",
-    detail: "A student reported it",
+    // which question it is, in its own first words; then what the student said of it
+    title: about.get(f.question_id) || "A reported question",
+    detail: f.flag_note?.trim() || "A student says something is wrong with it",
     at: f.created_at,
     reportId: f.id,
     questionId: f.question_id,
@@ -382,21 +402,21 @@ async function questions(): Promise<Need[]> {
 /** Remixes a student reported. Each is already out of use; he decides whether it stays out. */
 async function remixes(): Promise<Need[]> {
   const db = adb();
-  const told = await must<{ remix_id: string; problem: string; given_at: string }>(
-    db
-      .from("question_remix_tries")
-      .select("remix_id, problem, given_at")
-      .not("problem", "is", null)
-      .order("given_at", { ascending: false })
-      .limit(200)
+  const told = await readAllCounted<{ remix_id: string; problem: string; given_at: string }>(
+    (from, to, count) =>
+      db
+        .from("question_remix_tries")
+        .select("remix_id, problem, given_at", count)
+        .not("problem", "is", null)
+        .order("given_at", { ascending: false })
+        .order("remix_id")
+        .order("student_id")
+        .range(from, to)
   );
-  if (!told.length) return [];
-  const pulled = await must<{ id: string; question: { question_text?: string } | null }>(
-    db
-      .from("question_remixes")
-      .select("id, question")
-      .eq("status", "pulled")
-      .in("id", [...new Set(told.map((t) => t.remix_id))])
+  const pulled = await readByIds([...new Set(told.map((t) => t.remix_id))], (part) =>
+    must<{ id: string; question: { question_text?: string } | null }>(
+      db.from("question_remixes").select("id, question").eq("status", "pulled").in("id", part)
+    )
   );
   return pulled.flatMap((r): Need[] => {
     const t = told.find((x) => x.remix_id === r.id);
@@ -460,5 +480,5 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     unread.push(lists[i][0]);
     return [];
   });
-  return { list: inOrder(list, settled), unread };
+  return { list: inOrder(list, settled), unread, beyond: await beyondOf(list, now) };
 }

@@ -24,15 +24,18 @@ import {
   WbTable,
   type Tone,
 } from "@/components/admin/workbench";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import {
   selectQualityDashboardData,
   type QualityDashboardData,
 } from "@/lib/supabase/queries/quiz/findings";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Quality Dashboard | Karman" };
+export const metadata: Metadata = { title: "Quality dashboard" };
 
 const INSPECT = "/admin/questions/inspect";
+/** A code ("likely_wrong") as words. */
+const plain = (code: string) => code.replace(/_/g, " ").replace(/^./, (a) => a.toUpperCase());
 const n = (value: number) => value.toLocaleString("en-US");
 
 const SEVERITY: Record<string, { label: string; tone: Tone }> = {
@@ -65,178 +68,199 @@ export default async function QualityDashboardPage() {
       ? Math.round((data.totals.resolved / data.totals.total_findings) * 100)
       : 0;
 
+  const never = data.totals.total_findings === 0;
+
   return (
     <WbPage
-      title="Quality dashboard"
-      summary="Every open audit and grader finding across the question bank. Click a row to open those questions in the inspector."
+      title="Problem totals"
+      summary="Every problem found in the questions. Open a row to see its questions."
       actions={
         <Link className="wb-btn" href={INSPECT}>
-          Open inspector worklist
+          Problems found
         </Link>
       }
     >
-      {data.totals.open === 0 && (
-        <p className="wb-alert" data-tone="ok">
-          No open findings. The bank is clean.
+      {/* a checker writes only what it finds, so an empty list cannot tell "clean" from "never looked" */}
+      {never ? (
+        <p className="wb-alert">
+          Nothing has been checked yet, so these zeros do not mean the questions are right.
         </p>
+      ) : (
+        data.totals.open === 0 && (
+          <p className="wb-alert" data-tone="ok">
+            Every problem found so far is fixed.
+          </p>
+        )
       )}
 
       <WbStats
         items={[
           {
-            label: `Open findings · ${n(data.totals.resolved)} resolved (${resolvedPct}%)`,
+            label: never
+              ? "Open problems"
+              : `Open problems, ${n(data.totals.resolved)} fixed (${resolvedPct}%)`,
             value: n(data.totals.open),
           },
           {
-            label: `Blocking · ${n(data.totals.warning_open)} warning, ${n(data.totals.notice_open)} notice`,
+            label: `Blocking, ${n(data.totals.warning_open)} warning, ${n(data.totals.notice_open)} notice`,
             value: n(data.totals.blocking_open),
           },
           {
-            label: `Questions affected · ${n(data.totals.questions_clean)} clean (${cleanPct}%)`,
+            label: never
+              ? "Questions with a problem"
+              : `Questions with a problem, ${n(data.totals.questions_clean)} with none found (${cleanPct}%)`,
             value: n(data.totals.questions_affected),
           },
           {
-            label: "Distinct audit and grader codes firing",
+            label: "Kinds of problem",
             value: n(data.totals.unique_codes),
           },
         ]}
       />
 
-      <div className="wb-grid" data-columns="2">
-        <WbSection title="Top 10 codes">
-          <WbTable<CodeRow>
-            caption="Top 10 finding codes"
-            rows={data.top_codes}
-            rowKey={(c) => c.code}
-            empty="No findings. The bank is clean."
-            columns={[
-              {
-                key: "code",
-                label: "Code",
-                cell: (c) => (
-                  <span style={CELL}>
-                    <code>{c.code}</code>
-                    <small>{c.category}</small>
-                  </span>
-                ),
-              },
-              {
-                key: "severity",
-                label: "Severity",
-                cell: (c) => {
-                  const sev = SEVERITY[c.severity] ?? { label: c.severity, tone: "neutral" };
-                  return <WbPill tone={sev.tone}>{sev.label}</WbPill>;
+      {!never && (
+        <div className="wb-grid" data-columns="2">
+          <WbSection title="Most common problems">
+            <WbTable<CodeRow>
+              caption="Most common problems"
+              rows={data.top_codes}
+              rowKey={(c) => c.code}
+              empty="No problems found."
+              columns={[
+                {
+                  key: "code",
+                  label: "Problem",
+                  cell: (c) => (
+                    <span style={CELL}>
+                      {plain(c.code)}
+                      <small>{plain(c.category)}</small>
+                    </span>
+                  ),
                 },
-              },
-              { key: "open", label: "Open", numeric: true, cell: (c) => n(c.open) },
-              {
-                key: "resolved",
-                label: "Resolved",
-                numeric: true,
-                cell: (c) => (c.resolved > 0 ? n(c.resolved) : "—"),
-              },
-            ]}
-          />
-        </WbSection>
+                {
+                  key: "severity",
+                  label: "How bad",
+                  cell: (c) => {
+                    const sev = SEVERITY[c.severity] ?? { label: c.severity, tone: "neutral" };
+                    return <WbPill tone={sev.tone}>{sev.label}</WbPill>;
+                  },
+                },
+                { key: "open", label: "Open", numeric: true, cell: (c) => n(c.open) },
+                {
+                  key: "resolved",
+                  label: "Fixed",
+                  numeric: true,
+                  cell: (c) => (c.resolved > 0 ? n(c.resolved) : "—"),
+                },
+              ]}
+            />
+          </WbSection>
 
-        <WbSection title="By source">
-          <WbTable<SourceRow>
-            caption="Findings by source"
-            rows={data.by_source}
-            rowKey={(s) => s.source}
-            empty="No findings recorded yet."
-            columns={[
-              {
-                key: "source",
-                label: "Source",
-                cell: (s) => (
-                  <Link href={`${INSPECT}?source=${s.source}`}>
-                    {s.source === "auditor" ? "Deterministic auditor" : "LLM grader"}
-                  </Link>
-                ),
-              },
-              { key: "open", label: "Open", numeric: true, cell: (s) => n(s.open) },
-              {
-                key: "resolved",
-                label: "Resolved",
-                numeric: true,
-                cell: (s) => (s.resolved > 0 ? n(s.resolved) : "—"),
-              },
-            ]}
-          />
-        </WbSection>
-
-        <WbSection title="By test batch">
-          <WbTable<PdfRow>
-            caption="Findings by test batch (source PDF)"
-            rows={data.by_source_pdf}
-            rowKey={(p) => p.source_pdf}
-            empty="No source PDF on any flagged question."
-            columns={[
-              {
-                key: "pdf",
-                label: "Source PDF",
-                cell: (p) => (
-                  <span style={CELL}>
-                    <Link
-                      href={`${INSPECT}?source_pdf=${encodeURIComponent(p.source_pdf)}`}
-                      title={p.source_pdf}
-                    >
-                      {p.source_pdf}
+          <WbSection title="By who found them">
+            <WbTable<SourceRow>
+              caption="Problems by who found them"
+              rows={data.by_source}
+              rowKey={(s) => s.source}
+              empty="No problems found yet."
+              columns={[
+                {
+                  key: "source",
+                  label: "Source",
+                  cell: (s) => (
+                    <Link href={`${INSPECT}?source=${s.source}`}>
+                      {s.source === "auditor" ? "The rules" : "The AI check"}
                     </Link>
-                    <small>
-                      {n(p.questions_affected)} of {n(p.total_questions)} questions affected,{" "}
-                      {p.total_questions > 0
-                        ? Math.round(
-                            ((p.total_questions - p.questions_affected) / p.total_questions) * 100
-                          )
-                        : 0}
-                      % clean
-                    </small>
-                  </span>
-                ),
-              },
-              {
-                key: "blocking",
-                label: "Blocking",
-                numeric: true,
-                cell: (p) => (p.blocking > 0 ? <WbPill tone="fail">{n(p.blocking)}</WbPill> : "—"),
-              },
-              { key: "open", label: "Open", numeric: true, cell: (p) => n(p.open) },
-            ]}
-          />
-        </WbSection>
+                  ),
+                },
+                { key: "open", label: "Open", numeric: true, cell: (s) => n(s.open) },
+                {
+                  key: "resolved",
+                  label: "Fixed",
+                  numeric: true,
+                  cell: (s) => (s.resolved > 0 ? n(s.resolved) : "—"),
+                },
+              ]}
+            />
+          </WbSection>
 
-        <WbSection title="By SAT domain">
-          <WbTable<DomainRow>
-            caption="Findings by SAT domain"
-            rows={data.by_domain}
-            rowKey={(d) => d.domain}
-            empty="No domain on any flagged question."
-            columns={[
-              {
-                key: "domain",
-                label: "Domain",
-                cell: (d) => (
-                  <span style={CELL}>
-                    <Link href={`${INSPECT}?domain=${encodeURIComponent(d.domain)}`}>
-                      {d.domain}
-                    </Link>
-                    <small>{n(d.questions_affected)} questions affected</small>
-                  </span>
-                ),
-              },
-              {
-                key: "blocking",
-                label: "Blocking",
-                numeric: true,
-                cell: (d) => (d.blocking > 0 ? <WbPill tone="fail">{n(d.blocking)}</WbPill> : "—"),
-              },
-              { key: "open", label: "Open", numeric: true, cell: (d) => n(d.open) },
-            ]}
-          />
-        </WbSection>
-      </div>
+          <WbSection title="By file">
+            <WbTable<PdfRow>
+              caption="Problems by file"
+              rows={data.by_source_pdf}
+              rowKey={(p) => p.source_pdf}
+              empty="No problems found."
+              columns={[
+                {
+                  key: "pdf",
+                  label: "File",
+                  cell: (p) => (
+                    <span style={CELL}>
+                      <Link
+                        href={`${INSPECT}?source_pdf=${encodeURIComponent(p.source_pdf)}`}
+                        title={p.source_pdf}
+                      >
+                        {p.source_pdf}
+                      </Link>
+                      <small>
+                        {n(p.questions_affected)} of {n(p.total_questions)}{" "}
+                        {p.total_questions === 1 ? "question" : "questions"} with one,{" "}
+                        {p.total_questions > 0
+                          ? Math.round(
+                              ((p.total_questions - p.questions_affected) / p.total_questions) * 100
+                            )
+                          : 0}
+                        % with none found
+                      </small>
+                    </span>
+                  ),
+                },
+                {
+                  key: "blocking",
+                  label: "Blocking",
+                  numeric: true,
+                  cell: (p) =>
+                    p.blocking > 0 ? <WbPill tone="fail">{n(p.blocking)}</WbPill> : "—",
+                },
+                { key: "open", label: "Open", numeric: true, cell: (p) => n(p.open) },
+              ]}
+            />
+          </WbSection>
+
+          <WbSection title="By SAT domain">
+            <WbTable<DomainRow>
+              caption="Problems by SAT domain"
+              rows={data.by_domain}
+              rowKey={(d) => d.domain}
+              empty="No problems found."
+              columns={[
+                {
+                  key: "domain",
+                  label: "Domain",
+                  cell: (d) => (
+                    <span style={CELL}>
+                      <Link href={`${INSPECT}?domain=${encodeURIComponent(d.domain)}`}>
+                        {CLUSTER_BY_DOMAIN[d.domain as SATDomain] ?? d.domain}
+                      </Link>
+                      <small>
+                        {n(d.questions_affected)}{" "}
+                        {d.questions_affected === 1 ? "question" : "questions"} with one
+                      </small>
+                    </span>
+                  ),
+                },
+                {
+                  key: "blocking",
+                  label: "Blocking",
+                  numeric: true,
+                  cell: (d) =>
+                    d.blocking > 0 ? <WbPill tone="fail">{n(d.blocking)}</WbPill> : "—",
+                },
+                { key: "open", label: "Open", numeric: true, cell: (d) => n(d.open) },
+              ]}
+            />
+          </WbSection>
+        </div>
+      )}
     </WbPage>
   );
 }

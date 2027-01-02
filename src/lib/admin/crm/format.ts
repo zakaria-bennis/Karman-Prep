@@ -1,4 +1,5 @@
-// Money formatting for the CRM, safe in client components (no imports).
+// Money and days for the CRM, safe in client components.
+import { yearOf } from "@/lib/admin/portal/year";
 
 /** "$1,495" or "$39.50" from cents; "—" for null. */
 export function formatCents(cents: number | null): string {
@@ -12,11 +13,16 @@ export function formatCents(cents: number | null): string {
   })}`;
 }
 
-/** "Nov 1" from "2026-11-01" (a calendar day, shown the same in every time zone). */
+/** "Nov 1" from "2026-11-01" (a calendar day, shown the same in every time zone), with its year in another one. */
 export function dayLabel(day: string): string {
   const d = new Date(`${day.slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return day;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+    ...yearOf(d),
+  });
 }
 
 /** The CRM's working day (the founder's, Central time), as YYYY-MM-DD. */

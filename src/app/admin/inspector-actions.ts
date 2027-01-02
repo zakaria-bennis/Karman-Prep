@@ -19,6 +19,8 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { logByClerk } from "@/lib/admin/portal/act-log";
+import { holdBack, type HeldBack } from "@/lib/admin/reject-questions";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { uploadQuestionImage } from "@/lib/supabase/queries/quiz";
 import {
@@ -35,6 +37,9 @@ import {
 import type { Database } from "@/types/supabase";
 import { auditRow, type AuditableRow } from "@/lib/question-bank/audit-rules";
 import { assertQuestionImageFile } from "@/lib/admin/question-image";
+
+/** "1 question", "12 questions". */
+const many = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
 
 async function guardAdmin(): Promise<string> {
   const { userId } = await safeAuth();
@@ -92,6 +97,12 @@ export async function actionAcceptInspectedQuestion(input: { questionId: string 
     })
     .eq("id", input.questionId);
   if (qErr) throw qErr;
+  await logByClerk(
+    userId,
+    "questions accepted",
+    `question:${input.questionId}`,
+    "Made a question live"
+  );
 
   // 2. Auto-resolve every open finding for this question. Without
   //    this step, the worklist still shows the row even after the
@@ -118,24 +129,27 @@ export async function actionAcceptInspectedQuestion(input: { questionId: string 
 export async function actionFlagInspectedQuestion(input: {
   questionId: string;
   reason?: string;
-}): Promise<void> {
+}): Promise<HeldBack> {
   flagQuestionInputSchema.parse(input);
-  await guardAdmin();
-  const { createAdminClient } = await import("@/lib/supabase/server");
-  const supabase = createAdminClient();
-  const { error } = await supabase
-    .from("quiz_questions")
-    .update({
-      import_status: "needs_review",
-      import_flag_type: "partial_emit",
-      import_flag_reason: input.reason ?? "Flagged via Inspector",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", input.questionId);
-  if (error) throw error;
-  revalidatePath("/admin/questions/inspect");
+  const admin = await guardAdmin();
+  const r = await hold(admin, [input.questionId], input.reason ?? "Flagged via Inspector");
   revalidatePath(`/admin/questions/inspect/${input.questionId}`);
+  return r;
+}
+
+/** Holds them back, except any in a practice exam (holdBack), and writes one line about it. */
+async function hold(admin: string, ids: string[], reason: string): Promise<HeldBack> {
+  const r = await holdBack(ids, { reason });
+  if (r.held.length)
+    await logByClerk(
+      admin,
+      "questions held back",
+      r.held.length === 1 ? `question:${r.held[0]}` : "question:many",
+      `Held back ${many(r.held.length)}`
+    );
+  revalidatePath("/admin/questions/inspect");
   revalidatePath("/admin/questions/review");
+  return r;
 }
 
 // ── Update + Restore live in inspector-edit-actions.ts ──────
@@ -199,6 +213,8 @@ export async function actionBulkAcceptQuestions(input: {
     .in("id", input.questionIds)
     .select("id");
   if (qErr) throw qErr;
+  if (qd?.length)
+    await logByClerk(userId, "questions accepted", "question:many", `Made ${many(qd.length)} live`);
   const { data: fd, error: fErr } = await supabase
     .from("question_findings")
     .update({
@@ -221,26 +237,11 @@ export async function actionBulkAcceptQuestions(input: {
 export async function actionBulkFlagQuestions(input: {
   questionIds: string[];
   reason?: string;
-}): Promise<{ flagged: number }> {
+}): Promise<HeldBack> {
   bulkFlagInputSchema.parse(input);
-  await guardAdmin();
-  const { createAdminClient } = await import("@/lib/supabase/server");
-  const supabase = createAdminClient();
-  if (input.questionIds.length === 0) return { flagged: 0 };
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .update({
-      import_status: "needs_review",
-      import_flag_type: "partial_emit",
-      import_flag_reason: input.reason ?? "Bulk-flagged via Inspector",
-      updated_at: new Date().toISOString(),
-    })
-    .in("id", input.questionIds)
-    .select("id");
-  if (error) throw error;
-  revalidatePath("/admin/questions/inspect");
-  revalidatePath("/admin/questions/review");
-  return { flagged: data?.length ?? 0 };
+  const admin = await guardAdmin();
+  if (input.questionIds.length === 0) return { held: [], say: "" };
+  return hold(admin, input.questionIds, input.reason ?? "Bulk-flagged via Inspector");
 }
 
 // ── Re-audit a single row (Batch 3 — new) ─────────────────────
@@ -474,6 +475,12 @@ export async function actionApplySuggestedFix(input: {
     .eq("question_id", questionId)
     .eq("letter", suggested as "A" | "B" | "C" | "D");
   if (r2) throw r2;
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${questionId}`,
+    `Changed a question’s right answer from ${beforeRow.correct_answer} to ${suggested}`
+  );
 
   // 5. Snapshot AFTER and record history.
   const { data: afterRow, error: afterErr } = await supabase
@@ -575,6 +582,12 @@ export async function actionReplaceInspectedQuestionImage(
     .update(patch)
     .eq("id", questionId);
   if (patchErr) throw patchErr;
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${questionId}`,
+    "Put a new picture on a question"
+  );
 
   // AFTER snapshot + history row.
   const { data: afterRow } = await supabase
@@ -632,6 +645,12 @@ export async function actionRemoveInspectedQuestionImage(questionId: string): Pr
     .update(patch)
     .eq("id", questionId);
   if (patchErr) throw patchErr;
+  await logByClerk(
+    userId,
+    "question edited",
+    `question:${questionId}`,
+    "Took the picture off a question"
+  );
 
   const { data: afterRow } = await supabase
     .from("quiz_questions")

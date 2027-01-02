@@ -2,8 +2,10 @@
 // tutor ("Matching you with a tutor" on their side), each student's hours as used, booked and left,
 // the next two weeks of sessions, and the tutors folded underneath.
 import type { Metadata } from "next";
+import phone from "../_portal/phone.module.css";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPrivate } from "@/lib/admin/portal/private";
+import { KeptList } from "../_portal/beside";
 import {
   Avatar,
   Chip,
@@ -21,12 +23,15 @@ import {
   when,
 } from "../_portal/ui";
 
-export const metadata: Metadata = { title: "Private | Karman admin" };
+export const metadata: Metadata = { title: "Private" };
 export const dynamic = "force-dynamic";
 
 const TZ = "America/Chicago";
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+
+/** When, in as few words as say it, so it is never cut between the hour and its AM: "tomorrow 10 AM". */
+const soon = (iso: string, now: number) => when(iso, now).replace(":00", "").replace(/^To/, "to");
 
 export default async function PrivatePage() {
   await adminPage();
@@ -35,6 +40,9 @@ export default async function PrivatePage() {
   const all = [...d.waiting, ...d.students];
   const used = all.reduce((t, s) => t + s.used, 0);
   const left = all.reduce((t, s) => t + s.left, 0);
+  const booked = all.reduce((t, s) => t + s.booked, 0);
+  /** As the rows say it: to a tenth. */
+  const tenth = (n: number) => show(Math.round(n * 10) / 10);
   const days = new Map<string, typeof d.calendar>();
   for (const c of d.calendar) {
     const k = day(c.at);
@@ -50,8 +58,8 @@ export default async function PrivatePage() {
             value={show(d.sold.packages)}
             note={`${show(d.sold.hours + d.sold.extra)} hours sold`}
           />
-          <Figure label="Hours used" value={show(Math.round(used))} />
-          <Figure label="Hours left" value={show(Math.round(left))} note="Across every student" />
+          <Figure label="Hours used" value={tenth(used)} note={`${tenth(booked)} more booked`} />
+          <Figure label="Hours left" value={tenth(left)} note="Across every student" />
           <Figure
             label="Waiting"
             value={show(d.waiting.length)}
@@ -60,7 +68,7 @@ export default async function PrivatePage() {
           />
         </Figures>
         {d.waiting.length > 0 && (
-          <Rows label="Students waiting for a tutor">
+          <Rows line label="Students waiting for a tutor">
             {d.waiting.map((s) => (
               <Row
                 key={s.id}
@@ -81,33 +89,39 @@ export default async function PrivatePage() {
             Each private student shows here with hours used and left.
           </Empty>
         ) : (
-          <Rows label="Private students, fewest hours left first" max={6}>
-            {d.students.map((s) => (
-              <Row
-                key={s.id}
-                href={`/admin/people/${s.id}`}
-                lead={<Avatar name={s.name} />}
-                title={s.name}
-                detail={
-                  <span style={{ display: "grid", gap: 6 }}>
-                    <span>
-                      {s.plan}, {s.tutor?.name}
-                      {s.next ? `, next ${when(s.next, now)}` : ""}
+          <KeptList title="Students" opens="/admin/people/">
+            <Rows even={48} label="Private students, fewest hours left first" max={6}>
+              {d.students.map((s) => (
+                <Row
+                  key={s.id}
+                  href={`/admin/people/${s.id}`}
+                  lead={<Avatar name={s.name} />}
+                  title={s.name}
+                  detail={
+                    <span className={phone.hours} style={{ display: "grid", gap: 6 }}>
+                      <span>
+                        {s.plan}, {s.tutor?.name}
+                        {s.next && (
+                          <>
+                            , <span style={{ whiteSpace: "nowrap" }}>next {soon(s.next, now)}</span>
+                          </>
+                        )}
+                      </span>
+                      <Split
+                        label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}
+                        parts={[
+                          { name: "Used", value: s.used },
+                          { name: "Booked", value: s.booked },
+                          { name: "Left", value: s.left },
+                        ]}
+                      />
                     </span>
-                    <Split
-                      label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}
-                      parts={[
-                        { name: "Used", value: s.used },
-                        { name: "Booked", value: s.booked },
-                        { name: "Left", value: s.left },
-                      ]}
-                    />
-                  </span>
-                }
-                end={s.left <= 2 ? <Chip tone="warn">Low</Chip> : undefined}
-              />
-            ))}
-          </Rows>
+                  }
+                  end={s.left <= 2 ? <Chip tone="warn">Low</Chip> : ""}
+                />
+              ))}
+            </Rows>
+          </KeptList>
         )}
       </Pane>
 
@@ -139,7 +153,7 @@ export default async function PrivatePage() {
         {d.tutors.length === 0 ? (
           <Empty title="No tutors yet">Tutors show here with their students and their week.</Empty>
         ) : (
-          <Rows label="Tutors">
+          <Rows line label="Tutors">
             {d.tutors.map((t) => (
               <Row
                 key={t.id}

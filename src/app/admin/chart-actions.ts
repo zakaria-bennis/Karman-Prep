@@ -18,9 +18,11 @@
 
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { revalidatePath } from "next/cache";
+import { logByClerk } from "@/lib/admin/portal/act-log";
 import { requireRole } from "@/lib/supabase/queries/admin";
 import { z } from "zod";
 import type { Database } from "@/types/supabase";
+import { CHANGED, wouldWipe, type Saved } from "@/lib/admin/changed";
 import type { ChartFigure } from "@/types/chart";
 
 async function guardAdmin(): Promise<string> {
@@ -65,6 +67,12 @@ export async function actionApproveChart(input: { questionId: string }): Promise
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Turned a question’s picture into a chart"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")
@@ -92,7 +100,9 @@ export async function actionApproveChart(input: { questionId: string }): Promise
 export async function actionEditChart(input: {
   questionId: string;
   chartData: ChartFigure;
-}): Promise<void> {
+  /** The chart as he opened it. */
+  was: ChartFigure;
+}): Promise<Saved> {
   questionIdSchema.parse({ questionId: input.questionId });
   if (!input.chartData || typeof input.chartData !== "object") {
     throw new Error("chartData missing or malformed");
@@ -116,6 +126,8 @@ export async function actionEditChart(input: {
     .maybeSingle();
   if (bErr) throw bErr;
   if (!before) throw new Error(`Question ${input.questionId} not found`);
+  if (wouldWipe(input.was, before.figure_chart_data, input.chartData))
+    return { ok: false, error: CHANGED };
   const beforeSnap = buildSnapshot(before as unknown as Parameters<typeof buildSnapshot>[0]);
 
   // Mark the chart data as "admin-edited" by overwriting extracted_by
@@ -141,6 +153,12 @@ export async function actionEditChart(input: {
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Edited a question’s chart"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")
@@ -159,6 +177,7 @@ export async function actionEditChart(input: {
   }
   revalidatePath("/admin/questions/chart-review");
   revalidatePath(`/admin/questions/inspect/${input.questionId}`);
+  return { ok: true };
 }
 
 /** Reject the AI's extraction. Clears figure_chart_data + sets
@@ -194,6 +213,12 @@ export async function actionRejectChart(input: {
     } satisfies QQUpdate)
     .eq("id", input.questionId);
   if (upErr) throw upErr;
+  await logByClerk(
+    userId,
+    "chart changed",
+    `question:${input.questionId}`,
+    "Took a question back to its picture"
+  );
 
   const { data: after } = await supabase
     .from("quiz_questions")

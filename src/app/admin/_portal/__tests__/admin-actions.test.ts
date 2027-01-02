@@ -6,6 +6,7 @@ import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
 const db = vi.hoisted(() => ({
   admin: true,
   ops: [] as FakeOp[],
+  fake: null as null | { client: { from: (t: string) => unknown }; ops: FakeOp[] },
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
 }));
 
@@ -38,12 +39,15 @@ vi.mock("@/lib/auth/admin-guard", () => {
 vi.mock("@/lib/admin/portal/db", async () => {
   const { fakeSupabase } = await import("@/test/fake-supabase");
   return {
+    DAY: 86_400_000,
     adb: () => {
-      const f = fakeSupabase((op) => db.answer(op));
+      // one recording fake for the whole test, however many clients an action and its log make
+      db.fake ??= fakeSupabase((op) => db.answer(op));
+      const f = db.fake;
       const from = (t: string) => {
         const c = f.client.from(t) as Record<string, unknown>;
         // the few filters the fake does not know: record them and keep chaining
-        for (const k of ["not", "gte", "lte", "neq", "range"]) c[k] = () => c;
+        for (const k of ["not", "gte", "lt", "lte", "neq", "range"]) c[k] = () => c;
         c.or = (text: string) => (or(text), c);
         return c;
       };
@@ -55,6 +59,7 @@ vi.mock("@/lib/admin/portal/db", async () => {
       return Array.isArray(r.data) ? r.data : [];
     },
     fullName: (u: { first_name?: string | null } | null) => u?.first_name ?? "Someone",
+    namesApart: () => new Map(),
   };
 });
 vi.mock("@/lib/admin/money/snapshot", () => ({
@@ -75,6 +80,7 @@ import { addByEmail, bringBack, createClass, setSetupDone } from "../../cohorts/
 import { decideGenerated, undoDecision } from "../../bank/review/actions";
 import { resolveStudentReport } from "../../bank/reports/actions";
 import { snapshotNow } from "../../money/actions";
+import { nameFilter } from "@/lib/admin/find-name";
 import { findEverything } from "../search-actions";
 import { settleNeed, unsettleNeed } from "../../today-actions";
 import { pullRemix, putRemixBack, remixPair } from "../../bank/remixes/actions";
@@ -97,6 +103,7 @@ const Q1 = "55555555-5555-4555-8555-555555555555";
 beforeEach(() => {
   db.admin = true;
   db.ops = [];
+  db.fake = null;
   db.answer = () => ({});
 });
 
@@ -241,7 +248,7 @@ describe("workshops, remixes and Today", () => {
     });
     expect(await addWorkshop({ ...w, joinUrl: "tomorrow" })).toEqual({
       ok: false,
-      error: "That does not look like a link.",
+      error: "That does not look like a Zoom link. It starts with https.",
     });
     expect(writes()).toEqual([]);
   });
@@ -253,6 +260,12 @@ describe("workshops, remixes and Today", () => {
       error: "Only a tutor or an admin can teach one.",
     });
     expect(writes()).toEqual([]);
+  });
+  it("says the year of one it added in another year", async () => {
+    const w = { title: "Commas", day: "2999-01-05", time: "17:00", minutes: 60, joinUrl: "" };
+    db.answer = (op) => ({ data: [{ id: U1, role: "admin" }].slice(op.table === "users" ? 0 : 1) });
+    const said = await addWorkshop({ ...w, hostId: U1 });
+    expect(said).toMatchObject({ ok: true, message: expect.stringContaining("Jan 5, 2999") });
   });
   it("emails everyone with a spot when one is called off, and nobody when it is put back", async () => {
     told.mockClear();
@@ -295,11 +308,8 @@ describe("the command bar", () => {
     const asked: string[] = [];
     or.mockImplementation((text: string) => void asked.push(text));
     await findEverything({ q: "patel ava" });
-    expect(asked).toEqual(
-      ["patel", "ava"].map(
-        (w) => `first_name.ilike.%${w}%,last_name.ilike.%${w}%,email.ilike.%${w}%`
-      )
-    );
+    const people = asked.filter((text) => text.startsWith("first_name"));
+    expect(people).toEqual(["patel", "ava"].map(nameFilter));
   });
 });
 
@@ -604,6 +614,17 @@ describe("what the actions do for an admin", () => {
     expect(await closed("tutor")).toBe(false);
     // one made a tutor here gets their welcome, and nobody else does
     expect(welcomed.mock.calls).toEqual([[U1]]);
+  });
+  it("setRole waits while Karman owes a tutor pay, for they could not be paid out after", async () => {
+    let wrote = false;
+    db.answer = (op) => {
+      if (op.table === "users" && op.action === "update") wrote = true;
+      if (op.table === "sessions") return { data: [{ pay_held_at: null, bookings: [] }] };
+      return op.table === "users" ? { data: { role: "tutor", email: null } } : { data: [] };
+    };
+    const r = await setRole({ userId: U1, role: "admin" });
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Pay them out first") });
+    expect(wrote).toBe(false);
   });
   it("linkFamily joins one parent and one student only", async () => {
     db.answer = (op) => (op.table === "users" ? { data: { id: U2, role: "student" } } : {});

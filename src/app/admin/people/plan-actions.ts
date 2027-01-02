@@ -11,15 +11,26 @@ import { dropTermChange } from "@/lib/portal/next-term";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { logAbout, logPlanGiven } from "@/lib/admin/portal/act-log";
 import { centralMoment } from "@/lib/admin/portal/workshop-rules";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { BILLING_TERMS, findStripePrice } from "@/lib/integrations/stripe/prices";
 import { isStripeTestKey } from "@/lib/scholarship/payout";
-import { COMPS_MISSING_MESSAGE, PLAN_LABEL, adminDb, isMissingTable } from "@/lib/admin/plans";
+import {
+  COMPS_MISSING_MESSAGE,
+  PLAN_LABEL,
+  adminDb,
+  isMissingTable,
+  toPlanId,
+} from "@/lib/admin/plans";
 
 export type PlanActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 class PlanActionError extends Error {}
+
+/** "February 1, 2027", from the day he picked. */
+const lastDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
 
 const PATH = "/admin/people";
 
@@ -74,7 +85,7 @@ export async function actionCompPlan(input: unknown): Promise<PlanActionResult> 
     if (userError) throw new PlanActionError(`Couldn't read the user: ${userError.message}`);
     const clerkId = (user as { clerk_id?: string | null } | null)?.clerk_id;
     if (!clerkId)
-      throw new PlanActionError("This user has no sign-in id yet, so a comp can't attach.");
+      throw new PlanActionError("This user has no sign-in id yet, so a plan can't be given yet.");
 
     // One admin row per (admin, user): a second comp from the same admin
     // replaces the first and clears any end, as the unique index expects.
@@ -93,34 +104,43 @@ export async function actionCompPlan(input: unknown): Promise<PlanActionResult> 
     );
     if (error) {
       if (isMissingTable(error)) throw new PlanActionError(COMPS_MISSING_MESSAGE);
-      throw new PlanActionError(`The comp wasn't saved: ${error.message}`);
+      throw new PlanActionError(`The plan wasn't saved: ${error.message}`);
     }
-    // plan_grants has no reason column, so the reason goes to the server log.
-    console.info("[admin/plans] comp", { admin: admin.userId, userId, planId, expiresAt, reason });
-    return `${PLAN_LABEL[planId]} comped${endsOn ? ` until ${endsOn}` : " with no end date"}.`;
+    // plan_grants has no reason column: the reason is kept in the admin's log, and shown on their page
+    await logPlanGiven(admin, userId, PLAN_LABEL[planId], endsOn ? lastDay(endsOn) : null, reason);
+    return `${PLAN_LABEL[planId]} given${endsOn ? `, through ${lastDay(endsOn)}` : ", with no end date"}.`;
   });
 }
 
 const endSchema = z.object({ grantId: z.guid() });
 
-/** Ends an admin comp now (revoked_at). Purchases and school seats are left alone. */
+/** Ends a plan an admin gave, now (revoked_at). Purchases and school seats are left alone. */
 export async function actionEndComp(input: unknown): Promise<PlanActionResult> {
   const v = endSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(async () => {
+  return run(async (admin) => {
     const { data, error } = await adminDb()
       .from("plan_grants")
       .update({ revoked_at: new Date().toISOString() })
       .eq("id", v.data.grantId)
       .eq("source", "admin")
       .is("revoked_at", null)
-      .select("id");
+      .select("id, user_id, plan_id");
     if (error) {
       if (isMissingTable(error)) throw new PlanActionError(COMPS_MISSING_MESSAGE);
-      throw new PlanActionError(`The comp wasn't ended: ${error.message}`);
+      throw new PlanActionError(`The plan wasn't ended: ${error.message}`);
     }
-    if (!data || data.length === 0) throw new PlanActionError("That comp has already ended.");
-    return "Comp ended.";
+    if (!data || data.length === 0) throw new PlanActionError("That plan has already ended.");
+    const ended = data[0] as { user_id: string; plan_id: unknown };
+    const planId = toPlanId(ended.plan_id);
+    const plan = planId ? PLAN_LABEL[planId] : "The plan";
+    await logAbout(
+      admin,
+      "plan ended",
+      { clerk: ended.user_id },
+      (name) => `Ended the ${planId ? PLAN_LABEL[planId] : "plan"} given to ${name}`
+    );
+    return `${plan} ended.`;
   });
 }
 
@@ -159,7 +179,7 @@ async function retrieveSubscription(stripeId: string) {
 export async function actionChangePlan(input: unknown): Promise<PlanActionResult> {
   const v = changeSchema.safeParse(input);
   if (!v.success) return invalid(v.error);
-  return run(async () => {
+  return run(async (admin) => {
     if (!isStripeTestKey(process.env.STRIPE_SECRET_KEY)) {
       throw new PlanActionError(
         "Plan changes run in Stripe test mode only. This server doesn't have a Stripe test key."
@@ -226,6 +246,14 @@ export async function actionChangePlan(input: unknown): Promise<PlanActionResult
       } catch (err) {
         throw new PlanActionError(`Stripe refused the change: ${stripeCode(err).message}`);
       }
+      const was = BILLING_TERMS.find((t) => t === local.billing_term);
+      await logAbout(
+        admin,
+        "billing changed",
+        { clerk: String(local.user_id ?? "") },
+        (name) =>
+          `Changed the Pro of ${name}${was ? ` from ${TERM_LABEL[was]}` : ""} to ${TERM_LABEL[term]}`
+      );
     }
 
     if (!("plan_id" in local)) {

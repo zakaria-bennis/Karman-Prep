@@ -5,7 +5,8 @@
 // first, and when the helper has words live on the site it lists them with a clear choice: leave them
 // live, or take them off. Words a removed or expired helper left live stay listed here, each with its
 // own "Take off the site".
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { DOUBLE_MS } from "@/app/admin/_portal/hold";
 import type { HelperLiveWord, HelperRow } from "@/lib/page-studio/access";
 import { actionRemoveHelper } from "../../helper-actions";
 import { undoWords } from "../../live-words-actions";
@@ -65,8 +66,11 @@ export default function HelperList({
 }) {
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // the second half of a double press lands on the question it opened, and is no answer to it
+  const since = useRef(0);
 
   const remove = async (h: HelperRow, takeOff: boolean) => {
+    if (Date.now() - since.current < DOUBLE_MS) return;
     setBusy(true);
     const res = await actionRemoveHelper({ id: h.id, takeOff }).catch(() => null);
     setBusy(false);
@@ -123,7 +127,10 @@ export default function HelperList({
                   type="button"
                   className={styles.quiet}
                   aria-label={`Remove ${h.firstName}`}
-                  onClick={() => setAsking(h.id)}
+                  onClick={() => {
+                    since.current = Date.now();
+                    setAsking(h.id);
+                  }}
                 >
                   Remove
                 </button>

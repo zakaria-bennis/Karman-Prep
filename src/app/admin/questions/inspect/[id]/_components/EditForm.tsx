@@ -14,6 +14,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, Trash2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSure } from "@/app/admin/_portal/sure";
 import { CONCEPT_SLUGS } from "@/lib/question-bank/taxonomy";
 import {
   actionReplaceInspectedQuestionImage,
@@ -53,11 +54,10 @@ export default function EditForm({
   return (
     <div className="space-y-4">
       <p className="rounded-md bg-[color-mix(in_srgb,var(--accent)_6%,transparent)] px-3 py-2 text-[11px] leading-relaxed text-[color:var(--accent-text)]">
-        Edit any field below and click <b>Save edits</b>. The page rerenders to the student view
-        afterward. Findings stay until you resolve them — fixing the underlying issue doesn&apos;t
-        auto-clear flags, since the audit script needs to re-scan to confirm. Wrap math in{" "}
-        <code className="rounded bg-[color:var(--card)] px-1">$…$</code> for KaTeX (e.g.{" "}
-        <code className="rounded bg-[color:var(--card)] px-1">$x^2$</code>).
+        Edit any field below and click <b>Save edits</b>. You then see it as a student does.
+        Problems found stay on the list until you press Check again. Put math between dollar signs,{" "}
+        like
+        <code className="rounded bg-[color:var(--card)] px-1">$x^2$</code>.
       </p>
 
       {/* Passage block — show all four sub-fields for R&W */}
@@ -85,7 +85,7 @@ export default function EditForm({
         label="Figure"
         hint={
           sourcePdf
-            ? `Source: ${sourcePdf} page ${sourcePage ?? "?"} — open the PDF and screenshot the figure if you need a clean re-upload.`
+            ? `Source: ${sourcePdf} page ${sourcePage ?? "?"}. For a cleaner picture, take a screenshot of it there.`
             : "Upload a new figure to replace the current one."
         }
       >
@@ -96,12 +96,12 @@ export default function EditForm({
         />
       </FieldGroup>
 
-      <FieldGroup label="Image alt text" hint="Accessibility description for the figure">
+      <FieldGroup label="Image alt text" hint="Read aloud to students who cannot see the figure">
         <Textarea value={form.image_alt} onChange={(v) => setForm("image_alt", v)} rows={2} />
       </FieldGroup>
 
       {/* Question stem — the most common fix */}
-      <FieldGroup label="Question text *" hint="The question stem">
+      <FieldGroup label="Question text *" hint="What the student reads">
         <Textarea
           value={form.question_text}
           onChange={(v) => setForm("question_text", v)}
@@ -189,7 +189,7 @@ export default function EditForm({
         </FieldGroup>
       ) : (
         <>
-          <FieldGroup label="Correct answer *" hint="Numeric value or expression (SPR)">
+          <FieldGroup label="Correct answer *" hint="A number or an expression">
             <input
               type="text"
               value={form.correct_answer}
@@ -197,7 +197,10 @@ export default function EditForm({
               className="w-full rounded-md border border-[color:var(--line)] bg-[color:var(--sunk)] px-3 py-1.5 text-sm text-[color:var(--ink)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"
             />
           </FieldGroup>
-          <FieldGroup label="Numeric tolerance" hint="± range (blank = exact match)">
+          <FieldGroup
+            label="Numeric tolerance"
+            hint="How far off still counts. Leave it empty for an exact match"
+          >
             <input
               type="text"
               inputMode="decimal"
@@ -210,7 +213,7 @@ export default function EditForm({
         </>
       )}
 
-      <FieldGroup label="Hint" hint="Methodological nudge — never the answer">
+      <FieldGroup label="Hint" hint="A nudge, never the answer">
         <Textarea value={form.hint} onChange={(v) => setForm("hint", v)} rows={2} />
       </FieldGroup>
       <FieldGroup label="Explanation *" hint="Full walkthrough shown after the student answers">
@@ -228,7 +231,7 @@ export default function EditForm({
       {isMc && (
         <FieldGroup
           label="Per-choice explanations"
-          hint='Why each choice is right or wrong — name the trap pattern ("sign error", "switched units", "partial completion") for distractors'
+          hint="Why each choice is right or wrong. Name the mistake behind each wrong one"
         >
           <div className="space-y-2">
             {(["A", "B", "C", "D"] as const).map((letter) => {
@@ -259,7 +262,7 @@ export default function EditForm({
         </FieldGroup>
       )}
 
-      <FieldGroup label="Desmos strategy" hint="Calculator hint (optional, math only)">
+      <FieldGroup label="Calculator tip" hint="Optional, math only">
         <Textarea
           value={form.desmos_strategy}
           onChange={(v) => setForm("desmos_strategy", v)}
@@ -271,10 +274,7 @@ export default function EditForm({
           belongs to. Misclassifications by Gemini end up in the wrong
           adaptive pool, so this is the single most impactful curation
           field after correct_answer. */}
-      <FieldGroup
-        label="Concept slug"
-        hint="The 89-slug taxonomy from src/data/curriculum/*.ts. Wrong slug = wrong Learn node."
-      >
+      <FieldGroup label="Skill" hint="Decides which lesson the question belongs to">
         <input
           list="concept-slug-options"
           type="text"
@@ -307,7 +307,7 @@ function FieldGroup({
       <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-[color:var(--ink)]">
         {label}
         {hint && (
-          <span className="ml-1.5 font-normal normal-case text-[color:var(--mute)]">— {hint}</span>
+          <span className="ml-1.5 font-normal normal-case text-[color:var(--mute)]">{hint}</span>
         )}
       </label>
       {children}
@@ -393,8 +393,14 @@ function FigureReplaceBlock({
     });
   }
 
-  function handleRemove() {
-    if (!confirm("Remove the figure from this question? This is reversible from History.")) return;
+  const { sure, sheet } = useSure();
+  async function handleRemove() {
+    const yes = await sure({
+      title: "Remove the figure?",
+      say: "You can put it back from Edit history.",
+      yes: "Remove it",
+    });
+    if (!yes) return;
     setBusy("removing");
     setFeedback(null);
     startTransition(async () => {
@@ -416,6 +422,7 @@ function FigureReplaceBlock({
 
   return (
     <div className="space-y-2">
+      {sheet}
       {/* Current figure preview */}
       {currentImageUrl ? (
         <FigureFrame

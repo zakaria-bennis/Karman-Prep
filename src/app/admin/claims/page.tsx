@@ -4,12 +4,15 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { calledIn, ofClaim, ofProClaim, ofReport } from "@/lib/admin/portal/apart";
+import { adb, count } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { adminReports } from "@/lib/score-reports/store";
 import { loadGuaranteed } from "@/lib/admin/portal/claims";
 import { loadStartsToSet } from "@/lib/admin/portal/start-choices";
 import { StartSet } from "../people/[id]/StartSet";
+import { Seg } from "../_portal/Seg";
 import {
   Chip,
   Empty,
@@ -26,6 +29,8 @@ import {
   when,
   type Tone,
 } from "../_portal/ui";
+import { First } from "../_portal/First";
+import { KeptList } from "../_portal/beside";
 import ReportVerdict from "./ReportVerdict";
 import ProClaimDecision from "./ProClaimDecision";
 import ProgramClaims from "./ProgramClaims";
@@ -34,7 +39,7 @@ import { adminClaims } from "@/lib/pro-guarantee/store";
 import { PRO_GUARANTEE_EARLIER as EARLIER, proRulesFor } from "@/lib/marketing/offer";
 import { PRO_FREE, PRO_WORDS, sayDay } from "@/lib/pro-guarantee/words";
 
-export const metadata: Metadata = { title: "Claims | Karman admin" };
+export const metadata: Metadata = { title: "Claims" };
 export const dynamic = "force-dynamic";
 
 const TABS = [
@@ -60,6 +65,8 @@ const WHY = {
   bad_total: "Placement exam total unreadable",
 } as const;
 
+const reportsCount = () => adb().from("score_reports").select("*", { count: "exact", head: true });
+
 export default async function ClaimsPage({
   searchParams,
 }: {
@@ -69,19 +76,25 @@ export default async function ClaimsPage({
   const sp = await searchParams;
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "claims";
   const now = Date.now();
-  const [claims, reports, guaranteed, toSet, proClaims, programClaims] = await Promise.all([
-    listClaimsForAdmin().catch(() => []),
-    adminReports().catch(() => []),
-    tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
-    tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
-    adminClaims().catch(() => []),
-    adminGuaranteeClaims().catch(() => null),
-  ]);
+  const [claims, reports, guaranteed, toSet, proClaims, programClaims, toCheck, allReports] =
+    await Promise.all([
+      listClaimsForAdmin().catch(() => []),
+      adminReports().catch(() => []),
+      tab === "guarantee" ? loadGuaranteed() : Promise.resolve([]),
+      tab === "guarantee" ? loadStartsToSet().catch(() => null) : Promise.resolve([]),
+      adminClaims().catch(() => []),
+      adminGuaranteeClaims().catch(() => null),
+      // counted, not taken from the list: it holds the newest ones only
+      count(reportsCount().is("reviewed_at", null)),
+      tab === "reports" ? count(reportsCount()) : null,
+    ]);
   const proWaiting = [...proClaims, ...(programClaims ?? [])].filter(
     (c) => c.status === "submitted"
   );
+  const claimOf = calledIn(claims, ofClaim);
+  const reportOf = calledIn(reports, ofReport);
+  const proOf = calledIn(proClaims, ofProClaim);
   const waiting = claims.filter((c) => c.status === "submitted");
-  const toCheck = reports.filter((r) => !r.reviewVerdict);
 
   return (
     <div className={ui.stack}>
@@ -95,9 +108,9 @@ export default async function ClaimsPage({
           />
           <Figure
             label="Reports to check"
-            value={show(toCheck.length)}
+            value={show(toCheck)}
             href="/admin/claims?tab=reports"
-            tone={toCheck.length ? "warn" : undefined}
+            tone={toCheck ? "warn" : undefined}
           />
           <Figure
             label="Paid out"
@@ -109,7 +122,7 @@ export default async function ClaimsPage({
             note="Scholarship"
           />
         </Figures>
-        <nav className={ui.seg} aria-label="Claims">
+        <Seg label="Claims">
           {TABS.map(([k, label]) => (
             <Link
               key={k}
@@ -120,7 +133,7 @@ export default async function ClaimsPage({
               {label}
             </Link>
           ))}
-        </nav>
+        </Seg>
       </Pane>
 
       {tab === "claims" && (
@@ -131,28 +144,30 @@ export default async function ClaimsPage({
               here.
             </Empty>
           ) : (
-            <Rows label="Scholarship claims">
-              {claims.map((c) => {
-                const [word, tone] = STAGE[c.status] ?? [c.status, undefined];
-                return (
-                  <Row
-                    key={c.id}
-                    href={`/admin/scholarship/${c.id}`}
-                    title={c.studentName}
-                    detail={[
-                      c.cohortName,
-                      (c.extracted_total_score ?? c.declared_total_score)
-                        ? `scored ${c.extracted_total_score ?? c.declared_total_score}`
-                        : null,
-                      when(c.submitted_at, now),
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                    end={<Chip tone={tone}>{word}</Chip>}
-                  />
-                );
-              })}
-            </Rows>
+            <KeptList title="Scholarship" opens="/admin/scholarship/">
+              <Rows line label="Scholarship claims">
+                {claims.map((c) => {
+                  const [word, tone] = STAGE[c.status] ?? [c.status, undefined];
+                  return (
+                    <Row
+                      key={c.id}
+                      href={`/admin/scholarship/${c.id}`}
+                      title={claimOf(c)}
+                      detail={[
+                        c.cohortName,
+                        (c.extracted_total_score ?? c.declared_total_score)
+                          ? `scored ${c.extracted_total_score ?? c.declared_total_score}`
+                          : null,
+                        when(c.submitted_at, now),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                      end={<Chip tone={tone}>{word}</Chip>}
+                    />
+                  );
+                })}
+              </Rows>
+            </KeptList>
           )}
         </Pane>
       )}
@@ -165,22 +180,23 @@ export default async function ClaimsPage({
               first.
             </Empty>
           ) : (
-            <Rows label="Score reports">
+            <Rows line label="Score reports">
               {reports.map((r) => (
                 <Row
                   key={r.id}
                   title={
                     r.link ? (
                       <a className={ui.link} href={r.link} target="_blank" rel="noreferrer">
-                        {r.studentName ?? r.readName ?? "A student"}
+                        {reportOf(r)}
                       </a>
                     ) : (
-                      (r.studentName ?? r.readName ?? "A student")
+                      reportOf(r)
                     )
                   }
                   detail={[
                     r.kind === "before" ? "Starting score" : "Final score",
                     r.total ? String(r.total) : "not read",
+                    r.link ? null : "no report to open",
                     r.flags[0]?.say,
                     day(r.uploadedAt),
                   ]
@@ -202,6 +218,7 @@ export default async function ClaimsPage({
               ))}
             </Rows>
           )}
+          {allReports !== null && <First n={reports.length} of={allReports} />}
         </Pane>
       )}
 
@@ -221,14 +238,18 @@ export default async function ClaimsPage({
           ) : (
             <Rows label="Pro guarantee claims">
               {proClaims.map((c) => {
-                const [word, tone] = STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
-                  c.status,
-                  undefined,
-                ];
+                // approved with free Pro is saved as "paid": no money went anywhere
+                const [word, tone]: [string, Tone] =
+                  c.status === "paid" && c.remedy !== "refund"
+                    ? ["Approved", "good"]
+                    : (STAGE[c.status === "refused" ? "rejected" : c.status] ?? [
+                        c.status,
+                        undefined,
+                      ]);
                 return (
                   <Fragment key={c.id}>
                     <Row
-                      title={c.studentName ?? c.email ?? "A student"}
+                      title={proOf(c)}
                       detail={[
                         `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
                         c.finalScore === c.finalRead
@@ -250,7 +271,7 @@ export default async function ClaimsPage({
                       <li className={ui.rowUnder}>
                         <ProClaimDecision
                           id={c.id}
-                          who={c.studentName ?? c.email ?? "this student"}
+                          who={proOf(c)}
                           earlier={proRulesFor(c.startDay).earlier}
                           paid={c.paid && { ...c.paid, through: day(c.paid.through) }}
                         />
@@ -305,53 +326,55 @@ export default async function ClaimsPage({
               Cohort and Private students show here with their target and progress.
             </Empty>
           ) : (
-            <Rows label="Students on a guaranteed plan">
-              {guaranteed.map((g) => (
-                <Row
-                  key={g.id}
-                  href={`/admin/people/${g.id}`}
-                  title={g.name}
-                  detail={
-                    <span style={{ display: "grid", gap: 6 }}>
-                      <span>
-                        {g.plan}
-                        {g.late
-                          ? ", paid for after the first class"
-                          : g.start === "unknown"
-                            ? ", the start could not be read"
-                            : g.status?.baseline
-                              ? `, started ${g.status.baseline}`
-                              : g.start === "voided"
-                                ? ", start voided, none set"
-                                : g.start === "review"
-                                  ? ", start in review"
-                                  : ", no starting score"}
-                        {g.status?.target ? `, target ${g.status.target}` : ""}
+            <KeptList title="Guarantee" opens="/admin/people/">
+              <Rows line label="Students on a guaranteed plan">
+                {guaranteed.map((g) => (
+                  <Row
+                    key={g.id}
+                    href={`/admin/people/${g.id}`}
+                    title={g.name}
+                    detail={
+                      <span style={{ display: "grid", gap: 6 }}>
+                        <span>
+                          {g.plan}
+                          {g.late
+                            ? ", paid for after the first class"
+                            : g.start === "unknown"
+                              ? ", the start could not be read"
+                              : g.status?.baseline
+                                ? `, started ${g.status.baseline}`
+                                : g.start === "voided"
+                                  ? ", start voided, none set"
+                                  : g.start === "review"
+                                    ? ", start in review"
+                                    : ", no starting score"}
+                          {g.status?.target ? `, target ${g.status.target}` : ""}
+                        </span>
+                        {/* a prediction, named as one: never a gain or a met target */}
+                        {g.status?.predicted ? <span>Predicted {g.status.predicted}</span> : null}
                       </span>
-                      {/* a prediction, named as one: never a gain or a met target */}
-                      {g.status?.predicted ? <span>Predicted {g.status.predicted}</span> : null}
-                    </span>
-                  }
-                  end={
-                    <Chip>
-                      {g.late
-                        ? "No guarantee"
-                        : g.start === "unknown"
-                          ? "Not known"
-                          : g.status?.none
-                            ? "No target"
-                            : g.status?.needed
-                              ? `${signed(g.status.needed)} guaranteed`
-                              : g.start === "voided"
-                                ? "Voided"
-                                : g.start === "review"
-                                  ? "In review"
-                                  : "No start yet"}
-                    </Chip>
-                  }
-                />
-              ))}
-            </Rows>
+                    }
+                    end={
+                      <Chip>
+                        {g.late
+                          ? "No guarantee"
+                          : g.start === "unknown"
+                            ? "Not known"
+                            : g.status?.none
+                              ? "No target"
+                              : g.status?.needed
+                                ? `${signed(g.status.needed)} guaranteed`
+                                : g.start === "voided"
+                                  ? "Voided"
+                                  : g.start === "review"
+                                    ? "In review"
+                                    : "No start yet"}
+                      </Chip>
+                    }
+                  />
+                ))}
+              </Rows>
+            </KeptList>
           )}
         </Pane>
       )}

@@ -46,7 +46,7 @@ describe("questions answered", () => {
     expect(blanks).toBe(trials.size);
     const data = await open();
     const shown = data.student.log!.reduce((n, d) => n + d.questions, 0);
-    expect(shown).toBe(await answeredBy(state.client as never, MADE_UP.clerkId));
+    expect(shown).toBe((await answeredBy(state.client as never, MADE_UP.clerkId))!.count);
   }, 30_000);
 
   it("moves no skill's level with a time trial", async () => {

@@ -4,8 +4,9 @@
 // stays, and the button works only once their email is typed.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Sheet } from "../../_portal/client";
+import { Sheet, useAsk } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
+import wide from "../../_portal/wide.module.css";
 import { isErased } from "@/lib/account/erased";
 import { deletePerson } from "../erase-action";
 
@@ -42,46 +43,44 @@ export function DeletePerson({
   // why it was refused: it stays, since it says what to do first
   const [why, setWhy] = useState<string | null>(null);
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const { asking, ask, shut, sure } = useAsk();
   const [typed, setTyped] = useState("");
   // their data went already, and their sign-in did not: there is no name or email left to type
   const again = isErased(email);
   const same = again || typed.trim().toLowerCase() === email.toLowerCase();
   return (
     <>
-      <div className={ui.actions}>
+      <div className={`${ui.actions} ${wide.apart}`}>
         <button
           type="button"
-          className={ui.btn}
+          className={`${ui.btn} ${wide.ends}`}
           data-kind="small"
           onClick={() => {
             setTyped("");
             setWhy(null);
-            setOpen(true);
+            ask();
           }}
         >
           {again ? "Delete their sign-in" : "Delete this person"}
         </button>
       </div>
-      <Sheet
-        open={open}
-        close={() => setOpen(false)}
-        title={again ? "Delete their sign-in?" : `Delete ${name}?`}
-      >
+      <Sheet open={asking} close={shut} title={again ? "Delete their sign-in?" : `Delete ${name}?`}>
         <form
           className={ui.stack}
           onSubmit={(e) => {
             e.preventDefault();
             if (!same || pending) return;
-            setWhy(null);
-            start(async () => {
-              try {
-                const r = await deletePerson({ userId, email: again ? email : typed });
-                if (r.ok) router.replace("/admin/people");
-                else setWhy(r.error);
-              } catch {
-                setWhy("That did not go through. Try again.");
-              }
+            sure(() => {
+              setWhy(null);
+              start(async () => {
+                try {
+                  const r = await deletePerson({ userId, email: again ? email : typed });
+                  if (r.ok) router.replace("/admin/people");
+                  else setWhy(r.error);
+                } catch {
+                  setWhy("That did not go through. Try again.");
+                }
+              });
             });
           }}
         >

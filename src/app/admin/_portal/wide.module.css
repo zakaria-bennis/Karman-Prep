@@ -1,0 +1,486 @@
+/*
+ * The admin's own pieces on an iPad, a laptop and a large desktop (admin.module.css takes most of these in by name;
+ * a phone reads none of it). One layout for every list: the choices and the search on one strip that stays in view,
+ * rows on one line where there is room, and what a row opens beside the list it came from (beside.tsx). Each class is
+ * doubled so that it holds over the plain one, whichever file comes first.
+ */
+@media (min-width: 700px) {
+  /* ---- rows: their words stand under the heading's first letter, and end under its last. The light under a row
+     runs out past both ---- */
+  .rows.rows.rows {
+    margin: 0 calc(var(--pad) * -0.5 - 4px);
+  }
+
+  /* a list whose rows hold a name, a few words and what ends them: one line each, every column on one edge */
+  .line {
+    container: rows / inline-size;
+  }
+
+  /* ---- a list's choices, its search and its links: one strip of thick glass that stays while the list goes by ---- */
+  .stack.stack:has(> .strip, > .split) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .strip.strip {
+    position: sticky;
+    z-index: 3;
+    top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border-radius: var(--r-piece);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 1px var(--glass-shine);
+  }
+
+  /* at rest it is glass as every pane is; over rows that go by it thickens, so that only its own words are read */
+  .strip.strip::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 1px;
+    border-radius: inherit;
+    background: rgb(248 242 232 / 0.95);
+    opacity: 0;
+    transition: opacity 0.2s var(--out);
+  }
+
+  :global([data-kp-mode="dark"]) .strip.strip::before {
+    background: rgb(20 23 42 / 0.95);
+  }
+
+  .strip[data-over]::before {
+    opacity: 1;
+  }
+
+  .strip > header {
+    display: contents;
+  }
+
+  .strip > header > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .strip > header > a {
+    order: 2;
+    padding: 0 8px;
+  }
+
+  .strip > label {
+    flex: 1 1 260px;
+    order: 1;
+  }
+
+  /* the strip is the well its choices lie in */
+  .strip > nav {
+    padding: 0;
+    background: none;
+  }
+
+  /* the pane of a list with such a strip: the strip, and under it the rows on their own glass */
+  .split.split {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pad);
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  .split > .held {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    padding: calc(var(--pad) + 4px);
+    border-radius: var(--r-piece);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow:
+      var(--lift),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 1px var(--glass-shine);
+  }
+
+  /* a link of one word is pressed a little above and below its letters */
+  .link {
+    position: relative;
+  }
+
+  .link::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  .opened,
+  .half {
+    container: opened / inline-size;
+  }
+
+  /* ---- words and fields: a line to read is no longer than 75 letters ---- */
+  .note {
+    max-width: 75ch;
+  }
+
+  .note.onSky {
+    max-width: none;
+  }
+
+  /* quiet facts stand under the four figures above them */
+  .under > dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .actions > input {
+    max-width: 420px;
+  }
+
+  /* a name among the figures wraps before it runs out of the pane */
+  .figs b {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* by day an amber figure is a shade deeper, to read on the rock's own pink */
+@media (min-width: 700px) {
+  :global([data-kp-mode="light"]) .figs [data-tone="warn"] b {
+    color: color-mix(in srgb, var(--warm) 58%, #000);
+  }
+}
+
+/* any screen that can be touched, whatever else it has: what is pressed is 44 tall */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .seg.seg > * {
+    height: 44px;
+  }
+
+  .btn.btn.btn[data-kind="small"],
+  .btn.btn.btn[data-kind="danger"],
+  .small.small.small {
+    min-height: 44px !important;
+  }
+
+  /* smaller than 16, Safari zooms the page in when it is touched */
+  select.small.small.small {
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .strip > .search {
+    flex: 1 1 200px;
+    max-width: 320px !important;
+    margin-left: auto;
+  }
+}
+
+/* on a phone the strip and the rows are one pane, as they were */
+@media (max-width: 699px) {
+  div.strip,
+  .held {
+    display: contents;
+  }
+}
+
+@container rows (min-width: 860px) {
+  .main.main:has(> small) {
+    grid-template-columns: minmax(0, clamp(240px, 34cqw, 400px)) minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 24px;
+  }
+
+  .row.row {
+    padding-block: 6px;
+  }
+
+  /* what ends the rows stands in columns too: the pill, then the day */
+  .line .end.end > span:last-child:not(:first-child) {
+    min-width: 152px;
+    text-align: right;
+  }
+}
+
+/* two short words to a row, in half a page */
+@media (min-width: 700px) {
+  .close {
+    container: close / inline-size;
+  }
+}
+
+@container close (min-width: 460px) {
+  .main.main:has(> small) {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    align-items: baseline;
+    column-gap: 16px;
+  }
+
+  .row.row {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
+
+/* ---- a page with room for one column, whatever the screen ---- */
+@container opened (max-width: 839px) {
+  .cols.cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* up to four short lists: two and two until each has the room for its words */
+@container opened (max-width: 1159px) {
+  .trio.trio:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container opened (max-width: 719px) {
+  .trio.trio.trio {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- two stacks side by side: what is read at the left, what is done at the right, both ending on one line.
+   In one column they follow each other as they stand in the page ---- */
+.pairOf {
+  display: grid;
+  gap: var(--pad);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.half {
+  display: grid;
+  min-width: 0;
+}
+
+.half > div {
+  grid-template-rows: 1fr;
+  grid-auto-rows: auto;
+}
+
+/* what fills the left one stands in its middle */
+.half:first-child > div > :first-child {
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  align-items: center;
+}
+
+@container opened (min-width: 900px) {
+  .pairOf {
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* ---- bars one under the other are as long as each other: what ends their rows is as wide on all of them ---- */
+@media (min-width: 700px) {
+  .even .end.end {
+    justify-content: flex-end;
+    min-width: var(--end);
+  }
+
+  .even .end.end:empty {
+    display: flex;
+  }
+
+  .domain > summary > small {
+    min-width: 88px;
+    text-align: right;
+  }
+}
+
+/* ---- a page, and the list it was opened from ---- */
+.opened {
+  min-width: 0;
+}
+
+@media (min-width: 1000px) {
+  .pair[data-open] {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--pad);
+  }
+
+  .pair[data-open] > .opened {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .aside.aside {
+    position: sticky;
+    top: 12px;
+    display: grid;
+    grid-row: 1;
+    grid-column: 1;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
+    /* whole in the window before he scrolls too: the bar above it is 54 */
+    max-height: calc(var(--win-h, 100dvh) - 24px - 54px);
+    padding: calc(var(--pad) + 4px) 0 0;
+  }
+
+  .aside h2 {
+    padding: 0 calc(var(--pad) + 4px);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .asideRows {
+    position: relative;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 calc(var(--pad) + 4px) 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--faint) transparent;
+  }
+
+  /* beside what it opened a row is a name and a few words: how it stood may have changed on the page beside it */
+  .asideRows .end.end {
+    display: none;
+  }
+
+  .asideRows .main > small > span > :not(:first-child) {
+    display: none;
+  }
+
+  /* its few words on one line: an email broken in two reads worse than one cut short */
+  .asideRows .main > small,
+  .asideRows .main > small > span,
+  .asideRows .main > small > span > span:first-child {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .asideRows .main > small wbr {
+    display: none;
+  }
+
+  .asideRows a[aria-current="page"] {
+    background: var(--lens);
+    box-shadow:
+      var(--lens-shade),
+      inset 0 0 0 1px var(--lens-edge);
+  }
+}
+
+/* an iPad standing up: the bar at its foot reaches under the list, which ends above it */
+@media (min-width: 1000px) and (max-width: 1119px) and (not ((min-width: 960px) and (hover: hover))) {
+  .aside.aside {
+    max-height: calc(var(--win-h, 100dvh) - 78px - 84px);
+  }
+}
+
+@media (min-width: 1400px) {
+  .pair[data-open] {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+}
+
+/* ---- Tutor pay: a tutor's rate, its button, their page and Approve all stand on one line, and the two small buttons
+   of every session in one column ---- */
+.pay.pay {
+  justify-content: space-between;
+}
+
+.presses {
+  padding-bottom: 4px;
+}
+
+@media (min-width: 700px) {
+  .pay.pay,
+  .pay.pay > span,
+  .pay.pay form {
+    align-items: flex-end;
+  }
+
+  .pay > span > span:first-child {
+    margin-bottom: 4px;
+  }
+
+  .pay button.btn.btn.btn {
+    min-height: 44px;
+  }
+
+  .pay > span > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* room for the figure it holds, so Approve keeps the line on an iPad too */
+  .pay.pay form label {
+    max-width: 96px !important;
+    white-space: nowrap;
+  }
+
+  .presses {
+    justify-content: flex-end;
+    min-width: 164px;
+    margin: 0 calc(var(--pad) * 0.5 + 4px) 0 12px;
+    padding-bottom: 0;
+  }
+}
+
+/* ---- what ends, takes away or deletes: red words, a step away from the buttons beside it, and red once more where it
+   is asked ---- */
+@media (min-width: 700px) {
+  .ends.ends.ends {
+    color: var(--bad-ink);
+  }
+
+  /* by day the red words need paler glass under them than the rock's own colors */
+  :global([data-kp-mode="light"]) .ends.ends.ends,
+  :global([data-kp-mode="light"]) .btn.btn.btn[data-kind="danger"],
+  :global([data-kp-mode="light"]) .endsIt.endsIt.endsIt {
+    background: rgb(255 246 241 / 0.82);
+  }
+
+  .ends:last-of-type:not(:first-child) {
+    margin-left: auto;
+  }
+
+  /* in a narrow column it is on a line of its own, under the others' first letter */
+  .trio .ends.ends {
+    margin-left: 0;
+  }
+
+  .apart.apart {
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--glass-edge);
+  }
+
+  .endsIt.endsIt.endsIt {
+    background: var(--bad-tint);
+    color: var(--bad-ink);
+  }
+}

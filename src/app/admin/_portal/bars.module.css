@@ -1,0 +1,7 @@
+/* The kit's filled bar in the light look. Its pale blue sits on a gray track at 1.3 to 1.5 to 1 there, so the
+   admin's bars take the deepest level blue, darkened until they clear 3 to 1 on the darkest track measured
+   (rgb 154 156 151: 3.28 to 1; on the palest 6.3). The dark look keeps the pale blue, 6.3 to 1. Only the plain bar
+   carries --v: the level bands and the toned bars keep their own colors. */
+:global([data-kp-mode="light"]) .bars span[role="img"]:not([data-tone]) > i[style*="--v"] {
+  background: color-mix(in srgb, var(--level-platinum) 74%, #000);
+}

@@ -4,7 +4,7 @@
 // moderation queue. One row is open at a time. Opening slides the rows under it down (their transform,
 // never their size); a settled row draws its check, slips away and the space it held closes behind it,
 // the same move a finished piece of homework makes (homeworkMotion.ts, finish).
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   createContext,
   useCallback,
@@ -19,6 +19,7 @@ import {
 import { finish } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
+import { soft } from "./ui";
 import op from "./opens.module.css";
 
 export { op };
@@ -61,6 +62,7 @@ export function OpenRow({
   title,
   detail,
   end,
+  under = false,
   beside,
   children,
   i = 0,
@@ -71,6 +73,8 @@ export function OpenRow({
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
+  /** On a phone, `end` stands under the words: a long pill beside them leaves the title a few letters. */
+  under?: boolean;
   /** A control of its own at the row's right, pressed without opening the row: a switch. */
   beside?: ReactNode;
   children: ReactNode;
@@ -82,6 +86,10 @@ export function OpenRow({
   const body = useId();
   const card = useRef<HTMLDivElement>(null);
   const is = open === id;
+  // Once opened, what is inside stays, out of sight while the row is shut: a reply half typed is still
+  // there after another row was looked at.
+  const [been, setBeen] = useState(is);
+  if (is && !been) setBeen(true);
   const leave = useCallback(
     (then: () => void) => {
       const el = card.current;
@@ -108,22 +116,26 @@ export function OpenRow({
       className={op.item}
       style={{ "--i": Math.min(i, 8) } as CSSProperties}
       data-open={is || undefined}
+      data-row={id}
     >
       <div ref={card} className={op.card} data-beside={beside ? "" : undefined}>
         {beside && <span className={op.beside}>{beside}</span>}
         <button
           type="button"
           className={op.head}
+          data-under={under || undefined}
           aria-expanded={is}
           aria-controls={is ? body : undefined}
           onClick={() => set(is ? null : id)}
         >
           {lead}
-          <span className={op.words}>
-            <b>{title}</b>
-            {detail ? <small>{detail}</small> : null}
+          <span className={op.side}>
+            <span className={op.words}>
+              <b>{soft(title)}</b>
+              {detail ? <small>{detail}</small> : null}
+            </span>
+            {end ? <span className={op.end}>{end}</span> : null}
           </span>
-          {end ? <span className={op.end}>{end}</span> : null}
           <svg className={op.mark} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path className={op.chev} d="M6.500 9.500L12 15l5.500-5.500" />
             <path
@@ -134,19 +146,18 @@ export function OpenRow({
             />
           </svg>
         </button>
-        <AnimatePresence initial={false}>
-          {is && (
-            <motion.div
-              id={body}
-              className={op.body}
-              initial={still ? false : { opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={still ? STILL : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Leaving.Provider value={leave}>{children}</Leaving.Provider>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {been && (
+          <motion.div
+            id={body}
+            className={op.body}
+            style={{ display: is ? undefined : "none" }}
+            initial={still ? false : { opacity: 0, y: -6 }}
+            animate={is || still ? { opacity: 1, y: 0 } : { opacity: 0, y: -6 }}
+            transition={still || !is ? STILL : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Leaving.Provider value={leave}>{children}</Leaving.Provider>
+          </motion.div>
+        )}
       </div>
     </motion.li>
   );

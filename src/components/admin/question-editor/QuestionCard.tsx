@@ -13,6 +13,8 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  ArrowDown,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   GripVertical,
@@ -24,19 +26,12 @@ import {
   X,
 } from "lucide-react";
 import MathText from "@/components/learn/MathText";
+import { useSure } from "@/app/admin/_portal/sure";
 import { cn } from "@/lib/utils";
-import type {
-  AnswerLetter,
-  QuizDifficulty,
-  QuizDifficultyLevel,
-  QuizQuestionWithChoices,
-} from "@/types/quiz";
+import type { AnswerLetter, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
 import { DIFFICULTY_LEVEL_HEX } from "@/types/quiz";
-import {
-  actionRemoveQuestionImage,
-  actionUpdateQuestionDifficultyLevel,
-  actionUploadQuestionImage,
-} from "@/app/admin/actions";
+import { actionRemoveQuestionImage, actionUploadQuestionImage } from "@/app/admin/actions";
+import { QuestionText } from "./QuestionText";
 
 const LETTERS: AnswerLetter[] = ["A", "B", "C", "D"];
 
@@ -44,18 +39,24 @@ export function QuestionCard({
   question,
   questionNumber,
   nodeId,
-  onDifficultyChange,
+  onLevelChange,
   onDelete,
   onImageChanged,
+  onMove,
+  last,
   dragDisabled,
   forceExpanded,
 }: {
   question: QuizQuestionWithChoices;
   questionNumber: number;
   nodeId: string;
-  onDifficultyChange: (d: QuizDifficulty) => void;
+  onLevelChange: (level: QuizDifficultyLevel) => void;
   onDelete: () => void;
   onImageChanged: (url: string | null, path: string | null) => void;
+  /** One place up (-1) or down (1). Only where the whole list shows in its order. */
+  onMove?: (by: 1 | -1) => void;
+  /** The number of the last question. */
+  last?: number;
   dragDisabled?: boolean;
   forceExpanded?: boolean;
 }) {
@@ -75,17 +76,18 @@ export function QuestionCard({
         "overflow-hidden rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_60%,transparent)]"
       )}
     >
-      <header className="flex items-start gap-3 p-4">
+      <header className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 sm:flex-nowrap">
         {dragDisabled ? (
-          <div className="w-4 shrink-0" />
+          <div className="hidden w-4 shrink-0 sm:block" />
         ) : (
-          <GripVertical className="mt-1 h-4 w-4 shrink-0 cursor-grab text-[color:var(--mute)] active:cursor-grabbing" />
+          <GripVertical className="mt-1 hidden h-4 w-4 shrink-0 cursor-grab text-[color:var(--mute)] active:cursor-grabbing sm:block" />
         )}
         {/* Question number badge */}
         <span className="mt-0.5 shrink-0 rounded-md bg-[color:var(--raised)] px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-[color:var(--ink)]">
           Q{questionNumber}
         </span>
-        <div className="min-w-0 flex-1">
+        {/* on a phone the words have a row of their own, as wide as the card, under the controls */}
+        <div data-words="" className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
           {/* Image thumbnail */}
           {question.image_url && (
             <div className="mb-2 inline-block max-w-xs overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)]">
@@ -99,19 +101,21 @@ export function QuestionCard({
               />
             </div>
           )}
-          <p className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-[color:var(--ink)]">
-            <MathText text={question.question_text} />
-          </p>
+          <QuestionText text={question.question_text} />
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
             <span
               className="rounded-full border px-2 py-0.5 font-bold tabular-nums"
-              style={{ color: levelHex, background: levelHex + "15", borderColor: levelHex + "40" }}
+              style={{
+                color: "var(--ink)",
+                background: levelHex + "15",
+                borderColor: levelHex + "40",
+              }}
             >
               Lv {level}
             </span>
             {isNumeric && (
               <span className="rounded-full border border-[color-mix(in_srgb,var(--info)_30%,transparent)] bg-[color-mix(in_srgb,var(--info)_10%,transparent)] px-2 py-0.5 font-semibold text-[color:var(--info)]">
-                numeric
+                typed answer
               </span>
             )}
             <span className="text-[color:var(--mute)]">
@@ -132,25 +136,27 @@ export function QuestionCard({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {onMove &&
+            ([-1, 1] as const).map((by) => (
+              <button
+                key={by}
+                type="button"
+                data-move={by}
+                data-of={question.id}
+                // at an end it stays in reach, so the keyboard is not thrown off the last move
+                aria-disabled={questionNumber === (by < 0 ? 1 : last) || undefined}
+                aria-label={`Move question ${questionNumber} ${by < 0 ? "up" : "down"}`}
+                onClick={() => onMove(by)}
+                className="rounded p-1.5 text-[color:var(--ink)] aria-disabled:opacity-40"
+              >
+                {by < 0 ? <ArrowUp className="h-4 w-4" /> : <ArrowDown className="h-4 w-4" />}
+              </button>
+            ))}
           <select
+            aria-label={`Level of question ${questionNumber}`}
             value={level}
-            onChange={(e) => {
-              const lv = Number(e.target.value) as QuizDifficultyLevel;
-              const legacy: QuizDifficulty =
-                lv <= 2
-                  ? "foundational"
-                  : lv <= 4
-                    ? "intermediate"
-                    : lv <= 6
-                      ? "advanced"
-                      : "mastery";
-              onDifficultyChange(legacy);
-              // Also sync the numeric level to DB via the existing action endpoint:
-              // (we re-use the legacy difficulty writer; for full 1-7 persistence
-              // a new write happens on the next card render via quiz query)
-              actionUpdateQuestionDifficultyLevel(question.id, lv).catch(console.error);
-            }}
+            onChange={(e) => onLevelChange(Number(e.target.value) as QuizDifficultyLevel)}
             className="rounded border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1 text-xs tabular-nums text-[color:var(--ink)]"
           >
             {[1, 2, 3, 4, 5, 6, 7].map((n) => (
@@ -161,6 +167,9 @@ export function QuestionCard({
           </select>
           {!forceExpanded && (
             <button
+              type="button"
+              aria-expanded={expanded}
+              aria-label={`Details of question ${questionNumber}`}
               onClick={() => setExpanded((v) => !v)}
               className="rounded p-1.5 text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
             >
@@ -168,9 +177,10 @@ export function QuestionCard({
             </button>
           )}
           <button
+            type="button"
             onClick={onDelete}
             className="rounded p-1.5 text-[color:var(--late)] hover:bg-[color-mix(in_srgb,var(--late)_15%,transparent)] active:bg-[color-mix(in_srgb,var(--late)_15%,transparent)]"
-            aria-label="Delete"
+            aria-label={`Delete question ${questionNumber}`}
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -190,7 +200,7 @@ export function QuestionCard({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 px-4 pb-4 text-xs">
+        <div className="grid gap-2 px-4 pb-4 text-xs sm:grid-cols-2">
           {sortedChoices.map((c) => (
             <div
               key={c.letter}
@@ -263,7 +273,7 @@ export function QuestionCard({
           {question.desmos_strategy && (
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">
-                Desmos strategy:
+                Calculator tip:
               </span>
               <p className="mt-1 whitespace-pre-wrap text-[color:var(--ink)]">
                 {question.desmos_strategy}
@@ -315,8 +325,14 @@ function ImageAttachment({
     }
   }
 
+  const { sure, sheet } = useSure();
   async function handleRemove() {
-    if (!confirm("Remove the image from this question?")) return;
+    const yes = await sure({
+      title: "Remove this image?",
+      say: "The picture is deleted. To have it again, attach it again.",
+      yes: "Remove it",
+    });
+    if (!yes) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -332,6 +348,7 @@ function ImageAttachment({
 
   return (
     <div>
+      {sheet}
       <div className="mb-1 flex items-center gap-2">
         <ImageIcon className="h-3 w-3 text-[color:var(--mute)]" />
         <span className="text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">

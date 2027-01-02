@@ -4,7 +4,7 @@
 // to the page where it is settled.
 import Link from "next/link";
 import { kit } from "@/components/portal-kit/kit";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { Facts } from "./Facts";
 import { Reach } from "./Reach";
 import type { Of } from "./settle";

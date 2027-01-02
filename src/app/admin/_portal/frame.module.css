@@ -8,10 +8,39 @@
   font-weight: 500;
 }
 
+.main:focus {
+  outline: none;
+}
+
+/* the keyboard's first stop: past the menu's fourteen */
+.skip {
+  position: fixed;
+  z-index: 200;
+  top: -64px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #14213f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.skip:focus-visible {
+  top: 12px;
+}
+
 /* with the bar at the bottom, the last thing on a page stops a clear gap above the bar */
 @media not ((min-width: 960px) and (hover: hover)) {
   .main {
     padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px + 32px);
+  }
+
+  /* and what the keyboard reaches stops above it, never behind it */
+  :global(html):has(.main) {
+    scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px + 16px);
   }
 }
 
@@ -57,6 +86,15 @@
   font-size: 15px;
   font-weight: 600;
   transition: transform 0.3s var(--out);
+}
+
+/* the shell clears every button's ground, this one's glass too: on a wide screen it stands on its own again, or the rock
+   shows through its words in the daytime */
+@media (min-width: 700px) {
+  .find.find {
+    border-radius: 12px;
+    background: var(--glass);
+  }
 }
 
 .find::after {
@@ -118,6 +156,10 @@
     var(--lift),
     inset 0 0 0 1px var(--glass-edge);
   transform-origin: 85% 100%;
+  /* a phone on its side is shorter than the menu */
+  max-height: calc(100dvh - 24px - 72px - 10px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 :global([data-kp-mode="dark"]) .moreSheet {
@@ -178,7 +220,7 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  background: #e5484d;
+  background: #cd2b31;
   color: #fff;
   font-size: 11px;
   line-height: 18px;
@@ -202,7 +244,7 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: #e5484d;
+  background: #cd2b31;
   color: #fff;
   font:
     700 10px/16px var(--font-hanken),
@@ -213,4 +255,41 @@
 .initial {
   font-size: 15px;
   font-weight: 700;
+}
+
+/* the counts are read at a phone's size too, and the last two words of More press as any button does */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .navBadge {
+    top: calc(50% - 20px);
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .moreCount {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .moreSearch {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .moreLinks.moreLinks > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 16px;
+  }
+
+  .moreLinks.moreLinks {
+    padding: 0;
+  }
 }

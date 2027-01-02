@@ -37,6 +37,18 @@
   gap: 12px;
 }
 
+.thread[data-long] {
+  max-height: max(320px, calc(100dvh - 460px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+}
+
+.thread[data-long]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ink) 60%, transparent);
+  outline-offset: 4px;
+}
+
 .thread li {
   display: grid;
   justify-items: start;
@@ -118,10 +130,28 @@
 }
 
 .log summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 28px;
   font-size: 20px;
   font-weight: 500;
   cursor: pointer;
+  list-style: none;
+}
+.log summary::-webkit-details-marker {
+  display: none;
+}
+.log summary svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.28s var(--out);
+}
+.log[open] summary svg {
+  transform: rotate(180deg);
 }
 
 .log ul {
@@ -147,5 +177,27 @@
 @media (min-width: 1100px) {
   .page {
     grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+/* beside its list on a narrow laptop or an iPad: one column */
+@container opened (max-width: 799px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* who it is keeps the line, and the button takes the next one */
+@media (max-width: 699px) {
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .head h2 {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .head > button {
+    flex: 1 1 100%;
   }
 }

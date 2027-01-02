@@ -12,7 +12,7 @@ import {
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
 import { openPictures } from "@/lib/chat/pictures";
-import { adb, fullName, rows } from "./db";
+import { adb, count, namesApart, rows } from "./db";
 
 export interface HeldMessage {
   kind: "chat" | "dm";
@@ -28,13 +28,26 @@ export interface HeldMessage {
   to: string;
 }
 
-const MOST = 50;
+export const MOST = 50;
 type Name = {
   id: string;
   first_name: string | null;
   last_name: string | null;
   email: string | null;
 };
+
+/** How many there are in all; null when it cannot be counted. */
+export async function heldInAll(kept: boolean): Promise<number | null> {
+  const of = (table: "chat_messages" | "direct_messages") =>
+    count(
+      adb()
+        .from(table)
+        .select("*", { count: "exact", head: true })
+        .eq("moderation_status", kept ? "rejected" : "flagged")
+    );
+  const [chat, dm] = await Promise.all([of("chat_messages"), of("direct_messages")]);
+  return chat === null || dm === null ? null : chat + dm;
+}
 
 export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]> {
   const statuses: ModerationStatus[] = kept ? ["rejected"] : ["flagged"];
@@ -72,7 +85,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       : [],
     openPictures([...chat, ...dm]),
   ]);
-  const name = new Map(users.map((u) => [u.id, fullName(u)]));
+  const name = namesApart(users);
   const sender = (id: string) => ({
     id,
     name: name.get(id) ?? "Someone",

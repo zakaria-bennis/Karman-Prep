@@ -77,6 +77,7 @@
 }
 
 .stack {
+  composes: stack from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   align-content: start;
@@ -84,6 +85,7 @@
 }
 
 .cols {
+  composes: cols from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   min-width: 0;
@@ -91,6 +93,11 @@
 
 .cols > * {
   min-width: 0;
+}
+
+/* a shut line beside an open one keeps its own height */
+.cols > .fold {
+  align-self: start;
 }
 
 @media (min-width: 900px) {
@@ -105,6 +112,7 @@
 
 /* up to three short lists side by side inside one pane; stacked on a phone */
 .trio {
+  composes: trio from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   align-items: start;
@@ -132,6 +140,8 @@
 }
 
 .link {
+  composes: link from "./wide.module.css";
+  composes: link from "./phone.module.css";
   font-size: 14px;
   font-weight: 600;
   color: var(--soft);
@@ -153,9 +163,24 @@
 }
 
 .note {
+  composes: note from "./wide.module.css";
+  composes: note from "./phone.module.css";
   font-size: 14px;
   color: var(--soft);
   line-height: 1.45;
+}
+
+/* one that stands outside the panes has a strip of their glass under it: the sky behind can be too bright to read on */
+.onSky {
+  composes: onSky from "./wide.module.css";
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: var(--r-piece);
+  color: var(--ink);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
 
 /* a small heading over a list inside a pane */
@@ -166,14 +191,21 @@
 }
 
 /* ---- the kit's figures, placed: four across falls to two on a phone; a figure that links ---- */
+.figs {
+  composes: figs from "./wide.module.css";
+}
+
 @media (max-width: 699px) {
   .figs > * {
     --n: 2 !important;
   }
 }
 
+/* the smallest text in the portal: a <small> with no size of its own would be 80% of the label, 10.4px */
 .figNote {
+  composes: figNote from "./phone.module.css";
   display: block;
+  font-size: 12px;
 }
 
 .figLink {
@@ -195,6 +227,10 @@
 }
 
 /* ---- a piece folded shut until asked for: its name, a chevron, and what it holds ---- */
+.fold {
+  composes: fold from "./phone.module.css";
+}
+
 .fold.fold {
   min-width: 0;
   padding: 0 calc(var(--pad) + 4px);
@@ -211,6 +247,7 @@
 
 .fold > summary {
   min-height: 56px;
+  padding-block: 12px;
   font-size: 20px;
   font-weight: 600;
 }
@@ -221,7 +258,12 @@
   min-width: 0;
 }
 
+.fold > summary > span {
+  overflow-wrap: anywhere;
+}
+
 .fold > summary small {
+  flex: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--soft);
@@ -257,6 +299,10 @@
 }
 
 /* a fold inside a pane: a quiet line that opens the rest of a list */
+.sub {
+  composes: sub from "./phone.module.css";
+}
+
 .sub > summary {
   min-height: 44px;
   font-size: 14px;
@@ -287,6 +333,10 @@
 }
 
 /* a domain on the Questions page: its name, its bar toward the target, its count */
+.domain {
+  composes: domain from "./wide.module.css";
+}
+
 .domain > summary > span {
   display: grid;
   gap: 6px;
@@ -301,12 +351,14 @@
 
 /* ---- rows ---- */
 .rows {
+  composes: rows from "./wide.module.css";
   display: grid;
   gap: 2px;
   margin: 0 calc(var(--pad) * -0.5);
 }
 
 .row {
+  composes: row from "./wide.module.css";
   display: flex;
   align-items: center;
   gap: 12px;
@@ -333,18 +385,24 @@ button.row {
   text-align: left;
 }
 
+/* a laptop does not see it: on a phone the words and what ends the row share its room */
+.rowSaid {
+  composes: rowSaid from "./phone.module.css";
+  display: contents;
+}
+
 .rowMain {
+  composes: main from "./wide.module.css";
   display: grid;
   flex: 1;
   min-width: 0;
   gap: 2px;
 }
 
+/* a name is read whole, on as many lines as it takes */
 .rowMain b {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* a row's note wraps to a second line rather than losing its end */
@@ -354,7 +412,14 @@ button.row {
   overflow-wrap: anywhere;
 }
 
+/* a name that is a link is as big as one that is not */
+.rowMain b > a {
+  font-size: inherit;
+}
+
 .rowEnd {
+  composes: end from "./wide.module.css";
+  composes: rowEnd from "./phone.module.css";
   flex: none;
   display: flex;
   align-items: center;
@@ -365,26 +430,23 @@ button.row {
   white-space: nowrap;
 }
 
-/* on a phone a name is whole, and two things (or a choice) at a row's end go under its words, not beside them */
-@media (max-width: 699px) {
-  .rowMain b {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+/* a row that says nothing at its end, in a list whose bars keep one length (wide.module.css) */
+.rowEnd:empty {
+  display: none;
+}
 
-  .row:has(> .rowEnd > :nth-child(2), > .rowEnd select) {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
+/* a note he wrote, whole, as it was typed */
+.said {
+  display: grid;
+  gap: 2px;
+  padding: 8px calc(var(--pad) * 0.5 + 4px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
-  .row > .rowEnd:has(> :nth-child(2), select) {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-  }
-
-  .row > .avatar ~ .rowEnd:has(> :nth-child(2), select) {
-    padding-left: 48px;
-  }
+.said small {
+  font-size: 13px;
+  color: var(--soft);
 }
 
 /* a form that belongs to the row above it, at the row's own inset */
@@ -394,6 +456,7 @@ button.row {
 }
 
 .avatar {
+  composes: avatar from "./phone.module.css";
   flex: none;
   display: grid;
   place-items: center;
@@ -425,6 +488,11 @@ button.row {
 
 /* ---- buttons: the kit's shape (44 tall, corner 12, 16/600). One main action a screen, the rest
    quiet. The class is doubled because the shell resets every button inside it. ---- */
+.btn {
+  composes: btn from "./wide.module.css";
+  composes: btn from "./phone.module.css";
+}
+
 .btn.btn {
   display: inline-flex;
   align-items: center;
@@ -469,7 +537,8 @@ button.row {
   }
 }
 
-.btn.btn[data-kind="danger"] {
+.btn.btn[data-kind="danger"],
+.btn.btn[data-asking] {
   background: var(--bad-tint);
   box-shadow: none;
   color: var(--bad-ink);
@@ -479,6 +548,22 @@ button.row {
   min-height: 36px;
   padding: 0 14px;
   font-size: 14px;
+}
+
+/* the question may be longer than what it asks about: it wraps in the place the button has */
+.btn.btn[data-sure] {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  padding-block: 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* a choice among small buttons, picked: the main fill at the same size, so nothing beside it moves */
+.btn.btn[data-kind="small"][aria-pressed="true"] {
+  background: var(--go);
+  box-shadow: none;
+  color: var(--on-go);
 }
 
 .btn.btn:disabled,
@@ -494,6 +579,8 @@ button.row {
 }
 
 .actions {
+  composes: actions from "./wide.module.css";
+  composes: actions from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -501,8 +588,10 @@ button.row {
 }
 
 /* ---- segmented choice (tabs, filters): glass on glass for the chosen one ---- */
-/* the choices wrap to a second line on a narrow screen rather than hiding past the edge */
+/* Seg.tsx. On a phone they keep to one line that slides (phone.module.css) */
 .seg {
+  composes: seg from "./wide.module.css";
+  composes: seg from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   /* the strip ends with its last choice, never as an empty bar across the page */
@@ -539,13 +628,6 @@ button.row {
   box-shadow:
     var(--lens-shade),
     inset 0 0 0 1px var(--lens-edge);
-}
-
-/* on a phone a choice beside a heading takes the line under it, whole */
-@media (max-width: 699px) {
-  header:has(> .seg) {
-    flex-wrap: wrap;
-  }
 }
 
 .seg small {
@@ -620,7 +702,13 @@ button.row {
   transition: box-shadow 0.2s var(--out);
 }
 
+.input {
+  composes: input from "./phone.module.css";
+}
+
 .textarea {
+  composes: textarea from "./wide.module.css";
+  composes: input from "./phone.module.css";
   min-height: 88px;
   resize: vertical;
 }
@@ -638,7 +726,17 @@ button.row {
 
 /* the arrow is the portals' own (portal-kit/select.module.css) */
 .select {
+  composes: small from "./wide.module.css";
   composes: select from "../../../components/portal-kit/select.module.css";
+  composes: input from "./phone.module.css";
+}
+
+/* one in a row, beside its small button */
+.select.select[data-kind="small"] {
+  width: auto;
+  max-width: 260px;
+  min-height: 36px;
+  padding: 4px 36px 4px 12px;
 }
 
 .select option {
@@ -646,6 +744,7 @@ button.row {
 }
 
 .search {
+  composes: search from "./wide.module.css";
   position: relative;
   display: flex;
   align-items: center;
@@ -663,6 +762,7 @@ button.row {
 }
 
 .error {
+  composes: error from "./phone.module.css";
   font-size: 14px;
   font-weight: 600;
   color: var(--bad-ink);
@@ -670,6 +770,7 @@ button.row {
 
 /* ---- a person's page ---- */
 .who {
+  composes: who from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -704,6 +805,16 @@ button.row {
   gap: 10px 16px;
 }
 
+.facts > [data-wide] {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 700px) {
+  .facts > [data-wide] {
+    grid-column: span 2;
+  }
+}
+
 .facts dt {
   font-size: 13px;
   font-weight: 600;
@@ -722,6 +833,12 @@ button.row {
   color: inherit;
 }
 
+/* close around the words: further out it ran through the name above them */
+.facts dd a:focus-visible {
+  outline-width: 2px;
+  outline-offset: 0;
+}
+
 /* on touch screens each of these presses as 44 px, by an invisible area around it; nothing moves or
    changes on screen (they drew 32 to 40 px tall, measured 2026-12-02) */
 @media (pointer: coarse) {
@@ -735,13 +852,5 @@ button.row {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));
-  }
-}
-
-/* a note: on a phone a grey sentence is 15 px; times and chips keep 13 px
-   (founder, 2026-12-02, from the UX audit) */
-@media (max-width: 699px) {
-  p.note {
-    font-size: 15px;
   }
 }

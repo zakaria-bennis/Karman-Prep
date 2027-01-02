@@ -4,7 +4,7 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import type { PracticeAnswer } from "@/lib/progress-glance/levels";
-import { classMap, examMonths, stuckOn, suggest, weekOf, weeklySeries } from "./insights";
+import { classMap, examMonths, stuckOn, suggest, tally, weekOf, weeklySeries } from "./insights";
 import { DOMAINS72, type Domain72Levels } from "./skills72";
 
 const NOW = new Date("2026-11-29T18:00:00Z");
@@ -34,6 +34,21 @@ describe("a student's week", () => {
       // each of the seven days, today last
       byDay: [0, 0, 0, 2, 0, 3, 0],
     });
+  });
+});
+
+describe("the skill an answer counts for", () => {
+  it("is its question's own, as the students' pages count it, before the older id beside it", () => {
+    const idOf = (name: string) => SKILLS72.find((k) => k.name === name)!.id;
+    const [central, details] = [idOf("Central ideas"), idOf("Supporting details")];
+    const a = answers("central-ideas-and-details", "TTF", 1).map((x, i) => ({
+      ...x,
+      subSkillId: "central-ideas-and-details",
+      skill72: i < 2 ? central : details,
+    }));
+    const t = tally(a, 0);
+    expect([t.get(central)?.total, t.get(details)?.total]).toEqual([2, 1]);
+    expect(t.size).toBe(2);
   });
 });
 

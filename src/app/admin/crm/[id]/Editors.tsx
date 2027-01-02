@@ -27,18 +27,32 @@ import {
   type CrmResult,
 } from "../actions";
 import c from "./contact.module.css";
+import { LongLine, LongText, tooLong } from "../../_portal/long";
+import { useDraft, useFormDraft } from "../../_portal/draft";
+import { useChosenInSight } from "../../_portal/Seg";
 
-/** Saves, then reads the page again; what went wrong comes back as words. */
+/** Saves, then reads the page again. What was done, when `said` names it, or what went wrong comes back as words. */
 function useSave() {
   const router = useRouter();
   const { busy, problem, press } = usePress();
-  const save = (name: string, work: () => Promise<CrmResult>, then?: () => void) =>
-    press(name, work, () => {
+  const [done, setDone] = useState<string | null>(null);
+  const save = (
+    name: string,
+    work: () => Promise<CrmResult>,
+    then?: () => void,
+    said: string | null = null
+  ) => {
+    setDone(null);
+    return press(name, work, () => {
       then?.();
+      setDone(said);
       router.refresh();
     });
-  return { busy, problem, save };
+  };
+  return { busy, problem, done, save };
 }
+const Done = ({ children }: { children: string | null }) =>
+  children ? <Say tone="done">{children}</Say> : null;
 const Problem = ({ children }: { children: string | null }) =>
   children ? <Say tone="problem">{children}</Say> : null;
 
@@ -53,23 +67,29 @@ export function StagePicker({
 }) {
   const still = useStill();
   const [shown, setShown] = useState(stage);
-  const { busy, problem, save } = useSave();
+  const { busy, problem, done, save } = useSave();
+  const strip = useChosenInSight<HTMLDivElement>();
   useEffect(() => setShown(stage), [stage]);
   const pick = (s: Stage) => {
     // one at a time: a stage shown and not sent would be a stage he believes he set
     if (s === shown || busy) return;
     const before = shown;
     setShown(s);
-    void save("stage", async () => {
-      // the stage his payments already say is no choice of his: it goes back to following them
-      const r = await crmSetStage({ key: contactKey, stage: s === derived ? null : s });
-      if (!r.ok) setShown(before);
-      return r;
-    });
+    void save(
+      "stage",
+      async () => {
+        // the stage his payments already say is no choice of his: it goes back to following them
+        const r = await crmSetStage({ key: contactKey, stage: s === derived ? null : s });
+        if (!r.ok) setShown(before);
+        return r;
+      },
+      undefined,
+      `Moved to ${STAGE_LABEL[s]}.`
+    );
   };
   return (
     <div className={ui.stack}>
-      <div className={`${lib.filter} ${c.stages}`} role="group" aria-label="Stage">
+      <div ref={strip} className={`${lib.filter} ${c.stages}`} role="group" aria-label="Stage">
         {STAGES.map((s) => (
           <button key={s} type="button" aria-pressed={shown === s} onClick={() => pick(s)}>
             {shown === s && (
@@ -84,10 +104,14 @@ export function StagePicker({
         ))}
       </div>
       <p>{STAGE_HINT[shown]}</p>
+      <Done>{done}</Done>
       <Problem>{problem}</Problem>
     </div>
   );
 }
+
+/** As long as the action takes (../schemas.ts). */
+const NOTE = 4000;
 
 export function Notes({
   contactKey,
@@ -96,7 +120,7 @@ export function Notes({
   contactKey: string;
   notes: Array<{ id: string; body: string; when: string; by: string | null }>;
 }) {
-  const [body, setBody] = useState("");
+  const { words: body, change: setBody, reset } = useDraft(`lead-note:${contactKey}`);
   const { busy, problem, save } = useSave();
   return (
     <>
@@ -104,27 +128,23 @@ export function Notes({
         className={ui.stack}
         onSubmit={(e) => {
           e.preventDefault();
-          void save(
-            "note",
-            () => crmAddNote({ key: contactKey, body }),
-            () => setBody("")
-          );
+          void save("note", () => crmAddNote({ key: contactKey, body }), reset);
         }}
       >
         <label className={ui.field}>
           <span>New note</span>
-          <textarea
+          <LongText
             className={ui.textarea}
             rows={2}
             value={body}
-            maxLength={4000}
+            most={NOTE}
             onChange={(e) => setBody(e.target.value)}
           />
         </label>
         <div className={op.buttons}>
           <button
             className={kit.quiet}
-            disabled={!body.trim()}
+            disabled={!body.trim() || tooLong(body, NOTE)}
             aria-busy={busy === "note" || undefined}
           >
             Save note
@@ -140,6 +160,7 @@ export function Notes({
               <span>
                 <small>{[n.when, n.by].filter(Boolean).join(", ")}</small>
                 <Confirm
+                  ends
                   sure="Delete it?"
                   disabled={busy !== null}
                   onConfirm={() =>
@@ -166,8 +187,8 @@ export function FollowUps({
   tasks: Array<{ id: string; title: string; dueOn: string; doneAt: string | null }>;
   today: string;
 }) {
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState(today);
+  const { form, put, reset } = useFormDraft(`lead-task:${contactKey}`, { title: "", due: today });
+  const { title, due } = form;
   // ticked here and not read again yet
   const { at: ticked, problem: notTicked, turn } = useSwitches<boolean>({});
   const router = useRouter();
@@ -213,21 +234,17 @@ export function FollowUps({
         className={ui.stack}
         onSubmit={(e) => {
           e.preventDefault();
-          void save(
-            "task",
-            () => crmAddTask({ key: contactKey, title, dueOn: due }),
-            () => setTitle("")
-          );
+          void save("task", () => crmAddTask({ key: contactKey, title, dueOn: due }), reset);
         }}
       >
         <div className={c.add}>
           <label className={ui.field}>
             <span>What to do</span>
-            <input
+            <LongLine
               className={ui.input}
               value={title}
-              maxLength={200}
-              onChange={(e) => setTitle(e.target.value)}
+              most={200}
+              onChange={(e) => put({ title: e.target.value })}
             />
           </label>
           <label className={ui.field}>
@@ -237,7 +254,7 @@ export function FollowUps({
               type="date"
               value={due}
               required
-              onChange={(e) => setDue(e.target.value)}
+              onChange={(e) => put({ due: e.target.value })}
             />
           </label>
         </div>
@@ -258,7 +275,7 @@ export function FollowUps({
 
 export function Tags({ contactKey, tags }: { contactKey: string; tags: string[] }) {
   const [tag, setTag] = useState("");
-  const { busy, problem, save } = useSave();
+  const { busy, problem, done, save } = useSave();
   return (
     <form
       className={ui.stack}
@@ -267,7 +284,8 @@ export function Tags({ contactKey, tags }: { contactKey: string; tags: string[] 
         void save(
           "tag",
           () => crmAddTag({ key: contactKey, tag }),
-          () => setTag("")
+          () => setTag(""),
+          "Tag added."
         );
       }}
     >
@@ -280,7 +298,14 @@ export function Tags({ contactKey, tags }: { contactKey: string; tags: string[] 
                 type="button"
                 aria-label={`Take off ${t}`}
                 disabled={busy !== null}
-                onClick={() => void save("untag", () => crmRemoveTag({ key: contactKey, tag: t }))}
+                onClick={() =>
+                  void save(
+                    "untag",
+                    () => crmRemoveTag({ key: contactKey, tag: t }),
+                    undefined,
+                    "Tag taken off."
+                  )
+                }
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
                   <path d="M7 7l10 10M17 7L7 17" />
@@ -293,12 +318,8 @@ export function Tags({ contactKey, tags }: { contactKey: string; tags: string[] 
       <div className={c.add} data-tag>
         <label className={ui.field}>
           <span>New tag</span>
-          <input
-            className={ui.input}
-            value={tag}
-            maxLength={30}
-            onChange={(e) => setTag(e.target.value)}
-          />
+          {/* no maxLength: it would cut a longer one without a word, and the action says why it is refused */}
+          <input className={ui.input} value={tag} onChange={(e) => setTag(e.target.value)} />
         </label>
         <button
           className={kit.quiet}
@@ -308,6 +329,7 @@ export function Tags({ contactKey, tags }: { contactKey: string; tags: string[] 
           Add
         </button>
       </div>
+      <Done>{done}</Done>
       <Problem>{problem}</Problem>
     </form>
   );
@@ -323,7 +345,7 @@ export function OwnerPicker({
   owners: Array<{ id: string; name: string }>;
 }) {
   const id = useId();
-  const { busy, problem, save } = useSave();
+  const { busy, problem, done, save } = useSave();
   return (
     <>
       <label className={ui.field} htmlFor={id}>
@@ -335,7 +357,13 @@ export function OwnerPicker({
           disabled={busy !== null}
           onChange={(e) => {
             const ownerUserId = e.target.value || null;
-            void save("owner", () => crmSetOwner({ key: contactKey, ownerUserId }));
+            const to = owners.find((o) => o.id === ownerUserId)?.name;
+            void save(
+              "owner",
+              () => crmSetOwner({ key: contactKey, ownerUserId }),
+              undefined,
+              to ? `${to} has it now.` : "Nobody has it now."
+            );
           }}
         >
           <option value="">Nobody yet</option>
@@ -346,6 +374,7 @@ export function OwnerPicker({
           ))}
         </select>
       </label>
+      <Done>{done}</Done>
       <Problem>{problem}</Problem>
     </>
   );

@@ -27,6 +27,8 @@
 
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { PORTALS } from "@/lib/auth/portal-home";
+import { openSchoolRoles } from "@/lib/admin/portal/school-staff";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   clearViewAs,
@@ -49,9 +51,15 @@ async function guardRealAdmin(): Promise<string> {
 type ImpersonateRole = ViewAsRole;
 
 function landingFor(role: ImpersonateRole): string {
-  if (role === "tutor") return "/tutor";
-  if (role === "parent") return "/dashboard/parent";
-  return "/dashboard/student";
+  if (role === "tutor") return PORTALS.tutor;
+  if (role === "parent") return PORTALS.parent;
+  return PORTALS.student;
+}
+
+/** Whether they run or teach at a school that is open: the school's portal is theirs, whatever their account's role
+ *  is. Who asks to be a school's administrator is often a parent here, or a tutor. */
+async function atSchool(userId: string): Promise<boolean> {
+  return (await openSchoolRoles([userId])).size > 0;
 }
 
 export async function actionSetImpersonation(role: ImpersonateRole) {
@@ -85,7 +93,7 @@ export async function actionImpersonateUser(userId: string) {
   if (!(await record(admin, "start", { userId: target.id as string, role })))
     throw new Error("Viewing as someone could not be recorded, so it did not start.");
   await setViewAs(role, target.id as string);
-  redirect(landingFor(role));
+  redirect((await atSchool(target.id as string)) ? PORTALS.school : landingFor(role));
 }
 
 export async function actionClearImpersonation() {
@@ -93,5 +101,6 @@ export async function actionClearImpersonation() {
   const now = await readViewAs();
   await record(admin, "stop", { userId: now?.userId ?? null, role: now?.role ?? null });
   await clearViewAs();
-  redirect("/admin/people");
+  // back to the person he came from; a role with no person is picked in Settings
+  redirect(now?.userId ? `/admin/people/${now.userId}` : "/admin/settings#view-as");
 }

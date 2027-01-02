@@ -2,7 +2,7 @@
 
 // The emails that wait for his yes. A row is when it goes and its subject, with its switch beside it; it opens to
 // the email itself.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { Row as Line, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, kit } from "@/components/portal-kit/kit";
@@ -119,6 +119,14 @@ function Row({
   );
 }
 
+/** As tall as the letter in it, up to what the style allows. */
+function fit({ currentTarget: frame }: SyntheticEvent<HTMLIFrameElement>) {
+  const letter = frame.contentDocument?.documentElement;
+  if (!letter) return;
+  frame.style.height = "0";
+  frame.style.height = letter.scrollHeight ? `${letter.scrollHeight}px` : "";
+}
+
 function Email({ id }: { id: string }) {
   const [html, setHtml] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -136,7 +144,9 @@ function Email({ id }: { id: string }) {
         className={e.page}
         title="The email"
         srcDoc={html ?? ""}
-        sandbox=""
+        // no scripts run in it; its own origin is only so its height can be read
+        sandbox="allow-same-origin"
+        onLoad={fit}
         data-ready={html ? "" : undefined}
       />
       <div className={ui.actions}>

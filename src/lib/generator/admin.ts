@@ -112,16 +112,22 @@ export async function generatedAmong(questionIds: readonly string[]): Promise<st
   return out;
 }
 
+/** What pulling a question out changed, so that it can be put back as it was. */
+export interface PulledOut {
+  reportId: string | null;
+  was: { import_status: string | null; publish_status: string };
+}
+
 /** Pulls a generated question out of every pool and keeps the admin's reason. Originals are refused. */
 export async function reportGeneratedQuestion(
   questionId: string,
   reason: string,
   reportedBy: string
-): Promise<void> {
+): Promise<PulledOut> {
   const client = db();
   const { data, error } = await client
     .from("quiz_questions")
-    .select("id, origin")
+    .select("id, origin, import_status, publish_status")
     .eq("id", questionId)
     .maybeSingle();
   if (error || !data) throw new Error("That question was not found");
@@ -130,11 +136,37 @@ export async function reportGeneratedQuestion(
   const hide = await client.from("quiz_questions").update(HIDE).eq("id", questionId);
   if (hide.error) throw new Error("The question could not be hidden");
   // the reason is kept when the reports table exists; the question is hidden either way
-  await client
+  const reportId = await client
     .from("generated_question_reports")
     .insert({ question_id: questionId, reported_by: reportedBy, reason })
+    .select("id")
+    .single()
     .then(
-      () => undefined,
-      () => undefined
+      (r) => (r.data as { id: string } | null)?.id ?? null,
+      () => null
     );
+  const { import_status, publish_status } = data as unknown as PulledOut["was"];
+  return { reportId, was: { import_status, publish_status } };
+}
+
+/** Takes a pull back: the question is as it was before, and its report is gone. One that changed since stays. */
+export async function putBackPulled(questionId: string, { reportId, was }: PulledOut) {
+  const client = db();
+  const { data, error } = await client
+    .from("quiz_questions")
+    .update(was)
+    .eq("id", questionId)
+    .eq("origin", "generated")
+    .eq("import_status", HIDE.import_status)
+    .eq("publish_status", HIDE.publish_status)
+    .select("id");
+  if (error) throw new Error("It could not be put back");
+  if (!data?.length) throw new Error("It was changed since, so it stays as it is");
+  if (!reportId) return;
+  const gone = await client
+    .from("generated_question_reports")
+    .delete()
+    .eq("id", reportId)
+    .eq("question_id", questionId);
+  if (gone.error) throw new Error("It is back, but its report is still on Reports");
 }

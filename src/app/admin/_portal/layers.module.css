@@ -14,6 +14,9 @@
   right: 8px;
   bottom: max(8px, env(safe-area-inset-bottom));
   display: grid;
+  /* a long name or email wraps: nothing in a window makes it wider than the screen */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--pad);
   max-height: min(86dvh, 720px);
   overflow-y: auto;
@@ -28,18 +31,100 @@
   --glass: rgb(255 251 244 / 0.86);
 }
 
+.sheet h2 {
+  min-width: 0;
+}
+
+/* the title gives way, "Close" beside it does not */
+.sheet h2 + button {
+  flex: none;
+}
+
+/* a button keeps its words whole, and breaks only one that is longer than the window */
+.sheet.sheet.sheet :is(button, a) {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  padding-block: 6px;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+/* a laptop reads the word and does not see this box; a phone has the cross every sheet has */
+.body {
+  display: contents;
+}
+
+.close svg {
+  display: none;
+}
+
+.sheet :is(input, select, textarea) {
+  max-width: 100%;
+}
+
 :global([data-kp-mode="dark"]) .sheet {
   --glass: rgb(20 22 40 / 0.86);
 }
 
-@media (min-width: 720px) {
+@media (min-width: 700px) {
   .sheet {
     left: 50%;
     right: auto;
-    bottom: auto;
-    top: 12vh;
+    /* in the middle, as every window of the portals is */
+    top: 0;
+    bottom: 0;
+    height: fit-content;
+    margin-block: auto;
     width: min(560px, calc(100vw - 32px));
     translate: -50% 0;
+  }
+}
+
+/* on a phone it is the shared sheet (SheetPhone.tsx); its title stays, the rest scrolls */
+@media (max-width: 699px) {
+  .sheet.sheet.sheet {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .top {
+    padding: 22px 12px 6px 16px;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--pad);
+    padding: 8px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sheet.sheet.sheet .close.close {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--lens);
+  }
+
+  .close span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .close svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
 }
 
@@ -60,5 +145,10 @@
 @media (min-width: 960px) and (hover: hover) {
   .toast {
     bottom: 24px;
+  }
+
+  /* over the quiz it stands above the quiz's own bar, whose buttons it covered */
+  :global([data-quiz-up]) .toast {
+    bottom: 92px;
   }
 }

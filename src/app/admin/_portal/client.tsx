@@ -4,15 +4,22 @@
 // went, a toast, a confirm-twice button, and a sheet.
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { usePhone } from "@/app/school/_portal/usePhone";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
+import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
+import { DOUBLE_MS, WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
+import wide from "./wide.module.css";
 import ly from "./layers.module.css";
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
+
+/** Long enough to read: some ask him to do something, or name an address. */
+export const longEnough = (words: string) => Math.max(4000, 2000 + words.length * 90);
 
 /** Runs an action, refreshes the page's data, and keeps what happened for a toast. */
 export function useAction() {
@@ -21,22 +28,35 @@ export function useAction() {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     if (!said) return;
-    const t = window.setTimeout(() => setSaid(null), 3200);
+    const t = window.setTimeout(() => setSaid(null), longEnough(said.text));
     return () => window.clearTimeout(t);
   }, [said]);
-  const run = (fn: () => Promise<Result>, after?: (r: Result) => void) =>
+  // a button is switched off while it works, which drops the keyboard to the top of the page: it gets it back
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (pending) return;
+    const was = pressed.current;
+    pressed.current = null;
+    if (was?.isConnected && document.activeElement === document.body)
+      was.focus({ preventScroll: true });
+  }, [pending]);
+  const run = (fn: () => Promise<Result>, after?: (r: Result) => void) => {
+    const on = document.activeElement;
+    pressed.current = on instanceof HTMLElement && on !== document.body ? on : null;
     start(async () => {
-      try {
-        const r = await fn();
-        setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
-        if (r.ok) {
-          router.refresh();
-        }
-        after?.(r);
-      } catch {
-        setSaid({ ok: false, text: "That did not go through. Try again." });
-      }
+      // one that never reached the server is an answer like any other: a window says it where he is looking
+      let heard = true;
+      const r = await fn().catch((): Result => {
+        heard = false;
+        return { ok: false, error: "That did not go through. Try again." };
+      });
+      setSaid(r.ok ? { ok: true, text: r.message ?? "Done." } : { ok: false, text: r.error });
+      // refused too: what the page shows may be why (somebody else, or another tab, was first). With no connection the
+      // page is left alone: the router answers a read that fails by loading the whole page again, and his words with it
+      if (heard) router.refresh();
+      after?.(r);
     });
+  };
   return { run, pending, said, clear: () => setSaid(null) };
 }
 
@@ -49,13 +69,34 @@ function useRoot() {
   return root;
 }
 
+/** Words whose button left the page before they could be read: the portal says them (late.tsx). */
+export const LATE = "karman-admin-late";
+
 export function Toast({ said }: { said: { ok: boolean; text: string } | null }) {
   const still = useStill();
+  // words that a window opened over are done: they stood on top of it
+  const [covered, setCovered] = useState<typeof said>(null);
+  const shown = said === covered ? null : said;
+  const last = useRef(shown);
+  useEffect(() => {
+    last.current = shown;
+  });
+  useEffect(() => {
+    const opens = () => setCovered(last.current);
+    window.addEventListener(WINDOW_OPENS, opens);
+    return () => window.removeEventListener(WINDOW_OPENS, opens);
+  }, []);
+  useEffect(
+    () => () => {
+      if (last.current) window.dispatchEvent(new CustomEvent(LATE, { detail: last.current }));
+    },
+    []
+  );
   const root = useRoot();
   if (!root) return null;
   return createPortal(
     <AnimatePresence>
-      {said && (
+      {shown && (
         <motion.div
           className={ly.toast}
           role="status"
@@ -65,12 +106,31 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
           exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }}
           transition={still ? STILL : POP}
         >
-          {said.text}
+          {shown.text}
         </motion.div>
       )}
     </AnimatePresence>,
     root
   );
+}
+
+export { DOUBLE_MS };
+
+/** A question that opens in a window or a panel of its own, where a button beside it cannot ask by itself: `sure` runs
+ *  the answer, unless it is the second half of the press that opened the question. All three stay the same between
+ *  draws. */
+export function useAsk() {
+  const [asking, setAsking] = useState(false);
+  const since = useRef(0);
+  const ask = useCallback(() => {
+    since.current = Date.now();
+    setAsking(true);
+  }, []);
+  const shut = useCallback(() => setAsking(false), []);
+  const sure = useCallback((act: () => void) => {
+    if (Date.now() - since.current >= DOUBLE_MS) act();
+  }, []);
+  return { asking, ask, shut, sure };
 }
 
 /** A button that asks once more before it acts ("Unlink" then "Sure?"). */
@@ -80,30 +140,40 @@ export function Confirm({
   onConfirm,
   disabled,
   kind = "small",
+  ends,
 }: {
   children: ReactNode;
+  /** It ends, takes away or deletes: red words on a wide screen. */
+  ends?: true;
   sure?: string;
   onConfirm: () => void;
   disabled?: boolean;
-  kind?: "small" | "danger";
+  kind?: "main" | "small" | "danger";
 }) {
   const [asking, setAsking] = useState(false);
+  const since = useRef(0);
   useEffect(() => {
     if (!asking) return;
-    const t = window.setTimeout(() => setAsking(false), 4000);
+    const t = window.setTimeout(() => setAsking(false), longEnough(sure));
     return () => window.clearTimeout(t);
-  }, [asking]);
+  }, [asking, sure]);
   return (
     <button
       type="button"
-      className={ui.btn}
-      data-kind={asking ? "danger" : kind}
+      className={ends ? `${ui.btn} ${wide.ends}` : ui.btn}
+      data-kind={kind}
+      data-asking={(asking && kind !== "main") || undefined}
+      data-sure={asking || undefined}
       disabled={disabled}
       onClick={() => {
         if (asking) {
+          if (Date.now() - since.current < DOUBLE_MS) return;
           setAsking(false);
           onConfirm();
-        } else setAsking(true);
+        } else {
+          since.current = Date.now();
+          setAsking(true);
+        }
       }}
     >
       {asking ? sure : children}
@@ -111,7 +181,11 @@ export function Confirm({
   );
 }
 
-/** A sheet: rises from the bottom on a phone, a centered piece of glass on desktop. Escape closes. */
+const RISE = { duration: 0.32, ease: [0.16, 1, 0.3, 1] } as const;
+const FALL = { duration: 0.22, ease: [0.16, 1, 0.3, 1] } as const;
+
+/** A sheet: rises from the bottom on a phone, where it can be pulled back down, and a centered piece of glass on
+ *  desktop. Escape closes, and it holds the keyboard while it is open. */
 export function Sheet({
   open,
   close,
@@ -125,6 +199,14 @@ export function Sheet({
 }) {
   const still = useStill();
   const root = useRoot();
+  const sheet = useRef<HTMLDivElement>(null);
+  const since = useRef(0);
+  const phone = usePhone();
+  useEffect(() => {
+    if (!open || !root || !sheet.current) return;
+    since.current = Date.now();
+    return holdSheet(sheet.current);
+  }, [open, root]);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -138,28 +220,51 @@ export function Sheet({
         <>
           <motion.div
             className={ly.scrim}
-            onClick={close}
+            data-scrim=""
+            // the second half of the press that opened it lands here, and shut it again
+            onClick={() => Date.now() - since.current >= DOUBLE_MS && close()}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           />
           <motion.div
-            className={ly.sheet}
+            ref={sheet}
+            className={`${ly.sheet} ${sheetPhone}`}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={still ? false : { opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20, transition: { duration: 0.14 } }}
-            transition={still ? STILL : POP}
+            {...(phone
+              ? {
+                  // it comes up whole from the foot of the screen, and goes back down there
+                  initial: still ? false : { y: window.innerHeight },
+                  animate: { y: 0 },
+                  exit: still ? undefined : { y: window.innerHeight, transition: FALL },
+                  transition: still ? STILL : RISE,
+                }
+              : {
+                  initial: still ? false : { opacity: 0, y: 28 },
+                  animate: { opacity: 1, y: 0 },
+                  exit: { opacity: 0, y: 20, transition: { duration: 0.14 } },
+                  transition: still ? STILL : POP,
+                })}
           >
-            <div className={kit.panelHead}>
+            <SheetPhone onClose={close} />
+            <div className={`${kit.panelHead} ${ly.top}`}>
               <h2>{title}</h2>
-              <button type="button" className={ui.btn} data-kind="small" onClick={close}>
-                Close
+              <button
+                type="button"
+                className={`${ui.btn} ${ly.close}`}
+                data-kind="small"
+                onClick={close}
+              >
+                <span>Close</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </div>
-            {children}
+            <div className={ly.body}>{children}</div>
           </motion.div>
         </>
       )}

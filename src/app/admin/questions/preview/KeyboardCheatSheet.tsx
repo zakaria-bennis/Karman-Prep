@@ -100,8 +100,8 @@ export function KeyboardCheatSheet({ open, shortcuts, onClose }: Props) {
         </div>
 
         <footer className="mt-5 border-t border-[color:var(--line)] pt-3 text-[10px] text-[color:var(--mute)]">
-          Shortcuts are ignored while typing in a text field — click out (or press{" "}
-          <KeyHint>Esc</KeyHint>) to enable them again.
+          Shortcuts rest while you type. Click away, or press <KeyHint>Esc</KeyHint>, to use them
+          again.
         </footer>
       </div>
     </div>

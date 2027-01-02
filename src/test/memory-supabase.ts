@@ -53,6 +53,12 @@ const OF_USER: Record<string, string> = {
   parent_student_links: "student_user_id",
 };
 const oneOf = (table: string, local: string): Join => ({ table, many: false, local, remote: "id" });
+const manyOf = (table: string, remote: string): Join => ({
+  table,
+  many: true,
+  local: "id",
+  remote,
+});
 const EMBEDS: Record<string, Join> = {
   ...Object.fromEntries(
     Object.entries(OF_USER).map(([table, remote]) => [
@@ -61,6 +67,7 @@ const EMBEDS: Record<string, Join> = {
     ])
   ),
   "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
+  "question_remixes.question_remix_tries": manyOf("question_remix_tries", "remix_id"),
   "users.student_settings": {
     table: "student_settings",
     many: false,
@@ -82,23 +89,14 @@ const EMBEDS: Record<string, Join> = {
   "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
   "school_assignments.school_classes": oneOf("school_classes", "class_id"),
   "school_seats.school_classes": oneOf("school_classes", "class_id"),
+  "school_members.schools": oneOf("schools", "school_id"),
   "school_seats.schools": oneOf("schools", "school_id"),
   "school_classes.users": oneOf("users", "teacher_user_id"),
   "school_classes.schools": oneOf("schools", "school_id"),
   "tutor_affiliate_redemptions.tutor_affiliates": oneOf("tutor_affiliates", "affiliate_id"),
   "guarantee_claims.score_reports": oneOf("score_reports", "final_report_id"),
-  "pro_guarantees.pro_guarantee_claims": {
-    table: "pro_guarantee_claims",
-    many: true,
-    local: "id",
-    remote: "guarantee_id",
-  },
-  "quiz_questions.answer_choices": {
-    table: "answer_choices",
-    many: true,
-    local: "id",
-    remote: "question_id",
-  },
+  "pro_guarantees.pro_guarantee_claims": manyOf("pro_guarantee_claims", "guarantee_id"),
+  "quiz_questions.answer_choices": manyOf("answer_choices", "question_id"),
   "quiz_run_responses.quiz_runs": {
     table: "quiz_runs",
     many: false,
@@ -111,18 +109,19 @@ const EMBEDS: Record<string, Join> = {
     local: "question_id",
     remote: "id",
   },
+  "generated_question_reviews.quiz_questions": {
+    table: "quiz_questions",
+    many: false,
+    local: "question_id",
+    remote: "id",
+  },
   "quiz_run_responses.quiz_questions": {
     table: "quiz_questions",
     many: false,
     local: "question_id",
     remote: "id",
   },
-  "exam_sittings.exam_responses": {
-    table: "exam_responses",
-    many: true,
-    local: "id",
-    remote: "sitting_id",
-  },
+  "exam_sittings.exam_responses": manyOf("exam_responses", "sitting_id"),
   "exam_responses.exam_sittings": {
     table: "exam_sittings",
     many: false,
@@ -165,24 +164,12 @@ const EMBEDS: Record<string, Join> = {
     local: "question_id",
     remote: "id",
   },
-  "quiz_runs.quiz_run_responses": {
-    table: "quiz_run_responses",
-    many: true,
-    local: "id",
-    remote: "run_id",
-  },
-  "quiz_runs.quiz_run_picks": {
-    table: "quiz_run_picks",
-    many: true,
-    local: "id",
-    remote: "run_id",
-  },
-  "catalog_practice_sessions.catalog_practice_responses": {
-    table: "catalog_practice_responses",
-    many: true,
-    local: "id",
-    remote: "session_id",
-  },
+  "quiz_runs.quiz_run_responses": manyOf("quiz_run_responses", "run_id"),
+  "quiz_runs.quiz_run_picks": manyOf("quiz_run_picks", "run_id"),
+  "catalog_practice_sessions.catalog_practice_responses": manyOf(
+    "catalog_practice_responses",
+    "session_id"
+  ),
   "question_remix_tries.question_remixes": {
     table: "question_remixes",
     many: false,

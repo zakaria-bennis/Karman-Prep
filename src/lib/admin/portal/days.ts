@@ -11,10 +11,15 @@ import { isReal, REAL_SIGN_IN } from "@/lib/admin/money/made-up";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { didSince } from "./activity";
 import { answersPerDay } from "./answers-per-day";
-import { adb, DAY, fullName, rows } from "./db";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
+import { endOfCentralDay } from "@/lib/dates/test-day";
+import { adb, count, DAY, fullName, namesApart, rows } from "./db";
 import { leadWords } from "./today";
+import { calledIn } from "./apart";
 
 export const DAYS_BACK = 14;
+/** As many as one day lists; its figures, and the line under the list, say how many there were. */
+export const DAY_LISTS = 100;
 
 export interface DayItem {
   at: string;
@@ -34,10 +39,13 @@ export interface AdminDay {
   money: number | null;
   /** What the money is made of; null when it could not be read. */
   parts: Parts | null;
-  people: number;
+  people: number | null;
   answers: number | null;
-  sessions: number;
+  sessions: number | null;
+  /** The newest, DAY_LISTS at most. */
   items: DayItem[];
+  /** How many things happened, listed or not. */
+  all: number;
   /** What he settled that day, newest first. */
   did: string[];
 }
@@ -47,6 +55,7 @@ const TZ = "America/Chicago";
 const inCentral = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
 export const dayOf = (at: string | number) => inCentral.format(new Date(at));
 
+type Counted = { data: unknown[] | null; count: number | null; error: unknown };
 type Person = {
   id: string;
   clerk_id: string;
@@ -63,39 +72,83 @@ const KIND: Record<string, string> = {
   installment: "installment",
 };
 
+/** Whether there are test accounts, which the days leave out: then Today says so. False when it cannot be read. */
+export async function anyTestAccounts(): Promise<boolean> {
+  const n = await count(
+    adb()
+      .from("users")
+      .select("id", { count: "exact", head: true })
+      .not("clerk_id", "like", REAL_SIGN_IN[1])
+  );
+  return !!n;
+}
+
 /** The last two weeks, the oldest first and today last. */
 export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
   const db = adb();
   const from = now - DAYS_BACK * DAY;
   const since = new Date(from).toISOString();
+  // by noon of each day, so a clock change never gives one day twice
+  const noon = Date.parse(`${dayOf(now)}T18:00:00Z`);
+  const keys = Array.from({ length: DAYS_BACK }, (_, i) => dayOf(noon - (DAYS_BACK - 1 - i) * DAY));
+  const starts = endOfCentralDay(dayOf(noon - DAYS_BACK * DAY)).toISOString();
+  const bounds = keys.map((key, i) => ({
+    key,
+    from: i === 0 ? starts : endOfCentralDay(keys[i - 1]).toISOString(),
+    to: endOfCentralDay(key).toISOString(),
+  }));
+  /** Each day's newest rows with how many there were: a busy day has more than one read hands over. */
+  const eachDay = async <T>(ask: (from: string, to: string) => PromiseLike<Counted>) =>
+    new Map(
+      await Promise.all(
+        bounds.map(async (b) => {
+          const { data, count, error } = await ask(b.from, b.to);
+          if (error) console.error("[admin/today] a day could not be read:", error);
+          return [b.key, { rows: (data ?? []) as T[], all: error ? null : (count ?? 0) }] as const;
+        })
+      )
+    );
   const [revenue, joined, leads, booked, events, answers, did] = await Promise.all([
     loadRevenueOrNull(now),
-    rows<Person>(
+    eachDay<Person>((a, b) =>
       db
         .from("users")
-        .select(PERSON)
+        .select(PERSON, { count: "exact" })
         .like(...REAL_SIGN_IN)
-        .gte("created_at", since)
+        .gte("created_at", a)
+        .lt("created_at", b)
         .order("created_at", { ascending: false })
-        .limit(1000)
+        .limit(DAY_LISTS)
     ),
-    rows<{ id: string; email: string; name: string | null; source: string; updated_at: string }>(
-      db
-        .from("marketing_leads")
-        .select("id, email, name, source, updated_at")
-        .gte("updated_at", since)
-        .limit(500)
+    eachDay<{ id: string; email: string; name: string | null; source: string; updated_at: string }>(
+      (a, b) =>
+        db
+          .from("marketing_leads")
+          .select("id, email, name, source, updated_at", { count: "exact" })
+          .gte("updated_at", a)
+          .lt("updated_at", b)
+          .order("updated_at", { ascending: false })
+          .limit(DAY_LISTS)
     ),
-    rows<{ id: string; student_id: string; tutor_id: string | null; scheduled_start: string }>(
+    readAllCounted<{
+      id: string;
+      student_id: string;
+      tutor_id: string | null;
+      scheduled_start: string;
+    }>((first, last, count) =>
       db
         .from("bookings")
-        .select("id, student_id, tutor_id, scheduled_start")
+        .select("id, student_id, tutor_id, scheduled_start", count)
         .is("cohort_id", null)
         .in("status", ["scheduled", "completed"])
         .gte("scheduled_start", since)
         .lte("scheduled_start", new Date(now + DAY).toISOString())
-        .limit(1000)
-    ),
+        .order("id")
+        .range(first, last)
+    ).catch((e) => {
+      console.error("[admin/today] the sessions could not be read:", e);
+      return null;
+    }),
     rows<{ id: string; title: string; starts_at: string }>(
       db
         .from("live_events")
@@ -117,14 +170,10 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
   const people = new Map<string, Person>();
   const missing = async (column: "id" | "clerk_id", keys: Array<string | null>) => {
     const all = [...new Set(keys)].filter((k): k is string => !!k);
-    for (let i = 0; i < all.length; i += 200)
-      for (const u of await rows<Person>(
-        db
-          .from("users")
-          .select(PERSON)
-          .in(column, all.slice(i, i + 200))
-      ))
-        people.set(u[column], u);
+    for (const u of await readByIds(all, (some) =>
+      rows<Person>(db.from("users").select(PERSON).in(column, some))
+    ))
+      people.set(u[column], u);
   };
   await Promise.all([
     missing(
@@ -133,13 +182,17 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     ),
     missing(
       "id",
-      booked.flatMap((b) => [b.student_id, b.tutor_id])
+      (booked ?? []).flatMap((b) => [b.student_id, b.tutor_id])
     ),
   ]);
 
   // a made-up student's sessions are no business; one whose name could not be read stays
-  const taught = booked.filter((b) => isReal(people.get(b.student_id)?.clerk_id ?? null));
+  const taught = (booked ?? []).filter((b) => isReal(people.get(b.student_id)?.clerk_id ?? null));
 
+  const names = namesApart([...people.values(), ...[...joined.values()].flatMap((d) => d.rows)]);
+  const called = (u: Person | undefined) => names.get(u?.id ?? "") ?? fullName(u);
+  const asked = [...leads.values()].flatMap((d) => d.rows);
+  const contact = calledIn(asked, (l) => ({ id: l.id, name: l.name || l.email, email: l.email }));
   const items: DayItem[] = [
     ...charges.map((c): DayItem => {
       const u = people.get(c.userId);
@@ -147,7 +200,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       return {
         at: new Date(c.at).toISOString(),
         kind: "money",
-        title: u ? fullName(u) : "Someone",
+        title: called(u),
         detail: KIND[c.kind] ? `${plan}, ${KIND[c.kind]}` : plan,
         worth: c.amount,
         charge: c.kind,
@@ -164,20 +217,22 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
         href: "/admin/money?tab=ledger",
       })
     ),
-    ...joined.map(
-      (u): DayItem => ({
-        at: u.created_at,
-        kind: "person",
-        title: fullName(u),
-        detail: `New ${u.role.replace("_", " ")}`,
-        href: `/admin/people/${u.id}`,
-      })
-    ),
-    ...leads.map(
+    ...[...joined.values()]
+      .flatMap((d) => d.rows)
+      .map(
+        (u): DayItem => ({
+          at: u.created_at,
+          kind: "person",
+          title: called(u),
+          detail: `New ${u.role.replace("_", " ")}`,
+          href: `/admin/people/${u.id}`,
+        })
+      ),
+    ...asked.map(
       (l): DayItem => ({
         at: l.updated_at,
         kind: "lead",
-        title: l.name || l.email,
+        title: contact(l),
         detail: leadWords(l.source),
         href: `/admin/crm/l-${l.id}`,
       })
@@ -186,8 +241,8 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       (b): DayItem => ({
         at: b.scheduled_start,
         kind: "session",
-        title: fullName(people.get(b.student_id)),
-        detail: b.tutor_id ? `Session with ${fullName(people.get(b.tutor_id))}` : "Session",
+        title: called(people.get(b.student_id)),
+        detail: b.tutor_id ? `Session with ${called(people.get(b.tutor_id))}` : "Session",
         href: `/admin/people/${b.student_id}`,
       })
     ),
@@ -209,11 +264,13 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
     if (mine) mine.push(x);
     else byDay.set(key, [x]);
   }
-  // by noon of each day, so a clock change never gives one day twice
-  const noon = Date.parse(`${dayOf(now)}T18:00:00Z`);
-  return Array.from({ length: DAYS_BACK }, (_, i) => {
-    const key = dayOf(noon - (DAYS_BACK - 1 - i) * DAY);
+  const didOn = Map.groupBy(did, (d) => dayOf(d.at));
+  return keys.map((key) => {
     const mine = byDay.get(key) ?? [];
+    const came = joined.get(key)!;
+    const asked = leads.get(key)!;
+    // the people and the leads a busy day has beyond the ones read
+    const unlisted = (came.all ?? 0) - came.rows.length + ((asked.all ?? 0) - asked.rows.length);
     return {
       key,
       money: revenue ? mine.reduce((t, x) => t + (x.worth ?? 0), 0) : null,
@@ -223,11 +280,12 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
             mine.filter((x) => x.kind === "back").length
           )
         : null,
-      people: mine.filter((x) => x.kind === "person").length,
+      people: came.all,
       answers: answers ? (answers.get(key) ?? 0) : null,
-      sessions: mine.filter((x) => x.kind === "session").length,
-      items: mine.sort((a, b) => b.at.localeCompare(a.at)),
-      did: did.filter((d) => dayOf(d.at) === key).map((d) => d.words),
+      sessions: booked ? mine.filter((x) => x.kind === "session").length : null,
+      items: mine.sort((a, b) => b.at.localeCompare(a.at)).slice(0, DAY_LISTS),
+      all: mine.length + Math.max(0, unlisted),
+      did: (didOn.get(key) ?? []).map((d) => d.words),
     };
   });
 }

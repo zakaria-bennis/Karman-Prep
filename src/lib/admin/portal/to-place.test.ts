@@ -18,6 +18,7 @@ function table(name: string) {
     eq: (c: string, v: unknown) => (where.push((r) => r[c] === v), q),
     in: (c: string, vs: unknown[]) => (where.push((r) => vs.includes(r[c])), q),
     is: (c: string, v: unknown) => (where.push((r) => (r[c] ?? null) === v), q),
+    range: () => q,
     then: (done: (v: unknown) => unknown) =>
       done(
         m.failing === name
@@ -71,6 +72,28 @@ beforeEach(() => {
 });
 
 describe("To place", () => {
+  it("tells two of one name apart by email: a seat with no account by the parent's", async () => {
+    m.tables.seat_reservations = [
+      seat("s1", { clerk_user_id: "user_1" }),
+      seat("s2", { clerk_user_id: "user_2" }),
+      seat("s3", { student_first_name: "Leo" }),
+      seat("s4", { student_first_name: "Leo", parent_email: "other@example.test" }),
+      seat("s5", { student_first_name: "Ada" }),
+    ];
+    const leo = { first_name: "Leo", last_name: "Park" };
+    m.tables.users = [
+      { ...user(1, undefined, "leo1@example.test"), ...leo },
+      { ...user(2, undefined, "leo2@example.test"), ...leo },
+    ];
+    expect((await seatsToPlace(NOW))?.map((s) => s.who)).toEqual([
+      "Leo Park, leo1@example.test",
+      "Leo Park, leo2@example.test",
+      "Leo, parent@example.test",
+      "Leo, other@example.test",
+      "Ada",
+    ]);
+  });
+
   it("lists a Cohort plan with no reservation and no class: a signed-in checkout or an admin grant", async () => {
     m.tables.plan_grants = [grant(1), grant(2, { source: "admin" })];
     m.tables.users = [user(1), user(2)];

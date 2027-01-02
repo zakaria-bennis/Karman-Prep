@@ -4,7 +4,7 @@
 // folds, quiet facts, and one line chart (the only figure outside the kit; see LineChart).
 // One main action per screen (a button with data-kind="main").
 import Link from "next/link";
-import { Children, useId, type ReactNode } from "react";
+import { Children, useId, type CSSProperties, type ReactNode } from "react";
 import {
   DayBars,
   Empty as KitEmpty,
@@ -15,10 +15,15 @@ import {
   Stat,
   Stats,
   glass,
+  kit,
 } from "@/components/portal-kit/kit";
 import { count, money as kitMoney, outOf, pct, signed } from "@/components/portal-kit/format";
+import { yearOf } from "@/lib/admin/portal/year";
 import ui from "./admin.module.css";
 import gr from "./graph.module.css";
+import { RowLink } from "./RowLink";
+import { StripOver } from "./StripOver";
+import wide from "./wide.module.css";
 
 export { ui, Meter, Split, Pill, count, outOf, pct, signed };
 
@@ -32,7 +37,8 @@ export function Pane({
   children,
   id,
   label,
-  wide,
+  wide: across,
+  strip,
 }: {
   title?: string;
   /** A link at the right of the heading: [href, words]. */
@@ -44,12 +50,15 @@ export function Pane({
   label?: string;
   /** Runs across both columns of a two-column page. */
   wide?: boolean;
+  /** The choices and the search of the list under it: on a wide screen one strip that stays in view. Its heading is
+   *  then for a screen reader only. */
+  strip?: boolean;
 }) {
   const panel = (
     <Panel
       title={title}
       label={label}
-      className={!id && wide ? ui.wide : ""}
+      className={`${!id && across ? ui.wide : ""} ${strip ? wide.strip : ""}`}
       action={
         action ??
         (more ? (
@@ -60,10 +69,11 @@ export function Pane({
       }
     >
       {children}
+      {strip && <StripOver />}
     </Panel>
   );
   return id ? (
-    <div id={id} className={`${ui.anchor} ${wide ? ui.wide : ""}`}>
+    <div id={id} className={`${ui.anchor} ${across ? ui.wide : ""}`}>
       {panel}
     </div>
   ) : (
@@ -71,7 +81,51 @@ export function Pane({
   );
 }
 
-function Chevron() {
+/** A list with its choices and its search (`tools`), one pane on a phone. On a wide screen the tools are a strip that
+ *  stays in view, and the rows have the glass to themselves. */
+export function ListPane({
+  label,
+  title,
+  tools,
+  children,
+}: {
+  label: string;
+  /** A heading the phone shows; on a wide screen the page's own name says it. */
+  title?: string;
+  tools: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Panel label={label} className={wide.split}>
+      <div className={wide.strip}>
+        {title ? (
+          <header className={kit.panelHead}>
+            <h2>{title}</h2>
+          </header>
+        ) : null}
+        {tools}
+        <StripOver />
+      </div>
+      <div className={wide.held}>{children}</div>
+    </Panel>
+  );
+}
+
+/** Two stacks side by side where there is room, one after the other where there is not: what is read and what is done. */
+export function Two({ first, then }: { first: ReactNode; then: ReactNode }) {
+  return (
+    <div className={wide.pairOf}>
+      <div className={wide.half}>
+        <div className={ui.stack}>{first}</div>
+      </div>
+      <div className={wide.half}>
+        <div className={ui.stack}>{then}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Chevron() {
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <path d="M6.5 9.5l5.5 5.5 5.5-5.5" />
@@ -96,8 +150,10 @@ export function Fold({
   return (
     <details className={`${glass} ${ui.fold} ${wide ? ui.wide : ""}`} open={open}>
       <summary>
-        <span>{title}</span>
-        {hint !== undefined && hint !== null ? <small>{hint}</small> : null}
+        <span>{soft(title)}</span>
+        {hint !== undefined && hint !== null ? (
+          <small data-count={/^[\d,]+$/.test(String(hint)) || undefined}>{hint}</small>
+        ) : null}
         <Chevron />
       </summary>
       <div className={ui.foldBody}>{children}</div>
@@ -185,20 +241,21 @@ export function Figure({
 export function Facts({
   items,
 }: {
-  items: Array<{ label: string; value: ReactNode; href?: string }>;
+  /** `wide`: an email address, which a single column would cut in the middle of a word. */
+  items: Array<{ label: string; value: ReactNode; href?: string; wide?: boolean }>;
 }) {
   return (
     <dl className={ui.facts}>
       {items.map((f) => (
-        <div key={f.label}>
+        <div key={f.label} data-wide={f.wide || undefined}>
           <dt>{f.label}</dt>
           <dd>
             {f.href ? (
               <Link className={ui.link} href={f.href}>
-                {f.value}
+                {soft(f.value)}
               </Link>
             ) : (
-              f.value
+              soft(f.value)
             )}
           </dd>
         </div>
@@ -212,28 +269,49 @@ export function Rows({
   children,
   label,
   max,
+  line,
+  even,
 }: {
   children: ReactNode;
   label?: string;
   max?: number;
+  /** Where there is room, a row is one line: its name, its words, and what ends it, each in its column. "close": two
+   *  short words, in half a page. */
+  line?: boolean | "close";
+  /** Rows that hold a bar: what ends them is this wide on every one, so the bars are as long as each other. */
+  even?: number;
 }) {
   const all = Children.toArray(children);
+  const how = {
+    className: [ui.rows, line && (line === "close" ? wide.close : wide.line), even && wide.even]
+      .filter(Boolean)
+      .join(" "),
+    style: even ? ({ "--end": `${even}px` } as CSSProperties) : undefined,
+  };
   if (!max || all.length <= max)
     return (
-      <ul className={ui.rows} aria-label={label}>
+      <ul {...how} aria-label={label}>
         {children}
       </ul>
     );
   return (
     <>
-      <ul className={ui.rows} aria-label={label}>
+      <ul {...how} aria-label={label}>
         {all.slice(0, max)}
       </ul>
       <Sub summary={`${count(all.length - max)} more`}>
-        <ul className={ui.rows}>{all.slice(max)}</ul>
+        <ul {...how}>{all.slice(max)}</ul>
       </Sub>
     </>
   );
+}
+
+/** Words in which an email address may break after its @ or before a dot, and not in the middle of a word. */
+export function soft(words: ReactNode): ReactNode {
+  if (typeof words !== "string" || !words.includes("@")) return words;
+  return words
+    .split(/(?<=\S@)(?=\S)|(?<=@[^\s,]*)(?=\.)/)
+    .flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
 }
 
 /** One row. What it means (late, at risk, done) is said by a Pill in `end`, never by a tinted row. */
@@ -243,29 +321,34 @@ export function Row({
   detail,
   end,
   lead,
+  say,
 }: {
   href?: string;
   title: ReactNode;
   detail?: ReactNode;
   end?: ReactNode;
   lead?: ReactNode;
+  /** The whole row in words, where its title is drawn math a screen reader would pass over. */
+  say?: string;
 }) {
   const inner = (
     <>
       {lead}
-      <span className={ui.rowMain}>
-        <b>{title}</b>
-        {detail && <small>{detail}</small>}
+      <span className={ui.rowSaid}>
+        <span className={ui.rowMain}>
+          <b>{soft(title)}</b>
+          {detail && <small>{soft(detail)}</small>}
+        </span>
+        {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
       </span>
-      {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
     </>
   );
   return (
     <li>
       {href ? (
-        <Link className={ui.row} href={href}>
+        <RowLink className={ui.row} href={href} say={say}>
           {inner}
-        </Link>
+        </RowLink>
       ) : (
         <div className={ui.row}>{inner}</div>
       )}
@@ -323,14 +406,15 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 /* ---------------- charts ---------------- */
 
 /** The kit's DayBars, one bar per period. Names are thinned to about five so they never run into each
- *  other; every bar says its number when there are few, only the tallest when there are many. */
+ *  other; every bar shows its number when there are few, only the tallest when there are many. A screen
+ *  reader hears each period with its amount instead: `full` is its whole name, where `label` is cut short. */
 export function BarChart({
   bars,
   label,
   format = count,
   tall,
 }: {
-  bars: Array<{ label: string; value: number }>;
+  bars: Array<{ label: string; value: number; full?: string }>;
   label: string;
   format?: (n: number) => string;
   tall?: boolean;
@@ -340,15 +424,24 @@ export function BarChart({
   const few = bars.length <= 14 && format === count;
   const lead = bars.findIndex((b) => b.value === top);
   return (
-    <DayBars
-      label={label}
-      tall={tall}
-      bars={bars.map((b, i) => ({
-        name: (bars.length - 1 - i) % every === 0 ? b.label : "",
-        value: Math.max(0, b.value),
-        say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
-      }))}
-    />
+    <div style={{ position: "relative" }}>
+      <ul className={ui.srOnly} aria-label={label}>
+        {bars.map((b, i) => (
+          <li key={i}>{`${b.full ?? b.label}, ${format(b.value)}`}</li>
+        ))}
+      </ul>
+      <div aria-hidden="true">
+        <DayBars
+          label={label}
+          tall={tall}
+          bars={bars.map((b, i) => ({
+            name: (bars.length - 1 - i) % every === 0 ? b.label : "",
+            value: Math.max(0, b.value),
+            say: b.value > 0 && (few || i === lead) ? format(b.value) : "",
+          }))}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -447,7 +540,7 @@ export const show = (n: number | null | undefined) =>
 
 const TZ = "America/Chicago";
 
-/** "Today 3:40 PM", "Yesterday", "Nov 24". Server-rendered in the founder's own time zone. */
+/** "Today 3:40 PM", "Yesterday", "Nov 24", "Nov 24, 2025". Server-rendered in the founder's own time zone. */
 export function when(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const t = new Date(iso).getTime();
@@ -461,11 +554,16 @@ export function when(iso: string | null | undefined, now = Date.now()): string {
   if (day(t) === day(now)) return `Today ${time}`;
   if (day(t) === day(now - 86_400_000)) return `Yesterday ${time}`;
   if (t > now && day(t) === day(now + 86_400_000)) return `Tomorrow ${time}`;
-  return new Date(t).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+  return new Date(t).toLocaleDateString("en-US", {
+    timeZone: TZ,
+    month: "short",
+    day: "numeric",
+    ...yearOf(t, now),
+  });
 }
 
 /** A date with its weekday: "Tue, Jan 5". */
-export function day(iso: string | null | undefined): string {
+export function day(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   return d.toLocaleDateString("en-US", {
@@ -473,5 +571,6 @@ export function day(iso: string | null | undefined): string {
     weekday: "short",
     month: "short",
     day: "numeric",
+    ...yearOf(d.getTime(), now),
   });
 }

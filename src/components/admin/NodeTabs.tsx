@@ -5,10 +5,10 @@
 // ============================================================
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 import { HelpCircle, BookOpenText, Video, Upload } from "lucide-react";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import type { Subject } from "@/data/curriculum";
+import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
 import QuestionEditor from "./QuestionEditor";
 import TextbookEditor from "./TextbookEditor";
 import VideoUploader from "./VideoUploader";
@@ -32,7 +32,7 @@ const TABS: { key: Tab; label: string; Icon: React.ComponentType<{ className?: s
   { key: "questions", label: "Questions", Icon: HelpCircle },
   { key: "textbook", label: "Textbook", Icon: BookOpenText },
   { key: "video", label: "Video", Icon: Video },
-  { key: "import", label: "Bulk Import", Icon: Upload },
+  { key: "import", label: "Import", Icon: Upload },
 ];
 
 export default function NodeTabs({
@@ -47,20 +47,19 @@ export default function NodeTabs({
   initialVideoDuration,
 }: Props) {
   const [active, setActive] = useState<Tab>(initialTab);
+  const { sheet } = useAskBeforeLeaving();
 
   return (
     <div>
-      <div className="mb-6 flex gap-0.5 overflow-x-auto border-b border-[color:var(--line)] text-sm">
+      {sheet}
+      <div className="wb-tabs mb-6" role="group" aria-label="Parts of the lesson">
         {TABS.map(({ key, label, Icon }) => (
           <button
             key={key}
-            onClick={() => setActive(key)}
-            className={cn(
-              "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 pb-3 pt-2 font-semibold transition-colors",
-              active === key
-                ? "border-[color-mix(in_srgb,var(--accent)_40%,transparent)] text-[color:var(--accent-text)]"
-                : "border-transparent text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-            )}
+            onClick={() => key !== active && leaving(() => setActive(key))}
+            type="button"
+            className="wb-tab"
+            aria-current={active === key ? "page" : undefined}
           >
             <Icon className="h-3.5 w-3.5" />
             {label}

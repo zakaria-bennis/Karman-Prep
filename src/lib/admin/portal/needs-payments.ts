@@ -4,9 +4,10 @@ import "server-only";
  * email to a buyer that did not go out. Which still wait on him is ./payment-alerts.ts.
  */
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
-import { adb, fullName } from "./db";
+import { adb, fullName, namesApart } from "./db";
 import { must, peopleBy } from "./needs-read";
 import type { Need } from "./needs-types";
 import {
@@ -56,24 +57,24 @@ async function knownOf(alerts: readonly PaymentAlert[]): Promise<Known> {
   const payouts = unique(alerts.map(payoutIn));
   const cols = "user_id, stripe_subscription_id, status, cancel_at_period_end";
   const [named, theirs, held] = await Promise.all([
-    ids.length
-      ? must<Sub>(db.from("subscriptions").select(cols).in("stripe_subscription_id", ids))
-      : [],
-    students.length
-      ? must<Sub>(
-          db.from("subscriptions").select(cols).eq("plan_id", PRO_PLAN.id).in("user_id", students)
-        )
-      : [],
-    payouts.length
-      ? must<{ payout_request_id: string }>(
-          db
-            .from("sessions")
-            .select("payout_request_id")
-            // "approved": in the tutor's Stripe balance, not yet in their bank
-            .in("payout_status", ["requested", "approved"])
-            .in("payout_request_id", payouts)
-        )
-      : [],
+    readByIds(ids, (some) =>
+      must<Sub>(db.from("subscriptions").select(cols).in("stripe_subscription_id", some))
+    ),
+    readByIds(students, (some) =>
+      must<Sub>(
+        db.from("subscriptions").select(cols).eq("plan_id", PRO_PLAN.id).in("user_id", some)
+      )
+    ),
+    readByIds(payouts, (some) =>
+      must<{ payout_request_id: string }>(
+        db
+          .from("sessions")
+          .select("payout_request_id")
+          // "approved": in the tutor's Stripe balance, not yet in their bank
+          .in("payout_status", ["requested", "approved"])
+          .in("payout_request_id", some)
+      )
+    ),
   ]);
   const goes = (s: Sub) => LIVE_SUBSCRIPTION_STATUSES.has(s.status) && !s.cancel_at_period_end;
   const studentRenews = new Map<string, boolean>();
@@ -88,7 +89,7 @@ async function knownOf(alerts: readonly PaymentAlert[]): Promise<Known> {
 }
 
 export async function payments(): Promise<Need[]> {
-  const kept = await must<{
+  const kept = await readAllCounted<{
     id: string;
     source: string;
     external_event_id: string | null;
@@ -96,14 +97,17 @@ export async function payments(): Promise<Need[]> {
     event_type: string;
     received_at: string;
     raw_payload: { subject?: string; lines?: string[] } | null;
-  }>(
+  }>((from, to, count) =>
     adb()
       .from("webhook_events")
-      .select("id, source, external_event_id, processed, event_type, received_at, raw_payload")
+      .select(
+        "id, source, external_event_id, processed, event_type, received_at, raw_payload",
+        count
+      )
       .in("source", ["billing-alert", BUYER_NOTICE])
       .neq("event_type", "sale")
-      .order("received_at", { ascending: false })
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   const alert = (a: (typeof kept)[number]): PaymentAlert => ({
     id: a.id,
@@ -122,13 +126,14 @@ export async function payments(): Promise<Need[]> {
   ];
   const emails = unique(list.map(({ a }) => emailIn(a.lines)));
   const [byEmail, byClerk] = await Promise.all([
-    emails.length
-      ? must<{ id: string; email: string } & Parameters<typeof fullName>[0]>(
-          adb().from("users").select("id, email, first_name, last_name").in("email", emails)
-        )
-      : [],
+    readByIds(emails, (some) =>
+      must<{ id: string; email: string } & Parameters<typeof fullName>[0]>(
+        adb().from("users").select("id, email, first_name, last_name").in("email", some)
+      )
+    ),
     peopleBy("clerk_id", unique(list.map(({ a }) => studentIn(a)))),
   ]);
+  const names = namesApart([...byEmail, ...byClerk.values()]);
   return list.map(({ a, unsent: buyer }): Need => {
     const typed = emailIn(a.lines);
     const person =
@@ -145,7 +150,7 @@ export async function payments(): Promise<Need[]> {
     return {
       kind: "payment",
       id: `payment:${a.id}`,
-      title: name ?? (act ? "A payment to settle" : "A payment failed"),
+      title: names.get(person?.id ?? "") ?? (act ? "A payment to settle" : "A payment failed"),
       detail: buyer ? `Email not sent: ${detail}` : capital(detail),
       at: a.at,
       late: true,

@@ -4,12 +4,18 @@
 // ============================================================
 
 import { createAdminClient } from "@/lib/supabase/server";
+import { isPracticeQuestion, practiceOnly } from "@/lib/assembler/pools";
+import { PUBLISHABLE } from "@/lib/play/in-bank";
 import { pageAt } from "@/lib/admin/question-list";
 import { readAll } from "@/lib/db/read-all";
 import type { Database } from "@/types/supabase";
 import type { QuizQuestionWithChoices, ImportFlagType } from "@/types/quiz";
 import { isValidNodeId } from "@/lib/question-bank/taxonomy";
 import type { QuestionPage } from "./question-pages";
+
+/** Only what was imported: a generated question is decided on in Review, and one that was pulled out is on Reports. */
+const imported = <T extends { filter(c: string, o: string, v: unknown): T }>(query: T): T =>
+  query.filter("origin", "eq", "original");
 
 type QuizQuestionUpdate = Database["public"]["Tables"]["quiz_questions"]["Update"];
 
@@ -31,9 +37,7 @@ export async function selectQuestionsNeedingReview(
   const total = await countNeedingReview(filter);
   const { page, pages, from, to } = pageAt(total, wanted);
   if (total === 0) return { rows: [], total, page, pages, from };
-  let q = createAdminClient()
-    .from("quiz_questions")
-    .select("*, answer_choices(*)")
+  let q = imported(createAdminClient().from("quiz_questions").select("*, answer_choices(*)"))
     .eq("import_status", "needs_review")
     .is("archived_at", null);
   if (filter.flag_type) q = q.eq("import_flag_type", filter.flag_type);
@@ -49,9 +53,9 @@ export async function selectQuestionsNeedingReview(
 
 /** How many questions need review, by the same filter, without reading any. */
 export async function countNeedingReview(filter: QuestionReviewFilter = {}): Promise<number> {
-  let q = createAdminClient()
-    .from("quiz_questions")
-    .select("id", { count: "exact", head: true })
+  let q = imported(
+    createAdminClient().from("quiz_questions").select("id", { count: "exact", head: true })
+  )
     .eq("import_status", "needs_review")
     .is("archived_at", null);
   if (filter.flag_type) q = q.eq("import_flag_type", filter.flag_type);
@@ -68,9 +72,7 @@ export async function countNeedingReview(filter: QuestionReviewFilter = {}): Pro
 export async function selectNeedsReviewSourcePdfs(): Promise<string[]> {
   const supabase = createAdminClient();
   const rows = await readAll<{ source_pdf: string | null }>((from, to) =>
-    supabase
-      .from("quiz_questions")
-      .select("source_pdf")
+    imported(supabase.from("quiz_questions").select("source_pdf"))
       .eq("import_status", "needs_review")
       .is("archived_at", null)
       .not("source_pdf", "is", null)
@@ -80,16 +82,17 @@ export async function selectNeedsReviewSourcePdfs(): Promise<string[]> {
   return [...new Set(rows.flatMap((r) => r.source_pdf ?? []))].sort();
 }
 
-/** Live bank questions with no node_id assigned. Admin uses these
+/** Live practice questions with no node_id assigned. One held for an exam is not among them: a lesson would show it
+ *  before its exam does. Admin uses these
  *  in the Review UI to pick a node before sending the question live
  *  in a specific Learn quiz pool. One page at a time, newest first. */
 export async function selectBankQuestions(wanted: number): Promise<QuestionPage> {
   const total = await countBankQuestions();
   const { page, pages, from, to } = pageAt(total, wanted);
   if (total === 0) return { rows: [], total, page, pages, from };
-  const { data, error } = await createAdminClient()
-    .from("quiz_questions")
-    .select("*, answer_choices(*)")
+  const { data, error } = await practiceOnly(
+    imported(createAdminClient().from("quiz_questions").select("*, answer_choices(*)"))
+  )
     .is("node_id", null)
     .eq("is_live", true)
     .order("created_at", { ascending: false })
@@ -99,11 +102,29 @@ export async function selectBankQuestions(wanted: number): Promise<QuestionPage>
   return { rows: (data ?? []) as QuizQuestionWithChoices[], total, page, pages, from };
 }
 
+/** The newest of them, for "Accept": only what finding their lesson needs. */
+export async function selectBankSlugs(
+  most: number
+): Promise<{ id: string; concept_slug: string | null }[]> {
+  const { data, error } = await practiceOnly(
+    imported(createAdminClient().from("quiz_questions").select("id, concept_slug"))
+  )
+    .is("node_id", null)
+    .eq("is_live", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true })
+    .limit(most);
+  if (error) throw error;
+  return data ?? [];
+}
+
 /** How many questions wait in the bank without a node, without reading any. */
 export async function countBankQuestions(): Promise<number> {
-  const { count, error } = await createAdminClient()
-    .from("quiz_questions")
-    .select("id", { count: "exact", head: true })
+  const { count, error } = await practiceOnly(
+    imported(
+      createAdminClient().from("quiz_questions").select("id", { count: "exact", head: true })
+    )
+  )
     .is("node_id", null)
     .eq("is_live", true);
   if (error) throw error;
@@ -118,11 +139,14 @@ export async function countBankQuestions(): Promise<number> {
  *  that doesn't exist — orphan, invisible to students AND admins.
  *  Passing `null` explicitly clears the node_id (separate intent
  *  from "skip the assignment"); we let null through. `undefined`
- *  means "don't touch node_id," same as before. */
+ *  means "don't touch node_id," same as before.
+ *
+ *  `reaches`: students can get it now. Accepting does not publish: practice and lessons also ask for a
+ *  publish_status that the import sets, and most held questions do not have one. */
 export async function acceptFlaggedQuestion(
   questionId: string,
   opts: { nodeId?: string | null } = {}
-): Promise<void> {
+): Promise<{ reaches: boolean }> {
   if (typeof opts.nodeId === "string" && !isValidNodeId(opts.nodeId)) {
     throw new Error(
       `acceptFlaggedQuestion: nodeId "${opts.nodeId}" is not a curriculum node — ` +
@@ -137,6 +161,17 @@ export async function acceptFlaggedQuestion(
     updated_at: new Date().toISOString(),
   };
   if (opts.nodeId !== undefined) patch.node_id = opts.nodeId;
-  const { error } = await supabase.from("quiz_questions").update(patch).eq("id", questionId);
+  const { data, error } = await supabase
+    .from("quiz_questions")
+    .update(patch)
+    .eq("id", questionId)
+    .select("*");
   if (error) throw error;
+  const q = (data as { origin?: string; pool?: string; publish_status?: string }[])?.[0];
+  return {
+    reaches:
+      q?.origin === "original" &&
+      isPracticeQuestion(q) &&
+      PUBLISHABLE.includes(q.publish_status ?? ""),
+  };
 }

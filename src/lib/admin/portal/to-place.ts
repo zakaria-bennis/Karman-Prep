@@ -23,12 +23,14 @@ import "server-only";
  * Every read must succeed: on any error the list is null and the page shows a dash, never a wrong list.
  */
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { latestCohortSat, programSatDate } from "@/lib/plans/cohort-sat";
 import { accessDateOf } from "@/lib/plans/access-date";
 import { satDateMovesOf } from "@/lib/plans/sat-date-moves";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
 import { isGrantCurrent } from "@/lib/plans/resolve";
 import type { PlanGrant } from "@/lib/plans/plan-data";
+import { tellApart } from "./apart";
 import { bandOf } from "./classes";
 import { adb, fullName } from "./db";
 import { centralDay } from "@/lib/dates/test-day";
@@ -90,22 +92,30 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
   try {
     const db = adb();
     const [seats, grants] = await Promise.all([
-      strict<Seat>(
+      readAllCounted<Seat>((from, to, count) =>
         db
           .from("seat_reservations")
           .select(
-            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option, stripe_checkout_session_id"
+            "id, status, program_id, student_first_name, parent_name, parent_email, start_score, paid_at, clerk_user_id, payment_option, stripe_checkout_session_id",
+            count
           )
           .in("status", ["paid", "placed"])
           .order("paid_at")
+          .order("id")
+          .range(from, to)
       ),
-      strict<Grant>(
+      readAllCounted<Grant>((from, to, count) =>
         db
           .from("plan_grants")
           // revoked ones too: a seat whose plan was revoked (a refund) no longer counts
-          .select("id, user_id, source, created_at, starts_at, expires_at, revoked_at, source_ref")
+          .select(
+            "id, user_id, source, created_at, starts_at, expires_at, revoked_at, source_ref",
+            count
+          )
           .eq("plan_id", "cohort")
           .order("created_at")
+          .order("id")
+          .range(from, to)
       ),
     ]);
     const clerks = [
@@ -114,17 +124,19 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         ...grants.map((g) => g.user_id),
       ]),
     ];
-    const users = clerks.length
-      ? await strict<User>(
-          db
-            .from("users")
-            .select("id, clerk_id, first_name, last_name, email, sat_test_date")
-            .in("clerk_id", clerks)
-        )
-      : [];
+    const users = await readByIds(clerks, (some) =>
+      strict<User>(
+        db
+          .from("users")
+          .select("id, clerk_id, first_name, last_name, email, sat_test_date")
+          .in("clerk_id", some)
+      )
+    );
     const byClerk = new Map(users.map((u) => [u.clerk_id, u]));
-    const members = users.length
-      ? await strict<{
+    const members = await readByIds(
+      users.map((u) => u.id),
+      (some) =>
+        strict<{
           user_id: string;
           joined_at: string | null;
           left_at: string | null;
@@ -135,12 +147,9 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
             .select(
               "user_id, joined_at, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, status, sat_date, ended_at, archived_at)"
             )
-            .in(
-              "user_id",
-              users.map((u) => u.id)
-            )
+            .in("user_id", some)
         )
-      : [];
+    );
     const moves = await satDateMovesOf(
       db,
       users.map((u) => u.clerk_id)
@@ -286,7 +295,15 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         payment: g.source,
       });
     }
-    return [...fromSeats, ...fromGrants];
+    // two of one name: placed by mistake, the wrong one is emailed
+    const all = [...fromSeats, ...fromGrants];
+    const emails = new Map(users.map((u) => [u.id, u.email]));
+    const asked = new Map(seats.map((s) => [s.id, s.parent_email]));
+    const named = tellApart(
+      all.map((s) => ({ name: s.who, email: emails.get(s.userId ?? "") ?? asked.get(s.id) })),
+      (s) => s.email
+    );
+    return all.map((s, i) => ({ ...s, who: named[i].name }));
   } catch (error) {
     console.error("[admin] To place could not be read:", error);
     return null;

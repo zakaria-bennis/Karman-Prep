@@ -54,8 +54,22 @@ export const CSV_HEADERS = [
 /** Minimal CSV parser. Handles quoted fields with commas, doubled
  *  quotes inside quoted fields (`""` → `"`), CRLF line endings,
  *  blank lines, and trailing whitespace per cell. */
-export function parseCsv(text: string): Record<string, string>[] {
+export const parseCsv = (text: string): Record<string, string>[] =>
+  csvRows(text).map((l) => l.cells);
+
+/** The same, each with its row as a spreadsheet counts them: the headings are row 1, an empty row counts, and a
+ *  question whose text has several lines is one row. */
+export function csvRows(text: string): { cells: Record<string, string>; row: number }[] {
   const rows: string[][] = [];
+  const at: number[] = [];
+  let count = 0;
+  const keep = (r: string[]) => {
+    count++;
+    if (r.some((v) => v.trim() !== "")) {
+      rows.push(r);
+      at.push(count);
+    }
+  };
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
@@ -76,23 +90,23 @@ export function parseCsv(text: string): Record<string, string>[] {
         if (c === "\r" && text[i + 1] === "\n") i++;
         row.push(field);
         field = "";
-        if (row.some((v) => v.trim() !== "")) rows.push(row);
+        keep(row);
         row = [];
       } else field += c;
     }
   }
   if (field !== "" || row.length) {
     row.push(field);
-    if (row.some((v) => v.trim() !== "")) rows.push(row);
+    keep(row);
   }
   if (rows.length === 0) return [];
   const headers = rows[0].map((h) => h.trim());
-  return rows.slice(1).map((r) => {
+  return rows.slice(1).map((r, n) => {
     const obj: Record<string, string> = {};
     headers.forEach((h, i) => {
       obj[h] = (r[i] ?? "").trim();
     });
-    return obj;
+    return { cells: obj, row: at[n + 1] };
   });
 }
 

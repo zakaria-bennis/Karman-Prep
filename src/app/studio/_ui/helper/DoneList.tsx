@@ -3,10 +3,12 @@
 // "What you've done": every note and word change she made, newest first, with where it stands, a way
 // to see it on its page, and a way to take it back. A question from Zakaria's side is answered here.
 import { useId, useState, type ReactNode } from "react";
+import { useDraft } from "@/app/admin/_portal/draft";
 import { pageById } from "@/lib/page-studio/inventory";
 import { actionReply } from "../../actions";
 import { Close } from "./icons";
 import { friendly, standing, type LocalNote } from "./words";
+import { usePanel } from "./usePanel";
 import styles from "./helper.module.css";
 
 interface Props {
@@ -38,10 +40,16 @@ export default function DoneList({
   isLive,
 }: Props) {
   const titleId = useId();
+  const panel = usePanel(onClose);
   const list = [...notes].reverse();
 
   return (
-    <section className={`${styles.panel} ${styles.glass}`} aria-labelledby={titleId}>
+    <section
+      ref={panel}
+      tabIndex={-1}
+      className={`${styles.panel} ${styles.glass}`}
+      aria-labelledby={titleId}
+    >
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle} id={titleId}>
           What you&apos;ve done
@@ -143,7 +151,7 @@ function Answer({
   onAnswered: (body: string) => void;
   say: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const { words: text, change: setText, reset } = useDraft(`studio-answer:${note.serverId}`);
   const [busy, setBusy] = useState(false);
   const asked = [...note.messages].reverse().find((m) => m.author === "claude");
   if (!note.serverId) return null;
@@ -170,7 +178,7 @@ function Answer({
             setBusy(false);
             if (!res?.ok) return say(res?.error ?? "That didn't send. Check your internet.");
             onAnswered(text.trim());
-            setText("");
+            reset();
             say("Thanks. Your answer is on its way.");
           }}
         >

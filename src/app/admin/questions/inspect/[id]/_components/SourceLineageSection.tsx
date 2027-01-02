@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/components/admin/workbench";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -32,7 +33,7 @@ export function SourceLineageSection({ lineage }: Props) {
   if (!processed && assets.length === 0) return null;
 
   const processedAt = lineage?.signals?.source_assets_processed_at
-    ? new Date(lineage.signals.source_assets_processed_at).toLocaleString()
+    ? formatDateTime(lineage.signals.source_assets_processed_at)
     : "not processed";
   const status = lineage?.signals?.source_assets_processed_status ?? "unknown";
   const groups = groupSourceAssets(assets);
@@ -46,7 +47,7 @@ export function SourceLineageSection({ lineage }: Props) {
       >
         <ImageIcon className="h-4 w-4 text-[color:var(--accent-text)]" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-[color:var(--ink)]">Source lineage</h2>
+          <h2 className="text-sm font-semibold text-[color:var(--ink)]">Where it came from</h2>
           <p className="mt-0.5 text-[11px] text-[color:var(--mute)]">
             Processed: <span className="font-mono text-[color:var(--ink)]">{processedAt}</span> -
             status: <span className="font-mono text-[color:var(--ink)]">{status}</span>

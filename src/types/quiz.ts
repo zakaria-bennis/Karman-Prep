@@ -227,6 +227,8 @@ export type NodeContent =
 
 export interface QuizQuestionWithChoices extends QuizQuestion {
   answer_choices: AnswerChoice[];
+  /** The admin's lists: its skill by name (skillNames). */
+  skill?: string | null;
 }
 
 /** Explicit student payload: answer keys and explanations arrive after a saved response. */

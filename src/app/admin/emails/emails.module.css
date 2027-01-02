@@ -1,5 +1,15 @@
+/* it stands on the picture, so it has the glass of the page's name */
 .count {
+  justify-self: start;
+  width: fit-content;
   margin: 0;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  line-height: 34px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -18,7 +28,8 @@
   display: block;
   width: 100%;
   max-width: 640px;
-  height: min(720px, 78vh);
+  height: 420px;
+  max-height: min(720px, 78vh);
   margin-inline: auto;
   border: 0;
   border-radius: 16px;

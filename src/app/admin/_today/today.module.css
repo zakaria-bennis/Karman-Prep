@@ -135,6 +135,10 @@
   white-space: nowrap;
 }
 
+.nextMore {
+  display: none;
+}
+
 /* ---- the right: what needs him ---- */
 .main.main {
   display: flex;
@@ -196,6 +200,26 @@
   transform: scale(0.985);
 }
 
+/* on a wide screen the corner and the words of every other button */
+@media (min-width: 700px) {
+  .more.more {
+    border-radius: 12px;
+    font-size: 16px;
+  }
+}
+
+.folds {
+  display: grid;
+  gap: 8px;
+}
+
+.beyond {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -222,6 +246,13 @@
   font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
+}
+
+.finished li small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--soft);
 }
 
 .completed.completed {
@@ -379,7 +410,8 @@
   line-height: 33px;
 }
 
-.quiet {
+.quiet,
+.testers {
   padding: 8px 12px;
   font-size: 13px;
   font-weight: 500;
@@ -594,9 +626,19 @@
 }
 
 @media (max-width: 699px) {
-  /* a phone says the first one only, so what needs him starts higher */
-  .next li + li {
+  /* a phone says the first one only, so what needs him starts higher; the others are one press away */
+  .next:not([data-all]) li + li:not(.nextMore) {
     display: none;
+  }
+
+  .nextMore {
+    display: block;
+  }
+
+  .more.more,
+  .completed.completed,
+  .said.said {
+    font-size: 16px;
   }
 
   /* and its countdown stands under the name, so a long name is not squeezed into four lines */

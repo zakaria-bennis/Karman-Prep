@@ -14,11 +14,9 @@ vi.mock("next/navigation", () => {
   return { useRouter: () => router, useSearchParams: () => new URLSearchParams() };
 });
 vi.mock("@/app/admin/actions", () => ({
-  actionAcceptFlaggedQuestion: vi.fn(),
-  actionRejectFlaggedQuestion: vi.fn(),
   actionAcceptAllBank: vi.fn(),
-  actionBulkRejectQuestions: vi.fn(),
 }));
+vi.mock("./actions", () => ({ acceptImported: vi.fn(), rejectImported: vi.fn() }));
 vi.mock("@/components/admin/StudentQuestionPreview", () => ({ default: () => null }));
 vi.mock("./NodePicker", () => ({ NodePicker: () => null }));
 vi.mock("@/components/admin/GraderVotesBadge", () => ({
@@ -73,6 +71,28 @@ describe("the import triage list", () => {
     const cardsDrawn = badges.drawn / perCard;
     console.info(`2 ticks and 1 opening in ${CARDS} cards: ${cardsDrawn} cards drawn again`);
     expect(cardsDrawn).toBe(3);
+  });
+
+  it("names the domain, the level and the reason in words", () => {
+    const one = {
+      ...flagged[0],
+      domain: "advanced_math",
+      difficulty_level: 4,
+      import_flag_type: null,
+      import_flag_reason: null,
+    } as unknown as QuizQuestionWithChoices;
+    const { container } = render(
+      <ReviewClient
+        activeTab="flagged"
+        questions={[one]}
+        sourcePdfs={[]}
+        counts={{ flagged: 1, bank: 0, skip: 0, partial_emit: 0 }}
+        activeFilters={{}}
+      />
+    );
+    for (const words of ["Advanced Math", "Level 4", "Held at import"])
+      expect(screen.getAllByText(words).length).toBeGreaterThan(0);
+    expect(container.textContent).not.toMatch(/advanced_math|diff |undefined|null/);
   });
 
   it("leaves the question's own choices in their order", () => {

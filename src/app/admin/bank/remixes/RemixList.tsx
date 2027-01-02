@@ -12,14 +12,16 @@ import { WANTED, type Level } from "@/lib/remix/aim";
 import type { AdminRemix, RemixPair } from "@/lib/admin/portal/remixes";
 import { useStill } from "@/lib/painting/useStill";
 import { Avatar } from "../../_portal/ui";
+import { First } from "../../_portal/First";
 import { OpenList, OpenRow, op, usePress } from "../../_portal/opens";
 import ui from "../../_portal/admin.module.css";
 import AsStudent from "../AsStudent";
 import { pullRemix, putRemixBack, remixPair } from "./actions";
+import { yearOf } from "@/lib/admin/portal/year";
 import r from "./remixes.module.css";
 
 const VIEWS = [
-  ["all", "Latest", () => true],
+  ["all", "Latest", (x: AdminRemix) => x.latest],
   ["told", "Reported", (x: AdminRemix) => x.problems.length > 0],
   ["out", "Taken out", (x: AdminRemix) => x.status === "pulled"],
 ] as const;
@@ -36,14 +38,27 @@ const when = (iso: string) =>
     timeZone: "America/Chicago",
     month: "short",
     day: "numeric",
+    ...yearOf(iso),
     hour: "numeric",
     minute: "2-digit",
   });
 
-export default function RemixList({ list, first }: { list: AdminRemix[]; first: string | null }) {
+export default function RemixList({
+  list,
+  all,
+  first,
+}: {
+  list: AdminRemix[];
+  all: number;
+  first: string | null;
+}) {
   const still = useStill();
   const [view, setView] = useState<View>("all");
-  const shown = useMemo(() => list.filter(VIEWS.find(([k]) => k === view)![2]), [list, view]);
+  const shown = useMemo(() => {
+    const fits = VIEWS.find(([k]) => k === view)![2];
+    // one opened from Today is listed however old it is
+    return list.filter((x) => fits(x) || (view === "all" && x.id === first));
+  }, [list, view, first]);
   return (
     <Panel
       title="Remixes"
@@ -104,6 +119,7 @@ export default function RemixList({ list, first }: { list: AdminRemix[]; first: 
           ))}
         </OpenList>
       )}
+      {view === "all" && <First n={shown.length} of={all} />}
     </Panel>
   );
 }

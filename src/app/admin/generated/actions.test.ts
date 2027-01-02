@@ -1,5 +1,6 @@
 // The release switch for graded generated questions: admins only, the state he chose (never a flip),
 // and never "on" when nothing graded is ready.
+import { revalidatePath } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
@@ -20,9 +21,13 @@ vi.mock("@/lib/auth/admin-guard", () => {
     },
   };
 });
+vi.mock("@/lib/admin/portal/activity", () => ({ logAdmin: async () => true }));
 vi.mock("@/lib/generator/admin", () => ({
   generatedAmong: async () => [],
-  reportGeneratedQuestion: async () => undefined,
+  reportGeneratedQuestion: async () => ({
+    reportId: null,
+    was: { import_status: "ok", publish_status: "held" },
+  }),
 }));
 vi.mock("@/lib/generator/switch", () => ({
   gradedReadyCount: async () => m.ready,
@@ -30,9 +35,10 @@ vi.mock("@/lib/generator/switch", () => ({
   setGradedShown: async (on: boolean, by: string) => void m.saved.push([on, by]),
 }));
 
-const { setGradedRelease } = await import("./actions");
+const { reportGenerated, setGradedRelease } = await import("./actions");
 
 beforeEach(() => {
+  vi.mocked(revalidatePath).mockClear();
   m.admin = true;
   m.ready = 7;
   m.unsorted = false;
@@ -75,4 +81,13 @@ describe("setGradedRelease", () => {
     expect((await setGradedRelease({ on: "yes" })).ok).toBe(false);
     expect(m.saved).toEqual([]);
   });
+});
+
+it("pulls a question out and leaves the page he is on as it is, so its Undo stays", async () => {
+  const got = await reportGenerated({
+    questionId: "11111111-1111-4111-8111-111111111111",
+    reason: "Two right answers",
+  });
+  expect(got).toMatchObject({ ok: true, undo: { reportId: null } });
+  expect(revalidatePath).not.toHaveBeenCalled();
 });

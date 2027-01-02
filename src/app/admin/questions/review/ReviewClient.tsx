@@ -13,14 +13,25 @@
 // sending the question live in a specific Learn quiz pool).
 // ============================================================
 
-import { useCallback, useEffect, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
-  actionAcceptFlaggedQuestion,
-  actionRejectFlaggedQuestion,
-  actionAcceptAllBank,
-  actionBulkRejectQuestions,
-} from "@/app/admin/actions";
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { useRouter, useSearchParams } from "next/navigation";
+import { actionAcceptAllBank } from "@/app/admin/actions";
+import { useSure } from "@/app/admin/_portal/sure";
+import ui from "@/app/admin/_portal/admin.module.css";
+import { DOUBLE_MS, Sheet, longEnough, useAsk } from "@/app/admin/_portal/client";
+import ly from "@/app/admin/_portal/layers.module.css";
+import op from "@/app/admin/_portal/opens.module.css";
+import { kit } from "@/components/portal-kit/kit";
+import { acceptImported, rejectImported } from "./actions";
 import { SAT_DOMAINS, CLUSTER_BY_DOMAIN } from "@/lib/question-bank/taxonomy";
 import { ACCEPT_AT_ONCE } from "@/lib/admin/question-list";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -28,6 +39,8 @@ import StudentQuestionPreview from "@/components/admin/StudentQuestionPreview";
 import { QuestionCard } from "./QuestionCard";
 
 type Tab = "flagged" | "bank";
+
+const TRY_AGAIN = "That did not go through. Try again.";
 
 interface Props {
   activeTab: Tab;
@@ -50,7 +63,7 @@ interface Props {
 
 export default function ReviewClient({
   activeTab,
-  questions: visibleQuestions,
+  questions,
   sourcePdfs,
   counts,
   activeFilters,
@@ -70,6 +83,41 @@ export default function ReviewClient({
   const [bulkRejecting, setBulkRejecting] = useState(false);
   // a failed action says so with the admin portal's failure line (_portal/client.tsx useAction)
   const [failed, setFailed] = useState(false);
+  // what was decided leaves the list at once; what happened is said, and the keyboard goes on to the next question
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const [said, setSaid] = useState<string | null>(null);
+  useEffect(() => {
+    if (!said && !failed) return;
+    const t = window.setTimeout(
+      () => (setSaid(null), setFailed(false)),
+      longEnough(said ?? TRY_AGAIN)
+    );
+    return () => window.clearTimeout(t);
+  }, [said, failed]);
+  const visibleQuestions = useMemo(
+    () => questions.filter((q) => !gone.has(q.id)),
+    [questions, gone]
+  );
+  const list = useRef<HTMLDivElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const answered = useRef(false);
+  // the next question takes the place of one that left: the second half of a double press is no answer to it
+  const pressed = useRef(0);
+  const leave = useCallback(
+    (ids: readonly string[], words: string) => {
+      const cards = [...(list.current?.children ?? [])];
+      const left = (el: Element) => !ids.includes((el as HTMLElement).dataset.q ?? "");
+      const last = cards.findLastIndex((el) => !left(el));
+      const next = cards.slice(last + 1).find(left) ?? cards.findLast(left);
+      setGone((g) => new Set([...g, ...ids]));
+      setSaid(words);
+      requestAnimationFrame(() =>
+        (next?.querySelector<HTMLElement>("button") ?? status.current)?.focus()
+      );
+      startTransition(() => router.refresh());
+    },
+    [router]
+  );
 
   // The card handlers below stay the same between draws, so a memoised QuestionCard draws again only
   // when its own question, tick or state changes (reviewCardRenders.test.tsx).
@@ -109,11 +157,21 @@ export default function ReviewClient({
 
   const handleAccept = useCallback(
     async (questionId: string, nodeId: string | null) => {
+      if (Date.now() - pressed.current < DOUBLE_MS) return;
+      pressed.current = Date.now();
       setPendingId(questionId);
       setFailed(false);
       try {
-        await actionAcceptFlaggedQuestion(questionId, { nodeId });
-        startTransition(() => router.refresh());
+        const r = await acceptImported({ id: questionId, nodeId });
+        if (!r.ok) return setFailed(true);
+        leave(
+          [questionId],
+          `Accepted. It is in the bank${nodeId ? "" : ", in no lesson"}. ${
+            r.reaches
+              ? "Students can get it now."
+              : "Students do not get it yet: it is not published."
+          }`
+        );
       } catch (err) {
         console.error(err);
         setFailed(true);
@@ -121,48 +179,40 @@ export default function ReviewClient({
         setPendingId(null);
       }
     },
-    [router]
+    [leave]
   );
 
+  /** Asked in a sheet first, one or many: a rejected question leaves the bank. */
+  const [about, setAbout] = useState<readonly string[]>([]);
+  const { asking, ask: open, shut, sure } = useAsk();
+  const ask = useCallback(
+    (ids: readonly string[]) => {
+      answered.current = false;
+      setAbout(ids);
+      open();
+    },
+    [open]
+  );
   const handleReject = useCallback(
-    async (questionId: string) => {
-      if (
-        !confirm(
-          "Reject this question? It will be DELETED from the database. This can't be undone."
-        )
-      )
-        return;
-      setPendingId(questionId);
-      setFailed(false);
-      try {
-        await actionRejectFlaggedQuestion(questionId);
-        startTransition(() => router.refresh());
-      } catch (err) {
-        console.error(err);
-        setFailed(true);
-      } finally {
-        setPendingId(null);
-      }
+    (questionId: string) => {
+      ask([questionId]);
     },
-    [router]
+    [ask]
   );
 
-  async function handleBulkReject() {
-    const ids = Array.from(selectedIds);
-    if (ids.length === 0) return;
-    if (
-      !confirm(
-        `Reject ${ids.length} flagged question${ids.length === 1 ? "" : "s"}?\n\n` +
-          `Each will be DELETED from the database. This can't be undone.`
-      )
-    )
-      return;
+  async function reject() {
+    // the sheet is still there while it slides away: a second press is not a second answer
+    if (answered.current) return;
+    answered.current = true;
+    pressed.current = Date.now();
+    const ids = about;
+    shut();
     setBulkRejecting(true);
     setFailed(false);
     try {
-      await actionBulkRejectQuestions(ids);
-      setSelectedIds(new Set());
-      startTransition(() => router.refresh());
+      const r = await rejectImported({ ids });
+      if (!r.ok) return setFailed(true);
+      leave(r.done, r.say);
     } catch (err) {
       console.error(err);
       setFailed(true);
@@ -172,6 +222,7 @@ export default function ReviewClient({
   }
 
   // ── Bulk: auto-accept every Bank-tab question to its slug-implied node
+  const { sure: confirm, sheet } = useSure();
   const [bulkAccepting, setBulkAccepting] = useState(false);
   const [bulkResult, setBulkResult] = useState<{
     accepted: number;
@@ -187,15 +238,12 @@ export default function ReviewClient({
 
   async function handleAcceptAll() {
     if (counts.bank === 0) return;
-    if (
-      !confirm(
-        `Auto-accept ${acceptWords}?\n\n` +
-          `Each goes to the lesson of the skill it is marked with. ` +
-          `Questions whose skill has no lesson will be skipped (you can pick those manually).`
-      )
-    ) {
-      return;
-    }
+    const yes = await confirm({
+      title: `Accept ${acceptWords}?`,
+      say: "Each goes to the lesson of its skill. One whose skill has no lesson is skipped, and you can pick a lesson for it by hand.",
+      yes: "Accept them",
+    });
+    if (!yes) return;
     setBulkAccepting(true);
     setBulkResult(null);
     setFailed(false);
@@ -276,7 +324,7 @@ export default function ReviewClient({
           <TabButton
             active={activeTab === "bank"}
             onClick={() => setTab("bank")}
-            label="Bank"
+            label="In no lesson"
             count={counts.bank}
           />
         </div>
@@ -286,12 +334,12 @@ export default function ReviewClient({
       {showFilters && (
         <div className="wb-toolbar" style={{ alignItems: "flex-end" }}>
           <FilterSelect
-            label="Flag type"
+            label="Why it waits"
             value={activeFilters.flag_type ?? ""}
             options={[
-              { value: "", label: "All flag types" },
-              { value: "partial_emit", label: "Needs review" },
-              { value: "skip", label: "Unsolvable" },
+              { value: "", label: "All" },
+              { value: "partial_emit", label: "Needs a look" },
+              { value: "skip", label: "No right answer" },
             ]}
             onChange={(v) => setFilter("flag_type", v)}
           />
@@ -325,11 +373,23 @@ export default function ReviewClient({
         </div>
       )}
 
-      {failed && (
-        <p className="wb-alert" role="alert">
-          That did not go through. Try again.
+      {/* over the page, and not in the list: the question acted on can be far down it */}
+      <InSight>
+        <p
+          ref={status}
+          tabIndex={-1}
+          role="status"
+          className={said && !failed ? ly.toast : "sr-only"}
+        >
+          {said}
         </p>
-      )}
+
+        {failed && (
+          <p className={ly.toast} role="alert">
+            {TRY_AGAIN}
+          </p>
+        )}
+      </InSight>
 
       {/* Bulk-accept result banner (Bank tab only, after a run) */}
       {bulkResult && activeTab === "bank" && (
@@ -340,12 +400,11 @@ export default function ReviewClient({
           style={{ display: "flex", gap: 8, alignItems: "center" }}
         >
           <span style={{ flex: 1 }}>
-            Auto-accepted <b>{bulkResult.accepted}</b> question
-            {bulkResult.accepted === 1 ? "" : "s"} to their default nodes.
+            Accepted <b>{bulkResult.accepted}</b> question{bulkResult.accepted === 1 ? "" : "s"}.
             {bulkResult.skipped > 0 && (
-              <> {bulkResult.skipped} skipped (no slug match, assign by hand).</>
+              <> {bulkResult.skipped} skipped. Pick a lesson for those by hand.</>
             )}
-            {bulkResult.errored > 0 && <> {bulkResult.errored} errored (see console).</>}
+            {bulkResult.errored > 0 && <> {bulkResult.errored} did not go through.</>}
           </span>
           <button type="button" className="wb-btn" onClick={() => setBulkResult(null)}>
             Dismiss
@@ -372,7 +431,7 @@ export default function ReviewClient({
                 onClick={handleAcceptAll}
                 disabled={bulkAccepting || counts.bank === 0}
               >
-                {bulkAccepting ? "Accepting…" : `Auto-accept ${acceptWords}`}
+                {bulkAccepting ? "Accepting…" : `Accept ${acceptWords}`}
               </button>
             )}
             {/* Flagged tab — bulk-reject controls (audit issue #15) */}
@@ -397,12 +456,12 @@ export default function ReviewClient({
                       type="button"
                       className="wb-btn"
                       data-variant="danger"
-                      onClick={handleBulkReject}
+                      onClick={() => {
+                        ask([...selectedIds]);
+                      }}
                       disabled={bulkRejecting}
                     >
-                      {bulkRejecting
-                        ? `Rejecting ${selectedCount}…`
-                        : `Reject ${selectedCount} selected`}
+                      Reject {selectedCount} selected
                     </button>
                     <button
                       type="button"
@@ -426,25 +485,47 @@ export default function ReviewClient({
               {allExpanded ? "Collapse all" : "Expand all"}
             </button>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-3" ref={list}>
             {visibleQuestions.map((q) => (
-              <QuestionCard
-                key={q.id}
-                question={q}
-                busy={pendingId === q.id || bulkRejecting}
-                expanded={expandedIds.has(q.id)}
-                selectable={showBulkSelect}
-                selected={selectedIds.has(q.id)}
-                onToggleSelected={toggleSelected}
-                onToggleExpanded={toggleExpanded}
-                onAccept={handleAccept}
-                onReject={handleReject}
-                onPreview={setPreviewQuestion}
-              />
+              <div key={q.id} data-q={q.id}>
+                <QuestionCard
+                  question={q}
+                  busy={pendingId === q.id || bulkRejecting}
+                  expanded={expandedIds.has(q.id)}
+                  selectable={showBulkSelect}
+                  selected={selectedIds.has(q.id)}
+                  onToggleSelected={toggleSelected}
+                  onToggleExpanded={toggleExpanded}
+                  onAccept={handleAccept}
+                  onReject={handleReject}
+                  onPreview={setPreviewQuestion}
+                />
+              </div>
             ))}
           </div>
         </>
       )}
+
+      {sheet}
+      <Sheet
+        open={asking}
+        close={shut}
+        title={about.length === 1 ? "Reject this question?" : `Reject ${about.length} questions?`}
+      >
+        <p className={ui.note}>
+          {about.length === 1 ? "It leaves the bank." : "They leave the bank."} You can put{" "}
+          {about.length === 1 ? "it" : "them"} back from Rejected. One that students have answered
+          or reported is archived instead.
+        </p>
+        <div className={op.buttons}>
+          <button type="button" className={kit.go} onClick={() => sure(() => void reject())}>
+            {about.length === 1 ? "Reject it" : `Reject ${about.length}`}
+          </button>
+          <button type="button" className={kit.quiet} onClick={shut}>
+            Not now
+          </button>
+        </div>
+      </Sheet>
 
       {previewQuestion && (
         <StudentQuestionPreview
@@ -481,6 +562,13 @@ function TabButton({
   );
 }
 
+/** Draws on the portal itself: a fixed line inside a pane is held by the pane. */
+function InSight({ children }: { children: ReactNode }) {
+  const [root, setRoot] = useState<Element | null>(null);
+  useEffect(() => setRoot(document.querySelector("[data-admin-root]") ?? document.body), []);
+  return root && createPortal(children, root);
+}
+
 function EmptyState({
   tab,
   hasFilters,
@@ -505,13 +593,12 @@ function EmptyState({
       {tab === "flagged" ? (
         <>
           <b>No flagged questions.</b>
-          Anything the routine emitted as needs_review lands here for triage.
+          Questions that need a second look land here.
         </>
       ) : (
         <>
-          <b>No questions in the bank.</b>
-          Imported questions land here with no curriculum node. Accept one with a node picked to
-          send it live.
+          <b>Every question has a lesson.</b>
+          Questions in the bank with no lesson land here.
         </>
       )}
     </div>

@@ -18,7 +18,7 @@ import { Pager } from "../Pager";
 import ChartReviewClient from "./ChartReviewClient";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — Chart review | Karman" };
+export const metadata: Metadata = { title: "Chart review" };
 
 interface PageProps {
   searchParams: Promise<{ tab?: string; page?: string }>;
@@ -47,11 +47,11 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
   return (
     <WbPage
       title="Chart review"
-      summary="AI-extracted chart figures waiting for approval before they replace the screenshot students see."
+      summary="Charts drawn again by AI. Students see the original picture until you approve one."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/inspect">
-            Inspector worklist
+            Problems found
           </Link>
         </>
       }
@@ -62,7 +62,7 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
         value={tab}
         basePath="/admin/questions/chart-review"
         options={[
-          { value: "pending", label: "Pending review", count: pending },
+          { value: "pending", label: "Waiting", count: pending },
           { value: "live", label: "Live charts", count: live },
         ]}
       />
@@ -72,17 +72,16 @@ export default async function ChartReviewPage({ searchParams }: PageProps) {
           {tab === "pending" ? (
             pending === 0 ? (
               <>
-                <b>No charts pending review.</b>
-                The extractor hasn&apos;t run yet, or every extraction so far cleared the
-                auto-publish threshold.
+                <b>No chart is waiting.</b>
+                New ones show here when a file with charts is read.
               </>
             ) : (
-              <b>Empty for the current filter.</b>
+              <b>Nothing on this page.</b>
             )
           ) : (
             <>
               <b>No live charts yet.</b>
-              High-confidence extractions land here once they are promoted.
+              The ones you approve show here.
             </>
           )}
         </div>

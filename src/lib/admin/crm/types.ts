@@ -179,6 +179,8 @@ export interface CrmEvent {
   kind: EventKind;
   title: string;
   detail?: string;
+  /** Somebody else did this, or a run did: it does not show that they were here. */
+  byOthers?: true;
 }
 
 export interface CrmPayment {

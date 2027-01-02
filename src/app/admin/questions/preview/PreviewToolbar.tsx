@@ -56,6 +56,8 @@ export function PreviewToolbar({
 }: Props) {
   const [jumpId, setJumpId] = useState("");
   const [jumpMessage, setJumpMessage] = useState("");
+  // the question whose own page is on its way; once the address names it, it is here
+  const [asked, setAsked] = useState<string | null>(null);
   const jumpInput = useRef<HTMLInputElement>(null);
   const anyFilterSet = !!(
     list.subject ||
@@ -129,6 +131,7 @@ export function PreviewToolbar({
         onSubmit={(event) => {
           event.preventDefault();
           const found = onJumpToId(jumpId);
+          setAsked(found === "asked" ? jumpId.trim().toLowerCase() : null);
           setJumpMessage(
             found === "here"
               ? "Question opened."
@@ -154,7 +157,7 @@ export function PreviewToolbar({
           Jump
         </button>
         <span role="status" className="w-full text-xs text-[color:var(--mute)]">
-          {jumpMessage}
+          {asked && asked === list.id ? "" : jumpMessage}
         </span>
       </form>
 

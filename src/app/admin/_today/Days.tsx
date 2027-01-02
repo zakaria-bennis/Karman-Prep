@@ -14,14 +14,18 @@ import { glass } from "@/components/portal-kit/kit";
 import { addParts, madeOf } from "@/lib/admin/money/made-of";
 import type { AdminDay, DayItem } from "@/lib/admin/portal/days";
 import { useStill } from "@/lib/painting/useStill";
+import { First } from "../_portal/First";
 import { Avatar } from "../_portal/ui";
 import Rolling from "./Rolling";
+import { yearOf } from "@/lib/admin/portal/year";
 import t from "./today.module.css";
 
 const dollars = (n: number) => `${n < 0 ? "−" : ""}${cents(Math.round(Math.abs(n) * 100))}`;
 const at = (key: string) => new Date(`${key}T12:00:00Z`);
 const said = (key: string, o: Intl.DateTimeFormatOptions) =>
   at(key).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+/** "Dec 31", or with its year in another one. */
+const dated = (key: string) => said(key, { month: "short", day: "numeric", ...yearOf(at(key)) });
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
     timeZone: "America/Chicago",
@@ -36,7 +40,14 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
   </svg>
 );
 
-export default function Days({ days }: { days: AdminDay[] }) {
+export default function Days({
+  days,
+  testers = false,
+}: {
+  days: AdminDay[];
+  /** There are test accounts: the page says which numbers leave them out. */
+  testers?: boolean;
+}) {
   const still = useStill();
   const last = days.length - 1;
   const [index, setIndex] = useState(last);
@@ -75,10 +86,10 @@ export default function Days({ days }: { days: AdminDay[] }) {
         </button>
         <h2 aria-live="polite">
           {week ? (
-            `${said(seven[0].key, { month: "short", day: "numeric" })} to ${said(seven[6].key, { month: "short", day: "numeric" })}`
+            `${dated(seven[0].key)} to ${dated(seven[6].key)}`
           ) : (
             <>
-              {name} <small>{said(day.key, { month: "short", day: "numeric" })}</small>
+              {name} <small>{dated(day.key)}</small>
             </>
           )}
         </h2>
@@ -129,6 +140,11 @@ export default function Days({ days }: { days: AdminDay[] }) {
           <Day key={day.key} day={day} />
         )}
       </div>
+      {testers && (
+        <p className={t.testers}>
+          Test accounts are left out here, except in Questions answered. People shows them too.
+        </p>
+      )}
     </section>
   );
 }
@@ -177,9 +193,10 @@ function Day({ day }: { day: AdminDay }) {
       )}
       {day.items.length > LISTED && !all && (
         <button type="button" className={t.more} onClick={() => setAll(true)}>
-          {day.items.length - LISTED} more
+          {count(day.all - LISTED)} more
         </button>
       )}
+      {all && <First n={day.items.length} of={day.all} />}
     </div>
   );
 }

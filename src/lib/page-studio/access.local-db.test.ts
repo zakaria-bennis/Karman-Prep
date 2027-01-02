@@ -74,6 +74,13 @@ describe.skipIf(!LOCAL)("helper invite links (local database)", () => {
     const h2 = await A.createInvite(admin, "Sara", t2);
     await A.removeHelper(h2.id);
     check("removed before use: can't be claimed", !(await A.claimInvite(t2, other)));
+    // made by somebody who is not an admin any more
+    const t0 = newToken();
+    const h0 = await A.createInvite(other, "Sara", t0);
+    check(
+      "its maker is no admin: link says removed",
+      (await A.inviteState(t0, sara)).state === "removed"
+    );
     // expired before use, and expired after use
     const t3 = newToken();
     const h3 = await A.createInvite(admin, "Sara", t3);
@@ -198,7 +205,7 @@ describe.skipIf(!LOCAL)("helper invite links (local database)", () => {
     await db
       .from("page_studio_helpers")
       .delete()
-      .in("id", [h1.id, h2.id, h3.id, h4.id, h5.id, h6.id]);
+      .in("id", [h0.id, h1.id, h2.id, h3.id, h4.id, h5.id, h6.id]);
 
     expect(results.filter(([, ok]) => !ok).map(([n]) => n)).toEqual([]);
     expect(results.length).toBeGreaterThan(15);

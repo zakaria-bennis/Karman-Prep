@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { nameIn, titled } from "@/lib/admin/portal/titles";
 import { loadClass, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
 import { CLASSES_MAY_MISS, MARCH_PROGRAM } from "@/lib/marketing/offer";
 import {
@@ -23,9 +24,16 @@ import {
   type Tone,
 } from "../../_portal/ui";
 import { AddDays, ChangeDay, ClassDays } from "../ClassDays";
-import { AddStudent, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
+import { AddStudent, BringBack, ChangeClass, SetupToggle, TakeOut } from "../ClassControls";
 
-export const metadata: Metadata = { title: "Class | Karman admin" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Class", () => nameIn("cohorts", p.id));
+}
 export const dynamic = "force-dynamic";
 
 /** "Mon, Mar 1, 5:00 PM", Central. */
@@ -36,7 +44,7 @@ const RISK: Record<string, [string, Tone]> = {
   fine: ["On track", "good"],
   watch: ["Off track", "warn"],
   lost: ["Guarantee lost", "bad"],
-  unknown: ["Not yet", undefined],
+  unknown: ["No attendance yet", undefined],
 };
 
 export default async function ClassPage({ params }: { params: Promise<{ id: string }> }) {
@@ -50,6 +58,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   ]);
   if (!c) notFound();
   const { row } = c;
+  const tutorGone = !!c.tutorId && !tutors.some((t) => t.id === c.tutorId);
   const atRisk = c.members.filter(
     (m) => !m.late && (m.risk === "watch" || m.risk === "lost")
   ).length;
@@ -63,11 +72,14 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   return (
     <div className={ui.stack}>
       <Pane
-        title={row.name}
+        title={row.label}
         action={
           <span className={ui.actions}>
             {row.archived ? (
-              <Chip>Closed</Chip>
+              <>
+                <Chip>Closed</Chip>
+                <BringBack cohortId={row.id} />
+              </>
             ) : (
               <ChangeClass
                 cohortId={row.id}
@@ -77,16 +89,23 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                   satDate: c.satDate ?? "",
                   seats: row.seats,
                 }}
+                tutorName={row.tutor}
+                students={row.filled}
+                ended={row.ended}
                 tutors={tutors}
                 satDates={[...new Set([...(c.satDate ? [c.satDate] : []), ...ahead])].sort()}
               />
             )}
-            <SetupToggle cohortId={row.id} done={c.setupDone} />
+            {!row.ended && <SetupToggle cohortId={row.id} done={c.setupDone} days={row.total} />}
           </span>
         }
       >
         <Figures n={4}>
-          <Figure label="Seats" value={outOf(row.filled, row.seats)} />
+          <Figure
+            label="Seats"
+            value={outOf(row.filled, row.seats)}
+            note={row.filled > row.seats ? `${row.filled - row.seats} over the limit` : undefined}
+          />
           <Figure
             label="Classes held"
             value={row.total ? outOf(row.held, row.total) : show(row.held)}
@@ -98,15 +117,26 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             tone={atRisk ? "warn" : undefined}
             note={`More than ${CLASSES_MAY_MISS} missed loses it`}
           />
-          <Figure label="Tutor" value={row.tutor ?? "None"} />
+          <Figure
+            label="Tutor"
+            value={row.tutor ?? "None"}
+            tone={tutorGone ? "warn" : undefined}
+            note={tutorGone ? "No longer a tutor" : undefined}
+          />
         </Figures>
       </Pane>
 
       <Pane title="Students">
         {c.members.length === 0 ? (
-          <Empty title="No students yet">Add a student by email, or place one from Classes.</Empty>
+          row.ended ? (
+            <Empty title="No students">Nobody is in this class.</Empty>
+          ) : (
+            <Empty title="No students yet">
+              Add a student by email, or place one from Classes.
+            </Empty>
+          )
         ) : (
-          <Rows label="Students in this class">
+          <Rows line label="Students in this class">
             {c.members.map((m) => {
               const [word, tone] = m.late ? (["No guarantee", undefined] as const) : RISK[m.risk];
               const g = m.guarantee;
@@ -142,12 +172,20 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             })}
           </Rows>
         )}
-        <AddStudent cohortId={row.id} full={row.filled >= row.seats} />
+        {!row.ended && (
+          <AddStudent cohortId={row.id} name={row.label} full={row.filled >= row.seats} />
+        )}
         {c.members.length > 0 && (
           <Sub summary="Take a student out">
             <Rows>
               {c.members.map((m) => (
-                <Row key={m.id} title={m.name} end={<TakeOut userId={m.id} cohortId={row.id} />} />
+                <Row
+                  key={m.id}
+                  title={m.name}
+                  end={
+                    <TakeOut userId={m.id} name={m.name} cohort={{ id: row.id, name: row.label }} />
+                  }
+                />
               ))}
             </Rows>
           </Sub>
@@ -165,7 +203,9 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         >
           {c.sessions.length === 0 ? (
             <Empty title="None scheduled">
-              Add the class days. They go on every student&rsquo;s calendar.
+              {row.ended
+                ? "This class had no days."
+                : "Add the class days. They go on every student’s calendar."}
             </Empty>
           ) : (
             <ClassDays>

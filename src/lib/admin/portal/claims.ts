@@ -1,11 +1,12 @@
 import "server-only";
 /* Every student on a plan that carries the guarantee (Cohort, Private 10, Private 20), with where they
  * stand: starting score, target and points gained (guaranteeFor, from offer.ts's GUARANTEE). */
+import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
-import { adb, fullName, rows } from "./db";
+import { adb, fullName, namesApart, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export interface Guaranteed {
@@ -21,13 +22,18 @@ export interface Guaranteed {
 
 export async function loadGuaranteed(): Promise<Guaranteed[]> {
   const db = adb();
-  const grants = await rows<{ user_id: string; plan_id: string }>(
+  const grants = await readAllCounted<{ user_id: string; plan_id: string }>((from, to, count) =>
     db
       .from("plan_grants")
-      .select("user_id, plan_id")
+      .select("user_id, plan_id", count)
       .in("plan_id", ["cohort", "private-10", "private-20"])
       .is("revoked_at", null)
-  );
+      .order("id")
+      .range(from, to)
+  ).catch((e) => {
+    console.error("[admin] the plans with a guarantee could not be read:", e);
+    return [];
+  });
   const keys = [...new Set(grants.map((g) => g.user_id))];
   if (!keys.length) return [];
   const uuids = keys.filter((k) => /^[0-9a-f-]{36}$/i.test(k));
@@ -39,10 +45,10 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     last_name: string | null;
     email: string | null;
   };
-  const users = [
-    ...(await rows<U>(db.from("users").select(cols).in("clerk_id", keys))),
-    ...(uuids.length ? await rows<U>(db.from("users").select(cols).in("id", uuids)) : []),
-  ];
+  const by = (column: "clerk_id" | "id", list: string[]) =>
+    readByIds(list, (some) => rows<U>(db.from("users").select(cols).in(column, some)));
+  const users = (await Promise.all([by("clerk_id", keys), by("id", uuids)])).flat();
+  const holder = new Map(users.flatMap((u) => [[u.clerk_id, u] as const, [u.id, u] as const]));
   const [scores, starts, late] = await Promise.all([
     loadScoredExams(
       db,
@@ -50,24 +56,28 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
       "admin-claims"
     ).catch(() => new Map<string, ScoredExam[]>()),
     // the guarantee's official start (placement exam or a score report that counts), never practice
-    loadOfficialStarts(
-      db,
-      users.map((u) => u.clerk_id)
-    ).catch(() => null as Map<string, StartState> | null),
-    lateBuyers(
-      db,
-      users.map((u) => u.clerk_id)
+    readByIds(
+      users.map((u) => u.clerk_id),
+      async (some) => [...(await loadOfficialStarts(db, some))]
+    ).then(
+      (all) => new Map<string, StartState>(all),
+      () => null
     ),
+    readByIds(
+      users.map((u) => u.clerk_id),
+      async (some) => [...(await lateBuyers(db, some))]
+    ).then((all) => new Set(all)),
   ]);
+  const names = namesApart(users);
   const seen = new Set<string>();
   const out: Guaranteed[] = [];
   for (const g of grants) {
-    const u = users.find((x) => x.clerk_id === g.user_id || x.id === g.user_id);
+    const u = holder.get(g.user_id);
     if (!u || seen.has(u.id)) continue;
     seen.add(u.id);
     out.push({
       id: u.id,
-      name: fullName(u),
+      name: names.get(u.id) ?? fullName(u),
       plan:
         g.plan_id === "cohort"
           ? "Cohort"

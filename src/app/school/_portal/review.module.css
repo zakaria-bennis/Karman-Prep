@@ -184,6 +184,15 @@ li[data-open] > .question .stem > span {
 }
 
 @media (max-width: 699px) {
+  .questions,
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .body {
+    padding: 8px 12px 16px;
+  }
+
   .choices li {
     grid-template-columns: var(--q-dot, 28px) minmax(0, 1fr);
   }

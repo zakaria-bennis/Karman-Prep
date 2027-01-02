@@ -70,3 +70,10 @@
     align-items: start;
   }
 }
+
+/* beside its list on a narrow laptop or an iPad: one column */
+@container opened (max-width: 799px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,6 +1,5 @@
 // How every portal writes a number, the student portal's way: "62%", "1,240", "3 of 5", "+12" and
 // "−12" (a real minus sign), "1h 5m", "Nov 5".
-export { clock as span } from "@/app/dashboard/student/_portal/progressStats";
 
 /** A share from 0 to 1 as "62%". */
 export const pct = (share: number) => `${Math.round((Number.isFinite(share) ? share : 0) * 100)}%`;

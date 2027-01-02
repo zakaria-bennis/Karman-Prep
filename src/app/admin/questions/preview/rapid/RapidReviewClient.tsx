@@ -1,14 +1,22 @@
 "use client";
 
+import { NoQuestion } from "../NoQuestion";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
-import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
+import type { BankQuestion } from "@/lib/supabase/queries/quiz/question-pages";
+import type { StudentQuizQuestion } from "@/types/quiz";
 import type { QuizState } from "@/contexts/QuizContext";
 import type { MappedNode } from "@/components/learn/mapped-node";
 import { ActiveQuizScreen } from "@/components/learn/quiz/ActiveQuizScreen";
 import MathText from "@/components/learn/MathText";
-import { STATUS_WORD, isQuestionId, listHref, type QuestionList } from "@/lib/admin/question-list";
+import {
+  STATUS_WORD,
+  isQuestionId,
+  listHref,
+  statusOf,
+  type QuestionList,
+} from "@/lib/admin/question-list";
 import { usePageTurn } from "../../usePageTurn";
 
 const BASE = "/admin/questions/preview/rapid";
@@ -19,14 +27,17 @@ export default function RapidReviewClient({
   total,
   pages,
   from,
+  rejected = false,
 }: {
   /** The questions of this page. */
-  questions: QuizQuestionWithChoices[];
+  questions: BankQuestion[];
   /** What the address asks for: a status, or one question by its id. */
   list: QuestionList;
   /** Every question that matches, on all pages. */
   total: number;
   pages: number;
+  /** The ID asked for is of a question he rejected. */
+  rejected?: boolean;
   /** Questions before this page. */
   from: number;
 }) {
@@ -111,7 +122,7 @@ export default function RapidReviewClient({
     jumpRef.current?.blur();
   }
 
-  const statusLabel = STATUS_WORD[current?.import_status ?? "ok"];
+  const statusLabel = current ? statusOf(current).word : "";
   return (
     <div className={light ? "rapid-review rapid-preview-light" : "rapid-review"}>
       <style>{`
@@ -133,7 +144,7 @@ export default function RapidReviewClient({
             onChange={(event) => changeStatus(event.target.value)}
             className="rounded-md border border-[color:var(--line)] bg-[color:var(--raised)] px-2 py-1.5 text-[color:var(--ink)]"
           >
-            <option value="all">All stored statuses</option>
+            <option value="all">All of them</option>
             <option value="ok">{STATUS_WORD.ok}</option>
             <option value="needs_review">{STATUS_WORD.needs_review}</option>
           </select>
@@ -193,7 +204,7 @@ export default function RapidReviewClient({
                 {(from + safeIndex + 1).toLocaleString("en-US")} of {total.toLocaleString("en-US")}
               </>
             ) : list.id ? (
-              "No question has that ID."
+              <NoQuestion rejected={rejected} />
             ) : (
               "No stored questions match this status."
             )}

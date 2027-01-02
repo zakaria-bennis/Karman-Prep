@@ -6,10 +6,12 @@
 // students.test.ts.
 // ============================================================
 
+import { centralDay } from "@/lib/dates/test-day";
 import type { Tone } from "@/components/admin/workbench";
+import type { SchoolHomeworkItem } from "@/lib/school/homework";
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 
-export type HomeworkSource = "tutor" | "catalog" | "checkpoint" | "cohort" | "test";
+export type HomeworkSource = "tutor" | "catalog" | "checkpoint" | "cohort" | "test" | "school";
 
 export const HOMEWORK_SOURCE_LABEL: Readonly<Record<HomeworkSource, string>> = {
   tutor: "Tutor homework",
@@ -17,6 +19,7 @@ export const HOMEWORK_SOURCE_LABEL: Readonly<Record<HomeworkSource, string>> = {
   checkpoint: "Checkpoint",
   cohort: "Cohort homework",
   test: "Assigned test",
+  school: "School homework",
 };
 
 export interface HomeworkItem {
@@ -94,10 +97,10 @@ function joinDetail(...parts: Array<string | null | undefined>): string | null {
   return text.length > 160 ? `${text.slice(0, 157)}...` : text;
 }
 
-/** A date-only due date counts as past once that day is over (UTC). */
+/** A date-only due date counts as past once that day is over in Central. */
 export function isPastDue(due: string | null, now: Date): boolean {
   if (!due) return false;
-  if (due.length === 10) return due < now.toISOString().slice(0, 10);
+  if (due.length === 10) return due < centralDay(now);
   const time = Date.parse(due);
   return Number.isFinite(time) && time < now.getTime();
 }
@@ -107,7 +110,7 @@ export function mapTutorHomework(r: TutorHomeworkRow, now: Date): HomeworkItem {
     r.status === "completed"
       ? { status: "Completed", tone: "ok" }
       : r.status === "cancelled"
-        ? { status: "Cancelled", tone: "neutral" }
+        ? { status: "Canceled", tone: "neutral" }
         : isPastDue(r.due_on, now)
           ? { status: "Overdue", tone: "warn" }
           : { status: "Assigned", tone: "info" };
@@ -128,7 +131,7 @@ export function mapCatalogAssignment(r: CatalogAssignmentRow): HomeworkItem {
     r.status === "draft"
       ? { status: "Draft", tone: "neutral" }
       : r.status === "cancelled"
-        ? { status: "Cancelled", tone: "neutral" }
+        ? { status: "Canceled", tone: "neutral" }
         : { status: "Assigned", tone: "info" };
   const skill = r.catalog_skill_id
     ? (SKILL_LABEL.get(r.catalog_skill_id) ?? r.catalog_skill_id)
@@ -189,6 +192,27 @@ export function mapStudentAssignment(r: StudentAssignmentRow): HomeworkItem {
     dueOn: r.scheduled_for,
     ...state,
     completedAt: r.completed_at,
+  };
+}
+
+/** A piece a school's class set them, as their own Homework has it. */
+export function mapSchoolHomework(
+  x: Pick<SchoolHomeworkItem, "id" | "title" | "className" | "dueOn" | "completedAt">,
+  now: Date
+): HomeworkItem {
+  return {
+    key: `school:${x.id}`,
+    source: "school",
+    title: x.title,
+    detail: x.className,
+    assignedAt: null,
+    dueOn: x.dueOn,
+    ...(x.completedAt
+      ? { status: "Completed", tone: "ok" as const }
+      : isPastDue(x.dueOn, now)
+        ? { status: "Overdue", tone: "warn" as const }
+        : { status: "Assigned", tone: "info" as const }),
+    completedAt: x.completedAt,
   };
 }
 

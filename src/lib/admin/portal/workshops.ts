@@ -5,8 +5,11 @@ import "server-only";
  * job has not written yet is listed too, by its key, so he never waits a day to change one.
  */
 import { NOT_ERASED } from "@/lib/account/erased";
+import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
-import { adb, DAY, fullName, rows } from "./db";
+import { tellApart } from "./apart";
+import { adb, DAY, fullName, namesApart, rows } from "./db";
+import { schoolStaff } from "./school-staff";
 import type { WorkshopFacts } from "./workshop-rules";
 
 export interface AdminWorkshop extends WorkshopFacts {
@@ -48,7 +51,7 @@ const COLUMNS =
 /** Who can teach one: admins, and tutors who teach for Karman (a school's own staff are tutors too). */
 export async function hostsList(): Promise<Array<{ id: string; name: string }>> {
   const db = adb();
-  const [people, staff] = await Promise.all([
+  const [people, school] = await Promise.all([
     rows<Name & { role: string }>(
       db
         .from("users")
@@ -57,27 +60,37 @@ export async function hostsList(): Promise<Array<{ id: string; name: string }>> 
         .not(...NOT_ERASED)
         .order("first_name")
     ),
-    rows<{ user_id: string }>(db.from("school_members").select("user_id")),
+    schoolStaff(),
   ]);
-  const school = new Set(staff.map((s) => s.user_id));
-  return people
-    .filter((p) => p.role === "admin" || !school.has(p.id))
-    .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin"))
-    .map((p) => ({ id: p.id, name: fullName(p) }));
+  return tellApart(
+    people
+      .filter((p) => p.role === "admin" || !school.has(p.id))
+      .sort((a, b) => Number(b.role === "admin") - Number(a.role === "admin"))
+      .map((p) => ({ id: p.id, name: fullName(p), email: p.email })),
+    (p) => p.email
+  ).map(({ id, name }) => ({ id, name }));
 }
 
-/** Null when the calendar could not be read: never shown as "no workshops". */
-export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | null> {
+/** Null when the calendar, or who signed up, could not be read: never shown as "no workshops". Who signed
+ *  up is read only for the ones asked about. */
+export async function loadWorkshops(
+  now = Date.now(),
+  about: (e: EventRow) => boolean = () => true
+): Promise<WorkshopsData | null> {
   const db = adb();
   const nowIso = new Date(now).toISOString();
   const [ahead, past, hosts] = await Promise.all([
-    db
-      .from("live_events")
-      .select(COLUMNS)
-      .eq("kind", "workshop")
-      .gt("ends_at", nowIso)
-      .order("starts_at")
-      .limit(60),
+    // every one that is coming, however many
+    readAllCounted<EventRow>((from, to, count) =>
+      db
+        .from("live_events")
+        .select(COLUMNS, count)
+        .eq("kind", "workshop")
+        .gt("ends_at", nowIso)
+        .order("starts_at")
+        .order("id")
+        .range(from, to)
+    ).catch(() => null),
     db
       .from("live_events")
       .select(COLUMNS)
@@ -87,19 +100,21 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
       .limit(30),
     hostsList(),
   ]);
-  if (ahead.error || past.error) return null;
-  const events = [...(ahead.data ?? []), ...(past.data ?? [])] as EventRow[];
-  const ids = events.map((e) => e.id);
-  const saved = ids.length
-    ? await rows<{ event_id: string; user_id: string; created_at: string }>(
-        db
-          .from("live_event_rsvps")
-          .select("event_id, user_id, created_at")
-          .in("event_id", ids)
-          .order("created_at")
-          .limit(5000)
-      )
-    : [];
+  if (!ahead || past.error) return null;
+  const events = [...ahead, ...((past.data ?? []) as EventRow[])];
+  const saved = await readAllOf<{ event_id: string; user_id: string; created_at: string }>(
+    events.filter(about).map((e) => e.id),
+    (some, from, to, count) =>
+      db
+        .from("live_event_rsvps")
+        .select("event_id, user_id, created_at", count)
+        .in("event_id", some)
+        .order("created_at")
+        .order("event_id")
+        .order("user_id")
+        .range(from, to)
+  ).catch(() => null);
+  if (!saved) return null;
   const known = new Map(hosts.map((h) => [h.id, h.name]));
   const wanted = [
     ...new Set([
@@ -107,14 +122,10 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
       ...events.flatMap((e) => (e.host_user_id ? [e.host_user_id] : [])),
     ]),
   ].filter((id) => !known.has(id));
-  for (let i = 0; i < wanted.length; i += 200)
-    for (const u of await rows<Name>(
-      db
-        .from("users")
-        .select("id, first_name, last_name, email")
-        .in("id", wanted.slice(i, i + 200))
-    ))
-      known.set(u.id, fullName(u));
+  const others = await readByIds(wanted, (some) =>
+    rows<Name>(db.from("users").select("id, first_name, last_name, email").in("id", some))
+  );
+  for (const [id, name] of namesApart(others)) known.set(id, name);
   const drawn = (e: EventRow): AdminWorkshop => ({
     id: e.id,
     key: e.series_key,
@@ -130,7 +141,7 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
       .filter((s) => s.event_id === e.id)
       .map((s) => ({ id: s.user_id, name: known.get(s.user_id) ?? "Someone", at: s.created_at })),
   });
-  const list = ((ahead.data ?? []) as EventRow[]).map(drawn);
+  const list = ahead.map(drawn);
   const there = new Set(events.map((e) => e.series_key));
   for (const w of weeklyWorkshops(now))
     if (!there.has(w.key))
@@ -151,17 +162,35 @@ export async function loadWorkshops(now = Date.now()): Promise<WorkshopsData | n
   return { ahead: list, past: ((past.data ?? []) as EventRow[]).map(drawn), hosts };
 }
 
+/** One of the next two weeks that cannot run yet: no teacher, or no link. Today lists these, the menu counts them, and
+ *  the Workshops page says how many there are. */
+export const isToSet = (
+  w: Pick<AdminWorkshop, "cancelled" | "hostId" | "joinUrl" | "startsAt">,
+  now: number
+) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY;
+
 /** The workshops of the next two weeks that cannot run yet: no teacher, or no link. Throws when the calendar
  *  could not be read, so Today says so. */
 export async function workshopsToSet(
   now = Date.now()
 ): Promise<{ list: AdminWorkshop[]; hosts: WorkshopsData["hosts"] }> {
-  const all = await loadWorkshops(now);
+  const all = await loadWorkshops(
+    now,
+    (e) =>
+      Date.parse(e.ends_at) > now &&
+      isToSet(
+        {
+          cancelled: !!e.cancelled_at,
+          hostId: e.host_user_id,
+          joinUrl: e.join_url,
+          startsAt: e.starts_at,
+        },
+        now
+      )
+  );
   if (!all) throw new Error("the workshops could not be read");
   return {
-    list: all.ahead.filter(
-      (w) => !w.cancelled && (!w.hostId || !w.joinUrl) && Date.parse(w.startsAt) < now + 14 * DAY
-    ),
+    list: all.ahead.filter((w) => isToSet(w, now)),
     hosts: all.hosts,
   };
 }

@@ -136,3 +136,11 @@
     transform: none;
   }
 }
+
+/* on a phone its edges line up with every other panel's */
+@media (max-width: 719px) {
+  .grid .card {
+    gap: 12px;
+    padding: 16px;
+  }
+}

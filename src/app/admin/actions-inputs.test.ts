@@ -19,7 +19,7 @@ import {
   actionFlagQuestion,
   actionGetFieldHistory,
   actionHardDeleteRejectedQuestion,
-  actionSoftRejectQuestion,
+  actionRestoreRejectedQuestion,
 } from "./actions";
 
 const ID = "55555555-5555-4555-8555-555555555555";
@@ -27,7 +27,7 @@ const ID = "55555555-5555-4555-8555-555555555555";
 describe("older question actions refuse bad input before the admin check", () => {
   it.each([
     ["approve", () => actionApproveQuestion("1; drop table")],
-    ["soft reject", () => actionSoftRejectQuestion("nope")],
+    ["restore", () => actionRestoreRejectedQuestion("nope")],
     ["hard delete", () => actionHardDeleteRejectedQuestion("")],
     ["flag", () => actionFlagQuestion(ID, "x".repeat(2001))],
     ["bulk approve", () => actionBulkApproveQuestions([ID, "bad"])],

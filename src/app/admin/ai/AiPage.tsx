@@ -3,12 +3,13 @@
 // The AI, on one page. A part is a row: who has it is said at its right, and it opens to the switch and what
 // it has cost. An answer a student doubted opens as it does on Today (./AnswerBody.tsx).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Say, Seg } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
-import { Panel, Pill } from "@/components/portal-kit/kit";
+import { kit, Panel, Pill } from "@/components/portal-kit/kit";
 import type { AiPage as Data } from "@/lib/admin/portal/ai";
 import { AI_PARTS, canTry, WHO_WORDS, type AiPart, type Who } from "@/lib/ai/parts";
+import { Sheet, useAsk } from "../_portal/client";
 import { Follows, OpenList, OpenRow, op, useSwitches } from "../_portal/opens";
 import { BarChart, Empty, Figure, Figures, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
 import { switchAi } from "./actions";
@@ -74,7 +75,7 @@ export default function AiPage({ data }: { data: Data }) {
       )}
       {cost && (
         <Pane title="Other AI">
-          <Rows label="Other AI, the last 30 days">
+          <Rows line label="Other AI, the last 30 days">
             {OTHER_JOBS.map(([job, name]) => {
               const c = cost.byJob[job];
               return (
@@ -108,6 +109,11 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
   const { at, problem, turn: put } = useSwitches<Who>(start);
   const who = at as Record<AiPart, Who>;
   const turn = (part: AiPart, next: Who) => put(part, next, () => switchAi({ part, who: next }));
+  // every student has it the moment it is saved, so that one way is asked first. The name stays while the
+  // sheet leaves.
+  const [about, setAbout] = useState<AiPart | null>(null);
+  const { asking, ask, shut, sure } = useAsk();
+  const answered = useRef(false);
   return (
     <Panel title="For students">
       {problem && <Say tone="problem">{problem}</Say>}
@@ -137,7 +143,12 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
                   value: w,
                   label: WHO_WORDS[w],
                 }))}
-                onChange={(w) => turn(part, w)}
+                onChange={(w) => {
+                  if (w !== "everyone") return turn(part, w);
+                  answered.current = false;
+                  setAbout(part);
+                  ask();
+                }}
               />
             </div>
             <Waits part={part} who={who} ready={data.ready} />
@@ -145,6 +156,35 @@ function Switches({ start, data }: { start: NonNullable<Data["switches"]>; data:
           </OpenRow>
         ))}
       </OpenList>
+      {about && (
+        <Sheet open={asking} close={shut} title={`${PART_NAMES[about]}, for everyone?`}>
+          <p className={ui.note}>
+            {data.ready.includes(about)
+              ? "Every student whose plan has it gets it right away."
+              : "The server has no key for it yet. Once it does, every student whose plan has it gets it."}
+          </p>
+          <div className={op.buttons}>
+            <button
+              type="button"
+              className={kit.go}
+              onClick={() =>
+                sure(() => {
+                  // the sheet is still there while it slides away: a second press is not a second answer
+                  if (answered.current) return;
+                  answered.current = true;
+                  shut();
+                  turn(about, "everyone");
+                })
+              }
+            >
+              Turn it on for everyone
+            </button>
+            <button type="button" className={kit.quiet} onClick={shut}>
+              Not now
+            </button>
+          </div>
+        </Sheet>
+      )}
     </Panel>
   );
 }
@@ -186,7 +226,8 @@ function Used({ part, data }: { part: AiPart; data: Data }) {
   return (
     <dl className={op.facts}>
       <div>
-        <dt>Used in 30 days</dt>
+        {/* one call to the model each: a remix is written, solved and checked, so it takes three or more */}
+        <dt>{part === "remix" ? "AI steps in 30 days" : "Used in 30 days"}</dt>
         <dd>{show(c.calls)}</dd>
       </div>
       <div>
@@ -197,6 +238,12 @@ function Used({ part, data }: { part: AiPart; data: Data }) {
         <dt>Each</dt>
         <dd>{each(c.micros, c.calls)}</dd>
       </div>
+      {part === "remix" && (
+        <div>
+          <dt>One new question</dt>
+          <dd>Takes 3 steps or more</dd>
+        </div>
+      )}
       {c.failed > 0 && (
         <div>
           <dt>Failed</dt>

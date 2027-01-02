@@ -15,6 +15,8 @@
 import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/learn/MathText";
+import { CLUSTER_BY_DOMAIN, SUBJECT_LABEL, type SATDomain } from "@/lib/question-bank/domains";
+import { useSure } from "@/app/admin/_portal/sure";
 import { stemLine } from "@/lib/admin/math-line";
 import { WbPill, formatDateTime } from "@/components/admin/workbench";
 import {
@@ -31,6 +33,7 @@ export default function RejectedClient({ rows }: Props) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const { sure, sheet } = useSure();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [banner, setBanner] = useState<
     { kind: "ok"; text: string } | { kind: "err"; text: string } | null
@@ -53,11 +56,11 @@ export default function RejectedClient({ rows }: Props) {
       if (r.restored) {
         setBanner({
           kind: "ok",
-          text: `Restored to bank (id ${r.restoredQuestionId?.slice(0, 8)}…). Find it on /admin/questions/review.`,
+          text: `Put back in the bank. Find it on the question review page.`,
         });
         startTransition(() => router.refresh());
       } else {
-        setBanner({ kind: "err", text: "Restore failed — row not found." });
+        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
     } catch (err) {
       console.error(err);
@@ -71,24 +74,22 @@ export default function RejectedClient({ rows }: Props) {
   }
 
   async function handleHardDelete(rejectedId: string, preview: string | null) {
-    if (
-      !confirm(
-        `Permanently delete this rejected question?\n\n` +
-          `"${(preview ?? "(no preview)").slice(0, 140)}"\n\n` +
-          `This drops the snapshot for good — no undo. The original was already removed from ` +
-          `the bank when you rejected it; this just clears the recovery row.`
-      )
-    )
-      return;
+    const yes = await sure({
+      title: "Delete this question for good?",
+      say: `You cannot bring it back. ${preview ? `It starts: ${preview.slice(0, 140)}` : "Its words were not kept."}`,
+      yes: "Delete it",
+      ends: true,
+    });
+    if (!yes) return;
     setPendingId(rejectedId);
     setBanner(null);
     try {
       const r = await actionHardDeleteRejectedQuestion(rejectedId);
       if (r.deleted) {
-        setBanner({ kind: "ok", text: "Permanently deleted." });
+        setBanner({ kind: "ok", text: "Deleted for good." });
         startTransition(() => router.refresh());
       } else {
-        setBanner({ kind: "err", text: "Delete failed — row not found." });
+        setBanner({ kind: "err", text: "That question is not here anymore." });
       }
     } catch (err) {
       console.error(err);
@@ -112,6 +113,7 @@ export default function RejectedClient({ rows }: Props) {
 
   return (
     <>
+      {sheet}
       {banner && (
         <div
           className="wb-alert"
@@ -185,9 +187,9 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
                 <MathText text={stemLine(questionText)} />
               </span>
             ) : (
-              "(no preview captured)"
+              "No words kept"
             )}
-            {row.rejected_reason && <small>Reason on file</small>}
+            {row.rejected_reason && <small>Has a reason</small>}
             <button
               type="button"
               className="wb-btn"
@@ -212,8 +214,14 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
         </td>
         <td data-label="Subject">
           <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
-            {row.subject && <WbPill tone="neutral">{row.subject}</WbPill>}
-            {row.domain && <WbPill tone="neutral">{row.domain}</WbPill>}
+            {row.subject && (
+              <WbPill tone="neutral">{SUBJECT_LABEL[row.subject] ?? row.subject}</WbPill>
+            )}
+            {row.domain && (
+              <WbPill tone="neutral">
+                {CLUSTER_BY_DOMAIN[row.domain as SATDomain] ?? row.domain}
+              </WbPill>
+            )}
             {!row.subject && !row.domain && "—"}
           </span>
         </td>

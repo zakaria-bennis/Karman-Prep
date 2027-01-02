@@ -5,20 +5,24 @@ import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { count, outOf } from "@/components/portal-kit/format";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { Way } from "./Way";
+import h from "./head.module.css";
 import s from "./school.module.css";
 
 export function Head({
   title,
   back,
   actions,
+  under,
 }: {
   title: string;
   back?: { href: string; label: string };
   actions?: ReactNode;
+  /** On a phone the actions have a full line of their own under the name. */
+  under?: boolean;
 }) {
   return (
     <header
-      className={s.head}
+      className={`${s.head} ${h.head} ${under ? h.under : ""}`}
       data-words={title.split(/\s+/).every((w) => w.length <= 20) || undefined}
     >
       {back ? (
@@ -26,7 +30,7 @@ export function Head({
       ) : (
         <h1 className={shell.title}>{title}</h1>
       )}
-      {actions && <div className={s.actions}>{actions}</div>}
+      {actions && <div className={`${s.actions} ${h.row}`}>{actions}</div>}
     </header>
   );
 }

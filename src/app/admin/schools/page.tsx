@@ -2,8 +2,10 @@
 // each with its last day, whether it is paid, and who runs it (ManageSchool.tsx).
 import type { Metadata } from "next";
 import { loadSchoolRequests, loadSchoolsOnFile } from "@/lib/admin/school-requests";
-import { adb, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { nameIn, titled } from "@/lib/admin/portal/titles";
+import { schoolCounts } from "@/lib/admin/portal/school-counts";
+import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import {
   Chip,
   Empty,
@@ -25,7 +27,16 @@ import { NewSchool } from "./NewSchool";
 import { ScrollHere } from "./ScrollHere";
 import { nextLastDay, sameLastDay } from "./schemas";
 
-export const metadata: Metadata = { title: "Schools | Karman admin" };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const { school } = await searchParams;
+  return titled("Schools", async () =>
+    typeof school === "string" ? nameIn("schools", school) : null
+  );
+}
 export const dynamic = "force-dynamic";
 
 const STANDING: Record<Standing, [string, Tone]> = {
@@ -44,19 +55,20 @@ export default async function SchoolsPage({
   const sp = await searchParams;
   const focus = typeof sp.school === "string" ? sp.school : null;
   const now = Date.now();
-  const [requests, schools, seats, classes] = await Promise.all([
+  const [requests, schools, counts] = await Promise.all([
     loadSchoolRequests(),
     loadSchoolsOnFile(),
-    rows<{ school_id: string }>(
-      adb().from("school_seats").select("school_id").is("removed_at", null)
-    ),
-    rows<{ school_id: string }>(adb().from("school_classes").select("school_id")),
+    schoolCounts(),
   ]);
+  if (!counts || schools.error) return <DidntLoad />;
+  const { seatsOf, classesOf } = counts;
   const open = requests.rows.filter((r) => !r.schoolId && !r.notGoingAhead);
   const turnedDown = requests.rows.filter((r) => !r.schoolId && r.notGoingAhead);
-  const list = schools.rows ?? [];
-  const seatsOf = (id: string) => seats.filter((s) => s.school_id === id).length;
-  const classesOf = (id: string) => classes.filter((c) => c.school_id === id).length;
+  const list = schools.rows;
+  // a closed school has no seats to speak of, as on Money
+  const running = list.filter((s) => s.standing !== "closed");
+  const closed = list.length - running.length;
+  const all = (of: (school: string) => number) => running.reduce((n, s) => n + of(s.id), 0);
 
   return (
     <div className={ui.stack}>
@@ -68,9 +80,13 @@ export default async function SchoolsPage({
             note="Asked for a call"
             tone={open.length ? "warn" : undefined}
           />
-          <Figure label="Schools" value={show(list.length)} />
-          <Figure label="Seats" value={show(seats.length)} note="Students seated" />
-          <Figure label="Classes" value={show(classes.length)} />
+          <Figure
+            label="Schools"
+            value={show(running.length)}
+            note={closed ? `And ${show(closed)} closed` : undefined}
+          />
+          <Figure label="Seats" value={show(all(seatsOf))} note="Students seated" />
+          <Figure label="Classes" value={show(all(classesOf))} />
         </Figures>
       </Pane>
 
@@ -80,7 +96,7 @@ export default async function SchoolsPage({
             When a school books a call from the Schools page, it shows here.
           </Empty>
         ) : (
-          <Rows label="School call requests">
+          <Rows line label="School call requests">
             {open.map((r) => (
               <Row
                 key={r.id}
@@ -88,7 +104,7 @@ export default async function SchoolsPage({
                 detail={[
                   r.name,
                   r.role,
-                  r.students ? `${r.students} students` : null,
+                  r.students ? (r.students === "1" ? "1 student" : `${r.students} students`) : null,
                   r.callTime ? `call ${r.callTime}` : null,
                   r.phone ? formatPhone(r.phone) : r.email,
                 ]
@@ -107,7 +123,7 @@ export default async function SchoolsPage({
         )}
         {turnedDown.length > 0 && (
           <Sub summary="Not going ahead" end={show(turnedDown.length)}>
-            <Rows label="Requests not going ahead">
+            <Rows line label="Requests not going ahead">
               {turnedDown.map((r) => (
                 <Row
                   key={r.id}
@@ -125,7 +141,7 @@ export default async function SchoolsPage({
         {list.length === 0 ? (
           <Empty title="No schools yet">Make a school from a request, or with New school.</Empty>
         ) : (
-          <Rows label="Schools on file">
+          <Rows line label="Schools on file">
             {list.map((s) => {
               const [word, tone] = STANDING[s.standing];
               return (
@@ -137,8 +153,8 @@ export default async function SchoolsPage({
                       (s.invited.length
                         ? `${s.invited[0].email} (invited)`
                         : "No administrator yet"),
-                    seatsOf(s.id) === 1 ? "1 seat" : `${seatsOf(s.id)} seats`,
-                    classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
+                    seatsOf(s.id) === 1 ? "1 seat" : `${show(seatsOf(s.id))} seats`,
+                    classesOf(s.id) === 1 ? "1 class" : `${show(classesOf(s.id))} classes`,
                     s.standing === "closed"
                       ? null
                       : `${{ free: "free until", paid: "paid until", over: "license ended" }[s.standing]} ${formatLongDate(s.until)}`,

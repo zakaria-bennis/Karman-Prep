@@ -13,7 +13,7 @@
   --wb-accent-ink: var(--accent-ink, #fff);
   --wb-good: var(--good, #2f6b45);
   --wb-bad: var(--late, #a52c18);
-  --wb-warn: #8a5a00;
+  --wb-warn: var(--warn, #8a5a00);
   color: var(--wb-ink);
   font-family: var(--font-sans, inherit);
   font-variant-numeric: lining-nums tabular-nums;
@@ -23,11 +23,6 @@
   min-width: 0;
   padding-block: 18px;
   container-type: inline-size;
-}
-@media (prefers-color-scheme: dark) {
-  .wb {
-    --wb-warn: #f2c46d;
-  }
 }
 
 .wb-head {
@@ -100,9 +95,15 @@
   font-size: 0.85rem;
   text-decoration: none;
 }
-.wb-tab[aria-current="page"] {
-  border-color: var(--wb-ink);
-  font-weight: 600;
+/* the chosen one: filled, with a full ring of ink. Two classes deep, because the shell takes the border and the
+   ground off every button inside it, and the chosen tab looked like the others */
+.wb .wb-tab {
+  box-shadow: inset 0 0 0 1px var(--wb-line);
+}
+.wb .wb-tab[aria-current="page"] {
+  background: color-mix(in srgb, var(--wb-ink) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--wb-ink);
+  font-weight: 700;
 }
 .wb-tab small {
   color: var(--wb-mute);
@@ -183,6 +184,21 @@
   color: var(--wb-accent-ink);
 }
 .wb-btn[data-variant="danger"] {
+  border-color: var(--wb-bad);
+  color: var(--wb-bad);
+}
+/* inside the portal: its shell takes the border, the ground and the color off every button in it, at more weight
+   than one class, so a main button showed as plain words, and as white words on pale yellow under a mouse */
+.wb button.wb-btn {
+  border: 1px solid var(--wb-line);
+  color: var(--wb-ink);
+}
+.wb button.wb-btn[data-variant="primary"] {
+  border-color: var(--wb-accent);
+  background: var(--wb-accent);
+  color: var(--wb-accent-ink);
+}
+.wb button.wb-btn[data-variant="danger"] {
   border-color: var(--wb-bad);
   color: var(--wb-bad);
 }

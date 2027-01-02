@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { fullName } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
+import { personName, titled } from "@/lib/admin/portal/titles";
 import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
 import { centsToDollars, computePayoutSplit } from "@/lib/scholarship/payout-split";
 import {
@@ -32,7 +33,17 @@ import Decision from "./Decision";
 import s from "./claim.module.css";
 import { Pill } from "@/components/portal-kit/kit";
 
-export const metadata: Metadata = { title: "Scholarship claim | Karman admin" };
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const p = await params;
+  return titled("Scholarship claim", async () => {
+    const claim = z.guid().safeParse(p.id).success ? await getClaim(p.id) : null;
+    return claim && personName(claim.user_id);
+  });
+}
 export const dynamic = "force-dynamic";
 
 const nameOf = (

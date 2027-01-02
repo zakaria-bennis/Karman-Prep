@@ -299,7 +299,7 @@ export async function actionViewAs(
     if (v.mode === "role") {
       if (user.kind === "helper") throw new Refusal("Pick one of the sample people instead.");
       await started({ role: v.role });
-      await setViewAs(v.role, null);
+      await setViewAs(v.role, null, "studio");
       return { role: v.role, name: null };
     }
     const who = await accountName(v.userId);
@@ -314,7 +314,7 @@ export async function actionViewAs(
         "This sample account is linked to a real person, so the studio can't open it."
       );
     await started({ userId: v.userId, role: who.role });
-    await setViewAs(who.role as ViewAsRole, v.userId);
+    await setViewAs(who.role as ViewAsRole, v.userId, "studio");
     return { role: who.role, name: who.name };
   });
 }

@@ -232,6 +232,21 @@
   box-shadow: none;
 }
 
+/* in the hand: nothing smaller than the portal's small words, and its buttons the portal's shape */
+@media screen and (max-width: 719px) {
+  .glance span,
+  .mapRow,
+  .foot,
+  .table thead th {
+    font-size: 13px;
+  }
+
+  .btn {
+    border-radius: 12px;
+    font-size: 16px;
+  }
+}
+
 /* the paper's own margin, whatever the browser's is set to */
 @page {
   margin: 14mm;

@@ -5,7 +5,7 @@ import { PAGE_SIZE } from "@/lib/admin/question-list";
 
 const n = (value: number) => value.toLocaleString("en-US");
 const BUTTON =
-  "inline-flex min-h-11 items-center rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-3 text-sm font-medium text-[color:var(--ink)]";
+  "inline-flex min-h-11 items-center max-sm:flex-1 max-sm:justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-3 text-sm font-medium text-[color:var(--ink)]";
 
 export function Pager({
   page,
@@ -35,7 +35,7 @@ export function Pager({
   return (
     <nav aria-label="Pages" className="flex flex-wrap items-center gap-2 py-2">
       {step(page - 1, "Previous page")}
-      <span className="px-1 text-sm tabular-nums text-[color:var(--ink)]">
+      <span className="px-1 text-sm tabular-nums text-[color:var(--ink)] max-sm:order-first max-sm:basis-full">
         {n(from)} to {n(Math.min(total, page * PAGE_SIZE))} of {n(total)}
       </span>
       {step(page + 1, "Next page")}

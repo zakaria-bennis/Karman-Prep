@@ -781,6 +781,25 @@
   font-size: 0;
   opacity: 0;
 }
+/* the smallest phones: Back is its arrow there too, or the count runs under Hint */
+@media (max-width: 359px) {
+  .compact .bottomBar > .barButton {
+    flex: none;
+    gap: 0;
+    width: 44px;
+    min-width: 44px;
+  }
+  .compact .bottomBar > .barButton .barWord {
+    font-size: 0;
+    opacity: 0;
+  }
+  .compact .bottomBar .counter {
+    padding: 0 2px;
+  }
+  .compact .bottomBar .counter svg {
+    display: none;
+  }
+}
 
 /* Question area. */
 .area {

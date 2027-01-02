@@ -18,6 +18,8 @@ import {
   actionReopenScholarship,
   actionRerunScholarshipCheck,
 } from "../actions";
+import { LongLine, LongText } from "../../_portal/long";
+import { useDraft, useFormDraft } from "../../_portal/draft";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -46,17 +48,30 @@ export default function Decision(p: Props) {
   const router = useRouter();
   const { busy, problem, press } = usePress();
   const [said, setSaid] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const [reason, setReason] = useState("");
+  // the same words as in this claim's row on Today
+  const { words: note, change: setNote, letGo: noteSaved } = useDraft(`claim-note:${p.claimId}`);
+  const {
+    words: reason,
+    change: setReason,
+    letGo: reasonSaved,
+  } = useDraft(`claim-reason:${p.claimId}`);
   const [rejecting, setRejecting] = useState(false);
   const [paymentId, setPaymentId] = useState("");
-  const [paidOn, setPaidOn] = useState(today);
-  const [reference, setReference] = useState("");
+  const {
+    form: sent,
+    put,
+    letGo: transferSaved,
+  } = useFormDraft(`claim-transfer:${p.claimId}`, {
+    paidOn: today(),
+    reference: "",
+  });
+  const { paidOn, reference } = sent;
 
   const claimId = p.claimId;
-  const go = (name: string, work: () => Promise<Result>, done: string) => {
+  const go = (name: string, work: () => Promise<Result>, done: string, saved?: () => void) => {
     setSaid(null);
     return press(name, work, () => {
+      saved?.();
       setSaid(done);
       setRejecting(false);
       router.refresh();
@@ -74,11 +89,11 @@ export default function Decision(p: Props) {
         <>
           <label className={ui.field}>
             <span>Why (the student sees this)</span>
-            <textarea
+            <LongText
               className={ui.textarea}
               rows={3}
               value={reason}
-              maxLength={2000}
+              most={2000}
               onChange={(e) => setReason(e.target.value)}
             />
           </label>
@@ -88,7 +103,12 @@ export default function Decision(p: Props) {
               className={kit.danger}
               disabled={busy !== null || reason.trim().length < 3}
               onClick={() =>
-                go("reject", () => actionRejectScholarship({ claimId, reason }), "Rejected.")
+                go(
+                  "reject",
+                  () => actionRejectScholarship({ claimId, reason }),
+                  "Rejected.",
+                  reasonSaved
+                )
               }
             >
               Reject it
@@ -110,11 +130,11 @@ export default function Decision(p: Props) {
           {!p.approveBlock && (
             <label className={ui.field}>
               <span>{needsNote ? "What you checked by hand" : "Note, if you want one"}</span>
-              <textarea
+              <LongText
                 className={ui.textarea}
                 rows={2}
                 value={note}
-                maxLength={2000}
+                most={2000}
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
@@ -129,7 +149,8 @@ export default function Decision(p: Props) {
                 go(
                   "approve",
                   () => actionApproveScholarship({ claimId, report: p.report, note }),
-                  "Approved. The refund is next."
+                  "Approved. The refund is next.",
+                  noteSaved
                 )
               }
             >
@@ -207,7 +228,8 @@ export default function Decision(p: Props) {
             void go(
               "bonus",
               () => actionMarkScholarshipBonusPaid({ claimId, paidOn, reference }),
-              "Recorded. The scholarship is paid."
+              "Recorded. The scholarship is paid.",
+              transferSaved
             );
           }}
         >
@@ -224,16 +246,16 @@ export default function Decision(p: Props) {
                 value={paidOn}
                 max={today()}
                 required
-                onChange={(e) => setPaidOn(e.target.value)}
+                onChange={(e) => put({ paidOn: e.target.value })}
               />
             </label>
             <label className={ui.field}>
               <span>Bank reference</span>
-              <input
+              <LongLine
                 className={ui.input}
                 value={reference}
-                maxLength={120}
-                onChange={(e) => setReference(e.target.value)}
+                most={120}
+                onChange={(e) => put({ reference: e.target.value })}
               />
             </label>
           </div>

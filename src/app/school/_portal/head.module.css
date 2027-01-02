@@ -1,0 +1,51 @@
+/* What a page can do, on a phone (Head's `under`, bits.tsx): one full line under its name, edge to edge, where the
+   same buttons stood at the right of a second line. Twice, to stand above the head's own rules. */
+@media (max-width: 719px) {
+  .under.under .row {
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+
+  .under .row > * {
+    flex: 1 1 auto;
+  }
+
+  .under .row > button,
+  .under .row > a {
+    padding-inline: 12px;
+  }
+
+  /* tabs that stand on the painting have the glass of the buttons that do */
+  .under.under .row > [role="group"] {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
+  /* a class that meets on Zoom has one more: its link keeps the settings company, and the two that start work
+     have the next line */
+  .under .row > a[target="_blank"] {
+    order: -1;
+    flex-basis: calc(100% - 52px);
+  }
+
+  .under .row:has(> a[target="_blank"]) > button:first-of-type {
+    order: -2;
+  }
+}
+
+/* the smallest phones: a button that goes under a page's name fills its line (a class's settings alone stay a small
+   square), and Assign stands without its plus, so the three share one line */
+@media (max-width: 374px) {
+  .head.head:has([data-page-bar]) .row:not(:has(> :only-child > svg)) {
+    flex: 1 1 auto;
+  }
+
+  .head.head:has([data-page-bar]) .row > :not(:has(> svg)) {
+    flex: 1 1 auto;
+  }
+
+  .under .row > :last-child:not(:only-child) > svg {
+    display: none;
+  }
+}

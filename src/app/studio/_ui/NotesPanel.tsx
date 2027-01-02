@@ -14,6 +14,7 @@ import {
   Type,
   X,
 } from "lucide-react";
+import { useDraft } from "@/app/admin/_portal/draft";
 import { pageById } from "@/lib/page-studio/inventory";
 import type { NoteStatus } from "@/lib/page-studio/schemas";
 import type { StudioNote } from "@/lib/page-studio/types";
@@ -165,7 +166,8 @@ function NoteCard({
   onStatus: (s: "done" | "dismissed" | "sent") => void;
   onReply: (body: string) => Promise<boolean>;
 }) {
-  const [reply, setReply] = useState("");
+  const { words: reply, change: setReply, reset } = useDraft(`studio-answer:${n.id}`);
+  const [asking, setAsking] = useState(false);
   const status = STATUS[n.status];
   const page = pageById(n.pageKey);
   const closed = n.status === "done" || n.status === "dismissed";
@@ -211,7 +213,7 @@ function NoteCard({
           className={styles.replyForm}
           onSubmit={async (e) => {
             e.preventDefault();
-            if (reply.trim() && (await onReply(reply.trim()))) setReply("");
+            if (reply.trim() && (await onReply(reply.trim()))) reset();
           }}
         >
           <textarea
@@ -244,11 +246,46 @@ function NoteCard({
           </button>
         )}
         {!closed && (
-          <button type="button" className={styles.ghost} onClick={onDelete}>
+          <button
+            type="button"
+            className={styles.ghost}
+            // a dropped note can be reopened; a deleted one is gone, so that is asked first
+            onClick={() => (n.status === "draft" ? setAsking(true) : onDelete())}
+          >
             <Trash2 size={13} aria-hidden /> {n.status === "draft" ? "Delete" : "Drop"}
           </button>
         )}
       </div>
+      {asking && (
+        <div
+          className={styles.thread}
+          role="group"
+          aria-label="Delete this note?"
+          onKeyDown={(e) => e.key === "Escape" && setAsking(false)}
+        >
+          <p>Delete this note? It is gone for good.</p>
+          <div className={styles.cardActions}>
+            <button
+              type="button"
+              className={styles.ghost}
+              onClick={() => {
+                setAsking(false);
+                onDelete();
+              }}
+            >
+              Delete it
+            </button>
+            <button
+              type="button"
+              className={styles.ghost}
+              autoFocus
+              onClick={() => setAsking(false)}
+            >
+              Keep it
+            </button>
+          </div>
+        </div>
+      )}
     </article>
   );
 }

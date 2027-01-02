@@ -7,6 +7,8 @@
   right: 8px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  /* never wider than the bar, whatever the longest name: Close stays in it */
+  grid-template-columns: minmax(0, 1fr);
   max-height: min(78dvh, 620px);
   margin: 0 auto;
   max-width: 640px;
@@ -60,7 +62,8 @@
 
 /* the bar opens with the caret in it, and its line says so: no square ring round the words */
 .bar .field input:focus-visible {
-  outline: none;
+  /* the site's own ring, src/app/globals.css, outweighs it otherwise */
+  outline: none !important;
 }
 
 .field:has(input:focus-visible) {
@@ -143,6 +146,31 @@
   text-align: center;
   color: color-mix(in srgb, var(--ink) 60%, transparent);
   font-weight: 600;
+}
+
+@media (max-width: 719px) {
+  .bar {
+    border-radius: 24px;
+  }
+
+  .field {
+    padding-right: 8px;
+  }
+
+  .bar .field input {
+    font-size: 16px;
+  }
+
+  .esc {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .bar .group {
+    font-size: 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

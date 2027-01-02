@@ -25,6 +25,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { KARMAN_AUTH_ROUTES } from "@/lib/auth/routes";
 import { ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { clientIp, withinLimit } from "@/lib/security/rate-limit";
+import { endsStudioView } from "@/lib/admin/view-as-studio";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
 import { backstopFrom, isUnknownAddress } from "@/lib/routes/known";
@@ -68,6 +69,7 @@ const isMaintenanceExempt = createRouteMatcher([
   "/api/consent", // the session-replay consent banner, shown to signed-out visitors too
   "/api/ask", // the home page's question bar; the route caps how often it answers
   "/api/build", // which build is serving: a page left open across a deploy asks before it reloads
+  "/api/view-as/end", // takes the asker's own "view as" cookies away, signed in or not
   "/api/up", // asked every half hour from outside: do the site and its database answer
   "/api/numbers", // the week in counts; its own key opens it (NUMBERS_KEY)
   "/api/track", // first-party usage events; the route applies the consent rules itself
@@ -124,6 +126,7 @@ const isPublicRoute = createRouteMatcher([
   "/api/consent/school",
   "/api/ask",
   "/api/build",
+  "/api/view-as/end",
   "/api/up",
   "/api/track",
   "/api/numbers",
@@ -282,6 +285,8 @@ export default async function middleware(request: NextRequest, event: NextFetchE
       withinLimit("form", `site-lock:${clientIp(request.headers)}`)
     );
     if (locked) return locked;
+    const ended = endsStudioView(request);
+    if (ended) return NextResponse.redirect(new URL(ended, request.url), 307);
   }
   return innerMiddleware(request, event);
 }

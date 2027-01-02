@@ -16,32 +16,9 @@
 // ============================================================
 
 import { MATH_NODES, RW_NODES } from "@/data/curriculum";
+import { CLUSTER_BY_DOMAIN, SAT_DOMAINS, type SATDomain } from "./domains";
 
-export const SAT_DOMAINS = [
-  "algebra",
-  "advanced_math",
-  "geometry",
-  "data_analysis",
-  "info_ideas",
-  "craft_structure",
-  "expression_ideas",
-  "conventions",
-] as const;
-
-export type SATDomain = (typeof SAT_DOMAINS)[number];
-
-/** Display label for the cluster a domain belongs to.
- *  Written into `quiz_questions.topic_cluster` by the routine. */
-export const CLUSTER_BY_DOMAIN: Record<SATDomain, string> = {
-  algebra: "Algebra",
-  advanced_math: "Advanced Math",
-  geometry: "Geometry & Trigonometry",
-  data_analysis: "Problem-Solving & Data Analysis",
-  info_ideas: "Information & Ideas",
-  craft_structure: "Craft & Structure",
-  expression_ideas: "Expression of Ideas",
-  conventions: "Standard English Conventions",
-};
+export * from "./domains";
 
 /** Accepted spellings of a domain's cluster label. Some reviewed import batches wrote
  *  "and" where the canonical label uses "&"; the delivery seal covers that stored text,

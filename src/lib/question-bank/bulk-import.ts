@@ -28,6 +28,7 @@ import {
 } from "@/lib/question-bank/import-core";
 import type { AnswerSource, ImportFlagType, ImportStatus } from "@/types/quiz";
 import { isValidDomain, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { answersWrong } from "@/lib/question-bank/read-file";
 import crypto from "node:crypto";
 
 export interface BulkImportRow {
@@ -67,6 +68,8 @@ export interface BulkImportRow {
    *  rewritten to the resulting public URL. */
   image_url?: string;
   image_alt?: string;
+  /** Where it stands in its file (read-file.ts): what every message calls it by. */
+  row?: number;
 }
 
 export type BulkImportResult = ImportBatchSummary;
@@ -177,6 +180,13 @@ export async function bulkImportRows(
 
   for (let i = 0; i < rows.length; i++) {
     const raw = autoFlagImageRows(rows[i]);
+    const row = raw.row ?? i + 1;
+    const wrong = answersWrong(rows[i]);
+    if (wrong) {
+      summary.errored++;
+      summary.errors.push({ row, message: wrong });
+      continue;
+    }
 
     // Subject derivation: panel-level override OR derive from domain.
     let rowSubject: "reading" | "math" | null = subject;
@@ -192,7 +202,7 @@ export async function bulkImportRows(
       } else {
         summary.errored++;
         summary.errors.push({
-          row: i + 2,
+          row,
           message: "row has no domain and no panel-level subject — cannot derive subject",
         });
         continue;
@@ -204,7 +214,7 @@ export async function bulkImportRows(
     // unusual; the audit/admin UI always sets domain per row.
     if (!raw.domain) {
       summary.errored++;
-      summary.errors.push({ row: i + 2, message: "row missing domain" });
+      summary.errors.push({ row, message: "row missing domain" });
       continue;
     }
 
@@ -258,7 +268,7 @@ export async function bulkImportRows(
       } else if (!result.inserted) {
         summary.errored++;
         summary.errors.push({
-          row: i + 2,
+          row,
           message: result.errors.join("; ") || "unknown error",
         });
       } else if (result.flagged_for_review) {
@@ -269,7 +279,7 @@ export async function bulkImportRows(
     } catch (err) {
       summary.errored++;
       summary.errors.push({
-        row: i + 2,
+        row,
         message: err instanceof Error ? err.message : String(err),
       });
     }

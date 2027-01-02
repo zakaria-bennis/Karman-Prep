@@ -114,14 +114,14 @@ describe("GraderVotesBadge — v2 (gemini/groq) keys map correctly", () => {
 });
 
 describe("GraderVotesBadge — defensive paths", () => {
-  it("shows Ungraded hint when votes is null", () => {
+  it("says nobody checked it when votes is null", () => {
     render(<GraderVotesBadge votes={null} storedAnswer="A" />);
-    expect(screen.getByText(/Ungraded/i)).toBeInTheDocument();
+    expect(screen.getByText("No AI has checked this answer yet")).toBeInTheDocument();
   });
 
-  it("shows Ungraded hint when votes is malformed (not an object)", () => {
+  it("says nobody checked it when votes is malformed (not an object)", () => {
     render(<GraderVotesBadge votes={"oops" as unknown as null} storedAnswer="A" />);
-    expect(screen.getByText(/Ungraded/i)).toBeInTheDocument();
+    expect(screen.getByText("No AI has checked this answer yet")).toBeInTheDocument();
   });
 
   it("renders dashes for voters who didn't vote (sparse pass1)", () => {

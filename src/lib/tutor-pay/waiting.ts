@@ -3,7 +3,7 @@ import "server-only";
  * Tutor pay that waits for the founder's yes, a tutor at a time: for Today and the number on Money. The
  * same sessions Money, Tutor pay calls "Ready" (./load.ts). The caller has checked the admin role.
  */
-import { adb, fullName } from "@/lib/admin/portal/db";
+import { adb, fullName, namesApart } from "@/lib/admin/portal/db";
 import { must, peopleBy } from "@/lib/admin/portal/needs-read";
 import { payNeedsApproval } from "./setting";
 
@@ -39,6 +39,7 @@ export async function payWaiting(now = Date.now()): Promise<PayWaiting[]> {
     "id",
     ready.map((s) => s.tutor_id)
   );
+  const names = namesApart(who.values());
   const out = new Map<string, PayWaiting>();
   for (const s of ready) {
     const u = who.get(s.tutor_id);
@@ -46,7 +47,7 @@ export async function payWaiting(now = Date.now()): Promise<PayWaiting[]> {
     if (!u || u.role !== "tutor") continue;
     const t = out.get(u.id) ?? {
       tutorId: u.id,
-      name: fullName(u),
+      name: names.get(u.id) ?? fullName(u),
       sessions: 0,
       dollars: 0,
       since: s.scheduled_start,

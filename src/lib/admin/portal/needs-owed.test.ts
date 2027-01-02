@@ -103,6 +103,14 @@ describe("tutor pay that waits for his yes", () => {
       ["Tia Test", "2 sessions to approve, $85", "2026-08-01T18:00:00Z"],
     ]);
   });
+  it("tells two tutors of one name apart", async () => {
+    m.tables.users = [user("t", "Tia", "tutor"), user("v", "Tia", "tutor")];
+    m.tables.sessions = [session(), session({ tutor_id: "v" })];
+    expect((await tutorPay(now)).map((n) => n.title)).toEqual([
+      "Tia Test, t@example.invalid",
+      "Tia Test, v@example.invalid",
+    ]);
+  });
   it("shows nothing while pay does not wait for approval", async () => {
     m.tables.sessions = [session()];
     m.tables.tutor_pay_settings = [{ id: true, needs_approval: false }];

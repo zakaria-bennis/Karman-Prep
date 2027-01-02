@@ -8,7 +8,7 @@
 
 import { ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { QuizDifficulty, QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
+import type { QuizDifficultyLevel, QuizQuestionWithChoices } from "@/types/quiz";
 import { DIFFICULTY_LEVEL_HEX } from "@/types/quiz";
 import { QuestionCard } from "./QuestionCard";
 
@@ -18,7 +18,7 @@ export function TabsView({
   nodeId,
   activeId,
   onActiveChange,
-  onDifficultyChange,
+  onLevelChange,
   onDelete,
   onImageChanged,
 }: {
@@ -27,7 +27,7 @@ export function TabsView({
   nodeId: string;
   activeId: string | null;
   onActiveChange: (id: string | null) => void;
-  onDifficultyChange: (qid: string, d: QuizDifficulty) => void;
+  onLevelChange: (qid: string, level: QuizDifficultyLevel) => void;
   onDelete: (qid: string) => void;
   onImageChanged: (qid: string, url: string | null, path: string | null) => void;
 }) {
@@ -52,6 +52,8 @@ export function TabsView({
           return (
             <button
               key={q.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => onActiveChange(q.id)}
               className={cn(
                 "flex min-w-[3.25rem] items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-bold tabular-nums transition-colors",
@@ -88,7 +90,7 @@ export function TabsView({
           question={active}
           questionNumber={questionNumberMap.get(active.id) ?? 0}
           nodeId={nodeId}
-          onDifficultyChange={(d) => onDifficultyChange(active.id, d)}
+          onLevelChange={(l) => onLevelChange(active.id, l)}
           onDelete={() => {
             onDelete(active.id);
             onActiveChange(null);

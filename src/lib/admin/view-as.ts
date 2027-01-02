@@ -5,11 +5,13 @@
 // "Server-side caching enabled for public pages", 2026-12-10).
 import "server-only";
 import { cookies } from "next/headers";
+import { openSchoolRoles, schoolWord } from "@/lib/admin/portal/school-staff";
 import { viewAsFor } from "@/lib/auth/real-admin";
 import { createAdminClient } from "@/lib/supabase/server";
 import { IMPERSONATE_COOKIE, IMPERSONATE_USER_COOKIE } from "@/lib/supabase/queries/admin";
 
 export interface ViewAs {
+  /** Their account's role, or what they are at their school ("School administrator"). */
   role: string;
   /** The person's name (or email) when the admin views the site as one person, not only a role. */
   userName: string | null;
@@ -26,16 +28,22 @@ export async function readViewAs(): Promise<ViewAs | null> {
   if (!role) return null;
 
   let userName: string | null = null;
+  let atSchool: string | undefined;
   if (userId) {
-    const { data } = await createAdminClient()
-      .from("users")
-      .select("first_name, last_name, email")
-      .eq("id", userId)
-      .maybeSingle();
+    const [{ data }, schools] = await Promise.all([
+      createAdminClient()
+        .from("users")
+        .select("first_name, last_name, email")
+        .eq("id", userId)
+        .maybeSingle(),
+      // unread, they are called what their account is
+      openSchoolRoles([userId]).catch(() => new Map<string, string>()),
+    ]);
+    atSchool = schools.get(userId);
     if (data) {
       const full = [data.first_name, data.last_name].filter(Boolean).join(" ").trim();
       userName = full || (data.email as string | null) || null;
     }
   }
-  return { role, userName };
+  return { role: atSchool ? schoolWord(atSchool) : role, userName };
 }

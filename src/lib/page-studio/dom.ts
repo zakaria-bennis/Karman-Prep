@@ -153,6 +153,22 @@ export function textTarget(start: Element): Element | null {
   return null;
 }
 
+/** What the arrow keys stop at, in the order of the page: whatever holds words and can be seen, a paragraph with a
+ *  bold word in it once. */
+export function wordStops(doc: Document): Element[] {
+  const out: Element[] = [];
+  const walk = (el: Element) => {
+    if (NOT_WORDS.has(el.tagName.toUpperCase())) return;
+    if (!hasOwnText(el)) return Array.from(el.children).forEach(walk);
+    const { width, height } = el.getBoundingClientRect();
+    // one pixel is for screen readers only
+    if (width <= 1 || height <= 1) return;
+    if (doc.defaultView?.getComputedStyle(el).visibility !== "hidden") out.push(el);
+  };
+  if (doc.body) walk(doc.body);
+  return out;
+}
+
 function textNodes(el: Element): Text[] {
   const out: Text[] = [];
   const walker = el.ownerDocument.createTreeWalker(el, 4);

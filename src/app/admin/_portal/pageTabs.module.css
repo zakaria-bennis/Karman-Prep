@@ -27,10 +27,23 @@
   }
 }
 
-/* Money's five all fit across a phone, none cut at the edge */
+/* Money's five all fit across a phone, none cut at the edge; on a smaller one the strip slides under the finger,
+   and the word cut at its edge says so */
 @media (max-width: 420px) {
   .tabs a {
     padding: 0 7px;
-    font-size: 15px;
+  }
+
+  .tabs.tabs {
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+}
+
+@media (max-width: 384px) {
+  .tabs a {
+    padding: 0 12px;
   }
 }

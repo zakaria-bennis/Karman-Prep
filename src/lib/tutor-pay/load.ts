@@ -4,7 +4,7 @@ import "server-only";
  * of the last 120 days with where their pay stands. The caller has checked the admin role
  * (adminPage). The rules are in ./rules.ts.
  */
-import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, fullName, namesApart, rows } from "@/lib/admin/portal/db";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { payStateOf, payTotals, type PayState, type PayTotals } from "./rules";
 import { payNeedsApproval } from "./setting";
@@ -99,6 +99,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       rows<{
         session_id: string;
         student: {
+          id: string;
           first_name: string | null;
           last_name: string | null;
           email: string | null;
@@ -107,7 +108,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         db
           .from("bookings")
           .select(
-            "session_id, student:users!bookings_student_id_fkey(first_name, last_name, email)"
+            "session_id, student:users!bookings_student_id_fkey(id, first_name, last_name, email)"
           )
           .in("session_id", part)
       )
@@ -118,7 +119,11 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
         )
       : Promise.resolve([]),
   ]);
-  const studentOf = new Map(bookings.map((b) => [b.session_id, fullName(b.student)]));
+  const students = namesApart(bookings.flatMap((b) => b.student ?? []));
+  const names = namesApart(tutors);
+  const studentOf = new Map(
+    bookings.map((b) => [b.session_id, students.get(b.student?.id ?? "") ?? fullName(b.student)])
+  );
   const classOf = new Map(cohorts.map((c) => [c.id, c.name]));
 
   const out: PayTutor[] = tutors.map((t) => {
@@ -141,7 +146,7 @@ export async function loadTutorPay(now = Date.now()): Promise<TutorPay> {
       .filter((s) => s.state !== "none");
     return {
       id: t.id,
-      name: fullName(t),
+      name: names.get(t.id) ?? fullName(t),
       rate: num(t.hourly_rate),
       bank: !!t.stripe_payouts_enabled,
       totals: payTotals(mine),

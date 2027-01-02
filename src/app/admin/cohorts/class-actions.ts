@@ -8,8 +8,16 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { logAdmin } from "@/lib/admin/portal/activity";
-import { Refused, anyClass, comingDays, mustFit, openClass } from "@/lib/admin/portal/class-fit";
-import { adb } from "@/lib/admin/portal/db";
+import {
+  Refused,
+  anyClass,
+  comingDays,
+  mustFit,
+  openClass,
+  otherClassOf,
+} from "@/lib/admin/portal/class-fit";
+import { adb, fullName } from "@/lib/admin/portal/db";
+import { tutorsList } from "@/lib/admin/portal/classes";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { tellTutorChanged, tellTutorClosed, tellTutorGiven } from "@/lib/classes/tell-tutor";
 import { centralDay } from "@/lib/dates/test-day";
@@ -60,7 +68,7 @@ async function mustBeOfficial(satDate: string) {
 export async function createClass(input: unknown): Promise<Result> {
   const v = createSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
-  return guarded(async () => {
+  return guarded(async (admin) => {
     await mustBeOfficial(v.data.satDate);
     const { data, error } = await adb()
       .from("cohorts")
@@ -75,6 +83,7 @@ export async function createClass(input: unknown): Promise<Result> {
       .select("id")
       .single();
     if (error) return { ok: false, error: "The class could not be made." };
+    await logAdmin(admin, "class made", `class:${data.id}`, `Made ${v.data.name}`);
     later(() => tellTutorGiven(String(data.id)));
     return { ok: true, message: "Class made.", id: String(data.id) };
   });
@@ -82,14 +91,17 @@ export async function createClass(input: unknown): Promise<Result> {
 
 const idSchema = z.object({ cohortId: z.string().uuid() });
 
-/** Changes a class's name, tutor, SAT date or seats. A new tutor takes every day still to come, and the class is
+/** Changes a class's name, tutor, SAT date or seats. Only what is sent changes: the form sends what he changed in it, so
+ *  two windows never put back what the other one saved. A new tutor takes every day still to come, and the class is
  *  told who teaches it now. */
 export async function saveClass(input: unknown): Promise<Result> {
-  const v = createSchema.extend(idSchema.shape).safeParse(input);
+  const v = createSchema.partial().extend(idSchema.shape).safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the form." };
   return guarded(async (admin) => {
-    const { cohortId, name, tutorId, satDate, seats } = v.data;
+    const { cohortId, name, seats } = v.data;
     const c = await openClass(cohortId);
+    const tutorId = v.data.tutorId ?? c.tutor_user_id;
+    const satDate = v.data.satDate ?? c.sat_date.slice(0, 10);
     const newTutor = tutorId !== c.tutor_user_id;
     if (satDate !== c.sat_date.slice(0, 10)) await mustBeOfficial(satDate);
     const { count, error: unread } = await adb()
@@ -98,13 +110,19 @@ export async function saveClass(input: unknown): Promise<Result> {
       .eq("cohort_id", cohortId)
       .is("left_at", null);
     if (unread) throw new Error(unread.message);
-    if (seats < (count ?? 0)) throw new Refused(`${count} students are in it already.`);
+    if (seats !== undefined && seats < (count ?? 0))
+      throw new Refused(`${count} students are in it already.`);
     const days = await comingDays(cohortId);
     const ids = days.map((d) => d.id);
     await mustFit({ sat_date: satDate, tutor_user_id: tutorId }, days, ids);
     const { data, error } = await adb()
       .from("cohorts")
-      .update({ name, tutor_user_id: tutorId, sat_date: satDate, max_size: seats })
+      .update({
+        ...(name !== undefined && { name }),
+        ...(v.data.tutorId && { tutor_user_id: tutorId }),
+        ...(v.data.satDate && { sat_date: satDate }),
+        ...(seats !== undefined && { max_size: seats }),
+      })
       .eq("id", cohortId)
       .eq("tutor_user_id", c.tutor_user_id)
       .select("id");
@@ -118,10 +136,12 @@ export async function saveClass(input: unknown): Promise<Result> {
         throw new Error(moved.error.message);
       }
     }
-    await logAdmin(admin, "class changed", `class:${cohortId}`, `Changed ${name}`);
+    await logAdmin(admin, "class changed", `class:${cohortId}`, `Changed ${name ?? c.name}`);
     if (!newTutor) return { ok: true, message: "Saved." };
-    later(() => tellTutorChanged(cohortId, c.tutor_user_id));
-    return { ok: true, message: "Saved. The class and both tutors are being emailed." };
+    const stays = (await tutorsList()).some((t) => t.id === c.tutor_user_id);
+    later(() => tellTutorChanged(cohortId, c.tutor_user_id, stays));
+    const who = stays ? "both tutors" : "its new tutor";
+    return { ok: true, message: `Saved. The class and ${who} are being emailed.` };
   });
 }
 
@@ -165,52 +185,94 @@ export async function closeClass(input: unknown): Promise<Result> {
   });
 }
 
+/** Marks a class set up, or not. A class with no day on the calendar is not set up. */
 export async function setSetupDone(input: unknown): Promise<Result> {
   const v = idSchema.extend({ done: z.boolean() }).safeParse(input);
   if (!v.success) return { ok: false, error: "Check the class." };
-  return guarded(async () => {
-    const { error } = await adb()
+  return guarded(async (admin) => {
+    const { cohortId, done } = v.data;
+    if (done) {
+      const days = await adb()
+        .from("sessions")
+        .select("id")
+        .eq("cohort_id", cohortId)
+        .neq("status", "cancelled")
+        .limit(1);
+      if (days.error) throw new Error(days.error.message);
+      if (!days.data?.length) throw new Refused("Add its class days first.");
+    }
+    const { data, error } = await adb()
       .from("cohorts")
-      .update({ setup_completed_at: v.data.done ? new Date().toISOString() : null })
-      .eq("id", v.data.cohortId);
+      .update({ setup_completed_at: done ? new Date().toISOString() : null })
+      .eq("id", cohortId)
+      .select("name");
     if (error) return { ok: false, error: "It could not be saved." };
-    return { ok: true, message: v.data.done ? "Set up." : "Marked as not set up." };
+    if (!data?.length) throw new Refused("That class was not found.");
+    await logAdmin(
+      admin,
+      done ? "class set up" : "class not set up",
+      `class:${cohortId}`,
+      `Marked ${data[0].name} as ${done ? "set up" : "not set up"}`
+    );
+    return { ok: true, message: done ? "Marked as set up." : "Marked as not set up." };
   });
 }
 
+/** Brings a closed class back. Its tutor may have stopped teaching meanwhile (a closed class holds nobody back,
+ *  people/actions.ts setRole), and that is said then. */
 export async function bringBack(input: unknown): Promise<Result> {
   const v = idSchema.safeParse(input);
   if (!v.success) return { ok: false, error: "Check the class." };
-  return guarded(async () => {
-    const { error } = await adb()
-      .from("cohorts")
-      .update({ archived_at: null })
-      .eq("id", v.data.cohortId);
+  return guarded(async (admin) => {
+    const c = await anyClass(v.data.cohortId);
+    const teaches = (await tutorsList()).some((t) => t.id === c.tutor_user_id);
+    const { error } = await adb().from("cohorts").update({ archived_at: null }).eq("id", c.id);
     if (error) return { ok: false, error: "It could not be brought back." };
-    return { ok: true, message: "Back in the list." };
+    await logAdmin(admin, "class brought back", `class:${c.id}`, `Brought back ${c.name}`);
+    if (teaches) return { ok: true, message: "Back in the list." };
+    const { data: was } = await adb()
+      .from("users")
+      .select("first_name, last_name, email")
+      .eq("id", c.tutor_user_id)
+      .maybeSingle();
+    return {
+      ok: true,
+      message: `Back in the list. ${was ? fullName(was) : "Its tutor"} is no longer a tutor. Open the class, press Change, and pick another one.`,
+    };
   });
 }
 
 const addSchema = idSchema.extend({
   email: z.string().trim().toLowerCase().email("Type the student's email."),
+  /** The class he was told they leave, empty for none. Without it nobody is placed: he is asked first. */
+  told: z.string().max(500).optional(),
 });
 
-/** Adds a student to this class by their email. */
-export async function addByEmail(input: unknown): Promise<Result> {
+/** Adds a student to this class by their email. They hear of it by email, and one who sits in another class leaves it,
+ *  so the first press places nobody: `ask` says who it is and what they leave, for the question. */
+export async function addByEmail(
+  input: unknown
+): Promise<Result & { ask?: { name: string; from: string } }> {
   const v = addSchema.safeParse(input);
   if (!v.success) return { ok: false, error: v.error.issues[0]?.message ?? "Check the email." };
-  try {
-    await requireAdmin();
-  } catch {
-    return { ok: false, error: "Only admins can do this." };
-  }
-  const { data } = await adb()
-    .from("users")
-    .select("id, clerk_id")
-    .ilike("email", exactly(v.data.email))
-    .maybeSingle();
-  if (!data) return { ok: false, error: "No account has that email yet." };
-  if (!(await provenEmail(data.clerk_id, v.data.email)))
-    return { ok: false, error: notProven(v.data.email) };
-  return placeInClass({ userId: data.id, cohortId: v.data.cohortId });
+  const { cohortId, email, told } = v.data;
+  let ask: { name: string; from: string } | undefined;
+  const found = await guarded(async () => {
+    const { data, error } = await adb()
+      .from("users")
+      .select("id, clerk_id, role, first_name, last_name, email")
+      .ilike("email", exactly(email))
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Refused("No account has that email yet.");
+    if (!(await provenEmail(data.clerk_id, email))) throw new Refused(notProven(email));
+    if (data.role !== "student") throw new Refused("Only students can be placed in a class.");
+    const from = await otherClassOf(data.id, cohortId);
+    // he answered about another class than the one they sit in now: asked again
+    if (told !== from) ask = { name: fullName(data), from };
+    return { ok: true, id: data.id };
+  });
+  if (!found.ok) return found;
+  if (ask) return { ok: false, error: "Nobody was placed yet.", ask };
+  return placeInClass({ userId: found.id, cohortId });
 }

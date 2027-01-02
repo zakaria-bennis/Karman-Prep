@@ -8,7 +8,7 @@
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { span } from "@/components/portal-kit/format";
+import { clock as span } from "@/app/dashboard/student/_portal/progressStats";
 import { Ring } from "@/components/portal-kit/kit";
 import type { BoardRow } from "./board-rows";
 import { BoardRefresh } from "./BoardRefresh";

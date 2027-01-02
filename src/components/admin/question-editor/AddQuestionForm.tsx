@@ -25,6 +25,7 @@ import type {
 import { DIFFICULTY_LEVEL_HEX, DIFFICULTY_LEVEL_LABELS } from "@/types/quiz";
 import type { Subject } from "@/data/curriculum";
 import { actionAddQuestion, actionUploadQuestionImage } from "@/app/admin/actions";
+import { useUnsaved } from "@/app/admin/_portal/unsaved";
 import type { QuestionTableData } from "@/types/question-table";
 import { isValidChoiceTableData } from "@/lib/question-bank/choice-table";
 import { ChoiceTableEditor } from "./ChoiceTableEditor";
@@ -49,7 +50,7 @@ export function AddQuestionForm({
 }) {
   const [questionText, setQuestionText] = useState("");
   const [answerFormat, setAnswerFormat] = useState<"multiple_choice" | "numeric_entry">(
-    subject === "math" ? "multiple_choice" : "multiple_choice"
+    "multiple_choice"
   );
   const [choices, setChoices] = useState<Record<AnswerLetter, string>>({
     A: "",
@@ -83,6 +84,22 @@ export function AddQuestionForm({
   const [submitting, setSubmitting] = useState(false);
   // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
   const [failed, setFailed] = useState(false);
+  useUnsaved(
+    !!imageFile ||
+      cluster !== topicCluster ||
+      LETTERS.some((l) => choiceTables[l]) ||
+      [
+        questionText,
+        ...Object.values(choices),
+        numericAnswer,
+        numericTolerance,
+        hint,
+        explanation,
+        ...Object.values(perChoice),
+        desmosStrategy,
+        imageAlt,
+      ].some((words) => words.trim())
+  );
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Revoke the blob URL when it changes or the form unmounts to avoid leaks.
@@ -214,30 +231,26 @@ export function AddQuestionForm({
       {subject === "math" && (
         <Field
           label="Answer format"
-          helper="Numeric entry is typed in by the student — no A/B/C/D choices."
+          helper={
+            answerFormat === "numeric_entry"
+              ? "The student types a number, with no answers to pick from."
+              : "The student picks one of four answers."
+          }
         >
           <div className="inline-flex overflow-hidden rounded-lg border border-[color:var(--line)] bg-[color:var(--card)]">
             <button
               type="button"
               onClick={() => setAnswerFormat("multiple_choice")}
-              className={cn(
-                "px-4 py-1.5 text-xs font-semibold",
-                answerFormat === "multiple_choice"
-                  ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={answerFormat === "multiple_choice" ? "page" : undefined}
             >
               Multiple choice
             </button>
             <button
               type="button"
               onClick={() => setAnswerFormat("numeric_entry")}
-              className={cn(
-                "border-l border-[color:var(--line)] px-4 py-1.5 text-xs font-semibold",
-                answerFormat === "numeric_entry"
-                  ? "bg-[color:var(--accent)] text-[color:var(--accent-ink)]"
-                  : "text-[color:var(--mute)] hover:text-[color:var(--ink)] active:text-[color:var(--ink)]"
-              )}
+              className="wb-tab"
+              aria-current={answerFormat === "numeric_entry" ? "page" : undefined}
             >
               Numeric entry
             </button>
@@ -247,7 +260,7 @@ export function AddQuestionForm({
 
       <Field
         label="Question text"
-        helper="Supports LaTeX — wrap inline math in $ … $, block in $$ … $$. Paste a screenshot (Cmd+V) to attach an image."
+        helper="Put math between two $ signs. Paste a screenshot to add a picture."
       >
         <textarea
           required
@@ -316,7 +329,7 @@ export function AddQuestionForm({
           <input
             value={imageAlt}
             onChange={(e) => setImageAlt(e.target.value)}
-            placeholder="Alt text (for screen readers) — optional"
+            placeholder="The picture in words, for a screen reader (optional)"
             className={cn(inputClass, "mt-2")}
           />
         )}
@@ -428,7 +441,10 @@ export function AddQuestionForm({
         />
       </Field>
 
-      <Field label="Hint (optional)" helper="Shown to students while answering — a small nudge.">
+      <Field
+        label="Hint (optional)"
+        helper="Students can open it while they answer. A small nudge."
+      >
         <textarea
           value={hint}
           onChange={(e) => setHint(e.target.value)}
@@ -495,22 +511,14 @@ export function AddQuestionForm({
         </p>
       )}
       <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg px-4 py-2 text-sm font-semibold text-[color:var(--mute)] hover:bg-[color:var(--raised)] active:bg-[color:var(--raised)]"
-        >
+        <button type="button" onClick={onCancel} className="wb-btn">
           Cancel
         </button>
         <button
           type="submit"
           disabled={!valid || submitting}
-          className={cn(
-            "rounded-lg bg-[color:var(--accent)] px-5 py-2 text-sm font-bold text-[color:var(--accent-ink)]",
-            !valid || submitting
-              ? "cursor-not-allowed opacity-50"
-              : "hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]"
-          )}
+          className="wb-btn"
+          data-variant="primary"
         >
           {submitting ? "Adding…" : "Add question"}
         </button>

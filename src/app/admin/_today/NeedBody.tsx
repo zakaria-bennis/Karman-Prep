@@ -2,12 +2,12 @@
 
 // What a row on Today opens to: what he needs to know, and the buttons that settle it there. One main
 // button a row. Everything goes through settleNeed (today-actions.ts), which checks he is the admin.
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
-import MathText from "@/components/learn/MathText";
 import type { Need } from "@/lib/admin/portal/needs-types";
 import { KEEP_PRO } from "@/lib/plans/keep-pro-words";
 import { op, useLeave } from "../_portal/opens";
@@ -15,8 +15,6 @@ import ui from "../_portal/admin.module.css";
 import AnswerBody from "../ai/AnswerBody";
 import QuestionHere from "../bank/QuestionHere";
 import ProClaimDecision from "../claims/ProClaimDecision";
-import { markHandled, sendReply } from "../messages/actions";
-import { keepOut, letThrough } from "../moderation/actions";
 import { StartSet } from "../people/[id]/StartSet";
 import { proClaimToDecide, type ProClaimToDecide } from "../today-actions";
 import WorkshopFields from "../workshops/WorkshopFields";
@@ -25,12 +23,19 @@ import { MoveBody } from "./MoveBody";
 import { ScoreBody } from "./ScoreBody";
 import { SessionBody } from "./SessionBody";
 import { RenewalBody, TaskBody, TermBody } from "./DatedBody";
+import { ChatBody, MessageBody } from "./MessageBody";
 import { OwedBody } from "./OwedBody";
 import { Reach } from "./Reach";
 import { Problem, useSettle, type Done, type Of } from "./settle";
 import { roleWords } from "./words";
-import { SUPPORT } from "@/lib/tutor-parent/model";
 import { Avatar } from "../_portal/ui";
+import { LongText } from "../_portal/long";
+import { useDraft } from "../_portal/draft";
+import { useSure } from "../_portal/sure";
+import { placing } from "../cohorts/placing";
+
+/** Drawn math is heavy, and only a reported question has any: it comes when one is opened. */
+const MathText = dynamic(() => import("@/components/learn/MathText"));
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
   switch (need.kind) {
@@ -91,7 +96,7 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
           </Facts>
           <div className={op.buttons}>
             <Link className={kit.go} href={need.page}>
-              Watch the video
+              Open the application
             </Link>
           </div>
         </>
@@ -113,7 +118,7 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
 
 function CallBody({ need, onGone }: { need: Of<"call" | "school">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
-  const [note, setNote] = useState("");
+  const { words: note, change: setNote, letGo } = useDraft(`call-note:${need.id}`);
   const school = need.kind === "school";
   return (
     <>
@@ -122,11 +127,11 @@ function CallBody({ need, onGone }: { need: Of<"call" | "school">; onGone: Done 
       </Facts>
       <label className={ui.field}>
         <span>How it went</span>
-        <textarea
+        <LongText
           className={ui.textarea}
           rows={2}
           value={note}
-          maxLength={2000}
+          most={2000}
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
@@ -139,7 +144,8 @@ function CallBody({ need, onGone }: { need: Of<"call" | "school">; onGone: Done 
             settle(
               { do: "done", note: note.trim() || undefined, email: need.email },
               `Called ${need.title}.`,
-              true
+              true,
+              letGo
             )
           }
         >
@@ -189,66 +195,13 @@ function PaymentBody({ need, onGone }: { need: Of<"payment">; onGone: Done }) {
   );
 }
 
-function MessageBody({ need, onGone }: { need: Of<"message">; onGone: Done }) {
-  const { busy, problem, press, gone } = useSettle(need, onGone);
-  const [reply, setReply] = useState("");
-  const who = { parentId: need.parentId, studentId: need.studentId };
-  return (
-    <>
-      <p className={op.quote}>{need.said}</p>
-      <label className={ui.field}>
-        <span>{need.wroteTo ? `Your reply, in ${SUPPORT}` : "Your reply"}</span>
-        <textarea
-          className={ui.textarea}
-          rows={3}
-          value={reply}
-          maxLength={4000}
-          onChange={(e) => setReply(e.target.value)}
-        />
-      </label>
-      <div className={op.buttons}>
-        <button
-          type="button"
-          className={kit.go}
-          disabled={!reply.trim()}
-          aria-busy={busy === "send" || undefined}
-          onClick={() =>
-            press(
-              "send",
-              () => sendReply({ ...who, body: reply }),
-              () => gone({ said: `Sent to ${need.title}.` })
-            )
-          }
-        >
-          Send
-        </button>
-        <button
-          type="button"
-          className={kit.quiet}
-          aria-busy={busy === "handled" || undefined}
-          onClick={() =>
-            press(
-              "handled",
-              () => markHandled(who),
-              () => gone({ said: "Marked handled." })
-            )
-          }
-        >
-          No reply needed
-        </button>
-        <Link className={kit.quiet} href={need.page}>
-          Whole conversation
-        </Link>
-      </div>
-      <Problem>{problem}</Problem>
-    </>
-  );
-}
-
 function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
-  const [note, setNote] = useState("");
+  const checked = useDraft(`claim-note:${need.claimId}`);
+  const why = useDraft(`claim-reason:${need.claimId}`);
   const [rejecting, setRejecting] = useState(false);
+  // never the one in place of the other: the student reads why, not what was checked
+  const { words: note, change: setNote, letGo } = rejecting ? why : checked;
   const short = note.trim().length < 3;
   if (need.decided)
     return (
@@ -267,11 +220,11 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
       {(need.needsNote || rejecting) && (
         <label className={ui.field}>
           <span>{rejecting ? "Why (the student sees this)" : "What you checked by hand"}</span>
-          <textarea
+          <LongText
             className={ui.textarea}
             rows={2}
             value={note}
-            maxLength={2000}
+            most={2000}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
@@ -284,7 +237,12 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
               className={kit.danger}
               disabled={short || busy !== null}
               onClick={() =>
-                settle({ do: "reject", claimId: need.claimId, reason: note }, "Rejected.")
+                settle(
+                  { do: "reject", claimId: need.claimId, reason: note },
+                  "Rejected.",
+                  false,
+                  letGo
+                )
               }
             >
               Reject it
@@ -303,7 +261,9 @@ function ClaimBody({ need, onGone }: { need: Of<"claim">; onGone: Done }) {
               onClick={() =>
                 settle(
                   { do: "approve", claimId: need.claimId, note, report: need.sha },
-                  "Approved. The refund is next, on their claim."
+                  "Approved. The refund is next, on their claim.",
+                  false,
+                  letGo
                 )
               }
             >
@@ -357,7 +317,9 @@ function ProBody({ need }: { need: Of<"pro"> }) {
 
 function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
+  const { sure, sheet } = useSure();
   const [pick, setPick] = useState(need.classes[0]?.id ?? "");
+  const to = need.classes.find((c) => c.id === pick);
   const userId = need.userId;
   if (!userId)
     return (
@@ -390,7 +352,10 @@ function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
           type="button"
           className={kit.go}
           aria-busy={busy === "place" || undefined}
-          onClick={() => settle({ do: "place", userId, cohortId: pick }, "Placed.")}
+          onClick={async () => {
+            if (to && (await sure(placing(need.title, to.name))))
+              settle({ do: "place", userId, cohortId: to.id }, "Placed.");
+          }}
         >
           Place
         </button>
@@ -398,6 +363,7 @@ function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
           Their page
         </Link>
       </div>
+      {sheet}
       <Problem>{problem}</Problem>
     </>
   );
@@ -539,53 +505,6 @@ function TutorBody({ need, onGone }: { need: Of<"tutor">; onGone: Done }) {
   );
 }
 
-function ChatBody({ need, onGone }: { need: Of<"chat">; onGone: Done }) {
-  const { busy, problem, press, gone } = useSettle(need, onGone);
-  const it = { kind: need.from, id: need.messageId };
-  return (
-    <>
-      <p className={op.quote} style={{ whiteSpace: "pre-line" }}>
-        {need.said || "No words, only a picture."}
-      </p>
-      {need.why && <Facts facts={[["Held because", need.why]]} />}
-      <div className={op.buttons}>
-        <button
-          type="button"
-          className={kit.go}
-          disabled={busy !== null}
-          onClick={() =>
-            press(
-              "let",
-              () => letThrough(it),
-              (m) => gone({ said: m ?? "Delivered." })
-            )
-          }
-        >
-          Let it through
-        </button>
-        <button
-          type="button"
-          className={kit.quiet}
-          disabled={busy !== null}
-          onClick={() =>
-            press(
-              "keep",
-              () => keepOut(it),
-              (m) => gone({ said: m ?? "Kept out." })
-            )
-          }
-        >
-          Keep it out
-        </button>
-        <Link className={kit.quiet} href="/admin/moderation">
-          All held messages
-        </Link>
-      </div>
-      <Problem>{problem}</Problem>
-    </>
-  );
-}
-
 function BrokenBody({ need, onGone }: { need: Of<"broken">; onGone: Done }) {
   const { busy, problem, settle } = useSettle(need, onGone);
   return (
@@ -650,7 +569,7 @@ function PeopleBody({ need, onGone }: { need: Of<"people">; onGone: Done }) {
           Seen
         </button>
         <Link className={kit.quiet} href="/admin/people?sort=new">
-          {need.all > need.people.length ? `All ${need.all}` : "Open People"}
+          Open People
         </Link>
       </div>
       <Problem>{problem}</Problem>

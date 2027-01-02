@@ -2,6 +2,7 @@
 // the studio's server code and the `npm run studio` command that Claude runs. Both pass in their own
 // service-role client; nothing here reads keys.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll, readAllOf, readByIds } from "@/lib/db/read-all";
 import type { NoteStatus } from "./schemas";
 import { safeOneLine, safeSitePath } from "./site-path";
 import type { StudioMessage, StudioNote } from "./types";
@@ -71,29 +72,33 @@ export async function readNotes(
   db: SupabaseClient,
   opts: { statuses?: NoteStatus[]; ids?: string[]; authorId?: string } = {}
 ): Promise<StudioNote[]> {
-  let q = db
-    .from("page_review_notes")
-    .select(NOTE_COLUMNS)
-    .order("created_at", { ascending: true });
-  if (opts.statuses) q = q.in("status", opts.statuses);
-  else q = q.neq("status", "dismissed");
-  if (opts.ids) q = q.in("id", opts.ids);
-  if (opts.authorId) q = q.eq("author_id", opts.authorId);
-  const { data, error } = await q.limit(2000);
-  if (error) throw new Error(`notes read failed: ${error.message}`);
-  const rows = (data ?? []) as NoteRow[];
+  const page = (ids?: string[]) => (from: number, to: number) => {
+    let q = db.from("page_review_notes").select(NOTE_COLUMNS);
+    if (opts.statuses) q = q.in("status", opts.statuses);
+    else q = q.neq("status", "dismissed");
+    if (ids) q = q.in("id", ids);
+    if (opts.authorId) q = q.eq("author_id", opts.authorId);
+    return q.order("created_at", { ascending: true }).order("id").range(from, to);
+  };
+  const rows = (
+    opts.ids
+      ? await readByIds(opts.ids, (some) => readAll<NoteRow>(page(some)))
+      : await readAll<NoteRow>(page())
+  ).sort((a, b) => a.created_at.localeCompare(b.created_at));
   if (!rows.length) return [];
-  const { data: msgs, error: mErr } = await db
-    .from("page_review_messages")
-    .select("id, note_id, author, body, created_at")
-    .in(
-      "note_id",
-      rows.map((r) => r.id)
-    )
-    .order("created_at", { ascending: true });
-  if (mErr) throw new Error(`messages read failed: ${mErr.message}`);
+  const msgs = await readAllOf<MessageRow>(
+    rows.map((r) => r.id),
+    (some, from, to) =>
+      db
+        .from("page_review_messages")
+        .select("id, note_id, author, body, created_at")
+        .in("note_id", some)
+        .order("created_at", { ascending: true })
+        .order("id")
+        .range(from, to)
+  );
   const byNote = new Map<string, StudioMessage[]>();
-  for (const m of (msgs ?? []) as MessageRow[]) {
+  for (const m of msgs) {
     const list = byNote.get(m.note_id) ?? [];
     list.push({ id: m.id, author: m.author, body: m.body, createdAt: m.created_at });
     byNote.set(m.note_id, list);
@@ -121,14 +126,18 @@ export async function updateNotes(
   patch: Record<string, unknown>,
   onlyStatuses?: NoteStatus[]
 ): Promise<string[]> {
-  let q = db
-    .from("page_review_notes")
-    .update({ ...patch, updated_at: new Date().toISOString() })
-    .in("id", ids);
-  if (onlyStatuses) q = q.in("status", onlyStatuses);
-  const { data, error } = await q.select("id");
-  if (error) throw new Error(`note update failed: ${error.message}`);
-  return ((data ?? []) as { id: string }[]).map((r) => r.id);
+  const updated_at = new Date().toISOString();
+  const changed = await readByIds(ids, async (some) => {
+    let q = db
+      .from("page_review_notes")
+      .update({ ...patch, updated_at })
+      .in("id", some);
+    if (onlyStatuses) q = q.in("status", onlyStatuses);
+    const { data, error } = await q.select("id");
+    if (error) throw new Error(`note update failed: ${error.message}`);
+    return (data ?? []) as { id: string }[];
+  });
+  return changed.map((r) => r.id);
 }
 
 export async function insertMessage(

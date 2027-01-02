@@ -4,10 +4,10 @@
 import BoardFrame from "../../_portal/BoardFrame";
 import { ErrorPanel } from "../../_portal/Missing";
 
-export default function ClassPageError({ reset }: { error: Error; reset: () => void }) {
+export default function ClassPageError({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <BoardFrame back="/school">
-      <ErrorPanel reset={reset} />
+      <ErrorPanel error={error} reset={reset} />
     </BoardFrame>
   );
 }

@@ -45,6 +45,13 @@ export function viewAsFor(
   return helper ? "missing" : { mode: "role", role: want };
 }
 
+/** Said when a portal page has no sample person to be shown as, so that an empty page is not taken for broken. */
+export function noSample(page: StudioPage, now: ViewingAs | null): string | null {
+  const want = wantedRole(page.as);
+  if (!want || want === "self" || !now || now.userId || now.role !== want) return null;
+  return `No sample ${want} can be shown here, so this is your own account.`;
+}
+
 /** A page's address, from fixed examples and what this person has opened before. */
 export function pageUrl(
   p: StudioPage,

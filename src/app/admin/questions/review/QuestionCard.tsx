@@ -7,6 +7,7 @@
 // action bar. Used by both the Flagged and Bank tabs.
 // ============================================================
 
+import { NO_STUDENT, reachOf } from "@/lib/admin/reach";
 import { memo, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -24,7 +25,10 @@ import { cn } from "@/lib/utils";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { GraderVotesBadge } from "@/components/admin/GraderVotesBadge";
+import { MissingFigure } from "@/app/admin/bank/MissingFigure";
+import { drawnFigure } from "@/lib/figures/question-figure";
 import { NodePicker } from "./NodePicker";
 
 // Memoised, and every handler takes the question's id, so the list can hand each card the same
@@ -117,8 +121,8 @@ export const QuestionCard = memo(function QuestionCard({
               )}
             >
               {isFlagged
-                ? `${question.import_flag_type === "skip" ? "Unsolvable" : "Needs review"} — ${question.import_flag_reason ?? ""}`
-                : "In bank — pick a curriculum node to send this question live in Learn."}
+                ? `${question.import_flag_type === "skip" ? "No right answer" : question.import_flag_type === "partial_emit" ? "Needs a look" : "Held at import"}${question.import_flag_reason ? `: ${question.import_flag_reason}` : ""}`
+                : `In the bank, in no lesson.${reachOf(question) === NO_STUDENT ? ` ${NO_STUDENT} yet: it is not published.` : ""}`}
             </div>
             {/* Multi-vote grader badge row — shows each LLM's
               independent answer + the overall verdict so the
@@ -135,9 +139,11 @@ export const QuestionCard = memo(function QuestionCard({
               admin can jump to the source PDF and verify the
               figure / question quickly. */}
             {isFlagged && question.source_pdf && (
-              <div className="mt-2 inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_70%,transparent)] px-2.5 py-1 text-[12px]">
+              <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_70%,transparent)] px-2.5 py-1 text-[12px]">
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[color:var(--warn)]" />
-                <span className="font-mono text-[color:var(--ink)]">{question.source_pdf}</span>
+                <span className="min-w-0 break-all font-mono text-[color:var(--ink)]">
+                  {question.source_pdf}
+                </span>
                 {question.source_page != null && (
                   <>
                     <span className="text-[color:var(--mute)]">›</span>
@@ -169,11 +175,13 @@ export const QuestionCard = memo(function QuestionCard({
                   {question.source_page ? `:${question.source_page}` : ""}
                 </span>
               )}
-              <span>{question.concept_slug ?? "—"}</span>
+              <span>{question.skill ?? "No skill"}</span>
               <span>·</span>
-              <span>{question.domain ?? "—"}</span>
+              <span>
+                {CLUSTER_BY_DOMAIN[question.domain as SATDomain] ?? question.domain ?? "No domain"}
+              </span>
               <span>·</span>
-              <span>diff {question.difficulty_level}</span>
+              <span>Level {question.difficulty_level ?? "not set"}</span>
               {correctChoice && (
                 <>
                   <span>·</span>
@@ -233,6 +241,13 @@ export const QuestionCard = memo(function QuestionCard({
                 className="block max-h-72 max-w-full rounded object-contain"
               />
             </figure>
+          )}
+
+          <MissingFigure q={question} />
+          {!question.image_url && drawnFigure(question) && (
+            <p className="mb-3 text-xs text-[color:var(--mute)]">
+              It has a table or a figure. Press Preview to see it.
+            </p>
           )}
 
           {/* Choices + per-choice explanations */}
@@ -297,11 +312,11 @@ export const QuestionCard = memo(function QuestionCard({
             </div>
           )}
 
-          {/* Right-answer walkthrough */}
+          {/* Explanation */}
           {question.explanation_text && (
             <div className="mb-3 rounded-lg border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--sunk)_40%,transparent)] px-3 py-2.5">
               <div className="mb-1 text-xs uppercase tracking-wide text-[color:var(--mute)]">
-                Right-answer walkthrough
+                Explanation
               </div>
               <MathText
                 text={question.explanation_text}
@@ -326,13 +341,13 @@ export const QuestionCard = memo(function QuestionCard({
             </div>
           )}
 
-          {/* Desmos strategy (math only — field is null for R&W) */}
+          {/* Calculator tip  (math only — field is null for R&W) */}
           {question.desmos_strategy && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-[color-mix(in_srgb,var(--info)_20%,transparent)] bg-[color-mix(in_srgb,var(--info)_5%,transparent)] px-3 py-2.5">
               <Calculator className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[color:var(--info)]" />
               <div className="flex-1">
                 <div className="mb-0.5 text-xs uppercase tracking-wide text-[color-mix(in_srgb,var(--info)_70%,transparent)]">
-                  Desmos strategy
+                  Calculator tip
                 </div>
                 <MathText
                   text={question.desmos_strategy}
@@ -370,7 +385,7 @@ export const QuestionCard = memo(function QuestionCard({
                 : "bg-[color-mix(in_srgb,var(--good)_28%,transparent)] text-[color:var(--ink)] hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)] active:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]"
             )}
           >
-            <Check className="mr-1 inline h-3 w-3" /> {pickerOpen ? "Close picker" : "Accept…"}
+            <Check className="mr-1 inline h-3 w-3" /> {pickerOpen ? "Close" : "Accept…"}
           </button>
         </div>
 

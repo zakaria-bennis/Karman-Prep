@@ -10,6 +10,7 @@ import { Save, Eye, Edit3, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import TextbookContent from "@/components/learn/TextbookContent";
 import { actionSaveTextbook } from "@/app/admin/actions";
+import { useUnsaved } from "@/app/admin/_portal/unsaved";
 
 interface Props {
   nodeId: string;
@@ -18,20 +19,18 @@ interface Props {
 
 export default function TextbookEditor({ nodeId, initial }: Props) {
   const [markdown, setMarkdown] = useState(initial);
-  const [saved, setSaved] = useState(true);
+  // what is stored, as far as this window knows: a save is measured against it, and sends it along
+  const [stored, setStored] = useState(initial);
+  const saved = markdown === stored;
+  useUnsaved(!saved);
   // a failure says so with the admin portal's failure line (_portal/client.tsx useAction)
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   const [pasteUploading, setPasteUploading] = useState(false);
   const [pasteError, setPasteError] = useState<string | null>(null);
   const [pastedThisSession, setPastedThisSession] = useState<string[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  function handleChange(v: string) {
-    setMarkdown(v);
-    setSaved(false);
-  }
 
   /** Insert text at the textarea's current selection, replacing any
    *  selected range. Restores focus + caret to the position right
@@ -40,14 +39,12 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
     const ta = textareaRef.current;
     if (!ta) {
       setMarkdown((prev) => prev + insert);
-      setSaved(false);
       return;
     }
     const start = ta.selectionStart ?? markdown.length;
     const end = ta.selectionEnd ?? markdown.length;
     const next = markdown.slice(0, start) + insert + markdown.slice(end);
     setMarkdown(next);
-    setSaved(false);
     // Restore caret on next tick.
     requestAnimationFrame(() => {
       ta.focus();
@@ -107,13 +104,15 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
 
   function handleSave() {
     startTransition(async () => {
-      setFailed(false);
+      setFailed(null);
       try {
-        await actionSaveTextbook(nodeId, markdown);
-        setSaved(true);
+        const r = await actionSaveTextbook(nodeId, markdown, stored);
+        // words typed while it went are still to be saved
+        if (r.ok) setStored(markdown);
+        else setFailed(r.error);
       } catch (err) {
         console.error(err);
-        setFailed(true);
+        setFailed("That did not go through. Try again.");
       }
     });
   }
@@ -122,22 +121,22 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
     <div>
       {failed && (
         <p className="wb-alert mb-4" role="alert">
-          That did not go through. Try again.
+          {failed}
         </p>
       )}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-[color:var(--ink)]">Textbook page</h2>
           <p className="mt-0.5 text-xs text-[color:var(--mute)]">
-            Markdown + KaTeX. Use{" "}
+            Write math as{" "}
             <code className="rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
               $…$
             </code>{" "}
-            for inline math and{" "}
+            in a line, or as{" "}
             <code className="rounded bg-[color:var(--raised)] px-1 py-0.5 text-[color:var(--ink)]">
               $$…$$
             </code>{" "}
-            for block math.
+            on a line of its own.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -169,13 +168,8 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
           <button
             onClick={handleSave}
             disabled={saved || pending}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold",
-              saved
-                ? "cursor-default bg-[color-mix(in_srgb,var(--good)_20%,transparent)] text-[color:var(--good)]"
-                : "bg-[color:var(--accent)] text-[color:var(--accent-ink)] hover:bg-[color:var(--accent)] active:bg-[color:var(--accent)]",
-              pending && "cursor-wait opacity-60"
-            )}
+            className="wb-btn"
+            data-variant={saved ? undefined : "primary"}
           >
             <Save className="h-3.5 w-3.5" />
             {pending ? "Saving…" : saved ? "Saved" : "Save"}
@@ -190,11 +184,12 @@ export default function TextbookEditor({ nodeId, initial }: Props) {
           <textarea
             ref={textareaRef}
             value={markdown}
-            onChange={(e) => handleChange(e.target.value)}
+            onChange={(e) => setMarkdown(e.target.value)}
             onPaste={handlePaste}
             rows={30}
             className="w-full resize-none rounded-lg border border-[color:var(--line)] bg-[color:var(--card)] px-4 py-3 font-mono text-[13px] leading-relaxed text-[color:var(--ink)] focus:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] focus:outline-none"
             style={{ minHeight: "32rem" }}
+            aria-label="Textbook text"
             placeholder="# Section heading
 
 Plain paragraph text. **Bold**, *italic*, `code`.
@@ -210,13 +205,13 @@ Inline math: $x^2 + 3x = 10$
 Block math:
 $$\\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$$
 
-Paste a screenshot anywhere in this editor — it auto-uploads
-and drops a markdown image at your cursor."
+Paste a screenshot anywhere here,
+and it goes in where the cursor is."
           />
           <div className="mt-2 flex items-center gap-1 text-[11px] text-[color:var(--mute)]">
             <Info className="h-3 w-3 shrink-0" />
             <span>
-              KaTeX backslashes need to be escaped once: write{" "}
+              In math, type two backslashes:{" "}
               <code className="mx-1 rounded bg-[color:var(--raised)] px-1 text-[color:var(--mute)]">
                 \\frac
               </code>{" "}
@@ -224,7 +219,7 @@ and drops a markdown image at your cursor."
               <code className="mx-1 rounded bg-[color:var(--raised)] px-1 text-[color:var(--mute)]">
                 \frac
               </code>
-              . Paste an image (Cmd+V) to upload it inline.
+              . Paste a picture to put it in.
             </span>
           </div>
           {pasteUploading && (
@@ -236,13 +231,13 @@ and drops a markdown image at your cursor."
           {pasteError && (
             <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[color:var(--late)]">
               <Info className="h-3 w-3 shrink-0" />
-              Paste-upload failed: {pasteError}
+              The picture did not go in. {pasteError}
             </div>
           )}
           {pastedThisSession.length > 0 && (
             <div className="mt-3">
               <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-[color:var(--mute)]">
-                Pasted this session ({pastedThisSession.length}) — click to re-insert at cursor
+                Pasted this session ({pastedThisSession.length}). Press one to put it in again
               </div>
               <div className="flex flex-wrap gap-2">
                 {pastedThisSession.map((url, i) => (
@@ -250,7 +245,7 @@ and drops a markdown image at your cursor."
                     key={`${url}-${i}`}
                     type="button"
                     onClick={() => insertAtCursor(`\n\n![Pasted image](${url})\n\n`)}
-                    title="Click to re-insert markdown reference at cursor"
+                    title="Put this picture in again, where the cursor is"
                     className="overflow-hidden rounded border border-[color:var(--line)] bg-[color:var(--card)] transition-colors hover:border-[color-mix(in_srgb,var(--accent)_40%,transparent)] active:border-[color-mix(in_srgb,var(--accent)_40%,transparent)]"
                   >
                     <Image

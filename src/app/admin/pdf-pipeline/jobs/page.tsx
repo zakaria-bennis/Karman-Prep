@@ -1,5 +1,5 @@
 // ============================================================
-// /admin/pdf-pipeline/jobs — list of all PDF processing jobs.
+// /admin/pdf-pipeline/jobs — list of all Import runs.
 // Pulls from pdf_processing_jobs, newest first.
 // ============================================================
 
@@ -18,7 +18,7 @@ import { selectRecentPdfJobs, selectPdfJobCounts } from "@/lib/supabase/queries/
 import { STAGE_LABEL } from "@/types/pdf-job";
 import { adminPage } from "@/lib/admin/portal/guard";
 
-export const metadata: Metadata = { title: "Admin — PDF jobs | Karman" };
+export const metadata: Metadata = { title: "Import runs" };
 export const dynamic = "force-dynamic";
 
 const PATH = "/admin/pdf-pipeline/jobs";
@@ -70,12 +70,12 @@ export default async function PdfJobsPage({
 
   return (
     <WbPage
-      title="PDF processing jobs"
-      summary="Every PDF uploaded for the automated pipeline, newest first (last 50). Open a job for its progress."
+      title="Import runs"
+      summary="The last 50 PDF files read by the old importer. Open one to see each step."
       actions={
         <>
           <Link className="wb-btn" href="/admin/questions/import">
-            Upload PDF
+            Import questions
           </Link>
         </>
       }
@@ -91,7 +91,7 @@ export default async function PdfJobsPage({
       />
 
       <WbTabs
-        label="Job status"
+        label="Status"
         param="status"
         value={filter}
         basePath={PATH}
@@ -103,18 +103,18 @@ export default async function PdfJobsPage({
       />
 
       <WbTable<Job>
-        caption="PDF processing jobs"
+        caption="Import runs"
         rows={shown}
         rowKey={(j) => j.id}
         empty={
           jobs.length === 0 ? (
             <>
-              <b>No PDF jobs yet.</b>
-              Upload one on <Link href="/admin/questions/import">the import page</Link>.
+              <b>No import runs yet</b>
+              Questions come in on <Link href="/admin/questions/import">the import page</Link>.
             </>
           ) : (
             <>
-              <b>No job has this status.</b>
+              <b>No run is here</b>
               <Link href={PATH}>Clear filters</Link>
             </>
           )
@@ -138,7 +138,7 @@ export default async function PdfJobsPage({
           },
           {
             key: "stage",
-            label: "Stage",
+            label: "Step",
             cell: (job) => {
               const stage = job.progress?.stage ?? "queued";
               return job.progress?.stage_label ?? STAGE_LABEL[stage] ?? stage;

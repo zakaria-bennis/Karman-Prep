@@ -11,6 +11,7 @@ import { Close } from "./icons";
 import InviteHelpers from "./InviteHelpers";
 import Views from "./Views";
 import WhoCanPutLive from "./WhoCanPutLive";
+import { usePanel } from "./usePanel";
 import styles from "./helper.module.css";
 
 const ROLE: Record<string, string> = {
@@ -40,6 +41,7 @@ interface Props {
 
 export default function MorePanel(p: Props) {
   const titleId = useId();
+  const panel = usePanel(p.onClose);
   const groups = new Map<string, StudioAccount[]>();
   for (const a of p.accounts) {
     const g = ROLE[a.role] ?? "Others";
@@ -47,7 +49,12 @@ export default function MorePanel(p: Props) {
   }
 
   return (
-    <section className={`${styles.panel} ${styles.glass}`} aria-labelledby={titleId}>
+    <section
+      ref={panel}
+      tabIndex={-1}
+      className={`${styles.panel} ${styles.glass}`}
+      aria-labelledby={titleId}
+    >
       <div className={styles.panelHead}>
         <h2 className={styles.panelTitle} id={titleId}>
           More
@@ -143,7 +150,8 @@ export default function MorePanel(p: Props) {
         </button>
         <p className={styles.keys}>
           On a keyboard: <kbd>←</kbd> and <kbd>→</kbd> go to the page before or after, <kbd>N</kbd>{" "}
-          leaves a note, <kbd>W</kbd> changes words, <kbd>Esc</kbd> stops.
+          leaves a note, <kbd>W</kbd> changes words, <kbd>↑</kbd> and <kbd>↓</kbd> then go from
+          words to words, <kbd>Enter</kbd> picks them, <kbd>Esc</kbd> stops.
         </p>
         {p.admin && (
           <Link className={styles.link} href="/studio?view=full">
