@@ -8,4 +8,30 @@
     padding-right: env(safe-area-inset-right);
     padding-left: env(safe-area-inset-left);
   }
+
+  /* the website's bar lies over the page, not in it */
+  .ks .hd {
+    margin-right: env(safe-area-inset-right);
+    margin-left: env(safe-area-inset-left);
+  }
+}
+
+/* Safari on an iPhone zooms the whole page into a field whose words are under 16, and stays there. Nobody is kept from
+   zooming, so the field is made 16 instead. It weighs nothing, so a
+   field whose own sheet says a size keeps that; the size classes in the markup (text-sm) give way to it. The calculator keeps its own. */
+@media (hover: none) and (pointer: coarse) {
+  :where(
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+    select,
+    textarea
+  ):where(
+    :not(
+      [data-calculator-window],
+      [data-calculator-window] *,
+      [data-calculator-window-fallback],
+      [data-calculator-window-fallback] *
+    )
+  ) {
+    font-size: 16px;
+  }
 }
