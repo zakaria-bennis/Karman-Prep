@@ -58,20 +58,6 @@
   }
 }
 
-/* a tablet on its side: how far it is and the two ways to practice stand on one line, as on a computer */
-@media (min-width: 960px) and (hover: none) {
-  .summary {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding: 8px 20px;
-  }
-
-  .count {
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 12px;
-  }
-}
-
 /* a computer compares the domains on the subject's own page */
 @media (min-width: 960px) and (hover: hover) {
   .pick {

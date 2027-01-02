@@ -67,7 +67,7 @@
 
 /* where the menu is a bar at the foot, the next class stands before these suggestions (a phone has them below the
    day: todayParts.module.css), or the bar lay over "Join now" while the class was running (found 2027-01-01) */
-@media (max-width: 959px), (max-height: 860px) {
+@media not ((min-width: 960px) and (hover: hover)) {
   .box {
     order: 1;
   }

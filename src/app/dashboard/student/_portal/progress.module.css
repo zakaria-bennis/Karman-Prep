@@ -68,6 +68,20 @@
   position: relative;
 }
 
+/* while a finger runs along the line the number keeps the room of the longest it will say, its digits at the right
+   of it: 990 to 1010 moves nothing */
+.total[data-room] {
+  text-align: right;
+}
+
+.total[data-room]::before {
+  content: attr(data-room);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
 .total small {
   position: absolute;
   left: 100%;

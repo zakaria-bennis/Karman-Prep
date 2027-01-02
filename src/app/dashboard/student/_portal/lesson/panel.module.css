@@ -268,7 +268,7 @@
 
 /* beside the skill's level and its other ways to practice: the lesson takes the room there is, and its rows
    stand level with theirs */
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) {
   .panel {
     grid-template-rows: minmax(0, 1fr) auto;
   }
@@ -293,7 +293,7 @@
 }
 
 /* and beside a taller right side, the rows share the room left over */
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) {
   .panel:has(> .top[data-under]) {
     grid-template-rows: auto 1fr;
   }

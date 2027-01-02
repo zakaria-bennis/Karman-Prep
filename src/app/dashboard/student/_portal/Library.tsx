@@ -23,7 +23,6 @@ import { GRAMMAR_DOMAIN } from "@/lib/lessons/grammar";
 import { GrammarLessons } from "./GrammarLessons";
 import { openedAt } from "./folders/left-open";
 import { SkillShelves } from "./folders/SkillShelves";
-import { useWide } from "./folders/useWide";
 import { useCameBack } from "./LibrarySkills";
 import { EndlessButton, Modes, Today, TrialButton } from "./practice";
 import { WorkshopBanner } from "./Workshops";
@@ -126,7 +125,6 @@ export default function Library({
   onDomain: (domain: string) => void;
 }) {
   const still = useStill();
-  const wide = useWide();
   const root = useRef<HTMLDivElement>(null);
   const domains = useSkills()[section];
   const all = domains.flatMap((d) => d.skills);
@@ -247,10 +245,9 @@ export default function Library({
       </ul>
     </section>
   );
-  // the order a phone shows them in is the order they are read in; until the screen is known the styles set it. A tablet
-  // on its side has the computer's, with today beside where the skills stand
+  // the order a phone shows them in is the order they are read in; until the screen is known the styles set it
   const parts: ReactNode[] =
-    rail === false && !wide ? [standing, modes, fours, today] : [standing, today, modes, fours];
+    rail === false ? [standing, modes, fours, today] : [standing, today, modes, fours];
   return (
     <div ref={root} className={`${styles.library} ${styles.subject}`}>
       {parts}

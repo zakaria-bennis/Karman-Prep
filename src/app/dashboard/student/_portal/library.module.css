@@ -24,12 +24,12 @@
   --go: var(--brand-go-light);
   --on-ok: #fffdf8;
   --on-go: var(--brand-on-go);
-  /* what the menu takes of the screen's height where it is a bar along the foot of a wide page: a tablet on its side.
-     A page one screen tall is that much lower there */
-  --bar: 0px;
   display: grid;
   gap: var(--pad);
   font-size: 16px;
+  /* what the menu takes of the screen's height where it is a bar along the foot of a wide page: a tablet on its side.
+     A page one screen tall is that much lower there */
+  --bar: 0px;
 }
 
 @media (min-width: 960px) and (not (hover: hover)) {
@@ -489,7 +489,7 @@
 }
 
 /* ---- with room: today beside where the skills stand ---- */
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) {
   .subject {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   }
@@ -525,15 +525,13 @@
   }
 }
 
-/* a phone, or a tablet upright: the order the page draws once it knows the screen (Library.tsx) */
-@media (max-width: 959px) {
+/* a phone or a tablet: the domains two by two, or in one row, each a piece of glass with its ring (founder, 2026-12-27) */
+@media not ((min-width: 960px) and (hover: hover)) {
+  /* the order the page draws once it knows the screen (Library.tsx) */
   .day {
     order: 1;
   }
-}
 
-/* a phone or a tablet: the domains two by two, or in one row, each a piece of glass with its ring (founder, 2026-12-27) */
-@media not ((min-width: 960px) and (hover: hover)) {
   /* where the skills stand is one low panel: the ring, and beside it the six counts, three by two (founder's pick,
      2026-12-27). Each count is a button, tall enough to press without care. */
   .library .standing {
@@ -681,43 +679,6 @@
   .key li > * {
     gap: 2px 6px;
     min-height: 44px;
-  }
-}
-
-/* beside today the six counts have the panel's whole height */
-@media (min-width: 960px) and (hover: none) {
-  .library .standing {
-    gap: 24px;
-    padding: 24px;
-  }
-
-  .standing .ring {
-    --wide: 148px;
-  }
-
-  .key {
-    gap: 28px 8px;
-  }
-}
-
-/* with room, the skills at one level stand in two columns: a name and its card a whole screen apart were hard to read
-   as one row */
-@media (min-width: 960px) {
-  .library:has(> .lede ~ .skills ~ .skills) {
-    display: block;
-    columns: 2;
-    column-gap: var(--pad);
-  }
-
-  .library > .lede:has(~ .skills ~ .skills) {
-    margin-bottom: var(--pad);
-    column-span: all;
-  }
-
-  .lede ~ .skills:has(~ .skills),
-  .lede ~ .skills ~ .skills {
-    margin-bottom: var(--pad);
-    break-inside: avoid;
   }
 }
 
