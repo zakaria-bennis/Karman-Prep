@@ -82,6 +82,7 @@ export default function Portal({
   }
   // a child switched, or a page a new child does not have (a Pro child has no Schedule): Home, at once
   const page: Page = pagesOf(child).includes(chosen) ? chosen : "home";
+  const drawn = mounted || (phone && page !== "chat" && page !== "day");
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, setDark] = useKeptMode();
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -383,6 +384,7 @@ export default function Portal({
         <main
           className={`${shell.main} ${styles.main}`}
           data-pending={(pending && !coming) || undefined}
+          data-hours={drawn || undefined}
         >
           {/* on a phone the bar at the bottom names the page, so no title is drawn there (founder, 2026-12-30);
               a screen reader still hears it */}
@@ -404,8 +406,7 @@ export default function Portal({
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
-          {!(mounted || (phone && page !== "chat" && page !== "day")) ? null : !child &&
-            page !== "account" ? (
+          {!drawn ? null : !child && page !== "account" ? (
             <div className={styles.page}>
               <LinkFirst />
             </div>

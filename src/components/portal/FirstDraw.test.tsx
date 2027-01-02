@@ -68,7 +68,7 @@ describe("what the server draws of a page with the owner's times on it", () => {
     expect(waits()).toBeNull();
 
     const box = visit("Pacific/Kiritimati");
-    expect(waits()?.textContent).toBe("main{visibility:hidden}");
+    expect(waits()?.textContent).toContain("main[data-hours]{visibility:hidden}");
     await act(async () => {
       hydrateRoot(
         box,

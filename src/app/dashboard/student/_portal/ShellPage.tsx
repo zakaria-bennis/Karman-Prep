@@ -159,6 +159,8 @@ export const ShellPage = memo(function ShellPage({
         ? drawn
         : page !== "chat";
   const [arrivedTab] = useState(!mounted && stands ? page : null);
+  // what stands here tells the owner's hours, which a device in another time zone must not show yet (FirstDraw.tsx)
+  const hours = page === "homework" ? today : (page === "progress" || page === "mistakes") && drawn;
   const railNow = useRailNow();
   const rail = railNow === true;
   const inSkill = page === "library" && skill !== null;
@@ -169,7 +171,7 @@ export const ShellPage = memo(function ShellPage({
   );
 
   return (
-    <main className={styles.main}>
+    <main className={styles.main} data-hours={hours || undefined}>
       <div className={styles.crumbs}>
         {page === "library" && (inSkill || section) && !study ? (
           <Heading

@@ -31,6 +31,10 @@ export function FirstDraw({ phone, zone, children }: First & { children: ReactNo
 }
 
 const WAITS = "kp-other-zone";
+/** Only what tells hours (`data-hours`, said by the portal's own main): its heading, the first thing in it, stays, and
+ *  so does every page without them. */
+const HIDES =
+  "main[data-hours]{visibility:hidden}main[data-hours]>:first-child{visibility:visible}";
 /** Runs as the page arrives. The same zone can have two names, and two zones can agree for half a year, so the clocks
  *  are compared, now and in both halves of the year. The server works out the kept zone's: the browser's own date tool
  *  would hold a slow phone just as the words are drawn. */
@@ -41,7 +45,7 @@ const otherZoneScript = (kept: string) => {
     t,
     behindUtc(kept, t),
   ]);
-  return `if(${JSON.stringify(clocks)}.some(function(c){return new Date(c[0]).getTimezoneOffset()!==c[1]})){var s=document.createElement("style");s.id="${WAITS}";s.textContent="main{visibility:hidden}";document.head.append(s)}`;
+  return `if(${JSON.stringify(clocks)}.some(function(c){return new Date(c[0]).getTimezoneOffset()!==c[1]})){var s=document.createElement("style");s.id="${WAITS}";s.textContent="${HIDES}";document.head.append(s)}`;
 };
 
 /** On a device in another time zone than the one kept with the account, the words the server drew would tell the wrong

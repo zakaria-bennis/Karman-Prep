@@ -7,7 +7,7 @@
 // The address that does not exist is not here: the dev server skips the middleware that draws it
 // (src/middleware-unknown.test.ts and src/app/(site)/[...missing]/page.test.tsx). How long each page takes on a slow
 // phone is measured by hand: scripts/dev/site-speed/phone-load.mjs --check.
-import { expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
 test.setTimeout(90_000);
@@ -26,7 +26,7 @@ const PAGES: { name: string; path: string; who?: string }[] = [
   },
   { name: "Mistake Log", path: "/dashboard/student?page=mistakes", who: "dev_seed_student_pro" },
   { name: "parent Home", path: "/dashboard/parent", who: "dev_seed_parent" },
-  { name: "parent Schedule", path: "/dashboard/parent?page=schedule", who: "dev_seed_parent" },
+  { name: "parent Progress", path: "/dashboard/parent?page=progress", who: "dev_seed_parent" },
 ];
 
 /** How many letters of the page's own words can be read, menus and windows over the page left out. */
@@ -44,8 +44,9 @@ const letters = (page: Page) =>
     return n;
   });
 
-// the phone's clock is the one the made-up accounts are kept on
+// the server draws a phone's pages for a browser that says it is one
 test.use({
+  userAgent: devices["iPhone 13"].userAgent,
   viewport: { width: 390, height: 664 },
   isMobile: true,
   hasTouch: true,
@@ -56,7 +57,9 @@ for (const { name, path, who } of PAGES)
   test(`the words come with the page: ${name}`, async ({ context }) => {
     if (who) {
       const sign = await context.newPage();
+      // and a whole visit before this one, so that the account keeps the phone's time zone (useKeepZone.ts)
       await sign.goto(`/dev/as?who=${who}&to=${path.split("?")[0]}`, { timeout: 60_000 });
+      await sign.waitForLoadState("networkidle");
       await sign.close();
     }
     const first = await context.newPage();

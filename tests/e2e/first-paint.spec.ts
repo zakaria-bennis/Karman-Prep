@@ -22,10 +22,10 @@
 //     while the screen is not known).
 // A menu item drawn again (new nodes) never counts as a shift, so the item lists are what catch a
 // swapped menu. The Library's first screen brings its words in once its sky is built (the page's
-// scripts), so only its menu is compared. Progress shows its days in the student's own clock, so its
-// panels wait for the browser (useMounted.ts) and stand as its skeleton until then: on Progress the
-// menu, the heading and the shifts are compared, not the panels. The other portals' menus:
-// first-paint-navs.spec.ts.
+// scripts), so only its menu is compared. Progress shows its days in the student's own clock, so on a
+// computer, and on a phone in another time zone than the one kept, its panels wait for the browser
+// (FirstDraw.tsx): on Progress the menu, the heading and the shifts are compared, not the panels
+// (first-words.spec.ts has those of a phone). The other portals' menus: first-paint-navs.spec.ts.
 //
 // Pictures: portal-screens/first-paint/, uploaded with the portal pictures (e2e.yml). The page shows no
 // question text.
