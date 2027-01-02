@@ -26,14 +26,8 @@ import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { payLinkAction } from "@/lib/checkout/pay-link-action";
 import { Sheet } from "./Sheet";
 import styles from "./trial.module.css";
-import {
-  PRO_DEFAULT_TERM,
-  PRO_WORDS,
-  TRIAL_WORDS as W,
-  chargeLine,
-  payLine,
-  type ProTerm,
-} from "./words";
+import { PRO_DEFAULT_TERM, PRO_WORDS, TRIAL_WORDS as W, type ProTerm } from "./words";
+import { chargeLine, payLine } from "./charge";
 
 /** A student under 18 rarely pays: their parent does, on a page of their own that needs no account. */
 function AskParent({ text }: { text: string }) {

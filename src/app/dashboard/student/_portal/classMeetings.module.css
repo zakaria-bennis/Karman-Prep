@@ -103,3 +103,17 @@ section.ending {
     padding: 18px 20px 20px;
   }
 }
+
+/* a phone: the class has the whole line for its name, and Join the line under it */
+@media (max-width: 699px) {
+  .meetings li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .meetings a {
+    min-height: 48px;
+  }
+}
