@@ -152,7 +152,11 @@ function simulator() {
   const phone = on ?? phones.at(-1);
   if (!phone) throw new Error("no iPhone simulator");
   if (!on) run("xcrun", "simctl", "bootstatus", phone.udid, "-b");
-  run("open", "-a", "Simulator");
+  try {
+    run("open", "-a", "Simulator");
+  } catch {
+    /* its window is only for looking at: the phone is on without it */
+  }
   return phone;
 }
 
