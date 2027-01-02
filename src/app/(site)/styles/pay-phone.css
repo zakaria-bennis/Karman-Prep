@@ -1,0 +1,42 @@
+/* Reserve a seat, the payment page and Paid on a phone: sizes and room only. The look is reserve.css, pay.css,
+   pay-trial.css and pick.css. Loaded by the layouts of /reserve, /checkout and /private-tutoring/start. */
+@media (max-width: 640px) {
+  .ks :is(.rs-page, .rs, .co, .pp-paid, .pw) :is(button, a, label) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks :is(.rs, .co, .pp-paid, .pw) button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* the main button: the height a phone gives one, and the card's whole width */
+  .ks.lit :is(.rs, .co, .pp-paid, .pick) .btn {
+    min-height: 56px;
+  }
+  .ks.lit .rs-done > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .ks .rs-sum {
+    text-wrap: balance;
+  }
+
+  /* the promotion code: its box and its Apply stay inside the card */
+  .ks .co-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .co-sum > *,
+  .ks .co-code {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ks.lit .co .co-code input {
+    width: 0;
+  }
+}
+@media (max-width: 359px) {
+  .ks .co-code button {
+    padding-inline: 16px;
+  }
+}

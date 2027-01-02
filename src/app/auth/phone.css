@@ -1,0 +1,112 @@
+/* The sign-in and Get started pages on a phone: sizes and room only. The look is cabin.css and cabin-fields.css. */
+@media (max-width: 640px) {
+  /* every pill on one line with the next: Clerk's card stands a pixel up and to the left of ours */
+  .ks .cb .cl-card {
+    margin: 0;
+  }
+  /* "or" in the middle between the pills above it and the one under it */
+  .ks .cb:not([data-email]) :is(.cl-signIn-start, .cl-signUp-start) .cl-dividerRow {
+    margin-bottom: -2px;
+  }
+  .ks .cb :is(button, a) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks .cb button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* the password's rules, two beside each other: the button stays near the field they are about */
+  .ks .cb .cb-pw {
+    gap: 6px 8px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  .ks .cb .cb-pw li {
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ks .cb .cb-pw svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+/* Clerk keeps the height of its own line about the password open, though ours says it (cabin-fields.css) */
+@media (max-width: 640px) {
+  .ks
+    .cb
+    .cl-signUp-start
+    .cl-formField__password
+    > div:not(:has(.cl-formFieldInput, .cl-formFieldErrorText)) {
+    display: none;
+  }
+  /* and hides its own reason for a refused password while keeping its height: a hole in the form, and a Continue
+     that seemed to do nothing. While a rule is unmet our list says so; with all of them met the reason shows */
+  .ks
+    .cb
+    .cl-signUp-start
+    .cl-formField__password:has(.cb-pw li:not([data-ok]))
+    > div:has(.cl-formFieldErrorText) {
+    display: none;
+  }
+  .ks .cb .cl-signUp-start .cl-formField__password .cl-formFieldErrorText {
+    visibility: visible;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .ks
+    .cb
+    .cl-formField__password:has(.cl-formFieldErrorText):not(:has(.cb-pw li:not([data-ok])))
+    .cb-pw {
+    display: none;
+  }
+  /* with the keyboard up, the rules show while the password is being typed: over an email being put right they
+     only pushed the button under the keys */
+  html[data-keys] .ks .cb:has(.cl-formField__emailAddress input:focus) .cb-pw {
+    display: none;
+  }
+}
+@media (min-width: 375px) and (max-width: 640px) {
+  .ks .cb .cb-pw:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ks .cb .cb-pw li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* a small phone: the whole form on one screen, its button included */
+@media (max-width: 640px) and (max-height: 620px) {
+  .ks .cb {
+    padding-top: 76px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ks .cb .cl-form {
+    gap: 8px;
+  }
+  .ks .cb :is(.cl-formFieldInput, .cl-formButtonPrimary) {
+    min-height: 48px;
+  }
+  .ks .cb .cb-pw-i {
+    height: 48px;
+  }
+  .ks .cb .cb-pw {
+    margin-top: 8px;
+    padding-block: 8px;
+    gap: 3px 8px;
+  }
+  .ks.lit .cb[data-page="up"][data-email]:has(.cl-signUp-start) .cb-hello {
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
+    min-height: calc(36svh - 76px);
+  }
+  .ks .cb .cb-foot {
+    margin-top: 0;
+  }
+}

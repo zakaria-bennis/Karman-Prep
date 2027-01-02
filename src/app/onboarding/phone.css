@@ -1,0 +1,55 @@
+/* The plan questions and the account step on a phone: sizes and room only. The look is intake.css and account.css. */
+@media (max-width: 640px) {
+  .ks .ob :is(button, a) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks .ob button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* an answer on one line: the words get the card's width */
+  .ks .ob-opts:not(.ob-row) button {
+    padding-inline: 16px;
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .ks .ob-row button small {
+    font-size: 13px;
+  }
+  .ks .ob :is(.ob-skip, .ob-row button[data-wide]) {
+    padding-inline: 4px;
+    font-size: 15px;
+  }
+  /* the card's one button is as wide as the card */
+  .ks .ob-card .ob-go .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  /* the button that stands alone under the fox */
+  .ks .ob-moment + .ob-go {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .ks .ob {
+    padding-inline: 12px;
+  }
+  .ks .ob-card {
+    padding-inline: 12px;
+  }
+  .ks .ob-opts:not(.ob-row) button {
+    padding-inline: 12px;
+    letter-spacing: -0.005em;
+  }
+}
+
+/* the keyboard is up: the fox has said it, the field and its button need the room */
+@media (max-width: 640px) {
+  html[data-keys] .ks .ob-acct .ob-rules {
+    gap: 3px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+}

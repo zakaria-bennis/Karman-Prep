@@ -1,0 +1,8 @@
+/* While a phone's keyboard is up (PhoneKeys.tsx): room under the page for the lowest button to come up above the
+   keys, and the bar at the top goes up with the page instead of lying over the field. */
+html[data-keys] body {
+  padding-bottom: var(--keys);
+}
+html[data-keys] .ks.ks.lit .hd {
+  position: absolute;
+}
