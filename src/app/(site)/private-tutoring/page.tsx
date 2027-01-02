@@ -7,6 +7,7 @@ import { formatPrice, MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/of
 import { openPrograms } from "@/lib/reserve/programs";
 import { centralDay } from "@/lib/dates/test-day";
 import { liveWords } from "@/lib/live-words/load";
+import "../styles/plans-phone.css";
 
 export const metadata = pageMeta(
   ROUTES.private,

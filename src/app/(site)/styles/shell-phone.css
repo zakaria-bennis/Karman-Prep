@@ -37,6 +37,14 @@
     visibility: hidden;
   }
 
+  /* the times of a free call, on Private tutoring and on the call's own page */
+  .ks .sp-days span {
+    font-size: 13px;
+  }
+  .ks .sp-times[data-quarters] [data-named] {
+    grid-column: span 2;
+  }
+
   /* the menu: all of it on the screen of a small iPhone too */
   .ks .sheet {
     max-height: calc(100svh - 90px);
