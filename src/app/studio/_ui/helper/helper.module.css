@@ -495,6 +495,30 @@
     display: none;
   }
 }
+/* the narrowest phones: every button keeps its words on one line, and two beside the hint go under it */
+@media (max-width: 359px) {
+  .dock {
+    grid-template-columns: 44px 1fr 1fr;
+    gap: 4px;
+  }
+  .choice {
+    padding: 8px 0;
+  }
+  .hint:has(button + button) {
+    flex-wrap: wrap;
+    width: auto;
+    margin-inline: 12px;
+    padding: 8px;
+  }
+  .hint:has(button + button) > .hintText {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  .hint:has(button + button) > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
 /* The phone's keyboard is up: the dock gives the room to what is being typed. */
 .root[data-keyboard] .dock {
   display: none;

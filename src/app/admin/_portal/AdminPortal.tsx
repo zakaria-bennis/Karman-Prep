@@ -44,12 +44,15 @@ import {
 } from "./nav";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
+import { BackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
+import { usePhone } from "@/app/school/_portal/usePhone";
 import CommandBar from "./CommandBar";
 import { LateWords } from "./late";
 import ui from "./admin.module.css";
 import barsCss from "./bars.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
+import "@/components/admin/workbench/phone.css";
 import "../admin-shell.css";
 
 export default function AdminPortal({
@@ -168,6 +171,7 @@ export default function AdminPortal({
   }, [account]);
   /* a new page closes the phone's More */
   useEffect(() => setMore(false), [pathname]);
+  const phone = usePhone();
 
   const initial = (name ?? email ?? "A").slice(0, 1).toUpperCase();
   const label = (p: AdminPlace | "more") =>
@@ -329,6 +333,7 @@ export default function AdminPortal({
             exit={{ opacity: 0, y: 16, transition: { duration: 0.14 } }}
             transition={still ? STILL : POP}
           >
+            {phone && <BackCloses onBack={() => setMore(false)} />}
             <button
               type="button"
               className={fr.moreSearch}

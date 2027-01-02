@@ -34,6 +34,8 @@ it("choices that do not fit in one line go on in the next", () => {
   expect(rule(css, ".tray.tray")).toContain("flex-wrap: wrap");
   expect(rule(css, ".tray.tray")).not.toContain("overflow-x");
   expect(rule(css, ".tray.tray button")).toContain("white-space: normal");
+  // on a phone they are one line as wide as the page, which slides
+  expect(rule(css, ".tray.tray.tray")).toMatch(/flex-wrap: nowrap;.*overflow-x: auto/);
 });
 
 it("a list that goes on fades at its foot", () => {

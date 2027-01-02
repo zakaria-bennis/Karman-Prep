@@ -1,0 +1,56 @@
+/*
+ * The old question tools on a phone: everything pressed is a thumb tall, a field does not make the phone zoom in, and
+ * no word is smaller than 13. Every old tool stands in .kp-admin (AdminPortal.tsx). A laptop never reads this file.
+ */
+@media (max-width: 699px) {
+  .kp-shell
+    .kp-admin
+    :is(button, summary, select, .wb-btn, .wb-tab, input:not([type="checkbox"], [type="radio"])) {
+    min-height: 44px;
+  }
+
+  .kp-shell .kp-admin button {
+    min-width: 44px;
+  }
+
+  .kp-shell .kp-admin summary {
+    align-content: center;
+  }
+
+  .kp-shell .kp-admin :is(select, textarea, input:not([type="checkbox"], [type="radio"])) {
+    font-size: 16px;
+  }
+
+  .kp-shell
+    .kp-admin
+    :is(
+      .text-xs,
+      [class*="text-[10px]"],
+      [class*="text-[11px]"],
+      [class*="text-[12px]"],
+      .wb-pill
+    ) {
+    font-size: 13px;
+  }
+
+  /* a choice in a list has the line: its own width is for a laptop's row of them */
+  .kp-shell .kp-admin .wb-field {
+    flex: 1 1 100% !important;
+    max-width: none !important;
+  }
+
+  /* the figure is the big word of its box, and one left over at the end has the line */
+  .kp-shell .kp-admin .wb-stat b span {
+    color: inherit;
+    font-size: inherit;
+  }
+
+  .kp-shell .kp-admin .wb-stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* words that say what to type end in dots where the field does, not in half a letter */
+  .kp-shell input:placeholder-shown {
+    text-overflow: ellipsis;
+  }
+}

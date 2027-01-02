@@ -139,9 +139,11 @@ export const QuestionCard = memo(function QuestionCard({
               admin can jump to the source PDF and verify the
               figure / question quickly. */}
             {isFlagged && question.source_pdf && (
-              <div className="mt-2 inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_70%,transparent)] px-2.5 py-1 text-[12px]">
+              <div className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-md border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--raised)_70%,transparent)] px-2.5 py-1 text-[12px]">
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[color:var(--warn)]" />
-                <span className="font-mono text-[color:var(--ink)]">{question.source_pdf}</span>
+                <span className="min-w-0 break-all font-mono text-[color:var(--ink)]">
+                  {question.source_pdf}
+                </span>
                 {question.source_page != null && (
                   <>
                     <span className="text-[color:var(--mute)]">›</span>

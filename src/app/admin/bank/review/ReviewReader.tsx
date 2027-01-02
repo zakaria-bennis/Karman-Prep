@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { useStill } from "@/lib/painting/useStill";
+import { Seg } from "@/app/admin/_portal/Seg";
 import { buzz } from "@/app/dashboard/student/_portal/buzz";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
@@ -538,7 +539,7 @@ function LevelChoice({
       </select>
     );
   return (
-    <nav className={ui.seg} aria-label="Level">
+    <Seg label="Level">
       <Link href={href(null)} aria-current={level === null ? "page" : undefined}>
         All
       </Link>
@@ -547,6 +548,6 @@ function LevelChoice({
           Level {i + 1} <small>{n}</small>
         </Link>
       ))}
-    </nav>
+    </Seg>
   );
 }

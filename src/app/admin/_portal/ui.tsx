@@ -98,7 +98,9 @@ export function Fold({
     <details className={`${glass} ${ui.fold} ${wide ? ui.wide : ""}`} open={open}>
       <summary>
         <span>{soft(title)}</span>
-        {hint !== undefined && hint !== null ? <small>{hint}</small> : null}
+        {hint !== undefined && hint !== null ? (
+          <small data-count={/^[\d,]+$/.test(String(hint)) || undefined}>{hint}</small>
+        ) : null}
         <Chevron />
       </summary>
       <div className={ui.foldBody}>{children}</div>
@@ -266,11 +268,13 @@ export function Row({
   const inner = (
     <>
       {lead}
-      <span className={ui.rowMain}>
-        <b>{soft(title)}</b>
-        {detail && <small>{soft(detail)}</small>}
+      <span className={ui.rowSaid}>
+        <span className={ui.rowMain}>
+          <b>{soft(title)}</b>
+          {detail && <small>{soft(detail)}</small>}
+        </span>
+        {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
       </span>
-      {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
     </>
   );
   return (

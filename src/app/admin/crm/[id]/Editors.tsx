@@ -29,6 +29,7 @@ import {
 import c from "./contact.module.css";
 import { LongLine, LongText, tooLong } from "../../_portal/long";
 import { useDraft, useFormDraft } from "../../_portal/draft";
+import { useChosenInSight } from "../../_portal/Seg";
 
 /** Saves, then reads the page again. What was done, when `said` names it, or what went wrong comes back as words. */
 function useSave() {
@@ -67,6 +68,7 @@ export function StagePicker({
   const still = useStill();
   const [shown, setShown] = useState(stage);
   const { busy, problem, done, save } = useSave();
+  const strip = useChosenInSight<HTMLDivElement>();
   useEffect(() => setShown(stage), [stage]);
   const pick = (s: Stage) => {
     // one at a time: a stage shown and not sent would be a stage he believes he set
@@ -87,7 +89,7 @@ export function StagePicker({
   };
   return (
     <div className={ui.stack}>
-      <div className={`${lib.filter} ${c.stages}`} role="group" aria-label="Stage">
+      <div ref={strip} className={`${lib.filter} ${c.stages}`} role="group" aria-label="Stage">
         {STAGES.map((s) => (
           <button key={s} type="button" aria-pressed={shown === s} onClick={() => pick(s)}>
             {shown === s && (

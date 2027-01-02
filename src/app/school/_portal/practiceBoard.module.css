@@ -71,11 +71,30 @@
 @media (max-width: 719px) {
   .quiet,
   .counter {
-    gap: 5px;
-    padding: 0 10px;
-    font-size: 14px;
+    gap: 4px;
+    padding: 0 8px;
+    font-size: 16px;
   }
   .list [role="dialog"] {
     width: 100%;
+  }
+}
+
+/* a narrower phone: the four of them still stand clear of each other */
+@media (max-width: 389px) {
+  .quiet,
+  .counter {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 359px) {
+  .counter {
+    padding: 0 4px;
+    background: none;
+  }
+
+  .counter svg {
+    display: none;
   }
 }

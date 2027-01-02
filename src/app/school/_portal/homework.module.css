@@ -105,3 +105,50 @@
     justify-self: center;
   }
 }
+
+/* a phone: a smaller ring, and every line beside it */
+@media (max-width: 719px) {
+  .side.side {
+    gap: 4px 16px;
+  }
+
+  .side > :first-child {
+    width: 104px;
+    height: 104px;
+  }
+
+  .side:has(> .sort) > :first-child {
+    grid-row: 1 / 4;
+  }
+
+  /* the words a little smaller, so the ring keeps clear of them on every side */
+  .side > :first-child p {
+    font-size: 12px;
+  }
+
+  .side > :first-child b {
+    font-size: 22px;
+  }
+
+  .side > :first-child b small {
+    font-size: 13px;
+  }
+
+  /* a class of a hundred or more ("128 of 128") is smaller still, in the same one line */
+  .side > :first-child b[data-long] {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  .side > :first-child b[data-long] small {
+    font-size: 12px;
+  }
+
+  .due {
+    font-size: 20px;
+  }
+
+  .side > button {
+    margin-top: 8px;
+  }
+}

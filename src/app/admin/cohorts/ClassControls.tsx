@@ -7,6 +7,7 @@ import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client
 import { useFormDraft } from "../_portal/draft";
 import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
+import phone from "../_portal/phone.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import {
   addByEmail,
@@ -300,7 +301,7 @@ export function PlaceSeat({
     <span className={ui.actions} onClick={(e) => e.preventDefault()}>
       <select
         className={ui.select}
-        style={{ width: "auto", maxWidth: 260, minHeight: 36, padding: "4px 36px 4px 12px" }}
+        data-kind="small"
         value={to?.id ?? ""}
         onChange={(e) => setPick(e.target.value)}
         aria-label="Class"
@@ -434,7 +435,7 @@ export function SetupToggle({
   const mark = (to: boolean) => run(() => setSetupDone({ cohortId, done: to }));
   return (
     <>
-      <span className={ui.note}>
+      <span className={`${ui.note} ${phone.state}`}>
         {done ? "Set up" : days > 0 ? "Not set up yet" : "Not set up: no class days"}
       </span>
       {done ? (

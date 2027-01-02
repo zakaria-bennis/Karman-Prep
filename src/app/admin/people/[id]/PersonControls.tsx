@@ -4,6 +4,7 @@
 // checked again on the server (actions.ts, plan-actions.ts, impersonation-actions.ts).
 import { useState } from "react";
 import { actionImpersonateUser } from "../../impersonation-actions";
+import { Seg } from "../../_portal/Seg";
 import { Toast, useAction } from "../../_portal/client";
 import { useDraft, useFormDraft } from "../../_portal/draft";
 import { useSure } from "../../_portal/sure";
@@ -23,7 +24,6 @@ import {
 import { placing, takingOut } from "../../cohorts/placing";
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
 import type { BillingTerm } from "@/lib/integrations/stripe/prices";
-import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 import { LongLine, LongText, tooLong } from "../../_portal/long";
 
 type Given = { plan: "practice" | "pro"; endsOn: string; reason: string };
@@ -53,7 +53,9 @@ export function PlanControls({
   // open on its own when words he typed came back
   const [opened, setOpen] = useState<boolean | null>(null);
   const open = opened ?? typed;
-  const [term, setTerm] = useState<BillingTerm>(subscription?.term ?? PRO_DEFAULT_TERM);
+  // picked only where there is a subscription, so it begins at that one's own term
+  const [picked, setTerm] = useState<BillingTerm | null>(null);
+  const term = picked ?? subscription?.term ?? "month";
   return (
     <div className={ui.stack}>
       <div className={ui.actions}>
@@ -102,7 +104,7 @@ export function PlanControls({
             );
           }}
         >
-          <div className={ui.seg} role="group" aria-label="Plan">
+          <Seg group label="Plan">
             {(["practice", "pro"] as const).map((p) => (
               <button
                 key={p}
@@ -113,7 +115,7 @@ export function PlanControls({
                 {p === "pro" ? "Pro" : "Pro from a school or tutor"}
               </button>
             ))}
-          </div>
+          </Seg>
           <label className={ui.field}>
             <span>Ends on (leave empty to keep it until you end it)</span>
             <input

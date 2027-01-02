@@ -148,6 +148,31 @@
   font-weight: 600;
 }
 
+@media (max-width: 719px) {
+  .bar {
+    border-radius: 24px;
+  }
+
+  .field {
+    padding-right: 8px;
+  }
+
+  .bar .field input {
+    font-size: 16px;
+  }
+
+  .esc {
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .bar .group {
+    font-size: 13px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .busy {
     animation: none;

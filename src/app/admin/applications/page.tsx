@@ -5,6 +5,7 @@ import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { STATUSES, STATUS_WORD, type ApplyStatus } from "@/lib/apply/rules";
 import { listApplications } from "@/lib/apply/store";
+import { Seg } from "../_portal/Seg";
 import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when, type Tone } from "../_portal/ui";
 
 export const metadata: Metadata = { title: "Applications" };
@@ -42,7 +43,7 @@ export default async function ApplicationsPage({
   return (
     <div className={ui.stack}>
       <Pane title="Applications">
-        <nav className={ui.seg} aria-label="Where they stand">
+        <Seg label="Where they stand">
           {STATUSES.map((s) => (
             <Link
               key={s}
@@ -53,7 +54,7 @@ export default async function ApplicationsPage({
               {STATUS_WORD[s]} <small>{all.filter((a) => a.status === s).length}</small>
             </Link>
           ))}
-        </nav>
+        </Seg>
         {shown.length === 0 ? (
           <Empty title="Nobody here">{EMPTY[at]}</Empty>
         ) : (

@@ -10,6 +10,22 @@
   gap: 24px;
 }
 
+/* on a phone a school of hundreds, or of thousands, keeps clear of the ring and in one line */
+@media (max-width: 719px) {
+  .practiced > [role="img"] b[data-long] {
+    font-size: 36px;
+    white-space: nowrap;
+  }
+
+  .practiced > [role="img"] b[data-long] small {
+    font-size: 13px;
+  }
+
+  .practiced > [role="img"] b[data-long="4"] {
+    font-size: 26px;
+  }
+}
+
 .practiced > header,
 .practiced > ul,
 .practiced > header ~ div:last-child {
@@ -170,5 +186,18 @@
 @media (prefers-reduced-motion: reduce) {
   .stack .card:active {
     transform: none;
+  }
+}
+
+/* one under the other there is nothing to be as tall as */
+@media (max-width: 719px) {
+  .stack .card {
+    gap: 12px;
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .big {
+    font-size: 40px;
   }
 }

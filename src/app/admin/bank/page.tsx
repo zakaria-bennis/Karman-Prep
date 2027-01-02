@@ -10,6 +10,7 @@ import { TARGET_LEVEL, TARGET_SKILL, loadBankCounts, shortfall } from "@/lib/adm
 import { reportsWaiting } from "@/lib/admin/portal/reports";
 import BankSearch from "./BankSearch";
 import BankTabs from "./BankTabs";
+import { Seg } from "../_portal/Seg";
 import { Chip, Facts, Figure, Figures, Meter, Pane, Sub, outOf, show, ui } from "../_portal/ui";
 import t from "./bank.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -127,7 +128,7 @@ export default async function BankPage({
       <Pane
         title="Domains"
         action={
-          <nav className={ui.seg} aria-label="Section">
+          <Seg label="Section">
             {SECTIONS.map(([k, label]) => (
               <Link
                 key={k}
@@ -138,7 +139,7 @@ export default async function BankPage({
                 {label}
               </Link>
             ))}
-          </nav>
+          </Seg>
         }
       >
         <p className={ui.note}>

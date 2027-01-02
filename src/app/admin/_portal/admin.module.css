@@ -137,6 +137,7 @@
 }
 
 .link {
+  composes: link from "./phone.module.css";
   font-size: 14px;
   font-weight: 600;
   color: var(--soft);
@@ -158,6 +159,7 @@
 }
 
 .note {
+  composes: note from "./phone.module.css";
   font-size: 14px;
   color: var(--soft);
   line-height: 1.45;
@@ -191,6 +193,7 @@
 
 /* the smallest text in the portal: a <small> with no size of its own would be 80% of the label, 10.4px */
 .figNote {
+  composes: figNote from "./phone.module.css";
   display: block;
   font-size: 12px;
 }
@@ -214,6 +217,10 @@
 }
 
 /* ---- a piece folded shut until asked for: its name, a chevron, and what it holds ---- */
+.fold {
+  composes: fold from "./phone.module.css";
+}
+
 .fold.fold {
   min-width: 0;
   padding: 0 calc(var(--pad) + 4px);
@@ -282,6 +289,10 @@
 }
 
 /* a fold inside a pane: a quiet line that opens the rest of a list */
+.sub {
+  composes: sub from "./phone.module.css";
+}
+
 .sub > summary {
   min-height: 44px;
   font-size: 14px;
@@ -358,6 +369,12 @@ button.row {
   text-align: left;
 }
 
+/* a laptop does not see it: on a phone the words and what ends the row share its room */
+.rowSaid {
+  composes: rowSaid from "./phone.module.css";
+  display: contents;
+}
+
 .rowMain {
   display: grid;
   flex: 1;
@@ -384,6 +401,7 @@ button.row {
 }
 
 .rowEnd {
+  composes: rowEnd from "./phone.module.css";
   flex: none;
   display: flex;
   align-items: center;
@@ -392,23 +410,6 @@ button.row {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-/* on a phone a name is whole, and two things (or a choice) at a row's end go under its words, not beside them */
-@media (max-width: 699px) {
-  .row:has(> .rowEnd > :nth-child(2), > .rowEnd select) {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-
-  .row > .rowEnd:has(> :nth-child(2), select) {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-  }
-
-  .row > .avatar ~ .rowEnd:has(> :nth-child(2), select) {
-    padding-left: 48px;
-  }
 }
 
 /* a note he wrote, whole, as it was typed */
@@ -432,6 +433,7 @@ button.row {
 }
 
 .avatar {
+  composes: avatar from "./phone.module.css";
   flex: none;
   display: grid;
   place-items: center;
@@ -463,6 +465,10 @@ button.row {
 
 /* ---- buttons: the kit's shape (44 tall, corner 12, 16/600). One main action a screen, the rest
    quiet. The class is doubled because the shell resets every button inside it. ---- */
+.btn {
+  composes: btn from "./phone.module.css";
+}
+
 .btn.btn {
   display: inline-flex;
   align-items: center;
@@ -549,6 +555,7 @@ button.row {
 }
 
 .actions {
+  composes: actions from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -556,8 +563,9 @@ button.row {
 }
 
 /* ---- segmented choice (tabs, filters): glass on glass for the chosen one ---- */
-/* the choices wrap to a second line on a narrow screen rather than hiding past the edge */
+/* Seg.tsx. On a phone they keep to one line that slides (phone.module.css) */
 .seg {
+  composes: seg from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   /* the strip ends with its last choice, never as an empty bar across the page */
@@ -594,13 +602,6 @@ button.row {
   box-shadow:
     var(--lens-shade),
     inset 0 0 0 1px var(--lens-edge);
-}
-
-/* on a phone a choice beside a heading takes the line under it, whole */
-@media (max-width: 699px) {
-  header:has(> .seg) {
-    flex-wrap: wrap;
-  }
 }
 
 .seg small {
@@ -675,7 +676,12 @@ button.row {
   transition: box-shadow 0.2s var(--out);
 }
 
+.input {
+  composes: input from "./phone.module.css";
+}
+
 .textarea {
+  composes: input from "./phone.module.css";
   min-height: 88px;
   resize: vertical;
 }
@@ -694,6 +700,15 @@ button.row {
 /* the arrow is the portals' own (portal-kit/select.module.css) */
 .select {
   composes: select from "../../../components/portal-kit/select.module.css";
+  composes: input from "./phone.module.css";
+}
+
+/* one in a row, beside its small button */
+.select.select[data-kind="small"] {
+  width: auto;
+  max-width: 260px;
+  min-height: 36px;
+  padding: 4px 36px 4px 12px;
 }
 
 .select option {
@@ -718,6 +733,7 @@ button.row {
 }
 
 .error {
+  composes: error from "./phone.module.css";
   font-size: 14px;
   font-weight: 600;
   color: var(--bad-ink);
@@ -725,6 +741,7 @@ button.row {
 
 /* ---- a person's page ---- */
 .who {
+  composes: who from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -806,13 +823,5 @@ button.row {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));
-  }
-}
-
-/* a note: on a phone a grey sentence is 15 px; times and chips keep 13 px
-   (founder, 2026-12-02, from the UX audit) */
-@media (max-width: 699px) {
-  p.note {
-    font-size: 15px;
   }
 }

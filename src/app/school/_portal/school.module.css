@@ -115,6 +115,17 @@
   --reach: calc(var(--win-h, 100dvh) - 108px);
 }
 
+/* said here, and stronger than the Library's own gap, so the order of the style files does not decide */
+.main.main {
+  gap: 20px;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .main.main {
+    gap: 16px;
+  }
+}
+
 .turn,
 .page {
   display: grid;
@@ -227,6 +238,7 @@
 
 @media (max-width: 719px) {
   .frame.frame .gear {
+    flex: none;
     width: 44px;
     padding: 0;
   }
@@ -319,6 +331,17 @@
   font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+/* on a phone a heading and its count are one row: the number at the far right, in the words' size */
+@media (max-width: 719px) {
+  header > .count:last-child {
+    flex: none;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
 }
 
 .stack {
@@ -685,6 +708,25 @@
 @media (max-width: 719px) {
   .askEnd > button {
     flex: 1 1 auto;
+  }
+
+  /* buttons beside a field or each other fill the line they stand in */
+  .join .inline {
+    justify-self: stretch;
+  }
+
+  .inline > .input {
+    flex-grow: 999;
+  }
+
+  .inline > :is(button, a) {
+    flex: 1 1 auto;
+  }
+
+  /* a rare thing is still something to press: its word is the size of every other button's */
+  .frame .minor {
+    border-radius: 12px;
+    font-size: 16px;
   }
 }
 

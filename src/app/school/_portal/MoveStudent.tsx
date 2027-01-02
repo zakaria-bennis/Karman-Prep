@@ -5,6 +5,7 @@ import { moveStudent } from "../actions";
 import { Problem, useAct } from "./act";
 import Sheet, { useReady } from "./Sheet";
 import { useTell } from "./Told";
+import g from "./classGroups.module.css";
 import s from "./school.module.css";
 
 export function MoveStudent({
@@ -27,7 +28,11 @@ export function MoveStudent({
   const ready = useReady(open);
   return (
     <>
-      <button type="button" className={s.minor} onClick={() => (act.clear(), setOpen(true))}>
+      <button
+        type="button"
+        className={`${s.minor} ${g.rare}`}
+        onClick={() => (act.clear(), setOpen(true))}
+      >
         Move
       </button>
       <Sheet

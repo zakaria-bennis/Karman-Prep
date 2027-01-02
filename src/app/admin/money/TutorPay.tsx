@@ -2,6 +2,7 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import Link from "next/link";
+import phone from "../_portal/phone.module.css";
 import { tellApart } from "@/lib/admin/portal/apart";
 import { adb, rows as read } from "@/lib/admin/portal/db";
 import { schoolStaff } from "@/lib/admin/portal/school-staff";
@@ -49,6 +50,7 @@ const TONE: Record<PayState, Tone> = {
 function SessionRow({ s }: { s: PaySession }) {
   return (
     <div
+      className={phone.pay}
       style={{
         display: "flex",
         flexWrap: "wrap",

@@ -92,6 +92,17 @@
 
 /* on a phone two stand side by side, the number under the name */
 @media (max-width: 719px) {
+  /* the number at the far right, in the words' size */
+  .groups h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .groups h3 span {
+    margin-left: 0;
+    font-weight: inherit;
+  }
   .groups button {
     flex-direction: column;
     align-items: flex-start;
@@ -100,6 +111,11 @@
   }
   .groups b {
     font-size: 13px;
+  }
+
+  /* several homeworks under the names: each has the line */
+  .does.does > .work:not(:only-child) {
+    flex: 1 0 100%;
   }
 }
 
@@ -187,6 +203,26 @@
   margin-left: auto;
 }
 
+/* in a sheet on a phone: the two that help stand full width, the two rare ones share the line under them */
+@media (max-width: 719px) {
+  .facts dt {
+    flex: none;
+  }
+
+  .facts dd {
+    text-wrap: balance;
+  }
+
+  .does > button {
+    flex: 1 0 100%;
+  }
+
+  .does > .rare {
+    flex: 1 1 0;
+    margin-left: 0;
+  }
+}
+
 /* why something did not go through, under the buttons */
 .does > p {
   flex: 1 0 100%;
@@ -208,12 +244,11 @@
 
 /* on the smallest phones the four questions share the width, so none is out of sight */
 @media (max-width: 374px) {
-  .look > [role="group"] {
-    justify-self: stretch;
+  .look > [role="group"][role] {
+    gap: 0;
   }
 
-  .look > [role="group"] > button {
-    flex: 1 1 auto;
-    padding-inline: 2px;
+  .look.look.look > [role="group"] > button {
+    padding-inline: 4px;
   }
 }

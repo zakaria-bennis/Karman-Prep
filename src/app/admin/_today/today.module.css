@@ -627,6 +627,12 @@
     display: block;
   }
 
+  .more.more,
+  .completed.completed,
+  .said.said {
+    font-size: 16px;
+  }
+
   /* and its countdown stands under the name, so a long name is not squeezed into four lines */
   .next a {
     grid-template-columns: minmax(0, 1fr);

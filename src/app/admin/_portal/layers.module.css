@@ -49,6 +49,15 @@
   white-space: normal;
 }
 
+/* a laptop reads the word and does not see this box; a phone has the cross every sheet has */
+.body {
+  display: contents;
+}
+
+.close svg {
+  display: none;
+}
+
 .sheet :is(input, select, textarea) {
   max-width: 100%;
 }
@@ -57,7 +66,7 @@
   --glass: rgb(20 22 40 / 0.86);
 }
 
-@media (min-width: 720px) {
+@media (min-width: 700px) {
   .sheet {
     left: 50%;
     right: auto;
@@ -65,6 +74,54 @@
     top: 12vh;
     width: min(560px, calc(100vw - 32px));
     translate: -50% 0;
+  }
+}
+
+/* on a phone it is the shared sheet (SheetPhone.tsx); its title stays, the rest scrolls */
+@media (max-width: 699px) {
+  .sheet.sheet.sheet {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  .top {
+    padding: 22px 12px 6px 16px;
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--pad);
+    padding: 8px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sheet.sheet.sheet .close.close {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--lens);
+  }
+
+  .close span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .close svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
 }
 

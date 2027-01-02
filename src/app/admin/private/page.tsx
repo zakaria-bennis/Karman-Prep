@@ -2,6 +2,7 @@
 // tutor ("Matching you with a tutor" on their side), each student's hours as used, booked and left,
 // the next two weeks of sessions, and the tutors folded underneath.
 import type { Metadata } from "next";
+import phone from "../_portal/phone.module.css";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPrivate } from "@/lib/admin/portal/private";
 import {
@@ -27,6 +28,9 @@ export const dynamic = "force-dynamic";
 const TZ = "America/Chicago";
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+
+/** When, in as few words as say it, so it is never cut between the hour and its AM: "tomorrow 10 AM". */
+const soon = (iso: string, now: number) => when(iso, now).replace(":00", "").replace(/^To/, "to");
 
 export default async function PrivatePage() {
   await adminPage();
@@ -92,10 +96,14 @@ export default async function PrivatePage() {
                 lead={<Avatar name={s.name} />}
                 title={s.name}
                 detail={
-                  <span style={{ display: "grid", gap: 6 }}>
+                  <span className={phone.hours} style={{ display: "grid", gap: 6 }}>
                     <span>
                       {s.plan}, {s.tutor?.name}
-                      {s.next ? `, next ${when(s.next, now)}` : ""}
+                      {s.next && (
+                        <>
+                          , <span style={{ whiteSpace: "nowrap" }}>next {soon(s.next, now)}</span>
+                        </>
+                      )}
                     </span>
                     <Split
                       label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}

@@ -175,7 +175,7 @@ export default function QuestionEditor({ nodeId, subject, topicCluster, initialQ
                 : "Show all of them to change the order."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:flex-wrap">
           {/* View mode toggle */}
           <div className="wb-tabs" role="group" aria-label="How to show them">
             <button

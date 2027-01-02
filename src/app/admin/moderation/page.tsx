@@ -2,6 +2,7 @@
 // through. Students whose chat is paused are here too, with the pause to lift; ones kept out are kept.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Seg } from "@/app/admin/_portal/Seg";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { heldInAll, loadHeld, MOST } from "@/lib/admin/portal/held";
@@ -39,14 +40,14 @@ export default async function ModerationPage({
       <Pane
         title={kept ? "Kept out" : "Held"}
         action={
-          <nav className={ui.seg} aria-label="Messages">
+          <Seg label="Messages">
             <Link href="/admin/moderation" aria-current={kept ? undefined : "page"}>
               Held
             </Link>
             <Link href="/admin/moderation?tab=history" aria-current={kept ? "page" : undefined}>
               Kept out
             </Link>
-          </nav>
+          </Seg>
         }
       >
         {(q || kept) && <SearchBox label="Find a message" placeholder="Words in the message" />}

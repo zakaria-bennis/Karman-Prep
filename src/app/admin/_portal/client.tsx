@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { usePhone } from "@/app/school/_portal/usePhone";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
+import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
 import { DOUBLE_MS, WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
 import ly from "./layers.module.css";
@@ -175,8 +177,11 @@ export function Confirm({
   );
 }
 
-/** A sheet: rises from the bottom on a phone, a centered piece of glass on desktop. Escape closes, and it holds
- *  the keyboard while it is open. */
+const RISE = { duration: 0.32, ease: [0.16, 1, 0.3, 1] } as const;
+const FALL = { duration: 0.22, ease: [0.16, 1, 0.3, 1] } as const;
+
+/** A sheet: rises from the bottom on a phone, where it can be pulled back down, and a centered piece of glass on
+ *  desktop. Escape closes, and it holds the keyboard while it is open. */
 export function Sheet({
   open,
   close,
@@ -192,6 +197,7 @@ export function Sheet({
   const root = useRoot();
   const sheet = useRef<HTMLDivElement>(null);
   const since = useRef(0);
+  const phone = usePhone();
   useEffect(() => {
     if (!open || !root || !sheet.current) return;
     since.current = Date.now();
@@ -219,23 +225,42 @@ export function Sheet({
           />
           <motion.div
             ref={sheet}
-            className={ly.sheet}
+            className={`${ly.sheet} ${sheetPhone}`}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={still ? false : { opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20, transition: { duration: 0.14 } }}
-            transition={still ? STILL : POP}
+            {...(phone
+              ? {
+                  // it comes up whole from the foot of the screen, and goes back down there
+                  initial: still ? false : { y: window.innerHeight },
+                  animate: { y: 0 },
+                  exit: still ? undefined : { y: window.innerHeight, transition: FALL },
+                  transition: still ? STILL : RISE,
+                }
+              : {
+                  initial: still ? false : { opacity: 0, y: 28 },
+                  animate: { opacity: 1, y: 0 },
+                  exit: { opacity: 0, y: 20, transition: { duration: 0.14 } },
+                  transition: still ? STILL : POP,
+                })}
           >
-            <div className={kit.panelHead}>
+            <SheetPhone onClose={close} />
+            <div className={`${kit.panelHead} ${ly.top}`}>
               <h2>{title}</h2>
-              <button type="button" className={ui.btn} data-kind="small" onClick={close}>
-                Close
+              <button
+                type="button"
+                className={`${ui.btn} ${ly.close}`}
+                data-kind="small"
+                onClick={close}
+              >
+                <span>Close</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </div>
-            {children}
+            <div className={ly.body}>{children}</div>
           </motion.div>
         </>
       )}

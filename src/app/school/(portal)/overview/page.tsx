@@ -66,7 +66,7 @@ export default async function OverviewPage() {
                 label={`${outOf(active, all.length)} students practiced this week`}
                 tone={shareTone(share)}
               >
-                <b>
+                <b data-long={all.length > 999 ? "4" : all.length > 99 ? "3" : undefined}>
                   {count(active)}
                   <small> of {count(all.length)}</small>
                 </b>

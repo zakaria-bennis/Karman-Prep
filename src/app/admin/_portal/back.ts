@@ -4,6 +4,8 @@
 // held there is one more entry in the tab's history, the same page again, so Back lands on the page he is on, the
 // question comes up, and the entry is put back. The level check asks the same way (quiz-flows/use-leave-guard.ts).
 
+import { MARK as WINDOW, afterTheWayBack } from "@/app/dashboard/student/_portal/play/backCloses";
+
 const MARK = "karmanUnsaved";
 type Entry = { href: string; state: unknown };
 
@@ -18,6 +20,15 @@ const here = () => window.location.href;
 /** On the extra entry. The router may have written its own state over the mark, so the address counts too. */
 const onExtra = () =>
   !!(window.history.state as Record<string, unknown> | null)?.[MARK] || over?.href === here();
+
+/** A window open over the page has a step of its own, above the extra entry (SheetPhone.tsx): it is taken back as the
+ *  window closes, and only then is it ours to go on from. */
+const windowGone = () =>
+  new Promise<void>((done) =>
+    (window.history.state as Record<string, unknown> | null)?.[WINDOW]
+      ? afterTheWayBack(done)
+      : done()
+  );
 
 /** The router's own state goes along, so the app stays on this page when the entry is reached, and hears nothing. */
 function put(entry: Entry) {
@@ -37,13 +48,17 @@ const before = () =>
 function onBack(e: PopStateEvent) {
   const was = over;
   if (!was || !ask) return;
+  // back over a window's step, onto the extra entry: the window closes, and he has left nothing
+  if ((window.history.state as Record<string, unknown> | null)?.[MARK]) return;
   e.stopImmediatePropagation();
   // one step lands under the extra entry; the browser's own list of pages can land further back
   const steps = here() === was.href ? 2 : 1;
   put(steps === 2 ? { href: was.href, state: window.history.state } : was);
-  void ask().then((yes) => {
+  void ask().then(async (yes) => {
     if (!yes) return;
     drop();
+    // the question stood in a window
+    await windowGone();
     // opened in a tab of its own, there is nothing behind this page to go back to
     // (a whole new page: the router is not at hand here, and its history was just stepped over)
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -88,7 +103,12 @@ export function dropLeftover(): void {
 
 /** One step back that the app does not hear of. */
 function stepBack(): Promise<void> {
-  goingDown = new Promise<void>((done) => {
+  goingDown = windowGone().then(oneBack);
+  return goingDown;
+}
+
+const oneBack = () =>
+  new Promise<void>((done) => {
     const end = () => {
       clearTimeout(late);
       window.removeEventListener("popstate", quiet, true);
@@ -104,8 +124,6 @@ function stepBack(): Promise<void> {
     window.addEventListener("popstate", quiet, true);
     window.history.back();
   });
-  return goingDown;
-}
 
 /** The same in a moment, unless words are held again by then: React runs an effect twice in development. */
 export function freeBackSoon(): void {

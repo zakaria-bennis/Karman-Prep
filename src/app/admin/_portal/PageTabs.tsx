@@ -1,6 +1,8 @@
+"use client";
 // The pages or tabs of one place, on their own strip of glass over the picture: Questions, Money.
 import Link from "next/link";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
+import { useChosenInSight } from "./Seg";
 import pt from "./pageTabs.module.css";
 
 export default function PageTabs({
@@ -13,8 +15,9 @@ export default function PageTabs({
   here: string;
   tabs: ReadonlyArray<readonly [href: string, label: string]>;
 }) {
+  const strip = useChosenInSight<HTMLElement>();
   return (
-    <nav className={`${lib.filter} ${pt.tabs}`} aria-label={label}>
+    <nav ref={strip} className={`${lib.filter} ${pt.tabs}`} aria-label={label}>
       {tabs.map(([href, name]) => (
         <Link
           key={href}
