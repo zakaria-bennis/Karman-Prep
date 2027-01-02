@@ -49,3 +49,30 @@
     display: none;
   }
 }
+
+/* from an iPad up, the same lines as every portal: the name 16 from the top whatever stands beside it, the first
+   card at 70, and at 66 beside the side menu. A button is 5 taller than the name at each end */
+@media (min-width: 720px) {
+  .head.head {
+    margin-bottom: 8px;
+  }
+
+  .head.head > :first-child {
+    margin-block: 0;
+  }
+
+  .head .row {
+    margin-block: -5px;
+  }
+
+  /* a switch is 9 taller */
+  .head .row:has(> [role="group"]) {
+    margin-block: -9px;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .head.head {
+    margin-bottom: 4px;
+  }
+}
