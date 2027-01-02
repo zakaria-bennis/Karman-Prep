@@ -268,6 +268,10 @@
 /* a tablet and up: the table fits its sheet, so its headings stay at the top of the window as the names go by,
    and each sorts; numbers line up at the right of their column */
 @media screen and (min-width: 720px) {
+  .glance {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
   .glance span,
   .mapRow,
   .foot,

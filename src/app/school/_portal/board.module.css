@@ -250,6 +250,21 @@
   }
 }
 
+/* an iPad held upright has height to spare: the question stands over its choices, and is larger for it */
+@media (min-width: 720px) and (max-width: 1199px) and (orientation: portrait) {
+  .teach[data-short] {
+    --q: 3.7vw;
+    --q-dot: 6vw;
+    --q-letter: 3vw;
+    --q-word: 2.4vw;
+  }
+
+  .teach:not([data-short], [data-long]) {
+    --q: 2.8vw;
+    --q-dot: 5vw;
+  }
+}
+
 /* always in reach, however long the question is */
 .teach > button {
   position: sticky;
@@ -265,7 +280,7 @@
 
 /* on a wide screen the question stands beside its choices, so the last choice and the button are on the
    screen with it: one under the other, choice D was below a laptop's edge */
-@media (min-width: 1000px) {
+@media (min-width: 1200px), (min-width: 1000px) and (orientation: landscape) {
   .teach > :first-child {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     grid-auto-flow: dense;
