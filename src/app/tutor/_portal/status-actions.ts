@@ -14,6 +14,7 @@ import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { clerkIdOf, ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
+import { LISTED_DAYS } from "@/lib/tutor-portal/rules";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
 import {
   keepEdits,
@@ -162,7 +163,7 @@ export async function actionStartLink(input: { bookingId: string }): Promise<Don
 // ---------------------------------------------------------------------------------------------
 // Chat's Statuses view: every finished Private session of the tutor's, to review, waiting or sent
 
-/** The tutor's own sessions of the last three weeks, grouped (status-list.ts). Read-only, so an
+/** The tutor's own sessions of the last three weeks, and the older ones whose status was not sent, grouped (status-list.ts). Read-only, so an
  *  admin viewing as the tutor sees the same lists. */
 export async function actionStatusList(): Promise<Done<StatusLists>> {
   const caller = await tutorCaller();
@@ -179,10 +180,13 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       .eq("tutor_id", caller.userId)
       .is("cohort_id", null)
       .not("plan_tier", "in", CLASS_TIERS)
-      .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString())
+      .gte("scheduled_start", new Date(now - (LISTED_DAYS + 1) * 86_400_000).toISOString())
+      .or(
+        `recap_email_sent.is.null,recap_email_sent.eq.false,scheduled_start.gte.${new Date(now - 21 * 86_400_000).toISOString()}`
+      )
       .lte("scheduled_start", new Date(now + DOOR_MINUTES * 60_000).toISOString())
       .order("scheduled_start", { ascending: false })
-      .limit(200),
+      .limit(500),
     d
       .from("tutor_settings")
       .select("zoom_connected_at")

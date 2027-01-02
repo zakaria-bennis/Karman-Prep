@@ -5,10 +5,10 @@
 //   waiting  not sent, no draft yet, the tutor's Zoom is connected and the session ended under two
 //            hours ago: Zoom's transcript usually comes within the hour, and the draft with it.
 //   sent     sent in the last 14 days, the newest first.
-// A session not sent and more than a week late leaves the list, as on Today. groupStatuses is pure,
-// so it is unit-tested (status-list.test.ts).
+// One not sent stays for as long as Pay lists it, as on Today. groupStatuses is pure, so it is unit-tested
+// (status-list.test.ts).
 import { notTaught } from "@/lib/attendance/rules";
-import { noteDue } from "./rules";
+import { byUrgency, LISTED_DAYS, noteDue } from "./rules";
 
 export interface StatusRow {
   id: string;
@@ -54,11 +54,11 @@ export function groupStatuses(
       continue;
     }
     const left = noteDue(r.end, false, nowMs);
-    if (left === null || left <= -7 * DAY) continue;
+    if (left === null || end <= nowMs - LISTED_DAYS * DAY) continue;
     if (!r.draft && zoom && nowMs - end < WAIT_FOR_ZOOM_MS) out.waiting.push({ ...r, left });
     else out.review.push({ ...r, left });
   }
-  out.review.sort((a, b) => (a.left ?? 0) - (b.left ?? 0));
+  out.review.sort((a, b) => byUrgency(a.left ?? 0, b.left ?? 0));
   out.waiting.sort((a, b) => a.end.localeCompare(b.end));
   out.sent.sort((a, b) => (b.sentAt ?? b.end).localeCompare(a.sentAt ?? a.end));
   return out;

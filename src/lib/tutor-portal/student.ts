@@ -27,7 +27,15 @@ import { loadFindings } from "./findings-server";
 import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
 import { firstNameOr, fullNameOr } from "./person-name";
-import { buildBrief, focusFrom, noteDue, satDateOf, trackFor, type BriefAnswer } from "./rules";
+import {
+  buildBrief,
+  focusFrom,
+  LISTED_DAYS,
+  noteDue,
+  satDateOf,
+  trackFor,
+  type BriefAnswer,
+} from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import { isExam } from "@/lib/portal/still-missed";
@@ -471,7 +479,11 @@ export async function loadStudentView(
         ? past
             .filter((p) => {
               const left = noteDue(p.end, p.sent, nowMs);
-              return left !== null && left > -7 * 86_400_000 && !notTaught(p.status);
+              return (
+                left !== null &&
+                Date.parse(p.end) > nowMs - LISTED_DAYS * 86_400_000 &&
+                !notTaught(p.status)
+              );
             })
             .map((p) => ({ id: p.id, end: p.end }))
         : [],

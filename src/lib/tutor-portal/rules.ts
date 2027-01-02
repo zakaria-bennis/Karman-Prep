@@ -205,17 +205,26 @@ export function noteDue(endIso: string, sent: boolean, nowMs: number): number | 
   return end + NOTE_HOURS * 3_600_000 - nowMs;
 }
 
+/** How far back a tutor's sessions are read: Pay lists them all, and its money waits for each one's status. */
+export const LISTED_DAYS = 98;
+
+/** What is still owed, the most urgent first: this week's by its deadline, then the older ones, the newest first. */
+export const byUrgency = (a: number, b: number): number => {
+  const old = (left: number) => left <= -7 * DAY;
+  return old(a) !== old(b) ? +old(a) - +old(b) : old(a) ? b - a : a - b;
+};
+
 /** The same, for a session whose status is still asked for; else null. The one rule: Today, Schedule and Statuses all
  *  read it. An outside tutor's own can be written for two weeks (student.ts), and is asked for as long; a Private one
- *  for a week after its deadline. */
+ *  for as long as Pay lists it, as it is paid once its status is sent. */
 export function statusLeft(
   s: Pick<TutorSession, "kind" | "status" | "end" | "noteSent">,
   nowMs: number
 ): number | null {
   if (s.kind === "class" || notTaught(s.status)) return null;
   const left = noteDue(s.end, s.noteSent, nowMs);
-  const asked = s.kind === "own" ? Date.parse(s.end) > nowMs - 14 * DAY : left! > -7 * DAY;
-  return left !== null && asked ? left : null;
+  const days = s.kind === "own" ? 14 : LISTED_DAYS;
+  return left !== null && Date.parse(s.end) > nowMs - days * DAY ? left : null;
 }
 
 /** Which way a tutor teaches a student. A student with Private sessions with this tutor is Private,

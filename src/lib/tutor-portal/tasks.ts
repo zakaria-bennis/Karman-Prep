@@ -21,7 +21,7 @@ import { addDayKey } from "@/lib/dates/calendar-days";
 import { zoneFor } from "@/lib/mail/session-at";
 import { isOverdue, type TutorFamily } from "@/lib/tutor-parent/model";
 import { toFix, type Connection } from "@/lib/tutor-connections/health";
-import { statusLeft } from "./rules";
+import { byUrgency, statusLeft } from "./rules";
 import type {
   ChatMark,
   FlaggedQuestion,
@@ -120,7 +120,7 @@ export function tasksOf(
         const left = statusLeft(s, now);
         return left === null ? [] : [{ kind: "status", id: `status ${s.id}`, session: s, left }];
       })
-      .sort((a, b) => a.left - b.left)
+      .sort((a, b) => byUrgency(a.left, b.left))
   );
   for (const of of toFix(connections)) tasks.push({ kind: "fix", id: `fix ${of.service}`, of });
   // a pause first: that student is waiting on the tutor

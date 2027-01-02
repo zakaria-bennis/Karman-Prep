@@ -42,7 +42,7 @@ import { payRows, taughtClasses, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
 import { firstNameOr, fullNameOr } from "./person-name";
-import { satDateOf, slipOf, trackFor } from "./rules";
+import { LISTED_DAYS, satDateOf, slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type { RosterStudent, TutorClass, TutorData, TutorSession } from "./types";
 
@@ -259,7 +259,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   const d = db();
   const scope = await fetchTutorScope(caller.clerkId);
   const cohortIds = scope.cohorts.map((c) => c.id);
-  const from = new Date(nowMs - 98 * DAY).toISOString();
+  const from = new Date(nowMs - LISTED_DAYS * DAY).toISOString();
   const to = new Date(nowMs + 35 * DAY).toISOString();
   const paying = payoutsOf(d, caller.userId);
   const paidFrom = classesFrom();

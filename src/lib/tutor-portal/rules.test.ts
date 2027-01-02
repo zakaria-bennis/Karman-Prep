@@ -153,9 +153,9 @@ describe("statusLeft", () => {
     expect(statusLeft(s(13.9), NOW)).not.toBeNull();
     expect(statusLeft(s(14.1), NOW)).toBeNull();
   });
-  it("asks for a Private session's for a week past its deadline", () => {
-    expect(statusLeft(s(7.9, { kind: "private" }), NOW)).not.toBeNull();
-    expect(statusLeft(s(8.1, { kind: "private" }), NOW)).toBeNull();
+  it("asks for a Private session's for as long as Pay lists it", () => {
+    expect(statusLeft(s(97.9, { kind: "private" }), NOW)).not.toBeNull();
+    expect(statusLeft(s(98.1, { kind: "private" }), NOW)).toBeNull();
   });
   it("asks for none of a class, a missed session, one sent or one still ahead", () => {
     for (const more of [{ kind: "class" as const }, { status: "no_show" }, { noteSent: true }])
