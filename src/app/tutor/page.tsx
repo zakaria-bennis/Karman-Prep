@@ -18,7 +18,7 @@ export default async function TutorPage() {
   return (
     <>
       <KeepZone who={caller.clerkId} kept={caller.zoneKept ?? null} />
-      <TutorPortal data={data} viewer={caller.clerkId} />
+      <TutorPortal data={data} viewer={caller.clerkId} zone={caller.zoneKept} />
     </>
   );
 }

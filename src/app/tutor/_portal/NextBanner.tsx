@@ -7,9 +7,10 @@
 import type { ReactNode } from "react";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { clock, dayWord } from "./tutorData";
+import { useWhen } from "./useWhen";
 import s from "./today.module.css";
 
 export interface Lesson {
@@ -34,18 +35,23 @@ export function NextBanner({
   children?: ReactNode;
 }) {
   const at = next ? Date.parse(next.start) : now;
-  const sky = skyOf(at);
+  const { known, clock, dayWord } = useWhen();
+  // the sky of that hour where the tutor is, which the browser alone can say
+  const mounted = useMounted();
+  const sky = mounted ? skyOf(at) : null;
   const begun = !!next && at <= now;
   return (
     <section className={s.next} aria-label={next ? `Next: ${next.who}` : "Next session"}>
-      <PhotoScene photo={pictureFor(at, sky)} night={sky === "night"} className={s.scene} />
+      {sky && (
+        <PhotoScene photo={pictureFor(at, sky)} night={sky === "night"} className={s.scene} />
+      )}
       {open && (
         <button type="button" className={s.whole} aria-label={open.label} onClick={open.go} />
       )}
       <div className={s.nextWords}>
         <h2>{next ? next.who : "Nothing booked"}</h2>
         {next && (
-          <p>
+          <p data-wait={!known || undefined}>
             {begun
               ? Date.parse(next.end) <= now
                 ? `${clock(next.start)} to ${clock(next.end)}`

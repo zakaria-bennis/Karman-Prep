@@ -14,24 +14,31 @@ import { SHOWN, linesOf, someOf, type Kind } from "@/lib/tutor-portal/urgent";
 import { Chev } from "./Bits";
 import { toNewRows } from "./keptFocus";
 import { TaskIcon } from "./TaskIcon";
-import { Face, ago, dayIn } from "./tutorData";
+import { Face, ago } from "./tutorData";
+import { useWhen, type When } from "./useWhen";
 import s from "./today.module.css";
 
+/** The rows whose line holds a day, or nothing but one. */
+const dated = (task: Task) =>
+  ["attend", "owed", "workshop", "status", "parent"].includes(task.kind) ||
+  (task.kind === "flag" && !task.flag.note);
+
 /** What a task is called on its row */
-function wordsOf(task: Task, now: number): { name: string; line?: string } {
+function wordsOf(task: Task, when: When, now: number): { name: string; line?: string } {
+  const day = (iso: string) => when.dayIn(iso, now);
   switch (task.kind) {
     case "attend":
     case "owed":
-      return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
+      return { name: "Attendance", line: `${task.session.who}, ${day(task.session.start)}` };
     case "workshop":
       return {
         name: "Say your workshop was held",
-        line: `${task.session.who}, ${dayIn(task.session.start, now)}`,
+        line: `${task.session.who}, ${day(task.session.start)}`,
       };
     case "status":
       return {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
-        line: `Session ${dayIn(task.session.start, now)}`,
+        line: `Session ${day(task.session.start)}`,
       };
     case "paused":
     case "warned":
@@ -47,14 +54,14 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
     case "parent":
       return {
         name: `${task.family.parent} wrote`,
-        line: `${task.family.student}'s parent, ${dayIn(task.family.waitingSince!, now)}`,
+        line: `${task.family.student}'s parent, ${day(task.family.waitingSince!)}`,
       };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };
     case "flag":
       return {
         name: `${task.student.first} flagged a question`,
-        line: task.flag.note || ago(task.flag.at, now),
+        line: task.flag.note || when.ago(task.flag.at, now),
       };
     case "pro":
       return {
@@ -109,7 +116,8 @@ function Row({
   onDo: () => void;
   hold: (el: HTMLDivElement | null) => void;
 }) {
-  const { name, line } = wordsOf(task, now);
+  const when = useWhen();
+  const { name, line } = wordsOf(task, when, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
   // a workshop is as a class
   const look = task.kind === "owed" || task.kind === "workshop" ? "attend" : task.kind;
@@ -132,7 +140,12 @@ function Row({
         <span>
           <b>{name}</b>
           {(problem ?? line) && (
-            <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+            <small
+              role={problem ? "alert" : undefined}
+              data-wait={(!when.known && dated(task)) || undefined}
+            >
+              {problem ?? line}
+            </small>
           )}
         </span>
         {task.kind === "status" && task.session.kind !== "own" && (
@@ -172,10 +185,15 @@ const who = (x: Task): { id: string; name: string } =>
         : { id: "", name: "" };
 
 /** A line that stands for many. */
-function groupWords(kind: Kind, tasks: Task[], now: number): { name: string; line: string } {
+function groupWords(
+  kind: Kind,
+  tasks: Task[],
+  when: When,
+  now: number
+): { name: string; line: string } {
   if (kind === "owed") {
     const days = tasks.flatMap((x) =>
-      x.kind === "owed" ? { id: x.id, name: dayIn(x.session.start, now) } : []
+      x.kind === "owed" ? { id: x.id, name: when.dayIn(x.session.start, now) } : []
     );
     return { name: `Attendance for ${tasks.length} classes`, line: someOf(days) };
   }
@@ -219,6 +237,7 @@ export function Urgent({
   /** Opens the page that lists every one of these, where there is one. */
   onPage: (kind: Kind, tasks: Task[]) => void;
 }) {
+  const when = useWhen();
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<Kind | null>(null);
   const lines = linesOf(tasks);
@@ -243,7 +262,7 @@ export function Urgent({
           ? tasks.map((task, i) => row(task, bright && i === 0))
           : shown.map((l, i) => {
               if (l.task) return row(l.task, bright && i === 0);
-              const { name, line } = groupWords(l.group, l.tasks, doing.now);
+              const { name, line } = groupWords(l.group, l.tasks, when, doing.now);
               const here = l.group === "flag" || l.group === "owed";
               const on = here && open === l.group;
               const word = on ? "Close" : GROUP_DO[l.group];
@@ -253,7 +272,9 @@ export function Urgent({
                     <TaskIcon kind={l.group === "owed" ? "attend" : l.group} />
                     <span>
                       <b>{name}</b>
-                      <small>{line}</small>
+                      <small data-wait={(!when.known && l.group === "owed") || undefined}>
+                        {line}
+                      </small>
                     </span>
                     <div className={s.taskGo}>
                       <button

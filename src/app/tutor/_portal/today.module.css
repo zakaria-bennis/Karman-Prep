@@ -30,9 +30,9 @@
   line-height: 1.2;
 }
 
-/* where the banner will be, before the tutor's clock is known */
-.blank {
-  min-height: 164px;
+/* a day or an hour the tutor's own clock has yet to say: its place is kept, so nothing moves when it comes */
+.today [data-wait] {
+  visibility: hidden;
 }
 
 /* ---- the banner: the session's own painted place ---- */
@@ -348,8 +348,7 @@
     grid-template-columns: 420px minmax(0, 1fr);
   }
 
-  .today .next,
-  .blank {
+  .today .next {
     grid-column: 1 / -1;
   }
 
@@ -619,6 +618,40 @@
 
   .today .panel {
     padding: var(--pad);
+  }
+}
+
+/* who is next, when, and the one thing to press, as wide as the card: a thumb finds it without looking */
+@media (max-width: 699px) {
+  .today .nextWords {
+    flex-basis: 100%;
+  }
+
+  .today .nextGo {
+    flex: 1 1 100%;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  .today .pill {
+    min-height: 52px;
+    border-radius: 14px;
+  }
+
+  .nextGo > [role="status"] {
+    max-width: none;
+    text-align: left;
+  }
+
+  /* which class, and the day: read to the end, however long its name */
+  .today .task[data-task="attend"] small {
+    display: block;
+    text-wrap: pretty;
+  }
+
+  .today .soon b {
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 }
 

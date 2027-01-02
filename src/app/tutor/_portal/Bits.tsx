@@ -81,9 +81,11 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <KitEmpty title={title} action={children}>
-      {line}
-    </KitEmpty>
+    <div className={t.empty}>
+      <KitEmpty title={title} action={children}>
+        {line}
+      </KitEmpty>
+    </div>
   );
 }
 

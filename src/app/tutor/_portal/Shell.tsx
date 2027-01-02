@@ -15,6 +15,7 @@ import { useOnePress } from "./onePress";
 import { useChatNews } from "./useChatNews";
 import { Refresh, usePortalData, useQuietRefresh } from "./useQuietRefresh";
 import { useAddress } from "./useAddress";
+import { KeptZone } from "./useWhen";
 import { openHere } from "@/app/dashboard/student/_portal/backSteps";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { usePathname } from "next/navigation";
@@ -489,6 +490,8 @@ export default function TutorPortal(of: {
   data: TutorData;
   /** Whose portal it is (clerk id). */
   viewer?: string;
+  /** The zone this tutor's browser was last in: the hours on the first picture are in it (useWhen.ts). */
+  zone?: string | null;
   /** Made-up data, never read again. */
   sample?: boolean;
 }) {
@@ -497,9 +500,11 @@ export default function TutorPortal(of: {
   return (
     <Refresh.Provider value={refresh}>
       <TutorProvider data={data} viewer={of.viewer}>
-        <Suspense>
-          <Shell data={data} />
-        </Suspense>
+        <KeptZone.Provider value={of.zone ?? null}>
+          <Suspense>
+            <Shell data={data} />
+          </Suspense>
+        </KeptZone.Provider>
       </TutorProvider>
     </Refresh.Provider>
   );

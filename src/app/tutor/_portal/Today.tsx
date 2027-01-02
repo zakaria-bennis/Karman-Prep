@@ -26,7 +26,8 @@ import { PlanFailed, planFailed } from "./PlanFailed";
 import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
-import { daysFrom, useStudentById, useTutor } from "./tutorData";
+import { useStudentById, useTutor } from "./tutorData";
+import { useWhen } from "./useWhen";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
 import { useStillHeld } from "./useStillHeld";
@@ -50,14 +51,16 @@ export default function Today({ onGo }: { onGo: Go }) {
 
   const own = data.kind === "affiliate";
   const failed = planFailed(data);
-  const minute = Math.floor(now / 60_000) * 60_000;
+  const { known, daysFrom } = useWhen();
+  // the server draws the page whole, from the time it read it at, and the browser goes on from there
+  const minute = mounted ? Math.floor(now / 60_000) * 60_000 : Date.parse(data.now);
   const doneIds = useMemo(() => new Set(doneList.map((d) => d.id)), [doneList]);
   /** Without those the tutor ended before their hour was over. */
   const sessions = useMemo(
     () => data.sessions.filter((x) => !doneIds.has(`ended ${x.id}`)),
     [data.sessions, doneIds]
   );
-  const held = useStillHeld(sessions, now);
+  const held = useStillHeld(sessions, mounted ? now : minute);
   const heldIds = held.map((x) => x.id).join(" ");
   // one still held past its end keeps the banner, until the next has begun: then it stands in the list, with its Join
   const next = useMemo(() => {
@@ -68,8 +71,8 @@ export default function Today({ onGo }: { onGo: Go }) {
   }, [sessions, minute, heldIds]);
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
   const rest = useMemo(
-    () => restOfToday(sessions, next, minute, heldIds.split(" ")),
-    [sessions, next, minute, heldIds]
+    () => restOfToday(sessions, next, minute, heldIds.split(" "), daysFrom),
+    [sessions, next, minute, daysFrom, heldIds]
   );
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
@@ -80,19 +83,6 @@ export default function Today({ onGo }: { onGo: Go }) {
   const found = useFindings(readStudents, readClasses);
   const connections = useConnections().all;
   const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
-
-  if (!mounted)
-    return (
-      <div className={t.page}>
-        <Head title="Today" />
-        {/* the days are the tutor's own, so the words wait for their clock; the glass does not */}
-        <div className={s.today} aria-busy="true">
-          <section className={`${glass} ${s.blank}`} />
-          <section className={`${glass} ${s.panel} ${s.urgent}`} />
-          <section className={`${glass} ${s.panel} ${s.sessions}`} />
-        </div>
-      </div>
-    );
 
   /** Its check is drawn and it slips away. */
   const complete = (task: Task) => {
@@ -191,7 +181,7 @@ export default function Today({ onGo }: { onGo: Go }) {
   return (
     <div className={t.page}>
       <Head title="Today" />
-      <div className={s.today}>
+      <div className={s.today} aria-busy={!known}>
         <NextBanner
           next={next}
           now={minute}
@@ -265,15 +255,18 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={`${glass} ${s.panel} ${s.sessions}`} aria-labelledby="sessions">
           <h2 id="sessions">Sessions</h2>
-          <TodaySessions
-            rest={rest}
-            anyToday={
-              (!!next && daysFrom(next.start, minute) <= 0) ||
-              sessions.some((x) => daysFrom(x.start, minute) === 0)
-            }
-            onGo={onGo}
-            skillOf={(x) => teach(x)?.[0]?.name}
-          />
+          {/* which of them are today's is the tutor's own clock's to say */}
+          {known && (
+            <TodaySessions
+              rest={rest}
+              anyToday={
+                (!!next && daysFrom(next.start, minute) <= 0) ||
+                sessions.some((x) => daysFrom(x.start, minute) === 0)
+              }
+              onGo={onGo}
+              skillOf={(x) => teach(x)?.[0]?.name}
+            />
+          )}
         </section>
       </div>
       <AttendSheet
