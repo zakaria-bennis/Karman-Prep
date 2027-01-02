@@ -253,6 +253,29 @@ describe("Today", () => {
     expect(starts.map((b) => b.classList.contains(kit.go))).toEqual([true, false]);
   });
 
+  it("says the week's exam is done only once the guarantee's own week has one", () => {
+    const { plan: _plan, ...homework } = student({}).homework;
+    // one was finished today: inside Sunday to Saturday whatever the class's own week is
+    const on = (examDone: boolean | null) => {
+      data = {
+        ...student({}),
+        planId: "cohort",
+        student: { days: 20, exams: [{ day: 20, form: 1 }] },
+        homework: { ...homework, examDone },
+      };
+      const { container } = render(<Homework examOpen={false} onTrail={() => {}} />);
+      const banner = within(container).getByRole("region", { name: "Full-length exam" });
+      const said = banner.textContent;
+      cleanup();
+      return said;
+    };
+    expect(on(false)).toContain("Start exam");
+    expect(on(false)).not.toContain("Done");
+    expect(on(true)).toContain("Done");
+    // before the first class there is no such week: the calendar's is all there is
+    expect(on(null)).toContain("Done");
+  });
+
   it("opens a lesson over the page, done when it is finished, and a set in the quiz", async () => {
     data = student();
     show();

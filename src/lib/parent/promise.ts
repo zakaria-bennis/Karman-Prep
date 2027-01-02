@@ -410,6 +410,20 @@ export function weeklyTests(
   };
 }
 
+/** Whether this week's test is done, for Today. A week to make up is not done until the second test. Null while no
+ *  week of the program runs. */
+export function examDone(
+  counts: Parameters<typeof weeklyTests>[0],
+  cohort: boolean
+): boolean | null {
+  const tests = weeklyTests(counts, {
+    late: cohort ? GUARANTEE.lateTestsAllowed : 0,
+    ...(cohort ? { most: MARCH_PROGRAM.weeks } : {}),
+  });
+  if (!counts.firstAt || Date.parse(counts.firstAt) > counts.now || tests.over) return null;
+  return tests.thisWeek && !tests.makeUp;
+}
+
 /** Assigned practice that has come due, for the guarantee's percent. Left out: work that only waits on Today
  *  (due later), work due today and not done yet, and a class post, which nobody can mark done. */
 export const practiceDue = (

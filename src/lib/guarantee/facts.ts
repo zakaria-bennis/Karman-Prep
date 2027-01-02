@@ -28,6 +28,7 @@ import { madeUp, workshopsJoined } from "./make-up";
 import { classesSatIn, type Program } from "./seats";
 
 export type GuaranteeCounts = Omit<PromiseInput, "baseline">;
+type WeekCounts = Omit<GuaranteeCounts, "plan" | "held" | "due">;
 
 const HOUR = 3_600_000;
 /** Longer than any program: every review set of it is read, not only the newest. */
@@ -182,9 +183,50 @@ async function practiceOf(student: { id: string; clerkId: string }, now: number)
   ].flatMap((w) => practiceDue([w]).map((d) => ({ ...d, day: addDayKey(today, w.from) })));
 }
 
+type Student = { id: string; clerkId: string };
+
+/** The classes or sessions, and the exams: all the weekly test is counted from. */
+async function taughtOf(
+  db: UntypedAdmin,
+  student: Student,
+  plan: PromisePlan,
+  now: number,
+  program?: Program | null
+) {
+  const [taught, exams] = await Promise.all([
+    plan === "cohort"
+      ? classesOf(db, student.id, program)
+      : sessionsOf(db, student.id, now).then((meetings) => ({
+          meetings,
+          before: 0,
+          firstAt: null,
+          satDay: null,
+          eye: [],
+        })),
+    examsOf(db, student.clerkId),
+  ]);
+  const on: (Meeting & { madeUp?: boolean })[] = taught.meetings.filter(
+    (m) => m.status !== "cancelled"
+  );
+  const hours = PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? null;
+  const counts: WeekCounts = {
+    now,
+    // the program's weeks begin with its first class, also for a seat given later
+    firstAt: (taught.before ? taught.firstAt : on[0]?.scheduled_start) ?? null,
+    until: hours !== null && on.length >= hours ? (on.at(-1)?.scheduled_start ?? null) : null,
+    exams,
+    ...(taught.satDay ? { satDay: taught.satDay } : {}),
+  };
+  return { taught, on, counts };
+}
+
+/** What the weekly test alone is counted from, without the assigned work: Today reads this (exam-week.ts). */
+export const weekCounts = async (...of: Parameters<typeof taughtOf>): Promise<WeekCounts> =>
+  (await taughtOf(...of)).counts;
+
 export async function guaranteeCounts(
   db: UntypedAdmin,
-  student: { id: string; clerkId: string },
+  student: Student,
   plan: PromisePlan,
   now: number,
   /** The purchase it is about, for a student who bought more than one. */
@@ -197,22 +239,10 @@ export async function guaranteeCounts(
   before: number;
   eye: string[];
 }> {
-  const [taught, exams, work] = await Promise.all([
-    plan === "cohort"
-      ? classesOf(db, student.id, program)
-      : sessionsOf(db, student.id, now).then((meetings) => ({
-          meetings,
-          before: 0,
-          firstAt: null,
-          satDay: null,
-          eye: [],
-        })),
-    examsOf(db, student.clerkId),
+  const [{ taught, on, counts: week }, work] = await Promise.all([
+    taughtOf(db, student, plan, now, program),
     practiceOf(student, now),
   ]);
-  const on: (Meeting & { madeUp?: boolean })[] = taught.meetings.filter(
-    (m) => m.status !== "cancelled"
-  );
   // work that came due before this was bought is an earlier program's
   const from = program ? centralDay(new Date(program.boughtAt)) : "";
   const after = program?.after ?? "";
@@ -225,17 +255,11 @@ export async function guaranteeCounts(
         ...(m.madeUp ? { madeUp: true } : {}),
       })
     );
-  const hours = PRIVATE_PACKAGES.find((p) => p.id === plan)?.hours ?? null;
   const counts: GuaranteeCounts = {
     plan,
-    now,
     held,
-    // the program's weeks begin with its first class, also for a seat given later
-    firstAt: (taught.before ? taught.firstAt : on[0]?.scheduled_start) ?? null,
-    until: hours !== null && on.length >= hours ? (on.at(-1)?.scheduled_start ?? null) : null,
-    exams,
+    ...week,
     due: work.filter((d) => d.day >= from && d.day > after),
-    ...(taught.satDay ? { satDay: taught.satDay } : {}),
   };
   return { counts, classAt: taught.firstAt, before: taught.before, eye: taught.eye };
 }

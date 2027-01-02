@@ -433,7 +433,9 @@ export default function Homework({
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
   // a real week's exam is done once they finished one in it; a past week without one has no banner
-  const took = tookOne(data?.student, days[0].from, days[6].from);
+  // (the week now running is the guarantee's own, which starts with the first class: guarantee/exam-week.ts)
+  const counted = week === 0 ? real?.examDone : null;
+  const took = counted ?? tookOne(data?.student, days[0].from, days[6].from);
   // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
   const none = !planned && data?.planId === "free" && data.student.exams.length > 0;
   // one that is running comes before whatever the plan says: its clock does not wait
@@ -444,7 +446,9 @@ export default function Homework({
     <ExamBanner
       running={runs !== null}
       opens={planned && !real?.examOpensOn ? 0 : examOpens}
-      closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
+      closes={
+        planned || counted === false ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()
+      }
       name={examNames(planned || real ? shownExam : weekNow + week, !planned && !real)}
       open={examOpen}
       due={due ?? undefined}
