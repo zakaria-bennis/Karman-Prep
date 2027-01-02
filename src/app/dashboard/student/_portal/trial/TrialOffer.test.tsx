@@ -7,7 +7,7 @@ vi.mock("@/components/plans/plan-fonts", () => ({
   fraunces: { variable: "" },
   youngSerif: { variable: "" },
 }));
-vi.mock("@/components/portal/fonts", () => ({ hanken: { variable: "" } }));
+vi.mock("@/components/site/hanken-font", () => ({ hanken: { variable: "" } }));
 import TrialOffer from "./TrialOffer";
 import { TRIAL_WORDS } from "./words";
 

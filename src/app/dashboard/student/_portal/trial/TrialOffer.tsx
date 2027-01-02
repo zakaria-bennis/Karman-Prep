@@ -18,7 +18,7 @@ import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import { pricingData } from "@/components/site/deal/pricing-data";
 import { fraunces, youngSerif } from "@/components/plans/plan-fonts";
-import { hanken } from "@/components/portal/fonts";
+import { hanken } from "@/components/site/hanken-font";
 import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";

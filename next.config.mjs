@@ -271,11 +271,6 @@ const nextConfig = {
   // compatibility flag — set in wrangler.toml.
   // See: https://opennext.js.org/cloudflare/get-started
   experimental: {
-    // How style files are packed for the pages that share them. By default Turbopack packs small ones from all over
-    // the site into bundles of 100 KB and more, so a student's first screen waited for the styles of the website's
-    // intro and of the exam, and for the website's headline font (phone speed, 2027-01-02). "graph" weighs what each
-    // page would carry for nothing against one more request, which costs little over HTTP/2.
-    cssChunking: { type: "graph", requestCost: 10_000, weightDistribution: 0.1 },
     serverActions: {
       // Default is 1 MB. Bulk question imports send a parsed CSV in
       // the request body; when figures are inlined as base64 data
