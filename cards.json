@@ -1,0 +1,7 @@
+[
+  {"id":"wide-today-ipad","title":"Today, on an iPad on its side","text":["The day's tasks began at the foot of the screen and lay behind the menu.","The tasks stand beside \"4 left today\", all in view at once, as on a laptop."],"picture":"today-ipad.jpg"},
+  {"id":"wide-homework-ipad","title":"Homework for a class student, on an iPad on its side","text":["The first screen had no task on it at all, and the menu lay over the suggestions.","The next class and the suggestions stand on the left, today's tasks on the right, all above the menu."],"picture":"homework-ipad.jpg"},
+  {"id":"wide-progress-ipad","title":"Progress, on an iPad on its side","text":["The foot of the graph and its dates lay behind the menu, and the other numbers were on another page.","The score, the six numbers and a large graph stand on one screen, as on a laptop."],"picture":"progress-ipad.jpg"},
+  {"id":"wide-mistake-ipad","title":"A mistake opened in the Mistake Log, on an iPad on its side","text":["The question took the whole screen with its right half empty, and the list was gone.","The list stays on the left, so the next mistake is one touch away."],"picture":"mistake-ipad.jpg"},
+  {"id":"wide-cards-ipad","title":"Flashcards, on an iPad held up","text":["The card was as low as on a phone, with the lower half of the screen unused.","The card is taller, so the picture shows more, and the two buttons are closer to your thumbs."],"picture":"cards-ipad-upright.jpg"}
+]
