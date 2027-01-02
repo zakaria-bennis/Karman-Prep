@@ -7,6 +7,8 @@
   right: 8px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  /* never wider than the bar, whatever the longest name: Close stays in it */
+  grid-template-columns: minmax(0, 1fr);
   max-height: min(78dvh, 620px);
   margin: 0 auto;
   max-width: 640px;

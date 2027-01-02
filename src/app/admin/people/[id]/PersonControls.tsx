@@ -320,14 +320,14 @@ export function TutorControls({
           disabled={pending}
           onClick={async () => {
             const yes = await sure({
-              title: `Take ${current.name} away from ${name}?`,
+              title: `Remove ${current.name} as ${name}'s tutor?`,
               say: `${name} has no tutor until you give them one.`,
-              yes: "Take the tutor away",
+              yes: "Remove tutor",
             });
             if (yes) run(() => takeTutorAway({ userId, tutorId: current.id }));
           }}
         >
-          Take away
+          Remove
         </button>
       )}
       {sheet}

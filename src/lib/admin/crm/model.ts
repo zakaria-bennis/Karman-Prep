@@ -54,7 +54,7 @@ export function sourceKey(source: string): string {
 
 export const SOURCE_LABEL: Readonly<Record<string, string>> = {
   cohort: "Cohort application",
-  private: "Private tutoring call",
+  private: "Free call",
   "practice-test": "Free practice test",
   scholarship: "Scholarship enquiry",
   newsletter: "Newsletter",

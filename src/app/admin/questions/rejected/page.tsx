@@ -24,6 +24,7 @@ import {
   selectRejectedQuestions,
   selectRejectedQuestionCount,
 } from "@/lib/supabase/queries/quiz/rejected";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { archivedRejects } from "@/lib/admin/reject-questions";
 import ArchivedList from "./ArchivedList";
 import RejectedClient from "./RejectedClient";
@@ -56,7 +57,13 @@ export default async function RejectedQuestionsPage() {
             : []),
         ]}
       />
-      <RejectedClient rows={rows} />
+      {/* the area by its name from here: the list of every skill stays on the server */}
+      <RejectedClient
+        rows={rows.map((r) => ({
+          ...r,
+          domain: r.domain && (CLUSTER_BY_DOMAIN[r.domain as SATDomain] ?? r.domain),
+        }))}
+      />
       <ArchivedList rows={archived} />
     </WbPage>
   );

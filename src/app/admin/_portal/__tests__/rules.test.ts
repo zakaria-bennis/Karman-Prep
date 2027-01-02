@@ -109,7 +109,7 @@ describe("today", () => {
     expect(alertKind("given-back", "Not added: extra hours, refunded or disputed")).toBe("failed");
   });
   it("says where a lead came from", () => {
-    expect(leadWords("private")).toBe("Asked for a call about Private");
+    expect(leadWords("private")).toBe("Asked for a free call");
     expect(leadWords("cohort-march-2027")).toBe("Applied for a cohort");
   });
 });

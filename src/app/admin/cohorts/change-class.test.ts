@@ -29,7 +29,7 @@ vi.mock("@/lib/classes/tell-tutor", () => ({
   tellTutorGiven: vi.fn(),
 }));
 
-import { setRole, takeTutorAway } from "../people/actions";
+import { setRole, takeOutOfClass, takeTutorAway } from "../people/actions";
 import { bringBack, closeClass, saveClass } from "./class-actions";
 
 const CLASS = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -158,6 +158,10 @@ describe("a tutor who stops being one", () => {
       parent_student_links: [],
       school_members: [],
       tutor_applications: [],
+      live_events: [],
+      school_seats: [],
+      school_classes: [],
+      schools: [],
     });
   });
   const change = () => setRole({ userId: THEO, role: "student" });
@@ -170,6 +174,59 @@ describe("a tutor who stops being one", () => {
         "They still teach Cohort. In Classes, open each and press Change: give it to another tutor, or close it. They are still the tutor of Maya Reed. Give each another tutor on their own page.",
     });
     expect(tables.users[0].role).toBe("tutor");
+  });
+
+  it("is held back by a workshop that is coming, and not by one called off or over", async () => {
+    tables.cohorts[0].archived_at = "2027-03-01T00:00:00Z";
+    const at = (starts: string, over: object = {}) => ({
+      kind: "workshop",
+      host_user_id: THEO,
+      starts_at: starts,
+      ends_at: starts,
+      cancelled_at: null,
+      ...over,
+    });
+    tables.live_events = [
+      at("2020-01-05T23:30:00Z"),
+      at("2099-01-04T23:30:00Z", { cancelled_at: "2027-01-01T00:00:00Z" }),
+      at("2099-01-05T23:30:00Z"),
+    ];
+    expect(await change()).toEqual({
+      ok: false,
+      error:
+        "They still teach the workshop of Mon, Jan 5, 2099, 5:30 PM. In Workshops, pick someone else to teach, or call it off.",
+    });
+    expect(tables.users[0].role).toBe("tutor");
+    tables.live_events.pop();
+    expect(await change()).toMatchObject({ ok: true });
+  });
+
+  it("keeps a student of a school's class a student, and names the class and the school", async () => {
+    tables.school_seats = [
+      { student_user_id: MAYA, class_id: "k1", school_id: "s1", removed_at: null },
+    ];
+    tables.school_classes = [{ id: "k1", name: "Period 1", school_id: "s1", archived_at: null }];
+    tables.schools = [{ id: "s1", name: "Lakeside High", closed_at: null }];
+    const grow = () => setRole({ userId: MAYA, role: "tutor" });
+    expect(await grow()).toEqual({
+      ok: false,
+      error:
+        "They are still a student in Period 1 at Lakeside High. Ask the school to take them out first.",
+    });
+    expect(tables.users[1].role).toBe("student");
+    // a school that is closed holds nobody
+    tables.schools[0].closed_at = "2027-01-01T00:00:00Z";
+    expect(await grow()).toMatchObject({ ok: true });
+  });
+
+  it("does not say a student was taken out of a class they are no longer in", async () => {
+    tables.cohort_members[0].user_id = MAYA;
+    const out = () => takeOutOfClass({ userId: MAYA, cohortId: CLASS });
+    expect(await out()).toMatchObject({ ok: true });
+    expect(await out()).toEqual({
+      ok: false,
+      error: "They are not in Cohort any more. Reload to see where they are.",
+    });
   });
 
   it("is not held back by a closed class, which says so when it is brought back", async () => {
@@ -196,7 +253,7 @@ describe("a tutor who stops being one", () => {
     expect(await grow()).toEqual({
       ok: false,
       error:
-        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Take the tutor away under Work, Class.",
+        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Remove the tutor under Work, Class.",
     });
     expect(tables.users[1].role).toBe("student");
     expect(await takeTutorAway({ userId: MAYA, tutorId: THEO })).toMatchObject({ ok: true });

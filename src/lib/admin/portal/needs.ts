@@ -66,6 +66,8 @@ async function calls(now: number): Promise<Need[]> {
       .order("id")
       .range(from, to)
   );
+  // two families of one name are told apart by their email, as everywhere else on Today
+  const called = calledIn(leads, (l) => ({ id: l.id, name: l.name ?? l.email, email: l.email }));
   return leads.flatMap((l): Need[] => {
     const d = l.details ?? {};
     const base = { email: l.email, phone: text(d.phone), at: l.updated_at };
@@ -96,7 +98,7 @@ async function calls(now: number): Promise<Need[]> {
         ...base,
         kind: "call",
         id: `call:${l.id}`,
-        title: l.name ?? l.email,
+        title: called(l),
         detail: slot
           ? `Call ${slot.words}`
           : l.source === "private"

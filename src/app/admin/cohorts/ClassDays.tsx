@@ -157,6 +157,11 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
           <button className={ui.btn} data-kind="main" disabled={pending || !plan}>
             {pending ? "Adding" : "Add them"}
           </button>
+          {count > MARCH_PROGRAM.totalClasses && (
+            <small className={ui.note}>
+              At most {MARCH_PROGRAM.totalClasses} classes at a time.
+            </small>
+          )}
           {missing.length > 0 && (
             <small className={ui.note}>
               Still needs {new Intl.ListFormat("en-US").format(missing)}.

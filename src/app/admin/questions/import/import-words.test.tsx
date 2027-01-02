@@ -111,14 +111,14 @@ it("takes a level written as a number, and says broken JSON in plain words", asy
   );
 });
 
-it("calls a CSV's row by its line in the file, over blank lines and a question of two lines", async () => {
+it("calls a CSV's row as a spreadsheet does, over an empty row and a question of two lines", async () => {
   render(<BankImportClient />);
   press("Paste CSV");
   const head = "question_text,choice_a,choice_b,choice_c,choice_d,correct_answer,domain";
   const value = [head, "", '"Two', 'lines",1,2,3,4,A,algebra', "Next,1,,3,4,A,algebra"].join("\n");
   fireEvent.change(box(), { target: { value } });
   await parse();
-  expect(screen.getByRole("alert")).toHaveTextContent("Row 5: choice_b is empty.");
+  expect(screen.getByRole("alert")).toHaveTextContent("Row 4: choice_b is empty.");
 });
 
 it("the import itself refuses the same, by the same row", async () => {
