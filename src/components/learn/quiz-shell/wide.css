@@ -115,7 +115,41 @@
 
 /* ---- a finger on a large screen ---- */
 @media (any-pointer: coarse) {
-  [data-quiz-shell]:not([data-layout="compact"]) [data-report-reasons] > button {
+  [data-quiz-shell]:not([data-layout="compact"])
+    :is(
+      [data-quiz-bar] button,
+      [role="toolbar"] button,
+      [data-report-reasons] > button,
+      [data-explanation-panel] [data-tray] button
+    ):not([data-run] *),
+  [data-dialog-place] button {
     min-height: 44px;
+  }
+  [data-dialog-place] [aria-label="Close"] {
+    min-width: 44px;
+  }
+}
+
+/* ---- words large enough to read at arm's length ---- */
+[data-quiz-shell]:not([data-layout="compact"], [data-calc])
+  [data-quiz-bar="top"]
+  [role="toolbar"]
+  :is([data-calculator-trigger], button > span) {
+  font-size: 0.8125rem;
+}
+[data-quiz-shell]:not([data-layout="compact"]) :is([data-answer-box] > label, kbd),
+[data-dialog-place] :is(h3, li > span) {
+  font-size: 0.8125rem;
+}
+
+/* ---- the number keys on a tablet held upright ---- */
+/* A phone gives up the question's number and the bookmark to fit the keys; a tablet this tall has the room. */
+@media (min-height: 900px) {
+  [data-quiz-shell][data-layout="medium"]:has([data-answer-keys]) [data-quiz-column] > :first-child {
+    max-height: none;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom-color: color-mix(in srgb, var(--quiz-line) 60%, transparent);
+    opacity: 1;
   }
 }

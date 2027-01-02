@@ -65,21 +65,23 @@
 }
 .pane .quiet,
 .sheet .quiet {
-  min-height: 52px;
+  min-height: 48px;
   padding: 0 20px;
-  border-radius: 26px;
+  border-radius: 12px;
   background: var(--tray);
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
 }
 /* beside the way forward it is the same button, only quiet */
-.pane .actions .quiet {
-  min-height: 44px;
-  border-radius: 12px;
+@media (min-width: 700px) {
+  .pane .actions .quiet {
+    min-height: 44px;
+  }
 }
 .quiet:focus-visible {
   outline: var(--ring-w) solid var(--focus-ink, var(--ink));
@@ -100,6 +102,65 @@
 @media (max-width: 820px) {
   .split {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A wide window: Continue stands under the plan, where there was nothing, and not below the end of the screen; the
+   lists beside it have room for their lines. */
+@media (min-width: 1000px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-rows: auto auto 1fr;
+    gap: 24px clamp(28px, 3vw, 44px);
+    width: min(1120px, 100%);
+    padding-block: 32px;
+  }
+  .start > .head {
+    grid-column: 1 / -1;
+  }
+  .start > .split {
+    display: contents;
+  }
+  .start > .split > :last-child {
+    grid-area: 2 / 2 / span 2;
+  }
+  .start > .actions {
+    grid-area: 3 / 1;
+    align-self: start;
+  }
+  .start > .actions > * {
+    flex: 1;
+  }
+}
+/* the big iPad held upright: a module's name keeps its line */
+@media (min-width: 1000px) and (max-width: 1099.98px) {
+  .start .row {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
+/* and a low one, 1280 by 720 */
+@media (min-width: 1000px) and (max-height: 760px) {
+  .start {
+    row-gap: 16px;
+    padding-block: 22px;
+  }
+  .start .title {
+    font-size: 30px;
+  }
+  .start .row {
+    padding-block: 11px;
+  }
+  .start .checks {
+    gap: 6px;
+  }
+  .start .rules {
+    gap: 5px;
+  }
+  .start .block {
+    gap: 8px;
+  }
+  .start .block > ul + .label {
+    margin-top: 8px;
   }
 }
 .block {
@@ -384,6 +445,15 @@
   backdrop-filter: var(--frost);
   box-shadow: 0 30px 80px -30px rgb(10 12 30 / 0.7);
 }
+/* ten figures: five and five, as in the quiz, not two left over */
+@media (min-width: 940px) {
+  .sheet {
+    width: 880px;
+  }
+  .sheet ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 .sheet::backdrop {
   background: rgb(10 12 30 / 0.35);
 }
@@ -418,13 +488,4 @@ a.step:focus-visible {
   /* one ring: not the site's gold Tailwind ring (globals.css, a box-shadow) under it as well */
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
-}
-/* A phone: the quiet buttons are the main button's own shape and height */
-@media (max-width: 699.98px) {
-  .pane .quiet,
-  .sheet .quiet {
-    justify-content: center;
-    min-height: 48px;
-    border-radius: 12px;
-  }
 }

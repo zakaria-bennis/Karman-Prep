@@ -393,6 +393,14 @@
   box-shadow: 0 0 14px -2px var(--right);
 }
 
+/* the buttons' own color above won over this one, and every right answer stood there red. A phone still has it
+   (its screens are approved to the pixel): asked in the pull request of 2027-01-02 */
+@media (min-width: 700px) {
+  :global([data-flow-stage]) .dots button[data-right] {
+    background: var(--right);
+  }
+}
+
 /* in the score's stage they are a little smaller, to sit in one row, and light up one after
    another */
 .act .dots {
@@ -504,6 +512,18 @@
 
 .card .dots {
   justify-content: flex-start;
+}
+
+/* ten answers stand in one row on an upright iPad */
+@media (min-width: 700px) and (max-width: 959px) {
+  .card .dots {
+    gap: 6px;
+  }
+
+  :global([data-flow-stage]) .card .dots button {
+    width: 31px;
+    height: 31px;
+  }
 }
 
 :global([data-flow-stage]) .shown {

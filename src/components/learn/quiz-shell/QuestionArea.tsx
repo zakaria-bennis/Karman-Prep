@@ -76,9 +76,10 @@ export function QuestionArea({
     const column = box?.querySelector<HTMLElement>("[data-quiz-column]");
     if (!box || !column) return setRise(0.5);
     const top = box.getBoundingClientRect().top;
-    const under = (column.getBoundingClientRect().bottom - top + 14) / box.clientHeight;
+    const room = layout === "medium" ? 32 : 14;
+    const under = (column.getBoundingClientRect().bottom - top + room) / box.clientHeight;
     setRise(Math.min(0.75, Math.max(0.3, under)));
-  }, [stacked, questionKey]);
+  }, [stacked, questionKey, layout]);
   // moved for the student it glides; under their finger it keeps up with it
   const [gliding, setGliding] = useState(false);
   useEffect(() => {

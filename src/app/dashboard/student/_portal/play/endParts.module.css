@@ -294,6 +294,13 @@
   margin-left: 0;
 }
 
+@media (min-width: 700px) and (max-width: 959px) {
+  .foot {
+    width: min(100%, 460px);
+    margin: 8px auto 0;
+  }
+}
+
 /* on a tablet it stands in the middle, no wider than on a computer */
 @media (min-width: 640px) and (max-width: 959px) {
   .frame .foot[data-fit] .go.go {

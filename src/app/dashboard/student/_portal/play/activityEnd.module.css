@@ -6,6 +6,9 @@
 /* on a wide screen the panes are as tall as what they say, with room in the answers' for the next step */
 @media (min-width: 960px) {
   .page.page {
+    /* said here too: Homework's columns are for a mouse, and a tablet on its side was left with two of any width, the
+       one with almost nothing in it the wider */
+    grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: auto;
     min-height: 0;
   }
@@ -480,6 +483,35 @@
     height: 50px;
     font-size: 21px;
     line-height: 22px;
+  }
+}
+
+/* a tablet held upright is no phone: the ring at its full size, and the next step under the answers, not at the foot of
+   a tall screen */
+@media (min-width: 700px) and (max-width: 959px) {
+  .page.page {
+    grid-template-rows: auto auto auto;
+    align-content: start;
+  }
+
+  .page > nav {
+    align-self: start;
+  }
+
+  .page .side {
+    padding-block: 24px;
+  }
+
+  .hero {
+    gap: 4px;
+  }
+
+  .page .ring {
+    zoom: 1;
+  }
+
+  .percent {
+    font-size: 44px;
   }
 }
 
