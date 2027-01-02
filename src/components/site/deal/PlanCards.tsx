@@ -15,7 +15,8 @@
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
 //   the badge dims the page and opens a small placard about the scholarship; it closes on a click anywhere,
 //   its X, or Escape. Tapping the fox in it sets off a small celebration instead.
-// Words and numbers arrive as props from pricing-data.ts. Styles: plan-colors.css, plan-cards.css and plan-world.css.
+// Words and numbers arrive as props from pricing-data.ts. Styles: plan-colors.css, plan-cards.css and plan-world.css;
+// on a phone also plan-phone.css, which comes with the cards wherever they stand.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Fox } from "@/components/portal/Fox";
 import { pickWithArrows } from "@/components/site/arrow-keys";
@@ -24,6 +25,7 @@ import { Confetti } from "@/components/site/private/FoxCheer";
 import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
 import { BilledNote } from "./BilledNote";
 import type { PriceAward, PricePlan, PriceProps } from "./pricing-data";
+import "./plan-phone.css";
 
 function Check() {
   return (
@@ -268,25 +270,32 @@ export default function PlanCards({
         ) : null}
         {best === p.id ? <p className="pz-fits">{words.fits}</p> : null}
         {p.award ? (
-          <button
-            className="pz-award"
-            type="button"
-            aria-haspopup="dialog"
-            // a cohort without the scholarship keeps the badge's room, so the card never jumps
+          // a cohort without the scholarship keeps the badge's room, so the card never jumps
+          <div
+            className="pz-award-row"
             data-off={cohort?.award ? undefined : ""}
             aria-hidden={cohort?.award ? undefined : true}
-            disabled={!cohort?.award}
-            onClick={(e) => {
-              opener.current = e.currentTarget;
-              setPop(p.award ?? null);
-            }}
           >
-            <Medal />
-            <span>
-              <b>{p.award.badge}</b>
-              <i>{p.award.badgeSub}</i>
-            </span>
-          </button>
+            <button
+              className="pz-award"
+              type="button"
+              aria-haspopup="dialog"
+              data-off={cohort?.award ? undefined : ""}
+              disabled={!cohort?.award}
+              onClick={(e) => {
+                opener.current = e.currentTarget;
+                setPop(p.award ?? null);
+              }}
+            >
+              <Medal />
+              <span>
+                <b>{p.award.badge}</b>
+                <i>{p.award.badgeSub}</i>
+              </span>
+            </button>
+            {/* on a phone the button carries one line of words, and its second line stands beside it */}
+            <p className="pz-award-sub">{p.award.badgeSub}</p>
+          </div>
         ) : null}
         {p.promise ? (
           <p className="pz-promise">

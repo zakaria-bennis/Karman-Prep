@@ -421,9 +421,6 @@
   }
 }
 @media (max-width: 560px) {
-  .ks .fpt.pg-sect {
-    padding-top: 132px;
-  }
   .ks .ftp-n {
     font-size: 27px;
   }
@@ -436,6 +433,29 @@
   }
   .ks .ftr figcaption {
     align-items: end;
+  }
+}
+/* phones: the same room between sections as on the other pages (founder, 2026-12-30: "cut out some of the empty
+   space"), with the calm patch full behind each title */
+@media (max-width: 640px) {
+  .ks .fpt.pg-sect {
+    padding-top: 44px;
+    padding-bottom: 20px;
+  }
+  .ks .fpt.pg-sect > .mist {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 56px,
+      #000 calc(100% - 56px),
+      transparent
+    );
+    mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+  .ks .fpt-in {
+    gap: 20px;
+  }
+  .ks .fpt-say {
+    gap: 12px;
   }
 }
 @media (max-height: 800px) and (min-width: 901px) {

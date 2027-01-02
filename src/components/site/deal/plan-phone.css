@@ -1,0 +1,63 @@
+/* The plan cards on a phone, wherever they stand: the Pricing page, the "Every plan" slide-over and the free-trial
+   pop-up (founder, 2027-01-01: no button with two layers of words). The scholarship's button carries one line; what was
+   its second line is quiet text beside it, or under it where the screen is too narrow for both. */
+:is(.ks, .kp-plans) .pz-award-row {
+  display: contents;
+}
+:is(.ks, .kp-plans) .pz-award-sub {
+  display: none;
+}
+@media (max-width: 640px) {
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award-row[data-off] {
+    visibility: hidden;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award {
+    flex: none;
+    align-self: auto;
+    min-height: 44px;
+    padding-right: 16px;
+    white-space: nowrap;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award i {
+    display: none;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award-sub {
+    display: block;
+    flex: 1 1 96px;
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+    opacity: 0.9;
+  }
+  /* each plan's button keeps its own width: the light and dark button rests in the corner beside it */
+  :is(.ks.lit, .kp-plans) .pz-plans.pz .pz-go {
+    min-height: 52px;
+    white-space: nowrap;
+  }
+
+  /* the scholarship's own card: all of it on one screen, the fox with its medal too */
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-dim {
+    padding: 12px;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-pop {
+    max-height: calc(100svh - 24px);
+    gap: 9px;
+    padding: 24px 18px 16px;
+    border-radius: 28px;
+  }
+}
+/* three lengths side by side on the narrowest phones: each keeps air at its own edges */
+@media (max-width: 360px) {
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-term button {
+    padding-inline: 2px;
+    font-size: 14px;
+  }
+}
