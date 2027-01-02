@@ -27,10 +27,19 @@
     "picture": "first-pay.jpg"
   },
   {
+    "id": "phone-tutor-first-homework",
+    "title": "Tutor: Homework while it loads",
+    "text": [
+      "On a slow phone, Homework was empty for about 18 seconds on the test computer.",
+      "Every student is there in about 2 seconds."
+    ],
+    "picture": "first-homework.jpg"
+  },
+  {
     "id": "phone-tutor-today",
     "title": "Tutor: Today",
     "text": [
-      "Join Meeting was a small button in the corner of the card.",
+      "Join Meeting was a small button at the side of the card.",
       "Join Meeting is as wide as the card, easy to press with one thumb."
     ],
     "picture": "today.jpg"
