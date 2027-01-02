@@ -60,11 +60,31 @@
   }
 }
 
+/* a finger's screen draws no scroll bar: the top of the next row shows, as on a phone, and fades */
+@media (pointer: coarse) {
+  :global(.kp-shell:has(> [data-calendar-offer="floats"])) .pick .room {
+    min-height: 296px;
+  }
+
+  @container book (min-width: 640px) {
+    .pick .times {
+      max-height: calc(round(down, 100cqh - 16px, 56px) + 16px);
+      padding-bottom: 22px;
+      mask-image: linear-gradient(to top, transparent, #000 22px);
+    }
+  }
+}
+
 /* the calendar offer floats at the top right (ScheduleBits.tsx, SyncOffer): the times begin under it, and on a large
    screen the sessions at the right do */
 @media (max-width: 1599px) {
   :global(.kp-shell:has(> [data-calendar-offer="floats"])) .when {
     margin-top: 98px;
+  }
+
+  /* and the card grows by as much, so as many rows show as without the offer */
+  :global(.kp-shell:has(> [data-calendar-offer="floats"])) .room {
+    min-height: 276px;
   }
 }
 
