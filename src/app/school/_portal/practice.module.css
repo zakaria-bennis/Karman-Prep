@@ -81,8 +81,9 @@
 }
 .clock {
   display: grid;
-  place-items: center;
-  min-width: 88px;
+  place-items: center end;
+  /* as wide as 00:00 from the first second, so nothing moves when ten minutes become nine */
+  min-width: calc(4.4ch + 32px);
   min-height: 44px;
   padding: 0 16px;
   border-radius: 12px;
@@ -210,7 +211,7 @@
 .lists h2 b {
   display: grid;
   place-items: center;
-  min-width: 40px;
+  min-width: calc(2ch + 20px);
   height: 32px;
   margin-left: auto;
   padding: 0 10px;

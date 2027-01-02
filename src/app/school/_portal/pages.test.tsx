@@ -172,7 +172,7 @@ it("the report has the last full-length score of each student who has one", asyn
     },
   ];
   const html = renderToStaticMarkup(await ReportPage({ params }));
-  expect(html).toContain("<td>1260</td>");
+  expect(html).toContain(">1260</td>");
   expect(html).not.toContain("1100");
   // a name heads its row
   expect(html).toContain('<th scope="row">Ana Park</th>');

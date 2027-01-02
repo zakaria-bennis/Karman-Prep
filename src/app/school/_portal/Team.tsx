@@ -3,7 +3,7 @@
 // one is added by email, and a class with nobody on it is handed to one of them where it stands.
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { count } from "@/components/portal-kit/format";
 import {
@@ -57,10 +57,27 @@ export function sorted(members: readonly TeamMember[], by: By, down: boolean): T
   return [...members].sort((a, b) => (down ? order(b, a) : order(a, b)));
 }
 
+/** Whether the headings have reached the top of the window, with the names now passing under them. */
+function useAtTop() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(false);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === "undefined") return;
+    const eye = new IntersectionObserver(
+      ([e]) => setAt(e.intersectionRatio < 1 && e.boundingClientRect.top <= 0),
+      { rootMargin: "-1px 0px 0px 0px", threshold: [0, 1] }
+    );
+    eye.observe(ref.current);
+    return () => eye.disconnect();
+  }, []);
+  return [ref, at] as const;
+}
+
 const many = (n: number, one: string, more = `${one}s`) => `${count(n)} ${n === 1 ? one : more}`;
 
 export function Team({ members }: { members: TeamMember[] }) {
   const still = useCalm();
+  const [head, atTop] = useAtTop();
   const [open, setOpen] = useState<string | null>(null);
   /** As the school has them until a column is pressed: names up from A, numbers down from the most. */
   const [sort, setSort] = useState<{ by: By; down: boolean } | null>(null);
@@ -74,7 +91,13 @@ export function Team({ members }: { members: TeamMember[] }) {
     <>
       {members.length >= SORTS && (
         // columns only where there is the width for them (people.module.css)
-        <div className={p.columns} role="group" aria-label="Sort by">
+        <div
+          ref={head}
+          className={p.columns}
+          data-at-top={atTop || undefined}
+          role="group"
+          aria-label="Sort by"
+        >
           {COLUMNS.map(({ by, label }) => (
             <button
               key={by}
@@ -89,91 +112,95 @@ export function Team({ members }: { members: TeamMember[] }) {
           ))}
         </div>
       )}
-      <ul className={p.list} data-columns={members.length >= SORTS || undefined}>
-        {shown.map((m) => {
-          const on = open === m.userId;
-          const who = [twin(m) && m.email, m.role === "admin" && "Administrator"]
-            .filter(Boolean)
-            .join(", ");
-          return (
-            <li key={m.userId} data-open={on || undefined} className={p.one}>
-              <button
-                type="button"
-                className={p.row}
-                aria-expanded={on}
-                onClick={() => setOpen(on ? null : m.userId)}
-              >
-                <Who name={m.name} />
-                <span className={s.rowText}>
-                  <b>
-                    {m.name}
-                    {m.you && (
-                      <>
-                        {" "}
-                        <span className={s.aside}>You</span>
-                      </>
-                    )}
-                  </b>
-                  <small>
-                    <span className={p.told}>
-                      {[
-                        who,
-                        m.classes.length
-                          ? `${many(m.classes.length, "class", "classes")}, ${many(m.students, "student")}`
-                          : "no classes",
-                      ]
-                        .filter(Boolean)
-                        .join(", ")
-                        .replace(/^no/, "No")}
-                    </span>
-                    {/* beside the columns, which say the rest; a screen reader has the whole line above */}
-                    {who && (
-                      <span className={p.only} aria-hidden="true">
-                        {who}
-                      </span>
-                    )}
-                  </small>
-                </span>
-                <span className={p.number} aria-hidden="true">
-                  {count(m.classes.length)}
-                </span>
-                <span className={p.number} aria-hidden="true">
-                  {count(m.students)}
-                </span>
-                <Chevron down />
-              </button>
-              <AnimatePresence initial={false}>
-                {on && (
-                  <motion.div
-                    className={p.more}
-                    initial={still ? false : { height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={still ? undefined : { height: 0, opacity: 0 }}
-                    transition={still ? STILL : OPEN}
-                  >
-                    <div className={p.open}>
-                      {m.email && <p className={`${s.says} ${p.email}`}>{m.email}</p>}
-                      {m.classes.length > 0 && (
-                        <ul className={p.work}>
-                          {m.classes.map((c) => (
-                            <li key={c.id}>
-                              <Way href={`/school/classes/${c.id}`} className={p.workRow}>
-                                <span>{c.name}</span>
-                                <small>{many(c.students, "student")}</small>
-                              </Way>
-                            </li>
-                          ))}
-                        </ul>
+      <div className={s.scroll}>
+        <ul className={p.list} data-columns={members.length >= SORTS || undefined}>
+          {shown.map((m) => {
+            const on = open === m.userId;
+            const who = [twin(m) && m.email, m.role === "admin" && "Administrator"]
+              .filter(Boolean)
+              .join(", ");
+            return (
+              <li key={m.userId} data-open={on || undefined} className={p.one}>
+                <button
+                  type="button"
+                  className={p.row}
+                  aria-expanded={on}
+                  onClick={() => setOpen(on ? null : m.userId)}
+                >
+                  <Who name={m.name} />
+                  <span className={s.rowText}>
+                    <b>
+                      {m.name}
+                      {m.you && (
+                        <>
+                          {" "}
+                          <span className={s.aside}>You</span>
+                        </>
                       )}
-                      {!m.you && <MemberTools m={m} twin={twin(m)} onGone={() => setOpen(null)} />}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </li>
-          );
-        })}
-      </ul>
+                    </b>
+                    <small>
+                      <span className={p.told}>
+                        {[
+                          who,
+                          m.classes.length
+                            ? `${many(m.classes.length, "class", "classes")}, ${many(m.students, "student")}`
+                            : "no classes",
+                        ]
+                          .filter(Boolean)
+                          .join(", ")
+                          .replace(/^no/, "No")}
+                      </span>
+                      {/* beside the columns, which say the rest; a screen reader has the whole line above */}
+                      {who && (
+                        <span className={p.only} aria-hidden="true">
+                          {who}
+                        </span>
+                      )}
+                    </small>
+                  </span>
+                  <span className={p.number} aria-hidden="true">
+                    {count(m.classes.length)}
+                  </span>
+                  <span className={p.number} aria-hidden="true">
+                    {count(m.students)}
+                  </span>
+                  <Chevron down />
+                </button>
+                <AnimatePresence initial={false}>
+                  {on && (
+                    <motion.div
+                      className={p.more}
+                      initial={still ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={still ? undefined : { height: 0, opacity: 0 }}
+                      transition={still ? STILL : OPEN}
+                    >
+                      <div className={p.open}>
+                        {m.email && <p className={`${s.says} ${p.email}`}>{m.email}</p>}
+                        {m.classes.length > 0 && (
+                          <ul className={p.work}>
+                            {m.classes.map((c) => (
+                              <li key={c.id}>
+                                <Way href={`/school/classes/${c.id}`} className={p.workRow}>
+                                  <span>{c.name}</span>
+                                  <small>{many(c.students, "student")}</small>
+                                </Way>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {!m.you && (
+                          <MemberTools m={m} twin={twin(m)} onGone={() => setOpen(null)} />
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </>
   );
 }

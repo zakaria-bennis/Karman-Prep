@@ -50,8 +50,8 @@
   min-width: 0;
 }
 
-/* by the room there is, never by the device: an iPad on its side has two panes too */
-@media (min-width: 840px) {
+/* side by side on a laptop and on an iPad on its side; held upright, one calm list under the other */
+@media (min-width: 1100px) {
   .two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -60,7 +60,10 @@
     grid-template-columns: minmax(0, 760px);
     justify-content: center;
   }
+}
 
+/* one piece of homework: its ring stands beside its list */
+@media (min-width: 840px) {
   .one {
     grid-template-columns: clamp(272px, 24vw, 320px) minmax(0, 1fr);
   }

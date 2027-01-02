@@ -126,12 +126,12 @@
 @media (min-width: 1200px) {
   .school {
     grid-template-columns: 340px minmax(0, 1fr) 320px;
+    align-items: start;
   }
 
   .school .stack {
     grid-column: auto;
     grid-template-columns: minmax(0, 1fr);
-    align-content: stretch;
   }
 }
 

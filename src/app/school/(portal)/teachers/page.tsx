@@ -44,26 +44,24 @@ export default async function TeachersPage() {
           action={<span className={s.count}>{count(members.length)}</span>}
           className={s.reach}
         >
-          <div className={s.scroll}>
-            <Team
-              members={members.map((m) => {
-                const theirs = read.classes.filter((c) => c.cls.teacherUserId === m.userId);
-                return {
-                  userId: m.userId,
-                  name: m.name,
-                  email: m.email,
-                  role: m.role,
-                  you: m.userId === ctx.viewer.userId,
-                  classes: theirs.map((c) => ({
-                    id: c.cls.id,
-                    name: c.cls.name,
-                    students: c.students.length,
-                  })),
-                  students: new Set(theirs.flatMap((c) => c.students.map((x) => x.userId))).size,
-                };
-              })}
-            />
-          </div>
+          <Team
+            members={members.map((m) => {
+              const theirs = read.classes.filter((c) => c.cls.teacherUserId === m.userId);
+              return {
+                userId: m.userId,
+                name: m.name,
+                email: m.email,
+                role: m.role,
+                you: m.userId === ctx.viewer.userId,
+                classes: theirs.map((c) => ({
+                  id: c.cls.id,
+                  name: c.cls.name,
+                  students: c.students.length,
+                })),
+                students: new Set(theirs.flatMap((c) => c.students.map((x) => x.userId))).size,
+              };
+            })}
+          />
         </Panel>
         {waits && (
           <div className={`${v.stack} ${p.waits}`}>

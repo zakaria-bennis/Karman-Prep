@@ -188,26 +188,27 @@
   display: none;
 }
 
+/* the headings stand on the card itself. On a laptop only the names under them scroll; where the whole page
+   scrolls they stay at its top, and have a ground of their own while names pass behind them */
 @media (min-width: 720px) {
   .columns {
-    position: sticky;
-    z-index: 1;
-    top: 0;
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: 44px;
     /* in line with the rows' own words and arrow */
     padding: 0 44px 0 60px;
-    border-radius: var(--r-lens);
-    /* the names pass under it, and are not read through it */
-    background: rgb(19 23 41 / 0.84);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    /* as close to its names as a name is to the next */
+    margin-bottom: -12px;
   }
 
-  :global([data-kp-mode="light"]) .columns {
-    background: rgb(243 241 246 / 0.5);
+  .columns[data-at-top] {
+    border-radius: 0 0 var(--r-lens) var(--r-lens);
+    background: rgb(19 23 41 / 0.88);
+  }
+
+  :global([data-kp-mode="light"]) .columns[data-at-top] {
+    background: rgb(243 241 246 / 0.88);
   }
 
   .columns button {
@@ -333,5 +334,13 @@
 
   .does .last {
     margin-left: 0;
+  }
+}
+
+@media (min-width: 720px) and (hover: none), (min-width: 720px) and (max-width: 959px) {
+  .columns {
+    position: sticky;
+    z-index: 1;
+    top: 0;
   }
 }
