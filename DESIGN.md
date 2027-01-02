@@ -338,6 +338,8 @@ public site. Every shared piece stands on one page, with the longest words it ha
   as "Homework" can be in a fifth of it.
 - Corners: 10 (a row, a field, a lens), 12 (a button, a page's name), 16 (a panel, a message), 24 (a sheet, a
   large card). A main button 52 tall or more has 14. A pill that only says something, and a round button, stay round.
+- The website's main button stays fully round; the portals' buttons keep their soft corners (founder,
+  2027-01-01: "Keep it round"). Same yellow, two shapes, on purpose: do not make them one.
 - Heights of what is pressed: 44, 48, 52.
 - Steps: 4, 8, 12, 16, 24, 40. A portal's panels stand 12 from the screen's side, words at least 16.
 
