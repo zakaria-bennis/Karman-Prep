@@ -145,12 +145,13 @@ for (const [name, screen] of Object.entries(SCREENS))
       await expect.poll(() => writes.length).toBe(1);
     });
 
-    test("the free call says how long it is and whose clock it is on, and is booked once", async ({
+    test("the free call says how long it is, names no time zone, and is booked once", async ({
       page,
     }) => {
       const writes = await countWrites(page);
       await page.goto("/call");
-      await expect(page.getByText(/^The call takes 20 minutes\. Times are in .+\.$/)).toBeVisible();
+      await expect(page.getByText("The call takes 20 minutes.", { exact: true })).toBeVisible();
+      await expect(page.locator("#call")).not.toContainText(/Times are in|time zone/i);
       await page.locator("[name=first]").fill("Ana");
       await page.locator("[name=last]").fill("Silva");
       await page.locator("[name=phone]").fill("5125550100");
