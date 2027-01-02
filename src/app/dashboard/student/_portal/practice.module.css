@@ -576,12 +576,11 @@
 
   .taskWords > span {
     font-size: 13px;
-    white-space: nowrap;
   }
 }
 
 /* the narrowest: the words have the picture's room, and the sentence runs under the button too */
-@media (max-width: 349px) {
+@media (max-width: 379px) {
   .task {
     grid-template-columns: minmax(0, 1fr) auto;
   }

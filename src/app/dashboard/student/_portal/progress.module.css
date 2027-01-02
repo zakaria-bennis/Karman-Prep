@@ -729,9 +729,12 @@
 
   /* "Reading and Writing" is long and "Math" is short: each takes the width of its own words, and a share of the rest */
   .pair {
-    grid-auto-columns: auto;
-    grid-template-columns: none;
-    justify-content: stretch;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .pair button {
+    flex: 1 0 auto;
   }
 
   /* the days left and the date on one line, so the score stands higher */
@@ -815,10 +818,6 @@
 
 /* the narrowest phones: the two sections one under the other, each on one line */
 @media (max-width: 359px) {
-  .pair {
-    grid-auto-flow: row;
-  }
-
   /* six spans share the narrow pane's width */
   .spans.spans button {
     padding: 0;

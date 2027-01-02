@@ -563,22 +563,26 @@
   }
 
   .stage {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: var(--pad);
   }
 
-  /* each name as wide as it needs, so the long ones have room */
+  /* each name as wide as it needs, so the long ones have room; with Safari's larger text they take two rows */
   .decks {
-    grid-template-columns: repeat(4, auto);
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .decks button {
     position: relative;
+    flex: 1 1 auto;
     padding: 0 4px;
   }
 
   /* a button says one thing: how many of its cards are back stands under it, outside */
   .decks:has(small) {
+    row-gap: 22px;
     margin-bottom: 20px;
   }
 

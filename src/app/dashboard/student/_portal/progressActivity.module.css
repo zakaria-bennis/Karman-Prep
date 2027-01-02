@@ -610,6 +610,7 @@
 
   .value {
     font-size: 24px;
+    white-space: normal;
   }
 }
 

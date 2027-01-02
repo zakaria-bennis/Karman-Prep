@@ -223,7 +223,7 @@
   }
 
   .small p > small {
-    white-space: nowrap;
+    text-wrap: balance;
   }
 }
 

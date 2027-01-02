@@ -73,7 +73,7 @@
 }
 
 /* on a phone it is no taller than its words: with the 116 above, the day's second task began under the menu.
-   The time stays beside the name, and the sentence under them keeps to one line */
+   The time stays beside the name, and the sentence under them is one line (two with Safari's larger text) */
 @media (max-width: 599px) {
   .big.big {
     gap: 8px;
@@ -96,11 +96,9 @@
   }
 
   .big.big b {
-    flex-wrap: nowrap;
     column-gap: 8px;
     font-size: 20px;
     line-height: 1.2;
-    white-space: nowrap;
   }
 
   .big.big .time {
