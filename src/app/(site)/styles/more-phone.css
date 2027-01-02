@@ -64,7 +64,7 @@
   }
 
   .ks.tight.lit .au-hero ~ .pg-end h2 {
-    font-size: min(7.6vw, 30px);
+    font-size: min(7.2vw, 28px);
   }
   .ks.tight .pg-hero .lede {
     text-wrap: pretty;
@@ -101,9 +101,17 @@
     mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
   }
 
+  .ks.tight .pt-shot:not([data-phone]) img {
+    filter: none;
+  }
+
   /* ---------- Schools ---------- */
   .ks.tight .pm-states {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ks.tight .pm-back {
+    min-height: 44px;
   }
 
   /* ---------- FAQ ---------- */
@@ -158,6 +166,9 @@
     border: 0;
     font-size: 16px;
   }
+  .ks.tight .gq-table tbody th {
+    flex: none;
+  }
   .ks.tight .gq-table tbody td:not([data-on]) {
     display: none;
   }
@@ -195,6 +206,16 @@
   /* a long name breaks into even lines, with its state never alone on one */
   .ks.tight .spc-rows tbody button {
     text-wrap: balance;
+  }
+  /* the chosen college: its numbers stand by its name, and the way on runs under them on one line */
+  .ks.tight .spc-rows tr[data-on] td {
+    padding-top: 11px;
+    vertical-align: top;
+  }
+  .ks.tight .spc-rows .spa-row.spa-row {
+    width: max-content;
+    margin-right: -120px;
+    white-space: nowrap;
   }
   .ks.tight .spc-find {
     padding-inline: 4px;
@@ -263,8 +284,13 @@
   .ks.tight .legal .lg-credits :is(span, a) {
     font-size: 13px;
   }
-  .ks.tight .legal h2 {
+  .ks.tight.lit .lg-hero ~ .lg-sect .legal h2 {
     margin-top: 24px;
+    font-size: 22px;
+    text-wrap: balance;
+  }
+  .ks.tight.lit .lg-hero ~ .lg-sect .legal section:first-child h2 {
+    margin-top: 0;
   }
   .ks.tight .legal section {
     scroll-margin-top: 84px;
