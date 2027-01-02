@@ -103,7 +103,7 @@
   }
 
   /* bars and marks keep their color; words are left to the browser, which darkens pale ones for white paper */
-  .portal .page :is(li > i, span:has(> i), span > i, [data-state]) {
+  .portal .page :is(li > i, span:has(> i), span > i, svg[data-state]) {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -165,11 +165,11 @@
     background: none;
   }
 
-  .portal .dayWork [data-state="done"] circle {
+  .portal .dayWork svg[data-state="done"] circle {
     fill: #0a5a43;
   }
 
-  .portal .dayWork [data-state="done"] path {
+  .portal .dayWork svg[data-state="done"] path {
     stroke: #fff;
   }
 }
