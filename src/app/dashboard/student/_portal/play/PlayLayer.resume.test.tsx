@@ -77,7 +77,10 @@ beforeEach(() => {
   reopen.mockReset();
   begin.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 // The last quiz asks for the page's new numbers once its step is taken back, looking every 30 ms. Ended before that,
 // the file took the page away under it: "window is not defined", and a run in which every test passed was called failed.
 afterAll(async () => {
@@ -123,6 +126,23 @@ it("a time trial whose Start was not heard of begins when it is reopened", async
   await act(async () => {});
   expect(screen.getByText(`question of ${runId}`)).toBeTruthy();
   expect(begin).toHaveBeenCalledExactlyOnceWith({ runId });
+});
+
+it("a Start on a dead line is told till it is heard, with how long ago it was pressed", async () => {
+  vi.useFakeTimers();
+  reopen.mockResolvedValue(unheard);
+  begin.mockRejectedValue(new TypeError("Failed to fetch"));
+  const shown = render(<PlayLayer request={trial} resume={keptTrial()} onClose={() => {}} />);
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+  expect(begin.mock.calls.length).toBeGreaterThan(4);
+  begin.mockReset().mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
+  await act(async () => void window.dispatchEvent(new Event("online")));
+  await act(async () => void (await vi.advanceTimersByTimeAsync(20_000)));
+  expect(begin).toHaveBeenCalledOnce();
+  expect(begin.mock.calls[0][0].ago).toBeGreaterThan(15_000);
+  // left: nothing more is told
+  shown.unmount();
 });
 
 it("one that may not begin any more says so, with a way back", async () => {

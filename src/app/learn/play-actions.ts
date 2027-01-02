@@ -207,11 +207,15 @@ export async function actionStartTrial(input: { scope: TrialScope; wait?: boolea
 }
 
 /** Start was pressed on a trial made ready behind its placard: its clock starts now. */
-export async function actionBeginTrial(input: { runId: string }) {
+/** `ago`: Start was pressed this long ago (ms), and is only heard now. */
+export async function actionBeginTrial(input: { runId: string; ago?: number }) {
   return wrap(async () => {
     const id = await studentId();
-    const { runId } = z.object({ runId: z.string().uuid() }).strict().parse(input);
-    return beginTrial(id, runId);
+    const { runId, ago } = z
+      .object({ runId: z.string().uuid(), ago: z.number().min(0).optional() })
+      .strict()
+      .parse(input);
+    return beginTrial(id, runId, ago);
   });
 }
 
