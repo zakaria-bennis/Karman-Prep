@@ -230,10 +230,11 @@ export default function SlotPicker({
     };
   }, [days]);
 
+  // each label is written once: on a slow phone, putting a time in the visitor's own zone is dear
+  const labels = rows.map((h) => (h === null ? "" : timeLabel(day, h)));
   // past midnight a time carries its day ("Sun 12:15 am"): on a phone such a row of four takes two lines
   // (plans-phone.css), so no time breaks in its button
-  const named = (i: number) =>
-    rows.slice(i & ~3, (i & ~3) + 4).some((h) => h !== null && /^[A-Z]/.test(timeLabel(day, h)));
+  const named = (i: number) => labels.slice(i & ~3, (i & ~3) + 4).some((l) => /^[A-Z]/.test(l));
 
   return (
     <div className="sp">
@@ -323,7 +324,7 @@ export default function SlotPicker({
                 style={{ "--i": Math.min(i >> 2, 8) } as React.CSSProperties}
                 onClick={() => onHour(h)}
               >
-                {timeLabel(day, h)}
+                {labels[i]}
               </button>
             )
           )
