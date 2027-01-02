@@ -253,7 +253,11 @@ describe("a paid seat's link", () => {
     const { unmount } = draw("seat_1");
     expect(await screen.findByText("Paid $995")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Receipt" })).toHaveAttribute("href", "https://x.y/r");
-    expect(screen.getByText(/^To cancel the seat, email [^ ]+$/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^To cancel the seat, email [^ ]+ What you get back is on the Refunds page\.$/
+      )
+    ).toBeInTheDocument();
     unmount();
     // the other parent on the seat did not pay
     draw(null);

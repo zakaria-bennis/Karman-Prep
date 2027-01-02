@@ -1,4 +1,5 @@
 // What the payment page for a plan or a package says before it is paid about canceling it.
+import { packageTerms } from "@/lib/checkout/package-words";
 import { expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ pay: vi.fn() }));
@@ -36,4 +37,11 @@ it("a Private package: all but $95 comes back before the first session", async (
 
 it("Pro has its own way to cancel, so it says nothing of the $95", async () => {
   expect(await said("pro")).not.toContain("$95");
+});
+
+it("says how long Pro stays open with a package, and nothing of a Cohort seat (founder, 2027-01-02)", () => {
+  expect(packageTerms("Liam")).toBe(
+    "It's one payment. It doesn't renew. Everything in Pro is open until Liam's SAT, and for longer while hours are left."
+  );
+  expect(packageTerms(null)).toMatch(/until your SAT, and for longer while hours are left\.$/);
 });
