@@ -97,9 +97,7 @@ describe("Schools", () => {
   });
   it("counts every seat and class, and the last school's own", async () => {
     const c = (await schoolCounts())!;
-    expect([c.seats, c.seatsOf("small"), c.classes, c.classesOf("big")]).toEqual([
-      2007, 38, 1100, 1100,
-    ]);
+    expect([c.seatsOf("big"), c.seatsOf("small"), c.classesOf("big")]).toEqual([1969, 38, 1100]);
   });
   it("is null when the seats could not be read, never 0", async () => {
     m.down = "school_seats";

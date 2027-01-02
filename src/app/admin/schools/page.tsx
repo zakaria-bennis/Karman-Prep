@@ -60,12 +60,15 @@ export default async function SchoolsPage({
     loadSchoolsOnFile(),
     schoolCounts(),
   ]);
-  if (!counts) return <DidntLoad />;
+  if (!counts || schools.error) return <DidntLoad />;
   const { seatsOf, classesOf } = counts;
   const open = requests.rows.filter((r) => !r.schoolId && !r.notGoingAhead);
   const turnedDown = requests.rows.filter((r) => !r.schoolId && r.notGoingAhead);
-  const list = schools.rows ?? [];
-  const closed = list.filter((s) => s.standing === "closed").length;
+  const list = schools.rows;
+  // a closed school has no seats to speak of, as on Money
+  const running = list.filter((s) => s.standing !== "closed");
+  const closed = list.length - running.length;
+  const all = (of: (school: string) => number) => running.reduce((n, s) => n + of(s.id), 0);
 
   return (
     <div className={ui.stack}>
@@ -79,11 +82,11 @@ export default async function SchoolsPage({
           />
           <Figure
             label="Schools"
-            value={show(list.length - closed)}
+            value={show(running.length)}
             note={closed ? `And ${show(closed)} closed` : undefined}
           />
-          <Figure label="Seats" value={show(counts.seats)} note="Students seated" />
-          <Figure label="Classes" value={show(counts.classes)} />
+          <Figure label="Seats" value={show(all(seatsOf))} note="Students seated" />
+          <Figure label="Classes" value={show(all(classesOf))} />
         </Figures>
       </Pane>
 
@@ -150,8 +153,8 @@ export default async function SchoolsPage({
                       (s.invited.length
                         ? `${s.invited[0].email} (invited)`
                         : "No administrator yet"),
-                    seatsOf(s.id) === 1 ? "1 seat" : `${seatsOf(s.id)} seats`,
-                    classesOf(s.id) === 1 ? "1 class" : `${classesOf(s.id)} classes`,
+                    seatsOf(s.id) === 1 ? "1 seat" : `${show(seatsOf(s.id))} seats`,
+                    classesOf(s.id) === 1 ? "1 class" : `${show(classesOf(s.id))} classes`,
                     s.standing === "closed"
                       ? null
                       : `${{ free: "free until", paid: "paid until", over: "license ended" }[s.standing]} ${formatLongDate(s.until)}`,

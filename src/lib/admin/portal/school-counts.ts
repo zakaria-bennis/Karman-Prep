@@ -1,12 +1,10 @@
 import "server-only";
-/* How many students are seated and how many classes there are, in all and in each school: every row is
+/* How many students are seated and how many classes there are in each school: every row is
  * read, a thousand at a time (the database never hands over more at once). */
 import { readAllCounted } from "@/lib/db/read-all";
 import { adb } from "./db";
 
 export interface SchoolCounts {
-  seats: number;
-  classes: number;
   seatsOf: (school: string) => number;
   classesOf: (school: string) => number;
 }
@@ -34,8 +32,6 @@ export async function schoolCounts(): Promise<SchoolCounts | null> {
       return (school: string) => n.get(school) ?? 0;
     };
     return {
-      seats: seats.length,
-      classes: classes.length,
       seatsOf: bySchool(seats),
       classesOf: bySchool(classes),
     };

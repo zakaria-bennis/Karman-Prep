@@ -22,7 +22,7 @@ vi.mock("@/lib/admin/school-requests", () => ({
   loadSchoolsOnFile: async () => ({ rows: m.schools }),
 }));
 vi.mock("@/lib/admin/portal/school-counts", () => ({
-  schoolCounts: async () => ({ seatsOf: () => 0, classesOf: () => 0, seats: 0, classes: 0 }),
+  schoolCounts: async () => ({ seatsOf: () => 1826, classesOf: () => 2 }),
 }));
 vi.mock("../schools/NewSchool", () => ({ NewSchool: () => null }));
 vi.mock("../schools/ManageSchool", () => ({
@@ -68,6 +68,9 @@ it("counts the schools that are open, and says how many are closed", async () =>
   m.schools = [school("a", "paid"), school("b", "free"), school("c", "closed")];
   const { container } = render(await SchoolsPage(none));
   expect(container).toHaveTextContent(/2\s*Schools\s*And 1 closed/);
+  // the two that are open, without the closed one; and each with its comma
+  expect(container).toHaveTextContent(/3,652\s*Seats.*4\s*Classes/);
+  expect(container).toHaveTextContent("1,826 seats, 2 classes");
 });
 
 it("does not say that a flag an admin put on a question came from an import", async () => {
