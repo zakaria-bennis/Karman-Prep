@@ -256,6 +256,27 @@
   }
 }
 
+@media (min-width: 700px) {
+  .history li {
+    grid-template-columns: 136px minmax(0, 1fr);
+  }
+}
+
+/* beside its list on a narrow laptop or an iPad: one column again, in the same order */
+@container opened (max-width: 799px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page > * {
+    display: contents;
+  }
+
+  .last {
+    order: 1;
+  }
+}
+
 @media (max-width: 699px) {
   .head > span:last-child {
     flex: 1 1 100%;

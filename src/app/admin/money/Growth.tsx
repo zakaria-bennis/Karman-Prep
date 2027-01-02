@@ -20,6 +20,7 @@ import {
   show,
   ui,
 } from "../_portal/ui";
+import wide from "../_portal/wide.module.css";
 
 const PATH: Array<[keyof Week["site"]["path"], string]> = [
   ["visited", "Visited the site"],
@@ -178,18 +179,20 @@ export async function Growth({ now, back }: { now: number; back: number }) {
             note={cash ? was(last.money?.customers) : "Not read"}
           />
         </Figures>
-        <Facts
-          items={[
-            { label: "Money in", value: cash ? money(cash.moneyIn) : show(null) },
-            { label: "Canceled", value: show(cash?.canceled) },
-            { label: "Visits", value: show(site.visits) },
-          ]}
-        />
+        <div className={wide.under}>
+          <Facts
+            items={[
+              { label: "Money in", value: cash ? money(cash.moneyIn) : show(null) },
+              { label: "Canceled", value: show(cash?.canceled) },
+              { label: "Visits", value: show(site.visits) },
+            ]}
+          />
+        </div>
       </Pane>
 
       <Pane title="How far they come">
         {site.path.visited ? (
-          <Rows label="How far visitors come">
+          <Rows line="close" label="How far visitors come">
             {PATH.map(([key, label]) => (
               <Row
                 key={key}
@@ -245,7 +248,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
               <Figure label="Visits that opened it" value={show(price.visits)} />
               <Figure label="Looked at for" value={long(price.seconds)} note="The middle visit" />
             </Figures>
-            <Rows label="What came after the pricing page">
+            <Rows line="close" label="What came after the pricing page">
               {next.map(([label, n]) => (
                 <Row key={label} title={label} detail={share(n, price.visits)} end={show(n)} />
               ))}
@@ -266,7 +269,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
 
       <Pane title="Where they come from">
         {site.sources.length ? (
-          <Rows label="Where visitors come from">
+          <Rows line="close" label="Where visitors come from">
             {site.sources.map((s) => (
               <Row
                 key={s.source}
@@ -283,7 +286,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
 
       <Pane title="Last page of a visit">
         {site.lastPages.length ? (
-          <Rows label="The last page of each visit">
+          <Rows line="close" label="The last page of each visit">
             {site.lastPages.map((p) => (
               <Row key={p.path} title={address(p.path)} end={show(p.visits)} />
             ))}

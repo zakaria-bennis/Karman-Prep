@@ -19,6 +19,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), replace: m.replace }),
   notFound: vi.fn(),
+  usePathname: () => "/admin/applications",
+  useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("./actions", () => ({
   decideApplication: m.decide,

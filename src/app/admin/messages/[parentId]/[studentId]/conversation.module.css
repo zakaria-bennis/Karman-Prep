@@ -180,6 +180,13 @@
   }
 }
 
+/* beside its list on a narrow laptop or an iPad: one column */
+@container opened (max-width: 799px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* who it is keeps the line, and the button takes the next one */
 @media (max-width: 699px) {
   .head {

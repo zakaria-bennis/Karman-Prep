@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Sheet, useAsk } from "../../_portal/client";
 import ui from "../../_portal/admin.module.css";
+import wide from "../../_portal/wide.module.css";
 import { isErased } from "@/lib/account/erased";
 import { deletePerson } from "../erase-action";
 
@@ -49,10 +50,10 @@ export function DeletePerson({
   const same = again || typed.trim().toLowerCase() === email.toLowerCase();
   return (
     <>
-      <div className={ui.actions}>
+      <div className={`${ui.actions} ${wide.apart}`}>
         <button
           type="button"
-          className={ui.btn}
+          className={`${ui.btn} ${wide.ends}`}
           data-kind="small"
           onClick={() => {
             setTyped("");

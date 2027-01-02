@@ -21,6 +21,7 @@ import {
   ui,
   when,
 } from "../_portal/ui";
+import { KeptList } from "../_portal/beside";
 import { NewClass, PlaceSeat, BringBack } from "./ClassControls";
 
 export const metadata: Metadata = { title: "Classes" };
@@ -79,7 +80,7 @@ export default async function ClassesPage({
 
       {toPlace && toPlace.length > 0 && (
         <Pane title="To place" action={<Chip tone="warn">Needs you</Chip>}>
-          <Rows label="Paid seats waiting for a class">
+          <Rows line label="Paid seats waiting for a class">
             {toPlace.map((s) => {
               const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
               return (
@@ -124,46 +125,48 @@ export default async function ClassesPage({
         {live.length === 0 ? (
           <Empty title="No classes yet">Make the first class, then place students in it.</Empty>
         ) : (
-          <Rows label="Classes">
-            {live.map((c) => (
-              <Row
-                key={c.id}
-                href={`/admin/cohorts/${c.id}`}
-                title={c.label}
-                detail={
-                  <span style={{ display: "grid", gap: 6 }}>
-                    <span>
-                      {[
-                        c.tutor,
-                        c.tutorId && !tutors.some((x) => x.id === c.tutorId)
-                          ? "no longer a tutor"
-                          : null,
-                        c.startsOn
-                          ? `${Date.parse(c.startsOn) > now ? "starts" : "started"} ${day(c.startsOn)}`
-                          : null,
-                        c.total ? `${outOf(c.held, c.total)} classes held` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
+          <KeptList title="Classes" opens="/admin/cohorts/">
+            <Rows even={138} label="Classes">
+              {live.map((c) => (
+                <Row
+                  key={c.id}
+                  href={`/admin/cohorts/${c.id}`}
+                  title={c.label}
+                  detail={
+                    <span style={{ display: "grid", gap: 6 }}>
+                      <span>
+                        {[
+                          c.tutor,
+                          c.tutorId && !tutors.some((x) => x.id === c.tutorId)
+                            ? "no longer a tutor"
+                            : null,
+                          c.startsOn
+                            ? `${Date.parse(c.startsOn) > now ? "starts" : "started"} ${day(c.startsOn)}`
+                            : null,
+                          c.total ? `${outOf(c.held, c.total)} classes held` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                      <Meter
+                        value={c.seats ? c.filled / c.seats : 0}
+                        label={`${outOf(c.filled, c.seats)} seats`}
+                      />
                     </span>
-                    <Meter
-                      value={c.seats ? c.filled / c.seats : 0}
-                      label={`${outOf(c.filled, c.seats)} seats`}
-                    />
-                  </span>
-                }
-                end={
-                  c.filled > c.seats ? (
-                    <Chip tone="warn">{`${show(c.filled - c.seats)} over the limit`}</Chip>
-                  ) : (
-                    <Chip tone={c.filled === c.seats ? "good" : undefined}>
-                      {c.filled === c.seats ? "Full" : `${c.seats - c.filled} open`}
-                    </Chip>
-                  )
-                }
-              />
-            ))}
-          </Rows>
+                  }
+                  end={
+                    c.filled > c.seats ? (
+                      <Chip tone="warn">{`${show(c.filled - c.seats)} over the limit`}</Chip>
+                    ) : (
+                      <Chip tone={c.filled === c.seats ? "good" : undefined}>
+                        {c.filled === c.seats ? "Full" : `${c.seats - c.filled} open`}
+                      </Chip>
+                    )
+                  }
+                />
+              ))}
+            </Rows>
+          </KeptList>
         )}
       </Pane>
 

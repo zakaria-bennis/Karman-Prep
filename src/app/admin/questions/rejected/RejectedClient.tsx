@@ -78,6 +78,7 @@ export default function RejectedClient({ rows }: Props) {
       title: "Delete this question for good?",
       say: `You cannot bring it back. ${preview ? `It starts: ${preview.slice(0, 140)}` : "Its words were not kept."}`,
       yes: "Delete it",
+      ends: true,
     });
     if (!yes) return;
     setPendingId(rejectedId);

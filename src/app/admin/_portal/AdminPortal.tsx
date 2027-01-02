@@ -46,6 +46,7 @@ import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
 import { BackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { usePhone } from "@/app/school/_portal/usePhone";
+import { BackToList, Beside, useListBeside } from "./beside";
 import CommandBar from "./CommandBar";
 import { LateWords } from "./late";
 import ui from "./admin.module.css";
@@ -70,9 +71,12 @@ export default function AdminPortal({
   const pathname = usePathname() ?? "/admin";
   const router = useRouter();
   const still = useStill();
-  const here = placeOf(pathname);
   const title = titleOf(pathname);
-  const up = wayBack(pathname);
+  // opened from a list that stays beside it: the way back is to that list, as he left it
+  const from = useListBeside();
+  const here = placeOf(from?.path ?? pathname);
+  const to = wayBack(pathname);
+  const up = from && to ? { ...to, label: titleOf(from.path), href: from.url } : to;
   // light or dark: the one choice this browser keeps for every screen (useKeptMode)
   const [dark, chooseDark] = useKeptMode();
   // null until the screen is known: both menus are drawn meanwhile and CSS shows one (navForms.ts)
@@ -376,6 +380,7 @@ export default function AdminPortal({
               from={up.label}
               href={up.href}
               name={isOldTool(pathname) ? undefined : up.name}
+              via={from ? BackToList : undefined}
             />
           ) : (
             <h1 className={shell.title} key={title}>
@@ -401,7 +406,9 @@ export default function AdminPortal({
           </div>
         ) : (
           /* the kit's root: its greens, tones and marks reach every page, and the sheets a page opens */
-          <div className={`${kitRoot} ${ui.page}`}>{children}</div>
+          <div className={`${kitRoot} ${ui.page}`}>
+            <Beside list={from}>{children}</Beside>
+          </div>
         )}
       </main>
       <LateWords />

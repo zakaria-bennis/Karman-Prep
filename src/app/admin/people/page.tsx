@@ -7,6 +7,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal/people";
 import { First } from "../_portal/First";
+import { KeptList } from "../_portal/beside";
 import SearchBox from "../_portal/SearchBox";
 import { shownOf } from "../_portal/shown";
 import { Avatar, Chip, Empty, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
@@ -56,9 +57,11 @@ export default async function PeoplePage({
     Object.entries({ role: role === "all" ? "" : role, q, plan: plan ?? "" }).filter(([, v]) => v)
   );
 
+  const total = people.length === 1 ? "1 person" : `${show(people.length)} people`;
+
   return (
     <div className={ui.stack}>
-      <Pane title="Find people" more={["/admin/applications", "Applications to teach"]}>
+      <Pane strip title="Find people" more={["/admin/applications", "Applications to teach"]}>
         <SearchBox placeholder="Search by name or email" label="Search people" />
         <Seg label="Who">
           {(["all", ...ROLES] as RoleFilter[]).map((r) => (
@@ -74,34 +77,36 @@ export default async function PeoplePage({
           ))}
         </Seg>
       </Pane>
-      <Pane
-        title={people.length === 1 ? "1 person" : `${people.length.toLocaleString("en-US")} people`}
-      >
+      <Pane title={total}>
         {people.length === 0 ? (
           <Empty title={q ? "Nobody by that name" : "Nobody here yet"}>
             {q ? "Try part of a name or an email." : "People appear here as they sign up."}
           </Empty>
         ) : (
-          <Rows label="People">
-            {people.slice(0, shown).map((p) => (
-              <Row
-                key={p.id}
-                href={`/admin/people/${p.id}`}
-                lead={<Avatar name={p.name} role={p.role} />}
-                title={p.name}
-                detail={p.email ?? roleWord(p.role)}
-                end={
-                  <>
-                    <Chip>{p.plan}</Chip>
-                    <span className={ui.note}>
-                      Joined{" "}
-                      {when(p.createdAt, now).replace(/^(Today|Yesterday)/, (d) => d.toLowerCase())}
-                    </span>
-                  </>
-                }
-              />
-            ))}
-          </Rows>
+          <KeptList title={total} opens="/admin/people/">
+            <Rows line label="People">
+              {people.slice(0, shown).map((p) => (
+                <Row
+                  key={p.id}
+                  href={`/admin/people/${p.id}`}
+                  lead={<Avatar name={p.name} role={p.role} />}
+                  title={p.name}
+                  detail={p.email ?? roleWord(p.role)}
+                  end={
+                    <>
+                      <Chip>{p.plan}</Chip>
+                      <span className={ui.note}>
+                        Joined{" "}
+                        {when(p.createdAt, now).replace(/^(Today|Yesterday)/, (d) =>
+                          d.toLowerCase()
+                        )}
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </Rows>
+          </KeptList>
         )}
         <First
           n={Math.min(people.length, shown)}

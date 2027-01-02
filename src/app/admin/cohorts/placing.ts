@@ -19,4 +19,5 @@ export const takingOut = (name: string, from: string): Question => ({
   title: `Take ${name} out of ${from}?`,
   say: "They lose their seat in it now. You can place them again.",
   yes: "Take them out",
+  ends: true,
 });

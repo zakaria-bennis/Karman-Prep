@@ -160,6 +160,7 @@ export function Notes({
               <span>
                 <small>{[n.when, n.by].filter(Boolean).join(", ")}</small>
                 <Confirm
+                  ends
                   sure="Delete it?"
                   disabled={busy !== null}
                   onConfirm={() =>

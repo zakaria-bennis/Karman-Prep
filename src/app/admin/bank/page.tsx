@@ -14,6 +14,7 @@ import { Seg } from "../_portal/Seg";
 import { Chip, Facts, Figure, Figures, Meter, Pane, Sub, outOf, show, ui } from "../_portal/ui";
 import t from "./bank.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
+import wide from "../_portal/wide.module.css";
 
 export const metadata: Metadata = { title: "Questions" };
 export const dynamic = "force-dynamic";
@@ -96,29 +97,31 @@ export default async function BankPage({
             tone={under100 ? "warn" : "good"}
           />
         </Figures>
-        <Facts
-          items={[
-            {
-              label: "Generated, apart from the real ones",
-              value: generatedRead
-                ? `${show(generated)}, ${show(reviewed)} read`
-                : `Counts did not load, ${show(reviewed)} read`,
-              href: "/admin/bank/review",
-            },
-            {
-              label: "Reported",
-              value:
-                reports === null ? (
-                  "Not read"
-                ) : reports ? (
-                  <Chip tone="warn">{show(reports)}</Chip>
-                ) : (
-                  show(reports)
-                ),
-              href: "/admin/bank/reports",
-            },
-          ]}
-        />
+        <div className={wide.under}>
+          <Facts
+            items={[
+              {
+                label: "Generated, apart from the real ones",
+                value: generatedRead
+                  ? `${show(generated)}, ${show(reviewed)} read`
+                  : `Counts did not load, ${show(reviewed)} read`,
+                href: "/admin/bank/review",
+              },
+              {
+                label: "Reported",
+                value:
+                  reports === null ? (
+                    "Not read"
+                  ) : reports ? (
+                    <Chip tone="warn">{show(reports)}</Chip>
+                  ) : (
+                    show(reports)
+                  ),
+                href: "/admin/bank/reports",
+              },
+            ]}
+          />
+        </div>
       </Pane>
 
       <Pane title="Find a question">

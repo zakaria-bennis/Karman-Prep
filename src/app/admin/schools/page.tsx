@@ -96,7 +96,7 @@ export default async function SchoolsPage({
             When a school books a call from the Schools page, it shows here.
           </Empty>
         ) : (
-          <Rows label="School call requests">
+          <Rows line label="School call requests">
             {open.map((r) => (
               <Row
                 key={r.id}
@@ -123,7 +123,7 @@ export default async function SchoolsPage({
         )}
         {turnedDown.length > 0 && (
           <Sub summary="Not going ahead" end={show(turnedDown.length)}>
-            <Rows label="Requests not going ahead">
+            <Rows line label="Requests not going ahead">
               {turnedDown.map((r) => (
                 <Row
                   key={r.id}
@@ -141,7 +141,7 @@ export default async function SchoolsPage({
         {list.length === 0 ? (
           <Empty title="No schools yet">Make a school from a request, or with New school.</Empty>
         ) : (
-          <Rows label="Schools on file">
+          <Rows line label="Schools on file">
             {list.map((s) => {
               const [word, tone] = STANDING[s.standing];
               return (

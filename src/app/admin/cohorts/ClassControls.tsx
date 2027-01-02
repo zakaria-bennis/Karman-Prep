@@ -7,6 +7,7 @@ import { Confirm, Sheet, Toast, useAction, type Result } from "../_portal/client
 import { useFormDraft } from "../_portal/draft";
 import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
+import wide from "../_portal/wide.module.css";
 import phone from "../_portal/phone.module.css";
 import { placeInClass, takeOutOfClass } from "../people/actions";
 import {
@@ -404,7 +405,7 @@ export function TakeOut({
     <>
       <button
         type="button"
-        className={ui.btn}
+        className={`${ui.btn} ${wide.ends}`}
         data-kind="small"
         disabled={pending}
         onClick={async () => {

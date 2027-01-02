@@ -136,7 +136,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             </Empty>
           )
         ) : (
-          <Rows label="Students in this class">
+          <Rows line label="Students in this class">
             {c.members.map((m) => {
               const [word, tone] = m.late ? (["No guarantee", undefined] as const) : RISK[m.risk];
               const g = m.guarantee;

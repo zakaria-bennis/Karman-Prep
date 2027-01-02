@@ -4,7 +4,7 @@
 // folds, quiet facts, and one line chart (the only figure outside the kit; see LineChart).
 // One main action per screen (a button with data-kind="main").
 import Link from "next/link";
-import { Children, useId, type ReactNode } from "react";
+import { Children, useId, type CSSProperties, type ReactNode } from "react";
 import {
   DayBars,
   Empty as KitEmpty,
@@ -15,11 +15,14 @@ import {
   Stat,
   Stats,
   glass,
+  kit,
 } from "@/components/portal-kit/kit";
 import { count, money as kitMoney, outOf, pct, signed } from "@/components/portal-kit/format";
 import { yearOf } from "@/lib/admin/portal/year";
 import ui from "./admin.module.css";
 import gr from "./graph.module.css";
+import { RowLink } from "./RowLink";
+import wide from "./wide.module.css";
 
 export { ui, Meter, Split, Pill, count, outOf, pct, signed };
 
@@ -33,7 +36,8 @@ export function Pane({
   children,
   id,
   label,
-  wide,
+  wide: across,
+  strip,
 }: {
   title?: string;
   /** A link at the right of the heading: [href, words]. */
@@ -45,12 +49,15 @@ export function Pane({
   label?: string;
   /** Runs across both columns of a two-column page. */
   wide?: boolean;
+  /** The choices and the search of the list under it: on a wide screen one strip that stays in view. Its heading is
+   *  then for a screen reader only. */
+  strip?: boolean;
 }) {
   const panel = (
     <Panel
       title={title}
       label={label}
-      className={!id && wide ? ui.wide : ""}
+      className={`${!id && across ? ui.wide : ""} ${strip ? wide.strip : ""}`}
       action={
         action ??
         (more ? (
@@ -64,11 +71,63 @@ export function Pane({
     </Panel>
   );
   return id ? (
-    <div id={id} className={`${ui.anchor} ${wide ? ui.wide : ""}`}>
+    <div id={id} className={`${ui.anchor} ${across ? ui.wide : ""}`}>
       {panel}
     </div>
   ) : (
     panel
+  );
+}
+
+/** A list with its choices and its search (`tools`), one pane on a phone. On a wide screen the tools are a strip that
+ *  stays in view, and the rows have the glass to themselves. */
+export function ListPane({
+  label,
+  title,
+  tools,
+  children,
+}: {
+  label: string;
+  /** A heading the phone shows; on a wide screen the page's own name says it. */
+  title?: string;
+  tools: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Panel label={label} className={wide.split}>
+      <div className={wide.strip}>
+        {title ? (
+          <header className={kit.panelHead}>
+            <h2>{title}</h2>
+          </header>
+        ) : null}
+        {tools}
+      </div>
+      <div className={wide.held}>{children}</div>
+    </Panel>
+  );
+}
+
+/** Two stacks side by side where there is room, one after the other where there is not: what is read and what is done
+ *  (`equal`: two halves). */
+export function Two({
+  first,
+  then,
+  equal,
+}: {
+  first: ReactNode;
+  then: ReactNode;
+  equal?: boolean;
+}) {
+  return (
+    <div className={wide.pairOf} data-equal={equal || undefined}>
+      <div className={wide.half}>
+        <div className={ui.stack}>{first}</div>
+      </div>
+      <div className={wide.half}>
+        <div className={ui.stack}>{then}</div>
+      </div>
+    </div>
   );
 }
 
@@ -216,25 +275,38 @@ export function Rows({
   children,
   label,
   max,
+  line,
+  even,
 }: {
   children: ReactNode;
   label?: string;
   max?: number;
+  /** Where there is room, a row is one line: its name, its words, and what ends it, each in its column. "close": two
+   *  short words, in half a page. */
+  line?: boolean | "close";
+  /** Rows that hold a bar: what ends them is this wide on every one, so the bars are as long as each other. */
+  even?: number;
 }) {
   const all = Children.toArray(children);
+  const how = {
+    className: [ui.rows, line && (line === "close" ? wide.close : wide.line), even && wide.even]
+      .filter(Boolean)
+      .join(" "),
+    style: even ? ({ "--end": `${even}px` } as CSSProperties) : undefined,
+  };
   if (!max || all.length <= max)
     return (
-      <ul className={ui.rows} aria-label={label}>
+      <ul {...how} aria-label={label}>
         {children}
       </ul>
     );
   return (
     <>
-      <ul className={ui.rows} aria-label={label}>
+      <ul {...how} aria-label={label}>
         {all.slice(0, max)}
       </ul>
       <Sub summary={`${count(all.length - max)} more`}>
-        <ul className={ui.rows}>{all.slice(max)}</ul>
+        <ul {...how}>{all.slice(max)}</ul>
       </Sub>
     </>
   );
@@ -280,9 +352,9 @@ export function Row({
   return (
     <li>
       {href ? (
-        <Link className={ui.row} href={href} aria-label={say}>
+        <RowLink className={ui.row} href={href} say={say}>
           {inner}
-        </Link>
+        </RowLink>
       ) : (
         <div className={ui.row}>{inner}</div>
       )}

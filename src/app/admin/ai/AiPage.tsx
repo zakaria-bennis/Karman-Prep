@@ -75,7 +75,7 @@ export default function AiPage({ data }: { data: Data }) {
       )}
       {cost && (
         <Pane title="Other AI">
-          <Rows label="Other AI, the last 30 days">
+          <Rows line label="Other AI, the last 30 days">
             {OTHER_JOBS.map(([job, name]) => {
               const c = cost.byJob[job];
               return (

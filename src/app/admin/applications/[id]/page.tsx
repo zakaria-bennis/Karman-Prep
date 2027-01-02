@@ -6,7 +6,7 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { titled } from "@/lib/admin/portal/titles";
 import { STATUS_WORD, clock } from "@/lib/apply/rules";
 import { fileLink, filesOf, getApplication } from "@/lib/apply/store";
-import { Chip, Empty, Facts, Pane, ui, when } from "../../_portal/ui";
+import { Chip, Empty, Facts, Pane, Two, ui, when } from "../../_portal/ui";
 import Decide, { DeleteApplication } from "./Decide";
 
 export async function generateMetadata({
@@ -64,48 +64,60 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           ]}
         />
       </Pane>
-      <Pane title={a.video_seconds ? `Video, ${clock(a.video_seconds)}` : "Video"}>
-        {video ? (
-          <video
-            src={video}
-            controls
-            playsInline
-            preload="metadata"
-            style={{ width: "100%", maxHeight: "70vh", borderRadius: 16, background: "#000" }}
-          />
-        ) : (
-          <Empty title={noVideo[0]}>{noVideo[1]}</Empty>
-        )}
-        <div className={ui.actions}>
-          {resume ? (
-            <a className={ui.btn} href={resume} target="_blank" rel="noreferrer">
-              Open the resume
-            </a>
-          ) : null}
-          {video ? (
-            <a className={ui.link} href={video} target="_blank" rel="noreferrer">
-              Open the video by itself
-            </a>
-          ) : null}
-        </div>
-      </Pane>
-      {a.experience ? (
-        <Pane title="Their teaching">
-          <p style={{ whiteSpace: "pre-wrap" }}>{a.experience}</p>
-        </Pane>
-      ) : null}
-      <Pane title="Decide">
-        <Decide id={a.id} status={a.status} note={a.note} />
-        <p className={ui.note}>
-          {a.status === "started"
-            ? "They have not sent it yet. Once they do, you can accept or decline it here."
-            : "Accept emails them a link to open their tutor account. Decline emails them a short, kind no. Set up a call emails nobody: write to them from the address above."}
-        </p>
-      </Pane>
-      <Pane title="Delete">
-        <DeleteApplication id={a.id} />
-        <p className={ui.note}>It deletes everything they sent, for good. Nobody is emailed.</p>
-      </Pane>
+      <Two
+        first={
+          <>
+            <Pane title={a.video_seconds ? `Video, ${clock(a.video_seconds)}` : "Video"}>
+              {video ? (
+                <video
+                  src={video}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  style={{ width: "100%", maxHeight: "70vh", borderRadius: 16, background: "#000" }}
+                />
+              ) : (
+                <Empty title={noVideo[0]}>{noVideo[1]}</Empty>
+              )}
+              <div className={ui.actions}>
+                {resume ? (
+                  <a className={ui.btn} href={resume} target="_blank" rel="noreferrer">
+                    Open the resume
+                  </a>
+                ) : null}
+                {video ? (
+                  <a className={ui.link} href={video} target="_blank" rel="noreferrer">
+                    Open the video by itself
+                  </a>
+                ) : null}
+              </div>
+            </Pane>
+            {a.experience ? (
+              <Pane title="Their teaching">
+                <p style={{ whiteSpace: "pre-wrap", maxWidth: "72ch" }}>{a.experience}</p>
+              </Pane>
+            ) : null}
+          </>
+        }
+        then={
+          <>
+            <Pane title="Decide">
+              <Decide id={a.id} status={a.status} note={a.note} />
+              <p className={ui.note}>
+                {a.status === "started"
+                  ? "They have not sent it yet. Once they do, you can accept or decline it here."
+                  : "Accept emails them a link to open their tutor account. Decline emails them a short, kind no. Set up a call emails nobody: write to them from the address above."}
+              </p>
+            </Pane>
+            <Pane title="Delete">
+              <DeleteApplication id={a.id} />
+              <p className={ui.note}>
+                It deletes everything they sent, for good. Nobody is emailed.
+              </p>
+            </Pane>
+          </>
+        }
+      />
     </div>
   );
 }

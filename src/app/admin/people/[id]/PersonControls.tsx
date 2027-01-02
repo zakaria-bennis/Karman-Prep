@@ -9,6 +9,7 @@ import { Toast, useAction } from "../../_portal/client";
 import { useDraft, useFormDraft } from "../../_portal/draft";
 import { useSure } from "../../_portal/sure";
 import ui from "../../_portal/admin.module.css";
+import wide from "../../_portal/wide.module.css";
 import {
   addNote,
   assignTutor,
@@ -72,7 +73,7 @@ export function PlanControls({
           <button
             key={c.id}
             type="button"
-            className={ui.btn}
+            className={`${ui.btn} ${wide.ends}`}
             data-kind="small"
             disabled={pending}
             onClick={async () => {
@@ -80,6 +81,7 @@ export function PlanControls({
                 title: `End the ${c.label} you gave ${name}?`,
                 say: "It stops now. With no other plan, they are on Free from this moment.",
                 yes: `End ${c.label}`,
+                ends: true,
               });
               if (yes) run(() => actionEndComp({ grantId: c.id }));
             }}
@@ -241,7 +243,7 @@ export function ClassControls({
       {current && (
         <button
           type="button"
-          className={ui.btn}
+          className={`${ui.btn} ${wide.ends}`}
           data-kind="small"
           disabled={pending}
           onClick={async () => {
@@ -316,7 +318,7 @@ export function TutorControls({
       {current && (
         <button
           type="button"
-          className={ui.btn}
+          className={`${ui.btn} ${wide.ends}`}
           data-kind="small"
           disabled={pending}
           onClick={async () => {
@@ -324,6 +326,7 @@ export function TutorControls({
               title: `Remove ${current.name} as ${name}'s tutor?`,
               say: `${name} has no tutor until you give them one.`,
               yes: "Remove tutor",
+              ends: true,
             });
             if (yes) run(() => takeTutorAway({ userId, tutorId: current.id }));
           }}
@@ -397,7 +400,7 @@ export function UnlinkButton({
     <>
       <button
         type="button"
-        className={ui.btn}
+        className={`${ui.btn} ${wide.ends}`}
         data-kind="small"
         disabled={pending}
         onClick={async () => {
@@ -405,6 +408,7 @@ export function UnlinkButton({
             title: `Unlink ${parent.name} from ${student.name}?`,
             say: `${parent.name} cannot see ${student.name}'s work any more.`,
             yes: "Unlink them",
+            ends: true,
           });
           if (yes) run(() => unlinkFamily({ parentId: parent.id, studentId: student.id }));
         }}

@@ -177,7 +177,7 @@ export default async function ReviewPage({
             Skills appear here once the generator has made questions for them.
           </Empty>
         ) : (
-          <Rows label="Skills with generated questions">
+          <Rows even={108} label="Skills with generated questions">
             {withGenerated.map((c) => {
               const left = Math.max(0, c.generated - c.reviewed);
               return (

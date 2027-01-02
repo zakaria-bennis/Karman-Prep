@@ -7,12 +7,15 @@ import { kit } from "@/components/portal-kit/kit";
 import ui from "./admin.module.css";
 import { Sheet, useAsk } from "./client";
 import op from "./opens.module.css";
+import wide from "./wide.module.css";
 
 export interface Question {
   title: string;
   say?: string;
   /** What the press does, in the words of the button. */
   yes: string;
+  /** It ends, takes away or deletes: its button is red, never the yellow of a button that moves things on. */
+  ends?: true;
 }
 
 export function useSure(): {
@@ -49,7 +52,11 @@ export function useSure(): {
     <Sheet open={asking} close={no} title={q.title}>
       {q.say && <p className={ui.note}>{q.say}</p>}
       <div className={op.buttons}>
-        <button type="button" className={kit.go} onClick={() => read(() => answer(true))}>
+        <button
+          type="button"
+          className={`${kit.go} ${q.ends ? wide.endsIt : ""}`}
+          onClick={() => read(() => answer(true))}
+        >
           {q.yes}
         </button>
         <button type="button" className={kit.quiet} onClick={no}>

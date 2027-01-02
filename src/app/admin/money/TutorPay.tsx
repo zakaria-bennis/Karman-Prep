@@ -2,6 +2,7 @@
 // stands. Ready waits on him; Approved is what the tutor can pay out; Paid has reached their bank.
 // Rules: src/lib/tutor-pay/rules.ts. No money moves from this page.
 import Link from "next/link";
+import wide from "../_portal/wide.module.css";
 import phone from "../_portal/phone.module.css";
 import { tellApart } from "@/lib/admin/portal/apart";
 import { adb, rows as read } from "@/lib/admin/portal/db";
@@ -72,7 +73,7 @@ function SessionRow({ s }: { s: PaySession }) {
           }
         />
       </div>
-      <span className={ui.actions} style={{ paddingBottom: 4 }}>
+      <span className={`${ui.actions} ${wide.presses}`}>
         <SessionPay sessionId={s.id} state={s.state} />
       </span>
     </div>
@@ -146,7 +147,7 @@ export default async function TutorPay({ now }: { now: number }) {
                       : `${money(tutor.rate)} an hour`
               }
             >
-              <div className={ui.actions} style={{ justifyContent: "space-between" }}>
+              <div className={`${ui.actions} ${wide.pay}`}>
                 <span className={ui.actions}>
                   <Avatar name={tutor.name} role="tutor" />
                   <RateEditor tutorId={tutor.id} rate={tutor.rate} />

@@ -7,6 +7,7 @@ import type { SchoolOnFile } from "@/lib/admin/school-requests";
 import { Confirm, Sheet, Toast, useAction, useAsk, type Result } from "../_portal/client";
 import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
+import wide from "../_portal/wide.module.css";
 import st from "./schools.module.css";
 import {
   addSchoolAdmin,
@@ -212,7 +213,7 @@ export function ManageSchool({
                 </span>
                 <button
                   type="button"
-                  className={ui.btn}
+                  className={`${ui.btn} ${wide.ends}`}
                   data-kind="small"
                   disabled={pending}
                   onClick={async () => {
@@ -220,6 +221,7 @@ export function ManageSchool({
                       title: `Remove ${p.email}?`,
                       say: `They can no longer run ${school.name}.`,
                       yes: "Remove them",
+                      ends: true,
                     });
                     if (yes) act(() => removeSchoolAdmin({ schoolId, id: p.id }), undefined, true);
                   }}
@@ -279,6 +281,7 @@ export function ManageSchool({
               teachers and administrators. Nothing is deleted.
             </p>
             <Confirm
+              ends
               sure="Close the school now?"
               disabled={pending}
               onConfirm={() => act(() => closeSchool({ schoolId }))}

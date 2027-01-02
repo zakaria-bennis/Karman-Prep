@@ -14,7 +14,20 @@ import { loadJobs, type JobState } from "@/lib/observability/jobs";
 import { loadWaiting } from "@/lib/admin/portal/waiting";
 import { jobsHealth, wholeHealth } from "@/lib/admin/portal/health";
 import { launchSetup } from "@/lib/admin/launch-setup";
-import { Chip, Empty, Figure, Figures, Fold, Pane, Row, Rows, show, ui, when } from "../_portal/ui";
+import {
+  Chip,
+  Empty,
+  Figure,
+  Figures,
+  Fold,
+  Pane,
+  Row,
+  Rows,
+  Two,
+  show,
+  ui,
+  when,
+} from "../_portal/ui";
 import { First } from "../_portal/First";
 import { AdminYou, FailedEmails, GradedRelease, ViewAs } from "./SettingsControls";
 
@@ -125,168 +138,177 @@ export default async function SettingsPage() {
   const changed = (switchRow.data as { updated_at?: string } | null)?.updated_at ?? null;
 
   return (
-    <div className={ui.stack}>
-      <AdminYou />
-      <Pane title="Graded questions" action={<GradedRelease on={graded} ready={ready} />}>
-        <Figures n={2}>
-          <Figure
-            label={graded ? "Students see" : "Ready"}
-            value={ready === null ? "?" : show(ready)}
-            note={ready === null ? "Could not be counted" : undefined}
-          />
-          <Figure
-            label="For students"
-            value={graded ? "On" : "Off"}
-            tone={graded ? "good" : undefined}
-            note={changed ? `Changed ${when(changed, now)}` : undefined}
-          />
-        </Figures>
-        <p className={ui.note}>
-          Generated questions that passed all three graders. Questions that were not graded never
-          reach students.
-        </p>
-      </Pane>
+    <Two
+      equal
+      first={
+        <>
+          <AdminYou />
+          <Pane title="Graded questions" action={<GradedRelease on={graded} ready={ready} />}>
+            <Figures n={2}>
+              <Figure
+                label={graded ? "Students see" : "Ready"}
+                value={ready === null ? "?" : show(ready)}
+                note={ready === null ? "Could not be counted" : undefined}
+              />
+              <Figure
+                label="For students"
+                value={graded ? "On" : "Off"}
+                tone={graded ? "good" : undefined}
+                note={changed ? `Changed ${when(changed, now)}` : undefined}
+              />
+            </Figures>
+            <p className={ui.note}>
+              Generated questions that passed all three graders. Questions that were not graded
+              never reach students.
+            </p>
+          </Pane>
 
-      <div className={ui.cols}>
-        <Pane title="Test plans">
-          <p className={ui.note}>
-            {testerSwitchOn()
-              ? "Staff and test accounts can try any plan, in the student portal's Settings. This stops by itself when the site's password is taken off."
-              : "Staff and test accounts can try any plan only while the site has a password. It has none now, so plans come only from payments, schools and tutors."}
-          </p>
-          {testers.length === 0 ? (
-            <Empty title="No test plans">Plans that testers pick show here.</Empty>
-          ) : (
-            <Rows label="Tester plans">
-              {testers.map((t) => (
+          <div className={ui.cols}>
+            <Pane title="Test plans">
+              <p className={ui.note}>
+                {testerSwitchOn()
+                  ? "Staff and test accounts can try any plan, in the student portal's Settings. This stops by itself when the site's password is taken off."
+                  : "Staff and test accounts can try any plan only while the site has a password. It has none now, so plans come only from payments, schools and tutors."}
+              </p>
+              {testers.length === 0 ? (
+                <Empty title="No test plans">Plans that testers pick show here.</Empty>
+              ) : (
+                <Rows label="Tester plans">
+                  {testers.map((t) => (
+                    <Row
+                      key={t.user_id}
+                      title={names.get(t.user_id) ?? t.user_id}
+                      end={<Chip>{t.plan_id}</Chip>}
+                      detail={when(t.updated_at, now)}
+                    />
+                  ))}
+                </Rows>
+              )}
+            </Pane>
+            <Pane title="View as" id="view-as">
+              <p className={ui.note}>
+                Opens a portal on your own account, so it is empty, and what you press there is
+                saved to your account. To see what a real person sees, open their page in{" "}
+                <Link href="/admin/people">People</Link> and press &ldquo;See the app as
+                them&rdquo;.
+              </p>
+              <ViewAs />
+            </Pane>
+          </div>
+        </>
+      }
+      then={
+        <>
+          <Pane
+            title="Launch setup"
+            id="launch-setup"
+            action={
+              setup.some((r) => r.tone === "bad") ? (
+                <Chip tone="bad">Not ready</Chip>
+              ) : (
+                <Chip tone="good">Ready</Chip>
+              )
+            }
+          >
+            <Rows label="What the live site needs set">
+              {setup.map((r) => (
                 <Row
-                  key={t.user_id}
-                  title={names.get(t.user_id) ?? t.user_id}
-                  end={<Chip>{t.plan_id}</Chip>}
-                  detail={when(t.updated_at, now)}
+                  key={r.label}
+                  title={r.label}
+                  detail={r.detail}
+                  end={<Chip tone={r.tone}>{r.state}</Chip>}
                 />
               ))}
             </Rows>
-          )}
-        </Pane>
-        <Pane title="View as" id="view-as">
-          <p className={ui.note}>
-            Opens a portal on your own account, so it is empty, and what you press there is saved to
-            your account. To see what a real person sees, open their page in{" "}
-            <Link href="/admin/people">People</Link> and press &ldquo;See the app as them&rdquo;.
-          </p>
-          <ViewAs />
-        </Pane>
-      </div>
+          </Pane>
 
-      <Pane
-        title="Launch setup"
-        id="launch-setup"
-        action={
-          setup.some((r) => r.tone === "bad") ? (
-            <Chip tone="bad">Not ready</Chip>
-          ) : (
-            <Chip tone="good">Ready</Chip>
-          )
-        }
-      >
-        <Rows label="What the live site needs set">
-          {setup.map((r) => (
-            <Row
-              key={r.label}
-              title={r.label}
-              detail={r.detail}
-              end={<Chip tone={r.tone}>{r.state}</Chip>}
+          <Pane
+            title="Health"
+            id="health"
+            action={health && <Chip tone={health.tone}>{health.words}</Chip>}
+          >
+            <Figures n={3}>
+              <Figure
+                label="Emails that failed every try"
+                value={show(emailsFailed)}
+                tone={emailsFailed === null ? undefined : emailsFailed ? "bad" : "good"}
+              />
+              <Figure
+                label="Webhooks that failed"
+                value={show(hooksFailed)}
+                tone={hooksFailed === null ? undefined : hooksFailed ? "bad" : "good"}
+              />
+              <Figure
+                label="Chat flags"
+                value={show(waiting.chatFlags)}
+                href="/admin/moderation"
+                tone={waiting.chatFlags ? "warn" : undefined}
+              />
+            </Figures>
+            <FailedEmails
+              emails={failedEmails.map((e) => ({
+                id: e.id,
+                title: whoAndWhat(e),
+                why: e.last_error,
+                at: when(e.given_up_at, now),
+              }))}
             />
-          ))}
-        </Rows>
-      </Pane>
+            {!!emailsFailed && <First n={failedEmails.length} of={emailsFailed} />}
+            {failedHooks.length > 0 && (
+              <Rows label="Webhooks that failed">
+                {failedHooks.map((h) => (
+                  <Row
+                    key={h.id}
+                    title={`${h.source}: ${h.event_type}`}
+                    detail={h.error_message ?? undefined}
+                    end={
+                      <>
+                        <Chip tone="bad">Failed</Chip>
+                        {when(h.received_at, now)}
+                      </>
+                    }
+                  />
+                ))}
+              </Rows>
+            )}
+            {!!hooksFailed && <First n={failedHooks.length} of={hooksFailed} />}
+          </Pane>
 
-      <Pane
-        title="Health"
-        id="health"
-        action={health && <Chip tone={health.tone}>{health.words}</Chip>}
-      >
-        <Figures n={3}>
-          <Figure
-            label="Emails that failed every try"
-            value={show(emailsFailed)}
-            tone={emailsFailed === null ? undefined : emailsFailed ? "bad" : "good"}
-          />
-          <Figure
-            label="Webhooks that failed"
-            value={show(hooksFailed)}
-            tone={hooksFailed === null ? undefined : hooksFailed ? "bad" : "good"}
-          />
-          <Figure
-            label="Chat flags"
-            value={show(waiting.chatFlags)}
-            href="/admin/moderation"
-            tone={waiting.chatFlags ? "warn" : undefined}
-          />
-        </Figures>
-        <FailedEmails
-          emails={failedEmails.map((e) => ({
-            id: e.id,
-            title: whoAndWhat(e),
-            why: e.last_error,
-            at: when(e.given_up_at, now),
-          }))}
-        />
-        {!!emailsFailed && <First n={failedEmails.length} of={emailsFailed} />}
-        {failedHooks.length > 0 && (
-          <Rows label="Webhooks that failed">
-            {failedHooks.map((h) => (
-              <Row
-                key={h.id}
-                title={`${h.source}: ${h.event_type}`}
-                detail={h.error_message ?? undefined}
-                end={
-                  <>
-                    <Chip tone="bad">Failed</Chip>
-                    {when(h.received_at, now)}
-                  </>
-                }
-              />
-            ))}
-          </Rows>
-        )}
-        {!!hooksFailed && <First n={failedHooks.length} of={hooksFailed} />}
-      </Pane>
+          <Pane
+            title="Background jobs"
+            id="jobs"
+            action={ran && <Chip tone={ran.tone}>{ran.words}</Chip>}
+          >
+            {jobs ? (
+              <Rows label="Background jobs">
+                {jobs.map(({ id, name, often, run, state }) => (
+                  <Row
+                    key={id}
+                    title={name}
+                    detail={state === "failed" ? `${often}. ${run?.error ?? ""}` : often}
+                    end={
+                      <>
+                        <Chip tone={JOB_CHIP[state][0]}>{JOB_CHIP[state][1]}</Chip>
+                        {run ? when(run.ran_at, now) : null}
+                      </>
+                    }
+                  />
+                ))}
+              </Rows>
+            ) : (
+              <Empty title="This did not load. Reload the page." />
+            )}
+          </Pane>
 
-      <Pane
-        title="Background jobs"
-        id="jobs"
-        action={ran && <Chip tone={ran.tone}>{ran.words}</Chip>}
-      >
-        {jobs ? (
-          <Rows label="Background jobs">
-            {jobs.map(({ id, name, often, run, state }) => (
-              <Row
-                key={id}
-                title={name}
-                detail={state === "failed" ? `${often}. ${run?.error ?? ""}` : often}
-                end={
-                  <>
-                    <Chip tone={JOB_CHIP[state][0]}>{JOB_CHIP[state][1]}</Chip>
-                    {run ? when(run.ran_at, now) : null}
-                  </>
-                }
-              />
-            ))}
-          </Rows>
-        ) : (
-          <Empty title="This did not load. Reload the page." />
-        )}
-      </Pane>
-
-      <Fold title="Older tools" hint={show(TOOLS.length)}>
-        <Rows label="Older tools">
-          {TOOLS.map(([href, title, detail]) => (
-            <Row key={href} href={href} title={title} detail={detail} />
-          ))}
-        </Rows>
-      </Fold>
-    </div>
+          <Fold title="Older tools" hint={show(TOOLS.length)}>
+            <Rows label="Older tools">
+              {TOOLS.map(([href, title, detail]) => (
+                <Row key={href} href={href} title={title} detail={detail} />
+              ))}
+            </Rows>
+          </Fold>
+        </>
+      }
+    />
   );
 }

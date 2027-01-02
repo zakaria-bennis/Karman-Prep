@@ -77,6 +77,7 @@
 }
 
 .stack {
+  composes: stack from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   align-content: start;
@@ -84,6 +85,7 @@
 }
 
 .cols {
+  composes: cols from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   min-width: 0;
@@ -110,6 +112,7 @@
 
 /* up to three short lists side by side inside one pane; stacked on a phone */
 .trio {
+  composes: trio from "./wide.module.css";
   display: grid;
   gap: var(--pad);
   align-items: start;
@@ -159,6 +162,7 @@
 }
 
 .note {
+  composes: note from "./wide.module.css";
   composes: note from "./phone.module.css";
   font-size: 14px;
   color: var(--soft);
@@ -167,6 +171,7 @@
 
 /* one that stands outside the panes has a strip of their glass under it: the sky behind can be too bright to read on */
 .onSky {
+  composes: onSky from "./wide.module.css";
   justify-self: start;
   padding: 8px 14px;
   border-radius: var(--r-piece);
@@ -185,6 +190,10 @@
 }
 
 /* ---- the kit's figures, placed: four across falls to two on a phone; a figure that links ---- */
+.figs {
+  composes: figs from "./wide.module.css";
+}
+
 @media (max-width: 699px) {
   .figs > * {
     --n: 2 !important;
@@ -323,6 +332,10 @@
 }
 
 /* a domain on the Questions page: its name, its bar toward the target, its count */
+.domain {
+  composes: domain from "./wide.module.css";
+}
+
 .domain > summary > span {
   display: grid;
   gap: 6px;
@@ -337,12 +350,14 @@
 
 /* ---- rows ---- */
 .rows {
+  composes: rows from "./wide.module.css";
   display: grid;
   gap: 2px;
   margin: 0 calc(var(--pad) * -0.5);
 }
 
 .row {
+  composes: row from "./wide.module.css";
   display: flex;
   align-items: center;
   gap: 12px;
@@ -376,6 +391,7 @@ button.row {
 }
 
 .rowMain {
+  composes: main from "./wide.module.css";
   display: grid;
   flex: 1;
   min-width: 0;
@@ -401,6 +417,7 @@ button.row {
 }
 
 .rowEnd {
+  composes: end from "./wide.module.css";
   composes: rowEnd from "./phone.module.css";
   flex: none;
   display: flex;
@@ -410,6 +427,11 @@ button.row {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* a row that says nothing at its end, in a list whose bars keep one length (wide.module.css) */
+.rowEnd:empty {
+  display: none;
 }
 
 /* a note he wrote, whole, as it was typed */
@@ -466,6 +488,7 @@ button.row {
 /* ---- buttons: the kit's shape (44 tall, corner 12, 16/600). One main action a screen, the rest
    quiet. The class is doubled because the shell resets every button inside it. ---- */
 .btn {
+  composes: btn from "./wide.module.css";
   composes: btn from "./phone.module.css";
 }
 
@@ -555,6 +578,7 @@ button.row {
 }
 
 .actions {
+  composes: actions from "./wide.module.css";
   composes: actions from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
@@ -565,6 +589,7 @@ button.row {
 /* ---- segmented choice (tabs, filters): glass on glass for the chosen one ---- */
 /* Seg.tsx. On a phone they keep to one line that slides (phone.module.css) */
 .seg {
+  composes: seg from "./wide.module.css";
   composes: seg from "./phone.module.css";
   display: flex;
   flex-wrap: wrap;
@@ -681,6 +706,7 @@ button.row {
 }
 
 .textarea {
+  composes: textarea from "./wide.module.css";
   composes: input from "./phone.module.css";
   min-height: 88px;
   resize: vertical;
@@ -699,6 +725,7 @@ button.row {
 
 /* the arrow is the portals' own (portal-kit/select.module.css) */
 .select {
+  composes: small from "./wide.module.css";
   composes: select from "../../../components/portal-kit/select.module.css";
   composes: input from "./phone.module.css";
 }
@@ -716,6 +743,7 @@ button.row {
 }
 
 .search {
+  composes: search from "./wide.module.css";
   position: relative;
   display: flex;
   align-items: center;

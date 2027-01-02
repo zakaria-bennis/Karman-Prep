@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import phone from "../_portal/phone.module.css";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadPrivate } from "@/lib/admin/portal/private";
+import { KeptList } from "../_portal/beside";
 import {
   Avatar,
   Chip,
@@ -67,7 +68,7 @@ export default async function PrivatePage() {
           />
         </Figures>
         {d.waiting.length > 0 && (
-          <Rows label="Students waiting for a tutor">
+          <Rows line label="Students waiting for a tutor">
             {d.waiting.map((s) => (
               <Row
                 key={s.id}
@@ -88,37 +89,39 @@ export default async function PrivatePage() {
             Each private student shows here with hours used and left.
           </Empty>
         ) : (
-          <Rows label="Private students, fewest hours left first" max={6}>
-            {d.students.map((s) => (
-              <Row
-                key={s.id}
-                href={`/admin/people/${s.id}`}
-                lead={<Avatar name={s.name} />}
-                title={s.name}
-                detail={
-                  <span className={phone.hours} style={{ display: "grid", gap: 6 }}>
-                    <span>
-                      {s.plan}, {s.tutor?.name}
-                      {s.next && (
-                        <>
-                          , <span style={{ whiteSpace: "nowrap" }}>next {soon(s.next, now)}</span>
-                        </>
-                      )}
+          <KeptList title="Students" opens="/admin/people/">
+            <Rows even={48} label="Private students, fewest hours left first" max={6}>
+              {d.students.map((s) => (
+                <Row
+                  key={s.id}
+                  href={`/admin/people/${s.id}`}
+                  lead={<Avatar name={s.name} />}
+                  title={s.name}
+                  detail={
+                    <span className={phone.hours} style={{ display: "grid", gap: 6 }}>
+                      <span>
+                        {s.plan}, {s.tutor?.name}
+                        {s.next && (
+                          <>
+                            , <span style={{ whiteSpace: "nowrap" }}>next {soon(s.next, now)}</span>
+                          </>
+                        )}
+                      </span>
+                      <Split
+                        label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}
+                        parts={[
+                          { name: "Used", value: s.used },
+                          { name: "Booked", value: s.booked },
+                          { name: "Left", value: s.left },
+                        ]}
+                      />
                     </span>
-                    <Split
-                      label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}
-                      parts={[
-                        { name: "Used", value: s.used },
-                        { name: "Booked", value: s.booked },
-                        { name: "Left", value: s.left },
-                      ]}
-                    />
-                  </span>
-                }
-                end={s.left <= 2 ? <Chip tone="warn">Low</Chip> : undefined}
-              />
-            ))}
-          </Rows>
+                  }
+                  end={s.left <= 2 ? <Chip tone="warn">Low</Chip> : ""}
+                />
+              ))}
+            </Rows>
+          </KeptList>
         )}
       </Pane>
 
@@ -131,7 +134,7 @@ export default async function PrivatePage() {
           [...days.entries()].map(([label, items]) => (
             <div key={label} className={ui.stack} style={{ gap: 4 }}>
               <h3 className={ui.sub3}>{label}</h3>
-              <Rows label={label}>
+              <Rows line="close" label={label}>
                 {items.map((c) => (
                   <Row
                     key={c.id}
@@ -150,7 +153,7 @@ export default async function PrivatePage() {
         {d.tutors.length === 0 ? (
           <Empty title="No tutors yet">Tutors show here with their students and their week.</Empty>
         ) : (
-          <Rows label="Tutors">
+          <Rows line label="Tutors">
             {d.tutors.map((t) => (
               <Row
                 key={t.id}

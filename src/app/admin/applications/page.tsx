@@ -6,7 +6,8 @@ import { adminPage } from "@/lib/admin/portal/guard";
 import { STATUSES, STATUS_WORD, type ApplyStatus } from "@/lib/apply/rules";
 import { listApplications } from "@/lib/apply/store";
 import { Seg } from "../_portal/Seg";
-import { Avatar, Chip, Empty, Pane, Row, Rows, ui, when, type Tone } from "../_portal/ui";
+import { KeptList } from "../_portal/beside";
+import { Avatar, Chip, Empty, ListPane, Row, Rows, ui, when, type Tone } from "../_portal/ui";
 
 export const metadata: Metadata = { title: "Applications" };
 export const dynamic = "force-dynamic";
@@ -42,43 +43,50 @@ export default async function ApplicationsPage({
   const now = Date.now();
   return (
     <div className={ui.stack}>
-      <Pane title="Applications">
-        <Seg label="Where they stand">
-          {STATUSES.map((s) => (
-            <Link
-              key={s}
-              href={s === "new" ? "/admin/applications" : `/admin/applications?status=${s}`}
-              aria-current={s === at ? "page" : undefined}
-              scroll={false}
-            >
-              {STATUS_WORD[s]} <small>{all.filter((a) => a.status === s).length}</small>
-            </Link>
-          ))}
-        </Seg>
+      <ListPane
+        label="Applications"
+        title="Applications"
+        tools={
+          <Seg label="Where they stand">
+            {STATUSES.map((s) => (
+              <Link
+                key={s}
+                href={s === "new" ? "/admin/applications" : `/admin/applications?status=${s}`}
+                aria-current={s === at ? "page" : undefined}
+                scroll={false}
+              >
+                {STATUS_WORD[s]} <small>{all.filter((a) => a.status === s).length}</small>
+              </Link>
+            ))}
+          </Seg>
+        }
+      >
         {shown.length === 0 ? (
           <Empty title="Nobody here">{EMPTY[at]}</Empty>
         ) : (
-          <Rows label="Applications">
-            {shown.map((a) => (
-              <Row
-                key={a.id}
-                href={`/admin/applications/${a.id}`}
-                lead={<Avatar name={a.name} role="tutor" />}
-                title={a.name}
-                detail={[a.occupation, a.subjects, a.sat_score && `SAT ${a.sat_score}`, a.email]
-                  .filter(Boolean)
-                  .join(", ")}
-                end={
-                  <>
-                    <Chip tone={TONE[a.status]}>{STATUS_WORD[a.status]}</Chip>
-                    <span className={ui.note}>{when(a.submitted_at ?? a.created_at, now)}</span>
-                  </>
-                }
-              />
-            ))}
-          </Rows>
+          <KeptList title={`${STATUS_WORD[at]}, ${shown.length}`} opens="/admin/applications/">
+            <Rows line label="Applications">
+              {shown.map((a) => (
+                <Row
+                  key={a.id}
+                  href={`/admin/applications/${a.id}`}
+                  lead={<Avatar name={a.name} role="tutor" />}
+                  title={a.name}
+                  detail={[a.occupation, a.subjects, a.sat_score && `SAT ${a.sat_score}`, a.email]
+                    .filter(Boolean)
+                    .join(", ")}
+                  end={
+                    <>
+                      <Chip tone={TONE[a.status]}>{STATUS_WORD[a.status]}</Chip>
+                      <span className={ui.note}>{when(a.submitted_at ?? a.created_at, now)}</span>
+                    </>
+                  }
+                />
+              ))}
+            </Rows>
+          </KeptList>
         )}
-      </Pane>
+      </ListPane>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { kit } from "@/components/portal-kit/kit";
 import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
 import { DOUBLE_MS, WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
+import wide from "./wide.module.css";
 import ly from "./layers.module.css";
 
 export type Result = { ok: true; message?: string } | { ok: false; error: string };
@@ -139,8 +140,11 @@ export function Confirm({
   onConfirm,
   disabled,
   kind = "small",
+  ends,
 }: {
   children: ReactNode;
+  /** It ends, takes away or deletes: red words on a wide screen. */
+  ends?: true;
   sure?: string;
   onConfirm: () => void;
   disabled?: boolean;
@@ -156,7 +160,7 @@ export function Confirm({
   return (
     <button
       type="button"
-      className={ui.btn}
+      className={ends ? `${ui.btn} ${wide.ends}` : ui.btn}
       data-kind={kind}
       data-asking={(asking && kind !== "main") || undefined}
       data-sure={asking || undefined}

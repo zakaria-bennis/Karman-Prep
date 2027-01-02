@@ -16,6 +16,7 @@ import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
 import { Seg } from "../_portal/Seg";
 import { First } from "../_portal/First";
+import { KeptList } from "../_portal/beside";
 import SearchBox from "../_portal/SearchBox";
 import { shownOf } from "../_portal/shown";
 import {
@@ -24,6 +25,7 @@ import {
   Empty,
   Figure,
   Figures,
+  ListPane,
   Pane,
   Row,
   Rows,
@@ -187,23 +189,29 @@ export default async function LeadsPage({
       </Pane>
 
       {tab === "people" && (
-        <Pane label="Pipeline">
-          <SearchBox placeholder="Search by name or email" label="Search leads" />
-          <Seg label="Stage">
-            <Link href={at(null)} aria-current={!stageQ ? "page" : undefined} scroll={false}>
-              {q ? "All" : "Open"}
-            </Link>
-            {STAGES.map((s) => (
-              <Link
-                key={s}
-                href={at(s)}
-                aria-current={stageQ === s ? "page" : undefined}
-                scroll={false}
-              >
-                {STAGE_LABEL[s]} <small>{show(foundIn[s])}</small>
-              </Link>
-            ))}
-          </Seg>
+        <ListPane
+          label="Pipeline"
+          tools={
+            <>
+              <SearchBox placeholder="Search by name or email" label="Search leads" />
+              <Seg label="Stage">
+                <Link href={at(null)} aria-current={!stageQ ? "page" : undefined} scroll={false}>
+                  {q ? "All" : "Open"}
+                </Link>
+                {STAGES.map((s) => (
+                  <Link
+                    key={s}
+                    href={at(s)}
+                    aria-current={stageQ === s ? "page" : undefined}
+                    scroll={false}
+                  >
+                    {STAGE_LABEL[s]} <small>{show(foundIn[s])}</small>
+                  </Link>
+                ))}
+              </Seg>
+            </>
+          }
+        >
           {!crm ? (
             <Empty title="The leads didn&rsquo;t load">Open this page again in a moment.</Empty>
           ) : shown.length === 0 ? (
@@ -211,35 +219,37 @@ export default async function LeadsPage({
               Call requests, applications, sign-ups and payments place people here by themselves.
             </Empty>
           ) : (
-            <Rows label="Contacts">
-              {shown.slice(0, listed).map((c) => (
-                <Row
-                  key={c.id}
-                  href={`/admin/crm/${c.id}`}
-                  lead={<Avatar name={c.name} />}
-                  title={c.name}
-                  detail={[
-                    c.sources.map(sourceLabel).slice(-1)[0],
-                    c.email,
-                    c.paidCents ? money(c.paidCents / 100) : null,
-                    c.openTasks ? `${c.openTasks} to do` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                  end={
-                    <>
-                      <Chip tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Chip>
-                      {c.lastActivity && (
-                        <span className={ui.note}>{when(c.lastActivity, now)}</span>
-                      )}
-                    </>
-                  }
-                />
-              ))}
-            </Rows>
+            <KeptList title={stageQ ? STAGE_LABEL[stageQ] : q ? "All" : "Open"} opens="/admin/crm/">
+              <Rows line label="Contacts">
+                {shown.slice(0, listed).map((c) => (
+                  <Row
+                    key={c.id}
+                    href={`/admin/crm/${c.id}`}
+                    lead={<Avatar name={c.name} />}
+                    title={c.name}
+                    detail={[
+                      c.sources.map(sourceLabel).slice(-1)[0],
+                      c.email,
+                      c.paidCents ? money(c.paidCents / 100) : null,
+                      c.openTasks ? `${c.openTasks} to do` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                    end={
+                      <>
+                        <Chip tone={STAGE_TONE[c.stage]}>{STAGE_LABEL[c.stage]}</Chip>
+                        {c.lastActivity && (
+                          <span className={ui.note}>{when(c.lastActivity, now)}</span>
+                        )}
+                      </>
+                    }
+                  />
+                ))}
+              </Rows>
+            </KeptList>
           )}
           <First n={Math.min(shown.length, listed)} of={shown.length} path={at(stageQ)} />
-        </Pane>
+        </ListPane>
       )}
 
       {tab === "messages" && (
@@ -250,37 +260,39 @@ export default async function LeadsPage({
               reply.
             </Empty>
           ) : (
-            <Rows label="Parent conversations">
-              {inbox.map((t) => (
-                <Row
-                  key={`${t.parentUserId}-${t.studentUserId}`}
-                  href={`/admin/messages/${t.parentUserId}/${t.studentUserId}`}
-                  lead={<Avatar name={t.parentName} role="parent" />}
-                  title={`${t.parentName}, about ${t.studentName}`}
-                  detail={t.detail ?? undefined}
-                  end={
-                    <>
-                      <Chip
-                        tone={
-                          t.state === "needs_you"
-                            ? "warn"
+            <KeptList title="Messages" opens="/admin/messages/">
+              <Rows line label="Parent conversations">
+                {inbox.map((t) => (
+                  <Row
+                    key={`${t.parentUserId}-${t.studentUserId}`}
+                    href={`/admin/messages/${t.parentUserId}/${t.studentUserId}`}
+                    lead={<Avatar name={t.parentName} role="parent" />}
+                    title={`${t.parentName}, about ${t.studentName}`}
+                    detail={t.detail ?? undefined}
+                    end={
+                      <>
+                        <Chip
+                          tone={
+                            t.state === "needs_you"
+                              ? "warn"
+                              : t.state === "handled"
+                                ? "good"
+                                : undefined
+                          }
+                        >
+                          {t.state === "needs_you"
+                            ? "Needs you"
                             : t.state === "handled"
-                              ? "good"
-                              : undefined
-                        }
-                      >
-                        {t.state === "needs_you"
-                          ? "Needs you"
-                          : t.state === "handled"
-                            ? "Handled"
-                            : "For you to know"}
-                      </Chip>
-                      <span className={ui.note}>{when(t.at, now)}</span>
-                    </>
-                  }
-                />
-              ))}
-            </Rows>
+                              ? "Handled"
+                              : "For you to know"}
+                        </Chip>
+                        <span className={ui.note}>{when(t.at, now)}</span>
+                      </>
+                    }
+                  />
+                ))}
+              </Rows>
+            </KeptList>
           )}
         </Pane>
       )}
@@ -292,7 +304,7 @@ export default async function LeadsPage({
               Each Reserve a seat form shows here, including the ones that stopped before paying.
             </Empty>
           ) : (
-            <Rows label="Seat reservations">
+            <Rows line label="Seat reservations">
               {seats.map((s) => {
                 const [word, tone] = SEAT[s.status] ?? [s.status, undefined];
                 return (
