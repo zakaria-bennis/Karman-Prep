@@ -18,24 +18,6 @@
     "picture": "wide-parent-offer.jpg"
   },
   {
-    "id": "wide-signup-last-screen",
-    "title": "After paying for a seat: one look on a laptop",
-    "text": [
-      "Two of the four cards were below the edge, and the parent portal was easy to miss.",
-      "All four cards stand on one screen, two beside two."
-    ],
-    "picture": "wide-last-screen.jpg"
-  },
-  {
-    "id": "wide-signup-last-score",
-    "title": "The score report on a laptop: every button in view",
-    "text": [
-      "The student's link and the parent portal were below the edge of the screen.",
-      "The report, the student's link and the parent portal stand together. Only the small print is further down."
-    ],
-    "picture": "wide-last-score.jpg"
-  },
-  {
     "id": "wide-signup-ipad-keys",
     "title": "Get started on an iPad: the keyboard hides nothing",
     "text": [
@@ -49,7 +31,7 @@
     "title": "Paying on an upright iPad: Pay in view",
     "text": [
       "On an upright iPad the Pay button was below the edge.",
-      "The bill is shorter, email and phone stand beside each other, and Pay is in view from the start."
+      "The bill is shorter, email and phone stand beside each other, and Pay stands in its own place with the same air above it."
     ],
     "picture": "wide-pay-ipad.jpg"
   },
@@ -58,18 +40,9 @@
     "title": "The free trial on an iPad on its side: what you pay, in full",
     "text": [
       "The line that says what you pay today was cut by the edge of the screen.",
-      "The line stands whole under the button, and the list on the left ends inside the screen."
+      "The line stands whole under the button, and the bill beside it has air under its last words."
     ],
     "picture": "wide-pay-trial.jpg"
-  },
-  {
-    "id": "wide-signup-account",
-    "title": "Making an account: the card fits its fields",
-    "text": [
-      "The card was wider than an email needs, and wider than the sign-in page.",
-      "The card and its fields are the size of what goes in them."
-    ],
-    "picture": "wide-account.jpg"
   },
   {
     "id": "wide-signup-password-rules",
