@@ -82,7 +82,13 @@ async function readContext(): Promise<SchoolContext | null> {
   );
   if (!user) {
     // someone invited who has never had an account: this is the first page they open
-    if (!isImpersonating && (await ensureUserRow(clerkId))) return readContext();
+    // (only them: anyone else who opens it is asked first whether they are a student or a parent)
+    if (
+      !isImpersonating &&
+      (await openInvite(await verifiedEmailOf(clerkId))) &&
+      (await ensureUserRow(clerkId))
+    )
+      return readContext();
     return null;
   }
   const { data: memberships, error: membershipError } = await supabase
@@ -138,6 +144,22 @@ async function verifiedEmailOf(clerkId: string): Promise<string | null> {
   }
 }
 
+/** The oldest open, unexpired invite for this (verified) email. */
+async function openInvite(email: string | null, now: Date = new Date()) {
+  if (!email) return null;
+  const { data, error } = await untypedAdmin()
+    .from("school_invites")
+    .select("id, school_id, role")
+    .ilike("email", exactly(email))
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .gt("expires_at", now.toISOString())
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return error ? null : data;
+}
+
 /**
  * Takes up the oldest open, unexpired invite for this (verified) email: claims the invite first, so
  * only one request can take it and never once it is revoked or expired, then adds the member. Returns
@@ -148,20 +170,10 @@ export async function acceptInvite(
   email: string | null,
   now: Date = new Date()
 ): Promise<boolean> {
-  if (!email) return false;
   const supabase = untypedAdmin();
   const at = now.toISOString();
-  const { data: invite, error } = await supabase
-    .from("school_invites")
-    .select("id, school_id, role")
-    .ilike("email", exactly(email))
-    .is("accepted_at", null)
-    .is("revoked_at", null)
-    .gt("expires_at", at)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (error || !invite) return false;
+  const invite = await openInvite(email, now);
+  if (!invite) return false;
   const { data: claimed, error: claimError } = await supabase
     .from("school_invites")
     .update({ accepted_at: at, accepted_user_id: userId })

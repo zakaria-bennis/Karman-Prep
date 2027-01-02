@@ -13,7 +13,7 @@ export const metadata = pageMeta(
 
 export default function CollegeScoresPage() {
   return (
-    <SitePage kind="lit" next="collegeScores" className={litFonts}>
+    <SitePage kind="lit" next="collegeScores" className={`${litFonts} tight`}>
       <CollegeScores />
     </SitePage>
   );

@@ -73,6 +73,9 @@ function query(table: string) {
 }
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => ({ from: query }) }));
 
+const made = vi.hoisted(() => vi.fn(async () => null));
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: made }));
+
 const { acceptInvite, loadSchoolContext } = await import("./access");
 
 const NOW = new Date("2026-11-30T12:00:00Z");
@@ -238,6 +241,16 @@ describe("opening /school", () => {
     expect(await loadSchoolContext()).toBeNull();
     expect(writes()).toEqual([]);
     expect(calls.some((c) => c.table === "school_invites")).toBe(false);
+  });
+
+  it("makes a record for a new account that was invited, and for no other", async () => {
+    made.mockClear();
+    expect(await loadSchoolContext()).toBeNull();
+    // opened by nobody's teacher: they are asked who they are elsewhere, and are no student by this
+    expect(made).not.toHaveBeenCalled();
+    answers["school_invites.select"] = { data: INVITE, error: null };
+    await loadSchoolContext();
+    expect(made).toHaveBeenCalledWith("clerk_teacher");
   });
 
   it("does not take up an invite with an unverified email", async () => {
