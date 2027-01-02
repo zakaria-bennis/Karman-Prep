@@ -88,7 +88,7 @@ export const accountReady = (p: {
   picture: "lake-day",
   title: `${p.student}'s account is ready`,
   body: [
-    `The seat is on it. ${p.student} decides who sees their progress, so there's one step left, and it's theirs.`,
+    `The seat is on ${p.student}'s account. ${p.student} decides who sees their progress, so there's one step left, and it's theirs.`,
     ...(p.opens
       ? [`${p.student} can start today. Everything in ${PRO_PLAN.name} opens ${p.opens}.`]
       : []),
@@ -160,7 +160,7 @@ export const week = (p: {
   body: [
     p.score !== null && {
       figure: {
-        label: "Predicted SAT score",
+        label: "Predicted score",
         value: String(p.score),
         note: p.moved > 0 ? `Up ${p.moved} this week` : "",
       },
@@ -213,7 +213,7 @@ export const examDone = (p: {
         ["Math", String(p.math)],
       ],
     },
-    "That's over two hours of focus. Say so before you talk about the number. Next, they go over what they missed.",
+    "A full exam is a long sit. Say so before you talk about the number. Next, they go over what they missed.",
     { button: "See the exam", href: p.url },
   ],
 });
@@ -410,6 +410,8 @@ export const trialEnding = (p: {
   plan: string;
   day: string;
   amount: string;
+  /** What one payment covers: "month", "3 months". */
+  covers: string;
   url: string;
 }): Mail => ({
   subject: `${p.student}'s free trial ends ${p.day}`,
@@ -417,7 +419,7 @@ export const trialEnding = (p: {
   picture: "river-day",
   title: `${p.student}'s free trial ends ${p.day}`,
   body: [
-    `That day your first payment of ${p.amount} is taken, and ${p.plan} stays on for ${p.student}.`,
+    `That day ${p.amount} is taken for the first ${p.covers}, and ${p.plan} stays on for ${p.student}.`,
     "Not the right fit? Cancel before then with the button below and you pay nothing.",
     { button: "Open the plan", href: p.url },
   ],

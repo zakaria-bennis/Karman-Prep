@@ -29,9 +29,12 @@ import {
   pages,
   people,
   rows,
+  rowsOf,
   slices,
   today,
   type Due,
+  type DueLater,
+  type LateReader,
   type Person,
   type Reader,
   type Run,
@@ -45,30 +48,56 @@ const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
   to: p.email,
   mail,
 });
+const late = (p: Person, about: string, write: DueLater["write"]): DueLater => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  write,
+});
 
 /** Which of these accounts have a plan someone pays for or gave them. */
 async function withPlan({ db }: Run, clerkIds: string[]): Promise<Set<string>> {
-  if (!clerkIds.length) return new Set();
   const [subs, grants] = await Promise.all([
-    rows<{ user_id: string }>(
+    rowsOf<{ user_id: string }>(clerkIds, (part, from, to) =>
       db
         .from("subscriptions")
         .select("user_id")
-        .in("user_id", clerkIds)
+        .in("user_id", part)
         .in("status", ["active", "trialing", "past_due"])
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ user_id: string }>(
-      db.from("plan_grants").select("user_id").in("user_id", clerkIds).is("revoked_at", null)
+    rowsOf<{ user_id: string }>(clerkIds, (part, from, to) =>
+      db
+        .from("plan_grants")
+        .select("user_id")
+        .in("user_id", part)
+        .is("revoked_at", null)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   return new Set([...subs, ...grants].map((r) => r.user_id));
 }
-async function levelChecked({ db }: Run, ids: string[]): Promise<Set<string>> {
-  if (!ids.length) return new Set();
-  const done = await rows<{ user_id: string }>(
-    db.from("diagnostic_results").select("user_id").in("user_id", ids)
-  );
-  return new Set(done.map((r) => r.user_id));
+/** Who has a starting score already: from the level check, or from an exam (a class opens with the placement exam). */
+async function scored(run: Run, all: readonly Person[]): Promise<Set<string>> {
+  const [checks, exams] = await Promise.all([
+    rowsOf<{ user_id: string }>(
+      all.map((p) => p.id),
+      (part, from, to) =>
+        run.db
+          .from("diagnostic_results")
+          .select("user_id")
+          .in("user_id", part)
+          .order("id")
+          .range(from, to)
+    ),
+    scoredExams(
+      run,
+      all.map((p) => p.clerk_id)
+    ),
+  ]);
+  return new Set([...checks.map((r) => r.user_id), ...exams.map((e) => e.student_id)]);
 }
 
 /** Half an hour after sign-up, so someone who pays or takes the level check at once is not told to. */
@@ -79,13 +108,10 @@ export const welcomeFree: Reader = async (run) => {
       run,
       fresh.map((p) => p.clerk_id)
     ),
-    levelChecked(
-      run,
-      fresh.map((p) => p.id)
-    ),
+    scored(run, fresh),
   ]);
   return fresh
-    .filter((p) => !paid.has(p.clerk_id) && !checked.has(p.id))
+    .filter((p) => !paid.has(p.clerk_id) && !checked.has(p.id) && !checked.has(p.clerk_id))
     .map((p) => to(p, "account", say.welcomeFree({ first: first(p), url: links.levelCheck() })));
 };
 
@@ -94,63 +120,57 @@ export const levelCheckWaiting: Reader = async (run) => {
   const quiet = (
     await newPeople(run.db, "student", ago(run.now, 3 * DAY), ago(run.now, 2 * DAY))
   ).filter((p) => between(run.now, p.time_zone, 16, 19));
-  const checked = await levelChecked(
-    run,
-    quiet.map((p) => p.id)
-  );
+  const checked = await scored(run, quiet);
   return quiet
-    .filter((p) => !checked.has(p.id))
+    .filter((p) => !checked.has(p.id) && !checked.has(p.clerk_id))
     .map((p) => to(p, "once", say.levelCheckWaiting({ first: first(p), url: links.levelCheck() })));
 };
 
-export const levelCheckDone: Reader = async ({ db, since, now }) => {
-  const done = await rows<{
+export const levelCheckDone: LateReader = async ({ db, since, now }) => {
+  const done = await pages<{
     user_id: string;
     taken_at: string;
     score_range_low: number;
     score_range_high: number;
-  }>(
+  }>((from, to) =>
     db
       .from("diagnostic_results")
       .select("user_id, taken_at, score_range_low, score_range_high")
       .gte("taken_at", since)
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   const who = await people(
     db,
     done.map((d) => d.user_id)
   );
-  const out: Due[] = [];
-  for (const d of done) {
+  return done.flatMap((d) => {
     const p = who.get(d.user_id);
-    if (!p?.email) continue;
-    const teach = (await loadFindings(p.clerk_id, now.getTime()))?.teach ?? [];
-    out.push(
-      to(
-        p,
-        d.taken_at,
-        say.levelCheckDone({
+    if (!p?.email) return [];
+    return [
+      late(p, d.taken_at, async () => {
+        const teach = (await loadFindings(p.clerk_id, now.getTime()))?.teach ?? [];
+        return say.levelCheckDone({
           first: first(p),
           score: predictedScore(d.score_range_low, d.score_range_high),
           goal: p.goal_sat_score,
           skills: teach.slice(0, 3).map((t) => t.name),
           url: teach[0] ? links.skill(teach[0].id) : links.student(),
-        })
-      )
-    );
-  }
-  return out;
+        });
+      }),
+    ];
+  });
 };
 
 /** Two days before a class's first meeting, or as soon as they join when it is nearer than that. */
 export const firstClass: Reader = async ({ db, now }) => {
-  const soon = await rows<{
+  const soon = await pages<{
     id: string;
     cohort_id: string;
     scheduled_start: string;
     scheduled_end: string;
     tutor: { first_name: string | null } | null;
-  }>(
+  }>((from, to) =>
     db
       .from("sessions")
       .select(
@@ -161,25 +181,31 @@ export const firstClass: Reader = async ({ db, now }) => {
       .gt("scheduled_start", now.toISOString())
       .lte("scheduled_start", ago(now, -2 * DAY))
       .order("scheduled_start")
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   const cohorts = [...new Set(soon.map((s) => s.cohort_id))];
   if (!cohorts.length) return [];
   const [earlier, members] = await Promise.all([
-    rows<{ cohort_id: string }>(
+    rowsOf<{ cohort_id: string }>(cohorts, (part, from, to) =>
       db
         .from("sessions")
         .select("cohort_id")
-        .in("cohort_id", cohorts)
+        .in("cohort_id", part)
         .neq("status", "cancelled")
         .lte("scheduled_start", now.toISOString())
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ cohort_id: string; user_id: string }>(
+    rowsOf<{ cohort_id: string; user_id: string }>(cohorts, (part, from, to) =>
       db
         .from("cohort_members")
         .select("cohort_id, user_id")
-        .in("cohort_id", cohorts)
+        .in("cohort_id", part)
         .is("left_at", null)
+        .order("cohort_id")
+        .order("user_id")
+        .range(from, to)
     ),
   ]);
   const begun = new Set(earlier.map((s) => s.cohort_id));
@@ -210,20 +236,21 @@ export const firstClass: Reader = async ({ db, now }) => {
 
 /** Ten minutes after the last piece was set, so a tutor who sets five sends one email. */
 export const homework: Reader = async ({ db, now, since }) => {
-  const set = await rows<{
+  const set = await pages<{
     student_user_id: string;
     assigned_by_user_id: string;
     title: string;
     due_on: string;
     created_at: string;
-  }>(
+  }>((from, to) =>
     db
       .from("tutor_homework")
       .select("student_user_id, assigned_by_user_id, title, due_on, created_at")
       .eq("status", "assigned")
       .gte("created_at", since)
       .order("created_at")
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   const groups = new Map<string, typeof set>();
   for (const h of set) {
@@ -262,21 +289,24 @@ export const homework: Reader = async ({ db, now, since }) => {
 };
 
 /** One a day at most, about the last skill that got there. */
-export const skillUp: Reader = async ({ db, since, now }) => {
+export const skillUp: LateReader = async ({ db, since, now }) => {
   type Move = { skillId?: string | null; from?: number | null; to?: number | null };
-  const runs = await rows<{
+  const runs = await pages<{
     student_id: string;
     completed_at: string;
     level: Move | null;
     moves: Move[] | null;
-  }>(
+  }>((from, to) =>
     db
       .from("quiz_runs")
       .select("student_id, completed_at, level:result->play->level, moves:result->play->moves")
       .in("kind", ["practice-set", "domain-quiz", "daily-ten"])
       .gte("completed_at", since)
+      // only those in which a skill got to the top
+      .or(`result->play->level->>to.eq.${TOP_LEVEL},result->play->moves.cs.[{"to":${TOP_LEVEL}}]`)
       .order("completed_at")
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   const got = new Map<string, { name: string; at: string }>();
   for (const r of runs)
@@ -289,25 +319,22 @@ export const skillUp: Reader = async ({ db, since, now }) => {
       if (name) got.set(r.student_id, { name, at: r.completed_at });
     }
   const who = await people(db, [...got.keys()], "clerk_id");
-  const out: Due[] = [];
-  for (const [clerkId, { name, at }] of got) {
+  return [...got].flatMap(([clerkId, { name, at }]) => {
     const p = who.get(clerkId);
-    if (!p?.email) continue;
-    const next = (await loadFindings(clerkId, now.getTime()))?.teach.find((t) => t.name !== name);
-    out.push(
-      to(
-        p,
-        `day:${today(new Date(at), p.time_zone)}`,
-        say.skillUp({
+    if (!p?.email) return [];
+    return [
+      late(p, `day:${today(new Date(at), p.time_zone)}`, async () => {
+        const teach = (await loadFindings(clerkId, now.getTime()))?.teach;
+        const next = teach?.find((t) => t.name !== name);
+        return say.skillUp({
           first: first(p),
           skill: name,
           next: next?.name ?? null,
           url: next ? links.skill(next.id) : links.student(),
-        })
-      )
-    );
-  }
-  return out;
+        });
+      }),
+    ];
+  });
 };
 
 export interface DoneExam {
@@ -318,23 +345,27 @@ export interface DoneExam {
   result: ExamResult | null;
 }
 export const doneExams = ({ db, since }: Run) =>
-  rows<DoneExam>(
+  pages<DoneExam>((from, to) =>
     db
       .from("exam_sittings")
       .select("id, student_id, form, completed_at, result")
       .gte("completed_at", since)
-      .limit(300)
+      .order("id")
+      .range(from, to)
   );
 
 /** Every finished exam of these students that has a score. */
 export async function scoredExams({ db }: Run, clerkIds: readonly string[]) {
-  if (!clerkIds.length) return [];
-  const all = await rows<{ student_id: string; completed_at: string; total: number | null }>(
-    db
-      .from("exam_sittings")
-      .select("student_id, completed_at, total:result->total")
-      .in("student_id", [...new Set(clerkIds)])
-      .not("completed_at", "is", null)
+  const all = await rowsOf<{ student_id: string; completed_at: string; total: number | null }>(
+    clerkIds,
+    (part, from, to) =>
+      db
+        .from("exam_sittings")
+        .select("student_id, completed_at, total:result->total")
+        .in("student_id", part)
+        .not("completed_at", "is", null)
+        .order("id")
+        .range(from, to)
   );
   return all.flatMap((x) => (x.total ? [{ ...x, total: Number(x.total) }] : []));
 }
@@ -380,82 +411,63 @@ export const examDone: Reader = async (run) => {
   });
 };
 
-/** Every student who practiced in the last week, once it is Sunday evening where they are. */
-export async function practicedThisWeek({ db, now }: Run): Promise<Person[]> {
-  const runs = await pages<{ student_id: string }>((from, to) =>
+/** Every student who practiced in the last week. Read once a run, for the student's week and the parent's. */
+export function practicedThisWeek({ db, now }: Run): Promise<Person[]> {
+  const had = practiced.get(db);
+  if (had?.at === now.getTime()) return had.who;
+  const who = pages<{ student_id: string }>((from, to) =>
     db
       .from("quiz_runs")
       .select("student_id")
       .gte("completed_at", ago(now, 7 * DAY))
       .order("id")
       .range(from, to)
-  );
-  return [
-    ...(
-      await people(
+  )
+    .then((runs) =>
+      people(
         db,
         runs.map((r) => r.student_id),
         "clerk_id"
       )
-    ).values(),
-  ];
+    )
+    .then((all) => [...all.values()]);
+  practiced.set(db, { at: now.getTime(), who });
+  return who;
 }
+const practiced = new WeakMap<object, { at: number; who: Promise<Person[]> }>();
 export const sundayEvening = (now: Date, zone: string | null) =>
   isSunday(now, zone) && between(now, zone, 17, 21);
 
-export const week: Reader = async (run) => {
-  // Sunday evening somewhere in the country, before anything is read
-  if (
-    !["America/New_York", "Pacific/Honolulu", "America/Chicago"].some((z) =>
-      sundayEvening(run.now, z)
-    )
-  )
-    return [];
+/** Whether anyone of ours has Sunday evening now, asked before all the week's practice is read. */
+export async function sundaySomewhere({ db, now }: Run): Promise<boolean> {
+  const here = ["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"];
+  if (here.some((z) => sundayEvening(now, z))) return true;
+  const away = await pages<{ time_zone: string }>((from, to) =>
+    db
+      .from("users")
+      .select("time_zone")
+      .not("time_zone", "is", null)
+      .not("time_zone", "in", `(${here.join(",")})`)
+      .order("id")
+      .range(from, to)
+  );
+  return [...new Set(away.map((u) => u.time_zone))].some((z) => sundayEvening(now, z));
+}
+
+export const week: LateReader = async (run) => {
+  if (!(await sundaySomewhere(run))) return [];
   const due = (await practicedThisWeek(run)).filter(
     (p) => p.email && sundayEvening(run.now, p.time_zone)
   );
-  const out: Due[] = [];
-  for (const p of await unsaid(
-    run,
-    "student/week",
-    due,
-    (p) => `sunday:${today(run.now, p.time_zone)}`
-  )) {
-    const w = await weekOf(run, p);
-    if (w.questions)
-      out.push(
-        to(
-          p,
-          `sunday:${today(run.now, p.time_zone)}`,
-          say.weekDone({ ...w, first: first(p), url: links.student("progress") })
-        )
-      );
-  }
-  return out;
+  return due.map((p) =>
+    late(p, `sunday:${today(run.now, p.time_zone)}`, async () => {
+      const w = await weekOf(run, p);
+      return w.questions
+        ? say.weekDone({ ...w, first: first(p), url: links.student("progress") })
+        : null;
+    })
+  );
 };
-
-/** The people not yet written to under this key, at most a batch: each one's week takes several reads. */
-export async function unsaid(
-  { db }: Run,
-  id: string,
-  all: readonly Person[],
-  about: (p: Person) => string,
-  most = 25
-): Promise<Person[]> {
-  const out: Person[] = [];
-  // the keys travel in the request's address, which has a longest length
-  for (const part of slices(all, 50)) {
-    if (out.length >= most) break;
-    const keyOf = (p: Person) => `${id}:${about(p)}:${p.id}`;
-    const said = new Set(
-      (
-        await rows<{ key: string }>(db.from("mail_log").select("key").in("key", part.map(keyOf)))
-      ).map((r) => r.key)
-    );
-    out.push(...part.filter((p) => !said.has(keyOf(p))));
-  }
-  return out.slice(0, most);
-}
 
 /** Of these students, the ones whose class has started and is not over: its homework takes the study plan's place
  *  (student/class-work.ts), so there is no plan to come back to. */
@@ -527,12 +539,12 @@ export const comeBack: Reader = async ({ db, now }) => {
 };
 
 export const missedSession: Reader = async ({ db, now, since }) => {
-  const missed = await rows<{
+  const missed = await pages<{
     id: string;
     student_id: string;
     tutor_id: string;
     scheduled_start: string;
-  }>(
+  }>((from, to) =>
     db
       .from("bookings")
       .select("id, student_id, tutor_id, scheduled_start")
@@ -541,7 +553,8 @@ export const missedSession: Reader = async ({ db, now, since }) => {
       .is("cohort_id", null)
       .gte("scheduled_start", later(since, ago(now, DAY)))
       .lte("scheduled_start", now.toISOString())
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   const who = await people(
     db,
@@ -631,17 +644,19 @@ export const scoresOut: Reader = async (run) =>
   );
 
 export const parentAsked: Reader = async ({ db, now, since }) => {
-  const asked = await rows<{ id: string; student_user_id: string; claimed_by_user_id: string }>(
-    db
-      .from("parent_invites")
-      .select("id, student_user_id, claimed_by_user_id")
-      .not("claimed_by_user_id", "is", null)
-      .gte("claimed_at", since)
-      .is("accepted_at", null)
-      .is("declined_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", now.toISOString())
-      .limit(200)
+  const asked = await pages<{ id: string; student_user_id: string; claimed_by_user_id: string }>(
+    (from, to) =>
+      db
+        .from("parent_invites")
+        .select("id, student_user_id, claimed_by_user_id")
+        .not("claimed_by_user_id", "is", null)
+        .gte("claimed_at", since)
+        .is("accepted_at", null)
+        .is("declined_at", null)
+        .is("revoked_at", null)
+        .gt("expires_at", now.toISOString())
+        .order("id")
+        .range(from, to)
   );
   const who = await people(
     db,

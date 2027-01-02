@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { loadQuizAccess } from "@/lib/assembler/plan-gate";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { toStudent } from "@/components/site/deal/to-student";
 import { examAccess } from "@/lib/exams/access";
 import { learnLater } from "@/lib/exams/learn-later";
 import { ExamError, sittingState, startInfo } from "@/lib/exams/service";
@@ -68,7 +69,7 @@ export default async function ExamPage({
     free: access.planId === "free",
     out: quiz?.questionsLeft === 0,
     // every plan, for the "Every plan" card the ending offers a Free student
-    plans: access.planId === "free" ? everyPlanData(now) : null,
+    plans: access.planId === "free" ? toStudent(everyPlanData(now)) : null,
     setsStart:
       isPlacement(form) &&
       !!official &&

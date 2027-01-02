@@ -115,3 +115,30 @@
   outline: var(--ring-w) solid rgb(var(--k-info));
   outline-offset: var(--ring-gap);
 }
+
+/* what making an account agrees to */
+.ks .ob-agree {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+.ks .ob-agree a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* waiting in line behind a whole school (components/auth/InLine.tsx): under the step, on the same glass */
+.ks .ob-in-line:not(:empty) {
+  max-width: 520px;
+  margin: 14px auto 0;
+  padding: 16px 22px;
+  border-radius: 22px;
+  background: var(--glass);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: center;
+}

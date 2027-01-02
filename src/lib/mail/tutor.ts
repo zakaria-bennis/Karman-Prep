@@ -24,7 +24,7 @@ export const welcomeTutor = (p: {
     { figure: { label: "Your code", value: p.code } },
     {
       steps: [
-        { do: "Send one student your link", why: p.link, href: p.link },
+        { do: "Send one student your link", why: p.link },
         { do: "They take the level check", why: "22 questions. You see what they miss." },
         {
           do: "Open their page before you next meet",
@@ -230,7 +230,7 @@ export const weekAhead = (p: {
   body: [
     { facts: p.sessions.map((s) => [s.student, `${s.day}, ${s.time}`] as const) },
     p.owed > 0 && {
-      panel: `${p.owed} ${p.owed === 1 ? "status" : "statuses"} to parents still to send.`,
+      panel: `You still owe parents ${p.owed} ${p.owed === 1 ? "status" : "statuses"}, for sessions you taught.`,
       kind: "do",
     },
     { button: "Open my week", href: p.url },
@@ -250,8 +250,8 @@ export const statusDue = (p: {
   title: `How did ${p.student}'s session go?`,
   body: [
     p.drafted
-      ? `The status for ${p.day} is drafted. Read it, fix what's wrong, and send it while you still remember the session.`
-      : `The status for ${p.day} isn't written yet. Write it while you still remember the session.`,
+      ? `The status to the parents for ${p.day}'s session is drafted. Read it, fix what's wrong, and send it while you still remember the session.`
+      : `The status to the parents for ${p.day}'s session isn't written yet. Write it while you still remember the session.`,
     { button: p.drafted ? "Read the draft" : "Write it", href: p.url },
   ],
 });

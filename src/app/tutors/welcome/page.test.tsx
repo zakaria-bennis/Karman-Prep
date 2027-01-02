@@ -154,4 +154,10 @@ describe("after paying", () => {
     );
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
+
+  it("offers the payment page again when it broke, and says nothing was charged", async () => {
+    await show({ state: "late", email: "ana@example.com" }, { said: "checkout-failed" });
+    expect(screen.getByText(/haven't been charged/)).toHaveTextContent("billing@karmanprep.com");
+    expect(link(/try again/i)).toBe("/checkout/start?plan=tutor-affiliate");
+  });
 });

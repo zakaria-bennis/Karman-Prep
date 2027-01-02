@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   decideAccept,
   decideCreate,
+  invitedName,
   inviteStatus,
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
@@ -68,11 +69,13 @@ describe("decideCreate (flooding)", () => {
     expect(decideCreate(old, NOW).ok).toBe(true);
   });
 
-  it("keeps at most 3 links waiting by cancelling the oldest", () => {
+  it("keeps at most its limit of links waiting by cancelling the oldest", () => {
     const waiting = [
       row({ id: "new", createdAt: hoursAgo(1) }),
-      row({ id: "oldest", createdAt: hoursAgo(30) }),
-      row({ id: "mid", createdAt: hoursAgo(5) }),
+      row({ id: "oldest", createdAt: hoursAgo(90) }),
+      ...Array.from({ length: STUDENT_INVITE_LIMITS.open - 2 }, (_, i) =>
+        row({ id: `mid-${i}`, createdAt: hoursAgo(30 + i) })
+      ),
     ];
     const d = decideCreate(waiting, NOW);
     expect(d.ok && d.cancel).toEqual(["oldest"]);
@@ -119,5 +122,30 @@ describe("decideAccept (who may say yes)", () => {
     expect(decideAccept(facts({ otherParents: STUDENT_INVITE_LIMITS.maxParents }), NOW)).toBe(
       "full"
     );
+  });
+});
+
+describe("the first name an invitation shows", () => {
+  it("is one name, as typed", () => {
+    expect(invitedName(" Lea ")).toBe("Lea");
+    expect(invitedName("Lea Haddad")).toBe("Lea");
+    for (const name of ["Zoë", "D’Angelo", "Anne-Marie", "محمد", "小明"])
+      expect(invitedName(name)).toBe(name);
+  });
+  it("is nothing without a name, or for what is not one", () => {
+    for (const typed of [
+      null,
+      "",
+      "  ",
+      "lea@example.com",
+      "evil.com/x",
+      "<b>Lea</b>",
+      "5551234",
+      "\u202eaeL",
+    ])
+      expect(invitedName(typed)).toBeNull();
+  });
+  it("is cut when very long", () => {
+    expect(invitedName("L" + "e".repeat(39))).toBe("L" + "e".repeat(23) + "…");
   });
 });

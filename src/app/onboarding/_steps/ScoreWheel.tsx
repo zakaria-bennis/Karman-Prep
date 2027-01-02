@@ -64,8 +64,13 @@ export function ScoreWheel({
     return () => sized.disconnect();
   }, []);
 
+  // where a press or a typed score is sending the wheel, until it is there: that score is the answer at once. It
+  // used to be read off the turning wheel, so Enter straight after the last digit kept whatever was passing by
+  const going = useRef<number | null>(null);
   const turnTo = (to: number, smooth = true) => {
     const next = Math.min(count - 1, Math.max(0, to));
+    going.current = passed.current = next;
+    if (next !== now.current) onChange(String(TOP - next * 10));
     wheel.current?.scrollTo({ top: next * tall(), behavior: smooth ? glide() : "auto" });
   };
 
@@ -88,7 +93,10 @@ export function ScoreWheel({
     t.digits = (Date.now() - t.at > TYPING_MS ? "" : t.digits) + e.key;
     t.at = Date.now();
     const score = Number(t.digits);
-    if (score >= min && score <= TOP) turnTo(Math.round((TOP - score) / 10));
+    // a number the wheel does not have goes to its nearest end, once no further digit could make it one it has
+    const whole =
+      score >= min || t.digits.length >= 4 || (t.digits.length === 3 && score > TOP / 10);
+    if (whole) turnTo(Math.round((TOP - Math.min(TOP, Math.max(min, score))) / 10));
     if (t.digits.length >= 4) t.digits = "";
   };
 
@@ -103,9 +111,18 @@ export function ScoreWheel({
         aria-valuemax={TOP}
         aria-valuenow={n}
         aria-disabled={off || undefined}
+        // a hand on the wheel takes over from wherever it was going
+        onWheel={() => void (going.current = null)}
+        onTouchStart={() => void (going.current = null)}
+        onPointerDown={() => void (going.current = null)}
         onScroll={(e) => {
-          const at = Math.round(e.currentTarget.scrollTop / tall());
-          passed.current = Math.min(count - 1, Math.max(0, at));
+          const at = Math.min(
+            count - 1,
+            Math.max(0, Math.round(e.currentTarget.scrollTop / tall()))
+          );
+          if (going.current !== null && at !== going.current) return;
+          going.current = null;
+          passed.current = at;
           const score = TOP - passed.current * 10;
           if (!off && score !== n) onChange(String(score));
         }}
@@ -118,7 +135,11 @@ export function ScoreWheel({
             key={i}
             data-near={Math.min(2, Math.abs(i - row))}
             aria-hidden={i !== row || undefined}
-            onClick={() => turnTo(i)}
+            onClick={() => {
+              turnTo(i);
+              // the cursor is the wheel's: left on this score, Enter after a typed one pressed this one again
+              wheel.current?.focus({ preventScroll: true });
+            }}
           >
             {TOP - i * 10}
           </button>

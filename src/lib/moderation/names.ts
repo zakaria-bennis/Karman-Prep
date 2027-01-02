@@ -4,7 +4,7 @@
  * chat's own (blocklist.ts), and only whole words count: a word that is also someone's real name in any
  * country is left out, so when in doubt a name is allowed. Never import this into a page.
  */
-import { plainName } from "@/lib/marketing/lead-rules";
+import { cleanName, namesLink, okName, plainName } from "@/lib/marketing/lead-rules";
 
 export const REFUSED_IN_NAMES: ReadonlySet<string> = new Set([
   "fuck",
@@ -56,8 +56,10 @@ export function refusedName(name: string): boolean {
     .some((word) => REFUSED_IN_NAMES.has(word));
 }
 
-/** A name that came with the sign-in account, ready to keep: null when there is none or it is refused. */
+/** A name that came with the sign-in account, ready to keep: without the signs no name holds (a heart, a digit),
+ *  and null when there is none, it is refused, or it holds a web address, which others would read. */
 export function accountName(name: string | null | undefined): string | null {
   const plain = plainName(name ?? "");
-  return plain && !refusedName(plain) ? plain : null;
+  if (!plain.trim() || refusedName(plain) || namesLink(plain)) return null;
+  return okName(plain) ? plain : cleanName(plain).trim() || null;
 }

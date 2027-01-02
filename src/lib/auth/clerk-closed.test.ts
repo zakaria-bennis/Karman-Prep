@@ -31,8 +31,9 @@ const subscriptions = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: { subscriptions } }));
 const told = vi.hoisted(() => vi.fn());
+const payers = vi.hoisted(() => ({ list: [] as { id: string }[] }));
 vi.mock("@/lib/account/deleted-told", () => ({
-  whoToTell: async (id: string) => ({ studentId: id }),
+  whoToTell: async (id: string) => ({ studentId: id, payers: payers.list }),
   tellDeleted: told,
 }));
 import { closeClerkUser } from "./clerk-sync";
@@ -40,6 +41,7 @@ import { closeClerkUser } from "./clerk-sync";
 beforeEach(() => {
   vi.clearAllMocks();
   t.down = "";
+  payers.list = [];
 });
 const lines = (n = 0) => (alert.mock.calls[n][2] as { lines: string[] }).lines.join(" ");
 
@@ -58,8 +60,33 @@ it("only the closed account's calendar address and parent links go", async () =>
   };
   await closeClerkUser("c1");
   expect(t.tables.calendar_feed_tokens).toEqual([{ user_id: "u2", token: "two" }]);
-  expect(told).toHaveBeenCalledWith({ studentId: "u1" }, false);
+  expect(told).toHaveBeenCalledWith({ studentId: "u1", payers: [] }, false);
   expect(t.tables.parent_student_links).toEqual([{ parent_user_id: "u2", student_user_id: "kid" }]);
+});
+
+it("no email by the clock goes to an account that is gone", async () => {
+  const student = { id: "u1", clerk_id: "c1", role: "student", email: "s@example.com" };
+  t.tables = { users: [student], subscriptions: [] };
+  await closeClerkUser("c1");
+  expect(t.tables.mail_stops[0].mails).toContain("closed");
+  expect(t.tables.student_email_settings[0].daily_email).toBe(false);
+  expect(t.tables.session_reminder_stops).toHaveLength(1);
+});
+
+it("a student who leaves is gone from a parent's portal, and stays with the one who pays", async () => {
+  const both = () => [
+    { parent_user_id: "mom", student_user_id: "u1" },
+    { parent_user_id: "dad", student_user_id: "u1" },
+    { parent_user_id: "mom", student_user_id: "brother" },
+  ];
+  const student = { id: "u1", clerk_id: "c1", role: "student", email: "s@example.com" };
+  t.tables = { users: [student], subscriptions: [], parent_student_links: both() };
+  await closeClerkUser("c1");
+  expect(t.tables.parent_student_links).toEqual([both()[2]]);
+  payers.list = [{ id: "dad" }];
+  t.tables.parent_student_links = both();
+  await closeClerkUser("c1");
+  expect(t.tables.parent_student_links).toEqual([both()[1], both()[2]]);
 });
 
 it("closes a parent's open invites, leaves the seats that name them, and tells the founder each time it is asked", async () => {

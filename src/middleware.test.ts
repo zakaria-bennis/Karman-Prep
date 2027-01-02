@@ -254,3 +254,36 @@ it("after launch, sends Reserve a seat, its welcome page and Book a call through
   }
   expect(protect).not.toHaveBeenCalled();
 });
+
+it("sends a page left open after a sign-out to sign in, and never lets it through", async () => {
+  vi.stubEnv("NEXT_PUBLIC_KARMAN_LAUNCHED", "true");
+  vi.stubEnv("NODE_ENV", "production");
+  const { karmanAuth: middleware } = await import("./middleware");
+  const protect = vi.fn().mockResolvedValue(undefined);
+  const who = vi.fn().mockResolvedValue({ userId: null });
+  const auth = Object.assign(who, { protect });
+  const run = middleware as unknown as (a: typeof auth, request: NextRequest) => Promise<Response>;
+  const ask = (path: string, init: ConstructorParameters<typeof NextRequest>[1]) =>
+    run(auth, new NextRequest("https://karmanprep.com" + path, init));
+  const empty = { headers: { "sec-fetch-dest": "empty" } };
+  const back = "/auth/sign-in?redirect_url=%2Fdashboard%2Fstudent%3Fa%3D1";
+
+  const more = await ask("/dashboard/student?a=1", empty);
+  expect(more.status).toBe(307);
+  expect(more.headers.get("location")).toBe("https://karmanprep.com" + back);
+  const press = await ask("/dashboard/student?a=1", {
+    method: "POST",
+    headers: { "next-action": "abc", "sec-fetch-dest": "empty" },
+  });
+  expect(press.status).toBe(401);
+  expect(press.headers.get("x-action-redirect")).toBe(back + ";push");
+  expect(press.headers.get("x-middleware-next")).toBeNull();
+  expect(protect).not.toHaveBeenCalled();
+
+  // the addresses for programs, and whoever is signed in, go through Clerk as before
+  await ask("/api/private", empty);
+  expect(protect).toHaveBeenCalledTimes(1);
+  who.mockResolvedValue({ userId: "user_1" });
+  await ask("/dashboard/student", empty);
+  expect(protect).toHaveBeenCalledTimes(2);
+});

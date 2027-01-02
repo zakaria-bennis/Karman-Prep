@@ -497,7 +497,8 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       let found = all.filter((r) => own.every((f) => f.passes((c) => read(r, c))) && inner(r));
       if (action === "update") {
         for (const r of found) Object.assign(r, payload);
-        return { data: returning ? found.map(shape) : null, error: null };
+        const now = single === "maybe" ? (found.map(shape)[0] ?? null) : found.map(shape);
+        return { data: returning ? now : null, error: null };
       }
       if (action === "delete") {
         tables[table] = all.filter((r) => !found.includes(r));

@@ -92,7 +92,8 @@ export async function letThrough(input: unknown): Promise<ModerationResult> {
       await updateChatMessageSlackTs(row.id, sent.ts).catch((err) =>
         console.error("[admin/moderation] its Slack time was not saved:", err)
       );
-    } else await approveDirectMessage({ messageId: row.id, adminUuid: admin.userId });
+    } else if (!(await approveDirectMessage({ messageId: row.id, adminUuid: admin.userId })))
+      throw new Refused("This one was decided already.");
     await recordModerationAction({
       adminUuid: admin.userId,
       targetStudentUuid: row.sender_id,
@@ -111,8 +112,8 @@ export async function keepOut(input: unknown): Promise<ModerationResult> {
   return run(messageInput, input, async (v, admin) => {
     const row = await held(v);
     const to = { messageId: row.id, adminUuid: admin.userId, rejectionMessage: REMOVED };
-    if (v.kind === "chat") await rejectChatMessage(to);
-    else await rejectDirectMessage(to);
+    if (!(await (v.kind === "chat" ? rejectChatMessage(to) : rejectDirectMessage(to))))
+      throw new Refused("This one was decided already.");
     await recordModerationAction({
       adminUuid: admin.userId,
       targetStudentUuid: row.sender_id,
