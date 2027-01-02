@@ -29,6 +29,7 @@ import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { openPrograms } from "@/lib/reserve/programs";
 import { getPlan } from "@/lib/plans";
+import { linkBack } from "@/lib/onboarding/link-back";
 import { parentUnused } from "@/lib/parent/back-to-student";
 
 export const metadata: Metadata = {
@@ -42,11 +43,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function OnboardingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ as?: string; saved?: string }>;
-}) {
+type Asked = { as?: string; saved?: string; link?: string };
+
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<Asked> }) {
   const account = await safeAuth()
     .then((a) => a.userId ?? null)
     .catch(() => null);
@@ -72,12 +71,12 @@ async function Intake({
   signedIn,
   mine,
 }: {
-  searchParams: Promise<{ as?: string; saved?: string }>;
+  searchParams: Promise<Asked>;
   signedIn: boolean;
   /** The account that is signed in. */
   mine: string | null;
 }) {
-  const { as, saved } = await searchParams;
+  const { as, saved, link } = await searchParams;
   const now = Date.now();
   const today = centralDay(now);
   const { data } = await createAdminClient()
@@ -157,6 +156,7 @@ async function Intake({
       // back from the flow's own account step (ACCOUNT_SAVED): it says so while it goes on
       saved={saved === "1"}
       who={who}
+      link={signedIn ? linkBack(link) : null}
       parentAccount={me?.unused}
       call={call}
       others={<OtherWays className="ob-fix ob-others" link="ob-quiet" />}

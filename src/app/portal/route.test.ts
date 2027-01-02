@@ -22,6 +22,13 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
+const invite = vi.hoisted(() => ({ state: "open" as string | null }));
+vi.mock("@/lib/parent/student-invites", () => ({
+  viewStudentInvite: async () => {
+    if (!invite.state) throw new Error("down");
+    return { state: invite.state };
+  },
+}));
 import { newInviteToken } from "@/lib/parent/invite-core";
 import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { GET as start } from "../join/student/[token]/start/route";
@@ -35,6 +42,7 @@ const params = (token: string) => ({ params: Promise.resolve({ token }) });
 
 beforeEach(() => {
   auth.userId = "user_1";
+  invite.state = "open";
   row.answer = { data: { id: "u1", role: "student" } };
 });
 
@@ -87,6 +95,18 @@ describe("/portal after signing up or in", () => {
     expect(res.headers.get("set-cookie")).toMatch(
       new RegExp(`^${INVITE_COOKIE}=;.*Expires=Thu, 01 Jan 1970`)
     );
+  });
+
+  it("forgets one that is over: every way on from its page led back to it", async () => {
+    const at = async (state: string | null) => {
+      invite.state = state;
+      const res = await portal(req("/portal", newInviteToken()));
+      expect(res.headers.get("set-cookie")).toMatch(/Expires=Thu, 01 Jan 1970/);
+      return new URL(res.headers.get("location") ?? "").pathname;
+    };
+    for (const state of ["used", "expired", "missing"]) expect(await at(state)).toBe("/portal");
+    // not read: the page itself tries again
+    expect(await at(null)).toMatch(/^\/join\/student\//);
   });
 
   it("ignores and clears a tampered cookie", async () => {

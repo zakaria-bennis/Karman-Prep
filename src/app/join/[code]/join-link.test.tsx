@@ -1,5 +1,6 @@
 // @vitest-environment node
 // A tutor's link asks before it joins: opening it changes nothing, and only Join puts the student in.
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryAffiliateDeps } from "@/test/tutor-affiliate-memory-store";
@@ -152,10 +153,20 @@ describe("opened by a new account that has no record yet", () => {
     expect(live()).toHaveLength(1);
   });
 
-  it("keeps a class code on its way to Settings, which asks a new account who it is for otherwise", async () => {
-    const go = ClassLink({ searchParams: Promise.resolve({ code: "math7" }) });
-    await expect(go).rejects.toThrow("class=MATH7");
-    expect((await record())?.role).toBe("student");
+  it("is asked who it is for before a class link or a wrong code, and comes back to it", async () => {
+    const school = ClassLink({ searchParams: Promise.resolve({ code: "math7" }) });
+    await expect(school).rejects.toThrow(
+      "redirect:/onboarding?link=%2Fjoin%2Fclass%3Fcode%3DMATH7"
+    );
+    await expect(open("ZZZZ-ZZZZ")).rejects.toThrow(
+      "redirect:/onboarding?link=%2Fjoin%2FZZZZ-ZZZZ"
+    );
+    expect(await record()).toBeNull();
+  });
+
+  it("does not fetch the portal ahead: Join opened what a new account saw before it", () => {
+    const source = readFileSync("src/app/join/[code]/JoinTutor.tsx", "utf8");
+    expect(source).toMatch(/href="\/dashboard\/student" prefetch=\{false\}/);
   });
 });
 

@@ -7,6 +7,7 @@ import { AccountReadError } from "@/lib/auth/account-read";
 import { portalFor } from "@/lib/auth/portal-home";
 import { twice } from "@/lib/db/twice";
 import { INVITE_COOKIE, rememberedInvitePath } from "@/lib/parent/invite-resume";
+import { viewStudentInvite } from "@/lib/parent/student-invites";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -20,7 +21,15 @@ export async function GET(request: NextRequest) {
   // (src/lib/parent/invite-resume.ts)
   const remembered = request.cookies.get(INVITE_COOKIE)?.value;
   if (remembered !== undefined) {
-    const res = to(rememberedInvitePath(remembered) ?? "/portal");
+    // One that is over is forgotten: its page was seen, and every way on from it came back to it
+    const path = rememberedInvitePath(remembered);
+    const over =
+      !path ||
+      (await viewStudentInvite(remembered).then(
+        ({ state }) => state !== "open",
+        () => false
+      ));
+    const res = to(over ? "/portal" : path);
     res.cookies.delete(INVITE_COOKIE);
     return res;
   }

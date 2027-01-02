@@ -244,6 +244,16 @@ describe("a new account asked who it is for", () => {
     expect(asParent).not.toHaveBeenCalled();
   });
 
+  it.each([/I'm the student/, /I'm a parent/])(
+    "goes back to the link that asked: %s",
+    async (who) => {
+      const link = "/join/class?code=MATH7";
+      render(<OnboardingClient satDates={["2027-03-13"]} signedIn link={link} call={call} />);
+      fireEvent.click(await card(who));
+      await waitFor(() => expect(went).toEqual([link]));
+    }
+  );
+
   it("is asked still after Back, pressed before the next question came", async () => {
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
     fireEvent.click(await card(/I'm the student/));

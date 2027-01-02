@@ -103,6 +103,7 @@ export function monthsOf(dates: string[]): [string, string][] {
 
 export default function OnboardingClient({
   who = null,
+  link = null,
   parentAccount = false,
   satDates,
   signedIn,
@@ -125,6 +126,8 @@ export default function OnboardingClient({
   satDates: string[];
   /** Who this is, when we already know (a parent account, or a link that says so): then never asked. */
   who?: Role | null;
+  /** The class's or tutor's link that asked first: the answer goes back to it (lib/onboarding/link-back.ts). */
+  link?: string | null;
   /** A parent's account nothing hangs on yet: "I'm the student" makes it a student's again. */
   parentAccount?: boolean;
   /** The line for a tutor and a school, under the welcome's two cards (OtherWays.tsx). */
@@ -369,6 +372,7 @@ export default function OnboardingClient({
     while (told.includes(STEPS[to])) to += 1;
     return to;
   };
+  const onTo = (to: number) => (link ? window.location.assign(link) : move(to));
   const be = (who: Role, to: number) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
@@ -378,7 +382,8 @@ export default function OnboardingClient({
         // Kept on the account at once, so no other page asks again; nothing waits for it. Not a server action: while
         // one is on its way Next holds the page's history, and the browser's Back lost the question before
         becoming.current = sayStudent();
-        return undone.current ? undefined : move(to);
+        if (link) await becoming.current;
+        return undone.current ? undefined : onTo(to);
       }
       // a request that never reached the server fails like a refused one, not with the error screen
       const ask = who === "parent" ? startParentAccountAction : startStudentAccountAction;
@@ -394,7 +399,7 @@ export default function OnboardingClient({
       }
       setGiven((isParent.current = who === "parent"));
       // Back was pressed meanwhile: the question stays, and the other card turns the account round
-      if (!undone.current) move(to);
+      if (!undone.current) onTo(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
   const pick = (apply: () => void, who?: Role, to = step + 1) => {

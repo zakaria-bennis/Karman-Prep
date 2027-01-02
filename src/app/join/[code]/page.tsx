@@ -6,13 +6,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { askFirst } from "@/lib/onboarding/link-back";
 import { toSettings } from "@/lib/portal/settings-redirects";
 import { tryCode } from "@/lib/security/code-tries";
 import { redeemCodeSchema } from "@/lib/tutor-affiliate/schemas";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { isOwnAffiliateCode, viewAffiliateCode } from "@/lib/tutor-affiliate/service";
-import { ForStudent, notStudent } from "../ForStudent";
+import { ForStudent, notStudent, unasked } from "../ForStudent";
 import { JoinTutor } from "./JoinTutor";
 
 export const metadata: Metadata = {
@@ -63,7 +63,8 @@ export default async function Page({ params }: { params: Promise<{ code: string 
   const found = userId ? await look(userId, clean) : null;
   if (found?.state === "already") redirect("/dashboard/student");
   if (found) return <JoinTutor tutorName={found.tutorName} code={clean} />;
-  // a code to put right is put right in a student's Settings: a new account needs its record to get there
-  if (userId) await ensureUserRow(userId);
-  return toSettings("people", { code: clean }, "/join/" + encodeURIComponent(clean));
+  // a code to put right is put right in a student's Settings: a new account says who it is for first
+  const back = "/join/" + encodeURIComponent(clean);
+  if (userId && (await unasked(userId))) redirect(askFirst(back));
+  return toSettings("people", { code: clean }, back);
 }
