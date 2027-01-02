@@ -37,7 +37,7 @@ export default async function ReservePage({
   // yet", only the way to talk to Karman. Said before anyone is asked to make an account for it
   const programs = openPrograms(new Date());
   if (!programs.length) return <Notice {...RESERVE.closed} />;
-  const me = await reserveProfile();
+  const me = await reserveProfile({ record: false });
   if (!me) {
     // No account: Get started, then back here.
     if (!(await safeAuth()).userId)

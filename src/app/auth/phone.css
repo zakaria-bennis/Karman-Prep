@@ -1,0 +1,190 @@
+/* The sign-in and Get started pages on a phone: sizes and room only. The look is cabin.css and cabin-fields.css. */
+@media (max-width: 640px) {
+  /* every pill on one line with the next: Clerk's card stands a pixel up and to the left of ours */
+  .ks .cb .cl-card {
+    margin: 0;
+  }
+  /* "or" in the middle between the pills above it and the one under it */
+  .ks .cb:not([data-email]) :is(.cl-signIn-start, .cl-signUp-start) .cl-dividerRow {
+    margin-bottom: 9px;
+  }
+  /* the places for a word about waiting keep no room while they are empty */
+  .ks .cb .cb-form > :is(.cb-late, .cb-in-line, .cb-sr):empty {
+    position: absolute;
+  }
+  .ks .cb :is(button, a) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks .cb button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* "Resend" is as tall as a thumb, in the same room */
+  .ks .cb .cl-formResendCodeLink {
+    min-height: 44px;
+    margin-block: -9px;
+  }
+
+  /* the password's rules, two beside each other: the button stays near the field they are about */
+  .ks .cb .cb-pw {
+    gap: 6px 8px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.25;
+  }
+  .ks .cb .cb-pw li {
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .ks .cb .cb-pw svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+/* Clerk keeps the height of its own line about the password open, though ours says it (cabin-fields.css) */
+@media (max-width: 640px) {
+  .ks
+    .cb
+    .cl-signUp-start
+    .cl-formField__password
+    > div:not(:has(.cl-formFieldInput, .cl-formFieldErrorText)) {
+    display: none;
+  }
+  /* and hides its own reason for a refused password while keeping its height: a hole in the form, and a Continue
+     that seemed to do nothing. While a rule is unmet our list says so; with all of them met the reason shows */
+  .ks
+    .cb
+    .cl-signUp-start
+    .cl-formField__password:has(.cb-pw li:not([data-ok]))
+    > div:has(.cl-formFieldErrorText) {
+    display: none;
+  }
+  .ks .cb .cl-signUp-start .cl-formField__password .cl-formFieldErrorText {
+    visibility: visible;
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .ks
+    .cb
+    .cl-formField__password:has(.cl-formFieldErrorText):not(:has(.cb-pw li:not([data-ok])))
+    .cb-pw {
+    display: none;
+  }
+  /* and the words come up over the picture's bright window, so the picture steps back */
+  html[data-keys] .ks .cb[data-page][data-page]::before,
+  html[data-keys] .ks .cb.cb.cb::after {
+    background: rgb(var(--shade) / 0.74);
+  }
+  /* with the keyboard up, the rules show while the password is being typed: over an email being put right they
+     only pushed the button under the keys */
+  html[data-keys] .ks .cb:has(.cl-formField__emailAddress input:focus) .cb-pw {
+    display: none;
+  }
+}
+@media (min-width: 375px) and (max-width: 640px) {
+  .ks .cb .cb-pw:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ks .cb .cb-pw li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* the longest of the ways in stays on one line, with the phone's letters set larger too */
+@media (max-width: 359px) {
+  .ks .cb :is(.cl-socialButtonsBlockButton, .cl-socialButtonsIconButton, .cb-email-pill) {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .ks .cb .cl-socialButtonsBlockButton > span {
+    gap: 8px;
+  }
+}
+
+/* Safari with its bars showing: the picture gives up a little height, and the last line is on the screen too */
+@media (max-width: 640px) {
+  .ks .cb .cb-agree {
+    text-wrap: balance;
+  }
+}
+@media (max-width: 640px) and (min-height: 621px) and (max-height: 760px) {
+  .ks .cb {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ks.lit .cb[data-page="up"]:not([data-email]) .cb-hello {
+    min-height: calc(42svh - 88px);
+  }
+  .ks.lit .cb[data-page="up"][data-email]:has(.cl-signUp-start) .cb-hello {
+    min-height: calc(33svh - 88px);
+  }
+  .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
+    min-height: calc(40svh - 84px);
+  }
+  /* its title comes up to the cabin's door, so the shade under the words begins there */
+  .ks .cb.cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--shade) / 0.76),
+      rgb(var(--shade) / 0.68) calc(108px + 1.4 * var(--hello)),
+      rgb(var(--shade) / 0.2) 32%,
+      rgb(var(--shade) / 0.82) 40%,
+      rgb(var(--shade) / 0.7)
+    );
+  }
+}
+
+/* a small phone: the whole form on one screen, its button included */
+@media (max-width: 640px) and (max-height: 620px) {
+  .ks .cb {
+    padding-top: 76px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ks .cb .cl-form {
+    gap: 8px;
+  }
+  .ks .cb :is(.cl-formFieldInput, .cl-formButtonPrimary) {
+    min-height: 48px;
+  }
+  .ks .cb .cb-pw-i {
+    height: 48px;
+  }
+  .ks .cb .cb-pw {
+    margin-top: 8px;
+    padding-block: 8px;
+    gap: 3px 8px;
+  }
+  .ks.lit .cb[data-page="up"][data-email]:has(.cl-signUp-start) .cb-hello {
+    min-height: 0;
+    margin-bottom: 12px;
+  }
+  .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
+    min-height: calc(25svh - 76px);
+    padding-bottom: 8px;
+  }
+  /* its words begin higher here, over the picture's bright part */
+  .ks .cb.cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::before {
+    background: rgb(var(--shade) / 0.76);
+  }
+  .ks.lit .cb[data-page="up"]:not([data-email]) .cb-hello {
+    min-height: calc(33svh - 84px);
+  }
+  .ks .cb .cb-foot {
+    margin-top: 0;
+  }
+  .ks .cb .cb-agree {
+    margin-top: -12px;
+    line-height: 1.4;
+  }
+  .ks .cb .cb-others {
+    margin-top: 2px;
+  }
+  /* the way back and the other door sit close under the button: one screen holds them all */
+  .ks .cb[data-email] .cb-foot,
+  .ks .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-foot {
+    gap: 0;
+  }
+}

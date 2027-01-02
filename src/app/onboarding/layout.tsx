@@ -4,7 +4,14 @@ import "@/app/(site)/site-styles";
 import "./intake.css";
 import "./class-wheel.css";
 import "./account.css";
+import "./phone.css";
+import { PhoneKeys } from "@/components/auth/PhoneKeys";
 
 export default function OnboardingLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <PhoneKeys />
+      {children}
+    </>
+  );
 }

@@ -36,7 +36,7 @@ export default async function CallPage({
   const today = centralDay();
   // a signed-in visitor (the plan-finder sends them here with an account) is not asked their name and
   // email again (founder, 2026-11-25); a visitor without an account gets the empty form
-  const account = await reserveProfile().catch(() => null);
+  const account = await reserveProfile({ record: false }).catch(() => null);
   const me: CallMe | null = account
     ? {
         first: account.firstName,
@@ -45,7 +45,7 @@ export default async function CallPage({
       }
     : null;
   return (
-    <SitePage kind="lit" noTheme className={litFonts}>
+    <SitePage kind="lit" noTheme className={`${litFonts} tight`}>
       <section className="sect pg-sect pg-end pv-close pv-alone" id="top" aria-labelledby="call-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">
