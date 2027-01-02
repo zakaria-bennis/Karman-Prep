@@ -597,8 +597,10 @@
     grid-template-columns: minmax(0, 1fr) clamp(340px, 24%, 440px);
     align-items: start;
   }
+}
 
-  /* under the calendar offer, while it is there */
+/* under the calendar offer, while it is there; on a wider screen the offer stands beside the page */
+@media (min-width: 1600px) and (max-width: 2200px) {
   :global(.kp-shell:has(> [data-calendar-offer="floats"])) .list {
     margin-top: 176px;
   }

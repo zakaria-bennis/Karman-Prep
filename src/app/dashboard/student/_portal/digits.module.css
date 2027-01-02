@@ -1,7 +1,7 @@
 /* One digit's box (Digits.tsx): as wide as Fredoka's widest digit. */
 .digit {
   display: inline-block;
-  width: 0.62em;
+  width: 0.58em;
   font-style: normal;
   text-align: center;
 }

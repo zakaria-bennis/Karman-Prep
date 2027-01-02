@@ -524,16 +524,6 @@
 }
 
 @media (max-width: 699px) {
-  .week span {
-    font-size: 13px;
-  }
-
-  .day em {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0;
-  }
-
   .book .times button {
     border-radius: 12px;
     font-size: 16px;
