@@ -115,6 +115,17 @@
   --reach: calc(var(--win-h, 100dvh) - 108px);
 }
 
+/* said here, and stronger than the Library's own gap, so the order of the style files does not decide */
+.main.main {
+  gap: 20px;
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .main.main {
+    gap: 16px;
+  }
+}
+
 .turn,
 .page {
   display: grid;
