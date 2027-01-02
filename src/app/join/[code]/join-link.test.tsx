@@ -1,5 +1,6 @@
 // @vitest-environment node
 // A tutor's link asks before it joins: opening it changes nothing, and only Join puts the student in.
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMemoryAffiliateDeps } from "@/test/tutor-affiliate-memory-store";
@@ -18,7 +19,11 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.user 
 vi.mock("@/lib/security/code-tries", () => ({
   tryCode: vi.fn(async (_: string, enter: () => Promise<unknown>) => enter()),
 }));
-vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
+vi.mock("@/lib/auth/ensure-user", () => ({
+  ensureUserRow: async (clerkId: string) =>
+    (await m.deps.store.userByClerkId(clerkId)) ??
+    m.deps.store.addUser({ clerkId, role: "student" }),
+}));
 vi.mock("@/lib/tutor-affiliate/server", () => ({
   get affiliateDeps() {
     return m.deps;
@@ -133,6 +138,35 @@ describe("opened from an account that is no student's (G97, G98)", () => {
     await expect(go()).rejects.toThrow("class=MATH7");
     m.user = null;
     await expect(go()).rejects.toThrow("redirect:/auth/sign-up");
+  });
+});
+
+describe("opened by a new account that has no record yet", () => {
+  const record = () => m.deps.store.userByClerkId("new_1");
+  beforeEach(() => void (m.user = "new_1"));
+
+  it("shows whose group it is and makes no one a student; Join does", async () => {
+    expect(await open()).toContain("Maya R. invited you");
+    expect(await record()).toBeNull();
+    await expect(press(CODE)).rejects.toThrow("redirect:/dashboard/student");
+    expect((await record())?.role).toBe("student");
+    expect(live()).toHaveLength(1);
+  });
+
+  it("is asked who it is for before a class link or a wrong code, and comes back to it", async () => {
+    const school = ClassLink({ searchParams: Promise.resolve({ code: "math7" }) });
+    await expect(school).rejects.toThrow(
+      "redirect:/onboarding?link=%2Fjoin%2Fclass%3Fcode%3DMATH7"
+    );
+    await expect(open("ZZZZ-ZZZZ")).rejects.toThrow(
+      "redirect:/onboarding?link=%2Fjoin%2FZZZZ-ZZZZ"
+    );
+    expect(await record()).toBeNull();
+  });
+
+  it("does not fetch the portal ahead: Join opened what a new account saw before it", () => {
+    const source = readFileSync("src/app/join/[code]/JoinTutor.tsx", "utf8");
+    expect(source).toMatch(/href="\/dashboard\/student" prefetch=\{false\}/);
   });
 });
 

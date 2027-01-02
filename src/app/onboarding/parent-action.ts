@@ -6,6 +6,7 @@
  */
 import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { becomeParent } from "@/lib/parent/account";
 import { becomeStudent } from "@/lib/parent/back-to-student";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -35,6 +36,8 @@ export async function startStudentAccountAction(): Promise<{ error: string } | {
   if (!realUserId) redirect("/auth/sign-in?redirect_url=/onboarding");
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
   if (isImpersonating) return { error: VIEWING };
+  // a new account has no record until it has answered
+  await ensureUserRow(clerkId);
   if (!(await becomeStudent(clerkId)))
     return {
       error:

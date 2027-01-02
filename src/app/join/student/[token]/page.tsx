@@ -12,7 +12,6 @@ import frame from "@/components/portal-kit/joinFrame.module.css";
 import { ImTheStudent } from "@/components/parent/ImTheStudent";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { afterInvite } from "@/lib/parent/after-invite";
 import { parentUnused } from "@/lib/parent/back-to-student";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
@@ -24,6 +23,7 @@ import {
   studentInvitePath,
 } from "@/lib/parent/student-invite-model";
 import { viewStudentInvite, type InviteView } from "@/lib/parent/student-invites";
+import { reserveProfile } from "@/lib/reserve/buyer";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { acceptStudentInviteAction, declineStudentInviteAction } from "./actions";
@@ -62,7 +62,8 @@ export default async function JoinStudentPage({
       valid ? `${studentInvitePath(token)}/start` : signUpForInvite(token, STUDENT_INVITE_NEXT)
     );
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
-  await ensureUserRow(clerkId);
+  // No record is made by looking: an adult who opened it by mistake and left was a student from then on. Connect and
+  // Don't connect make it (actions.ts)
   const supabase = untypedAdmin();
   const [{ data: me }, invite] = await Promise.all([
     supabase
@@ -73,8 +74,11 @@ export default async function JoinStudentPage({
     valid ? viewStudentInvite(token, supabase) : Promise.resolve<InviteView>({ state: "missing" }),
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
-  const student = me?.role === "student";
-  const signedInAs = me?.email ? `You're signed in as ${me.email}.` : "";
+  // a new account with no record yet may be the student's: the buttons say so
+  const student = !me || me.role === "student";
+  const email =
+    me?.email ?? (await reserveProfile({ record: false }).catch(() => null))?.email ?? null;
+  const signedInAs = email ? `You're signed in as ${email}.` : "";
   const linkFor =
     invite.state === "open" && invite.forName ? `This link is for ${invite.forName}.` : "";
   // the free test for someone new, their own portal for anyone else (after-invite.ts)
