@@ -74,6 +74,13 @@
   min-height: max(420px, calc(var(--win-h, 100dvh) - 190px));
 }
 
+/* its foot stays where it is: beside the side menu the page starts 4 higher */
+@media (min-width: 960px) and (hover: hover) {
+  .week {
+    min-height: max(420px, calc(var(--win-h, 100dvh) - 186px));
+  }
+}
+
 .week[data-empty] {
   min-height: 0;
 }

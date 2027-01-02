@@ -114,6 +114,18 @@
   }
 }
 
+/* beside the side menu the first card starts at 66, as in every portal (70 on a tablet) */
+@media (min-width: 960px) and (hover: hover) {
+  .head,
+  .head:has(> .headEnd) {
+    margin-bottom: 4px;
+  }
+
+  .chats {
+    --chat-around: 82px;
+  }
+}
+
 /* ---- glass ---- */
 .glass {
   display: grid;

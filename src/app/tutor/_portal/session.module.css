@@ -382,6 +382,27 @@
   }
 }
 
+/* beside the side menu the page starts 4 higher: the list and the panes end where they did */
+@media (min-width: 960px) and (hover: hover) {
+  .steps {
+    max-height: calc(100dvh - 100px);
+  }
+
+  .session[data-calc] .steps {
+    min-height: calc(100dvh - 100px);
+  }
+}
+
+@media (min-width: 1120px) and (hover: hover) {
+  .paper {
+    height: calc(100dvh - 168px);
+  }
+
+  .work[data-tray] .paper {
+    height: calc(100dvh - 234px);
+  }
+}
+
 /* a tablet held sideways has the portal's bar along the bottom: the session's own bar stands over it, and the list
    and the panes end above them both */
 @media (min-width: 960px) and (hover: none) {

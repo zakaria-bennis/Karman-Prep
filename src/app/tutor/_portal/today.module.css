@@ -19,7 +19,7 @@
   align-content: start;
   gap: 14px;
   min-width: 0;
-  padding: calc(var(--pad) + 6px);
+  padding: calc(var(--pad) + 4px);
 }
 
 .today .panel > h2 {
@@ -347,6 +347,13 @@
 /* what went wrong, under the row */
 .session > [role="status"] {
   flex: 1 0 100%;
+}
+
+/* the air between two cards is the other pages' */
+@media (min-width: 700px) {
+  .today {
+    gap: var(--pad);
+  }
 }
 
 /* with room: the sessions at the left, though what is urgent is read first */
