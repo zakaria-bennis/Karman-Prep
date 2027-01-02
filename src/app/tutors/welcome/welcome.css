@@ -268,10 +268,23 @@
   }
 }
 @media (orientation: portrait) and (max-width: 600px) {
-  .ks .tw::before {
+  /* the wall begins just above the first word, however high the phone is, so no beam of the window runs through it */
+  .ks .tw:has(.tw-ways)::before {
+    display: none;
+  }
+  .ks .tw-in:has(.tw-ways) {
+    isolation: isolate;
+  }
+  .ks .tw-in:has(.tw-ways)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -64px calc(-1 * var(--tw-side)) calc(-1 * max(76px, env(safe-area-inset-bottom) + 72px));
+    pointer-events: none;
     background: linear-gradient(
-      transparent 24%,
-      rgb(var(--tw-wall) / 0.86) 46%,
+      transparent,
+      rgb(var(--tw-wall) / 0.74) 60px,
+      rgb(var(--tw-wall) / 0.86) 120px,
       rgb(var(--tw-wall) / 0.9)
     );
   }

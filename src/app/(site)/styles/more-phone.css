@@ -287,6 +287,15 @@
   .ks.tight .legal .lg-credits :is(span, a) {
     font-size: 13px;
   }
+  /* a short name in a table is as wide to a thumb as it is tall */
+  .ks.tight .legal td a {
+    position: relative;
+  }
+  .ks.tight .legal td a::after {
+    content: "";
+    position: absolute;
+    inset: 0 -6px;
+  }
   .ks.tight.lit .lg-hero ~ .lg-sect .legal h2 {
     margin-top: 24px;
     font-size: 22px;
