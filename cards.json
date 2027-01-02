@@ -1,0 +1,83 @@
+[
+  {
+    "id": "phone-quiz-answers",
+    "title": "Quiz: all four answers in one look",
+    "text": [
+      "The last answer was cut off at the bottom, so you had to scroll to read it.",
+      "The question and its four answers fit together on the screen."
+    ],
+    "picture": "phone-quiz-answers.jpg"
+  },
+  {
+    "id": "phone-quiz-keys",
+    "title": "Typed answers on a small phone",
+    "text": [
+      "The number keys covered the box you type in.",
+      "The keys are in three columns, and the question and the box stay in sight."
+    ],
+    "picture": "phone-quiz-keys.jpg"
+  },
+  {
+    "id": "phone-quiz-pencil",
+    "title": "Pencil on a small phone",
+    "text": [
+      "The pencil's tray was cut off at the side, so you could not reach Undo and Redo.",
+      "Every color, the eraser, Undo and Redo fit in the tray."
+    ],
+    "picture": "phone-quiz-pencil.jpg"
+  },
+  {
+    "id": "phone-quiz-menu",
+    "title": "Quiz menu",
+    "text": [
+      "The passage showed faintly through the menu, behind its words.",
+      "The menu is solid, so only its own words are read."
+    ],
+    "picture": "phone-quiz-menu.jpg"
+  },
+  {
+    "id": "phone-quiz-table",
+    "title": "Wide tables in a question",
+    "text": [
+      "A long heading made the first row very tall and pushed the table down the screen.",
+      "The heading row is half as tall, and the whole table is on the screen."
+    ],
+    "picture": "phone-quiz-table.jpg"
+  },
+  {
+    "id": "phone-quiz-timed",
+    "title": "Timed test on a small phone",
+    "text": [
+      "The question count at the bottom broke into two lines.",
+      "It stays on one line."
+    ],
+    "picture": "phone-quiz-timed.jpg"
+  },
+  {
+    "id": "phone-quiz-levelcheck",
+    "title": "Level check: what to work on",
+    "text": [
+      "On a small phone the skill names were squeezed into four short lines.",
+      "Each name has the full width, and its button sits under it."
+    ],
+    "picture": "phone-quiz-levelcheck.jpg"
+  },
+  {
+    "id": "phone-quiz-plan",
+    "title": "Level check: minutes a day",
+    "text": [
+      "The sand clock stood alone in a tall, empty card.",
+      "The clock sits beside the minutes, and the page is shorter."
+    ],
+    "picture": "phone-quiz-plan.jpg"
+  },
+  {
+    "id": "phone-quiz-exams",
+    "title": "Exams: first visit",
+    "text": [
+      "On a small phone the card opened at its bottom, so you never saw its title.",
+      "It opens at the top, with the button always in reach."
+    ],
+    "picture": "phone-quiz-exams.jpg"
+  }
+]
