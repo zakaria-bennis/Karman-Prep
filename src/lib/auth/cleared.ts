@@ -5,3 +5,6 @@ export const CLEARED = "karman:cleared";
 export const LEAVING = "karman:leaving";
 /** On the device: a session Clerk says is over while its cookie lives on for up to a minute (an account just deleted). */
 export const OVER = "karman:over";
+/** Pages of an account: nobody who has left goes back to one. */
+export const PRIVATE =
+  /^\/(dashboard|learn|diagnostic|tutor|school|admin|billing|checkout|portal)(\/|$)/;

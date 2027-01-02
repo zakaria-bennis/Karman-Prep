@@ -81,8 +81,12 @@ export default async function StudentDashboardLayout({ children }: { children: R
       }
     : null;
 
-  // a brand-new account arriving straight from sign-up: make its record now
-  if (!user && !isImpersonating) await ensureUserRow(userId);
+  // A new account nobody has asked yet, whatever page it signed up from: a student or a parent? One that has paid for
+  // a plan here is a student's: make its record now
+  if (!user && !isImpersonating) {
+    if ((await getPlan(userId, requestPlanSource())).planId === "free") redirect("/onboarding");
+    await ensureUserRow(userId);
+  }
 
   if (user?.role === "parent") redirect("/dashboard/parent");
   if (user?.role === "tutor" || user?.role === "affiliate_tutor") redirect("/tutor");
@@ -100,8 +104,6 @@ export default async function StudentDashboardLayout({ children }: { children: R
     );
   }
 
-  // No row yet (first-time visitor before sync-user fires) — let
-  // the page handle that case (it'll likely redirect to /onboarding).
   // Free and Pro students go straight in (founder, 2026-11-13). Only a student on a taught plan
   // (the cohort or private tutoring) is asked for the questionnaire first: a class is formed from it, so a
   // Cohort seat that has not opened yet counts too.

@@ -6,7 +6,8 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { AccountReadError } from "@/lib/auth/account-read";
 import { portalFor } from "@/lib/auth/portal-home";
 import { twice } from "@/lib/db/twice";
-import { INVITE_COOKIE, rememberedInvitePath } from "@/lib/parent/invite-resume";
+import { openInvitePath } from "@/lib/parent/invite-open";
+import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   // (src/lib/parent/invite-resume.ts)
   const remembered = request.cookies.get(INVITE_COOKIE)?.value;
   if (remembered !== undefined) {
-    const res = to(rememberedInvitePath(remembered) ?? "/portal");
+    const res = to((await openInvitePath(remembered)) ?? "/portal");
     res.cookies.delete(INVITE_COOKIE);
     return res;
   }
@@ -34,11 +35,13 @@ export async function GET(request: NextRequest) {
   if (!effective) return to(portalFor({ role: null, schoolMember: false }));
   const { clerkId } = effective;
   const db = createAdminClient() as unknown as SupabaseClient;
-  const { data: user } = await db
+  const { data: user, error: unread } = await db
     .from("users")
     .select("id, role, email, onboarding_completed_at")
     .eq("clerk_id", clerkId)
     .maybeSingle();
+  // a new account nobody has asked yet: a student or a parent? (a failed read is not "new")
+  if (!user && !unread) return to("/onboarding");
   let schoolMember = false;
   if (user?.id) {
     // read once more when it fails: a dropped read would send a teacher to the student portal

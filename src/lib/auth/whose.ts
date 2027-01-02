@@ -3,7 +3,7 @@
 // account has signed out, or another has signed in, what was typed goes. What was typed before anyone signed in stays
 // for the account then made (the study plan's answers become its own).
 // It runs in the page's head, before any form reads its store, so it is written as plain browser code.
-import { CLEARED, LEAVING, OVER } from "./cleared";
+import { CLEARED, LEAVING, OVER, PRIVATE } from "./cleared";
 import { SESSION_COOKIE } from "./open-pages";
 
 /** In this tab: every form on the public site. */
@@ -17,8 +17,6 @@ const IN_TAB = [
 ];
 /** On the device. (What is kept there under an account's own id is only ever shown to that account.) */
 const ON_DEVICE = ["karman:known"];
-/** Pages of an account: nobody who has left goes back to one. */
-const PRIVATE = /^\/(dashboard|learn|diagnostic|tutor|school|admin|billing|checkout|portal)(\/|$)/;
 
 declare global {
   interface Window {
