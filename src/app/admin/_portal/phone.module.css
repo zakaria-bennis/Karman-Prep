@@ -177,6 +177,17 @@
     font-size: 16px;
   }
 
+  /* a word that opens something is pressed a full finger tall, and looks no different */
+  .link.link {
+    position: relative;
+  }
+
+  .link.link::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px -8px;
+  }
+
   .actions.actions > small {
     font-size: 13px;
   }
