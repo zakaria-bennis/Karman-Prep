@@ -18,6 +18,15 @@
     -webkit-touch-callout: none;
   }
 
+  /* a wrong code says so in the same color as every other mistake: Clerk's own pink could not be read by day */
+  .ks .cb :is(.cl-otpCodeFieldErrorText, .cl-formFieldErrorText),
+  .ks .cb :is(.cl-otpCodeFieldErrorText, .cl-formFieldErrorText) svg {
+    color: var(--alarm);
+  }
+  .ks .cb .cl-otpCodeFieldErrorText {
+    font-weight: 600;
+  }
+
   /* "Resend" is as tall as a thumb, in the same room */
   .ks .cb .cl-formResendCodeLink {
     min-height: 44px;
@@ -69,6 +78,11 @@
     .cl-formField__password:has(.cl-formFieldErrorText):not(:has(.cb-pw li:not([data-ok])))
     .cb-pw {
     display: none;
+  }
+  /* and the words come up over the picture's bright window, so the picture steps back */
+  html[data-keys] .ks .cb[data-page][data-page]::before,
+  html[data-keys] .ks .cb.cb.cb::after {
+    background: rgb(var(--shade) / 0.74);
   }
   /* with the keyboard up, the rules show while the password is being typed: over an email being put right they
      only pushed the button under the keys */
@@ -122,6 +136,10 @@
   }
   .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
     min-height: calc(30svh - 76px);
+  }
+  /* its words begin higher here, over the picture's bright part */
+  .ks .cb.cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::before {
+    background: rgb(var(--shade) / 0.76);
   }
   .ks.lit .cb[data-page="up"]:not([data-email]) .cb-hello {
     min-height: calc(38svh - 84px);

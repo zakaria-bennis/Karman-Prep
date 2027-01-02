@@ -28,7 +28,7 @@ const stepOf = (field: Element) =>
   field;
 const shown = (el: Element) => el.getClientRects().length > 0;
 
-/** "Next" while another empty field follows in the same form, else "Go". Clerk's fields take it here too. */
+/** "Next" while another empty field follows in the same form, "Go" on the last one. Clerk's fields take it here too. */
 function nameReturnKey(field: HTMLInputElement) {
   if (field.hasAttribute("enterkeyhint") && !field.dataset.returnKey) return;
   const form = field.closest("form");
@@ -37,7 +37,8 @@ function nameReturnKey(field: HTMLInputElement) {
     : [];
   const more = fields.slice(fields.indexOf(field) + 1).some((f) => !f.value);
   field.dataset.returnKey = "";
-  field.enterKeyHint = more ? "next" : "go";
+  // on the payment page the phone number stands on its own, with the card still to come: "Done" puts the keys away
+  field.enterKeyHint = more ? "next" : form || field.closest(".cl-main") ? "go" : "done";
 }
 
 /** How far to scroll so that `top` to `bottom` lies between the two edges; 0 when it already does. */
@@ -50,7 +51,8 @@ export function toView(top: number, bottom: number, from: number, to: number): n
 export function PhoneKeys() {
   useEffect(() => {
     const view = window.visualViewport;
-    if (!view) return;
+    // a laptop has no keyboard to draw: a window made shorter by hand is not one
+    if (!view || !window.matchMedia("(pointer: coarse)").matches) return;
     const root = document.documentElement;
     const phone = window.matchMedia("(max-width: 640px)");
     const ac = new AbortController();
