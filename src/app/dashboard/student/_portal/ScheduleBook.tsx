@@ -243,7 +243,9 @@ export default function Book({
   useEffect(() => {
     if (!go.current) return;
     const open = grid.current?.querySelectorAll<HTMLButtonElement>("button:enabled");
-    open?.[go.current === "first" ? 0 : open.length - 1]?.focus();
+    // a month with nothing to choose: on the arrow that leads back
+    const back = grid.current?.parentElement?.querySelector<HTMLButtonElement>("button:enabled");
+    (open?.[go.current === "first" ? 0 : open.length - 1] ?? back)?.focus();
     go.current = null;
   }, [cells]);
   const walk = (e: KeyboardEvent<HTMLElement>) => {

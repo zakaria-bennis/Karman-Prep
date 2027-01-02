@@ -249,7 +249,11 @@ export function Next({
             >
               Join
               {door === "early" && (
-                <small role="timer" aria-label="Time until this session">
+                <small
+                  role="timer"
+                  aria-label="Time until this session"
+                  data-ticks={session.start - now < 3_600_000 || undefined}
+                >
                   in {until(session.start - now)}
                 </small>
               )}
@@ -321,7 +325,9 @@ export function Hours({
   cheer: number;
   onBuy: () => void;
 }) {
-  const shown = useCount(left);
+  // whole hours while it counts: a half that came and went on the way pushed the words beside it
+  const counting = useCount(left);
+  const shown = counting === left ? left : Math.round(counting);
   const units = squares(left, used + booked);
   const drawn = units.slice(0, MOST);
   const key = drawn.map((kind) => kind[0]).join("");

@@ -459,6 +459,29 @@
   }
 }
 
+/* a tablet: 44 to press on each choice, as on a phone */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .sections button {
+    min-width: 44px;
+  }
+
+  .switch button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  .under h3 button {
+    position: relative;
+  }
+
+  .under h3 button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) 0;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .domains button:hover,
   .sections button:hover {

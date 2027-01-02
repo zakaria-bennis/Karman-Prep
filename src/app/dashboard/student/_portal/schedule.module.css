@@ -446,6 +446,12 @@
   color: #fffdf8;
 }
 
+/* as wide as its longest count, "in 59m 59s": a digit fewer never moves the buttons beside it */
+.join small[data-ticks] {
+  min-width: 10ch;
+  text-align: left;
+}
+
 .join small {
   font-size: 13px;
   font-weight: 700;

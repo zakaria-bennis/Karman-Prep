@@ -960,15 +960,17 @@
     grid-template-columns: minmax(0, 880px);
     justify-content: center;
   }
+}
 
-  /* the messages and the line they are written in are one column in the middle of a wide pane: an answer stood a
-     meter away from its question (2027-01-02) */
+/* a very wide screen: an answer stood a meter and more away from its question, so the messages and the line they are
+   written in stand in the middle (2027-01-02) */
+@media (min-width: 2200px) {
   .flow {
-    padding-inline: max(14px, (100% - 840px) / 2);
+    padding-inline: max(14px, (100% - 1160px) / 2);
   }
 
   .thread > footer {
-    padding-inline: max(12px, (100% - 844px) / 2);
+    padding-inline: max(12px, (100% - 1164px) / 2);
   }
 }
 

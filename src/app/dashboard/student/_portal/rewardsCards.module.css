@@ -40,25 +40,6 @@
   font-weight: 500;
 }
 
-/* a tablet held upright: the counts beside each other, near their names */
-@media (min-width: 700px) and (max-width: 959px) {
-  .counts {
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    justify-content: start;
-    gap: 12px 56px;
-  }
-
-  .counts b {
-    padding-left: 32px;
-  }
-
-  .see {
-    justify-self: center;
-    min-width: 280px;
-  }
-}
-
 @media (min-width: 960px) {
   .cards {
     grid-column: 1 / -1;

@@ -31,6 +31,7 @@ import { look } from "./stripeLook";
 import { useHiddenTestBadge } from "./stripeTestBadge";
 import { calm } from "./homeworkMotion";
 import { confetti } from "@/components/shared/confetti";
+import { Digits } from "./Digits";
 import { press, useCount } from "./scheduleMotion";
 import styles from "./schedulePay.module.css";
 import { SheetPull } from "./SheetPull";
@@ -557,11 +558,17 @@ export default function Pay({
                     </button>
                   </div>
                   <p className={styles.total}>
-                    {total.toLocaleString("en-US", {
-                      style: "currency",
-                      currency: "USD",
-                      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-                    })}
+                    <span>
+                      <Digits>
+                        {total.toLocaleString("en-US", {
+                          style: "currency",
+                          currency: "USD",
+                          // on its way too: cents only where the price itself has them
+                          minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+                          maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
+                        })}
+                      </Digits>
+                    </span>
                     {saving > 0 && <small>Save {dollars(saving)}</small>}
                   </p>
                 </div>
