@@ -3,8 +3,7 @@
 // a contents card whose numbered entries jump to each part; then the text itself on one rounded cream card
 // (near-black at night), in one readable column. The legal words stay exactly as each page writes them; this
 // is only the frame. Styles: legal.css. On a laptop or a wide iPad the contents stand beside the text instead and
-// stay there (LegalIndex.tsx, legal-wide.css); on an upright iPad a small link in the
-// bar leads back to the contents card once it is out of sight.
+// stay there (LegalIndex.tsx, legal-wide.css).
 import type { ReactNode } from "react";
 import LegalIndex from "./LegalIndex";
 
@@ -51,7 +50,7 @@ export default function LegalFrame({
             <h1>{title}</h1>
             <div className="lg-intro">{intro}</div>
           </div>
-          <nav className="co-card lg-index" id="contents" aria-label="Contents">
+          <nav className="co-card lg-index" aria-label="Contents">
             {entries}
           </nav>
         </div>
@@ -63,9 +62,6 @@ export default function LegalFrame({
           <article className="co-card legal">{children}</article>
         </div>
       </section>
-      <a className="lg-up" href="#contents">
-        Contents
-      </a>
     </>
   );
 }

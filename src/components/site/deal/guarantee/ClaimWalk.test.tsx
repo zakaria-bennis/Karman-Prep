@@ -27,7 +27,7 @@ beforeEach(() => {
     }
   );
   vi.stubGlobal("matchMedia", (q: string) => ({
-    matches: q.includes("640px") && phone,
+    matches: q.includes("900px") && phone,
     addEventListener() {},
     removeEventListener() {},
   }));

@@ -1,7 +1,6 @@
 "use client";
 // The legal pages' contents, standing beside the text on a laptop and a wide iPad (legal-wide.css). It stays in
-// view while the text runs past, and marks the part being read. Without scripts it is still a working list. On an
-// upright iPad, where the contents are a card above the text, it shows the way back to that card once it has gone by.
+// view while the text runs past, and marks the part being read. Without scripts it is still a working list.
 import { useEffect, useRef, type ReactNode } from "react";
 
 /** How far down the window a part's heading has come when that part is the one being read: a third of the way. */
@@ -15,9 +14,6 @@ export default function LegalIndex({ children }: { children: ReactNode }) {
     let frame = 0;
     const mark = () => {
       frame = 0;
-      const card = document.getElementById("contents");
-      const up = document.querySelector<HTMLElement>(".lg-up");
-      if (up && card) up.toggleAttribute("data-on", card.getBoundingClientRect().bottom < 90);
       // not shown on a phone or an upright iPad: nothing to mark there
       if (!nav.current?.getClientRects().length) return;
       const line = window.innerHeight * LINE;
