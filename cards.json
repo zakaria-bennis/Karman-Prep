@@ -1,0 +1,56 @@
+[
+  {
+    "id": "wide-trial-laptop",
+    "title": "The free trial on a laptop: the whole offer at once",
+    "text": [
+      "Three of the seven things Pro gives were left out, because the card was too tall.",
+      "All seven stand at the left, the price and the button at the right, like the parent's offer."
+    ],
+    "picture": "wide-trial-laptop.jpg"
+  },
+  {
+    "id": "wide-chat-ipad",
+    "title": "Chat on an iPad held sideways: the chats and the open one together",
+    "text": [
+      "The list filled the whole screen, and a chat hid the list when it opened.",
+      "The list stays at the left and the messages are beside it, as on a laptop."
+    ],
+    "picture": "wide-chat-ipad.jpg"
+  },
+  {
+    "id": "wide-wardrobe-ipad",
+    "title": "The wardrobe on an iPad held sideways: your character, large",
+    "text": [
+      "The character you dress was tiny, in a wide empty box.",
+      "It stands large at the right, and what it can wear is at the left."
+    ],
+    "picture": "wide-wardrobe-ipad.jpg"
+  },
+  {
+    "id": "wide-schedule-offer",
+    "title": "Schedule on a laptop: the calendar offer no longer covers the times",
+    "text": [
+      "The offer at the top right lay over the first times one can book.",
+      "The times begin under it, and the coming sessions fill the empty space below."
+    ],
+    "picture": "wide-schedule-offer.jpg"
+  },
+  {
+    "id": "wide-rewards-ipad",
+    "title": "Rewards on an iPad held sideways: your laptop design",
+    "text": [
+      "It was the phone's page stretched wide, with the numbers far from their names.",
+      "Cards, box, passes and glass stand together, as you designed it for a laptop."
+    ],
+    "picture": "wide-rewards-ipad.jpg"
+  },
+  {
+    "id": "wide-settings-ipad",
+    "title": "Settings on an iPad held sideways: the list stays",
+    "text": [
+      "Each part of Settings filled the page, so one had to go back to open another.",
+      "The list stays at the left and the open part is beside it, as on a laptop."
+    ],
+    "picture": "wide-settings-ipad.jpg"
+  }
+]
