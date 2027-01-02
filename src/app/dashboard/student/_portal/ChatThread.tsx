@@ -225,7 +225,7 @@ export default function ChatThread({
       </header>
       {note}
 
-      <div className={styles.flow} data-flow onClick={() => setPicked(null)}>
+      <div className={styles.flow} onClick={() => setPicked(null)}>
         {/* a parent can read this one chat, and the student is told so */}
         {thread.kind === "tutor" && !thread.closed && (
           <p className={styles.note}>Your parent can read this chat.</p>

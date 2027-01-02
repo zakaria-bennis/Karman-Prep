@@ -506,3 +506,37 @@
     transition: none;
   }
 }
+
+/* ---- a phone: 44 to press on each choice, and Start as wide as the two arrows leave it ---- */
+@media (max-width: 699px) {
+  .sections button {
+    min-width: 44px;
+  }
+
+  .switch button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  .row {
+    width: 100%;
+  }
+
+  .row > :not(.arrow) {
+    flex: 1;
+  }
+
+  .due,
+  .set li b,
+  .set li small {
+    font-size: 14px;
+  }
+}
+
+/* the narrowest phones: two across, so a long skill's name is not four lines under its card */
+@media (max-width: 359px) {
+  .set ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

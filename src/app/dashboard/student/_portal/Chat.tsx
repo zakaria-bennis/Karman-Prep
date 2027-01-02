@@ -166,6 +166,8 @@ export default function Chat({
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  useChatKeyboard(root);
   // the chats are this account's, so they wait to know who is signed in; a browser that never loads the
   // sign-in script (an ad blocker) is still signed in by its cookie, and stops waiting (useClerkWho.ts)
   const { ready: known, who } = useClerkWho();
@@ -248,9 +250,6 @@ export default function Chat({
       window.removeEventListener("keydown", key);
     };
   }, [starting]);
-
-  const root = useRef<HTMLDivElement>(null);
-  useChatKeyboard(root);
 
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 

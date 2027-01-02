@@ -4,6 +4,7 @@
 // share menu, or is saved where there is none. Only cards they hold can be in it, and it says nothing else of them.
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { SheetPull } from "../SheetPull";
 import { LEVELS, type Skill } from "../skills72";
 import { CARD_FILES, cardId, cardPicture } from "./card";
 import { CardPic } from "./CardPic";
@@ -218,6 +219,7 @@ export function ShareCards({
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       onKeyDown={(e) => e.stopPropagation()}
     >
+      <SheetPull onClose={() => box.current?.close()} />
       <div className={styles.box}>
         <button
           type="button"
@@ -264,14 +266,16 @@ export function ShareCards({
               );
             })}
           </ul>
-          <button
-            type="button"
-            className={`${kit.go} ${kit.start}`}
-            disabled={!ready}
-            onClick={send}
-          >
-            Share
-          </button>
+          <div className={styles.send}>
+            <button
+              type="button"
+              className={`${kit.go} ${kit.start}`}
+              disabled={!ready}
+              onClick={send}
+            >
+              Share
+            </button>
+          </div>
         </div>
       </div>
     </dialog>

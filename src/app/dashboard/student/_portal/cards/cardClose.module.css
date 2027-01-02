@@ -194,3 +194,19 @@
     display: none;
   }
 }
+
+/* a narrow phone: Start has its own line, so the words beside it stay whole on theirs */
+@media (max-width: 379px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .row > :first-child {
+    flex-basis: 100%;
+  }
+
+  .metals {
+    gap: 8px;
+  }
+}

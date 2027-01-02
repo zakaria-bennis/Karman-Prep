@@ -2,6 +2,7 @@
 // what is seen of it gets shorter, so the open chat's box and its newest messages stood under the keyboard. While a
 // chat is being written in, the chat is as tall as what is seen (chat.module.css, data-typing).
 import { useEffect, type RefObject } from "react";
+import styles from "./chat.module.css";
 
 /** More than this much of the window covered is a keyboard, not a browser's own bar folding away. */
 const KEYBOARD = 120;
@@ -24,7 +25,7 @@ export function useChatKeyboard(chat: RefObject<HTMLElement | null>) {
         box.removeAttribute("data-typing");
         return;
       }
-      const flow = box.querySelector<HTMLElement>("[data-flow]");
+      const flow = box.querySelector<HTMLElement>(`.${styles.flow}`);
       const atEnd = flow && flow.scrollHeight - flow.clientHeight - flow.scrollTop < 80;
       box.style.setProperty("--seen-h", `${Math.round(seen.height)}px`);
       box.setAttribute("data-typing", "");
