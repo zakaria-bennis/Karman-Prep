@@ -8,8 +8,15 @@ const actions = vi.hoisted(() => ({
   resume: vi.fn(),
   review: vi.fn(),
   challenge: vi.fn(),
+  left: vi.fn(),
+  /** What this tab last showed. */
+  tab: { answers: {} as Record<string, string>, index: 0 },
 }));
-vi.mock("./strategyLeft", () => ({ readLeft: async () => null }));
+vi.mock("./strategyLeft", () => ({ readLeft: actions.left }));
+vi.mock("./resume", () => ({
+  loadLocal: () => actions.tab,
+  saveLocal: (_: string, state: typeof actions.tab) => void (actions.tab = state),
+}));
 vi.mock("@/app/learn/play-actions", () => ({
   actionStartReview: actions.review,
   actionChallengeToday: actions.challenge,
@@ -157,17 +164,29 @@ describe("reopening the activity a tab had open before a reload", () => {
     await expect(reopenActivity(challenge)).resolves.toEqual({ error: "", keep: true });
     expect(actions.challenge).toHaveBeenCalledTimes(2);
   });
-  it("reopens a strategy quiz under its own key, with its questions", async () => {
+  describe("a strategy quiz", () => {
     const questions = [{ id: "q" }];
     const strategy = kept({
       request: { kind: "strategy", skillId: "k", skill: "K", questions },
       reopen: { kind: "local", key: "abcd1234" },
     });
-    await expect(reopenActivity(strategy)).resolves.toEqual({
-      kind: "local",
-      questions,
-      title: "K",
-      key: "abcd1234",
+    const opened = { kind: "local", questions, title: "K", key: "abcd1234" };
+    it("reopens under its own key, with its questions", async () => {
+      actions.tab = { answers: {}, index: 0 };
+      actions.left.mockResolvedValue(null);
+      await expect(reopenActivity(strategy)).resolves.toEqual({ ...opened, left: null });
+    });
+    it("gone on with on another device, it opens where it is now, not where this tab left it", async () => {
+      actions.tab = { answers: { q: "A" }, index: 0 };
+      const left = { answers: ["A", "B"], index: 1 };
+      actions.left.mockResolvedValue(left);
+      await expect(reopenActivity(strategy)).resolves.toEqual({ ...opened, left });
+      expect(actions.tab.answers).toEqual({});
+    });
+    it("finished on another device, it does not come back", async () => {
+      actions.tab = { answers: { q: "A" }, index: 0 };
+      actions.left.mockResolvedValue(null);
+      await expect(reopenActivity(strategy)).resolves.toMatchObject({ gone: true });
     });
   });
 });

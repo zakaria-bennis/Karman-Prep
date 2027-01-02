@@ -56,6 +56,7 @@ export function ProgressDots({
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
   };
+  const current = index ?? states.indexOf("current");
   const dots = states.map((s, i) => {
     const reached = s === "correct" || s === "wrong" || s === "current";
     const putRight = !!rescued?.has(i);
@@ -68,8 +69,9 @@ export function ProgressDots({
         data-state={s}
         data-rescued={putRight || undefined}
         className={styles.dot}
-        aria-label={`Go to question ${i + 1}${putRight ? ", put right" : ""}`}
-        aria-current={s === "current" ? "step" : undefined}
+        // the color says it to the eye; the picker's squares say the same words (Navigator.tsx)
+        aria-label={`Go to question ${i + 1}${s === "correct" || s === "wrong" ? `, ${s}` : ""}${putRight ? ", put right" : ""}`}
+        aria-current={i === current ? "step" : undefined}
         disabled={!reached || !onGo}
         onPointerDown={press}
         onPointerUp={release}
@@ -106,13 +108,13 @@ export function ProgressDots({
       </motion.button>
     );
   });
-  const current = index ?? states.indexOf("current");
   return (
     <div
       className={styles.dots}
       role="group"
       aria-label="Questions"
       data-run=""
+      data-many={endless ? undefined : manyOf(states.length + (count ? 1 : 0))}
       data-endless={endless ? "" : undefined}
       data-still={reduced || undefined}
     >
@@ -139,6 +141,11 @@ export function ProgressDots({
     </div>
   );
 }
+
+/** How full the row is, for rewards.module.css: each of these it has reached. (A rule that counted the dots by itself
+ *  had the browser look through the whole quiz at every change.) */
+const manyOf = (children: number) =>
+  [6, 7, 8, 10, 12].filter((n) => children >= n).join(" ") || undefined;
 
 /** Endless's strip: bare dots, one at the start and one more with each question, ten in the row
  *  at most (founder, 2026-12-01: "the dots at the end disappear or fade out as they keep

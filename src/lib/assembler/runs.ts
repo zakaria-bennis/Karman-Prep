@@ -25,10 +25,11 @@ import {
 import { DIAGNOSTIC_BLUEPRINT, assembleDiagnostic, assembleDomainQuiz, routeHarder } from "./forms";
 import { inHandInTurn } from "./hand-in-turn";
 import { assertAnswerPace, assertTrialPace } from "./pace-guard";
-import { isMistakeSet, mayFinish } from "./begun-run";
+import { beyondPlan, isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
 import { assertWhole } from "./whole-hand-in";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
+import { HARDEST_MESSAGE } from "./plan-limit";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
 import { practiceSetPool } from "./set-pool";
@@ -610,8 +611,7 @@ async function gradeSection(
       (id) => answered.has(id) || !!answers[id],
       input.seconds
     );
-  // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
-  // an answer, and it is then graded whole
+  // graded while the plan has questions left, at a person's pace; a mistake set with an answer is graded whole
   const begun = asked.filter((id) => answers[id]).length;
   const [access] = countsAtHandIn(run)
     ? await Promise.all([
@@ -619,6 +619,7 @@ async function gradeSection(
         run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
       ])
     : [null];
+  if (access && beyondPlan(run, access)) throw new PlanLimitError(HARDEST_MESSAGE);
   const now = new Date().toISOString();
   const per = Math.round(input.seconds / Math.max(1, asked.length));
   // A round opened when the plan had more questions left is graded on those that still fit, the ones the
@@ -668,8 +669,7 @@ async function gradeSection(
     run = { ...run, form: { ...run.form, blank } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
-  // set aside by another tab's Start while this submit was on its way: nothing is finished, so
-  // nothing is scored, recorded or paid
+  // set aside by another tab's Start while this submit was on its way: nothing is scored, recorded or paid
   if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))
     throw new Error("Practice session is unavailable");
   const all = withBlanks(run, await loadResponses(run.id));

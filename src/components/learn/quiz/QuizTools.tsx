@@ -105,7 +105,7 @@ export function HighlightTool() {
     <button
       type="button"
       className={styles.tool}
-      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => window.dispatchEvent(new Event("quiz-highlight-selection"))}
       title="Select passage text, then Highlight"
     >

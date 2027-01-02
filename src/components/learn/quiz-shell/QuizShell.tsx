@@ -2,11 +2,10 @@
 // The one question screen every quiz uses (spec: docs/superpowers/specs/2026-10-27-quiz-engine-design.md).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { figureLeadsText } from "@/lib/figures/figure-order";
-import { sectionStart } from "@/lib/quiz/workspace";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
-import { questionOpen, track } from "@/lib/analytics/client";
-import { speedEndAfterPaint, speedStart } from "@/lib/analytics/speed";
+import { track } from "@/lib/analytics/client";
+import { speedStart } from "@/lib/analytics/speed";
 import styles from "./quiz-shell.module.css";
 import { AnnotationContext } from "./annotation-context";
 import { BottomBar } from "./BottomBar";
@@ -34,6 +33,9 @@ import { ShellTools, useShellTools } from "./ShellTools";
 import { Timer } from "./Timer";
 import { BarButton, TopBar } from "./TopBar";
 import { QuizWorld } from "./QuizWorld";
+import { useStrayPress } from "./use-stray-press";
+import { usePenHand } from "./use-pen-hand";
+import { useFiguresAhead } from "../figures/engine-loader";
 import { usePinched } from "./use-pinched";
 import "./pinched.css";
 import { Explanation } from "./Explanation";
@@ -57,10 +59,15 @@ import { useGuard, useTraceMark, type GuardEvent } from "./use-guard";
 import { useQuizGuardOff } from "./guard-off";
 import {
   useBarHeight,
+  focusChoice,
   useEscape,
   useExplanationTurn,
   useMissHold,
   useNotice,
+  useJustGraded,
+  useQuestionMarks,
+  useReportRestored,
+  useStartedAt,
 } from "./use-shell-effects";
 import { MathFractions } from "../math-fractions-context";
 
@@ -87,8 +94,10 @@ export function QuizShell(props: QuizShellProps) {
   // the explanation, shared by the passage's marks, the choices and the pane, once it may be shown
   const explanation = useExplainedQuestion(q?.id ?? "", q, mode.grading === "end" ? null : review);
   const ask = useAskAbout(q?.id, props.onAsk);
-  const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review);
-  const s = useShellState({ attemptKey, q, mode, locked, saved: props.saved });
+  // sent, and not heard of yet: it is the answer until it is (use-held-answer.ts)
+  const sent = !!q && props.sentId === q.id && !review;
+  const locked = mode.grading === "locked" || (mode.grading === "instant" && !!review) || sent;
+  const s = useShellState({ attemptKey, q, mode, locked }, props);
   const work = useWorkCheck({
     questionId: q?.id,
     attemptKey,
@@ -141,33 +150,12 @@ export function QuizShell(props: QuizShellProps) {
   // pinched bigger: drawn plainer so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
   const mark = useTraceMark(attemptKey, guarded);
-  useEffect(() => {
-    questionOpen(true);
-    return () => questionOpen(false);
-  }, []);
-  useEffect(() => {
-    if (q && !props.loading) {
-      // speed: the quiz's first question, or the next one, is on screen
-      speedEndAfterPaint("quiz_start");
-      speedEndAfterPaint("next_question");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q?.id, props.loading]);
-  // The host's server start time wins; otherwise the first start this session (survives reloads).
-  // Nothing is recorded while the host is still loading (its attempt key is not real yet).
-  const startedAt = useMemo(
-    () => (props.loading ? Date.now() : (props.startedAtMs ?? sectionStart(attemptKey))),
-    [attemptKey, props.loading, props.startedAtMs]
-  );
-  // Restored answers (after a reload) are reported to the host once, so it submits what is shown.
-  const reported = useRef<string | null>(null);
-  useEffect(() => {
-    if (s.loadedFor !== attemptKey || reported.current === attemptKey) return;
-    reported.current = attemptKey;
-    for (const [id, ws] of Object.entries(s.workspaces))
-      if (ws.answer) props.onSelectAnswer?.(id, ws.answer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.loadedFor, attemptKey]);
+  useQuestionMarks(q?.id, props.loading);
+  useStrayPress();
+  usePenHand(s.routing);
+  useFiguresAhead(questions, props.loading);
+  const startedAt = useStartedAt(props, mode.clock.kind === "up");
+  useReportRestored(attemptKey, s, props.onSelectAnswer);
   const { header, barH } = useBarHeight();
   const lastIndex = useRef(index);
   const direction: 1 | -1 = index >= lastIndex.current ? 1 : -1;
@@ -181,6 +169,7 @@ export function QuizShell(props: QuizShellProps) {
   const qid = q?.id;
   const missed = instant && !!review && !review.isCorrect;
   const holding = useMissHold(qid, !!review, missed);
+  const just = useJustGraded(qid, !!review);
   // The explanation is never under the answers (founder, 2026-11-17). Once a question is graded
   // it has a page of its own: at the right on a wide screen; on a phone or a tablet it comes up
   // from the bottom and the question draws up into the top half, each scrolling on its own. An
@@ -257,52 +246,59 @@ export function QuizShell(props: QuizShellProps) {
   /** Hands the section in, with the time on the question still open. */
   const finish = (reason?: "time") => {
     if (mode.grading === "end") sendOpen();
-    if (reason) props.onFinish?.(reason);
-    else props.onFinish?.();
+    return reason ? props.onFinish?.(reason) : props.onFinish?.();
   };
   const goNext = () => {
     if (!last) {
       speedStart("next_question");
       return go(index + 1);
     }
-    if (mode.grading === "end") return setChecking(true);
+    if (mode.grading === "end") {
+      props.onCheck?.();
+      return setChecking(true);
+    }
     finish();
   };
   const canNext = !!q && (mode.grading !== "instant" || !!review);
   const exit = () =>
     mode.grading === "end" && props.asking === undefined ? setDialog("exit") : props.onExit?.();
 
+  const onLetter = useRef<{ id: string; letter: string } | null>(null);
   const keys: ShortcutHandlers = {
     pick: (letter) => {
       if (q?.answer_format !== "multiple_choice" || checking || locked) return false;
       if (!q.answer_choices.some((c) => c.letter === letter)) return false;
       if (!s.workspaces[q.id]?.crossedOut.includes(toOriginal(shuffled, letter)))
         answerWith(letter);
+      onLetter.current = { id: q.id, letter };
+      focusChoice(letter);
       return true;
     },
     bookmark: toggleBookmark,
-    pencil: togglePencil,
+    pencil: () => !checking && togglePencil(),
     eraser: () => {
+      if (checking) return;
       s.setPencilOn(true);
       s.setTool("eraser");
     },
     undo: s.pencil.undo,
     redo: () => s.act({ type: "redo" }),
     back: () => (checking ? setChecking(false) : index > 0 && go(index - 1)),
-    next: () => canNext && !checking && !holding && goNext(),
-    highlight: toggleHighlighter,
+    next: () => canNext && !checking && !holding && !just && goNext(),
+    highlight: () => !checking && toggleHighlighter(),
     calculator: () =>
       document
         .querySelector<HTMLButtonElement>("[data-quiz-shell] [data-calculator-trigger]")
         ?.click(),
     reference: () => q?.subject === "math" && openReference(),
-    // the answer the keyboard is on is crossed out, or brought back
+    // the answer the keyboard is on, or whose letter was pressed last, is crossed out or brought back
     crossOut: () => {
       const el = document.activeElement?.closest<HTMLElement>(
         "[data-quiz-shell] [data-ink-choice], [data-quiz-shell] [data-figure-choice]"
       );
-      const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice;
-      if (letter) cross(letter);
+      const pressed = onLetter.current?.id === q?.id ? onLetter.current?.letter : undefined;
+      const letter = el?.dataset.inkChoice ?? el?.dataset.figureChoice ?? pressed;
+      if (letter && !checking) cross(letter);
     },
     submit: () => {
       if (!q || checking) return;
@@ -311,7 +307,7 @@ export function QuizShell(props: QuizShellProps) {
         if (picked) void submit(q.id, picked);
         return;
       }
-      if (canNext && !holding) goNext();
+      if (canNext && !holding && !just) goNext();
     },
     textSize: (step) => {
       const i = TEXT_SIZES.indexOf(s.textSize as (typeof TEXT_SIZES)[number]);
@@ -393,6 +389,7 @@ export function QuizShell(props: QuizShellProps) {
 
   const primary = (
     <PrimaryAction
+      place={checking ? "check" : index}
       checking={checking}
       submitting={props.submitting}
       unit={props.unit}
@@ -400,6 +397,7 @@ export function QuizShell(props: QuizShellProps) {
       graded={!!review}
       answer={answer}
       holding={holding}
+      just={just}
       last={isLastQuestion(index, total, props.endless)}
       onSubmitSection={() => finish()}
       onSubmit={(picked) => submit(q.id, picked)}
@@ -477,6 +475,7 @@ export function QuizShell(props: QuizShellProps) {
                     !props.hideClock && (
                       <Timer
                         clock={mode.clock}
+                        attemptKey={attemptKey}
                         startedAtMs={startedAt}
                         heldAt={props.clockHeldAt}
                         accommodation={props.accommodation}
@@ -493,6 +492,7 @@ export function QuizShell(props: QuizShellProps) {
                         math={math}
                         dialog={dialog}
                         bookmarkHere={layout === "wide"}
+                        checking={checking}
                         moreOpen={moreOpen}
                         setMoreOpen={setMoreOpen}
                         onShortcuts={() => setDialog("shortcuts")}
@@ -589,6 +589,7 @@ export function QuizShell(props: QuizShellProps) {
                           mode={mode}
                           ws={shownWorkspace(ws, shuffled)}
                           review={review}
+                          sent={sent}
                           generated={props.generated?.[q.id] === true}
                           bookmarked={!!s.saved[q.id]}
                           bookmarkInBar={layout === "wide"}
@@ -650,6 +651,7 @@ export function QuizShell(props: QuizShellProps) {
                     </p>
                   )}
                   <BottomBar
+                    checking={checking}
                     index={index}
                     total={total}
                     canBack={checking || (index > 0 && !props.forwardOnly)}

@@ -1,8 +1,7 @@
 "use client";
 
 // While a quiz, an exam or its start screen is read on the server: the stage it will open on (the live
-// landscape and a piece of glass), never a blank screen (DESIGN.md 12). The old top bar of the Learn
-// pages steps away for it, as it does for every stage (data-flow-stage, LearnLayout.tsx).
+// landscape and a piece of glass), never a blank screen (DESIGN.md 12).
 // On a phone it is drawn as what is coming: a quiz has its two bars and its question between them, the exams their
 // list, the level check its one card. All three were one card in the middle, which no quiz has (2027-01-02).
 import { usePathname } from "next/navigation";

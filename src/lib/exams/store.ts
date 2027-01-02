@@ -179,20 +179,37 @@ export async function savePlan(id: string, from: SittingPlan, to: SittingPlan): 
   return (data ?? []).length === 1;
 }
 
-/** Saves the result once. A placement exam with a total also saves the guarantee's start, in the same
+/** Saves the result once: false when another tab saved it first. A placement exam with a total also saves the guarantee's start, in the same
  *  transaction, unless a start is already saved (migration 20261208230000_guarantee_starts.sql). */
 export async function completeSitting(id: string, result: ExamResult, coins: number) {
-  const { error } = await db().rpc("complete_exam_sitting", {
+  const { data, error } = await db().rpc("complete_exam_sitting", {
     p_id: id,
     p_result: result,
     p_coins: coins,
     p_completed_at: result.completedAt,
   });
   if (error) throw new Error("Exam result could not be saved");
+  return data === true;
+}
+
+/** Puts the result of a finished exam right: answers given in time reached Karman after it was scored. */
+export async function replaceResult(id: string, result: ExamResult) {
+  const { error } = await db()
+    .from("exam_sittings")
+    .update({ result, coins: result.coins })
+    .eq("id", id)
+    .not("completed_at", "is", null);
+  if (error) throw new Error("Exam result could not be saved");
 }
 
 export async function deleteSitting(id: string) {
   const { error } = await db().from("exam_sittings").delete().eq("id", id);
+  if (error) throw new Error("Exam could not be reset");
+}
+
+/** Only while it has no result: one scored meanwhile stays. */
+export async function deleteUnfinished(id: string) {
+  const { error } = await db().from("exam_sittings").delete().eq("id", id).is("completed_at", null);
   if (error) throw new Error("Exam could not be reset");
 }
 
@@ -231,6 +248,21 @@ export async function writeResponses(sittingId: string, rows: readonly ResponseR
     .from("exam_responses")
     .upsert(
       rows.map((row) => ({ ...row, sitting_id: sittingId, updated_at: new Date().toISOString() })),
+      { onConflict: "sitting_id,question_id" }
+    );
+  if (error) throw new Error("Exam answers could not be saved");
+}
+
+/** Marks answers right or wrong and leaves the answers themselves alone. A question without a row gets an empty one. */
+export async function writeMarks(sittingId: string, rows: readonly ResponseRow[]) {
+  if (!rows.length) return;
+  const { error } = await db()
+    .from("exam_responses")
+    .upsert(
+      rows.map(({ module, position, question_id, is_correct, trial }) => ({
+        ...{ sitting_id: sittingId, module, position, question_id, is_correct, trial },
+        updated_at: new Date().toISOString(),
+      })),
       { onConflict: "sitting_id,question_id" }
     );
   if (error) throw new Error("Exam answers could not be saved");

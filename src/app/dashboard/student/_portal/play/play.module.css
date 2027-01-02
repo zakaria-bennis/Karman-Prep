@@ -94,6 +94,14 @@
   z-index: 3;
 }
 
+/* said while the quiz itself stays up under it: over the quiz's own layer (quiz-shell.module.css, 70) and whatever
+   is open in it (its menus 90, its "Leave?" 95). Under it the message was there, and nobody could see it */
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+}
+
 /* shown once a wait has run long: one line and the way back, rising in under the spinner */
 .slow {
   display: grid;

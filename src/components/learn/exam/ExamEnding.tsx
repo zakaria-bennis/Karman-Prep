@@ -8,7 +8,7 @@
 // Cards are flat tinted glass: no outline, stripe or glow on any edge (founder, 2026-11-28). The skills'
 // rows are mirrored glass with only their number colored (Mirror.tsx; his pick, 2026-12-25).
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { onStill, prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
@@ -24,11 +24,13 @@ const REVEAL_MS = 2600;
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
- *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. */
-export function useRise(target: number) {
-  const [state, setState] = useState({ value: 400, landed: false, rising: true });
+ *  (founder, 2026-11-28: "it just slams and stops"). `landed` turns true at that moment. Not `play`ed, it is there at once. */
+export function useRise(target: number, play = true) {
+  const [state, setState] = useState({ value: play ? 400 : target, landed: false, rising: play });
+  // it climbs once: a result put right later (answers of a second device) only changes its number
+  const climbed = useRef(false);
   useEffect(() => {
-    if (prefersStill()) {
+    if (!play || climbed.current || prefersStill()) {
       setState({ value: target, landed: false, rising: false });
       return;
     }
@@ -46,6 +48,7 @@ export function useRise(target: number) {
         });
         frame = requestAnimationFrame(step);
       } else {
+        climbed.current = true;
         setState({ value: target, landed: true, rising: false });
       }
     };
@@ -58,7 +61,7 @@ export function useRise(target: number) {
       off();
       cancelAnimationFrame(frame);
     };
-  }, [target]);
+  }, [target, play]);
   return state;
 }
 
@@ -99,15 +102,18 @@ export function ExamEnding({
   result,
   student,
   left,
+  justEnded,
   onFix,
 }: {
   result: ExamResult;
   student: ExamStudent;
   /** How many of its missed questions are still to put right; null when that could not be read. */
   left: number | null;
+  /** The exam ended on this page. Opened again later the score stands there, with no wrong numbers on the way. */
+  justEnded: boolean;
   onFix: (from: Element) => void;
 }) {
-  const { value: shown, landed, rising } = useRise(result.total);
+  const { value: shown, landed, rising } = useRise(result.total, justEnded);
   // trial questions are asked and never scored, so the two sections count fewer than were asked
   const counted = [result.reading, result.math]
     .flatMap((part) => part.domains)
@@ -115,6 +121,12 @@ export function ExamEnding({
   const trial = QUESTIONS - counted;
   const gain = result.improvement;
   const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  const showAll = () => {
+    // the button moves a long way down the page: the keyboard goes to the first skill it brought
+    if (!all) requestAnimationFrame(() => list.current?.querySelectorAll("a")[3]?.focus());
+    setAll(!all);
+  };
   // the result sits under a settled sky: full night in dark mode, full day in light (founder,
   // 2026-11-28), whatever hour the landscape had reached
   useEffect(() => {
@@ -155,7 +167,7 @@ export function ExamEnding({
         {result.reinforce.length > 0 && (
           <div className={`${s.block} ${s.rise}`} style={{ animationDelay: "350ms" }}>
             <h2 className={s.label}>What cost you the most points</h2>
-            <ul className={s.steps}>
+            <ul className={s.steps} ref={list}>
               {(all ? result.reinforce : result.reinforce.slice(0, 3)).map((skill, i) => (
                 <li key={skill.skillId}>
                   <Link
@@ -181,7 +193,7 @@ export function ExamEnding({
             {/* Free's questions used up: a review asks some, so it is not offered (as in the Mistake Log) */}
             {(left === 0 || !student.out) && <ExamFix left={left} onFix={onFix} />}
             {result.reinforce.length > 3 && (
-              <button type="button" className={s.quiet} onClick={() => setAll(!all)}>
+              <button type="button" className={s.quiet} onClick={showAll}>
                 {all ? "Show 3" : `See all ${result.reinforce.length}`}
               </button>
             )}
