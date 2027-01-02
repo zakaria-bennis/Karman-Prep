@@ -1,0 +1,122 @@
+/*
+ * The one sliding choice (Seg.tsx): a tray of glass, each choice 44 tall on one line, and a lens that slides to
+ * the chosen one (DESIGN.md 7). On a phone the tray takes the whole width and its choices share it; when they
+ * need more than that it slides sideways under the finger, and its soft edge shows that there is more.
+ */
+.seg {
+  position: relative;
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 14px;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow:
+    var(--lift),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+.seg::-webkit-scrollbar {
+  display: none;
+}
+
+/* on a panel that is glass already: a sunk tray, no second glass */
+.seg[data-sunk] {
+  background: var(--hover);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+}
+
+.seg.seg button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.seg button > span:last-child {
+  position: relative;
+}
+
+.seg button small {
+  margin-left: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.lens {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--lens);
+  box-shadow:
+    var(--lens-shade),
+    inset 0 0 0 1px var(--lens-edge);
+}
+
+/* the tray clips at its sides, so the ring is drawn just inside (DESIGN.md 10) */
+.seg.seg button:focus-visible {
+  outline-offset: -3px;
+}
+
+.seg.seg button:active:not([aria-checked="true"], :disabled) {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.seg button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 699px) {
+  .seg {
+    display: flex;
+    justify-self: stretch;
+    width: 100%;
+  }
+
+  .seg.seg button {
+    flex: 1 0 auto;
+    padding: 0 12px;
+  }
+
+  /* more to the side: that side of the tray fades out */
+  .seg[data-more="end"] {
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 36px);
+    mask-image: linear-gradient(to left, transparent, #000 36px);
+  }
+
+  .seg[data-more="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px);
+    mask-image: linear-gradient(to right, transparent, #000 36px);
+  }
+
+  .seg[data-more="both"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 36px calc(100% - 36px),
+      transparent
+    );
+    mask-image: linear-gradient(to right, transparent, #000 36px calc(100% - 36px), transparent);
+  }
+}

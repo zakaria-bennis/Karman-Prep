@@ -498,11 +498,12 @@
   font-weight: 500;
 }
 
-/* on a phone the sentence that says what an empty area is for is read, not glanced at: 15 px
-   (phone-first rule; measured at 13 px on 2026-12-02) */
+/* on a phone the sentence that says what an empty area is for is read, not glanced at (measured at 13 px on
+   2026-12-02): the size of everything one reads */
 @media (max-width: 699px) {
   .none p {
-    font-size: 15px;
+    font-size: 16px;
+    line-height: 1.5;
   }
 }
 
@@ -538,6 +539,10 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  /* a long press picks up no words and opens no menu over them */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition:
     transform 0.2s var(--out, ease-out),
     filter 0.2s var(--out, ease-out),
@@ -574,6 +579,36 @@
   width: 19px;
   height: 19px;
   stroke-width: 2.4;
+}
+
+/* on a phone: the three sizes of words (13, 16, 20), and on the narrowest ones the words get the room the sides
+   had, so a button stays on one line (founder, 2027-01-01) */
+@media (max-width: 699px) {
+  .go.go.start {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .go.go,
+  .quiet.quiet,
+  .danger.danger {
+    padding-inline: 16px;
+  }
+}
+
+/* narrower than any phone's own width: a small one with Safari's text made larger. A label too long for the whole
+   width goes on in a second line there; it never leaves the screen and is never cut */
+@media (max-width: 299px) {
+  .go.go,
+  .quiet.quiet,
+  .danger.danger {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+    text-wrap: balance;
+    white-space: normal;
+  }
 }
 
 /* hover is for a mouse: on a touch screen it would stick after the tap */
@@ -671,13 +706,15 @@
 
 /* loading: the words stay, unseen, so the button keeps its size; a small ring turns in their place */
 .go.go[aria-busy="true"],
-.quiet.quiet[aria-busy="true"] {
+.quiet.quiet[aria-busy="true"],
+.danger.danger[aria-busy="true"] {
   color: transparent;
   cursor: default;
 }
 
 .go[aria-busy="true"]::after,
-.quiet[aria-busy="true"]::after {
+.quiet[aria-busy="true"]::after,
+.danger[aria-busy="true"]::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -692,6 +729,16 @@
 
 .quiet[aria-busy="true"]::after {
   border-color: var(--kit-ink);
+  border-right-color: transparent;
+}
+
+.danger[aria-busy="true"]::after {
+  border-color: #fffdf8;
+  border-right-color: transparent;
+}
+
+:global([data-kp-mode="dark"]) .danger[aria-busy="true"]::after {
+  border-color: #2a0d09;
   border-right-color: transparent;
 }
 
@@ -743,7 +790,8 @@
   }
 
   .go[aria-busy="true"]::after,
-  .quiet[aria-busy="true"]::after {
+  .quiet[aria-busy="true"]::after,
+  .danger[aria-busy="true"]::after {
     animation-duration: 2.4s;
   }
 }
