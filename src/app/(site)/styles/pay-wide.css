@@ -21,20 +21,6 @@
     z-index: 2;
     bottom: 16px;
   }
-  /* what runs under the waiting button melts away there; once the button is in its own place nothing is behind this */
-  .ks .co-pay::after {
-    content: "";
-    position: sticky;
-    z-index: 1;
-    bottom: 0;
-    height: 112px;
-    margin-top: -112px;
-    pointer-events: none;
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    -webkit-mask: linear-gradient(transparent, #000 36px);
-    mask: linear-gradient(transparent, #000 36px);
-  }
   .ks .co .co-pay > :is(.co-under, .co-legal, .rs-form-msg, .co-again) {
     position: relative;
     z-index: 2;
@@ -46,11 +32,16 @@
     position: relative;
     bottom: auto;
   }
-  html[data-keys] .ks .co-pay::after {
-    display: none;
+  /* letters at twice their size leave a window too low to give a strip of it away */
+  @media (max-height: 520px) {
+    .ks .co .co-go {
+      position: relative;
+      bottom: auto;
+    }
   }
-  html:has(.co) {
-    scroll-padding-bottom: 88px;
+  /* a field reached with Tab stops above the waiting button, not under it */
+  .ks .co-pay :is(input, iframe, a) {
+    scroll-margin-bottom: 88px;
   }
   .ks .co .co-tag {
     min-height: 44px;
@@ -72,10 +63,47 @@
   }
 }
 
-/* (the melting strip above takes one gap's room of its own at the foot of the payment: given back here) */
-@media (min-width: 641px) {
-  .ks .co > .co-pay {
-    margin-bottom: -14px;
+/* what runs under the waiting button melts away there, until the last line of the payment comes up. A browser
+   without timelines, or Reduce motion, shows the button alone */
+@supports (animation-timeline: view()) {
+  @media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
+    .ks .co-pay {
+      timeline-scope: --co-end;
+    }
+    .ks .co-legal {
+      view-timeline: --co-end;
+    }
+    .ks .co > .co-pay {
+      margin-bottom: -14px;
+    }
+    .ks .co-pay::after {
+      content: "";
+      position: sticky;
+      z-index: 1;
+      bottom: 0;
+      height: 112px;
+      margin-top: -112px;
+      opacity: 0;
+      pointer-events: none;
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      -webkit-mask: linear-gradient(transparent, #000 36px);
+      mask: linear-gradient(transparent, #000 36px);
+      animation: co-melt linear both;
+      animation-timeline: --co-end;
+      animation-range: entry 0% entry 100%;
+    }
+    html[data-keys] .ks .co-pay::after {
+      display: none;
+    }
+  }
+}
+@keyframes co-melt {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -115,12 +143,6 @@
 
 /* from here the bill stands beside the payment, and stays there while the payment scrolls */
 @media (min-width: 840px) {
-  .ks.lit:has(.co) .hd {
-    background: none;
-  }
-  .ks.lit:has(.co) .hd::before {
-    bottom: -24px;
-  }
   .ks .rs-page:has(.co) {
     padding-top: 92px;
     padding-bottom: 32px;
