@@ -11,7 +11,7 @@ import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import lib from "./_portal/library.module.css";
 import shell from "./_portal/shell.module.css";
 import { TabSkeleton } from "./_portal/TabSkeleton";
-import { PLACE_KEYS } from "./_portal/libraryPlace";
+import { PLACE_KEYS } from "./_portal/libraryPlaceKeys";
 import l from "./loading.module.css";
 
 export default function Loading() {

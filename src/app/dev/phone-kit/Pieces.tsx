@@ -2,15 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+// The portals' own order: portal.css, the fonts, the shell's sheet, then the kit's pieces. In another order the build
+// cuts the shared sheets differently for every page, and 78 pages took 4 to 31 KB more (2027-01-02).
+import "@/components/portal/portal.css";
+import { portalFontVars } from "@/components/portal/fonts";
+import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { kit, kitRoot, glass } from "@/components/portal-kit/kit";
 import { Actions, IconButton, Row } from "@/components/portal-kit/pieces";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { Seg } from "@/components/portal-kit/Seg";
 import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
-import "@/components/portal/portal.css";
 import toast from "@/components/portal-kit/toast.module.css";
-import { portalFontVars } from "@/components/portal/fonts";
-import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import s from "./pieces.module.css";
 
 const VIEWS = [
