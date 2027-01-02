@@ -231,14 +231,37 @@ describe("back signed in, the account just made", () => {
 });
 
 describe("a new account asked who it is for", () => {
+  const said = () => fetched.mock.calls.filter(([, o]) => String(o?.body).includes("begun"));
+  const card = (name: RegExp) => screen.findByRole("radio", { name });
+  const back = () => act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+
   it("is a student's from that answer on, so no other page asks again", async () => {
-    asStudent.mockClear();
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
-    const mine = await screen.findByRole("radio", { name: /I'm the student/ });
-    expect(asStudent).not.toHaveBeenCalled();
+    const mine = await card(/I'm the student/);
+    expect(said()).toHaveLength(0);
     fireEvent.click(mine);
-    await waitFor(() => expect(asStudent).toHaveBeenCalledOnce());
+    await waitFor(() => expect(said()).toHaveLength(1));
     expect(asParent).not.toHaveBeenCalled();
+  });
+
+  it("is asked still after Back, pressed before the next question came", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    fireEvent.click(await card(/I'm the student/));
+    back();
+    await new Promise((r) => setTimeout(r, 350));
+    expect(said()).toHaveLength(0);
+    expect(await card(/I'm a parent/)).toBeInTheDocument();
+  });
+
+  it("stays at the question when Back is pressed while the account becomes a parent's", async () => {
+    let done = (_: unknown) => {};
+    asParent.mockImplementationOnce(() => new Promise((r) => (done = r)));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    fireEvent.click(await card(/I'm a parent/));
+    await waitFor(() => expect(asParent).toHaveBeenCalled());
+    back();
+    await act(async () => done({ ok: true }));
+    expect(await card(/I'm the student/)).toBeInTheDocument();
   });
 });
 
