@@ -27,7 +27,7 @@ import { ROUTES, SITE_PAGES } from "@/components/site/routes";
 import { clientIp, withinLimit } from "@/lib/security/rate-limit";
 import { siteLock } from "@/lib/site-lock/lock";
 import { isSharedCachePath } from "@/lib/cache/shared";
-import { backstopFrom, isUnknownAddress } from "@/lib/routes/known";
+import { backstopFrom, isUnknownAddress, LOST_HEADER } from "@/lib/routes/known";
 
 /** Dev-only auth bypass. When NODE_ENV !== "production" and
  *  DEV_IMPERSONATE_CLERK_ID is set, the entire Clerk gate is
@@ -207,6 +207,16 @@ const realMiddleware = clerkMiddleware(karmanAuth, {
   authorizedParties: AUTHORIZED_PARTIES,
 });
 
+/** The page for an address the app does not have, with its 404. A page that calls notFound() is sent empty and drawn by
+ *  its code, 3.4 seconds later on a slow phone. Told here that the address is unknown, [...missing] draws its words on
+ *  the server; the address itself is the same one, so what is drawn for it is still only that page (phone speed,
+ *  2027-01-02). */
+function lostPage(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set(LOST_HEADER, "1");
+  return NextResponse.rewrite(request.nextUrl, { status: 404, request: { headers } });
+}
+
 /** After launch: one address (www goes to karmanprep.com), the retired coming-soon page goes home,
  *  marketing pages skip Clerk, and so does an address the app surely does not have, so a signed-out
  *  visitor who mistypes one sees the not-found page, not sign-in ((site)/[...missing]). Everything else
@@ -223,7 +233,7 @@ function launchedMiddleware(request: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(new URL("/", request.url), 307);
   }
   if (isMarketingPage(request)) return NextResponse.next();
-  if (isUnknownAddress(request.nextUrl.pathname, BACKSTOP)) return NextResponse.next();
+  if (isUnknownAddress(request.nextUrl.pathname, BACKSTOP)) return lostPage(request);
   return realMiddleware(request, event);
 }
 

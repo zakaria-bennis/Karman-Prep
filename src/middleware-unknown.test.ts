@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { TOP_SEGMENTS } from "@/lib/routes/known";
+import { LOST_HEADER, TOP_SEGMENTS } from "@/lib/routes/known";
 
 const captured = vi.hoisted(() => ({ clerkPaths: [] as string[] }));
 vi.mock("@clerk/nextjs/server", async (original) => {
@@ -40,7 +40,10 @@ it("after launch, lets a mistyped address past Clerk to the not-found page; real
   for (const p of ["/pricng", "/pricing/x", "/abuot", "/preview/nope", "/settings"]) {
     const r = await run("https://karmanprep.com" + p);
     expect(throughClerk(r), p).toBe(false);
-    expect(r.headers.get("x-middleware-next"), p).toBe("1");
+    // the same address, drawn by the not-found page, with its 404
+    expect(r.status, p).toBe(404);
+    expect(r.headers.get("x-middleware-rewrite"), p).toBe("https://karmanprep.com" + p);
+    expect(r.headers.get(`x-middleware-request-${LOST_HEADER}`), p).toBe("1");
   }
   for (const p of [
     "/dashboard/nope",
