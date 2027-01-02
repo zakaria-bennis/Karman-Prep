@@ -131,7 +131,7 @@ function Exams() {
                   {short(dayDate(child.student, e.day))}
                   {e.rw !== undefined && e.math !== undefined && (
                     <small>
-                      Reading and Writing {e.rw}, Math {e.math}
+                      Reading and Writing {e.rw}, Math&nbsp;{e.math}
                     </small>
                   )}
                 </span>

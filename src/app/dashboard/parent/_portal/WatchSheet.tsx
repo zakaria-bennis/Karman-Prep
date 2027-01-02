@@ -20,7 +20,7 @@ export function WatchSheet({ ask, onClose }: { ask: WatchAsk | null; onClose: ()
             {title}
           </h2>
           <Recording of={session.recording} name={title} />
-          <div className={styles.sheetRow}>
+          <div className={`${styles.sheetRow} ${styles.rowClose}`}>
             <button type="button" className={kit.quiet} onClick={onClose}>
               Close
             </button>

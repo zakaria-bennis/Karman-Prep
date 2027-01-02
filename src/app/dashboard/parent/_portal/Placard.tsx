@@ -2,9 +2,11 @@
 
 // The glass that rises over the page for one thing: writing a message (Sheet.tsx), or booking, moving or
 // canceling a session (BookSheet.tsx). It closes the natural way, by a press outside it or Escape, the Tab
-// key stays inside it, and the focus goes back to the button that opened it.
+// key stays inside it, and the focus goes back to the button that opened it. On a phone it is the sheet every portal
+// has (SheetPhone): on the screen's foot, pulled down, closed by Back, the page behind it still; its cross is here.
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
+import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useParent } from "./context";
 import styles from "./styles";
@@ -26,7 +28,7 @@ export function Placard({
   wide?: boolean;
   children: ReactNode;
 }) {
-  const { still } = useParent();
+  const { still, rail } = useParent();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -75,7 +77,7 @@ export function Placard({
         >
           <motion.div
             ref={box}
-            className={styles.sheet}
+            className={`${styles.sheet} ${sheetPhone}`}
             data-wide={wide || undefined}
             role="dialog"
             aria-modal="true"
@@ -86,6 +88,16 @@ export function Placard({
             exit={still ? undefined : { y: 40, opacity: 0 }}
             transition={still ? STILL : OPEN}
           >
+            <SheetPhone onClose={onClose} />
+            {!rail && (
+              <div className={styles.cross}>
+                <button type="button" aria-label="Close" onClick={onClose}>
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                  </svg>
+                </button>
+              </div>
+            )}
             {children}
           </motion.div>
         </motion.div>

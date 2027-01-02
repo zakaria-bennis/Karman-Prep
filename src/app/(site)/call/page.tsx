@@ -45,7 +45,7 @@ export default async function CallPage({
       }
     : null;
   return (
-    <SitePage kind="lit" noTheme className={litFonts}>
+    <SitePage kind="lit" noTheme className={`${litFonts} tight`}>
       <section className="sect pg-sect pg-end pv-close pv-alone" id="top" aria-labelledby="call-h">
         <div className="mist" aria-hidden="true" />
         <div className="pg-in">

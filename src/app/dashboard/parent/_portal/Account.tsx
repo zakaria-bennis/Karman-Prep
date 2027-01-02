@@ -49,6 +49,7 @@ import {
   disconnectStudentAction,
 } from "../invite-actions";
 import { CodeForm, SeatBilling, SeatLink } from "./LinkFirst";
+import { Meanwhile } from "./Meanwhile";
 import { StillPaying } from "./StillPaying";
 import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
@@ -303,10 +304,12 @@ function Plan() {
         dark={dark}
         onPlanChanged={refresh}
         fallback={
-          <Group title="Plan">
-            {planRow}
-            {billing}
-          </Group>
+          <Meanwhile receipts={b.payments.length - others.length}>
+            <Group title="Plan">
+              {planRow}
+              {billing}
+            </Group>
+          </Meanwhile>
         }
       />
       <Group>

@@ -180,9 +180,9 @@
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--kc-row-color);
+  background: var(--kc-disc, var(--kc-row-color)); /* as a row's circle (list.css) */
   box-shadow: var(--kc-table-disc-shadow);
-  color: var(--kc-list);
+  color: color-mix(in srgb, var(--kc-row-color) var(--kc-disc-tint, 0%), var(--kc-list));
   cursor: pointer;
   touch-action: none;
 }

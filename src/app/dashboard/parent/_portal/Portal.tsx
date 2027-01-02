@@ -34,6 +34,7 @@ import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
+import { afterTheWayBack } from "@/app/dashboard/student/_portal/play/backCloses";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, isBooking, OneChild, type Ask, type ParentPortal } from "./context";
@@ -53,6 +54,7 @@ import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
 import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
+import { Opening, PageGlass } from "./Opening";
 
 const NONE: [] = [];
 
@@ -139,15 +141,17 @@ export default function Portal({
     else window.history.pushState(null, "", url);
     firstPage.current = false;
   }, [page, child?.id]);
-  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays
+  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays. On a
+  // phone the sheet takes that step itself (portal-kit/SheetPhone.tsx)
   const over = useRef(false);
   useEffect(() => {
     const open = asking !== null;
     if (open === over.current) return;
     over.current = open;
-    if (open) window.history.pushState({ placard: true }, "", window.location.href);
+    const phone = window.matchMedia("(max-width: 699px)").matches;
+    if (open && !phone) window.history.pushState({ placard: true }, "", window.location.href);
     // closed by its own button: its step goes too, unless another page took its place
-    else if (window.history.state?.placard) window.history.back();
+    else if (!open && window.history.state?.placard) window.history.back();
   }, [asking]);
   // Back or forward: the page the address names, if this child has it
   const firstChild = data.children[0]?.id;
@@ -209,8 +213,12 @@ export default function Portal({
     const t = window.setTimeout(() => setNote(null), 3600);
     return () => window.clearTimeout(t);
   }, [note]);
-  // after something sent or saved: the page stays as it is, never dimmed
-  const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
+  // after something sent or saved: the page stays as it is, never dimmed. Once a closing sheet's step is taken back:
+  // the router drops what it reads when the browser moves meanwhile
+  const refresh = useCallback(
+    () => afterTheWayBack(() => quietly(() => router.refresh())),
+    [router]
+  );
   useFresh(data, child?.upcoming ?? NONE, refresh, page === "chat");
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {
@@ -284,6 +292,7 @@ export default function Portal({
     (m) => m.from !== "parent" && !m.readAt
   ).length;
   const several = !!child && data.children.length > 1;
+  const offBar = page === "guarantee" && !barOf(child).includes(page);
   const who = data.parent.firstName || data.parent.email || "You";
 
   const next = pending && opening !== child?.id && data.children.find((c) => c.id === opening);
@@ -414,7 +423,7 @@ export default function Portal({
           <div
             className={`${shell.crumbs} ${styles.crumbs}`}
             data-names={several || undefined}
-            data-back={page === "day" || undefined}
+            data-back={page === "day" || offBar || undefined}
           >
             {child && page === "home" ? (
               <h1 className={several ? styles.hidden : shell.title} key={child.id}>
@@ -423,20 +432,26 @@ export default function Portal({
             ) : child && page === "day" ? (
               <PageBar from={LABEL.progress} onBack={() => go("progress")} name={LABEL.day} />
             ) : (
-              <h1 className={shell.title} key={page}>
-                {child || page === "account" ? LABEL[page] : "Welcome"}
-              </h1>
+              <>
+                <h1 className={shell.title} key={page}>
+                  {child || page === "account" ? LABEL[page] : "Welcome"}
+                </h1>
+                {/* a taught family's Guarantee is not on the phone's bar: the way back is where it was opened from */}
+                {offBar && (
+                  <PageBar from={LABEL.progress} onBack={() => go("progress")} only="phone" />
+                )}
+              </>
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
-          {!mounted ? null : !child && page !== "account" ? (
+          {!mounted ? (
+            <PageGlass page={page} child={child} />
+          ) : !child && page !== "account" ? (
             <div className={styles.page}>
               <LinkFirst />
             </div>
           ) : next ? (
-            <p className={shell.title} role="status">
-              Opening {next.firstName}
-            </p>
+            <Opening name={next.firstName} page={page} />
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div

@@ -438,3 +438,109 @@
     transform: none;
   }
 }
+
+/* ---- a phone: words 16 and 13, every press 44 tall ---- */
+@media (max-width: 699px) {
+  p.small,
+  .told {
+    font-size: 16px;
+  }
+
+  /* no word is left alone on a last line */
+  .piece {
+    text-wrap: pretty;
+  }
+
+  .portal .glassBtn,
+  .told {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .portal .more {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  /* Ask, beside a heading: a button that looks like one */
+  .portal button.more {
+    padding: 0 16px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--lens-edge);
+  }
+
+  .input {
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  /* an address in a sentence takes a whole fingertip, without moving the line */
+  .small a {
+    padding-block: 12px;
+  }
+
+  /* who is opening is the name lit at the top; the page's glass stands where the words will */
+  .opening {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.openingPage {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .openingPage {
+    display: grid;
+    gap: var(--pad);
+  }
+
+  /* it runs on under the bar to the screen's foot, and never makes the page longer than the screen */
+  .main:has(> .openingPage) {
+    grid-auto-rows: max-content;
+    height: var(--win-h);
+    overflow: clip;
+  }
+
+  .openingPage > i {
+    --glass: var(--piece-glass);
+    display: block;
+    border-radius: var(--r-piece);
+  }
+}
+
+/* an area with nothing in it yet: on a phone it is as tall as its sentence */
+.empty {
+  display: grid;
+}
+
+@media (max-width: 699px) {
+  .empty > div {
+    padding: 16px 12px;
+  }
+
+  .empty p {
+    text-wrap: balance;
+  }
+}
+
+/* a paying parent's plan while its card and receipts load (Meanwhile.tsx): glass on a phone, until it is late */
+.meanwhile,
+.meanwhile > div:first-child {
+  display: contents;
+}
+
+.meanwhile[data-late] > .openingPage {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .meanwhile:not([data-late]) > div:first-child {
+    display: none;
+  }
+}

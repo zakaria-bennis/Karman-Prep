@@ -55,7 +55,11 @@ export function Piece({
 
 /** Nothing to show yet: what will appear here, in one line. */
 export function Empty({ children }: { children: ReactNode }) {
-  return <KitEmpty>{children}</KitEmpty>;
+  return (
+    <div className={styles.empty}>
+      <KitEmpty>{children}</KitEmpty>
+    </div>
+  );
 }
 
 const CHEVRON = (
