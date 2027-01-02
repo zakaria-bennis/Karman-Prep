@@ -4,12 +4,14 @@
  * and background, so the buttons are named through their parent.)
  */
 .screen {
+  /* the trial bar's row at the top (trial.module.css), none without it: the card's title stood under it */
+  --over: max(0px, calc(100dvh / var(--text-k, 1) - var(--win-h, 100dvh)));
   position: fixed;
   z-index: 8;
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: calc(20px + var(--over)) 20px 20px;
   background: rgb(8 6 24 / 0.62);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
   backdrop-filter: blur(14px) saturate(1.3);
@@ -74,14 +76,11 @@
   );
 }
 
-.card h2 {
+/* twice: it also opens inside the Library's frame, whose own headings are smaller and lighter, and which of the two
+   files comes last is the build's choice (library.module.css) */
+.card.card h2 {
   margin: 0;
   font: 750 34px/1.1 var(--font-heading);
-}
-
-/* it opens inside the Library's frame, whose own headings are lighter (library.module.css) */
-.card.card h2 {
-  font-weight: 750;
 }
 
 .card p {
@@ -205,7 +204,7 @@
 }
 
 @media (max-width: 599px) {
-  .card h2 {
+  .card.card h2 {
     font-size: 28px;
   }
 }
@@ -216,7 +215,7 @@
 @media (max-width: 700px), ((max-height: 800px) and (not ((min-width: 960px) and (hover: hover)))) {
   .screen {
     --bar: calc(max(12px, env(safe-area-inset-bottom)) + 88px);
-    padding: 12px 12px var(--bar);
+    padding: calc(12px + var(--over)) 12px var(--bar);
   }
   .card {
     --h: min(580px, calc(var(--win-h, 100dvh) - 12px - var(--bar)));

@@ -8,7 +8,7 @@ import type { ChooseStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
 import { plainOf } from "../words";
-import { HOLD, SHAKE, feel, useLater, useNumberKeys, useSprings } from "./kit";
+import { HOLD, SHAKE, feel, toldApart, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -79,6 +79,7 @@ export function Choose({ step, right, wrong }: StepProps<ChooseStep>) {
               type="button"
               className={s.option}
               data-tile={i + 1}
+              aria-label={toldApart(step.options, i)}
               data-state={
                 i === picked
                   ? "right"

@@ -4,6 +4,7 @@
 // grammar list, Today. The player's code and the lesson itself load on the first open.
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
+import { dropSecondTap } from "../secondTap";
 import { playableFor } from "@/lib/lessons/playable";
 import type { Playable } from "@/lib/lessons/steps";
 
@@ -36,6 +37,7 @@ export function useLessonPlayer(
       part={up.part}
       onClose={(finished) => {
         setUp(null);
+        dropSecondTap();
         onClosed?.(up.lesson.id, finished);
       }}
     />

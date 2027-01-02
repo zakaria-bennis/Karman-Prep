@@ -164,6 +164,12 @@ const ICONS = {
     </>
   ),
   check: <path d="M5 12.500l4.500 4.500L19 7.500" strokeWidth="2.200" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.500" strokeWidth="2" />
+      <path d="M12 7.500V12l3 2" strokeWidth="2" />
+    </>
+  ),
   go: <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" strokeWidth="2" />,
 } satisfies Record<string, ReactNode>;
 export type IconName = keyof typeof ICONS | "trial" | "endless" | "word";
@@ -432,6 +438,8 @@ export function Today() {
     daily: !!real?.today.dailyDone || here.daily === dayOf("daily"),
     challenge: !!real?.today.challengeDone || here.challenge === dayOf("challenge"),
   };
+  // begun today and not finished: said as Today says it
+  const dailyLeft = done.daily ? undefined : real?.begun?.daily;
   const playingKey = useRef<string | null>(null);
   const { layer, play } = usePlay(undefined, (finished) => {
     const key = playingKey.current;
@@ -462,7 +470,16 @@ export function Today() {
       )}
       <ul>
         {TASKS.map((task) => (
-          <li key={task.key} className={styles.task} data-done={done[task.key] || undefined}>
+          <li
+            key={task.key}
+            className={styles.task}
+            data-done={done[task.key] || undefined}
+            // reached with the keyboard, marked here: asked of the style sheet (:has) it cost every frame on a phone
+            onFocus={(e) => {
+              if (e.target.matches(":focus-visible")) e.currentTarget.dataset.key = "";
+            }}
+            onBlur={(e) => delete e.currentTarget.dataset.key}
+          >
             {done[task.key] ? (
               <span className={styles.tile} data-done>
                 <Icon name="check" size={48} />
@@ -472,11 +489,17 @@ export function Today() {
             )}
             <span className={styles.taskWords}>
               <b>{task.name}</b>
-              <span>{done[task.key] ? "Done for today" : task.what}</span>
+              <span>
+                {done[task.key]
+                  ? "Done for today"
+                  : task.key === "daily" && dailyLeft
+                    ? `${dailyLeft.answered} of ${dailyLeft.total} done`
+                    : task.what}
+              </span>
             </span>
             {!done[task.key] && (
               <GoButton
-                label={`Start ${task.name}`}
+                label={`${task.key === "daily" && dailyLeft ? "Keep going with" : "Start"} ${task.name}`}
                 onDone={() => {
                   // the stand-in page only marks it done, and Upgrade is a sheet over the page:
                   // both stay here (false), so the button is ready again at once
@@ -493,7 +516,7 @@ export function Today() {
                   return playTask(task.key);
                 }}
               >
-                Start
+                {task.key === "daily" && dailyLeft ? "Keep going" : "Start"}
               </GoButton>
             )}
           </li>

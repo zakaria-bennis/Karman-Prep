@@ -6,6 +6,7 @@
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import kit from "@/components/portal-kit/kit.module.css";
 import { prefersStill } from "@/lib/painting/motion";
@@ -15,6 +16,7 @@ import { Compass } from "./Compass";
 import { usePlay } from "./usePlay";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
+import { readLeft } from "./strategyLeft";
 import s from "./strategy.module.css";
 
 export function StrategyStart({ skillId }: { skillId: string }) {
@@ -25,6 +27,19 @@ export function StrategyStart({ skillId }: { skillId: string }) {
   const start = useRef<HTMLButtonElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const { layer, play } = usePlay();
+  // left halfway: how many are answered, read again when the quiz over this page is left
+  const [answered, setAnswered] = useState(0);
+  const playing = !!layer;
+  useEffect(() => {
+    if (!quiz?.length || playing) return;
+    let live = true;
+    void readLeft(skillId, quiz).then(
+      (left) => live && setAnswered(left?.answers.filter(Boolean).length ?? 0)
+    );
+    return () => {
+      live = false;
+    };
+  }, [skillId, quiz, playing]);
 
   useEffect(() => {
     let live = true;
@@ -55,7 +70,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
 
   const back = () => (hasEarlierPage() ? router.back() : router.push("/dashboard/student"));
   return (
-    <div className={s.page} ref={page} data-flow-stage="">
+    <div className={`${portalFontVars} ${s.page}`} ref={page} data-flow-stage="">
       <QuizWorld />
       <div className={s.top}>
         <PageBar onBack={back} />
@@ -75,7 +90,9 @@ export function StrategyStart({ skillId }: { skillId: string }) {
         ) : (
           <>
             <p data-rise>
-              {quiz.length} {quiz.length === 1 ? "question" : "questions"}
+              {answered > 0
+                ? `${answered} of ${quiz.length} done`
+                : `${quiz.length} ${quiz.length === 1 ? "question" : "questions"}`}
             </p>
             <button
               ref={start}
@@ -101,7 +118,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
                 )
               }
             >
-              Start
+              {answered > 0 ? "Keep going" : "Start"}
             </button>
           </>
         )}

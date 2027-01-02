@@ -170,7 +170,8 @@ describe("the portal's light or dark, kept in this browser", () => {
   it("is kept for the student's own portal", () => {
     render(<Portal data={null} />);
     expect(localStorage.getItem("karman-portal-mode")).toBe("dark");
-    expect(localStorage.getItem("karman-site-theme")).toBe("dark");
+    // dark is only how it opened: nobody chose it, so the website stays as it was
+    expect(localStorage.getItem("karman-site-theme")).toBeNull();
   });
   it("is not kept while an admin views as the student: the admin's own stays", () => {
     localStorage.setItem("karman-portal-mode", "light");

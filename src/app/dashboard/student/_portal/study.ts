@@ -19,6 +19,8 @@ const tell = () => heard.forEach((t) => t());
 const kept = () => (window.history.state as { kpStudy?: Study } | null)?.kpStudy ?? null;
 
 export const openStudy = (mode: Study["mode"], from: string) => {
+  // a double tap opened it twice, and Back then had to be pressed twice (found 2027-01-01)
+  if (now?.mode === mode && kept()?.mode === mode) return;
   now = { mode, from };
   window.history.pushState({ kpStudy: now }, "", window.location.href);
   tell();

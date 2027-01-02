@@ -220,3 +220,14 @@ it("opens every signed-in screen on the place of the day, and on a new one the n
   expect(at()).toBeNull();
   vi.useRealTimers();
 });
+
+it("leaves the website alone when a portal only opens dark, until light or dark is chosen", () => {
+  keepMode(true, true);
+  keepMode(true, true);
+  expect(keptMode("/dashboard/student")).toBe("dark");
+  expect(keptMode("/")).toBeNull();
+  keepMode(false, true);
+  expect(keptMode("/")).toBe("light");
+  keepMode(true, true);
+  expect(keptMode("/")).toBe("dark");
+});

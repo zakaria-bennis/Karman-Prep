@@ -95,13 +95,14 @@ export async function dateAskWithHours(
   return { ...ask, hours };
 }
 
-/** For a student with Private hours: whether their one move to a later SAT date is still theirs. Null for
- *  everyone else, with no date yet, and while something else keeps Pro open for them. */
+/** For a student with Private hours: whether their one move to a later SAT date is still theirs (`left`), and the
+ *  date it is counted from (`day`), which stands also while they have no date ticked. Null for everyone else,
+ *  with no date yet, and while something else keeps Pro open for them. */
 export async function ownMoveLeft(
   clerkId: string,
   now: Date = new Date(),
   from: PlanDataSource = supabasePlanDataSource()
-): Promise<boolean | null> {
+): Promise<{ left: boolean; day: string } | null> {
   const source = readOnce(from);
   const held = (await source.grants(clerkId)).filter(
     (g) => g.source === "purchase" && PRIVATE.includes(g.planId) && isGrantCurrent(g, now)
@@ -114,8 +115,14 @@ export async function ownMoveLeft(
   ]);
   if (plan.sources.some((s) => s.kind !== "purchase" && s.planId !== "practice")) return null;
   // one package that would follow the next date is enough
-  const each = held.map((g) => moveLeft({ saved, moves, since: g.startsAt }, now));
-  return each.includes(null) ? null : each.includes(true);
+  const each = held.map((g) => {
+    const input = { saved, moves, since: g.startsAt };
+    return { left: moveLeft(input, now), day: accessDateOf(input).day };
+  });
+  if (each.some((e) => e.left === null)) return null;
+  const theirs = each.filter((e) => e.left);
+  const days = (theirs.length ? theirs : each).flatMap((e) => e.day ?? []).sort();
+  return days[0] ? { left: theirs.length > 0, day: days[0] } : null;
 }
 
 export interface StudentAsk extends DateAsk {

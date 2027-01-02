@@ -20,6 +20,8 @@
 // finishing are the kind the research finds can backfire (Deci, Koestner and Ryan 1999). So answers pay a
 // little more, level-ups more, and finishing and the streak less; the week's total stays about the same.
 
+import { SET_SIZE, TOP_LEVEL } from "@/lib/play/mastery";
+
 export type CoinActivity =
   | "skill-set"
   | "daily-ten"
@@ -144,6 +146,21 @@ export function streakLine(days: number): { label: string; coins: number } {
     coins: Math.min(COIN_STAND_INS.streakCap, days * COIN_STAND_INS.streakPerDay),
   };
 }
+
+/** The most a skill set can pay at this level: every question hard, new and right, and the level it can lift. The
+ *  skill's page said "Up to 120" to everyone, and a set paid 414 (found 2027-01-01). */
+export const setPaysUpTo = (level: number, multiplier: number): number =>
+  coinsFor({
+    activity: "skill-set",
+    answers: Array.from({ length: SET_SIZE }, () => ({
+      ok: true,
+      difficulty: 7,
+      level,
+      before: 0,
+    })),
+    levelsUp: level < TOP_LEVEL ? 1 : 0,
+    multiplier,
+  }).total;
 
 type Line = { label: string; coins: number };
 const isMultiplier = (l: Line) => l.label.startsWith("Multiplier ×");

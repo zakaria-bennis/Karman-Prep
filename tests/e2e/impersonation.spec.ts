@@ -52,7 +52,7 @@ test.describe("admin impersonation", () => {
     // the page should render the target's seeded data.
     await expect(page).toHaveURL(/\/dashboard\/student/);
     // The student portal renders for the target, its menu first (Library is on every plan).
-    await expect(page).toHaveTitle(/Your portal/);
+    await expect(page).toHaveTitle("Homework | Karman");
     await expect(page.getByRole("button", { name: "Library" }).first()).toBeVisible();
 
     // ── 4. Navigate to /learn while still impersonated ─────

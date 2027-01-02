@@ -12,6 +12,8 @@ export interface NextSet {
   aim?: Aim;
   /** The study plan asks for it; otherwise it is where the student has points to gain. */
   planned: boolean;
+  /** Nothing of it answered yet: "Needs practice" would say what nobody knows, and its own page says "Not started". */
+  fresh?: true;
 }
 
 type Know = Parameters<typeof workOn>[1];
@@ -21,7 +23,15 @@ const wait = (from: number) => (from > 0 ? 100 + from : -from);
 
 export function nextSet(
   section: Section72,
-  { work = [], ...know }: Know & { work?: readonly RealWork[] }
+  {
+    work = [],
+    tried,
+    ...know
+  }: Know & {
+    work?: readonly RealWork[];
+    /** Skills with an answer in them, by name: one practiced and short of Bronze is not "Not started". */
+    tried?: readonly string[];
+  }
 ): NextSet {
   const due = work
     .filter(
@@ -41,5 +51,12 @@ export function nextSet(
       planned: true,
     };
   const weak = workOn(section, know);
-  return { skillId: weak.id, name: weak.name, planned: false };
+  return {
+    skillId: weak.id,
+    name: weak.name,
+    planned: false,
+    ...((know.levels[weak.name] ?? 0) === 0 && !tried?.includes(weak.name)
+      ? { fresh: true as const }
+      : {}),
+  };
 }

@@ -36,6 +36,10 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.min {
+  white-space: nowrap;
+}
+
 .start.start {
   flex: none;
 }

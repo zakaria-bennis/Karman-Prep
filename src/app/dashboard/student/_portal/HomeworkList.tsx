@@ -6,8 +6,8 @@ import { useState } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { DailyTen, Item } from "./HomeworkBits";
 import { ChallengeCard } from "./HomeworkChallenge";
-import type { HomeworkDay, Work } from "./homeworkData";
-import { DAILY, startOf } from "./homeworkStart";
+import { lessonLines, type HomeworkDay, type Work } from "./homeworkData";
+import { startOf, DAILY } from "./homeworkStart";
 import { asksOut, held, laterExam } from "./nextTask";
 import { usePortalData } from "./portalData";
 import type { useBegun } from "./useBegun";
@@ -23,9 +23,12 @@ export function HomeworkList({
   extra,
   planned,
   behind,
+  known,
   has,
   onStart,
 }: {
+  /** The day did load, and a tutor is found: an empty one is truly empty. */
+  known: boolean;
   /** A level check left half way comes before all of it. */
   behind: boolean;
   /** How far the student got in what they left (useBegun.ts). */
@@ -69,14 +72,17 @@ export function HomeworkList({
             out={asksOut(w, out)}
             begun={has.begun(w.id, startOf(w, real))}
             midway={has.midLesson(w)}
-            onStart={planned && day.from > 0 ? undefined : onStart}
+            // the plan's own days to come are a forecast; a teacher's work can be done early
+            onStart={planned && day.from > 0 && w.task ? undefined : onStart}
           />
         ))}
       </ul>
     );
   const done = [...extra, ...day.work.filter((w) => w.state === "done")];
+  const nothing = known && !left.length && !done.length && !daily && !challenge;
   return (
     <>
+      {nothing && <p className={styles.nothing}>{lessonLines(day).join(", ") || "Nothing due"}</p>}
       {list(ofClass)}
       {/* the challenge question leads the day, then the Daily 10. The first one left is the big card with the one
           bright Start; a level check left half way comes before both */}

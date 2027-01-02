@@ -69,7 +69,7 @@ export type Pass = {
 export const PASSES: Pass[] = [
   {
     name: "Streak saver",
-    does: "Keeps your streak through one missed day",
+    does: "Keeps your streak through one more missed day",
     price: 1500,
     limit: "1 every 2 weeks",
     everyDays: 14,

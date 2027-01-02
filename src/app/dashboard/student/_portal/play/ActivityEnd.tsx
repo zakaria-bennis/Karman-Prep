@@ -13,6 +13,7 @@
 //   Next    one big button: in the answers' pane on a computer, at the foot of the screen on a phone. The
 //           others are small, under the answers.
 // No time or pace is shown for a skill set. With less motion asked for, nothing moves.
+import { useLateTap } from "./useLateTap";
 import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
@@ -135,7 +136,9 @@ export function nextFor(view: EndView, share: number, a: EndActions) {
     ? [
         {
           label: `Next: ${a.next.name}`,
-          note: a.next.minutes ? `${a.next.minutes} min` : undefined,
+          note: a.next.minutes
+            ? `${a.next.lesson ? "Lesson, " : ""}${a.next.minutes} min`
+            : undefined,
           onClick: a.next.go,
         },
       ]
@@ -226,6 +229,7 @@ export function ActivityEnd({
   /** Opens an answer's question with its explanation, by its place in the list: a review of mistakes. */
   onOpen?: (at: number) => void;
 }) {
+  useLateTap();
   const root = useRef<HTMLDivElement>(null);
   const ringSvg = useRef<SVGSVGElement>(null);
   const corner = useRef<HTMLDivElement>(null);

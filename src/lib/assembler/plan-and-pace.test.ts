@@ -176,8 +176,10 @@ describe("time trials", { timeout: 60_000 }, () => {
     expect(gone).not.toHaveProperty("passing");
   });
 
-  it("count every question they were handed in with, left blank or not", async () => {
+  it("count every question of a round whose time ran out, left blank or not", async () => {
     const view = (await start("math"))!;
+    const run = db.tables.quiz_runs.find((r) => r.id === view.id)!;
+    run.started_at = new Date(Date.now() - 2 * 3_600_000).toISOString();
     const ids = view.sections[0].questions.map((q) => q.id);
     const done = await actionSubmitRunSection({
       runId: view.id,

@@ -42,6 +42,7 @@ import {
   type RealSitting,
   type Session,
   type Span,
+  numbered,
 } from "./mistakeLogData";
 import { NOT_SAVED, saveMark } from "./saveMark";
 import styles from "./mistakeLog.module.css";
@@ -71,6 +72,7 @@ import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
 import { useStill } from "@/lib/painting/useStill";
+import { usesKeys } from "./keepFocus";
 import kit from "@/components/portal-kit/kit.module.css";
 
 /** How many rows are shown before "Show earlier" is pressed, and how many each press adds. */
@@ -151,6 +153,9 @@ function MistakeLog({
     };
   });
   const { span, shown: what, sift } = filter;
+  /** What is open, and which arrow was pressed in it: 1 after, -1 before. */
+  const sheet = useRef<HTMLDivElement>(null);
+  const stepped = useRef(0);
   const [openSession, setOpenSession] = useState<string | null>(null);
   /** Whether the open sitting shows its questions, not its overview. */
   const [listing, setListing] = useState(false);
@@ -243,6 +248,7 @@ function MistakeLog({
   const step = (by: number) =>
     place >= 0 && around[place + by]
       ? () => {
+          stepped.current = by;
           setOpenQuestion(around[place + by].id);
         }
       : undefined;
@@ -251,7 +257,7 @@ function MistakeLog({
   const back = useMemo<Trail | null>(() => {
     if (question)
       return {
-        name: `Question ${question.number}`,
+        name: numbered(question),
         back: session ? "Questions" : "Mistake Log",
         go: () => setOpenQuestion(null),
       };
@@ -267,9 +273,24 @@ function MistakeLog({
   }, [back, rail, onTrail]);
   useEffect(() => {
     if (!back) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && back.go();
+    // a word's meaning that is open over the question closes first, alone (explain/Meanings.tsx). Looked at on the
+    // key's way down: on its way up the meaning is closed already
+    let meaning = false;
+    const look = (e: KeyboardEvent) => {
+      const word = sheet.current?.querySelector<HTMLElement>(
+        '[data-meaning][aria-expanded="true"]'
+      );
+      meaning = !!word;
+      // with the keyboard still on the word, nothing else closes it
+      if (e.key === "Escape") word?.click();
+    };
+    const key = (e: KeyboardEvent) => e.key === "Escape" && !meaning && back.go();
+    window.addEventListener("keydown", look, true);
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("keydown", look, true);
+      window.removeEventListener("keydown", key);
+    };
   }, [back]);
 
   const close = () => {
@@ -288,7 +309,7 @@ function MistakeLog({
         : [];
   useBackSteps({
     owner: "mistakes",
-    on: !rail,
+    on: true,
     open: steps,
     show: ([first = null, questions, asked = null]) => {
       // a question opened from the list names what the list was showing
@@ -319,6 +340,48 @@ function MistakeLog({
     window.scrollTo({ top: left.current.page });
     scroller.current?.scrollTo?.({ top: left.current.list });
   }, [rail, deep]);
+  // the keyboard comes back to the question it opened, not to the top of the page
+  const wasOpen = useRef<string | null>(null);
+  useEffect(() => {
+    const from = wasOpen.current;
+    wasOpen.current = openQuestion;
+    if (!from || openQuestion || !usesKeys()) return;
+    const id = setTimeout(() => {
+      const rows = scroller.current?.querySelectorAll<HTMLElement>("li[data-q]") ?? [];
+      const row = [...rows].find((li) => li.dataset.q === from);
+      row?.querySelector("button")?.focus();
+    }, 60);
+    return () => clearTimeout(id);
+  }, [openQuestion]);
+  // and goes into what it opened: that stands beside the list, behind every later row of it. The arrows keep it, though
+  // each question is drawn anew
+  const sheetShown =
+    question?.id ?? (session ? `${session.id} ${listing ? "questions" : "overview"}` : null);
+  useEffect(() => {
+    const by = stepped.current;
+    stepped.current = 0;
+    const pane = sheet.current;
+    if (!sheetShown || !pane || !usesKeys()) return;
+    const arrow =
+      by &&
+      pane.querySelector<HTMLElement>(
+        `button[aria-label="Question ${by > 0 ? "after" : "before"}"]:not(:disabled)`
+      );
+    (arrow || pane).focus({ preventScroll: true });
+  }, [sheetShown]);
+  // beside the log, the list draws in and its rows grow taller: the one opened is brought back into sight
+  useEffect(() => {
+    if (!rail || !open) return;
+    const id = requestAnimationFrame(() => {
+      const list = scroller.current;
+      const row = list?.querySelector<HTMLElement>('li[aria-current="true"]');
+      if (!list || !row) return;
+      const [a, b] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+      if (b.top < a.top || b.bottom > a.bottom)
+        list.scrollTop += b.top - a.top - (a.height - b.height) / 2;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [rail, open, openQuestion, openSession]);
 
   const rows = what === "Sessions" ? listedSittings : listed;
   const holds = (by: Span) =>
@@ -402,6 +465,9 @@ function MistakeLog({
                 from
               );
             }}
+            locked={locked}
+            begun={begun}
+            dailyBegun={!!portal?.begun?.daily}
             dailyLocked={!!portal && dailyLocked(portal)}
             onDaily={
               // one in a school's class has nothing to press here once the free questions are used
@@ -416,6 +482,12 @@ function MistakeLog({
           {(sessions.length > 0 || earlier) && (
             <>
               <MistakeLogBar filter={filter} wide={wide} onFilter={change} />
+              {/* said when the list changes: its rows change in silence */}
+              <p className="sr-only" role="status">
+                {rows.length === 0
+                  ? "Nothing to show"
+                  : `${rows.length} ${what === "Sessions" ? "session" : "question"}${rows.length === 1 ? "" : "s"}`}
+              </p>
               <div className={`${lib.glass} ${styles.list}`}>
                 <div ref={scroller} className={styles.scroll} data-scroll>
                   {rows.length === 0 ? (
@@ -467,7 +539,7 @@ function MistakeLog({
           <motion.section
             key="open"
             className={`figure-glass ${lib.glass} ${styles.reading}`}
-            aria-label={question ? `Question ${question.number}` : (session?.name ?? "Open")}
+            aria-label={question ? numbered(question) : (session?.name ?? "Open")}
             initial={still || !rail ? false : { x: 72, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={
@@ -477,7 +549,11 @@ function MistakeLog({
           >
             {/* the glass stays; only what is on it turns */}
             <div
-              key={question?.id ?? `${session?.id} ${listing ? "questions" : "overview"}`}
+              key={sheetShown}
+              ref={sheet}
+              tabIndex={-1}
+              role="group"
+              aria-label={question ? numbered(question) : session?.name}
               className={styles.sheet}
             >
               {question ? (

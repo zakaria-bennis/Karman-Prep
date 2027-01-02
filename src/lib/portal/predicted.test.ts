@@ -38,7 +38,7 @@ const progress = (rows: Partial<ScoreRows>) =>
     sets: [],
     bursts: [],
     testDate: null,
-    proficientAt: () => 0,
+    moves: [],
     proficientNow: 0,
   });
 

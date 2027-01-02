@@ -45,7 +45,8 @@
 .heading {
   position: absolute;
   z-index: 1;
-  top: 20px;
+  /* under the trial's bar, where it has a row of its own (trial.module.css) */
+  top: calc(20px + var(--under-bar, 0px));
   left: 24px;
   margin: 0;
   color: #1d1a22;
@@ -162,7 +163,9 @@
    stands clear of the seam and of the portal's bar. */
 @media (max-width: 699px) and (orientation: portrait) and (max-height: 700px) {
   .heading {
-    top: 12px;
+    top: calc(12px + var(--under-bar, 0px));
+    /* no room for both here: the trial's bar takes the name's place, and the menu says where this is */
+    opacity: var(--name-with-bar, 1);
     font-size: 26px;
   }
 
@@ -224,6 +227,17 @@
 @media (max-width: 359px) and (orientation: portrait) and (max-height: 655px) {
   .plaque {
     padding-left: 12px;
+  }
+
+  /* "Reading and Writing" on a line of its own: beside the two buttons it broke into three */
+  .name {
+    grid-column: 1 / -1;
+  }
+
+  .ways {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
   }
 
   .ways > * {
