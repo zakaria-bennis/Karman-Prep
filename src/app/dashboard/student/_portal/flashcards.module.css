@@ -598,7 +598,7 @@
 
   /* the card takes what the screen has between the decks and its two buttons, which stay over the menu */
   .pile {
-    min-height: clamp(176px, calc(var(--win-h, 100svh) - 366px), 380px);
+    min-height: clamp(176px, calc(var(--win-h, 100dvh) - 366px), 380px);
   }
 
   .count {
@@ -655,7 +655,7 @@
   }
 
   .pile {
-    min-height: clamp(152px, calc(var(--win-h, 100svh) - 388px), 300px);
+    min-height: clamp(152px, calc(var(--win-h, 100dvh) - 388px), 300px);
   }
 
   .face,
