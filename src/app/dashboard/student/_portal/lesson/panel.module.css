@@ -301,3 +301,24 @@
     padding-left: 12px;
   }
 }
+
+/* a phone: the picture leaves room for what it is about, and the steps stand close enough to be one list */
+@media (max-width: 699px) {
+  .top {
+    gap: 12px;
+  }
+
+  .figure:has(> svg) {
+    width: min(100%, 232px);
+  }
+
+  .parts button {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+
+  .tick {
+    width: 40px;
+    height: 40px;
+  }
+}
