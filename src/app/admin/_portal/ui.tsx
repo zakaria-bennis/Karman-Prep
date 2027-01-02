@@ -22,6 +22,7 @@ import { yearOf } from "@/lib/admin/portal/year";
 import ui from "./admin.module.css";
 import gr from "./graph.module.css";
 import { RowLink } from "./RowLink";
+import { StripOver } from "./StripOver";
 import wide from "./wide.module.css";
 
 export { ui, Meter, Split, Pill, count, outOf, pct, signed };
@@ -68,6 +69,7 @@ export function Pane({
       }
     >
       {children}
+      {strip && <StripOver />}
     </Panel>
   );
   return id ? (
@@ -102,25 +104,17 @@ export function ListPane({
           </header>
         ) : null}
         {tools}
+        <StripOver />
       </div>
       <div className={wide.held}>{children}</div>
     </Panel>
   );
 }
 
-/** Two stacks side by side where there is room, one after the other where there is not: what is read and what is done
- *  (`equal`: two halves). */
-export function Two({
-  first,
-  then,
-  equal,
-}: {
-  first: ReactNode;
-  then: ReactNode;
-  equal?: boolean;
-}) {
+/** Two stacks side by side where there is room, one after the other where there is not: what is read and what is done. */
+export function Two({ first, then }: { first: ReactNode; then: ReactNode }) {
   return (
-    <div className={wide.pairOf} data-equal={equal || undefined}>
+    <div className={wide.pairOf}>
       <div className={wide.half}>
         <div className={ui.stack}>{first}</div>
       </div>

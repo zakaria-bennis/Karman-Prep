@@ -2,7 +2,7 @@
 
 // The emails that wait for his yes. A row is when it goes and its subject, with its switch beside it; it opens to
 // the email itself.
-import { useEffect, useState, type CSSProperties, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { Row as Line, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Panel, kit } from "@/components/portal-kit/kit";
@@ -44,12 +44,6 @@ export default function Emails({
     ];
     return `${all.filter((m) => !!on[m.id] && !("held" in m && m.held)).length} of ${all.length} on`;
   };
-  const clock = timed.filter((m) => m.to === to);
-  const mine = groups.filter((g) => g.to === to);
-  const place = places([
-    ...(clock.length ? [clock.length] : []),
-    ...mine.map((g) => g.emails.length),
-  ]);
   return (
     <div className={ui.stack}>
       <PageTabs
@@ -61,48 +55,34 @@ export default function Emails({
         {count(to)}
       </p>
       {problem && <Say tone="problem">{problem}</Say>}
-      <div className={e.groups}>
-        {clock.length > 0 && (
-          <div style={place[0]}>
-            <Panel title="By the clock">
-              <div className={`${settings.settings} ${e.clock}`}>
-                {clock.map((m) => (
-                  <Line key={m.id} name={m.name} note={m.note}>
-                    <Toggle on={!!on[m.id]} onChange={(v) => turn(m.id, v)} label={m.name} />
-                  </Line>
+      {timed.some((m) => m.to === to) && (
+        <Panel title="By the clock">
+          <div className={`${settings.settings} ${e.clock}`}>
+            {timed
+              .filter((m) => m.to === to)
+              .map((m) => (
+                <Line key={m.id} name={m.name} note={m.note}>
+                  <Toggle on={!!on[m.id]} onChange={(v) => turn(m.id, v)} label={m.name} />
+                </Line>
+              ))}
+          </div>
+        </Panel>
+      )}
+      {groups
+        .filter((g) => g.to === to)
+        .map((g) => (
+          <Follows key={`${g.to} ${g.name}`}>
+            <Panel title={g.name}>
+              <OpenList label={g.name}>
+                {g.emails.map((m, i) => (
+                  <Row key={m.id} m={m} i={i} on={!!on[m.id]} turn={(v) => turn(m.id, v)} />
                 ))}
-              </div>
+              </OpenList>
             </Panel>
-          </div>
-        )}
-        {mine.map((g, at) => (
-          <div key={`${g.to} ${g.name}`} style={place[at + (clock.length ? 1 : 0)]}>
-            <Follows>
-              <Panel title={g.name}>
-                <OpenList label={g.name}>
-                  {g.emails.map((m, i) => (
-                    <Row key={m.id} m={m} i={i} on={!!on[m.id]} turn={(v) => turn(m.id, v)} />
-                  ))}
-                </OpenList>
-              </Panel>
-            </Follows>
-          </div>
+          </Follows>
         ))}
-      </div>
     </div>
   );
-}
-
-/** Where each group stands when there are two columns: under whichever is shorter so far. A group is a row of the grid
- *  for each email and one for its name (emails.module.css gives them that height). */
-function places(sizes: number[]): CSSProperties[] {
-  const down = [0, 0];
-  return sizes.map((n) => {
-    const side = down[0] <= down[1] ? 0 : 1;
-    const from = down[side] + 1;
-    down[side] += n + 1;
-    return { "--side": side + 1, "--rows": `${from} / span ${n + 1}` } as CSSProperties;
-  });
 }
 
 function Row({

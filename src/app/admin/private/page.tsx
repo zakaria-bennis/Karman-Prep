@@ -134,7 +134,7 @@ export default async function PrivatePage() {
           [...days.entries()].map(([label, items]) => (
             <div key={label} className={ui.stack} style={{ gap: 4 }}>
               <h3 className={ui.sub3}>{label}</h3>
-              <Rows line="close" label={label}>
+              <Rows label={label}>
                 {items.map((c) => (
                   <Row
                     key={c.id}

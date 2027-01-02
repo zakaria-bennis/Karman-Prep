@@ -33,16 +33,33 @@
     min-width: 0;
     padding: 8px;
     border-radius: var(--r-piece);
-    background: rgb(248 242 232 / 0.95);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
     box-shadow:
       var(--lift),
-      inset 0 0 0 1px var(--glass-edge);
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 1px var(--glass-shine);
   }
 
-  :global([data-kp-mode="dark"]) .strip.strip {
+  /* at rest it is glass as every pane is; over rows that go by it thickens, so that only its own words are read */
+  .strip.strip::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 1px;
+    border-radius: inherit;
+    background: rgb(248 242 232 / 0.95);
+    opacity: 0;
+    transition: opacity 0.2s var(--out);
+  }
+
+  :global([data-kp-mode="dark"]) .strip.strip::before {
     background: rgb(20 23 42 / 0.95);
+  }
+
+  .strip[data-over]::before {
+    opacity: 1;
   }
 
   .strip > header {
@@ -104,11 +121,6 @@
       inset 0 1px 0 1px var(--glass-shine);
   }
 
-  /* a search in a pane is as long as what is typed in it */
-  .search {
-    max-width: 560px;
-  }
-
   /* a link of one word is pressed a little above and below its letters */
   .link {
     position: relative;
@@ -120,16 +132,12 @@
     inset: -6px 0;
   }
 
-  .strip > .search {
-    max-width: none;
-  }
-
   .opened,
   .half {
     container: opened / inline-size;
   }
 
-  /* ---- words and fields: a line to read is no longer than 75 letters, a field no longer than what goes in it ---- */
+  /* ---- words and fields: a line to read is no longer than 75 letters ---- */
   .note {
     max-width: 75ch;
   }
@@ -142,10 +150,6 @@
   .under > dl {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
-  }
-
-  .textarea {
-    max-width: 720px;
   }
 
   .actions > input {
@@ -201,7 +205,7 @@
 
 @container rows (min-width: 860px) {
   .main.main:has(> small) {
-    grid-template-columns: minmax(0, clamp(240px, 30cqw, 400px)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, clamp(240px, 34cqw, 400px)) minmax(0, 1fr);
     align-items: baseline;
     column-gap: 24px;
   }
@@ -259,8 +263,8 @@
   }
 }
 
-/* ---- two stacks side by side: what is read at the left, what is done at the right; or two halves. In one column
-   they follow each other as they stand in the page ---- */
+/* ---- two stacks side by side: what is read at the left, what is done at the right, both ending on one line.
+   In one column they follow each other as they stand in the page ---- */
 .pairOf {
   display: grid;
   gap: var(--pad);
@@ -269,24 +273,26 @@
 }
 
 .half {
+  display: grid;
   min-width: 0;
+}
+
+.half > div {
+  grid-template-rows: 1fr;
+  grid-auto-rows: auto;
+}
+
+/* what fills the left one stands in its middle */
+.half:first-child > div > :first-child {
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  align-items: center;
 }
 
 @container opened (min-width: 900px) {
   .pairOf {
+    align-items: stretch;
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
-}
-
-@container opened (min-width: 1100px) {
-  .pairOf[data-equal] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@container opened (min-width: 900px) and (max-width: 1099px) {
-  .pairOf[data-equal] {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -361,6 +367,20 @@
   }
 
   .asideRows .main > small > span > :not(:first-child) {
+    display: none;
+  }
+
+  /* its few words on one line: an email broken in two reads worse than one cut short */
+  .asideRows .main > small,
+  .asideRows .main > small > span,
+  .asideRows .main > small > span > span:first-child {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .asideRows .main > small wbr {
     display: none;
   }
 
@@ -445,6 +465,11 @@
 
   .ends:last-of-type:not(:first-child) {
     margin-left: auto;
+  }
+
+  /* in a narrow column it is on a line of its own, under the others' first letter */
+  .trio .ends.ends {
+    margin-left: 0;
   }
 
   .apart.apart {
