@@ -438,6 +438,7 @@ export default function HelperStudio({
       data-keyboard={kb > 120 ? "" : undefined}
     >
       <Bar
+        admin={!helper}
         title={page?.title}
         where={
           index >= 0
