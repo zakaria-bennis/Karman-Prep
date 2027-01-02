@@ -1,23 +1,5 @@
 [
   {
-    "id": "wide-contact-ipad",
-    "title": "Contact: room to write, on an iPad",
-    "text": [
-      "On an iPad the whole conversation sat on a small phone, with tiny fields.",
-      "It sits on a tablet as wide as the iPad allows, with a large box for the message. Same words, same room."
-    ],
-    "picture": "contact-ipad.jpg"
-  },
-  {
-    "id": "wide-contact-laptop",
-    "title": "Contact: room to write, on a laptop",
-    "text": [
-      "On a laptop you wrote to us through a phone-sized slot.",
-      "The tablet is twice as wide, name and email share a line, and the message has three lines from the start."
-    ],
-    "picture": "contact-laptop.jpg"
-  },
-  {
     "id": "wide-terms-laptop",
     "title": "Terms, privacy, refunds, cookies: the contents stay beside the text, on a laptop",
     "text": [
