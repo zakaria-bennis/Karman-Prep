@@ -1,69 +1,70 @@
-# The Karman guarantee (founder, 2026-11-08)
+# The Karman guarantee
 
-Replaces the 2026-10-25 proposal ("+100 points or a 1450", cohort and Private 20 only).
-**Status: the rules are final from the founder (2026-11-08) and reviewed by a lawyer (founder, 2026-11-09). The targets were tiered on 2026-11-09 and still need the lawyer's read.** The numbers live
-in `src/lib/marketing/offer.ts` (`GUARANTEE`), and the public page is `/guarantee`.
+The numbers and the sentences live in `src/lib/marketing/offer.ts` (`GUARANTEE`, and `PRO_GUARANTEE` for Pro). The
+public page is `/guarantee`, and the Terms state it in section 5. Where this note and `offer.ts` differ, `offer.ts`
+is right. Brought up to date on 2027-01-01.
+
+**A lawyer reviewed the first rules (founder, 2026-11-09). The targets, the results and the 1460 rule changed after
+that and have not been re-read.**
 
 ## Which plans carry it
 
-The 9-week Cohort ($995), Private 10 ($1,495) and Private 20 ($2,495). Free, Practice, Pro, school
-licenses and the tutor affiliate plan carry no guarantee: no tutor teaches the student every week.
+The 9-week Cohort, Private 10 and Private 20. Pro has a guarantee of its own: a missed target gives one free month
+of Pro, never money back. Free, and Pro from a school or a tutor's code, carry none.
 
 ## The target
 
-Tiered by starting score and by how the student is taught (founder, 2026-11-09, replacing "+100, or +50
-from 1400" the same day the rules below were reviewed by a lawyer). **The lawyer has not yet re-read the
-targets or the Terms section that states them.**
+Tiered by starting score and by how the student is taught (founder, 2026-11-13).
 
-| Baseline | Private 20 | Cohort and Private 10 |
+| Starting score | Private 20 | Cohort and Private 10 |
 |---|---|---|
-| 1200 or lower | +200 points | +150 points |
-| 1210 to 1300 | +150 | +100 |
-| 1310 to 1400 | +100 | +70 |
-| 1410 to 1450 | +50 | +40 |
-| 1460 or higher | No guarantee | No guarantee |
+| 1200 or lower | +200 points | +160 points |
+| 1210 to 1300 | +160 | +120 |
+| 1310 to 1400 | +120 | +80 |
+| 1410 to 1450 | +60 | +40 |
+| 1460 or higher | A higher score, or one month of Pro free | A higher score, or one month of Pro free |
 
-From a baseline of 1460 the plans carry no guarantee, and the family is told before paying. An official
-1600 always counts as reaching the target. The baseline is an official SAT or PSAT from the last 6 months,
-or the week-1 Bluebook test, proctored live by Karman.
+From 1460 there is no points target: the guarantee is a higher score. If the score does not rise, the student gets
+one month of Pro free (founder, 2027-01-01; it was three). A 1600 always counts as reaching the target. The starting
+score is an official SAT from the last 6 months, or, with no SAT score yet, Karman's placement exam in the portal. A
+PSAT does not count.
 
-## The Cohort: money back or a free repeat
+## What the family gets
 
 | Official SAT result | What the family gets |
 |---|---|
-| The target or more | Nothing back. The promise was kept |
-| Half the target or more (for example +75 to +149 from a 1200 baseline; +20 to +39 from 1410 to 1450) | Half the price back ($497.50), or the next cohort free. The family chooses |
-| Under half the target | The full $995 back, or the next cohort free. The family chooses |
+| The target or more, or a 1600 | Nothing back |
+| Half the target or more | Half the price back, or the free seat or sessions. The family chooses |
+| Under half the target | The full price back, or the free seat or sessions. The family chooses |
 
-**Who it covers**
-- A student's first Karman program, once per student.
-- Paid in full, or every installment paid on time.
+Instead of money: the next cohort free (Cohort), 5 free sessions (Private 10) or 10 free sessions (Private 20).
 
-**What the student does** (every rule is a number shown on the student's dashboard)
-- Attend at least 15 of the 18 live classes, live. A recording doesn't count.
-- Take all five full-length practice tests, each in one timed sitting, in the week it's assigned.
-- Complete at least 90% of the assigned weekly practice.
-- Sit the SAT within 60 days of the last class.
+It covers a student's first Karman program, once per student, paid in full or with every installment on time.
 
-The old rule "complete all five one-on-one reviews" is gone: the cohort has no 1:1s.
+## What the student does
 
-## Private 10 and Private 20
+**Cohort**
+- Attend at least 16 of the 18 live classes. Every class counts, starting with the first. One missed class can be made
+  up at a workshop.
+- Take all nine full-length practice tests, each in one timed sitting, in its week. One can be up to a week late. A
+  test that is never made up ends the guarantee.
+- Complete at least 90% of the weekly practice.
+- Take the SAT the cohort ends on.
 
-Same targets as the cohort.
-- The student attends every session. Cancelling with less than 24 hours' notice counts as a missed session.
-- Full-length practice tests: two on Private 10, four on Private 20.
-- The student sits the SAT within 30 days of the last session.
-- If the score falls short on Private 10: half the price back ($747.50) (founder, 2026-11-08).
-- If the score falls short on Private 20: up to 6 free extra hours first. If the
-  next SAT still falls short, half the price back.
+**Private 10 and Private 20**
+- Attend every session.
+- Take the full-length practice test each week.
+- Complete at least 90% of the weekly practice.
+- Take the SAT within 30 days of the last session.
 
 ## How to claim
 
-Within 30 days of scores coming out, email the College Board score report to
-guarantee@karmanprep.com. One email. No mailed paper reports, no fees taken out of the refund.
+Within 60 days of the SAT, upload the College Board score report in the portal (Settings, Guarantee) and send the
+claim, or email the report to guarantee@karmanprep.com. Admin approves or refuses it. Refunds are made in Stripe by
+hand, and nothing is taken out of them.
 
-**What Karman will not add:** a "good faith" clause, quotas on answering polls, a same-device rule,
-fees subtracted from refunds, or "submitting a claim doesn't guarantee approval".
+**What Karman will not add:** a "good faith" clause, quotas on answering polls, a same-device rule, or fees subtracted
+from refunds.
 
 ## Cost to Karman
 
@@ -71,15 +72,10 @@ Worst case for a cohort: all six seats claim a full refund, which is one cohort'
 realistic case is one or two claims per cohort, mostly the half-refund kind, because the attendance
 and practice rules filter out students who don't do the work.
 
-This estimate was made for the flat "+100, or +50 from 1400" target. The tiered targets ask for more from
-low baselines (+150 on the cohort and +200 on Private 20 from 1200 or lower), so half-refund claims there
-are more likely than under +100. The cost has not been re-estimated for the tiers.
+This estimate was made on 2026-11-08 for a flat "+100, or +50 from 1400" target. It has not been redone for the
+targets above.
 
-## Open questions for the founder
+## Open
 
-- Lawyer review of the tiered targets and of Terms section 5, which states them. The rules were reviewed
-  on 2026-11-09; the targets changed the same day.
-- Re-estimate the cost of claims under the tiered targets.
-- Make-up plan for missed classes (the 15-of-18 rule needs one).
-- Private 10's two full-length tests (half of Private 20's four) were set by the pricing session.
-  Confirm or change.
+- A lawyer's read of Terms section 5 as it stands now.
+- The cost of claims under these targets.

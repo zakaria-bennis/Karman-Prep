@@ -5,7 +5,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 
 const still = vi.hoisted(() => ({ on: true }));
-vi.mock("@/lib/painting/motion", () => ({ prefersStill: () => still.on }));
+vi.mock("@/lib/painting/motion", () => ({
+  prefersStill: () => still.on,
+  onStill: () => () => undefined,
+}));
 vi.mock("./ExamNext", () => ({ ExamNext: () => null }));
 vi.mock("./ExamFix", () => ({ ExamFix: () => null }));
 import { ExamEnding } from "./ExamEnding";

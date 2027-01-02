@@ -2,7 +2,8 @@
    the projector (PracticeStart, PracticeWatch, PracticeRows, PracticeResults, PracticeBoard). */
 
 /* ---- starting it ---- */
-.start {
+/* twice, so it stands above the kit's panel in any order of the style files */
+.start.start {
   display: grid;
   gap: 32px;
   width: min(100%, 860px);
@@ -335,7 +336,7 @@
 }
 
 @media (max-width: 719px) {
-  .start {
+  .start.start {
     gap: 26px;
   }
   .start header {

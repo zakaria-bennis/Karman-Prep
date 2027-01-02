@@ -1,9 +1,11 @@
-// What a parent may buy for a student whose school gives them Pro (founder, 2026-12-31: "No, nothing for sale").
+// What a parent may buy for a student whose school or outside tutor gives them Pro (founder, 2026-12-31: "No, nothing
+// for sale"), and what the parent of an outside tutor's student has.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  hidden: vi.fn(async (_ids: readonly string[]): Promise<Set<string>> => new Set()),
+  hidden: vi.fn(async (_ids: readonly string[]): Promise<Map<string, string>> => new Map()),
   plan: "practice",
+  tutor: false,
   billing: { status: null as string | null, renewing: false, payer: false },
 }));
 vi.mock("server-only", () => ({}));
@@ -32,6 +34,7 @@ vi.mock("./billing", () => ({
 vi.mock("@/lib/portal/load", () => ({
   loadPortalData: async () => ({
     planId: m.plan,
+    ...(m.tutor ? { proFromTutor: true } : {}),
     testDate: null,
     student: { label: "Maya", days: 0, exams: [], now: 0, testIn: null, blank: true, log: [] },
     streak: 0,
@@ -46,6 +49,7 @@ vi.mock("@/lib/portal/load", () => ({
   }),
 }));
 
+import { pagesOf } from "@/app/dashboard/parent/_portal/nav";
 import { loadParentView } from "./view-server";
 import type { ParentContext } from "./server";
 
@@ -68,8 +72,9 @@ const sold = async (open: string) => {
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "secret");
   vi.spyOn(console, "error").mockImplementation(() => {});
-  m.hidden.mockImplementation(async () => new Set([MAYA]));
+  m.hidden.mockImplementation(async () => new Map([[MAYA, "school"]]));
   m.plan = "practice";
+  m.tutor = false;
   m.billing = { status: null, renewing: false, payer: false };
 });
 afterEach(() => {
@@ -84,7 +89,7 @@ it("sells nothing for the child with a school, and the usual for the other", asy
 });
 
 it("brings the offers back when the school's time is over", async () => {
-  m.hidden.mockImplementation(async () => new Set());
+  m.hidden.mockImplementation(async () => new Map());
   m.plan = "free";
   expect(await sold(MAYA)).toEqual([true, "open", "open"]);
 });
@@ -102,4 +107,22 @@ it("leaves a family that pays its own billing, and its Private hours to top up",
   expect(paying.child?.billing).toMatchObject({ renewing: true, canManage: true });
   m.plan = "private-10";
   expect(await sold(MAYA)).toEqual([false, "open", "open"]);
+});
+
+it("opens the whole parent portal for an outside tutor's student, without the guarantee, and sells nothing", async () => {
+  m.tutor = true;
+  m.hidden.mockImplementation(async () => new Map([[MAYA, "tutor"]]));
+  expect(await sold(MAYA)).toEqual([false, "asked", "open"]);
+  const { child } = await loadParentView(ctx, ctx.children[0]);
+  expect(pagesOf(child)).toEqual(["home", "progress", "chat", "account", "day"]);
+  expect(child).toMatchObject({ planName: "Pro", daily: true, guaranteed: false, pro: null });
+});
+
+it("shows what Free shows once the tutor's code gives nothing, with the offers back", async () => {
+  m.hidden.mockImplementation(async () => new Map());
+  m.plan = "free";
+  expect(await sold(MAYA)).toEqual([true, "open", "open"]);
+  const { child } = await loadParentView(ctx, ctx.children[0]);
+  expect(pagesOf(child)).toEqual(["home", "progress", "account"]);
+  expect(child).toMatchObject({ planName: "Free", daily: false });
 });

@@ -34,6 +34,7 @@ import lib from "./library.module.css";
 import { ownKey } from "./browserKeys";
 import { buzz } from "./buzz";
 import styles from "./wordline.module.css";
+import { glide } from "@/lib/painting/motion";
 
 const ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 const KINDS = ["prefix", "root", "suffix"] as const;
@@ -140,9 +141,8 @@ export function WordlinePage() {
      line about tomorrow's word, which must clear the bar along the bottom (wordline.module.css, .next) */
   useEffect(() => {
     if (!over || window.innerWidth >= 960) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const to = side.current?.querySelector<HTMLElement>("[data-next]") ?? side.current;
-    to?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "nearest" });
+    to?.scrollIntoView({ behavior: glide(), block: "nearest" });
   }, [over]);
   const keys = useMemo(
     () => keyboardFeedback(guesses, word || " ".repeat(length)),

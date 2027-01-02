@@ -14,7 +14,6 @@ const ctx = {
 const postFamilyMessage = vi.fn();
 const claimWithCode = vi.fn();
 const saveDailyEmailChoice = vi.fn();
-const saveParentTimeZone = vi.fn();
 const saveAlertPrefs = vi.fn();
 const disconnectParentStudent = vi.fn();
 const cancelStudentInvite = vi.fn();
@@ -41,7 +40,7 @@ const parentWrites = vi.fn(async () => "sent");
 const sentLately = vi.fn(async (): Promise<string[]> => []);
 vi.mock("@/lib/tutor-parent/server", () => ({ parentWrites, sentLately, parentRead: vi.fn() }));
 vi.mock("@/lib/parent/invites", () => ({ claimWithCode }));
-vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice, saveParentTimeZone }));
+vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice }));
 vi.mock("@/lib/parent/student-invites", () => ({
   disconnectParentStudent,
   cancelStudentInvite,
@@ -281,13 +280,8 @@ describe("linkWithCodeAction", () => {
 });
 
 describe("settings", () => {
-  it("refuses a daily email time or zone not on the lists", async () => {
-    expect(
-      (await actions.saveDailyEmailAction({ time: "03:00", zone: "America/Chicago" })).ok
-    ).toBe(false);
-    expect((await actions.saveDailyEmailAction({ time: "19:30", zone: "Mars/Base" })).ok).toBe(
-      false
-    );
+  it("refuses a daily email time not on the list", async () => {
+    expect((await actions.saveDailyEmailAction({ time: "03:00" })).ok).toBe(false);
     expect(saveDailyEmailChoice).not.toHaveBeenCalled();
   });
 
@@ -350,7 +344,7 @@ describe("an admin viewing as a parent (review S5)", () => {
 
   it("refuses to type a code or change the parent's settings", async () => {
     expect((await actions.linkWithCodeAction("ABCD2345")).ok).toBe(false);
-    expect(await actions.saveDailyEmailAction({ time: "19:30", zone: "America/Chicago" })).toEqual({
+    expect(await actions.saveDailyEmailAction({ time: "19:30" })).toEqual({
       ok: false,
       text: VIEWING_AS,
     });

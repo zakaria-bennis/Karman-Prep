@@ -101,7 +101,8 @@ const STAGES: Record<string, number> = {
   "exam: the break ended": 6, // 7
   "exam: Math module 1 handed in": 11, // 13
   "exam: the last module handed in": 13, // 16
-  "exam: Start, no time zone kept yet": 8, // 17
+  // one more than any other start: only for a student who never opened the portal, which keeps the zone itself
+  "exam: Start, no time zone kept yet": 9, // 17
 };
 const lines: string[] = [];
 async function step<T>(name: string, work: () => Promise<T>): Promise<T> {

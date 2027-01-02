@@ -19,9 +19,9 @@
   --solid: #fffaf3;
   --on-solid: #1d1a22;
   --go: var(--brand-go-dark);
-  --marigold: #e7cf9a;
-  --marigold-ink: #e7cf9a;
-  --marigold-hi: #f1dcab;
+  --marigold: var(--calm);
+  --marigold-ink: var(--calm);
+  --marigold-hi: var(--calm);
   --card-lift: inset 0 0 0 1px rgba(255, 250, 243, 0.14), 0 26px 50px -32px rgba(0, 0, 0, 0.9);
 }
 .ks.relit[data-mode="dark"] main .btn .go {

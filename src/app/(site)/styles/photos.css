@@ -204,3 +204,6 @@
     display: none;
   }
 }
+:root[data-kp-still] .ks .k-photo .clip {
+  display: none;
+}

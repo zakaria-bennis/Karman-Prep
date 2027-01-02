@@ -20,7 +20,7 @@ import { prefersStill } from "@/lib/painting/motion";
 import type { RunView } from "@/lib/assembler/run-types";
 import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
 import type { Begun } from "@/lib/portal/begun";
-import { sellsPro } from "@/lib/portal/locks";
+import { giverOf, sellsPro } from "@/lib/portal/locks";
 import { skill72 } from "@/lib/skills/ids72";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { moreAfter } from "../homeworkStart";
@@ -601,7 +601,7 @@ export function PlayLayer({
           <p>{phase.text}</p>
           <div className={styles.row}>
             {phase.done || (phase.net && !phase.again) ? null : phase.limit ? (
-              portal?.inSchool ? null : portal && sellsPro(portal) ? (
+              giverOf(portal) ? null : portal && sellsPro(portal) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
                   {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}
                 </button>

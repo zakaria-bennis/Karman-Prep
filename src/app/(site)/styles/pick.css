@@ -10,11 +10,9 @@
   width: min(100%, 860px);
   gap: clamp(16px, 2.2vw, 22px);
   --glass: rgba(255, 253, 248, 0.6);
-  --blue: #2449b8;
 }
 .ks.lit[data-mode="dark"] .pk {
   --glass: rgba(22, 22, 40, 0.68);
-  --blue: #8fb0ff;
 }
 .ks.lit .pk h1 {
   margin: 0;
@@ -66,7 +64,7 @@
   pointer-events: none;
 }
 .ks .pk-opt:has(input:focus-visible) {
-  outline: var(--ring-w) solid var(--blue);
+  outline: var(--ring-w) solid var(--calm);
   outline-offset: var(--ring-gap);
 }
 .ks .pk-top {

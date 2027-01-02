@@ -5,6 +5,7 @@
 // (founder, 2026-11-10). Drawn on one canvas. Under reduced motion, or when the painting is held still, they
 // hang where they are.
 import { useEffect, useRef } from "react";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 interface Bird {
   /** Its place in the flock, in px behind and beside the leader. */
@@ -25,9 +26,6 @@ interface FlockOf {
   birds: Bird[];
 }
 
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** A loose V: the leader in front, the rest trailing back on two uneven arms. */

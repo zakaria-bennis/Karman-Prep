@@ -136,6 +136,11 @@ export interface ResolvedPlan extends PlanAccess {
   freeFrom?: string;
 }
 
+/** Whether the Pro a student is on comes from an outside tutor's code. It counts only while that tutor's own plan
+ *  runs (resolve.ts), and a plan of the student's own comes before it. */
+export const proFromTutor = (plan: Pick<ResolvedPlan, "planId" | "sources"> | null): boolean =>
+  plan?.planId === "practice" && !!plan.sources?.some((s) => s.kind === "tutor-affiliate");
+
 export interface GrantResult {
   grant: PlanGrant;
   /** `existing`: the same grant was already there (a retry). `restored`: it had been revoked. */

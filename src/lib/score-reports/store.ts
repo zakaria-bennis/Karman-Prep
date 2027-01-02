@@ -108,7 +108,7 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
     getPlan(clerkId).catch(() => null),
     // the report that claims the guarantee comes after the SAT, once the plan itself has ended:
     // a taught purchase whose claim window is still open counts too (plans/claim-window.ts)
-    getClaimPlan(clerkId).catch(() => null),
+    getClaimPlan(clerkId, undefined, now).catch(() => null),
     db().from("seat_reservations").select("id, start_score").eq("clerk_user_id", clerkId),
     onPaidPro(clerkId, now),
     hasProStart(clerkId),
@@ -136,6 +136,16 @@ export async function ownerFor(seat?: string | null, now: Date = new Date()): Pr
       ...(onPlan ? {} : { afterOnly: true }),
     },
   };
+}
+
+/** Who may put right a report already sent: as ownerFor, and for a final report as things stood when it was sent, so
+ *  one uploaded in time but not read can still be typed in once the claim days are over. */
+export async function ownerOfReport(id: string, seat?: string | null): Promise<OwnerResult> {
+  const who = await ownerFor(seat);
+  if (who.ok || who.error !== "plan") return who;
+  const { data } = await db().from(TABLE).select("kind, created_at").eq("id", id).maybeSingle();
+  const sent = data as Pick<Row, "kind" | "created_at"> | null;
+  return sent?.kind === "after" ? ownerFor(seat, new Date(sent.created_at)) : who;
 }
 
 interface Row {

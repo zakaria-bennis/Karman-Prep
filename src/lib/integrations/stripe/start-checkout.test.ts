@@ -30,12 +30,9 @@ const rules = vi.hoisted(() => ({
   /** what endsOnPaymentLine was asked: the student, the plan (a seat is the buyer's own) */
   asked: [] as unknown[],
 }));
-
 /** The checkout already open in another tab, if any (checkout/one-checkout.ts). */
 const one = vi.hoisted(() => ({ openRenewal: vi.fn() }));
-
-/** Whose Stripe customer an earlier plan was billed to. */
-const payer = vi.hoisted(() => ({ is: true }));
+const payer = vi.hoisted(() => ({ is: true })); // whose Stripe customer an earlier plan was billed to
 vi.mock("@/lib/billing-portal/stripe", () => ({ isPayer: async () => payer.is }));
 vi.mock("./client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
@@ -45,7 +42,10 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan }));
-vi.mock("@/lib/plans/cohort-deposits", () => ({ classStartDay: async () => "2027-03-01" }));
+vi.mock("@/lib/plans/cohort-deposits", () => ({
+  classStartDay: async () => "2027-03-01",
+  firstSessionOf: async () => null,
+}));
 vi.mock("server-only", () => ({}));
 const hours = vi.hoisted(() => ({ toUse: vi.fn() }));
 vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: hours.toUse }));
@@ -461,7 +461,7 @@ describe("a student's plan", () => {
     }
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
     // a school's or a tutor's code gives less than Pro, and Private hours are still sold on top
-    getPlan.mockResolvedValue({ planId: "school", sources: [] });
+    getPlan.mockResolvedValue({ planId: "practice", sources: [] });
     expect((await startCheckout("user_1", PRO)).ok).toBe(true);
     getPlan.mockResolvedValue({ planId: "private-10", sources: [] });
     expect((await startCheckout("user_1", { plan: "private-10" })).ok).toBe(true);

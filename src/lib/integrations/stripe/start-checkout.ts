@@ -43,9 +43,15 @@ import {
 } from "@/lib/checkout/package-rules";
 import { getPlan } from "@/lib/plans";
 import { offersPro } from "@/lib/portal/locks";
-import { packageSaleEnds, pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
+import {
+  firstClassExpiry,
+  packageSaleEnds,
+  pageExpiry,
+  saleDatePassed,
+} from "@/lib/checkout/sale-window";
 import { seatOpensLine } from "@/lib/checkout/deposit-line";
-import { classStartDay } from "@/lib/plans/cohort-deposits";
+import { classStartDay, firstSessionOf } from "@/lib/plans/cohort-deposits";
+import { NO_GUARANTEE_LATE } from "@/lib/guarantee/claim-words";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { ownHoursFirst } from "@/lib/reserve/hours-first";
@@ -185,6 +191,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   let programId: string | undefined;
   /** Its first class day, for the words on when the seat opens. */
   let startDay: string | null = null;
+  /** Its first class has begun: no guarantee, and the page says so. */
+  let begun = false;
   if (spec.planId === "cohort") {
     const { data: seat, error: seatError } =
       me && parsed.data.cohortId
@@ -225,6 +233,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const first = await ownHoursFirst(userId);
     if (first) return { ok: false, status: 409, error: first.line, redirect: "/reserve" };
     seatExpiresAt = page.expiresAt;
+    // unread, no page opens: nobody pays without being told
+    const firstClass = await firstSessionOf(seat.cohort_id);
+    begun = !!firstClass && Date.parse(firstClass) <= Date.now();
+    if (firstClass && !begun)
+      seatExpiresAt = firstClassExpiry(new Date(firstClass), new Date()) ?? seatExpiresAt;
     programId = allPrograms().find((p) => p.satDate === c.sat_date)?.id;
     // no deposit for a class that will not run (founder, 2026-12-27)
     if (notRunning(programId)) return refuse("cohort-not-running", studentBack);
@@ -373,12 +386,12 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
           student,
         })
       : null;
-  const notice = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
+  const planEnds = later ?? (await endsOnPaymentLine(student, plan).catch(() => null));
   const session = await createCheckoutSession({
     customerId,
     spec,
     userId,
-    notice,
+    notice: [begun ? NO_GUARANTEE_LATE.before : null, planEnds].filter(Boolean).join(" ") || null,
     cohortId: parsed.data.cohortId,
     ...(programId ? { programId } : {}),
     payment: parsed.data.payment,

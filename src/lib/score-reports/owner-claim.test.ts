@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import type { PlanDataSource, PlanGrant } from "@/lib/plans/plan-data";
 
-const m = vi.hoisted(() => ({ clerkId: "kid_a", now: new Date() }));
+const m = vi.hoisted(() => ({
+  clerkId: "kid_a",
+  now: new Date(),
+  sent: null as { kind: string; created_at: string } | null,
+}));
 const SATS: Record<string, string> = { kid_a: "2027-03-06", kid_b: "2027-05-01" };
 
 vi.mock("server-only", () => ({}));
@@ -30,7 +34,7 @@ vi.mock("@/lib/supabase/server", () => {
         chain(
           table === "users"
             ? { data: { role: "student", first_name: "Invented", last_name: "Kid" } }
-            : { data: [] }
+            : { data: m.sent ?? [] }
         ),
     }),
   };
@@ -69,11 +73,13 @@ vi.mock("@/lib/plans", async (actual) => {
   return {
     ...real,
     getPlan: (id: string) => real.getPlan(id, source, m.now, {}),
-    getClaimPlan: (id: string) => real.getClaimPlan(id, source, m.now),
+    getClaimPlan: (id: string, _source: unknown, now: Date) =>
+      // the test's own day stands for the real now; the moment a report was sent is taken as it is
+      real.getClaimPlan(id, source, Math.abs(now.getTime() - Date.now()) < 60_000 ? m.now : now),
   };
 });
 
-import { ownerFor } from "./store";
+import { ownerFor, ownerOfReport } from "./store";
 
 const addDays = (day: string, n: number) =>
   new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -94,6 +100,19 @@ describe("ownerFor after the SAT", () => {
   it(`refuses on day ${GUARANTEE.claimDays + 1} (the route answers 403)`, async () => {
     m.now = noonCentral(addDays(SATS.kid_a!, GUARANTEE.claimDays + 1));
     expect(await ownerFor()).toEqual({ ok: false, error: "plan" });
+  });
+
+  it("lets a final report sent in time be typed in after that day, and no other", async () => {
+    m.now = noonCentral(addDays(SATS.kid_a!, GUARANTEE.claimDays + 5));
+    const sentOn = (n: number, kind = "after") => {
+      m.sent = { kind, created_at: noonCentral(addDays(SATS.kid_a!, n)).toISOString() };
+      return ownerOfReport("r");
+    };
+    const inTime = await sentOn(GUARANTEE.claimDays - 1);
+    expect(inTime.ok && inTime.owner.afterOnly).toBe(true);
+    expect((await sentOn(GUARANTEE.claimDays + 2)).ok).toBe(false);
+    expect((await sentOn(10, "before")).ok).toBe(false);
+    m.sent = null;
   });
 
   it("gives each child their own window", async () => {
