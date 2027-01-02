@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_invented" }) }));
+const made = vi.hoisted(() => vi.fn(async () => "u1"));
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: made }));
 vi.mock("@/lib/checkout/origin", () => ({ visitorOrigin: () => "https://karmanprep.test" }));
 vi.mock("@/lib/integrations/stripe/start-checkout", () => ({
   startCheckout: m.start,
@@ -85,5 +87,7 @@ describe("GET /checkout/start when checkout does not open", () => {
     const to = await go();
     expect(to.host).toBe("checkout.stripe.test");
     expect(to.searchParams.has("said")).toBe(false);
+    // the account that pays has a record by the time it is back
+    expect(made).toHaveBeenCalledWith("user_invented");
   });
 });

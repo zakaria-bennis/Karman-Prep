@@ -132,6 +132,8 @@ export default function PortalTour({
   /** Turning by itself, until someone presses a point. */
   const [turns, setTurns] = useState(true);
   const [seen, setSeen] = useState(false);
+  /** A phone asks for the five pictures behind the first one only once the tour is a screen away (more-phone.css). */
+  const [near, setNear] = useState(false);
   const [held, setHeld] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -140,7 +142,14 @@ export default function PortalTour({
     if (!box.current) return;
     const watch = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.35 });
     watch.observe(box.current);
-    return () => watch.disconnect();
+    const close = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), {
+      rootMargin: "100% 0px",
+    });
+    close.observe(box.current);
+    return () => {
+      watch.disconnect();
+      close.disconnect();
+    };
   }, []);
 
   const show = (i: number) => {
@@ -165,6 +174,7 @@ export default function PortalTour({
       ref={box}
       className="pt"
       data-hold={!seen || held || undefined}
+      data-near={near || undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={(e) => e.target.matches(":focus-visible") && setHeld(true)}
