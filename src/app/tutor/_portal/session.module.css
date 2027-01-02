@@ -386,26 +386,26 @@
    and the panes end above them both */
 @media (min-width: 960px) and (hover: none) {
   .foot {
-    bottom: calc(var(--bar-h, 72px) + 12px);
+    bottom: calc(var(--bar-h, 72px) + 28px);
   }
 
   .steps {
-    max-height: calc(100dvh - 92px - var(--bar-h, 72px));
+    max-height: calc(100dvh - 102px - var(--bar-h, 72px));
   }
 
   .session[data-calc] .steps {
-    min-height: calc(100dvh - 92px - var(--bar-h, 72px));
+    min-height: calc(100dvh - 102px - var(--bar-h, 72px));
   }
 }
 
 @media (min-width: 1120px) and (hover: none) {
   .paper {
-    height: calc(100dvh - 160px - var(--bar-h, 72px));
+    height: calc(100dvh - 170px - var(--bar-h, 72px));
     min-height: 320px;
   }
 
   .work[data-tray] .paper {
-    height: calc(100dvh - 226px - var(--bar-h, 72px));
+    height: calc(100dvh - 236px - var(--bar-h, 72px));
   }
 }
 
@@ -491,6 +491,13 @@
   .from,
   .paper .from {
     font-size: 13px;
+  }
+}
+
+/* half a laptop or a tablet upright: the same air between the two bars while the question scrolls as at its end */
+@media (min-width: 700px) and (max-width: 959px) {
+  .foot {
+    bottom: calc(var(--bar-h, 72px) + 28px);
   }
 }
 
