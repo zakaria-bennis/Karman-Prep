@@ -421,3 +421,28 @@
     transform: none;
   }
 }
+
+/* ---- a phone: it is pulled down (SheetPull.tsx), and its pieces have the corners of every other ---- */
+@media (max-width: 699px) {
+  .sheet {
+    padding: 26px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    overscroll-behavior: contain;
+  }
+
+  .pay .quick button {
+    border-radius: 16px;
+  }
+
+  .pay .nudge {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .pay .other {
+    height: 44px;
+    font-size: 16px;
+  }
+}

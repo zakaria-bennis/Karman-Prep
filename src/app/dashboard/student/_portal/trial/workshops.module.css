@@ -149,3 +149,33 @@
 :global([data-kp-still]) .lead::after {
   background: rgb(255 196 84 / 0.6);
 }
+
+/* ---- a phone: two quiet ways on share a row, neither of them the sheet's foot ---- */
+@media (max-width: 640px) {
+  .sheet.sheet {
+    padding: 28px 16px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .others.others > :is(a, button) {
+    position: static;
+    place-items: center;
+    width: auto;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: none;
+    font-size: 16px;
+  }
+
+  .lead {
+    border-radius: 12px;
+  }
+
+  .lead::before {
+    border-radius: 14px;
+  }
+
+  .lead::after {
+    border-radius: 16px;
+  }
+}
