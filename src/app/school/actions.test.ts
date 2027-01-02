@@ -205,7 +205,8 @@ describe("a teacher's class actions refuse other classes", () => {
     };
     expect(await actions.removeStudent({ seatId: OTHER_USER })).toEqual({
       ok: false,
-      message: "This student is not in one of your classes now. Reload the page.",
+      message:
+        "This student is not in that class any more, or the class is not yours. Reload the page.",
     });
     expect(writes).toEqual([]);
   });

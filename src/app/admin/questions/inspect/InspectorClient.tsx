@@ -17,7 +17,7 @@ import Link from "next/link";
 import MathText from "@/components/learn/MathText";
 import { useSure } from "@/app/admin/_portal/sure";
 import { stemLine } from "@/lib/admin/math-line";
-import { CLUSTER_BY_DOMAIN, SAT_DOMAINS, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { CLUSTER_BY_DOMAIN, SAT_DOMAINS, type SATDomain } from "@/lib/question-bank/domains";
 import { WbPill, type Tone } from "@/components/admin/workbench";
 import {
   actionBulkAcceptQuestions,

@@ -140,6 +140,19 @@ describe("Today, a day at a time", () => {
     expect(today.items).toHaveLength(DAY_LISTS);
     expect(days.at(-2)).toMatchObject({ people: 0, all: 0 });
   });
+  it("tells two who asked under one name apart by their email", async () => {
+    m.tables.marketing_leads = ["a@example.test", "b@example.test"].map((email, i) => ({
+      id: pad(i),
+      email,
+      name: "Vera Onecall",
+      source: "private",
+      updated_at: ago(i),
+    }));
+    expect((await loadDays(NOW)).at(-1)!.items.map((x) => x.title)).toEqual([
+      "Vera Onecall, a@example.test",
+      "Vera Onecall, b@example.test",
+    ]);
+  });
   it("puts each person on their own Central day", async () => {
     m.tables.users = [
       person(1, { created_at: "2027-01-10T05:59:00Z" }),

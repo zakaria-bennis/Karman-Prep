@@ -81,7 +81,9 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
             <h2>
               {p.name}
               <small>
-                {[TYPE_LABEL[p.type], p.plan && PLAN_LABEL[p.plan]].filter(Boolean).join(", ")}
+                {[p.type !== "lead" && TYPE_LABEL[p.type], p.plan && PLAN_LABEL[p.plan]]
+                  .filter(Boolean)
+                  .join(", ")}
               </small>
             </h2>
             <span className={op.buttons}>

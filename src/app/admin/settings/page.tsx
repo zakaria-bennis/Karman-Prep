@@ -209,7 +209,7 @@ export default async function SettingsPage() {
       >
         <Figures n={3}>
           <Figure
-            label="Emails that failed"
+            label="Emails that failed every try"
             value={show(emailsFailed)}
             tone={emailsFailed === null ? undefined : emailsFailed ? "bad" : "good"}
           />

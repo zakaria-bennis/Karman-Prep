@@ -76,7 +76,7 @@ export default function BankSearch({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Words from the question, in any order, or its id"
+          placeholder="Words from the question, or its id"
           aria-label="Search questions"
           aria-busy={wait}
           autoComplete="off"

@@ -9,18 +9,10 @@ const a = vi.hoisted(() => ({
   actionHardDeleteRejectedQuestion: vi.fn(),
 }));
 vi.mock("@/app/admin/actions", () => a);
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/admin/portal/guard", () => ({ adminPage: async () => undefined }));
-vi.mock("@/lib/admin/reject-questions", () => ({ archivedRejects: async () => [] }));
-vi.mock("@/lib/supabase/queries/quiz/rejected", () => ({
-  selectRejectedQuestions: async () => [{ ...row, domain: "advanced_math" }],
-  selectRejectedQuestionCount: async () => 1,
-}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { sayYes } from "@/app/admin/_portal/__tests__/say-yes";
 import RejectedClient from "./RejectedClient";
-import RejectedQuestionsPage from "./page";
 
 const row = {
   id: "r1",
@@ -64,15 +56,11 @@ describe("rejected questions", () => {
 
   it("asks in the portal's own sheet before one is deleted for good", async () => {
     a.actionHardDeleteRejectedQuestion.mockResolvedValue({ deleted: true });
-    render(<RejectedClient rows={[row]} />);
+    render(<RejectedClient rows={[{ ...row, domain: "advanced_math" }]} />);
+    expect(screen.getByText("Advanced Math")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     await sayYes("Delete this question for good?", "Delete it");
     expect(await screen.findByText("Deleted for good.")).toBeInTheDocument();
     expect(a.actionHardDeleteRejectedQuestion).toHaveBeenCalledWith("r1");
-  });
-
-  it("names the area of a question in words", async () => {
-    render(await RejectedQuestionsPage());
-    expect(screen.getByText("Advanced Math")).toBeInTheDocument();
   });
 });
