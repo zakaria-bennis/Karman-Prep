@@ -110,6 +110,7 @@ vi.mock("./alerts", () => ({
   }),
 }));
 
+import { studentRefunded } from "@/lib/mail/plan-news";
 import {
   alertCheckoutSale,
   onBankPaymentFailed,
@@ -320,6 +321,10 @@ describe("a refund", () => {
     expect(lines).toContain("Tuesday, January 5 at 4:00 PM CST");
     expect(lines).toContain("Tuesday, January 12 at 4:00 PM CST");
     expect(lines.join("\n")).toContain("still booked. Nothing was canceled.");
+    // the founder is asked for what the tutor is told to wait for (mail/plan-news.ts)
+    expect(lines.join("\n")).toContain("The tutor leaves them until you write");
+    const tutor = studentRefunded({ student: "Pat", what: "Private 10", chat: false, url: "/" });
+    expect(tutor.body.join("\n")).toContain("leave it as it is until we write to you");
     expect(db.bookingsWhere).toEqual([
       "student_id=uuid_1",
       "plan_tier=private",

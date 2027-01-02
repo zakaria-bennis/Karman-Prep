@@ -139,7 +139,7 @@ export function refundText(input: {
       ...(input.booked?.length
         ? [
             "",
-            "These sessions are still booked. Nothing was canceled. Ask the tutor to cancel any that should not happen:",
+            "These sessions are still booked. Nothing was canceled. The tutor leaves them until you write: say which to cancel, and which still happen:",
             ...input.booked,
           ]
         : []),

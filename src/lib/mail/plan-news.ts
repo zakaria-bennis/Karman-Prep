@@ -151,7 +151,7 @@ export const studentRefunded = (p: {
     `The plan has closed${p.chat ? ", and so has your chat" : ""}.`,
     p.chat
       ? "The class goes on as before."
-      : "If a session is still booked, leave it for now. We'll write to you about it.",
+      : "If a session is still booked, leave it as it is until we write to you about it.",
     { button: "Open my students", href: p.url },
   ],
   foot: ASK,
