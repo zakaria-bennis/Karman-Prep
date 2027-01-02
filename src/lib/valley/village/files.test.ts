@@ -26,7 +26,7 @@ function longest({ position: p, index }: Shape): number {
 
 describe("the village's files", () => {
   it("hold every mesh the page asks for, each face made of points that exist", () => {
-    expect(files.far).toHaveLength(3);
+    expect(files.far).toHaveLength(4);
     for (const list of [files.in, files.up]) {
       expect(list).toHaveLength(5);
       for (const s of list) {
