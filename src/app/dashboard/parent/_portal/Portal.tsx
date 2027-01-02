@@ -404,7 +404,7 @@ export default function Portal({
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
-          {!(mounted || (phone && (page === "home" || page === "progress"))) ? null : !child &&
+          {!(mounted || (phone && page !== "chat" && page !== "day")) ? null : !child &&
             page !== "account" ? (
             <div className={styles.page}>
               <LinkFirst />
