@@ -163,6 +163,18 @@
   line-height: 1.45;
 }
 
+/* one that stands outside the panes has a strip of their glass under it: the sky behind can be too bright to read on */
+.onSky {
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: var(--r-piece);
+  color: var(--ink);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--glass-edge);
+}
+
 /* a small heading over a list inside a pane */
 .sub3 {
   font-size: 13px;
@@ -218,6 +230,7 @@
 
 .fold > summary {
   min-height: 56px;
+  padding-block: 12px;
   font-size: 20px;
   font-weight: 600;
 }
@@ -228,7 +241,12 @@
   min-width: 0;
 }
 
+.fold > summary > span {
+  overflow-wrap: anywhere;
+}
+
 .fold > summary small {
+  flex: none;
   font-size: 14px;
   font-weight: 600;
   color: var(--soft);
@@ -347,11 +365,10 @@ button.row {
   gap: 2px;
 }
 
+/* a name is read whole, on as many lines as it takes */
 .rowMain b {
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* a row's note wraps to a second line rather than losing its end */
@@ -379,11 +396,6 @@ button.row {
 
 /* on a phone a name is whole, and two things (or a choice) at a row's end go under its words, not beside them */
 @media (max-width: 699px) {
-  .rowMain b {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
   .row:has(> .rowEnd > :nth-child(2), > .rowEnd select) {
     flex-wrap: wrap;
     row-gap: 8px;

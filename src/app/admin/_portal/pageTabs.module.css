@@ -34,3 +34,10 @@
     font-size: 15px;
   }
 }
+
+/* on the smallest they take a second line rather than run off the edge */
+@media (max-width: 359px) {
+  .tabs.tabs {
+    flex-wrap: wrap;
+  }
+}

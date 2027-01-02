@@ -97,7 +97,7 @@ export function Fold({
   return (
     <details className={`${glass} ${ui.fold} ${wide ? ui.wide : ""}`} open={open}>
       <summary>
-        <span>{title}</span>
+        <span>{soft(title)}</span>
         {hint !== undefined && hint !== null ? <small>{hint}</small> : null}
         <Chevron />
       </summary>
@@ -267,7 +267,7 @@ export function Row({
     <>
       {lead}
       <span className={ui.rowMain}>
-        <b>{title}</b>
+        <b>{soft(title)}</b>
         {detail && <small>{soft(detail)}</small>}
       </span>
       {end !== undefined && <span className={ui.rowEnd}>{end}</span>}

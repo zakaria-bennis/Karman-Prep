@@ -49,13 +49,13 @@ export default function ImpersonationBanner({
     <div
       role="status"
       data-impersonation-banner
-      className="fixed left-1/2 top-2 z-[100] inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-warning px-3 py-1.5 text-xs font-bold text-night shadow-lg ring-1 ring-warning/10"
+      className="fixed left-1/2 top-2 z-[100] inline-flex w-max max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-warning px-3 py-1.5 text-xs font-bold text-night shadow-lg ring-1 ring-warning/10"
     >
-      <Eye className="h-3.5 w-3.5" />
+      <Eye className="h-3.5 w-3.5 shrink-0 max-[419px]:hidden" />
       <span className="uppercase tracking-wide">Admin viewing as</span>
       {userName ? (
         <>
-          <span className="font-extrabold">{userName}</span>
+          <span className="min-w-0 truncate font-extrabold">{userName}</span>
           <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide">
             {ROLE[role] ?? role}
           </span>

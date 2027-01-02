@@ -96,10 +96,12 @@ it("says when each thing was done and by which admin, and fills the ring only wi
       next={[]}
     />
   );
-  fireEvent.click(screen.getByRole("button", { name: "Done today 1" }));
-  expect(screen.getByText("3:40 PM, Zak B").closest("li")!.textContent).toContain(
-    "Changed the role of Maya Test"
-  );
+  const press = screen.getByRole("button", { name: "Done today 1" });
+  fireEvent.click(press);
+  const row = screen.getByText("3:40 PM, Zak B").closest("li")!;
+  expect(row.textContent).toContain("Changed the role of Maya Test");
+  // under its button, which stays where it was pressed
+  expect(press.compareDocumentPosition(row)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(container.querySelector("[data-none]")).toBeNull();
 });
 

@@ -88,6 +88,23 @@ for (const [size, use] of SIZES) {
       expect(await fits()).toEqual(whole);
     });
 
+    test("no tab of Money is cut, and a long name stays off the amount", async ({ page }) => {
+      await page.goto("/admin/money?tab=pay");
+      const tabs = page.getByRole("navigation", { name: "Money" });
+      await expect(tabs).toBeVisible(FIRST);
+      expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      const line = page.locator("details > summary").first();
+      await expect(line).toBeVisible(FIRST);
+      const apart = await line.evaluate((el) => {
+        const [name, sum] = [el.querySelector("span")!, el.querySelector("small")!];
+        name.textContent = "Wilhelmina-Alexandrina Featherstonehaugh-Cholmondeley";
+        const words = document.createRange();
+        words.selectNodeContents(name);
+        return words.getBoundingClientRect().right <= sum.getBoundingClientRect().left;
+      });
+      expect(apart).toBe(true);
+    });
+
     test("the browser tab names the page once", async ({ page }) => {
       await page.goto("/admin/emails");
       await expect(page).toHaveTitle("Emails | Karman admin", FIRST);

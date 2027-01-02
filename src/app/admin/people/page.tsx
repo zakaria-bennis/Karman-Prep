@@ -92,7 +92,10 @@ export default async function PeoplePage({
                 end={
                   <>
                     <Chip>{p.plan}</Chip>
-                    <span className={ui.note}>{when(p.createdAt, now)}</span>
+                    <span className={ui.note}>
+                      Joined{" "}
+                      {when(p.createdAt, now).replace(/^(Today|Yesterday)/, (d) => d.toLowerCase())}
+                    </span>
                   </>
                 }
               />

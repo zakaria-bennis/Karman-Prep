@@ -766,11 +766,6 @@
   min-height: 320px;
 }
 
-/* the day's list fills the first screen: the days wait under it, so they are not pushed down as it comes */
-.todaySoon {
-  min-height: calc(100dvh - 78px);
-}
-
 @keyframes breathe {
   to {
     opacity: 0.45;
