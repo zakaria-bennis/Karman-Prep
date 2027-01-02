@@ -188,8 +188,10 @@ describe("a class", () => {
     expect(w).toMatchObject({
       what: "seat",
       student: "June Park",
-      why: "Someone was there under a name we don't know",
+      of: "Saturday class",
+      why: "Someone was there under a name we don't know, in Saturday class",
     });
+    await expect(settleSession(w.bookingId, "not_held")).rejects.toThrow();
     expect(w.times.other).toMatchObject({ from: at(2) });
     expect(await settleSession(w.bookingId, "missed")).toBe(true);
     expect(marks()).toEqual({ s1: true, s2: false });
@@ -215,7 +217,12 @@ describe("a class", () => {
     await decideRooms(LATE);
     expect(marks()).toEqual({ s1: true });
     expect(await today()).toEqual([
-      ["seat", "June Park", "unclear", "The student waited at the door and wasn't let in"],
+      [
+        "seat",
+        "June Park",
+        "unclear",
+        "The student waited at the door and wasn't let in, in Saturday class",
+      ],
     ]);
   });
 
@@ -254,6 +261,8 @@ describe("a class", () => {
     expect(marks()).toEqual({});
     expect(await today()).toEqual([["class", "Saturday class", "tutor_absent", null]]);
     const [w] = await waitingSessions();
+    await expect(settleSession(w.bookingId, "missed")).rejects.toThrow();
+    expect(await today()).toHaveLength(1);
     expect(await settleSession(w.bookingId, "not_held")).toBe(true);
     await decideRooms(LATE);
     expect(t.sessions[0].held_at).toBeNull();

@@ -434,19 +434,20 @@ export async function settleRoom(
   // called off since: there is nothing left to decide
   if (!r) return false;
   const seat = row.student_user_id;
-  const outcome = seat ? (as === "held" ? "held" : "missed") : as === "held" ? "held" : "not_held";
+  // an answer that says nothing of this one: it still waits
+  if (as === (seat ? "not_held" : "missed")) throw new Error("that answer doesn't fit this one");
   const mine = must(
     await d
       .from("room_outcomes")
-      .update({ outcome, settled_at: new Date().toISOString(), by_admin: true })
+      .update({ outcome: as, settled_at: new Date().toISOString(), by_admin: true })
       .eq("id", id)
       .is("settled_at", null)
       .select("id")
   );
   if (!mine?.length) return false;
   try {
-    if (seat) await keepSeat(d, r.id, seat, outcome === "held", null);
-    else if (outcome === "held")
+    if (seat) await keepSeat(d, r.id, seat, as === "held", null);
+    else if (as === "held")
       await held(d, r, await known(d, [r]), row.led_by_user_id ?? r.tutorId, Date.now());
   } catch (e) {
     await d
@@ -533,6 +534,8 @@ export interface WaitingRoom {
   led: string | null;
   /** The student, or the name of the class or the workshop. */
   name: string;
+  /** The class the student is in. */
+  of: string | null;
   start: string;
   decidedAt: string;
   times: Times;
@@ -613,7 +616,8 @@ export async function waitingRooms(): Promise<WaitingRoom[]> {
         id: row.id,
         what: student ? "seat" : r.kind,
         outcome: row.outcome === "tutor_absent" ? "tutor_absent" : "unclear",
-        why: row.why ? WHY[row.why] : null,
+        why: row.why ? `${WHY[row.why]}${student ? `, in ${r.name}` : ""}` : null,
+        of: student ? r.name : null,
         tutor: (r.tutorId && names.get(r.tutorId)) || (r.tutorId ? "The tutor" : "Nobody"),
         led: led && led !== r.tutorId ? names.get(led) || "Another tutor" : null,
         name: student ? names.get(student) || "A student" : r.name,

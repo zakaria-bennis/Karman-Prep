@@ -240,6 +240,8 @@ export interface WaitingSession {
   what: "private" | "class" | "workshop" | "seat";
   /** Who led it, when it was someone else than `tutor`. */
   led: string | null;
+  /** The class a "seat" is in. */
+  of?: string | null;
   outcome: "tutor_absent" | "unclear";
   why: string | null;
   tutor: string;
@@ -265,7 +267,9 @@ export async function waitingSessions(): Promise<WaitingSession[]> {
         why: r.why,
         tutor: r.tutor,
         student: r.name,
-        isClass: r.what !== "seat",
+        of: r.of,
+        // the card for a class only says "Done": these need an answer
+        isClass: false,
         start: r.start,
         decidedAt: r.decidedAt,
         times: r.times,
