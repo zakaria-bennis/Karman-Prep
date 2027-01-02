@@ -345,7 +345,7 @@
 /* ---------- small print and short lists: a line stops where a reader's eye would lose it, and none ends in one word ---------- */
 @media (min-width: 641px) {
   .ks.tight .gq-instead {
-    max-width: 38em;
+    max-width: 32em;
     text-wrap: pretty;
   }
   .ks.tight .spc-from {
@@ -385,5 +385,16 @@
   }
   .ks.tight .spa .btn.btn {
     padding-inline: 16px;
+  }
+}
+@media (min-width: 641px) {
+  .ks.tight .gw-say p {
+    max-width: 32em;
+  }
+}
+/* the list runs down past the bright peaks, and its smallest letters still stand clear of them */
+@media (min-width: 641px) {
+  .ks.tight[data-mode="dark"] .sp {
+    --sp-pane: rgb(18 20 42 / 0.86);
   }
 }

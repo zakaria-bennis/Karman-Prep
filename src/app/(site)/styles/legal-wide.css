@@ -64,7 +64,8 @@
     min-height: 44px;
     padding: 0 18px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 12%, transparent);
+    /* solid: the text of the page passes under it */
+    background: #d9dfe9;
     color: var(--ink);
     font-size: 16px;
     font-weight: 600;
@@ -75,7 +76,7 @@
       scale var(--t-press) var(--out);
   }
   .ks.lit[data-mode="dark"] .lg-up {
-    background: rgb(232 225 212 / 0.14);
+    background: #3a3150;
     color: var(--cream-night);
   }
   .ks .lg-up:not([data-on]) {

@@ -24,7 +24,9 @@ export default function LegalIndex({ children }: { children: ReactNode }) {
       const atEnd =
         window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
       const tops = parts.map((p) => p?.getBoundingClientRect().top ?? Infinity);
-      const at = atEnd ? tops.length - 1 : Math.max(0, tops.filter((top) => top <= line).length - 1);
+      const at = atEnd
+        ? tops.length - 1
+        : Math.max(0, tops.filter((top) => top <= line).length - 1);
       links.forEach((a, k) =>
         k === at ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")
       );
