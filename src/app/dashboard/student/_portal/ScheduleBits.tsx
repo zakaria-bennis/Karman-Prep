@@ -431,15 +431,19 @@ export function Past({
   );
 }
 
+/** Where the offer floats: the page under it makes room over the open times (scheduleBook.module.css). Narrower, those
+ *  times have no room to give, and it stands at the top of the page. */
+const FLOATS = "(min-width: 1120px), (min-width: 1000px) and (hover: none)";
+
 /** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
- *  is a small banner that slides in at the top right; on a phone it is the first thing on the page.
+ *  is a small banner that slides in at the top right; elsewhere it is the first thing on the page.
  *  Declined, the choice lives in Settings, which adds them the same way. */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
   const [wide, setWide] = useState<boolean | null>(null);
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 960px)");
+    const media = window.matchMedia(FLOATS);
     const read = () => setWide(media.matches);
     read();
     media.addEventListener("change", read);
@@ -495,7 +499,7 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);
   };
   const body = (
-    <div className={styles.sync} ref={el} data-float={wide || undefined}>
+    <div className={styles.sync} ref={el} data-calendar-offer={wide ? "floats" : "first"}>
       {said ? (
         <p role="status">
           {said === "apple" ? <AppleCalendarLogo size={22} /> : <GoogleCalendarLogo size={22} />}

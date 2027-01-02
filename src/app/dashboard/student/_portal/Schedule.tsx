@@ -26,7 +26,16 @@ import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
-import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
+import {
+  clock,
+  doorOf,
+  hours,
+  lengthText,
+  skyOf,
+  standIn,
+  type Pack,
+  type Session,
+} from "./scheduleData";
 import { schedule, split, useReadAgain, useSchedule } from "./scheduleStore";
 import { useFreshPage } from "./useFreshPage";
 import styles from "./schedule.module.css";
@@ -237,122 +246,141 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
     <div className={`${lib.library} ${styles.schedule}`} ref={root}>
       <SyncOffer sync={sync} />
 
-      <section className={`${lib.glass} ${hrs.left}`} aria-label="Hours" data-arrive>
-        <Hours
-          left={h.left}
-          booked={h.booked}
-          used={h.used}
-          account={account}
-          cheer={cheer}
-          onBuy={() => setPaying(true)}
-        />
-      </section>
-
-      <section
-        className={`${lib.glass} ${styles.next}`}
-        aria-label="Next session"
-        data-sky={sky ?? skyOf(next ? next.start : now)}
-        data-arrive
-      >
-        {next ? (
-          <Next
+      {/* two columns with room, and a third for the sessions on a large screen; on a phone both are as if not there
+          (schedule.module.css, .aside and .main) */}
+      <div className={styles.aside}>
+        <section className={`${lib.glass} ${hrs.left}`} aria-label="Hours" data-arrive>
+          <Hours
+            left={h.left}
+            booked={h.booked}
+            used={h.used}
             account={account}
-            session={next}
-            now={now}
-            sky={sky}
-            onMove={move}
-            onChat={() => onGo("chat")}
-          />
-        ) : (
-          <Idle now={now} sky={sky} />
-        )}
-      </section>
-
-      <section
-        className={`${lib.glass} ${styles.pane}`}
-        ref={paneEl}
-        aria-label="Booking"
-        data-arrive
-      >
-        {viewed ? (
-          <Past
-            key={viewed.id}
-            session={viewed}
-            onDone={() => setPane({ kind: "book" })}
-            onHomework={() => onGo("homework")}
-          />
-        ) : (
-          <Book
-            key={moving?.id ?? "new"}
-            account={account}
-            now={now}
-            moving={moving}
-            full={full}
-            onBooked={() => setCheer((n) => n + 1)}
-            onMoved={() => setPane({ kind: "book" })}
+            cheer={cheer}
             onBuy={() => setPaying(true)}
-            onChat={() => onGo("chat")}
           />
-        )}
-      </section>
+        </section>
 
-      <section
-        className={`${lib.glass} ${styles.list} ${rows.sessions}`}
-        aria-label="Sessions"
-        data-arrive
-      >
-        <div className={rows.tabs} role="tablist">
-          {(["upcoming", "past"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={(e) => {
-                press(e.currentTarget);
-                setTab(t);
-                setOpenRow(null);
-              }}
-            >
-              {t === "upcoming" ? "Upcoming" : "Past"}
-              {t === "upcoming" && <i>{upcoming.length}</i>}
-            </button>
-          ))}
-        </div>
-        {list.length === 0 ? (
-          <p className={rows.blank}>
-            {tab === "upcoming"
-              ? next
-                ? "That is the one above. Nothing else is booked."
-                : "No sessions booked"
-              : "No past sessions yet"}
-          </p>
-        ) : (
-          <ul className={rows.items} ref={items}>
-            {list.map((session) => (
-              <Row
-                key={session.id}
-                session={session}
-                now={now}
-                fresh={fresh.includes(session.id)}
-                open={
-                  tab === "upcoming"
-                    ? openRow === session.id
-                    : pane.kind === "past" && pane.id === session.id
-                }
-                onPress={() => {
-                  if (tab === "past") return show({ kind: "past", id: session.id });
-                  setOpenRow(openRow === session.id ? null : session.id);
+        <section
+          className={`${lib.glass} ${styles.next}`}
+          aria-label="Next session"
+          data-sky={sky ?? skyOf(next ? next.start : now)}
+          data-arrive
+        >
+          {next ? (
+            <Next
+              account={account}
+              session={next}
+              now={now}
+              sky={sky}
+              onMove={move}
+              onChat={() => onGo("chat")}
+            />
+          ) : (
+            <Idle now={now} sky={sky} />
+          )}
+        </section>
+      </div>
+
+      <div className={styles.main}>
+        <section
+          className={`${lib.glass} ${styles.pane}`}
+          ref={paneEl}
+          aria-label="Booking"
+          data-arrive
+        >
+          {viewed ? (
+            <Past
+              key={viewed.id}
+              session={viewed}
+              onDone={() => setPane({ kind: "book" })}
+              onHomework={() => onGo("homework")}
+            />
+          ) : (
+            <Book
+              key={moving?.id ?? "new"}
+              account={account}
+              now={now}
+              moving={moving}
+              full={full}
+              onBooked={() => setCheer((n) => n + 1)}
+              onMoved={() => setPane({ kind: "book" })}
+              onBuy={() => setPaying(true)}
+              onChat={() => onGo("chat")}
+              details={(session) => (
+                <>
+                  <b>
+                    {dayWord(session.start, now)}, {clock(session.start)}
+                  </b>
+                  <span>
+                    {[lengthText(session.minutes), session.focus.join(", ") || session.note]
+                      .filter(Boolean)
+                      .join(". ")}
+                  </span>
+                  <Changes account={account} session={session} now={now} onMove={move} />
+                </>
+              )}
+            />
+          )}
+        </section>
+
+        <section
+          className={`${lib.glass} ${styles.list} ${rows.sessions}`}
+          aria-label="Sessions"
+          data-arrive
+        >
+          <div className={rows.tabs} role="tablist">
+            {(["upcoming", "past"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                onClick={(e) => {
+                  press(e.currentTarget);
+                  setTab(t);
+                  setOpenRow(null);
                 }}
               >
-                {tab === "upcoming" && (
-                  <Changes account={account} session={session} now={now} onMove={move} />
-                )}
-              </Row>
+                {t === "upcoming" ? "Upcoming" : "Past"}
+                {t === "upcoming" && <i>{upcoming.length}</i>}
+              </button>
             ))}
-          </ul>
-        )}
-      </section>
+          </div>
+          {list.length === 0 ? (
+            <p className={rows.blank}>
+              {tab === "upcoming"
+                ? next
+                  ? "That is the one above. Nothing else is booked."
+                  : "No sessions booked"
+                : "No past sessions yet"}
+            </p>
+          ) : (
+            <ul className={rows.items} ref={items}>
+              {list.map((session) => (
+                <Row
+                  key={session.id}
+                  session={session}
+                  now={now}
+                  fresh={fresh.includes(session.id)}
+                  open={
+                    tab === "upcoming"
+                      ? openRow === session.id
+                      : pane.kind === "past" && pane.id === session.id
+                  }
+                  onPress={() => {
+                    if (tab === "past") return show({ kind: "past", id: session.id });
+                    setOpenRow(openRow === session.id ? null : session.id);
+                  }}
+                >
+                  {tab === "upcoming" && (
+                    <Changes account={account} session={session} now={now} onMove={move} />
+                  )}
+                </Row>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {paying && (
         <Pay

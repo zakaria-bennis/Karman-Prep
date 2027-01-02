@@ -14,13 +14,28 @@
 //             scrolls on its own: the open ones to press, the taken ones grayed out.
 //   The line  anything the student wants the tutor to go over, in their own words. The study plan guides
 //             the session.
+//   Keys      Tab comes to the days once and to the times once; the arrows walk in them (arrowKeys.ts), and Page Up and
+//             Page Down turn the month.
+// A day with the student's own session, pressed, opens it in a small window beside that day where there is room
+// (`details`, ScheduleDay.tsx).
 // A parent books for their child on the same screen (parent/_portal/BookSheet.tsx, `child`): the
 // line reads as a parent's, and the page says it is booked where a student's screen celebrates.
 import gsap from "gsap";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useToday } from "./portalData";
 import { calm } from "./homeworkMotion";
 import Cheer from "./ScheduleCheer";
+import { DayWindow } from "./ScheduleDay";
+import { arrowTo } from "./arrowKeys";
 import { press, wave } from "./scheduleMotion";
 import {
   HOUR,
@@ -52,6 +67,7 @@ import {
 import page from "./schedule.module.css";
 import styles from "./scheduleBook.module.css";
 import { addDays } from "@/lib/dates/calendar-days";
+import { useRoom } from "./useRoom";
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 /** The first of a time's month, `by` months on. */
@@ -93,6 +109,7 @@ export default function Book({
   onChat,
   child,
   onSending,
+  details,
 }: {
   account: Account;
   now: number;
@@ -108,6 +125,8 @@ export default function Book({
   child?: string;
   /** Told when it is sent, and when it was refused. */
   onSending?: (on: boolean) => void;
+  /** What the small window beside a day says of the student's own session on it. */
+  details?: (session: Session) => ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const sat = satDayOf(standInSat(useToday().getTime()));
@@ -165,7 +184,14 @@ export default function Book({
     if (blocked) sayBlocked();
   }, [blocked]);
 
+  // the student's own session, in a small window beside its day
+  const beside = useRoom("(min-width: 700px)");
+  const [told, setTold] = useState<{ id: string; day: HTMLButtonElement } | null>(null);
+  const shut = useCallback(() => setTold(null), []);
+  const own = told && mine.find((s) => s.id === told.id);
+
   const turn = (by: number) => {
+    setTold(null);
     setTurned(months[at + by].month);
     setPicked(null);
     setTime(null);
@@ -212,6 +238,37 @@ export default function Book({
     if (grid.current) sized.observe(grid.current);
     return () => sized.disconnect();
   }, [day, cells]);
+  // the arrow keys: a month turned by them goes on from its first day, or its last
+  const go = useRef<"first" | "last" | null>(null);
+  useEffect(() => {
+    if (!go.current) return;
+    const open = grid.current?.querySelectorAll<HTMLButtonElement>("button:enabled");
+    open?.[go.current === "first" ? 0 : open.length - 1]?.focus();
+    go.current = null;
+  }, [cells]);
+  const walk = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const inDays = e.currentTarget === grid.current;
+    const to = arrowTo([...e.currentTarget.querySelectorAll("button")], e.target as Element, e.key);
+    const on = e.key === "PageDown" || (!to && /Arrow(Right|Down)/.test(e.key));
+    const back = e.key === "PageUp" || (!to && /Arrow(Left|Up)/.test(e.key));
+    if (to) to.focus();
+    else if (inDays && (on ? at < months.length - 1 : back && at > 0)) {
+      go.current = on ? "first" : "last";
+      turn(on ? 1 : -1);
+    } else if (!on && !back) return;
+    e.preventDefault();
+  };
+  const canPick = (cell: number) => {
+    const info = days.find((d) => d.day === cell);
+    return (
+      (!!info && (info.times.length > 0 || !!info.why)) || mine.some((s) => sameDay(s.start, cell))
+    );
+  };
+  /** The one day, and the one time, that Tab comes to. */
+  const stop = day !== null && cells.includes(day) && canPick(day) ? day : cells.find(canPick);
+  const timeStop = start ?? today?.times[0];
+
   // the dates come in as a wave once, when the calendar opens
   useEffect(() => {
     if (calm() || !grid.current) return;
@@ -254,7 +311,7 @@ export default function Book({
   };
 
   return (
-    <div className={styles.book}>
+    <div className={styles.book} data-told={own ? "" : undefined}>
       {done && (
         <Cheer
           {...done}
@@ -333,22 +390,27 @@ export default function Book({
                   <span key={i}>{d}</span>
                 ))}
               </div>
-              <div className={styles.grid} ref={grid} role="group" aria-label="Day">
+              <div
+                className={styles.grid}
+                ref={grid}
+                role="group"
+                aria-label="Day"
+                onKeyDown={walk}
+              >
                 <i className={styles.pill} ref={pill} aria-hidden="true" />
                 {cells.map((cell) => {
-                  const info = days.find((d) => d.day === cell);
                   const date = new Date(cell);
-                  const open = info?.times.length ?? 0;
+                  const open = days.find((d) => d.day === cell)?.times.length ?? 0;
                   const satHere = sat !== null && sameDay(sat, cell);
                   const own = mine.find((s) => sameDay(s.start, cell));
-                  const can = !!info && (open > 0 || !!info.why);
                   return (
                     <button
                       key={cell}
                       type="button"
                       className={styles.day}
                       aria-pressed={cell === day}
-                      disabled={!can && !own}
+                      tabIndex={cell === stop ? 0 : -1}
+                      disabled={!canPick(cell)}
                       data-open={open > 0 || undefined}
                       data-sat={satHere || undefined}
                       data-sky={own ? skyOf(own.start) : undefined}
@@ -357,6 +419,12 @@ export default function Book({
                         press(e.currentTarget.querySelector("[data-face]"));
                         setPicked(cell);
                         setTime(null);
+                        const button = e.currentTarget;
+                        setTold((was) =>
+                          own && details && beside && was?.id !== own.id
+                            ? { id: own.id, day: button }
+                            : null
+                        );
                       }}
                     >
                       <span data-face>
@@ -384,7 +452,8 @@ export default function Book({
                 <ul
                   className={styles.times}
                   ref={times}
-                  tabIndex={0}
+                  tabIndex={timeStop === undefined ? 0 : undefined}
+                  onKeyDown={walk}
                   aria-label={`Times, ${dateLong(day)}`}
                 >
                   {today.slots.map(({ t, open }) => (
@@ -392,6 +461,7 @@ export default function Book({
                       <button
                         type="button"
                         aria-pressed={t === start}
+                        tabIndex={t === timeStop ? 0 : -1}
                         disabled={!open}
                         data-sky={skyOf(t)}
                         aria-label={open ? clock(t) : `${clock(t)}, not available`}
@@ -418,6 +488,12 @@ export default function Book({
               )}
             </div>
           </div>
+
+          {own && told && details && (
+            <DayWindow key={own.id} day={told.day} name={dateLong(own.start)} onClose={shut}>
+              {details(own)}
+            </DayWindow>
+          )}
 
           {!moving && (
             <input

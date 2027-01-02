@@ -216,7 +216,7 @@
   overflow: hidden;
 }
 
-.sync[data-float] {
+.sync[data-calendar-offer="floats"] {
   position: fixed;
   z-index: 7;
   top: max(16px, env(safe-area-inset-top));
@@ -227,7 +227,7 @@
   background: color-mix(in srgb, var(--glass) 55%, var(--paper, #fbf6ee));
 }
 
-:global([data-kp-mode="dark"]) .sync[data-float] {
+:global([data-kp-mode="dark"]) .sync[data-calendar-offer="floats"] {
   --paper: #171a2a;
 }
 
@@ -542,19 +542,87 @@
   grid-area: list;
 }
 
+/* the page is one column of parts on a phone, and two beside each other on a tablet: these two hold the parts only
+   where each is a column of its own */
+.aside,
+.main {
+  display: contents;
+}
+
 @media (min-width: 960px) {
   .schedule.schedule {
-    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    grid-template-columns: clamp(300px, 30%, 400px) minmax(0, 1fr);
+    grid-template-areas: "aside main";
+  }
+
+  .schedule.schedule:has(> .sync) {
     grid-template-areas:
-      "left pane"
-      "next pane"
-      "list pane";
-    grid-template-rows: auto auto 1fr;
+      "sync sync"
+      "aside main";
+  }
+
+  /* the hours and the next session, and beside them booking with the sessions under it */
+  .aside,
+  .main {
+    display: grid;
+    grid-area: aside;
+    gap: var(--pad);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .schedule .aside > *,
+  .schedule .main > * {
+    grid-area: auto;
   }
 
   .pane {
     padding: 22px;
   }
+}
+
+/* a large screen: the sessions are a column of their own, and the booking is no wider than it needs */
+@media (min-width: 1600px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 24%, 440px);
+    align-items: start;
+  }
+
+  /* under the calendar offer, while it is there */
+  :global(.kp-shell:has(> [data-calendar-offer="floats"])) .list {
+    margin-top: 176px;
+  }
+}
+
+/* the offer at the top of a tablet's page is one line, and not three bars across it */
+@media (min-width: 700px) {
+  .sync[data-calendar-offer="first"] {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+  }
+
+  .sync.sync[data-calendar-offer="first"] button {
+    width: auto;
+  }
+}
+
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .sync.sync button[data-quiet],
+  .schedule .move,
+  .schedule .cancel,
+  .schedule .danger {
+    height: 44px;
+  }
+}
+
+/* the small window beside a day of the calendar lies over the sessions under it */
+.pane:has([data-told]) {
+  position: relative;
+  z-index: 2;
 }
 
 /* a tablet: the hours and the next session side by side, booking under them */
@@ -602,9 +670,9 @@
   }
 }
 
-/* on a phone Join has the card's whole width, and Move and Cancel share the row under it, so
+/* on a phone, and in a narrow column beside the booking, Join has the card's whole width, and Move and Cancel share the row under it, so
    Cancel never drops to a row of its own */
-@media (max-width: 520px) {
+@media (max-width: 520px), (min-width: 960px) and (max-width: 1299px) {
   .schedule .acts .join {
     flex: 1 1 100%;
     justify-content: center;

@@ -1,0 +1,50 @@
+/* The small window beside a day of the calendar (ScheduleDay.tsx). It lies over the pane, so it is thicker glass, as
+   the calendar offer is (schedule.module.css, .sync). */
+.window {
+  --paper: #fbf6ee;
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: min(300px, 100%);
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(var(--lens), var(--lens)), var(--paper);
+  box-shadow:
+    0 18px 40px -12px rgb(6 8 24 / 0.55),
+    inset 0 0 0 1px var(--glass-edge);
+  outline: none;
+  animation: open 0.16s var(--out) both;
+}
+
+:global([data-kp-mode="dark"]) .window {
+  --paper: #1b1f33;
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.window > b {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.window > span {
+  margin-top: -6px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    animation: none;
+  }
+}

@@ -4,6 +4,7 @@
  * skill's subject). The chosen day is one pill that glides behind the dates.
  */
 .book {
+  position: relative;
   display: grid;
   gap: 16px;
   min-width: 0;
@@ -17,9 +18,9 @@
   align-items: start;
 }
 
-@container (min-width: 700px) {
+@container (min-width: 640px) {
   .pick {
-    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    grid-template-columns: clamp(336px, 56cqi, 400px) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 16px 28px;
     align-content: start;
@@ -43,6 +44,14 @@
     flex: 1 1 0;
     max-height: none;
     min-height: 0;
+  }
+}
+
+/* the calendar offer floats at the top right (ScheduleBits.tsx, SyncOffer): the times begin under it, and on a large
+   screen the sessions at the right do */
+@media (max-width: 1599px) {
+  :global(.kp-shell:has(> [data-calendar-offer="floats"])) .when {
+    margin-top: 98px;
   }
 }
 
