@@ -2,7 +2,7 @@
    as they are (plan-cards.css). Every word, price and picture stays. Only this page loads this sheet
    (pricing/page.tsx), beside the phone's (plans-phone.css); nothing here reaches a phone. */
 
-@media (min-width: 641px) {
+@media (min-width: 641px) and (max-width: 900px) {
   /* no last word alone on a line */
   .ks .pz-plans :is(.pz-promise, .pz-price small, .pz-list li) {
     text-wrap: balance;
