@@ -32,7 +32,7 @@ export default async function FaqPage() {
     })),
   };
   return (
-    <SitePage kind="lit" next="faq" className={litFonts}>
+    <SitePage kind="lit" next="faq" className={`${litFonts} tight`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />
       <FaqSections now={now} />
     </SitePage>
