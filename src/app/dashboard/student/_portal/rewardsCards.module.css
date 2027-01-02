@@ -80,3 +80,21 @@
     grid-column: 3;
   }
 }
+
+/* an iPad: the gallery's button stands under the counts, and the carousel has the rest of the line */
+@media (min-width: 960px) and (max-width: 1279px) and (hover: none) {
+  .cards {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px 32px;
+  }
+
+  .line,
+  .none {
+    grid-row: 1 / 4;
+  }
+
+  .see {
+    grid-row: 3;
+    grid-column: 1;
+  }
+}
