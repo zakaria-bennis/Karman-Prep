@@ -39,6 +39,18 @@ function stillOnly(): boolean {
   return (window as unknown as Record<string, unknown>)[LIVE_IN_TESTS] !== true;
 }
 
+/** Resolves once everything the page itself asked for is there and the browser has a free moment: at once for a screen
+ *  opened from another. */
+async function pageIsIn(): Promise<void> {
+  if (document.readyState !== "complete")
+    await new Promise<void>((go) => addEventListener("load", () => go(), { once: true }));
+  await new Promise<void>((go) =>
+    typeof requestIdleCallback === "function"
+      ? requestIdleCallback(() => go(), { timeout: 1500 })
+      : setTimeout(go, 200)
+  );
+}
+
 const watchers = new Set<(picture: HTMLCanvasElement) => void>();
 
 /** Calls `fn` right after each picture is drawn, the only moment its pixels can be copied (the skills tile's
@@ -132,6 +144,9 @@ class Stage {
     // a browser without 3D keeps the still, and need not fetch what it cannot draw
     if (typeof WebGL2RenderingContext === "undefined") return this.otherStill();
     const at = Number(root().getAttribute(PLACE_ATTR)) || 0;
+    // its pictures are up to a megabyte: the page's own words, code and pictures come down first
+    await pageIsIn();
+    if (this.gone.signal.aborted) return;
     // under the Library's sky nobody sees it: the sky is made first
     await whenMade(() => !covered());
     if (this.gone.signal.aborted) return;

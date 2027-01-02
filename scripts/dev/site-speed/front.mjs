@@ -6,6 +6,10 @@
 //   - the cache rules of public/_headers
 //
 //   node scripts/dev/site-speed/front.mjs 3443=3101 3444=3102     https port = the build behind it
+//   node scripts/dev/site-speed/front.mjs --line 200 3443=3101    a slow line of 200 KB a second, shared the way Cloudflare
+//       shares one: what the browser calls urgent goes first (the styles, then the fonts and the first picture, the
+//       scripts last). The browser's own slow line gives every file the same share, so a picture looked held up by
+//       scripts it would not wait for. phone-load.mjs --paced leaves the speed to this
 //   node scripts/dev/site-speed/front.mjs --db 54331=54321 --db-delay 10
 //       and, for the server's own waits: a door to the local database that adds 10 ms to each read and answers
 //       GET /__reads with every read since the last time it was asked, each with its start and end
@@ -16,6 +20,7 @@ import http2 from "node:http2";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Writable } from "node:stream";
 import { brotliCompressSync, constants, createBrotliCompress } from "node:zlib";
 
 const args = process.argv.slice(2);
@@ -24,6 +29,7 @@ const take = (name, fallback) => {
   return i < 0 ? fallback : args.splice(i, 2)[1];
 };
 const db = take("--db", "");
+const LINE = Number(take("--line", "0"));
 const DB_DELAY = Number(take("--db-delay", "10"));
 
 /** public/_headers: the cache rule for each folder. */
@@ -54,6 +60,65 @@ const TEXT = /^(text\/|application\/(javascript|json|manifest)|image\/svg)/;
 const DROP = new Set(["connection", "keep-alive", "transfer-encoding", "content-length", "vary"]);
 const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
 
+/** One visitor's line: what waits to be sent, the most urgent first, and in the order asked among equals. */
+const lines = new WeakMap();
+const STEP_MS = 5;
+function lineOf(session) {
+  let line = lines.get(session);
+  if (line) return line;
+  line = { waiting: [] };
+  lines.set(session, line);
+  let last = performance.now();
+  const timer = setInterval(() => {
+    const now = performance.now();
+    let room = Math.min(50, now - last) * LINE;
+    last = now;
+    while (room > 0 && line.waiting.length) {
+      const first = line.waiting.reduce((a, b) => (b.urgency < a.urgency ? b : a));
+      const piece = first.parts[0].subarray(0, Math.ceil(room));
+      room -= piece.length;
+      first.res.write(piece);
+      if (piece.length < first.parts[0].length)
+        first.parts[0] = first.parts[0].subarray(piece.length);
+      else first.parts.shift();
+      if (!first.parts.length) {
+        line.waiting.splice(line.waiting.indexOf(first), 1);
+        if (first.over) first.res.end();
+      }
+    }
+  }, STEP_MS);
+  session.on("close", () => clearInterval(timer));
+  return line;
+}
+/** What is written to an answer, sent at the line's pace. */
+function paced(req, res) {
+  const session = LINE && req.stream?.session;
+  if (!session) return res;
+  const line = lineOf(session);
+  const mine = {
+    res,
+    parts: [],
+    over: false,
+    urgency: Number(/u=(\d)/.exec(req.headers.priority ?? "")?.[1] ?? 3),
+  };
+  res.on("close", () => {
+    const i = line.waiting.indexOf(mine);
+    if (i > -1) line.waiting.splice(i, 1);
+  });
+  return new Writable({
+    write(data, _, done) {
+      mine.parts.push(data);
+      if (!line.waiting.includes(mine)) line.waiting.push(mine);
+      done();
+    },
+    final(done) {
+      mine.over = true;
+      if (!mine.parts.length) res.end();
+      done();
+    },
+  });
+}
+
 function front(port, to) {
   /** Files that never change while the build runs are packed once, as at Cloudflare's edge. */
   const packed = new Map();
@@ -77,7 +142,7 @@ function front(port, to) {
           if (from.headers["content-length"])
             out["content-length"] = from.headers["content-length"];
           res.writeHead(from.statusCode, out);
-          from.pipe(res);
+          from.pipe(paced(req, res));
           return;
         }
         out["content-encoding"] = "br";
@@ -94,14 +159,14 @@ function front(port, to) {
               );
             const body = packed.get(req.url);
             res.writeHead(200, { ...out, "content-length": body.length });
-            res.end(body);
+            paced(req, res).end(body);
           });
           return;
         }
         // a page is sent in pieces as it is drawn, so each piece is flushed
         const pack = createBrotliCompress({ params: { [constants.BROTLI_PARAM_QUALITY]: 4 } });
         res.writeHead(200, out);
-        pack.pipe(res);
+        pack.pipe(paced(req, res));
         from.on("data", (d) => {
           pack.write(d);
           pack.flush();

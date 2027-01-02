@@ -14,12 +14,13 @@ import { joinOpen } from "@/lib/parent/join-window";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 import { daysBetween } from "@/lib/dates/calendar-days";
+import { DEVICE_CLOCK } from "@/lib/dates/own-clock";
 
 /** "Today", "Tomorrow", "Thursday" within the week, else "Mar 4". */
-export function dayWord(iso: string, now = Date.now()): string {
-  const d = new Date(iso);
+export function dayWord(iso: string, now = Date.now(), clock = DEVICE_CLOCK): string {
+  const d = clock.at(iso);
   // calendar days, not 24-hour steps: a day the clocks change is 23 or 25 hours long
-  const diff = daysBetween(new Date(now), d);
+  const diff = daysBetween(clock.at(now), d);
   if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
   if (diff === -1) return "Yesterday";
@@ -27,8 +28,8 @@ export function dayWord(iso: string, now = Date.now()): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export const timeOf = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+export const timeOf = (iso: string, clock = DEVICE_CLOCK) =>
+  clock.at(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

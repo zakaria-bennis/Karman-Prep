@@ -32,6 +32,7 @@ import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
+import { useDrawable } from "@/components/portal/FirstDraw";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, isBooking, type Ask, type ParentPortal } from "./context";
@@ -65,8 +66,10 @@ export default function Portal({
   const router = useRouter();
   const still = useStill();
   /* every page shows days and times in the parent's own clock, so the pages wait for the browser
-     (the server's clock is not the parent's), as the student portal's do */
+     (the server's clock is not the parent's), as the student portal's do. Home and Progress do not on a phone: the
+     server draws them on the clock kept with the account (FirstDraw.tsx) */
   const mounted = useMounted();
+  const phone = useDrawable();
   const child = data.child;
   const [chosen, setPage] = useState<Page>(() => pageOf(asked, child));
   // Back or forward to another child: the page the address names waits for that child
@@ -401,7 +404,8 @@ export default function Portal({
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
-          {!mounted ? null : !child && page !== "account" ? (
+          {!(mounted || (phone && (page === "home" || page === "progress"))) ? null : !child &&
+            page !== "account" ? (
             <div className={styles.page}>
               <LinkFirst />
             </div>

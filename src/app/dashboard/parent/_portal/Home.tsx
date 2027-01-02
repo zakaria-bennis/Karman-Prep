@@ -10,6 +10,7 @@
 import { motion } from "framer-motion";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { clock } from "@/app/dashboard/student/_portal/progressStats";
+import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { DayBars, Meter, glass, kit } from "@/components/portal-kit/kit";
 import { attentionOf } from "./attention";
@@ -24,13 +25,14 @@ import { weekOf } from "./week";
 function Attention() {
   const child = useChild();
   const { go, still } = useParent();
+  const drawnAlready = !useMounted();
   const line = attentionOf(child);
   if (!line) return null;
   return (
     <motion.section
       className={`${glass} ${styles.attention}`}
       aria-label="Needs you"
-      initial={still ? false : { opacity: 0, y: -8 }}
+      initial={still || drawnAlready ? false : { opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={still ? STILL : SLIDE}
     >

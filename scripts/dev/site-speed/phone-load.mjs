@@ -1,17 +1,21 @@
 // What a person with a slow phone sees while a page of Karman loads, and the limits it must keep:
 //
 //   node scripts/dev/site-speed/phone-load.mjs --out looks before=https://127.0.0.1:3443 after=https://127.0.0.1:3444
-//     [--only website,student | "Home,Pricing"] [--runs 3] [--lanes 2] [--film] [--light] [--check] [--fill ...]
+//     [--only website,student | "Home,Pricing"] [--runs 3] [--lanes 2] [--film] [--light] [--check] [--fill ...] [--first] [--paced]
 //
-// Serve each copy through front.mjs, which sends files the way the live site does. The phone of the founder's rules
+// Serve each copy through front.mjs, which sends files the way the live site does (with --line 200, and --paced here). The phone of the founder's rules
 // (January 1, 2027): 390 by 664, 1.6 Mbps with 150 ms of delay, a processor slowed 4 times, nothing kept. Then the same
 // page again with its files kept. Medians of the runs, for each:
 //   main      the main picture or words (limit 2500 ms)      jump      what moved by itself (limit 0.1)
 //   blocked   how long the page could not answer (200 ms)    whole     everything on the first screen stands, and stays
 //   frame     the first thing on the screen                  works     a press is answered
+//   words     the page's own words can be read: most of what the first screen will say is there
 //   KB, and of them script, pictures, fonts
 // `whole` is the one a person feels: until then the page is half there. It is the last moment a word in sight appeared,
 // changed or moved. Clocks and typed greetings are left out (data-live, role=timer, aria-live).
+//
+// The Challenge opens by itself over a student's first page of the day. That page is measured with --first; without it
+// the day's card has been seen already, as on every later visit.
 //
 // --film keeps the picture at 0.5, 1, 1.5, 2, 3, 4, 5, 6 and 8 seconds of one visit as NAME-SIDE.jpg, side by side.
 // --check fails when a screen is over its limit in phone-limits.json.
@@ -36,7 +40,12 @@ const screens = chosen(arg("only", ""), arg("fill", ""));
 const RUNS = Number(arg("runs", "3"));
 const OUT = arg("out", "phone-load");
 mkdirSync(OUT, { recursive: true });
-const NET = { offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 90_000 };
+const NET = {
+  offline: false,
+  latency: 150,
+  downloadThroughput: has("paced") ? -1 : 200_000,
+  uploadThroughput: 90_000,
+};
 const SECONDS = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8];
 const SIZE = { width: 390, height: 664 };
 /** The page is left alone once nothing new has come for this long, and never longer than MOST. */
@@ -44,9 +53,16 @@ const QUIET = 1500;
 const MOST = 14_000;
 
 /** Runs in the page before anything else. */
-function watch() {
+function watch(seen) {
+  if (seen)
+    try {
+      const day = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+      localStorage.setItem("kp-challenge-day", day);
+    } catch {
+      // a page without storage has no card either
+    }
   const m = (window.__load = { main: 0, what: "", jump: 0, blocked: 0, works: 0, jumps: [] });
-  Object.assign(m, { whole: 0, changed: [], tasks: [] });
+  Object.assign(m, { whole: 0, words: 0, said: [], changed: [], tasks: [] });
   const see = (type, fn) =>
     new PerformanceObserver((l) => l.getEntries().forEach(fn)).observe({ type, buffered: true });
   const named = (el) =>
@@ -89,6 +105,10 @@ function watch() {
       const now = words();
       if (now !== before) {
         m.whole = performance.now();
+        // how much the page itself says by now, its menu left out
+
+        const own = (document.querySelector("main") ?? document.body).innerText.length;
+        m.said.push([Math.round(m.whole), own]);
         const was = new Set(before.split("|"));
         m.changed.push([
           Math.round(m.whole),
@@ -147,7 +167,8 @@ async function open(context, url, film) {
     });
     await cdp.send("Page.startScreencast", { format: "jpeg", quality: 80, everyNthFrame: 1 });
     started = Date.now() / 1000;
-  } else await page.addInitScript(watch);
+    await page.addInitScript(watch, !has("first"));
+  } else await page.addInitScript(watch, !has("first"));
   const answer = await page.goto(url, { waitUntil: "commit", timeout: 60_000 });
   const from = Date.now();
   const busy = () => [...files.values()].some((f) => !f.end) || Date.now() - last < QUIET;
@@ -164,6 +185,8 @@ async function open(context, url, film) {
     frame: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0,
   }));
   const list = [...files.values()].filter((f) => !f.kept);
+  const most = Math.max(0, ...seen.said.map(([, n]) => n));
+  seen.words = seen.said.find(([, n]) => n >= most * 0.6)?.[0] ?? 0;
   const start = Math.min(...[...files.values()].map((f) => f.at));
   const kb = (of) => list.filter(of).reduce((sum, f) => sum + (f.bytes ?? 0), 0) / 1024;
   const out = {
@@ -192,6 +215,7 @@ async function inContext(browser, base, screen, run) {
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
+    timezoneId: "America/Los_Angeles",
     colorScheme: has("light") ? "light" : "dark",
     serviceWorkers: "block",
     extraHTTPHeaders: { "cf-ipcountry": "US" },
@@ -231,7 +255,7 @@ const launch = () =>
     ],
   });
 
-const NUMBERS = ["frame", "main", "whole", "works", "blocked", "jump"];
+const NUMBERS = ["frame", "words", "main", "whole", "works", "blocked", "jump"];
 const WEIGHTS = ["kb", "script", "styles", "pictures", "fonts"];
 const LIMITS = { main: 2500, blocked: 200, jump: 0.1 };
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];

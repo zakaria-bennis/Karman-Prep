@@ -73,9 +73,11 @@ export default async function StudentPortalPage() {
   ]);
   // a character whose challenge is met is theirs for good from this moment on
   if (!ctx.isImpersonating) after(() => keepMet(ctx.clerkId, data));
+  // a class is said at the student's own hour, which the server knows once their time zone is kept (useKeepZone.ts)
+  const zone = data.timeZone ?? (data.homework?.classes.length ? null : data.today.own?.zone);
   const phone = firstLayoutOf(await headers()) === "compact";
   return (
-    <FirstDraw phone={phone} zone={data.today.own?.zone}>
+    <FirstDraw phone={phone} zone={zone}>
       <Portal data={data} viewingAs={ctx.isImpersonating} claims={claims} />
     </FirstDraw>
   );
