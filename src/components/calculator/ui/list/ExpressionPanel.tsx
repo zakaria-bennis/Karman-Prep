@@ -20,6 +20,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type TouchEvent,
   type ReactNode,
   type Ref,
 } from "react";
@@ -267,6 +268,19 @@ export function ExpressionPanel(props: ExpressionPanelProps): JSX.Element {
     event.preventDefault();
     insertRowBelow(engine, focus, announcer, null, "focus");
   };
+  // A finger is answered as it lifts. Safari on a phone sends no mouse press for a tap that comes
+  // right after a key, while the graph still draws, and that tap was lost. A finger that scrolled
+  // the list ends in pointercancel, and the mouse press that would follow a tap is called off.
+  const tapped = useRef(false);
+  const liftOnNextRow = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    tapped.current = true;
+    appendRow(event);
+  };
+  const endTouch = (event: TouchEvent) => {
+    if (tapped.current) event.preventDefault();
+    tapped.current = false;
+  };
   return (
     <section
       ref={list.panelRef}
@@ -421,7 +435,13 @@ export function ExpressionPanel(props: ExpressionPanelProps): JSX.Element {
                 )}
               </ol>
               {/* A pointer shortcut only: keyboard users add rows with Enter or Add item. */}
-              <div className="kc-ghost-row" aria-hidden="true" onMouseDown={appendRow}>
+              <div
+                className="kc-ghost-row"
+                aria-hidden="true"
+                onMouseDown={appendRow}
+                onPointerUp={liftOnNextRow}
+                onTouchEnd={endTouch}
+              >
                 <span className="kc-row-number">{shown + 1}</span>
               </div>
             </ToastHost>

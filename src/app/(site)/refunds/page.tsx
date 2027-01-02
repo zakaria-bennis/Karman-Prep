@@ -47,7 +47,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function RefundsPage() {
   return (
-    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal tight`}>
       <LegalFrame
         title="Refund and cancellation information"
         intro={
