@@ -288,7 +288,7 @@ export const POST = withWebhookInstrumentation(
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
           // a Cohort seat's own terms first: when it opens (plans/cohort-opening.ts)
-          await keepDeposit(session);
+          await keepDeposit(session, new Date(event.created * 1000));
           await recordPurchaseGrant({
             userId: meta.data.userId,
             planId: meta.data.planId,

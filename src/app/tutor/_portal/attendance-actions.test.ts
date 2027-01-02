@@ -53,3 +53,16 @@ it("still changes a mark they were given", async () => {
   expect(marks()).toContainEqual([EARLY, true]);
   expect(marks().filter(([id, present]) => id === LATE && present)).toHaveLength(1);
 });
+
+it("keeps the day of a mark from before the seat they have now, which shows they sat there then", async () => {
+  const then = at(-47);
+  tables.class_attendance.push(
+    { session_id: CLASS, student_user_id: LATE, present: true, marked_at: then },
+    { session_id: CLASS, student_user_id: EARLY, present: true, marked_at: then }
+  );
+  await actionSaveAttendance({ sessionId: CLASS, missed: [LATE] });
+  const last = (id: string) =>
+    tables.class_attendance.filter((r) => r.student_user_id === id).at(-1);
+  expect(last(LATE)).toMatchObject({ present: false, marked_at: then });
+  expect(last(EARLY)?.marked_at).not.toBe(then);
+});

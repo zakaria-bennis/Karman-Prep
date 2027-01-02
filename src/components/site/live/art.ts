@@ -2,6 +2,7 @@
  page where there is no person or product screen to show. Black lines, white and bone faces, one marigold
  accent each. Layers drift a few pixels toward the pointer on desktop, so the drawing feels touchable without
  moving on its own. artSvg(name) returns one; names: weeks, call, report, line, sitting. */
+import { onStill, prefersStill } from "@/lib/painting/motion";
 const C30 = Math.cos(Math.PI / 6),
   K = 3.2;
 type Pt = [number, number, number];
@@ -203,11 +204,7 @@ export function artSvg(name: ArtName, date = ""): string {
 
 /** Desktop with a mouse: the drawing's layers drift a few pixels toward the pointer. Returns a cleanup. */
 export function attachArtDrift(host: HTMLElement): () => void {
-  if (
-    !matchMedia("(hover: hover) and (pointer: fine)").matches ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return () => {};
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return () => {};
   const layers = [...host.querySelectorAll<SVGGElement>(".a-l")];
   let raf = 0,
     tx = 0,
@@ -224,12 +221,19 @@ export function attachArtDrift(host: HTMLElement): () => void {
     raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.02 ? requestAnimationFrame(step) : 0;
   };
   const move = (e: PointerEvent) => {
+    if (prefersStill()) return;
     tx = (e.clientX / innerWidth - 0.5) * 8;
     ty = (e.clientY / innerHeight - 0.5) * 6;
     raf ||= requestAnimationFrame(step);
   };
   addEventListener("pointermove", move, { passive: true });
+  const off = onStill(() => {
+    cancelAnimationFrame(raf);
+    raf = tx = ty = x = y = 0;
+    layers.forEach((l) => l.style.removeProperty("transform"));
+  });
   return () => {
+    off();
     removeEventListener("pointermove", move);
     cancelAnimationFrame(raf);
   };

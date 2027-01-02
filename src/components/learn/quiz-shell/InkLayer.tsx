@@ -14,6 +14,7 @@ import type { InkPoint, InkStroke } from "@/lib/quiz/ink/types";
 import styles from "./ink.module.css";
 import { createDomLayout, hitTest, paneBlock } from "./dom-anchors";
 import { usePencil } from "./pencil-context";
+import { prefersStill } from "@/lib/painting/motion";
 
 const BASE_WIDTH = 2.5;
 const ERASE_RADIUS = 12;
@@ -274,15 +275,13 @@ export function InkLayer({ pane }: { pane: "passage" | "question" }) {
       if (!shape) return;
       s.caught = { shape, from: at, now: shape };
       const line = drawn(shape);
-      const calm =
-        typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (calm || line.length !== 1) return showShape(shape);
+      if (prefersStill() || line.length !== 1) return showShape(shape);
       const way = laidAlong(ink, line[0]);
       const start = performance.now();
       const step = () => {
         if (current.current !== s || s.caught?.now !== shape) return;
         const ms = performance.now() - start;
-        if (ms >= GLIDE_MS) return showShape(shape);
+        if (ms >= GLIDE_MS || prefersStill()) return showShape(shape);
         const c = liveCtx();
         clearLive();
         paintShape(c, glideAt(way, ms), colour(ctxRef.current?.pen ?? 1));

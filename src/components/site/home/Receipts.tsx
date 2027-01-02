@@ -12,12 +12,9 @@ import PhoneFrame, { PhoneStatus } from "@/components/site/PhoneFrame";
 import type { Receipt } from "@/lib/marketing/receipts";
 import { schoolByLogo } from "@/lib/marketing/schools";
 import SchoolLogo from "./SchoolLogo";
+import { useStill } from "@/lib/painting/useStill";
 
 const HOLD_MS = 6000;
-
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 
 export default function Receipts({
   headline,
@@ -35,6 +32,7 @@ export default function Receipts({
   const [tapped, setTapped] = useState(false);
   /* counts each fresh six seconds, so a released row gets its full time again */
   const [run, setRun] = useState(0);
+  const still = useStill();
   const host = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -49,7 +47,7 @@ export default function Receipts({
 
   /* the light moves down the rows that are showing at this width */
   useEffect(() => {
-    if (held || !seen || still()) return;
+    if (held || !seen || still) return;
     const id = setTimeout(() => {
       const items = [...(list.current?.children ?? [])] as HTMLElement[];
       let next = active;
@@ -65,13 +63,13 @@ export default function Receipts({
       setRun((r) => r + 1);
     }, HOLD_MS);
     return () => clearTimeout(id);
-  }, [active, held, seen, run]);
+  }, [active, held, seen, run, still]);
 
   /* the phone pans down the conversation while its row is lit */
   useEffect(() => {
     const el = thread.current;
     const screen = el?.parentElement;
-    if (!el || !screen || !seen || still()) return;
+    if (!el || !screen || !seen || still) return;
     const over = el.scrollHeight - screen.clientHeight;
     if (over <= 0) return;
     const pan = el.animate(
@@ -84,7 +82,7 @@ export default function Receipts({
       }
     );
     return () => pan.cancel();
-  }, [active, seen, run]);
+  }, [active, seen, run, still]);
 
   const tap = (i: number) => {
     setTapped(true);

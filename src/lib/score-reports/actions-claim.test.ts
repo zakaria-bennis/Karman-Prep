@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({ result: { ok: false, refused: true } as unknown })
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-guard", () => ({ adminOrNull: vi.fn() }));
 vi.mock("./store", () => ({
-  ownerFor: async () => ({ ok: true, owner: { afterOnly: true } }),
+  ownerOfReport: async () => ({ ok: true, owner: { afterOnly: true } }),
   correctReport: async () => m.result,
   reportsFor: vi.fn(),
   reviewReport: vi.fn(),

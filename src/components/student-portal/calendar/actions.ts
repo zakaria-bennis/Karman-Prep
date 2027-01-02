@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { loadStudentContext } from "@/lib/student/context";
+import { workshopJoin } from "@/lib/student/calendar";
 import { canUse } from "@/lib/student/plan-gate";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -55,7 +56,9 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
       .from("live_event_rsvps")
       .delete()
       .eq("event_id", eventId)
-      .eq("user_id", ctx.userId);
+      .eq("user_id", ctx.userId)
+      // one they joined may have made up a class, so it stays theirs
+      .is("joined_at", null);
     if (delError) return { ok: false, message: "That didn’t save. Try again." };
     revalidatePath("/dashboard/student?page=schedule");
     return { ok: true, saved: false, joinUrl: null };
@@ -71,7 +74,5 @@ export async function actionSetEventSpot(raw: unknown): Promise<SpotResult> {
   if (spot === "full") return { ok: false, message: "This one is full." };
   if (spot !== "saved") return { ok: false, message: "This one has ended or was called off." };
   revalidatePath("/dashboard/student?page=schedule");
-  // only a secure link is ever offered to join
-  const joinUrl = row.join_url?.startsWith("https://") ? row.join_url : null;
-  return { ok: true, saved: true, joinUrl };
+  return { ok: true, saved: true, joinUrl: workshopJoin(eventId, row.join_url) };
 }

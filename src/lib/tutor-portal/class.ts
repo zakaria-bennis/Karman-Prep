@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { classesMissed } from "@/lib/guarantee/make-up";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import { attendanceOf } from "./attendance-of";
@@ -113,18 +114,25 @@ export async function loadClassView(
     ).catch(() => new Map<string, string>()),
     awayOf(tutorUserId),
   ]);
-  const absent = new Map<string, number>();
+  // a class made up at a workshop no longer counts as missed
+  const absent = await classesMissed(
+    d,
+    marks,
+    new Map(sessions.map((s) => [s.id, s.scheduled_start]))
+  );
   const present = new Map<string, number>();
-  for (const m of marks) {
-    const into = m.present ? present : absent;
-    into.set(m.student_user_id, (into.get(m.student_user_id) ?? 0) + 1);
-  }
+  for (const m of marks)
+    if (m.present) present.set(m.student_user_id, (present.get(m.student_user_id) ?? 0) + 1);
   const roster = await glance(
     await people(
       members.map((m) => m.user_id),
       "id"
     ),
-    () => ({ track: "cohort", cohortId }),
+    (p) => ({
+      track: "cohort",
+      cohortId,
+      joinedAt: members.find((m) => m.user_id === p.id)?.joined_at,
+    }),
     nowMs,
     absent,
     new Map(),

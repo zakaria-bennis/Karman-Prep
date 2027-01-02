@@ -34,7 +34,6 @@ vi.mock("@/lib/exams/left-to-fix", () => ({ examToFix: vi.fn() }));
 vi.mock("@/lib/exams/store", () => ({
   deleteSitting: vi.fn(),
   findSitting: vi.fn(),
-  storeTimeZone: vi.fn(),
 }));
 vi.mock("@/lib/exams/calibration", () => ({
   recalibrateForm: m.recalibrated,

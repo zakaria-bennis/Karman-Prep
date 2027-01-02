@@ -152,7 +152,10 @@ async function classesOf(
 }
 
 /** A class's first session not cancelled. */
-async function firstSessionOf(client: SupabaseClient, classId: string): Promise<string | null> {
+export async function firstSessionOf(
+  classId: string,
+  client: SupabaseClient = db()
+): Promise<string | null> {
   const rows = await readAccount<{ scheduled_start: string }[]>(() =>
     client
       .from("sessions")
@@ -171,7 +174,7 @@ export async function classStartDay(
   programId: string | null,
   placed: Omit<SeatClass, "firstSession">
 ): Promise<string | null> {
-  const firstSession = await firstSessionOf(db(), placed.id).catch((e: unknown) => {
+  const firstSession = await firstSessionOf(placed.id).catch((e: unknown) => {
     console.error("[plans] the class's first session could not be read", e);
     return null;
   });
@@ -191,7 +194,7 @@ async function seatsOf(
       { programId: r.program_id, cohortId: r.cohort_id, paidAt: r.paid_at },
       classes
     );
-    const placed = own ? { ...own, firstSession: await firstSessionOf(client, own.id) } : null;
+    const placed = own ? { ...own, firstSession: await firstSessionOf(own.id, client) } : null;
     seats[r.checkout_session_id] = seatOf(r, seatStartDay(soldFor(r), placed));
   }
   return seats;

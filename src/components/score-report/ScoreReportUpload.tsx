@@ -7,6 +7,7 @@
 // Used on the seat's own page (RegistrationFlight, with the seat's link) and in the portal (Entry,
 // Settings). Words: lib/score-reports/copy.ts. Styles: upload.module.css, frosted glass on glass.
 import { useState, useTransition } from "react";
+import { centralDay } from "@/lib/dates/test-day";
 import { actionCorrectReport } from "@/lib/score-reports/actions";
 import { SCORE_REPORT } from "@/lib/score-reports/copy";
 import type { ReportForStudent, ReportKind } from "@/lib/score-reports/rules";
@@ -44,6 +45,7 @@ export default function ScoreReportUpload({
   seat,
   name = null,
   report: first = null,
+  typing = false,
   onReceived,
 }: {
   kind: ReportKind;
@@ -53,6 +55,8 @@ export default function ScoreReportUpload({
   name?: string | null;
   /** A report already uploaded, to show as received. */
   report?: ReportForStudent | null;
+  /** Opens the boxes of that report, for one whose scores were not read. */
+  typing?: boolean;
   onReceived?: (report: ReportForStudent) => void;
 }) {
   const fill = fillFor(name);
@@ -60,7 +64,7 @@ export default function ScoreReportUpload({
   const [report, setReport] = useState<ReportForStudent | null>(first);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState("");
-  const [fixing, setFixing] = useState(false);
+  const [fixing, setFixing] = useState(typing);
   const [saving, save] = useTransition();
 
   const send = async (file: File | undefined) => {
@@ -252,7 +256,12 @@ function Fix({
       </p>
       <label>
         <span>{W.fields.date}</span>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <input
+          type="date"
+          max={centralDay()}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
       </label>
       {bad ? (
         <p className={styles.problem} role="alert">

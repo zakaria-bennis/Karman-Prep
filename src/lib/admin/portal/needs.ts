@@ -13,6 +13,7 @@ import { listClaimsForAdmin } from "@/lib/scholarship/queries";
 import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
 import { adminClaims } from "@/lib/pro-guarantee/store";
+import { programClaims } from "./needs-program";
 import { PRO_FREE } from "@/lib/pro-guarantee/words";
 import { proUntilNote, satDay } from "@/lib/plans/keep-pro-words";
 import { waitingSessions } from "@/lib/attendance/decide";
@@ -435,6 +436,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Tutor pay", tutorPay(now)],
     ["Scholarship claims", scholarship()],
     ["Guarantee claims", pro()],
+    ["Cohort and Private claims", programClaims()],
     ["Score reports", scores()],
     ["Guarantee starts", starts()],
     ["Seats", seats(now)],

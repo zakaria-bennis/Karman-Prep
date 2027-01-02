@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "@/components/learn/exam/exam.module.css";
 import e from "@/components/learn/exam/ending.module.css";
-import { prefersStill } from "@/lib/painting/motion";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 import {
   FREE_WEEKS,
   afterFree,
@@ -156,7 +156,13 @@ function Count({ to }: { to: number }) {
       frame = requestAnimationFrame(step);
     });
     seen.observe(el);
+    const off = onStill(() => {
+      seen.disconnect();
+      cancelAnimationFrame(frame);
+      setShown(to);
+    });
     return () => {
+      off();
       seen.disconnect();
       cancelAnimationFrame(frame);
     };

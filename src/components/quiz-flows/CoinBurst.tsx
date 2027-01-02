@@ -4,7 +4,7 @@
 // ticks as each one lands. Nothing is drawn when the student asked for less motion, or when the
 // browser cannot draw it: the counter then simply shows the number.
 import { useEffect, useRef } from "react";
-import { prefersStill } from "@/lib/painting/motion";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 type Flying = {
   mesh: import("three").Mesh;
@@ -49,6 +49,15 @@ export function CoinBurst({
     let stop = false;
     let frame = 0;
     let cleanup = () => {};
+    // less motion on the way: every coin is in the counter
+    const off = onStill(() => {
+      if (stop) return;
+      stop = true;
+      cancelAnimationFrame(frame);
+      el.style.visibility = "hidden";
+      landed.current?.(coins, coins);
+    });
+    el.style.visibility = "";
     void (async () => {
       const THREE = await import("three");
       if (stop) return;
@@ -157,7 +166,10 @@ export function CoinBurst({
         }
         renderer.render(scene, camera);
         if (done < coins) frame = requestAnimationFrame(tick);
-        else renderer.clear();
+        else {
+          stop = true;
+          renderer.clear();
+        }
       };
       frame = requestAnimationFrame(tick);
       cleanup = () => {
@@ -169,6 +181,7 @@ export function CoinBurst({
       };
     })();
     return () => {
+      off();
       stop = true;
       cancelAnimationFrame(frame);
       cleanup();

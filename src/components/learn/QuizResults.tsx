@@ -11,6 +11,7 @@ import { ArrowRight, RotateCcw, Trophy } from "lucide-react";
 import type { PerQuestionRecord } from "@/contexts/QuizContext";
 import type { ConfidenceBand, StudentQuizQuestion } from "@/types/quiz";
 import { cn } from "@/lib/utils";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 interface Props {
   score: number;
@@ -46,6 +47,7 @@ export default function QuizResults({
   // Animate ring fill from 0 → score over ~1s
   const [animatedScore, setAnimatedScore] = useState(0);
   useEffect(() => {
+    if (prefersStill()) return setAnimatedScore(score);
     const start = performance.now();
     const duration = 1000;
     let raf = 0;
@@ -55,7 +57,14 @@ export default function QuizResults({
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const off = onStill(() => {
+      cancelAnimationFrame(raf);
+      setAnimatedScore(score);
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(raf);
+    };
   }, [score]);
 
   // Topic-cluster breakdown

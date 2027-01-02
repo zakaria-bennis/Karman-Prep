@@ -4,7 +4,7 @@
 .ks.tw-page {
   --tw-ink: #fbf4ea;
   --tw-wall: 26 13 6;
-  --tw-go: #f9b548;
+  --tw-go: var(--brand-go-dark);
   --tw-pill:
     linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04)), rgb(44 23 14 / 0.62);
   --tw-edge: rgb(255 240 222 / 0.36);
@@ -17,7 +17,7 @@
 .ks.tw-page[data-mode="light"] {
   --tw-ink: #2a1a0e;
   --tw-wall: 255 249 240;
-  --tw-go: #ee9a2a;
+  --tw-go: var(--brand-go-light);
   --tw-pill:
     linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2)), rgb(255 246 232 / 0.5);
   --tw-edge: rgb(92 58 30 / 0.42);

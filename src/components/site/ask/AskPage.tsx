@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { askKarman, type AskWords, type Msg } from "./ask";
 import { Bar, Dots } from "./Bar";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 export interface Topic {
   name: string;
@@ -24,10 +25,6 @@ const LONGEST = 1500;
 
 /** How far under the top of the screen a question just asked stops: clear of the header and its fade. */
 const CLEAR = 184;
-
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 
 const plain = (q: string) =>
   q

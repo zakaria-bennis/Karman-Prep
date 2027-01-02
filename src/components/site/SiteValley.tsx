@@ -26,7 +26,7 @@ import { HELLO_AT } from "@/app/onboarding/_steps/shared";
 import type { Kept } from "@/lib/gallery/way";
 import { loadAhead } from "@/lib/themes/sky-turn";
 import { afterIntro } from "./home/intro/after";
-import { motionPaused } from "./live/motion";
+import { prefersStill as still } from "@/lib/painting/motion";
 import styles from "./SiteValley.module.css";
 
 /** Where a page other than home rests on the route: the first place, the one in the photograph. */
@@ -63,8 +63,6 @@ export default function SiteValley({
     const ks = document.getElementById("ks");
     if (!el || !ks) return;
     keepCanvas(el);
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    const still = () => reduce.matches || motionPaused();
     // the page's films and drawings pause with the background (.still-motion), and the words take the
     // glow of the light in the valley (painted.css)
     const mark = () => {
@@ -167,13 +165,11 @@ export default function SiteValley({
       /* a page that is about to be left for the museum keeps what is behind its words (lib/gallery/way.ts) */
       const onKeep = (e: Event) => (e as CustomEvent<Kept>).detail.push(flight.picture());
       document.addEventListener("karman:keep", onKeep);
-      reduce.addEventListener("change", wake);
       dispose = () => {
         mode.disconnect();
         document.removeEventListener("karman:motion", wake);
         document.removeEventListener("karman:keep", onKeep);
         document.removeEventListener("karman:fly", onFly);
-        reduce.removeEventListener("change", wake);
         flight.dispose();
       };
     }, undrawn);

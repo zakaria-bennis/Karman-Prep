@@ -4,13 +4,10 @@
 // portal (school/_portal/ClassGroups.tsx). Nothing else opens, so the names are not buttons here.
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { View } from "./class-sample";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 /** So many names stand under each other before a group takes another column. */
 const TALL = 4;
-
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 
 export default function ClassView({ name, views }: { name: string; views: readonly View[] }) {
   const [at, setAt] = useState(0);

@@ -9,7 +9,7 @@
 // rows are mirrored glass with only their number colored (Mirror.tsx; his pick, 2026-12-25).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { prefersStill } from "@/lib/painting/motion";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
 import { MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
@@ -50,7 +50,14 @@ export function useRise(target: number) {
       }
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    const off = onStill(() => {
+      cancelAnimationFrame(frame);
+      setState({ value: target, landed: false, rising: false });
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+    };
   }, [target]);
   return state;
 }

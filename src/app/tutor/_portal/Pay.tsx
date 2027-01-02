@@ -19,6 +19,7 @@ import { actionPayOut } from "./payout-actions";
 import { clock, useTutor } from "./tutorData";
 import s from "./pay.module.css";
 import t from "./tutor.module.css";
+import { onStill } from "@/lib/painting/motion";
 
 /** What a refused payout means, in plain words. */
 const WHY: Record<string, string> = {
@@ -51,7 +52,14 @@ function useRun(to: number): number {
       if (p < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    const off = onStill(() => {
+      cancelAnimationFrame(frame);
+      setShown(to);
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+    };
   }, [to]);
   return shown;
 }
