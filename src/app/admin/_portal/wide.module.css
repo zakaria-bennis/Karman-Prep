@@ -459,6 +459,7 @@
 
   /* by day the red words need paler glass under them than the rock's own colors */
   :global([data-kp-mode="light"]) .ends.ends.ends,
+  :global([data-kp-mode="light"]) .btn.btn.btn[data-kind="danger"],
   :global([data-kp-mode="light"]) .endsIt.endsIt.endsIt {
     background: rgb(255 246 241 / 0.82);
   }

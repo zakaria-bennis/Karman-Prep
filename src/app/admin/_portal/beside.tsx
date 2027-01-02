@@ -80,7 +80,7 @@ export function KeptList({
     hearing.forEach((f) => f());
   }, [path, url, title, opens, children]);
   useLayoutEffect(() => {
-    if (returning && kept) window.scrollTo(0, kept.y);
+    if (returning && kept) window.scrollTo({ top: kept.y, behavior: "instant" });
     returning = false;
     const read = () => {
       if (kept) kept.y = window.scrollY;
@@ -153,7 +153,7 @@ export function Beside({ list, children }: { list: Kept | null; children: ReactN
   // the page that was opened starts at its top, however far down the list he was
   const open = !!list;
   useLayoutEffect(() => {
-    if (open) window.scrollTo(0, 0);
+    if (open) window.scrollTo({ top: 0, behavior: "instant" });
   }, [path, open]);
   const walk = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
