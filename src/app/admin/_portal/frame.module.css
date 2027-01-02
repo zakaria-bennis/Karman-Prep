@@ -88,6 +88,14 @@
   transition: transform 0.3s var(--out);
 }
 
+/* the shell clears every button's ground, this one's glass too: on a wide screen it stands on its own again, or the rock
+   shows through its words in the daytime */
+@media (min-width: 700px) {
+  .find.find {
+    background: var(--glass);
+  }
+}
+
 .find::after {
   content: "";
   position: absolute;

@@ -140,6 +140,7 @@
 }
 
 .link {
+  composes: link from "./wide.module.css";
   composes: link from "./phone.module.css";
   font-size: 14px;
   font-weight: 600;

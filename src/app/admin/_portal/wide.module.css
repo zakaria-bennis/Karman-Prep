@@ -109,6 +109,17 @@
     max-width: 560px;
   }
 
+  /* a link of one word is pressed a little above and below its letters */
+  .link {
+    position: relative;
+  }
+
+  .link::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
   .strip > .search {
     max-width: none;
   }
@@ -147,6 +158,13 @@
   }
 }
 
+/* by day an amber figure is a shade deeper, to read on the rock's own pink */
+@media (min-width: 700px) {
+  :global([data-kp-mode="light"]) .figs [data-tone="warn"] b {
+    color: color-mix(in srgb, var(--warm) 58%, #000);
+  }
+}
+
 /* any screen that can be touched, whatever else it has: what is pressed is 44 tall */
 @media (min-width: 700px) and (any-pointer: coarse) {
   .seg.seg > * {
@@ -154,14 +172,21 @@
   }
 
   .btn.btn.btn[data-kind="small"],
+  .btn.btn.btn[data-kind="danger"],
   .small.small.small {
-    min-height: 44px;
+    min-height: 44px !important;
+  }
+
+  /* smaller than 16, Safari zooms the page in when it is touched */
+  select.small.small.small {
+    font-size: 16px;
   }
 }
 
 @media (min-width: 1100px) {
   .strip > .search {
-    flex: 0 1 320px;
+    flex: 1 1 200px;
+    max-width: 320px !important;
     margin-left: auto;
   }
 }
@@ -347,10 +372,10 @@
   }
 }
 
-/* the bar at the foot of an iPad: the last rows come clear of it */
-@media (min-width: 1000px) and (not ((min-width: 960px) and (hover: hover))) {
-  .asideRows {
-    padding-bottom: 96px;
+/* an iPad standing up: the bar at its foot reaches under the list, which ends above it */
+@media (min-width: 1000px) and (max-width: 1119px) and (not ((min-width: 960px) and (hover: hover))) {
+  .aside.aside {
+    max-height: calc(var(--win-h, 100dvh) - 78px - 84px);
   }
 }
 
@@ -393,7 +418,8 @@
 
   /* room for the figure it holds, so Approve keeps the line on an iPad too */
   .pay.pay form label {
-    max-width: 128px !important;
+    max-width: 96px !important;
+    white-space: nowrap;
   }
 
   .presses {
@@ -409,6 +435,12 @@
 @media (min-width: 700px) {
   .ends.ends.ends {
     color: var(--bad-ink);
+  }
+
+  /* by day the red words need paler glass under them than the rock's own colors */
+  :global([data-kp-mode="light"]) .ends.ends.ends,
+  :global([data-kp-mode="light"]) .endsIt.endsIt.endsIt {
+    background: rgb(255 246 241 / 0.82);
   }
 
   .ends:last-of-type:not(:first-child) {

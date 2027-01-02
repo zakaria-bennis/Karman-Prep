@@ -70,8 +70,11 @@
   .sheet {
     left: 50%;
     right: auto;
-    bottom: auto;
-    top: 12vh;
+    /* in the middle, as every window of the portals is */
+    top: 0;
+    bottom: 0;
+    height: fit-content;
+    margin-block: auto;
     width: min(560px, calc(100vw - 32px));
     translate: -50% 0;
   }

@@ -1,6 +1,7 @@
 /*
  * The old question tools on a phone: everything pressed is a thumb tall, a field does not make the phone zoom in, and
- * no word is smaller than 13. Every old tool stands in .kp-admin (AdminPortal.tsx). A laptop never reads this file.
+ * no word is smaller than 13. Every old tool stands in .kp-admin (AdminPortal.tsx). Of this a laptop without a touch
+ * screen reads nothing.
  */
 @media (max-width: 699px) {
   .kp-shell
@@ -52,5 +53,39 @@
   /* words that say what to type end in dots where the field does, not in half a letter */
   .kp-shell input:placeholder-shown {
     text-overflow: ellipsis;
+  }
+}
+
+/* an iPad, or a laptop whose screen can be touched: what is pressed is 44 tall there too */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .kp-shell
+    .kp-admin
+    :is(
+      button,
+      summary,
+      select,
+      .wb-btn,
+      .wb-tab,
+      input:not([type="checkbox"], [type="radio"], [type="file"])
+    ) {
+    min-height: 44px;
+  }
+
+  .kp-shell .kp-admin button {
+    min-width: 44px;
+  }
+
+  .kp-shell .kp-admin summary {
+    align-content: center;
+  }
+
+  /* smaller than 16, Safari zooms the whole page in when the field is touched */
+  .kp-shell .kp-admin :is(select, textarea, input:not([type="checkbox"], [type="radio"])) {
+    font-size: 16px;
+  }
+
+  /* a link drawn as a button */
+  .kp-shell .kp-admin a[class*="border"][class*="px-"] {
+    min-height: 44px;
   }
 }

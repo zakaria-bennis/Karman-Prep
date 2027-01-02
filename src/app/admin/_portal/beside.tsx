@@ -34,6 +34,9 @@ interface Kept {
 let kept: Kept | null = null;
 /** He pressed the way back: the list opens where he left it. */
 let returning = false;
+/** He opened the row with the keyboard: it keeps the focus, so the arrows go on from there. */
+let typed = false;
+export const openedBy = (e: { detail: number }) => void (typed = e.detail === 0);
 const hearing = new Set<() => void>();
 const hear = (f: () => void) => {
   hearing.add(f);
@@ -144,6 +147,8 @@ export function Beside({ list, children }: { list: Kept | null; children: ReactN
     const top = row.offsetTop;
     const seen = top >= box.scrollTop && top + row.offsetHeight <= box.scrollTop + box.clientHeight;
     if (!seen) box.scrollTop = top - (box.clientHeight - row.offsetHeight) / 2;
+    if (typed) row.focus({ preventScroll: true });
+    typed = false;
   }, [path, shown]);
   // the page that was opened starts at its top, however far down the list he was
   const open = !!list;
