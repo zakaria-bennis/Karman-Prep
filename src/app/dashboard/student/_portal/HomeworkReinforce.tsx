@@ -7,13 +7,14 @@ import Link from "next/link";
 import { usePortalData } from "./portalData";
 import lib from "./library.module.css";
 import styles from "./homeworkReinforce.module.css";
+import parts from "./todayParts.module.css";
 
 export function HomeworkReinforce({ where }: { where: "side" | "foot" }) {
   const skills = usePortalData()?.reinforce ?? [];
   if (!skills.length) return null;
   return (
     <div
-      className={where === "foot" ? `${lib.glass} ${styles.box}` : styles.box}
+      className={`${styles.box} ${parts.suggest} ${where === "foot" ? lib.glass : ""}`}
       data-where={where}
     >
       <h3>Reinforce</h3>

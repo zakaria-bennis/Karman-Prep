@@ -65,35 +65,8 @@
   }
 }
 
-/* on a phone they stand below the day's tasks, on a glass of their own (HomeworkReinforce.tsx) */
-.box[data-where="foot"] {
-  display: none;
-}
-
-@media (max-width: 959px) {
-  .box[data-where="side"] {
-    display: none;
-  }
-
-  .box[data-where="foot"] {
-    display: grid;
-    gap: 4px;
-    margin-top: 0;
-    padding: 12px 16px 16px;
-    color: var(--ink);
-  }
-
-  .box[data-where="foot"] h3 {
-    font-size: 16px;
-  }
-
-  .box[data-where="foot"] a {
-    font-size: 16px;
-  }
-}
-
-/* wider than that but still without a mouse, the menu is a bar at the foot too: the next class stands before these
-   suggestions, or the bar lay over "Join now" while the class was running (found 2027-01-01) */
+/* where the menu is a bar at the foot, the next class stands before these suggestions (a phone has them below the
+   day: todayParts.module.css), or the bar lay over "Join now" while the class was running (found 2027-01-01) */
 @media not ((min-width: 960px) and (hover: hover)) {
   .box {
     order: 1;
