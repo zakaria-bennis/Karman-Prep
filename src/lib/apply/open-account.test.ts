@@ -7,6 +7,7 @@ const t = vi.hoisted(() => ({
   status: "verified",
   down: false,
   welcome: vi.fn(async () => {}),
+  ensure: vi.fn(async () => "u1"),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/school/db", async () => {
@@ -28,13 +29,14 @@ vi.mock("@clerk/nextjs/server", () => ({
     },
   }),
 }));
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: t.ensure }));
 vi.mock("@/lib/mail/welcome-team", () => ({ welcomeTeam: t.welcome }));
 vi.mock("@/lib/reserve/notify", () => ({ later: (f: () => Promise<unknown>) => f() }));
 import { openTutorAccount, openingFor } from "./open-account";
 
 /** What the database holds; `changed` is what each update says it changed. */
 const holds = (x: {
-  role?: string;
+  role?: string | null;
   app?: boolean;
   plans?: number;
   used?: boolean;
@@ -44,7 +46,7 @@ const holds = (x: {
     if (op.table === "users")
       return op.action === "update"
         ? { data: x.roleSet === false ? [] : [{ id: "u1" }] }
-        : { data: { id: "u1", role: x.role ?? "student" } };
+        : { data: x.role === null ? null : { id: "u1", role: x.role ?? "student" } };
     if (op.table === "tutor_applications")
       return op.action === "update"
         ? { data: x.used ? [] : [{ id: "a1" }] }
@@ -59,6 +61,7 @@ beforeEach(() => {
   t.status = "verified";
   t.down = false;
   t.welcome.mockClear();
+  t.ensure.mockClear();
 });
 
 it("opens a tutor account for the email that was accepted, and uses the application up first", async () => {
@@ -71,6 +74,17 @@ it("opens a tutor account for the email that was accepted, and uses the applicat
   });
   expect(roleWrites()[0].payload).toEqual({ role: "tutor" });
   expect(t.welcome).toHaveBeenCalledWith("u1");
+});
+
+it("makes a new account's record only when the button is pressed, never by looking or with the wrong email", async () => {
+  holds({ role: null });
+  expect(await openingFor("c1")).toBe("ready");
+  holds({ role: null, app: false });
+  expect(await openTutorAccount("c1")).toBe("none");
+  expect(t.ensure).not.toHaveBeenCalled();
+  holds({ role: null });
+  expect(await openTutorAccount("c1")).toBe("tutor");
+  expect(t.ensure).toHaveBeenCalledWith("c1");
 });
 
 it("opens nothing for an email nobody proved, or with no accepted application", async () => {

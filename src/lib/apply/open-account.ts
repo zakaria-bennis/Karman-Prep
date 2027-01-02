@@ -4,6 +4,7 @@ import "server-only";
 // from the day they were accepted.
 import { clerkClient } from "@clerk/nextjs/server";
 import { verifiedPrimaryEmail } from "@/lib/auth/account-email";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { welcomeTeam } from "@/lib/mail/welcome-team";
 import { later } from "@/lib/reserve/notify";
 import { exactly } from "@/lib/db/exact-email";
@@ -35,8 +36,9 @@ async function look(clerkId: string, now: Date) {
     .eq("clerk_id", clerkId)
     .maybeSingle();
   if (error) throw new Error(`open account: ${error.message}`);
-  if (!me) return { state: "none" as Opening };
-  if (me.role === "tutor") return { state: "tutor" as Opening };
+  // no record yet: straight from sign-up. The button makes it, not the look: someone here with the wrong email would
+  // be a student from then on
+  if (me?.role === "tutor") return { state: "tutor" as Opening };
   const email = await emailOf(clerkId);
   if (!email) return { state: "none" as Opening };
   const { data: app, error: appError } = await db
@@ -59,12 +61,14 @@ async function look(clerkId: string, now: Date) {
       .eq("user_id", clerkId)
       .in("status", ["active", "trialing", "past_due", "paused", "unpaid"]),
     db.from("plan_grants").select("user_id", head).eq("user_id", clerkId).is("revoked_at", null),
-    db.from("school_members").select("user_id", head).eq("user_id", me.id),
+    me
+      ? db.from("school_members").select("user_id", head).eq("user_id", me.id)
+      : { count: 0, error: null },
   ]);
   const failed = subs.error ?? grants.error ?? school.error;
   if (failed) throw new Error(`open account: ${failed.message}`);
-  const taken = me.role !== "student" || !!(subs.count || grants.count || school.count);
-  return { state: (taken ? "taken" : "ready") as Opening, userId: me.id, applicationId: app.id };
+  const taken = (!!me && me.role !== "student") || !!(subs.count || grants.count || school.count);
+  return { state: (taken ? "taken" : "ready") as Opening, userId: me?.id, applicationId: app.id };
 }
 
 export const openingFor = async (clerkId: string, now = new Date()): Promise<Opening> =>
@@ -72,8 +76,10 @@ export const openingFor = async (clerkId: string, now = new Date()): Promise<Ope
 
 /** They pressed the button. The application is used up first, so it opens one account at most. */
 export async function openTutorAccount(clerkId: string, now = new Date()): Promise<Opening> {
-  const { state, userId, applicationId } = await look(clerkId, now);
+  const { state, userId: known, applicationId } = await look(clerkId, now);
   if (state !== "ready") return state;
+  const userId = known ?? (await ensureUserRow(clerkId));
+  if (!userId) throw new Error("open account: no record was made");
   const db = untypedAdmin();
   const { data: used, error } = await db
     .from("tutor_applications")
