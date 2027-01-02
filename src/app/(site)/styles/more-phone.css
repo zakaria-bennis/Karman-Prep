@@ -100,9 +100,12 @@
     -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
     mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
   }
-
-  .ks.tight .pt-shot:not([data-phone]) img {
+  .ks.ks.tight .pt-shot:not([data-phone]) img {
     filter: none;
+  }
+  /* until the tour is a screen away only the first panel is fetched, so the opening comes sooner */
+  .ks.ks.tight .pt:not([data-near]) .pt-shot:not([data-on]) img {
+    display: none;
   }
 
   /* ---------- Schools ---------- */

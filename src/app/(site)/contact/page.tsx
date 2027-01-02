@@ -31,10 +31,26 @@ const ROOM_FIRST = [
   ))
 );
 
+/** The letters on the line, which the page's styles name last: on a phone they came long after the room. */
+const LETTERS_FIRST = [
+  ["day", "light"],
+  ["night", "dark"],
+].map(([hour, scheme]) => (
+  <link
+    key={hour}
+    rel="preload"
+    as="image"
+    href={`/site/contact/letters-${hour}.webp`}
+    media={`(max-width: 640px) and (prefers-color-scheme: ${scheme})`}
+    fetchPriority="high"
+  />
+));
+
 export default function ContactPage() {
   return (
     <SitePage kind="lit" next="contact" className={`${litFonts} tight`}>
       {ROOM_FIRST}
+      {LETTERS_FIRST}
       <ContactSections />
     </SitePage>
   );
