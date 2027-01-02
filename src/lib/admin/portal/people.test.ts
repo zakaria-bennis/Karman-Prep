@@ -223,3 +223,49 @@ it("a session is done once its status went to the parents, and not written up be
     off: "cancelled",
   });
 });
+
+it("names who a tutor teaches and when, the nearest first, and their classes", async () => {
+  const LIAM = "33333333-3333-4333-8333-333333333333";
+  const TIA = "44444444-4444-4444-8444-444444444444";
+  const CLASS = "55555555-5555-4555-8555-555555555555";
+  const user = (id: string, role: string, email: string) => ({
+    id,
+    clerk_id: id,
+    role,
+    first_name: role === "tutor" ? "Tia" : "Liam",
+    last_name: "Chen",
+    email,
+  });
+  const HOUR = 3_600_000;
+  const at = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+  const one = (id: string, hours: number, rest: object) => ({
+    id,
+    scheduled_start: at(hours),
+    scheduled_end: at(hours + 1),
+    status: "scheduled",
+    ...rest,
+  });
+  const booked = (id: string, hours: number, student_id: string) =>
+    one(id, hours, { tutor_id: TIA, student_id, cohort_id: null, duration_minutes: 60 });
+  t.tables.users = [
+    user(TIA, "tutor", "tia@example.com"),
+    user(MAYA, "student", "liam1@example.com"),
+    user(LIAM, "student", "liam2@example.com"),
+  ];
+  const twice = { tutor_user_id: TIA, student_user_id: MAYA, ended_at: null };
+  t.tables.tutor_assignments = [twice, twice];
+  t.tables.cohorts = [
+    { id: CLASS, name: "Fall Cohort", status: "forming", tutor_user_id: TIA, created_at: at(-99) },
+  ];
+  t.tables.bookings = [booked("far", 99, MAYA), booked("near", 2, LIAM), booked("old", -50, MAYA)];
+  t.tables.sessions = [one("class", 26, { tutor_id: TIA, cohort_id: CLASS })];
+  const p = (await loadPerson(TIA))!;
+  expect(p.sessions.map((s) => [s.id, s.who?.name, s.over])).toEqual([
+    ["near", "Liam Chen, liam2@example.com", false],
+    ["class", "Fall Cohort", false],
+    ["far", "Liam Chen, liam1@example.com", false],
+    ["old", "Liam Chen, liam1@example.com", true],
+  ]);
+  expect(p.teaches).toEqual([{ id: CLASS, name: "Fall Cohort", satDate: null }]);
+  expect(p.students).toHaveLength(1);
+});

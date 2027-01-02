@@ -6,7 +6,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { glass } from "@/components/portal-kit/kit";
 import { adminNames, didSince } from "@/lib/admin/portal/activity";
 import { DAY } from "@/lib/admin/portal/db";
-import { dayOf, loadDays } from "@/lib/admin/portal/days";
+import { anyTestAccounts, dayOf, loadDays } from "@/lib/admin/portal/days";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadNeeds } from "@/lib/admin/portal/needs";
 import { loadNextUp } from "@/lib/admin/portal/today";
@@ -56,11 +56,14 @@ async function NeedsHim({ now }: { now: number }) {
 }
 
 async function TheDays({ now }: { now: number }) {
-  const days = await loadDays(now).catch((err) => {
-    console.error("[admin/today] the days could not be read", err);
-    return null;
-  });
-  return days ? <Days days={days} /> : <DidntLoad />;
+  const [days, testers] = await Promise.all([
+    loadDays(now).catch((err) => {
+      console.error("[admin/today] the days could not be read", err);
+      return null;
+    }),
+    anyTestAccounts(),
+  ]);
+  return days ? <Days days={days} testers={testers} /> : <DidntLoad />;
 }
 
 /** The shape of the first screen while it is read. */

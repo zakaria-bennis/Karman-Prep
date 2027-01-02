@@ -40,7 +40,14 @@ const Chevron = ({ back = false }: { back?: boolean }) => (
   </svg>
 );
 
-export default function Days({ days }: { days: AdminDay[] }) {
+export default function Days({
+  days,
+  testers = false,
+}: {
+  days: AdminDay[];
+  /** There are test accounts: the page says which numbers leave them out. */
+  testers?: boolean;
+}) {
   const still = useStill();
   const last = days.length - 1;
   const [index, setIndex] = useState(last);
@@ -133,6 +140,11 @@ export default function Days({ days }: { days: AdminDay[] }) {
           <Day key={day.key} day={day} />
         )}
       </div>
+      {testers && (
+        <p className={t.testers}>
+          Test accounts are left out here, except in Questions answered. People shows them too.
+        </p>
+      )}
     </section>
   );
 }

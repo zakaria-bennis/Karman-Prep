@@ -13,7 +13,7 @@ import { didSince } from "./activity";
 import { answersPerDay } from "./answers-per-day";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { endOfCentralDay } from "@/lib/dates/test-day";
-import { adb, DAY, fullName, namesApart, rows } from "./db";
+import { adb, count, DAY, fullName, namesApart, rows } from "./db";
 import { leadWords } from "./today";
 
 export const DAYS_BACK = 14;
@@ -70,6 +70,17 @@ const KIND: Record<string, string> = {
   deposit: "deposit",
   installment: "installment",
 };
+
+/** Whether there are test accounts, which the days leave out: then Today says so. False when it cannot be read. */
+export async function anyTestAccounts(): Promise<boolean> {
+  const n = await count(
+    adb()
+      .from("users")
+      .select("id", { count: "exact", head: true })
+      .not("clerk_id", "like", REAL_SIGN_IN[1])
+  );
+  return !!n;
+}
 
 /** The last two weeks, the oldest first and today last. */
 export async function loadDays(now = Date.now()): Promise<AdminDay[]> {

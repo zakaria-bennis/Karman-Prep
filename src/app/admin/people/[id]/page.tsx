@@ -11,6 +11,8 @@ import { loadSchoolSeats, withSchoolHomework } from "@/lib/admin/portal/school-s
 import { schoolProDay } from "@/lib/school/ending";
 import { schoolWord } from "@/lib/admin/portal/school-staff";
 import { loadPerson, openClasses, roleWord, tutorChoices } from "@/lib/admin/portal/people";
+import { dayWords } from "@/lib/admin/portal/class-fit";
+import type { PersonSession } from "@/lib/admin/portal/person-sessions";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { isBillingTerm } from "@/lib/integrations/stripe/prices";
 import { centralDay } from "@/lib/dates/test-day";
@@ -91,6 +93,26 @@ const SESSION_WORD: Record<string, string> = {
 };
 const TONE: Record<string, "good" | "bad"> = { completed: "good", cancelled: "bad" };
 
+/** When each is, and for a tutor's with whom. */
+function Sessions({ label, list }: { label: string; list: PersonSession[] }) {
+  return (
+    <Rows label={label} max={4}>
+      {list.map((s) => {
+        const facts = [dayWords(s.at), s.minutes && `${s.minutes} minutes`].filter(Boolean);
+        return (
+          <Row
+            key={s.id}
+            href={s.who?.href}
+            title={s.who?.name ?? facts[0]}
+            detail={facts.slice(s.who ? 0 : 1).join(", ") || undefined}
+            end={<Chip tone={TONE[s.status]}>{SESSION_WORD[s.status] ?? s.status}</Chip>}
+          />
+        );
+      })}
+    </Rows>
+  );
+}
+
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   await adminPage();
   const { id } = await params;
@@ -163,7 +185,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       : []),
   ];
   const noPayments = p.charges.length + p.refunds.length + p.hourPurchases.length === 0;
-  const hasWork = student || p.sessions.length > 0;
+  const hasWork = student || p.sessions.length + p.teaches.length > 0;
+  const [ahead, over] = [false, true].map((o) => p.sessions.filter((x) => x.over === o));
   const hasFamily = p.role === "student" || p.role === "parent";
   // who has a page in Leads, where their History is (lib/admin/crm/model.ts, typeOf)
   const hasHistory =
@@ -459,25 +482,35 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   )}
                 </div>
               )}
-              <div className={ui.stack}>
-                <h3 className={ui.sub3}>Sessions</h3>
-                {p.sessions.length > 0 ? (
-                  <Rows label="Sessions" max={4}>
-                    {p.sessions.map((s) => (
+              {p.teaches.length > 0 && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Classes</h3>
+                  <Rows label="Classes" max={4}>
+                    {p.teaches.map((c) => (
                       <Row
-                        key={s.id}
-                        title={when(s.at, now)}
-                        detail={s.minutes ? `${s.minutes} minutes` : undefined}
-                        end={
-                          <Chip tone={TONE[s.status]}>{SESSION_WORD[s.status] ?? s.status}</Chip>
-                        }
+                        key={c.id}
+                        href={`/admin/cohorts/${c.id}`}
+                        title={c.name}
+                        detail={c.satDate ? `SAT ${day(c.satDate)}` : undefined}
                       />
                     ))}
                   </Rows>
+                </div>
+              )}
+              <div className={ui.stack}>
+                <h3 className={ui.sub3}>Sessions</h3>
+                {ahead.length > 0 ? (
+                  <Sessions label="Sessions" list={ahead} />
                 ) : (
                   <p className={ui.note}>None booked.</p>
                 )}
               </div>
+              {over.length > 0 && (
+                <div className={ui.stack}>
+                  <h3 className={ui.sub3}>Past sessions</h3>
+                  <Sessions label="Past sessions" list={over} />
+                </div>
+              )}
             </div>
           </Pane>
         )}

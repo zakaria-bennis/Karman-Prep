@@ -20,8 +20,6 @@ import {
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { salesOf, type GrantRow, type RefundRow, type SeatRow } from "@/lib/admin/money/load";
-import { outcomesOf } from "@/lib/attendance/read";
-import { shownStatus } from "@/lib/attendance/rules";
 import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
@@ -30,6 +28,7 @@ import { whyGiven } from "./act-log";
 import { tellApart } from "./apart";
 import { listClasses } from "./classes";
 import { adb, fullName, namesApart, rows, type Row } from "./db";
+import { loadClassesOf, loadSessionsOf, type PersonSession } from "./person-sessions";
 import { openSchoolRoles, schoolStaff, schoolWord } from "./school-staff";
 import {
   loadOfficialStart,
@@ -229,13 +228,10 @@ export interface Person {
   family: Array<{ id: string; name: string; role: string; email: string | null }>;
   cohort: { id: string; name: string; joinedAt: string } | null;
   tutor: { id: string; name: string } | null;
-  /** `status`: "late" is a session that took place and is not written up. */
-  sessions: Array<{
-    id: string;
-    at: string;
-    status: string;
-    minutes: number | null;
-  }>;
+  /** To come, the nearest first, then the ones that are over. */
+  sessions: PersonSession[];
+  /** Tutors: the classes they teach now. */
+  teaches: Array<{ id: string; name: string; satDate: string | null }>;
   notes: Array<{ id: string; body: string; at: string; author: string }>;
   /** Tutors: the students they teach. */
   students: Array<{ id: string; name: string }>;
@@ -310,6 +306,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const clerkId = String(u.clerk_id ?? "");
   const role = String(u.role ?? "student");
   const now = Date.now();
+  const isTutor = role === "tutor" || role === "affiliate_tutor";
   const [
     subRows,
     grantRows,
@@ -325,6 +322,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     answered,
     taught,
     staff,
+    teaches,
   ] = await Promise.all([
     rows<Row>(db.from("subscriptions").select("*").eq("user_id", clerkId)),
     rows<Row>(db.from("plan_grants").select("*").in("user_id", [clerkId, id])),
@@ -366,21 +364,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .is("ended_at", null)
         .limit(1)
     ),
-    rows<{
-      id: string;
-      scheduled_start: string;
-      status: string;
-      duration_minutes: number | null;
-      recap_email_sent: boolean | null;
-    }>(
-      db
-        .from("bookings")
-        .select("id, scheduled_start, status, duration_minutes, recap_email_sent")
-        .or(`student_id.eq.${id},tutor_id.eq.${id}`)
-        .is("cohort_id", null)
-        .order("scheduled_start", { ascending: false })
-        .limit(100)
-    ),
+    loadSessionsOf(id, isTutor, now),
     rows<{ id: string; body: string; created_at: string; author_user_id: string | null }>(
       db
         .from("crm_notes")
@@ -393,7 +377,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .limit(30)
     ),
     answeredBy(db, clerkId),
-    role === "tutor" || role === "affiliate_tutor"
+    isTutor
       ? rows<{ student_user_id: string }>(
           db
             .from("tutor_assignments")
@@ -409,22 +393,17 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .eq("user_id", id)
         .order("created_at", { ascending: true })
     ),
+    isTutor ? loadClassesOf(id, now) : Promise.resolve([]),
   ]);
 
   const subscriptions = subRows.map(mapSubscription);
   const grants = grantRows.map(mapGrant);
   // Pro from a tutor's code stands while the tutor's own plan does
   const sponsorIds = grants.flatMap((g) => (g.sponsorUserId ? [g.sponsorUserId] : []));
-  const ended = (s: { scheduled_start: string; duration_minutes: number | null }) =>
-    Date.parse(s.scheduled_start) + (s.duration_minutes ?? 60) * 60_000 <= now;
-  const [sponsors, seats, why, outcomes] = await Promise.all([
+  const [sponsors, seats, why] = await Promise.all([
     loadSubscriptions([...new Set(sponsorIds)]),
     seatsFor(grantRows as unknown as GrantRow[]),
     whyGiven(id, grants),
-    outcomesOf(
-      db,
-      sessions.filter(ended).map((s) => s.id)
-    ),
   ]);
   const staffAt = staff.flatMap((m) =>
     [m.school].flat().flatMap((s) => (s ? [{ ...s, admin: m.role === "admin" }] : []))
@@ -549,19 +528,15 @@ export async function loadPerson(id: string): Promise<Person | null> {
           name: called(assignment[0].tutor_user_id),
         }
       : null,
-    sessions: sessions.map((s) => ({
-      id: s.id,
-      at: s.scheduled_start,
-      status: reported(shownStatus(s.status, outcomes.get(s.id)), ended(s), !!s.recap_email_sent),
-      minutes: s.duration_minutes,
-    })),
+    sessions,
+    teaches,
     notes: notes.map((n) => ({
       id: n.id,
       body: n.body,
       at: n.created_at,
       author: n.author_user_id ? called(n.author_user_id) : "Admin",
     })),
-    students: taught.map((t) => ({
+    students: [...new Map(taught.map((t) => [t.student_user_id, t])).values()].map((t) => ({
       id: t.student_user_id,
       name: called(t.student_user_id),
     })),
@@ -570,15 +545,6 @@ export async function loadPerson(id: string): Promise<Person | null> {
     why,
   };
 }
-
-/** A session that took place is done once its status went to the parents, and not written up until then: what Tutor pay
- *  (lib/tutor-pay/rules.ts) and Today go by. Sending the status leaves the booking itself "scheduled". */
-const reported = (status: string, over: boolean, sent: boolean) =>
-  over && (status === "scheduled" || status === "completed")
-    ? sent
-      ? "completed"
-      : "late"
-    : status;
 
 /** Everyone who can be a Private student's tutor: role tutor only (the booking function accepts no
  *  other), by name, with whether their calendar is connected with a booking type. */
