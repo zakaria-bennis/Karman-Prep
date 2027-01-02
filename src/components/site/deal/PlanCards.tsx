@@ -164,6 +164,7 @@ export default function PlanCards({
   links,
   start,
   best,
+  satDate,
   owned,
   onPick,
   inSheet = false,
@@ -178,6 +179,8 @@ export default function PlanCards({
   start?: { side: "self" | "tutor"; plan?: string | null; term?: number };
   /** The plan that fits (the slide-over): named on its card, the one card marked, and its side first. */
   best?: string;
+  /** The SAT already picked elsewhere ("2027-08-28"): the class that ends on it is the one chosen. */
+  satDate?: string;
   /** A plan the account already has: its card says so in place of its button, and a self-study plan
    *  it already includes (the platform's own order, lib/plans/catalog.ts) says that instead. */
   owned?: string | null;
@@ -190,7 +193,9 @@ export default function PlanCards({
   const [side, setSide] = useState<"self" | "tutor">(
     start?.side ?? (best && self.some((p) => p.id === best) ? "self" : "tutor")
   );
-  const [when, setWhen] = useState(0);
+  const [when, setWhen] = useState(() =>
+    Math.max(0, ...tutor.map((p) => p.cohorts?.findIndex((c) => c.satDate === satDate) ?? 0))
+  );
   const [term, setTerm] = useState<Record<string, number>>(
     start?.plan ? { [start.plan]: start.term ?? 0 } : {}
   );
@@ -308,6 +313,8 @@ export default function PlanCards({
               <small>{t ? <BilledNote t={t} unseen="pz-sr" /> : p.note}</small>
             ) : null}
             {t?.more ? <small>{t.more}</small> : null}
+            {/* the trial pop-up, which shows the card alone, says it in its own words; whoever has a plan had theirs */}
+            {p.trial && !only && !held ? <small>{p.trial}</small> : null}
           </p>
         </div>
         {p.cohorts && cohort ? (

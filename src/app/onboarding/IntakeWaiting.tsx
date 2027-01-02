@@ -14,8 +14,8 @@ export function IntakeWaiting() {
             <span style={{ display: "block", width: 132, height: 141 }} />
           </div>
           <p className="ob-say ob-wait" aria-hidden="true">
-            <i style={{ width: "18em" }} />
-            <i style={{ width: "11em" }} />
+            <i style={{ width: "min(18em, 100%)" }} />
+            <i style={{ width: "min(11em, 100%)" }} />
           </p>
         </div>
         <div className="ob-go" aria-hidden="true">

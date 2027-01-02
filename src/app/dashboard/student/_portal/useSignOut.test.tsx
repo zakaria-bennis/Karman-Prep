@@ -8,7 +8,11 @@ const c = vi.hoisted(() => ({
   full: vi.fn(async () => undefined),
 }));
 vi.mock("@clerk/nextjs", () => ({ useClerk: () => c.clerk, useUser: () => c.state }));
-vi.mock("@/lib/auth/sign-out", () => ({ AFTER_SIGN_OUT: "/", signOutFully: c.full }));
+vi.mock("@/lib/auth/sign-out", () => ({
+  AFTER_SIGN_OUT: "/",
+  signOutFully: c.full,
+  stayHere: () => {},
+}));
 import { useSignOut } from "./useSignOut";
 
 beforeEach(() => {

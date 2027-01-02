@@ -10,7 +10,7 @@
   /* a photograph of the valley from the first place, until it is drawn (and where a device cannot draw it).
      The scene sees the same height at any width, so the picture is fitted by height; its color stands behind
      it for a screen wider than the picture. Taken by scripts/dev/valley-stills.mjs. */
-  background: #dfe9f5 url("/valley/still-day.webp") center / cover;
+  background: #e3e4e6 url("/valley/still-day.webp") center / cover;
 }
 :global(.ks[data-mode="dark"]) .stage {
   background: #3a2440 url("/valley/still-dusk.webp") center / cover;
@@ -84,22 +84,16 @@
   opacity: 1;
   transition: opacity 0.9s ease;
 }
-/* held still: each step down the page is a short fade (engine.ts sets data-swap) */
-.stage[data-painted] .canvas[data-swap] {
-  opacity: 0;
-  transition-duration: 0.24s;
-}
-
 /* Every page but home: a thin mist over the resting valley, so words set straight on the landscape read
    over its dark rock (seen on a real graphics chip, 2026-12-16; home has its own haze as it travels). */
 .rest::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgb(238 245 252 / 0.3);
+  background: rgb(246 243 238 / 0.43);
   /* it lifts on the way down to the footer's lake (engine.ts, onDown) */
   opacity: var(--veil, 1);
 }
 :global(.ks[data-mode="dark"]) .rest::after {
-  background: rgb(26 17 42 / 0.38);
+  background: rgb(26 17 42 / 0.47);
 }

@@ -12,9 +12,12 @@ import { karmanClerkAppearance } from "@/lib/clerkAppearance";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
+import { whoseBootScript } from "@/lib/auth/whose";
 import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
 import { DeploySafety } from "@/components/shared/DeploySafety";
+import { ClearedNotice } from "@/components/shared/ClearedNotice";
+import { SigningOut } from "@/components/shared/SigningOut";
 import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
 import { OfflineReady } from "@/components/shared/OfflineReady";
 import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
@@ -172,6 +175,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <style id="karman-account-themes" dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
         <style id="karman-quiz-roles" dangerouslySetInnerHTML={{ __html: quizRoleStyleSheet() }} />
+        {/* what one account typed is gone before the next person's page reads it (lib/auth/whose.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: whoseBootScript() }} />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
         <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
         {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
@@ -188,6 +193,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <DeploySafety />
         {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
         <ConnectionNotice />
+        <ClearedNotice />
+        <SigningOut />
         {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
         <OfflineReady />
         <ClerkWhere look={karmanClerkAppearance}>

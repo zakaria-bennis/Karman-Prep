@@ -13,25 +13,27 @@ import { studentContextFor } from "@/lib/student/context";
 import { dayKey } from "@/lib/student/streak";
 import { studentHtml, studentSubject } from "./html";
 import { quietSince, studentEmail } from "./model";
+import { mailRoomToday } from "@/lib/mail/allowance";
 import { timedEnv } from "@/lib/mail/timed";
 import { runStudentEmails, type StudentEmailDeps, type StudentEmailResult } from "./run";
 
-type User = { clerk_id: string; email: string | null; time_zone: string | null };
+type User = { id: string; clerk_id: string; email: string | null; time_zone: string | null };
 type Id = { student_user_id: string };
 
 export const studentEmailDeps: StudentEmailDeps = {
   async waiting(now) {
     const db = untypedAdmin();
     const today = dayKey(now.getTime());
-    // the plan keeps a day's list each time the student opens the portal, so its days are their visits
-    const [visits, stopped, seen] = await Promise.all([
-      readAll<{ user_id: string; user: User | User[] | null }>((from, to) =>
+    // the plan keeps a day's list each time the student opens the portal, so its days are their visits. Asked for by
+    // student, one row each: a row a visit was too many to read at about 6,000 students, and then nobody was written to
+    const [visitors, stopped, seen] = await Promise.all([
+      readAll<User>((from, to) =>
         db
-          .from("study_plan_days")
-          .select("user_id, user:users!inner (clerk_id, email, time_zone)")
-          .gte("day", quietSince(today))
-          .order("user_id")
-          .order("day")
+          .from("users")
+          .select("id, clerk_id, email, time_zone, study_plan_days!inner (day)")
+          .gte("study_plan_days.day", quietSince(today))
+          .limit(1, { referencedTable: "study_plan_days" })
+          .order("id")
           .range(from, to)
       ),
       readAll<Id>((from, to) =>
@@ -52,17 +54,18 @@ export const studentEmailDeps: StudentEmailDeps = {
       ),
     ]);
     const out = new Set([...stopped, ...seen].map((r) => r.student_user_id));
-    const students = new Map(
-      visits.flatMap((v) => {
-        const user = Array.isArray(v.user) ? v.user[0] : v.user;
-        if (!user || out.has(v.user_id)) return [];
-        const { clerk_id: clerkId, email, time_zone: timeZone } = user;
-        return [[v.user_id, { userId: v.user_id, clerkId, email, timeZone }] as const];
-      })
-    );
-    return [...students.values()];
+    return visitors
+      .filter((u) => !out.has(u.id))
+      .map((u) => ({
+        userId: u.id,
+        clerkId: u.clerk_id,
+        email: u.email,
+        timeZone: u.time_zone,
+      }));
   },
   async claim(student, now) {
+    // tells of today only, so it does not wait for tomorrow: tomorrow has its own
+    if (!(await mailRoomToday(now))) return false;
     const { error } = await untypedAdmin()
       .from("student_daily_email_log")
       .insert({ student_user_id: student.userId, day: dayKey(now.getTime()) });

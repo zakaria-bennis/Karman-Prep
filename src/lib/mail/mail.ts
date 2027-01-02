@@ -2,6 +2,7 @@
  * One email, as its words and pieces: written once, drawn twice (the page a mail program shows, and the plain
  * text it falls back to, which also helps an email reach the inbox). Pure.
  */
+import { POSTAL_ADDRESS } from "@/lib/marketing/offer";
 import {
   button,
   facts,
@@ -39,11 +40,23 @@ export interface Mail {
   picture?: Picture;
   body: readonly (Piece | null | false | "" | undefined)[];
   foot?: string;
+  /** It advertises (kinds.ts). Without a postal address to put in it, or a way to stop it, it is not sent. */
+  offer?: true;
 }
 
 export const ASK = "Questions? Reply to this email.";
 
 const pieces = (m: Mail) => m.body.filter((p): p is Piece => !!p);
+
+/** A student with no name yet is "Your student" (runs/kit.ts), and "your student" inside a sentence. */
+const midway = <T>(words: T): T => {
+  if (typeof words === "string")
+    return words.replace(/(?<=[\p{L}\d,:;] )Your student\b/gu, "your student") as T;
+  if (Array.isArray(words)) return words.map(midway) as T;
+  if (words && typeof words === "object")
+    return Object.fromEntries(Object.entries(words).map(([k, v]) => [k, midway(v)])) as T;
+  return words;
+};
 
 function draw(p: Piece): string {
   if (typeof p === "string") return line(p);
@@ -81,14 +94,15 @@ function say(p: Piece): string {
 
 /** What a mail program needs. `stop` is where this reader turns these emails off, when they can. */
 export function drawMail(
-  m: Mail,
-  { stop }: { stop?: string } = {}
+  written: Mail,
+  { stop, address = POSTAL_ADDRESS }: { stop?: string; address?: string } = {}
 ): { subject: string; html: string; text: string } {
+  const m = midway(written);
   const body = pieces(m);
   return {
     subject: m.subject,
-    html: sheet({ ...m, body: body.map(draw).join("\n"), stop }),
-    text: [m.title, m.over, ...body.map(say), m.foot, stop && `Stop these emails: ${stop}`]
+    html: sheet({ ...m, body: body.map(draw).join("\n"), stop, address }),
+    text: [m.title, m.over, ...body.map(say), m.foot, stop && `Stop these emails: ${stop}`, address]
       .filter(Boolean)
       .join("\n\n"),
   };

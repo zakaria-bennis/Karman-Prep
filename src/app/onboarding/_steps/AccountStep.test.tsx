@@ -10,6 +10,7 @@ const refused = (code: string) => ({ error: { code: "api_response_error", errors
 const signUp = {
   status: "missing_requirements",
   missingFields: ["password"] as string[],
+  emailAddress: "",
   create: vi.fn(),
   password: vi.fn(),
   finalize: vi.fn(),
@@ -17,6 +18,7 @@ const signUp = {
 };
 const signIn = {
   status: "needs_first_factor",
+  reset: vi.fn(),
   sso: vi.fn(),
   finalize: vi.fn(),
   emailCode: { sendCode: vi.fn(), verifyCode: vi.fn() },
@@ -44,6 +46,8 @@ const typeEmail = (email: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
+  signUp.emailAddress = "";
   signUp.missingFields = ["password"];
   signIn.status = "needs_first_factor";
   for (const f of [
@@ -70,9 +74,10 @@ describe("the account step, as it opens", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("offers the sign-up page's ways in: Google, Microsoft and an email", () => {
+  it("offers the sign-up page's ways in: Google, Microsoft and an email", async () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: W.google }));
+    await waitFor(() => expect(signIn.sso).toHaveBeenCalled());
     expect(signIn.sso).toHaveBeenCalledWith(
       expect.objectContaining({
         strategy: "oauth_google",
@@ -147,10 +152,11 @@ describe("an email that already has an account", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.code);
 
     fireEvent.click(screen.getByRole("button", { name: W.code.again }));
-    expect(await screen.findByRole("status")).toHaveTextContent(W.code.sentAgain);
+    expect(await screen.findByText(W.code.sentAgain)).toHaveAttribute("role", "status");
     expect(signIn.emailCode.sendCode).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText(W.code.field)).toHaveValue("");
+    expect(screen.getByLabelText(W.code.field)).toHaveFocus();
   });
 });
 
@@ -168,4 +174,72 @@ describe("the account step's words", () => {
   it("are the student's alone: a parent's account is still made on the sign-up page", () => {
     expect(FINDER_PARENT.account).toBe(FINDER.account);
   });
+});
+
+describe("when the way in is broken off", () => {
+  const toCode = async () => {
+    open();
+    typeEmail("maya@example.com");
+    fireEvent.change(await screen.findByLabelText(W.password.field), {
+      target: { value: "Correct-horse-42-battery" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: W.password.go }));
+    return screen.findByLabelText(W.code.field);
+  };
+
+  it("a page loaded again while the code is on its way opens on the code", async () => {
+    await toCode();
+    signUp.emailAddress = "maya@example.com";
+    cleanup();
+    open();
+    expect(await screen.findByLabelText(W.code.field)).toBeInTheDocument();
+    expect(screen.getByTestId("say")).toHaveTextContent("maya@example.com");
+    expect(signUp.verifications.sendEmailCode).toHaveBeenCalledOnce();
+  });
+
+  it("one the sign-in service no longer holds opens on the email, already typed", async () => {
+    await toCode();
+    cleanup();
+    open();
+    expect(await screen.findByLabelText(W.email)).toHaveValue("maya@example.com");
+  });
+
+  it("an attempt another tab replaced starts over from the email, and says so", async () => {
+    signUp.verifications.verifyEmailCode.mockResolvedValue(refused("resource_not_found"));
+    fireEvent.change(await toCode(), { target: { value: "123456" } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.gone);
+    expect(screen.getByLabelText(W.email)).toHaveValue("maya@example.com");
+  });
+
+  it("blocked cookies are named, and never called a lost connection", async () => {
+    const allowed = vi.spyOn(navigator, "cookieEnabled", "get").mockReturnValue(false);
+    open();
+    typeEmail("maya@example.com");
+    expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.cookies);
+    allowed.mockRestore();
+  });
+
+  it("an empty email and a short code are asked for, with the cursor in the field", async () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
+    open();
+    now.mockReturnValue(11_000);
+    typeEmail("");
+    now.mockRestore();
+    expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.noEmail);
+    expect(screen.getByLabelText(W.email)).toHaveFocus();
+    cleanup();
+    await toCode();
+    fireEvent.click(screen.getByRole("button", { name: W.code.go }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(W.problems.short);
+  });
+});
+
+it("a double tap on the button that opened the step is not an empty email", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(10_000);
+  open();
+  now.mockReturnValue(10_200);
+  fireEvent.click(screen.getByRole("button", { name: W.emailGo }));
+  now.mockRestore();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
