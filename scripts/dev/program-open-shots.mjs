@@ -9,7 +9,7 @@
 import { chromium } from "playwright";
 import sharp from "sharp";
 
-const [only = "", device = "", base = "http://127.0.0.1:3000", when = ""] = process.argv.slice(2);
+const [only = "", device = "", base = "http://localhost:3000", when = ""] = process.argv.slice(2);
 /** A Wednesday evening of week 6, when a parent looks, and that afternoon, before the student has begun. */
 const NOW = "2027-04-07T19:30:00-05:00";
 const BEFORE = "2027-04-07T15:30:00-05:00";
@@ -47,6 +47,9 @@ function SAME_DAY(short) {
     [/\b([Ee])xam 3\b/g, "$1xam 6"],
     [/\bexam 2\b/g, "exam 5"],
     [/\bElena\b/g, "Jordan"],
+    // his class is at 6 (CLASSES in wyatt.ts), and so is the time left until it
+    [/\b7:00 PM\b/g, "6:00 PM"],
+    [/\b1d 03h\b/g, "1d 02h"],
   ];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
@@ -123,17 +126,23 @@ for (const [name, shot] of Object.entries(SHOTS))
       await page.waitForTimeout(6000);
       await shot.act?.(page);
       await page.waitForTimeout(1200);
+      // the countdown would write its own time back
+      await page.clock.pauseAt(new Date(Date.parse(shot.at ?? NOW) + 60_000));
       await page.evaluate(SAME_DAY, phone && name === "class");
       await page.waitForTimeout(500);
+      const shown = await page.screenshot();
+      // a narrower one for phones with fewer dots (program/on-phone.ts)
+      if (phone)
+        await sharp(shown)
+          .resize(760)
+          .webp({ quality: 78 })
+          .toFile(`public/site/program/open-${name}-phone-narrow-${mode}.webp`);
       const file = `public/site/program/open-${name}-${size}-${mode}.webp`;
       const {
         width,
         height,
         size: bytes,
-      } = await sharp(await page.screenshot())
-        .resize(SAVED[size])
-        .webp({ quality: 78 })
-        .toFile(file);
+      } = await sharp(shown).resize(SAVED[size]).webp({ quality: 78 }).toFile(file);
       console.log(file, width, height, `${Math.round(bytes / 1024)} KB`);
       await ctx.close();
     }

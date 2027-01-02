@@ -12,7 +12,10 @@ vi.mock("@/lib/chat/extras", () => ({
 }));
 vi.mock("@/lib/supabase/queries/chat", () => ({ stillTeaches: async () => false }));
 vi.mock("@/lib/plans/resolve", () => ({ getPlan: async () => ({ planId: "free" }) }));
+import { nameOf, parentsOf } from "./kit";
+import { connected } from "./parent";
 import { declined, seatEnds, tutorLost } from "./people";
+import { welcomeFree } from "./student";
 
 const person = (id: string, first_name: string, role: string) => ({
   id,
@@ -36,7 +39,10 @@ it("tells the parent whose request was declined, by the name they know, and no o
     ],
     parent_invites: [
       { id: "5", student_user_id: "kid", claimed_by_user_id: "mom", declined_at: at },
+      // said yes after all
+      { id: "6", student_user_id: "kid2", claimed_by_user_id: "mom", declined_at: at },
     ],
+    parent_student_links: [{ parent_user_id: "mom", student_user_id: "kid2" }],
   });
   const due = await declined({
     db: db.client as never,
@@ -45,7 +51,6 @@ it("tells the parent whose request was declined, by the name they know, and no o
   });
   expect(due.map((d) => [d.to, d.mail.subject])).toEqual([
     ["mom@example.com", "Leo declined your request"],
-    ["mom@example.com", "Your student declined your request"],
     ["mom@example.com", "Maya declined your request"],
   ]);
 });
@@ -106,7 +111,7 @@ it("tells a student who was taken off only when it cost them Pro, and how to com
     created_at: "2026-06-01T00:00:00Z",
     trial_end: null,
   });
-  const due = await seatEnds(
+  const all = await seatEnds(
     run({
       users: [
         ...["ann", "ben", "cal", "dee", "eve"].map((id) => person(id, id, "student")),
@@ -139,6 +144,9 @@ it("tells a student who was taken off only when it cost them Pro, and how to com
       subscriptions: [plan("theo", null), plan("vera", "2026-10-01T00:00:00Z")],
     })
   );
+  const due = (await Promise.all(all.map(async (d) => ({ ...d, mail: await d.write() })))).flatMap(
+    ({ mail, ...d }) => (mail ? [{ ...d, mail }] : [])
+  );
   // Cal's school had ended and Vera's plan had stopped: both were on Free already
   expect(due.map((d) => d.userId).sort()).toEqual(["ann", "ben", "dee"]);
   const said = (id: string) => drawMail(due.find((d) => d.userId === id)!.mail).text;
@@ -169,4 +177,68 @@ it("tells a tutor who left their class, and not of one who is still their studen
   expect(due.map((d) => [d.userId, d.mail.subject])).toEqual([
     ["elena", expect.stringContaining("Leo")],
   ]);
+});
+
+it("a student with no name yet goes by what the parent typed for the link, so two emails are told apart", async () => {
+  const link = (student: string) => ({
+    parent_user_id: "mom",
+    student_user_id: student,
+    created_at: at,
+  });
+  const invite = (student: string, student_label: string) => ({
+    parent_user_id: "mom",
+    accepted_by_user_id: student,
+    student_label,
+    created_at: at,
+  });
+  const db = memorySupabase({
+    users: [
+      person("mom", "Rachel", "parent"),
+      person("a", "", "student"),
+      person("b", "Maya", "student"),
+    ],
+    parent_student_links: [link("a"), link("b")],
+    student_invites: [invite("a", "Leo"), invite("b", "Mimi")],
+  });
+  const due = await connected({
+    db: db.client as never,
+    now: new Date(at),
+    since: "2026-12-30T06:00:00Z",
+  });
+  const words = due.map((d) => JSON.stringify(d.mail));
+  expect(words[0]).toContain("Leo");
+  expect(words[1]).toContain("Maya");
+  expect(words[1]).not.toContain("Mimi");
+  // every later email of theirs says the same name
+  const mine = (await parentsOf(db.client as never, ["a", "b"])).get("a");
+  expect(mine?.map((p) => nameOf(undefined, p.calls))).toEqual(["Leo"]);
+});
+
+it("nobody with a score is asked to find their starting score, whichever test gave it", async () => {
+  const early = "2026-12-31T05:00:00Z";
+  const made = ["new", "checked", "examined"].map((id) => ({
+    ...person(id, "", "student"),
+    created_at: early,
+  }));
+  const db = memorySupabase({
+    users: made,
+    subscriptions: [],
+    plan_grants: [],
+    diagnostic_results: [{ id: "d", user_id: "checked" }],
+    exam_sittings: [
+      {
+        id: "e",
+        student_id: "c_examined",
+        completed_at: early,
+        total: 400,
+        result: { total: 400 },
+      },
+    ],
+  });
+  const due = await welcomeFree({
+    db: db.client as never,
+    now: new Date(at),
+    since: "2026-12-30T06:00:00Z",
+  });
+  expect(due.map((d) => d.userId)).toEqual(["new"]);
 });

@@ -111,6 +111,23 @@ describe("begunOf", () => {
     ).toEqual({ "level-check": { answered: 13, total: 22 } });
   });
 
+  it("tells of a level check made ready and never begun, until there is a score", () => {
+    const ready = row({
+      kind: "diagnostic",
+      scope: null,
+      size: null,
+      sections: [{ questionIds: answers(22).map((a) => a.question_id) }],
+      quiz_run_responses: [],
+    });
+    expect(begunOf([ready], TODAY, true)).toEqual({ "level-check": { answered: 0, total: 22 } });
+    expect(begunOf([ready], TODAY)).toEqual({});
+  });
+
+  it("offers the level check to who never came to the end of the questions, where it is made ready", () => {
+    expect(begunOf([], TODAY, true)).toEqual({ "level-check": { answered: 0, total: 22 } });
+    expect(begunOf([], TODAY)).toEqual({});
+  });
+
   it("finds what was begun on a skill that has ended under the one that carries on for it", () => {
     const begun = { answered: 3, total: 8 };
     expect(

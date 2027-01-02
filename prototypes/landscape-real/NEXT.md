@@ -36,7 +36,10 @@ little grain in the rock).
 ## Before it goes live
 
 - Time it on a real iPhone (`node scripts/dev/landscape-speed.mjs --wifi`, then open the address it prints on the phone).
-- Firefox has not been tried.
+- Firefox 162 draws it on home, pricing and sign-in without an error, and shows the still picture where it cannot draw. Its
+  speed has not been measured.
+- On a phone at 200 KB a second the page shows and answers as soon as before. The valley comes 2.7 seconds later, over a
+  still picture of itself.
 - Pull request 995 is inside this one. It must not go live alone: its valley does not start on phones on the sign-in and
   sign-up pages.
 - `home-journey-check.mjs` still fails in three places, the same on `main`, and none from the landscape: it asks whether

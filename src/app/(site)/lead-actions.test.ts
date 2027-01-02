@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ upsert: vi.fn(), error: null as null | { message: string } }));
 const mail = vi.hoisted(() => ({ send: vi.fn(), waitlist: vi.fn() }));
+const day = vi.hoisted(() => ({ room: true }));
+vi.mock("@/lib/security/day-limit", () => ({
+  FORM_A_DAY: 300,
+  connectionRoomToday: async () => day.room,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
@@ -48,6 +53,13 @@ const call = (over: Record<string, string> = {}) => ({
 });
 
 describe("submitLead", () => {
+  it("keeps nothing and says so once the day's requests from a connection are used", async () => {
+    day.room = false;
+    expect(await submitLead("call", call())).toEqual({ ok: false, error: "many" });
+    day.room = true;
+    expect(db.upsert).not.toHaveBeenCalled();
+  });
+
   it("records a free-call request with its answers, under private tutoring", async () => {
     const r = await submitLead("call", call());
     expect(r).toEqual({ ok: true });
@@ -109,6 +121,28 @@ describe("submitLead", () => {
     expect(sent.text).toContain("only record of this lead");
     expect(sent.text).toContain("parent@example.com");
     expect(sent.text).toContain("512 555 0142");
+  });
+
+  it("takes the longest first and last name the form does", async () => {
+    const name = `${"M".repeat(30)} ${"F".repeat(30)}`;
+    expect(await submitLead("call", call({ name }))).toEqual({ ok: true });
+    const r = await submitLead("call", call({ name: "M".repeat(200) }));
+    expect(JSON.stringify(r)).not.toContain("Too big");
+  });
+
+  it("gives the office the Central hour, and the caller's own beside it", async () => {
+    const text = async (over: Record<string, string>) => {
+      await submitLead("call", call({ slot: "2026-12-11 1:15 pm", ...over }));
+      return (mail.send.mock.calls.at(-1)![0] as { text: string }).text;
+    };
+    const far = await text({ zone: "Pacific/Honolulu" });
+    expect(far).toMatch(/Call at: Friday, December 11, 2026 at 1:15\sPM, Central Time/);
+    expect(far).toMatch(
+      /On their clock: Friday, December 11, 2026 at 9:15\sAM \(Pacific\/Honolulu\)/
+    );
+    expect(far).not.toMatch(/^(slot|zone):/m);
+    expect(await text({ zone: "America/Chicago" })).not.toContain("On their clock");
+    expect(await text({ zone: "Nowhere/Here" })).toContain("Central Time");
   });
 
   it("says so when both the database and the admin email fail", async () => {

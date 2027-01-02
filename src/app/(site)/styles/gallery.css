@@ -99,7 +99,8 @@ html:has(.ks .gl[data-walk]) {
   overflow: hidden;
   overscroll-behavior: none;
 }
-.ks:has(.gl[data-walk]) :is(.ft, .gl ~ *) {
+/* the frame itself says it is walked (data-walking, Gallery.tsx): asking it with :has() restyled the whole page at a press */
+.ks[data-walking] :is(.ft, .gl ~ *) {
   display: none;
 }
 .ks .gl[data-walk] .gl-stage {
@@ -209,11 +210,11 @@ html:has(.ks .gl[data-walk]) {
 }
 
 /* in the hall nothing scrolls up under the page's bar: a breath of the wall's color is enough behind it */
-.ks.lit:has(.gl[data-walk]) .hd {
+.ks.lit[data-walking] .hd {
   background: none;
   animation: none;
 }
-.ks.lit:has(.gl[data-walk]) .hd::before {
+.ks.lit[data-walking] .hd::before {
   bottom: -44px;
   opacity: 1;
   background: linear-gradient(rgb(var(--gl-veil) / 0.88) 30%, rgb(var(--gl-veil) / 0));

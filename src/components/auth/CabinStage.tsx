@@ -11,16 +11,24 @@
 // a stand-in with the same parts and the same class names takes its place. It signs nobody in.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { cookiesKept } from "@/lib/auth/cookies";
+import { useCabinFocus } from "./use-cabin-focus";
+import { useCutOff } from "./use-cut-off";
 import { useLoopBreaker } from "./use-loop-breaker";
+import { useMadeElsewhere } from "./use-made-elsewhere";
+import { useRefused } from "./use-refused";
 import type { CountryCode } from "libphonenumber-js";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { orb } from "@/components/site/live/kit";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { SignIn, SignUp } from "@clerk/nextjs";
+import { InLine } from "./InLine";
+import { AgreeLine } from "./AgreeLine";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
 import { BUTTON } from "@/lib/brand/button";
 import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
+import { passwordMeetsRules } from "./password-rules";
 import { PROVIDER_LOGO } from "./provider-logos";
 import { onStill, prefersStill } from "@/lib/painting/motion";
 
@@ -30,6 +38,8 @@ const DEV = process.env.NODE_ENV !== "production";
 const KEEP_TYPED_MS = 30 * 60 * 1000;
 /** Clerk's form has this long to appear before the page says that something is wrong. */
 const LATE_MS = 10_000;
+/** A second tap this soon after the first belongs to the same press. */
+const DOUBLE_TAP_MS = 600;
 
 /** Clerk works out its own colours from these, so the steps this file does not restyle still read well on
  *  the scene. Everything on the first step is then set in cabin.css. */
@@ -235,6 +245,9 @@ function Typed({ pool }: { pool: readonly string[] }) {
   );
 }
 
+/** "You're offline" stands beside the logo on a phone, clear of the greeting (shared/ConnectionNotice.tsx). */
+const BESIDE_LOGO = `@media (max-width:699px),(max-height:500px){body .kp-conn.kp-conn{top:calc(env(safe-area-inset-top, 0px) + 24px);left:auto;right:16px;transform:none}}`;
+
 export default function CabinStage({
   mode,
   greetings,
@@ -252,12 +265,23 @@ export default function CabinStage({
   const last = useLastWay();
   /** The visitor chose email, so Clerk's email field is unfolded. */
   const [email, setEmail] = useState(false);
+  /** The email pill was pressed a moment ago. The fields open in its place and push the line under it up to where
+   *  the finger is, so a double tap used to land on "Get started" and leave the page. */
+  const pressed = useRef(0);
   /** Dev server only: Clerk's form has not appeared, so the stand-in shows. */
   const [standIn, setStandIn] = useState(false);
   /** Clerk's form has not come: no connection, or something blocks it. */
   const [late, setLate] = useState(false);
+  /** Said before anything is typed: without cookies Clerk only answers "No sign in attempt was found." */
+  const [noCookies, setNoCookies] = useState(false);
+  useEffect(() => setNoCookies(!cookiesKept()), []);
   const form = useRef<HTMLDivElement>(null);
+  const refused = useRefused(form);
+  const cut = useCutOff(form);
+  const alert = useCabinFocus(form);
   const up = mode === "sign-up";
+  const elsewhere = useMadeElsewhere(form, up);
+  const other = `${up ? "/auth/sign-in" : "/auth/sign-up"}${next ? `?redirect_url=${encodeURIComponent(next)}` : ""}`;
   /** An account pressed before Clerk's own buttons were there. */
   const [early, setEarly] = useState<Account | null>(null);
 
@@ -411,6 +435,56 @@ export default function CabinStage({
     return () => clearTimeout(wipe);
   }, [email]);
 
+  // Clerk says what is wrong under a field and leaves the cursor on the button. Only once it was sent: said as the
+  // field is left, the cursor stays where it was going
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const WRONG = ".cl-formFieldErrorText";
+    let was = false;
+    let asked = false;
+    const sent = () => void (asked = true);
+    root.addEventListener("submit", sent, true);
+    const watch = new MutationObserver(() => {
+      const wrong = root.querySelector(WRONG);
+      if (!!wrong === was) return;
+      was = !!wrong;
+      if (asked && !document.activeElement?.matches("input"))
+        wrong?.closest(".cl-formField")?.querySelector<HTMLInputElement>("input")?.focus();
+    });
+    watch.observe(root, { childList: true, subtree: true });
+    return () => {
+      watch.disconnect();
+      root.removeEventListener("submit", sent, true);
+    };
+  }, []);
+
+  // "That email address is taken" and "Password is incorrect" are about what was sent: typed anew, they leave
+  useEffect(() => {
+    const root = form.current;
+    if (!root) return;
+    const typed = (e: Event) => {
+      const field = (e.target as HTMLElement).closest<HTMLElement>(
+        ".cl-formField__emailAddress, .cl-formField__identifier, .cl-formField__password:has([autocomplete='current-password'])"
+      );
+      if (field?.querySelector(".cl-formFieldErrorText")) field.dataset.typed = "";
+    };
+    const sent = () => {
+      // held back by the password's rules (PasswordHelp.tsx): nobody has looked at the new address
+      const password = root.querySelector<HTMLInputElement>(
+        ".cl-signUp-start .cl-formField__password input"
+      );
+      if (password && !passwordMeetsRules(password.value)) return;
+      root.querySelectorAll<HTMLElement>("[data-typed]").forEach((el) => delete el.dataset.typed);
+    };
+    root.addEventListener("input", typed);
+    root.addEventListener("submit", sent, true);
+    return () => {
+      root.removeEventListener("input", typed);
+      root.removeEventListener("submit", sent, true);
+    };
+  }, []);
+
   // once the email field is unfolded, the cursor goes straight into it; folded away again, the focus goes
   // to the pill that opened it, since the Back button just pressed is gone
   const unfolded = useRef(false);
@@ -428,6 +502,7 @@ export default function CabinStage({
       data-email={email ? "" : undefined}
       data-step={path.includes("/continue") ? "continue" : undefined}
     >
+      <style>{BESIDE_LOGO}</style>
       <div className="cb-in">
         <Typed pool={greetings} />
         <div className="cb-form" ref={form}>
@@ -456,40 +531,78 @@ export default function CabinStage({
               fallback={soon}
             />
           )}
+          <p className="cb-sr" role="status">
+            {alert}
+          </p>
+          <p className="cb-sr" id="cb-refused" role="alert">
+            {refused}
+          </p>
           <div className="cb-late" role="status">
-            {late ? (
+            {elsewhere ? (
               <>
-                <p>This is taking longer than it should. Check your connection, then try again.</p>
+                <p>This email has an account. Sign in instead.</p>
+                <a className="cb-again" href={other}>
+                  Sign in
+                </a>
+              </>
+            ) : cut ? (
+              <>
+                <p>The connection dropped while your code was being checked. Try again.</p>
+                <button type="button" className="cb-again" onClick={() => location.reload()}>
+                  Try again
+                </button>
+              </>
+            ) : late || noCookies ? (
+              <>
+                <p>
+                  {!noCookies
+                    ? "This is taking longer than it should. Check your connection, then try again."
+                    : "Your browser is blocking cookies, and signing in needs them. Allow them for this site, then try again."}
+                </p>
                 <button type="button" className="cb-again" onClick={() => location.reload()}>
                   Try again
                 </button>
               </>
             ) : null}
           </div>
-          <button type="button" className="cb-back" onClick={() => setEmail(false)}>
+          <InLine className="cb-in-line" />
+          <button
+            type="button"
+            className="cb-back"
+            onClick={() => {
+              if (Date.now() - pressed.current >= DOUBLE_TAP_MS) setEmail(false);
+            }}
+          >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M9.5 3.5L5 8l4.5 4.5" />
             </svg>
             Back to all sign-in options
           </button>
-          <button type="button" className="cb-email-pill" onClick={() => setEmail(true)}>
+          <button
+            type="button"
+            className="cb-email-pill"
+            onClick={() => {
+              pressed.current = Date.now();
+              setEmail(true);
+            }}
+          >
             {MAIL}
             Continue with email
             {last === "email" ? <span className="last-used">{LAST_USED}</span> : null}
           </button>
           {up ? <PasswordHelp within={form} /> : null}
         </div>
-        <p className="cb-foot">
+        <p
+          className="cb-foot"
+          onClick={(e) => {
+            if (Date.now() - pressed.current < DOUBLE_TAP_MS) e.preventDefault();
+          }}
+        >
           {up ? "Already have an account?" : "New here?"}{" "}
           {/* switching keeps where the visitor was going: a paid seat's link, an invite, a plan */}
-          <a
-            href={`${up ? "/auth/sign-in" : "/auth/sign-up"}${
-              next ? `?redirect_url=${encodeURIComponent(next)}` : ""
-            }`}
-          >
-            {up ? "Sign in" : "Get started"}
-          </a>
+          <a href={other}>{up ? "Sign in" : "Get started"}</a>
         </p>
+        {up ? <AgreeLine className="cb-agree" /> : null}
         {soon && !next && !email ? others : null}
       </div>
     </section>

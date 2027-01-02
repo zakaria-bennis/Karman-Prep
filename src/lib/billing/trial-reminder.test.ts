@@ -55,7 +55,7 @@ describe("the free trial's reminder", () => {
     expect(facts).toMatchObject({ first: "Maya", day: "December 24", amount: "$199" });
     const { subject, text } = drawMail(forStudent(facts));
     expect(subject).toBe("Your free trial ends December 24");
-    expect(text).toContain("first payment of $199");
+    expect(text).toContain("$199 is taken for the first 3 months");
   });
 
   it("waits while the first payment is more than a day away, and stops once it has passed", () => {
