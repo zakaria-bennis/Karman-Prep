@@ -24,6 +24,7 @@ import { Fox } from "@/components/portal/Fox";
 import { Karman, type Feeling } from "@/components/portal/karman/Karman";
 import type { RunView } from "@/lib/assembler/run-types";
 import { prefersStill } from "@/lib/painting/motion";
+import { Steady } from "@/components/learn/Steady";
 import { CoinBurst } from "./CoinBurst";
 import { FlowStage, Go } from "./FlowStage";
 import { SHOWN_LEVELS, clockOf, minutesFor, shownLevel } from "./shown-level";
@@ -383,7 +384,11 @@ export function SetEnd({
           aria-label={`${tokens} coins earned`}
         >
           <Coin size={24} />
-          <b ref={coins}>+0</b>
+          <b>
+            <Steady widest={`+${tokens}`}>
+              <span ref={coins}>+0</span>
+            </Steady>
+          </b>
         </div>
       )}
       <div
@@ -402,8 +407,10 @@ export function SetEnd({
               <section className={e.act} key="score" aria-live="polite">
                 <h1>{verdict}</h1>
                 <p className={e.big}>
-                  <b ref={score} aria-hidden="true">
-                    0
+                  <b aria-hidden="true">
+                    <Steady widest={right}>
+                      <span ref={score}>0</span>
+                    </Steady>
                   </b>
                   <span aria-label={`${right} of ${total} right`}>of {total}</span>
                 </p>

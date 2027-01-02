@@ -26,6 +26,7 @@ import { actionSaveStudyChoice } from "@/lib/portal/settings-actions";
 import { FlowStage, Go } from "./FlowStage";
 import type { Classes } from "@/lib/study-plan/classes";
 import { useGiver } from "./given-by";
+import { Steady } from "@/components/learn/Steady";
 import { LevelCheckPlan } from "./LevelCheckPlan";
 import { LevelCheckReview } from "./LevelCheckReview";
 import {
@@ -72,7 +73,7 @@ export function LevelCheckReport({
     [tested]
   );
   const total = predicted?.total ?? 400;
-  const { value: shown, landed } = useRise(total);
+  const { value: shown, landed, rising } = useRise(total);
   const [goal, setGoal] = useState<number | null>(null);
   const [mine, setMine] = useState<{
     satDate: string | null;
@@ -168,9 +169,16 @@ export function LevelCheckReport({
               aria-live="polite"
               aria-label={`Your estimated score: ${total}`}
             >
-              {shown}
+              <Steady widest={total}>{shown}</Steady>
             </p>
-            <p className={`${s.change} ${ahead ? "" : s.up}`}>{line ?? W.start}</p>
+            {/* the number swells over this line as it lands: it comes in after, as at a practice exam's end */}
+            <p
+              className={`${s.change} ${e.since} ${ahead ? "" : s.up}`}
+              data-wait={rising || undefined}
+              data-landed={landed || undefined}
+            >
+              {line ?? W.start}
+            </p>
           </div>
 
           {weak.length > 0 && (
@@ -195,7 +203,9 @@ export function LevelCheckReport({
                           <b>{skill.total - skill.right}</b> missed of {skill.total}
                         </span>
                       </span>
-                      <span className={e.press}>{W.press}</span>
+                      <span className={e.press} data-part="press">
+                        {W.press}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -229,7 +239,7 @@ export function LevelCheckReport({
           ))}
         </div>
 
-        <div className={`${e.talk} ${s.rise}`}>
+        <div className={`${e.talk} ${s.rise}`} data-part="talk">
           <div className={e.fox} aria-hidden="true">
             <Fox size={96} />
           </div>
@@ -272,7 +282,7 @@ export function LevelCheckReport({
         )}
 
         {sells && (
-          <div className={`${e.offer} ${s.rise}`}>
+          <div className={`${e.offer} ${s.rise}`} data-part="offer">
             <i className={e.orbit} aria-hidden="true" />
             <div>
               <p className={s.label}>{W.offerLabel}</p>

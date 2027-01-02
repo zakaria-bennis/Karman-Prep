@@ -221,11 +221,15 @@ export function NavigatorGrid({
 /** A sheet on phones and a popover elsewhere. Esc closes it and returns focus. */
 export function NavigatorDialog({
   compact,
+  place = "foot",
   title,
   onClose,
   children,
 }: {
   compact: boolean;
+  /** On a tablet or a computer: over the count that opened it, or in the middle of the screen, as wide as what is
+   *  in it asks (wide.css). */
+  place?: "foot" | "facts" | "keys";
   title: string;
   onClose(): void;
   children: React.ReactNode;
@@ -260,7 +264,11 @@ export function NavigatorDialog({
     (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
   };
   return (
-    <div className={styles.scrim} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      data-dialog-place={compact ? undefined : place}
+      className={styles.scrim}
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <motion.div
         ref={box}
         role="dialog"

@@ -13,6 +13,7 @@ import { onStill, prefersStill } from "@/lib/painting/motion";
 import type { ExamResult, SectionSummary } from "@/lib/exams/result";
 import { examName } from "@/lib/exams/placement";
 import { MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
+import { Steady } from "../Steady";
 import { ExamFix } from "./ExamFix";
 import { ExamNext, type ExamStudent } from "./ExamNext";
 import { Cost, Mirror } from "./Mirror";
@@ -21,6 +22,8 @@ import e from "./ending.module.css";
 
 // the number climbs for this long, and lands hard; the cards come in under it meanwhile
 const REVEAL_MS = 2600;
+// a new number this often, not on every frame: three digits changing sixty times a second was a flicker, not a climb
+const TURN_MS = 50;
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
 
 /** The score flicks upward from 400, faster as it goes, and stops dead on the real number
@@ -36,8 +39,14 @@ export function useRise(target: number, play = true) {
     }
     let frame = 0;
     const start = performance.now();
+    let turned = 0;
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / REVEAL_MS);
+      if (t < 1 && now - turned < TURN_MS) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      turned = now;
       // it never slows down: still moving fast when it hits the number
       const eased = t * (0.55 + 0.45 * t);
       if (t < 1) {
@@ -147,7 +156,7 @@ export function ExamEnding({
             aria-live="polite"
             aria-label={`Your score: ${result.total}`}
           >
-            {shown}
+            <Steady widest={result.total}>{shown}</Steady>
           </p>
           {gain !== null && (
             <p

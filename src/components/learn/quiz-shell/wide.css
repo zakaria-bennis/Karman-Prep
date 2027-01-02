@@ -1,0 +1,185 @@
+/* The quiz on a tablet, a laptop and a large screen: the last turn of the screw on its room, as phone.css is for a
+   phone. No rule here reaches data-layout="compact". Plain CSS on the quiz's own data names, loaded with the
+   layout. */
+
+/* ---- the calculator under the question on a tablet held upright (use-calculator-under.ts) ---- */
+[data-quiz-shell][data-calculator-under] {
+  --calc-h: clamp(460px, 48dvh, 600px);
+  --pane-pad-top: 14px;
+}
+[data-quiz-shell][data-calculator-under]
+  [data-quiz-split-frame]
+  [data-calculator-window][data-mode="fullscreen"] {
+  top: auto;
+  right: var(--pane-gap);
+  /* it stands on the bottom bar: Submit and Next stay in reach */
+  bottom: calc(var(--quiz-foot-h, 64px) + var(--pane-gap));
+  left: var(--pane-gap);
+  height: var(--calc-h);
+}
+[data-quiz-shell][data-calculator-under] [data-quiz-split-frame] {
+  inset: var(--pane-gap) var(--pane-gap) calc(var(--calc-h) + 2 * var(--pane-gap));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--pane-radius);
+}
+[data-quiz-shell][data-calculator-under] [data-quiz-split-frame] [data-quiz-scroll] {
+  min-height: 100%;
+  overflow: visible;
+}
+
+/* ---- a question that shares an upright tablet keeps its whole card ---- */
+/* Above the calculator or the explanation its glass was cut straight across, as if the page were broken off. The card
+   is the window now, its words scroll inside it, and they stand where they stood. */
+:is([data-calculator-under], [data-layout="medium"] [data-aside]) [data-quiz-page="one"] {
+  --pane-gap: 0px;
+}
+[data-layout="medium"] [data-aside] [data-quiz-split-frame] [data-quiz-scroll] {
+  margin: var(--pane-gap) var(--pane-gap) 9px;
+  border-radius: var(--pane-radius);
+}
+/* the explanation is as wide as the question and ends where the question ended */
+[data-layout="medium"] aside[data-quiz-scroll]:has([data-explanation-panel]) {
+  padding: 22px 0 0;
+}
+
+/* beside the docked calculator the page is the card itself: no second margin inside it */
+[data-quiz-shell][data-layout][data-calc]:has([data-calculator-window][data-mode="docked"])
+  [data-quiz-page="one"] {
+  --pane-gap: 0px;
+  --pane-pad-top: 12px;
+}
+
+/* ---- a figure above its question ---- */
+/* On one page beside the explanation or the calculator, and on any screen that is not tall, a figure at its full size
+   pushed the answers off the screen: it takes about a third of the height there. */
+[data-layout="wide"] [data-quiz-page="one"] [data-ink-figure] {
+  --figure-max-h: min(calc(28rem * var(--quiz-text-scale, 1)), 32dvh);
+}
+[data-layout][data-calc]:has([data-calculator-window][data-mode="docked"])
+  [data-quiz-page="one"]
+  [data-ink-figure] {
+  --figure-max-h: max(24dvh, 210px);
+  margin-bottom: 14px;
+}
+[data-layout][data-calc]:has([data-calculator-window][data-mode="docked"])
+  [data-quiz-page="one"]
+  [data-quiz-column]
+  > [data-ink-block="stem"] {
+  margin-bottom: 20px;
+}
+[data-calculator-under] [data-quiz-page="one"] [data-ink-figure] {
+  --figure-max-h: 18dvh;
+}
+/* a graph draws itself for the width it is given: told the small one, its numbers stay readable, where a large drawing
+   only scaled down had numbers of six pixels */
+:is(
+    [data-calculator-under],
+    [data-calc]:has([data-calculator-window][data-mode="docked"]),
+    [data-layout="wide"]
+  )
+  [data-quiz-page="one"]
+  [data-ink-figure] {
+  --figure-max-w: calc(var(--figure-max-h) * 1.45);
+}
+/* its note keeps the question's width, so a last word does not fall on a line of its own */
+:is(
+    [data-calculator-under],
+    [data-calc]:has([data-calculator-window][data-mode="docked"]),
+    [data-layout="wide"]
+  )
+  [data-quiz-page="one"]
+  [data-ink-figure]
+  figcaption {
+  margin-inline: -56px;
+  text-wrap: balance;
+}
+
+/* ---- answers that are tables or graphs ---- */
+/* Two by two, the lower pair was under the fold on a laptop and a tablet on its side. A page with the room sets all four
+   beside each other, each as wide as it was. */
+@container (min-width: 1000px) {
+  [data-layout="wide"]
+    [data-quiz-page="one"]
+    [data-quiz-column]:has([data-figure-choices], [data-table-choices]) {
+    max-width: 1040px;
+  }
+  [data-layout="wide"] [data-quiz-page="one"] :is([data-figure-choices], [data-table-choices]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ---- the windows over the question ---- */
+/* The reference sheet and the list of keys stand in the middle of the screen and show whole; the question picker stays
+   over the count that opens it. */
+[data-dialog-place]:is([data-dialog-place="facts"], [data-dialog-place="keys"]) {
+  align-items: center;
+  padding: 24px;
+}
+[data-dialog-place]:is([data-dialog-place="facts"], [data-dialog-place="keys"]) > [role="dialog"] {
+  width: min(860px, 100%);
+  max-height: 100%;
+  margin-bottom: 0;
+  padding: 22px 24px 24px;
+}
+@media (min-width: 900px) {
+  [data-dialog-place="facts"] > [role="dialog"] ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  /* the keys in two columns, each group whole */
+  [data-dialog-place="keys"] [data-key-groups] {
+    columns: 2;
+    column-gap: 40px;
+  }
+}
+[data-dialog-place="keys"] [data-key-groups] > section {
+  break-inside: avoid;
+}
+
+/* ---- a finger on a large screen ---- */
+@media (any-pointer: coarse) {
+  [data-quiz-shell]:not([data-layout="compact"])
+    :is(
+      [data-quiz-bar] button,
+      [role="toolbar"] button,
+      [data-report-reasons] > button,
+      [data-explanation-panel] [data-tray] button
+    ):not([data-run] *),
+  [data-dialog-place] button {
+    min-height: 44px;
+  }
+  [data-dialog-place] [aria-label="Close"] {
+    min-width: 44px;
+  }
+}
+
+/* ---- words large enough to read at arm's length ---- */
+[data-quiz-shell]:not([data-layout="compact"], [data-calc])
+  [data-quiz-bar="top"]
+  [role="toolbar"]
+  :is([data-calculator-trigger], button > span) {
+  font-size: 0.8125rem;
+}
+[data-quiz-shell]:not([data-layout="compact"]) :is([data-answer-box] > label, kbd),
+[data-dialog-place] :is(h3, li > span) {
+  font-size: 0.8125rem;
+}
+
+/* ---- the number keys on a tablet held upright ---- */
+/* A phone gives up the question's number and the bookmark to fit the keys; a tablet this tall has the room. */
+@media (min-height: 900px) {
+  [data-quiz-shell][data-layout="medium"]:has([data-answer-keys])
+    [data-quiz-column]
+    > :first-child {
+    max-height: none;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom-color: color-mix(in srgb, var(--quiz-line) 60%, transparent);
+    opacity: 1;
+  }
+}
+
+/* a caption of two lines breaks in the middle, and leaves no word alone */
+[data-quiz-shell]:not([data-layout="compact"]) figcaption {
+  text-wrap: balance;
+}

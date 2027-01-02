@@ -126,6 +126,14 @@ export function useCoins(
   const chip = useRef<HTMLSpanElement>(null);
   const [play, setPlay] = useState(0);
   const [banked, setBanked] = useState(false);
+  // the counter has the room of what it will say from the start, so its coin does not step aside at the hundred
+  useEffect(() => {
+    const b = corner.current?.querySelector("b");
+    const ends = String(set.wallet + set.coins).length;
+    if (!b || set.unpaid || ends === String(set.wallet).length) return;
+    b.style.minWidth = `${ends}ch`;
+    b.style.textAlign = "right";
+  }, [corner, set.coins, set.wallet, set.unpaid]);
   useEffect(() => {
     if (!on) return;
     if (prefersStill()) {

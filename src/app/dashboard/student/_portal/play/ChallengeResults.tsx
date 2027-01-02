@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { onStill, prefersStill } from "@/lib/painting/motion";
 import { formatClock } from "@/lib/student/time-trial";
+import { Steady } from "@/components/learn/Steady";
 import type { ChallengeResultView } from "./end-view";
 import c from "./challengeResults.module.css";
 
@@ -61,7 +62,9 @@ function Result({ r, at }: { r: ChallengeResultView; at: number }) {
           <div className={c.nums}>
             <p>
               <b className={c.v}>
-                <CountUp to={crowd.rightPercent} />%
+                <Steady widest={`${crowd.rightPercent}%`}>
+                  <CountUp to={crowd.rightPercent} />%
+                </Steady>
               </b>
               <small>got it right</small>
             </p>

@@ -27,6 +27,7 @@ import lib from "../library.module.css";
 import { StreakLine } from "../flame/StreakFlame";
 import { Icon } from "../practice";
 import { Numeral } from "@/components/portal-kit/Numeral";
+import { Steady } from "@/components/learn/Steady";
 import { ChallengeResults, MultiplierRoll } from "./ChallengeResults";
 import { Compass } from "./Compass";
 import type { EndActions, EndView } from "./end-view";
@@ -425,8 +426,12 @@ export function ActivityEnd({
                 </span>
               )}
             </div>
-            <b className={o.percent} ref={big} data-percent>
-              {bigText.endsWith("%") && view.activity !== "endless" ? "0%" : bigText}
+            <b className={o.percent} data-percent>
+              <Steady widest={bigText}>
+                <span ref={big}>
+                  {bigText.endsWith("%") && view.activity !== "endless" ? "0%" : bigText}
+                </span>
+              </Steady>
             </b>
           </div>
           <ResultWord words={verdictOf(view, share)} />

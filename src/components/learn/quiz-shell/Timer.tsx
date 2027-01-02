@@ -13,6 +13,7 @@ import {
 import { quizChoices } from "@/lib/quiz/choices";
 import styles from "./nav.module.css";
 import shell from "./quiz-shell.module.css";
+import { Steady } from "../Steady";
 import { useShellMotion } from "./motion";
 
 const HIDE_KEY = "karman-quiz-timer";
@@ -190,18 +191,21 @@ export function Timer({
               transition={{ duration: 1.2 }}
               key={warning ? "warn" : "calm"}
             >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={minutes}
-                  className={styles.digit}
-                  initial={reduced ? { opacity: 0 } : { y: "-100%", opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  exit={reduced ? { opacity: 0 } : { y: "100%", opacity: 0 }}
-                  transition={{ duration: 0.25 }}
-                >
-                  {minutes}
-                </motion.span>
-              </AnimatePresence>
+              {/* a countdown keeps the room of the minutes it began with: under ten nothing steps aside */}
+              <Steady widest={countdown ? Math.floor(limit / 60) : minutes}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={minutes}
+                    className={styles.digit}
+                    initial={reduced ? { opacity: 0 } : { y: "-100%", opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={reduced ? { opacity: 0 } : { y: "100%", opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                  >
+                    {minutes}
+                  </motion.span>
+                </AnimatePresence>
+              </Steady>
               :{secs}
             </motion.span>
           </motion.span>

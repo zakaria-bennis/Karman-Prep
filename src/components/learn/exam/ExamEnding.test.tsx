@@ -68,7 +68,9 @@ it("nothing at all for the others, or for an old result that never kept it", () 
 
 it("climbs to the score only as the exam ends; opened again, the score is there at once", () => {
   still.on = false;
-  const number = () => screen.getByLabelText("Your score: 1200").textContent;
+  // what is seen: the room it keeps for its widest value (Steady.tsx) is hidden
+  const number = () =>
+    screen.getByLabelText("Your score: 1200").querySelector("span > span:last-child")?.textContent;
   const first = show();
   expect(number()).toBe("400");
   first.unmount();

@@ -11,6 +11,7 @@ import { ArrowRight, RotateCcw, Trophy } from "lucide-react";
 import type { PerQuestionRecord } from "@/contexts/QuizContext";
 import type { ConfidenceBand, StudentQuizQuestion } from "@/types/quiz";
 import { cn } from "@/lib/utils";
+import { Steady } from "./Steady";
 import { onStill, prefersStill } from "@/lib/painting/motion";
 
 interface Props {
@@ -119,7 +120,7 @@ export default function QuizResults({
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-5xl font-extrabold tabular-nums text-ivory">
-                  {animatedScore}%
+                  <Steady widest={`${score}%`}>{animatedScore}%</Steady>
                 </span>
                 <span className="mt-1 text-xs uppercase tracking-widest text-taupe">
                   Final Score

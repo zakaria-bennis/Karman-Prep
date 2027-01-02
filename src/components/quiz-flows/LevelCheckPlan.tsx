@@ -31,6 +31,7 @@ import {
   type PlanDay,
 } from "@/lib/study-plan/level-check-plan";
 import type { Classes } from "@/lib/study-plan/classes";
+import { Steady } from "@/components/learn/Steady";
 import { Go } from "./FlowStage";
 import p from "./level-check-plan.module.css";
 import art from "./plan-art.module.css";
@@ -167,7 +168,11 @@ function Count({ to }: { to: number }) {
       cancelAnimationFrame(frame);
     };
   }, [to]);
-  return <span ref={ref}>{shown}</span>;
+  return (
+    <Steady widest={Math.max(to, shown)}>
+      <span ref={ref}>{shown}</span>
+    </Steady>
+  );
 }
 
 export function LevelCheckPlan({

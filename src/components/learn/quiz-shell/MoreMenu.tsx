@@ -248,7 +248,12 @@ export function MoreMenu({
                   <p className={styles.label} id="quiz-report-reason">
                     What is wrong with this question?
                   </p>
-                  <div className={styles.reasons} role="group" aria-labelledby="quiz-report-reason">
+                  <div
+                    data-report-reasons
+                    className={styles.reasons}
+                    role="group"
+                    aria-labelledby="quiz-report-reason"
+                  >
                     {REPORT_REASONS.map((r) => (
                       <button
                         key={r}
@@ -304,7 +309,7 @@ export function MoreMenu({
 /** Every keyboard shortcut, for the pop-up the "?" key and the More menu open. */
 export function ShortcutsList({ math }: { math: boolean }) {
   return (
-    <>
+    <div data-key-groups="">
       {SHORTCUT_GROUPS.map((g) => (
         <section key={g.title} className={styles.keyGroup}>
           <h3 className={styles.keyTitle}>{g.title}</h3>
@@ -326,6 +331,6 @@ export function ShortcutsList({ math }: { math: boolean }) {
           </dl>
         </section>
       ))}
-    </>
+    </div>
   );
 }

@@ -172,17 +172,19 @@ test.describe("on every browser", () => {
     const share = async () => {
       const box = await curve.boundingBox();
       if (!box) return { x: NaN, y: NaN };
-      const first = await firstPoint(page, "passage");
+      const beside = await layer(page, "passage").count();
+      const first = await firstPoint(page, beside ? "passage" : "question");
       return { x: (first.x - box.x) / box.width, y: (first.y - box.y) / box.height };
     };
     const box = (await curve.boundingBox())!;
     const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3 };
     await mouseStroke(page, line(at, { x: at.x + 60, y: at.y + 30 }));
     await page.getByRole("button", { name: "Toggle Karman calculator" }).click();
-    // none for a moment, while the graph is drawn again at its new width
+    // none for a moment, while the graph is drawn again at its new width (over half of the old one: beside the
+    // calculator the graph and its question share one pane, so it is not squeezed into a third column)
     await expect
       .poll(async () => (await curve.boundingBox())?.width ?? Infinity)
-      .toBeLessThan(box.width / 2);
+      .toBeLessThan(box.width * 0.7);
     await expect.poll(async () => Math.abs((await share()).x - 0.3)).toBeLessThan(0.02);
     expect(Math.abs((await share()).y - 0.3)).toBeLessThan(0.02);
   });

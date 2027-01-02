@@ -112,7 +112,7 @@ export function ExamStart({
     );
 
   return (
-    <section className={`${s.pane} ${s.rise}`} aria-labelledby="start">
+    <section className={`${s.pane} ${s.start} ${s.rise}`} aria-labelledby="start">
       <div className={s.head}>
         <h1 id="start" className={s.title}>
           {examName(info.form)}

@@ -45,13 +45,13 @@ export function ShellDialogs({
     );
   if (dialog === "reference")
     return (
-      <NavigatorDialog compact={compact} title="Reference" onClose={onClose}>
+      <NavigatorDialog compact={compact} place="facts" title="Reference" onClose={onClose}>
         <ReferenceSheet />
       </NavigatorDialog>
     );
   if (dialog === "shortcuts")
     return (
-      <NavigatorDialog compact={compact} title="Keyboard shortcuts" onClose={onClose}>
+      <NavigatorDialog compact={compact} place="keys" title="Keyboard shortcuts" onClose={onClose}>
         <ShortcutsList math={math} />
       </NavigatorDialog>
     );
