@@ -5,7 +5,14 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import { Suspense, memo, startTransition, useState, type ComponentProps } from "react";
+import {
+  Suspense,
+  memo,
+  startTransition,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -84,6 +91,11 @@ type Props = {
   dir: { current: number };
 };
 
+/** What stands while an open tab's code is on its way; `bare` is a tab that is already drawn. */
+function TabFrame({ page, bare, children }: { page: Page; bare: boolean; children: ReactNode }) {
+  return bare ? <>{children}</> : <Suspense fallback={<TabWait tab={page} />}>{children}</Suspense>;
+}
+
 export const ShellPage = memo(function ShellPage({
   page,
   setPage,
@@ -138,6 +150,15 @@ export const ShellPage = memo(function ShellPage({
   /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
      would take its place again until its code has come. */
   const [arrived] = useState(mounted ? null : (skill?.name ?? null));
+  /* The tab the server drew. It has no waiting frame round it: when the browser takes the page over, React would show
+     that frame for a moment in place of the words already being read (phone speed, 2027-01-02). */
+  const stands =
+    page === "homework"
+      ? today
+      : page === "progress" || page === "mistakes"
+        ? drawn
+        : page !== "chat";
+  const [arrivedTab] = useState(!mounted && stands ? page : null);
   const railNow = useRailNow();
   const rail = railNow === true;
   const inSkill = page === "library" && skill !== null;
@@ -324,7 +345,7 @@ export const ShellPage = memo(function ShellPage({
       {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
               their code loads, and until the browser has started the page, the tab's own panels stand
               where it will be (TabSkeleton), so nothing jumps when it arrives */}
-      <Suspense fallback={<TabWait tab={page} />}>
+      <TabFrame page={page} bare={arrivedTab === page}>
         {unread && <DidntLoad />}
         {!unread &&
           !(page === "homework" ? today : page === "chat" ? mounted : drawn) &&
@@ -395,7 +416,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-      </Suspense>
+      </TabFrame>
     </main>
   );
 });
