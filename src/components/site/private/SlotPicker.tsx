@@ -230,6 +230,11 @@ export default function SlotPicker({
     };
   }, [days]);
 
+  // past midnight a time carries its day ("Sun 12:15 am"): on a phone such a row of four takes two lines
+  // (plans-phone.css), so no time breaks in its button
+  const named = (i: number) =>
+    rows.slice(i & ~3, (i & ~3) + 4).some((h) => h !== null && /^[A-Z]/.test(timeLabel(day, h)));
+
   return (
     <div className="sp">
       <div className="sp-top">
@@ -305,7 +310,7 @@ export default function SlotPicker({
         {open.length ? (
           rows.map((h, i) =>
             h === null ? (
-              <span key={`gone-${i}`} aria-hidden="true" />
+              <span key={`gone-${i}`} data-named={named(i) || undefined} aria-hidden="true" />
             ) : (
               <button
                 key={h}
@@ -313,6 +318,7 @@ export default function SlotPicker({
                 role="radio"
                 aria-checked={hour === h}
                 data-hour={h}
+                data-named={named(i) || undefined}
                 tabIndex={h === hourStop ? 0 : -1}
                 style={{ "--i": Math.min(i >> 2, 8) } as React.CSSProperties}
                 onClick={() => onHour(h)}

@@ -57,6 +57,9 @@
   .ks .sp-days span {
     font-size: 13px;
   }
+  .ks .sp-times[data-quarters] [data-named] {
+    grid-column: span 2;
+  }
 
   /* ---------- Pricing ---------- */
   .ks .pg-hero.pz {
