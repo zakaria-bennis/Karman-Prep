@@ -72,8 +72,9 @@ it("in a list of rows, where one person may have two", () => {
 
 it("names one of two people of one name by the email in the admin's log, and nobody else", async () => {
   for (const n of [1, 3]) await logAbout({ userId: id(8) }, "retake given", id(n), (who) => who);
-  const { data } = await (m.client as ReturnType<typeof memorySupabase>["client"])
-    .from("admin_activity")
-    .select("words");
-  expect((data as { words: string }[]).map((l) => l.words)).toEqual([SAID[0], SAID[2]]);
+  const db = m.client as { from: (t: string) => { select: (c: string) => unknown } };
+  const { data } = (await db.from("admin_activity").select("words")) as {
+    data: { words: string }[];
+  };
+  expect(data.map((l) => l.words)).toEqual([SAID[0], SAID[2]]);
 });
