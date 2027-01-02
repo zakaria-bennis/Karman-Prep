@@ -1,0 +1,92 @@
+[
+  {
+    "id": "phone-signup-sign-up-keyboard",
+    "title": "Sign-up: the button no longer hides behind the keyboard",
+    "text": [
+      "While typing the password, the Continue button and the password rules were behind the keyboard.",
+      "The field, its rules and Continue now all stay above the keyboard."
+    ],
+    "picture": "sign-up-keyboard.jpg"
+  },
+  {
+    "id": "phone-signup-wrong-code",
+    "title": "Wrong code: you now see what went wrong",
+    "text": [
+      "After a wrong code, the boxes were cut in half, and the error and the button were behind the keyboard.",
+      "The boxes, the words \"Incorrect code\" and the button are all in view."
+    ],
+    "picture": "wrong-code.jpg"
+  },
+  {
+    "id": "phone-signup-plan-account",
+    "title": "Saving the plan: the email box is in view while you type",
+    "text": [
+      "The email box and its button were behind the keyboard.",
+      "Both are in view, so you can type and go on."
+    ],
+    "picture": "plan-account.jpg"
+  },
+  {
+    "id": "phone-signup-reserve-keyboard",
+    "title": "Reserving a seat: Continue stays in view",
+    "text": [
+      "With the keyboard open, there was no button to go on.",
+      "Back and Continue now sit right above the keyboard."
+    ],
+    "picture": "reserve-keyboard.jpg"
+  },
+  {
+    "id": "phone-signup-microsoft-one-line",
+    "title": "Small phones: one line of words in each button",
+    "text": [
+      "On the smallest phones, \"Continue with Microsoft\" broke onto two lines.",
+      "It is on one line, and the whole step fits on the screen."
+    ],
+    "picture": "microsoft-one-line.jpg"
+  },
+  {
+    "id": "phone-signup-sign-up-fits",
+    "title": "Sign-up fits on one screen",
+    "text": [
+      "The password step ran past the bottom of the screen.",
+      "The rules take less room, and the whole step fits."
+    ],
+    "picture": "sign-up-fits.jpg"
+  },
+  {
+    "id": "phone-signup-promo-code",
+    "title": "Payment: the promotion code box stays inside its card",
+    "text": [
+      "The box for a code stuck out of the card on the right.",
+      "It lines up with everything else in the card."
+    ],
+    "picture": "promo-code.jpg"
+  },
+  {
+    "id": "phone-signup-payment-not-loaded",
+    "title": "Payment that doesn't load: no empty hole",
+    "text": [
+      "When the card form could not load, a big empty space stayed in the middle.",
+      "The space is gone, and the page is shorter."
+    ],
+    "picture": "payment-not-loaded.jpg"
+  },
+  {
+    "id": "phone-signup-how-to-pay",
+    "title": "Choosing how to pay: tidier lines",
+    "text": [
+      "The lines above the question were spread apart unevenly.",
+      "They sit close together, and the ways to pay come up sooner."
+    ],
+    "picture": "how-to-pay.jpg"
+  },
+  {
+    "id": "phone-signup-after-paying",
+    "title": "After paying: a proper button",
+    "text": [
+      "The words in the button were not in the middle, and the button was narrow.",
+      "The button is as wide as the screen allows, with its words in the middle."
+    ],
+    "picture": "after-paying.jpg"
+  }
+]
