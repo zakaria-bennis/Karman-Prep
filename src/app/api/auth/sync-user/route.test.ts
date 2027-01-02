@@ -1,5 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const m = vi.hoisted(() => ({ lookup: vi.fn(), upsert: vi.fn(), userId: "synthetic", first: "" }));
+const m = vi.hoisted(() => ({
+  lookup: vi.fn(),
+  upsert: vi.fn(),
+  userId: "synthetic",
+  first: "",
+  becomeStudent: vi.fn(),
+}));
 vi.mock("@clerk/nextjs/server", () => ({
   auth: async () => ({ userId: m.userId }),
   currentUser: async () => ({
@@ -15,6 +21,7 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
+vi.mock("@/lib/parent/back-to-student", () => ({ becomeStudent: m.becomeStudent }));
 import { POST } from "./route";
 const request = (role?: string, headers: Record<string, string> = {}) =>
   new Request("https://example.invalid/api/auth/sync-user", {
@@ -86,4 +93,18 @@ it("keeps a real first name, and none in place of a swear word", async () => {
     expect(m.upsert.mock.lastCall![0]).toMatchObject({ first_name });
   }
   m.first = "";
+});
+
+it("\"I'm the student\" on a second device reaches an account the first made a parent's, and no other", async () => {
+  for (const [was, said, asked] of [
+    ["parent", "student", 1],
+    ["parent", undefined, 0],
+    ["student", "student", 0],
+    ["admin", "student", 0],
+  ] as const) {
+    m.becomeStudent.mockClear();
+    m.lookup.mockResolvedValue({ data: { role: was }, error: null });
+    expect((await POST(request(said) as never)).status).toBe(200);
+    expect(m.becomeStudent, `${was} ${said}`).toHaveBeenCalledTimes(asked);
+  }
 });

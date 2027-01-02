@@ -27,6 +27,7 @@ export function callWords(): CallWords {
     button: close["form button"],
     sending: SITE["form sending"],
     done: close["form done"],
+    note: close["form note"],
     home: close["form home"],
     errors: {
       first: SITE["form error your name"],
@@ -35,6 +36,7 @@ export function callWords(): CallWords {
       email: SITE["form error email"],
       slot: SITE["form error slot"],
       server: SITE["form error server"],
+      many: SITE["form error many"],
       network: SITE["form error network"],
     },
   };

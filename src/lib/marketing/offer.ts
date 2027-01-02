@@ -652,6 +652,10 @@ export const CONTACT = {
   billing: "billing@karmanprep.com",
 } as const;
 
+/** Karman's postal address, in one line ("Karman Prep, PO Box 123, Austin, TX 78701"). Filled, it stands in small letters
+ *  at the foot of every email. Empty, the emails that advertise stay off (mail/kinds.ts). */
+export const POSTAL_ADDRESS: string = "";
+
 /** Karman's own pages elsewhere. The handle is @KarmanPrep on all four (founder, 2026-11-11). */
 export const SOCIALS = {
   facebook: "https://www.facebook.com/KarmanPrep",

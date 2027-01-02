@@ -14,6 +14,7 @@ import { Arrow } from "@/components/site/parts";
 import { okEmail, okName, okPhone } from "@/lib/marketing/lead-rules";
 import { tidyName } from "@/lib/marketing/typed-name";
 import { PHONE_INPUT, tidyPhone } from "@/lib/marketing/typed-phone";
+import { keptForm } from "../live/kept";
 import FoxCheer, { Confetti } from "./FoxCheer";
 import SlotPicker, {
   dayKey,
@@ -36,9 +37,11 @@ export interface CallWords extends SlotWords {
   sending: string;
   /** One sentence, with {time} and {day} in it. */
   done: string;
+  /** How long the call takes. The times are on the visitor's own clock, which nothing needs to say (founder). */
+  note: string;
   /** The one way on after a booked call: back to the site. */
   home: string;
-  errors: Record<Field | "slot" | "server" | "network", string>;
+  errors: Record<Field | "slot" | "server" | "many" | "network", string>;
 }
 
 const OK: Record<Field, (v: string) => boolean> = {
@@ -79,34 +82,13 @@ const FIELDS: Field[] = ["first", "last", "email", "phone"];
 
 /** What is typed and picked, kept in this tab until it is sent, so a reload does not empty the form (the same
  *  way as the application to teach, ApplyForm.tsx). */
-const KEEP = "karman-call";
 interface Kept {
-  answers?: Partial<Record<Field, string>>;
+  answers: Partial<Record<Field, string>>;
   /** The day picked (dayKey) and its Central hour. */
-  day?: string;
-  hour?: number | null;
+  day: string;
+  hour: number | null;
 }
-const kept = (): Kept => {
-  try {
-    return (JSON.parse(sessionStorage.getItem(KEEP) ?? "null") as Kept | null) ?? {};
-  } catch {
-    return {};
-  }
-};
-const keep = (more: Kept) => {
-  try {
-    sessionStorage.setItem(KEEP, JSON.stringify({ ...kept(), ...more }));
-  } catch {
-    /* storage refused: the answers simply aren't kept */
-  }
-};
-const forget = () => {
-  try {
-    sessionStorage.removeItem(KEEP);
-  } catch {
-    /* nothing was kept */
-  }
-};
+const typed = keptForm<Kept>("karman-call");
 
 /** The moment a Central-Time hour on a date happens, daylight saving included. */
 function centralInstant(d: Date, h: number): Date {
@@ -154,6 +136,8 @@ export default function CallForm({
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [banner, setBanner] = useState("");
   const [sending, setSending] = useState(false);
+  /** The same, known at once: a second press can come before the screen has changed. */
+  const going = useRef(false);
   const [done, setDone] = useState(false);
   // the visitor's zone is only known in the browser; until then times read as Central, as the server drew them
   const [local, setLocal] = useState(false);
@@ -167,7 +151,7 @@ export default function CallForm({
   }, []);
   // what they had typed and picked before a reload, put back
   useEffect(() => {
-    const was = kept();
+    const was = typed.read();
     for (const k of FIELDS) {
       const field = form.current?.elements.namedItem(k) as HTMLInputElement | null;
       if (field && was.answers?.[k]) field.value = was.answers[k];
@@ -181,24 +165,38 @@ export default function CallForm({
   }, []);
   const keepAnswers = () => {
     if (!form.current) return;
-    const typed = new FormData(form.current);
-    keep({ answers: Object.fromEntries(FIELDS.map((k) => [k, String(typed.get(k) ?? "")])) });
+    const now = new FormData(form.current);
+    typed.keep({
+      answers: Object.fromEntries(FIELDS.map((k) => [k, String(now.get(k) ?? "")])),
+    });
   };
   useEffect(() => {
-    if (done) doneBox.current?.focus();
+    if (!done) return;
+    // the form is gone and the page much shorter: Safari was left looking at the footer
+    doneBox.current?.focus({ preventScroll: true });
+    doneBox.current?.scrollIntoView?.({ block: "center", behavior: "instant" });
   }, [done]);
 
   const timeLabel = (d: Date, h: number) =>
     sayTime(
       local
         ? centralInstant(d, h)
-            .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+            .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
             .toLowerCase()
         : fmtTime(h)
     );
+  /** "Sat ", before a time that falls on another day where the visitor is: 11 pm Central is the next morning
+   *  in London, and it stands under the Central day it was picked from. */
+  const otherDay = (d: Date, h: number) => {
+    if (!local) return "";
+    const at = centralInstant(d, h);
+    return at.getDate() === d.getUTCDate()
+      ? ""
+      : `${at.toLocaleDateString("en-US", { weekday: "short" })} `;
+  };
   const dayLabel = (d: Date, h: number) =>
     local
-      ? centralInstant(d, h).toLocaleDateString([], {
+      ? centralInstant(d, h).toLocaleDateString("en-US", {
           weekday: "long",
           month: "long",
           day: "numeric",
@@ -210,7 +208,7 @@ export default function CallForm({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (sending || !form.current) return;
+    if (going.current || !form.current) return;
     const data = Object.fromEntries(
       [...new FormData(form.current).entries()].map(([k, v]) => [k, String(v)])
     );
@@ -232,6 +230,7 @@ export default function CallForm({
         form.current.querySelector<HTMLElement>('.sp-days [role=radio][tabindex="0"]')
       )?.focus();
     setBanner("");
+    going.current = true;
     setSending(true);
     let result: Awaited<ReturnType<typeof submitLead>> | null = null;
     try {
@@ -246,6 +245,7 @@ export default function CallForm({
     } catch {
       result = null;
     }
+    going.current = false;
     setSending(false);
     if (!result) return setBanner(navigator.onLine ? w.errors.server : w.errors.network);
     if (!result.ok) {
@@ -256,10 +256,10 @@ export default function CallForm({
         const { name, ...rest } = result.fields as Record<string, string>;
         return setErrors(name ? { ...rest, first: name } : rest);
       }
-      return setBanner(w.errors.server);
+      return setBanner(w.errors[result.error]);
     }
     track("form_step", { form: "call", step: "book", kind: "next" });
-    forget();
+    typed.forget();
     setDone(true);
   }
 
@@ -339,7 +339,11 @@ export default function CallForm({
           </div>
         ))}
       </div>
-      <div className="cf-when">
+      <div
+        className="cf-when"
+        role="group"
+        aria-describedby={errors.slot ? "call-slot-msg" : undefined}
+      >
         <SlotPicker
           days={days}
           day={day}
@@ -347,17 +351,18 @@ export default function CallForm({
           onDay={(d) => {
             setDay(d);
             setHour(null);
-            keep({ day: dayKey(d), hour: null });
+            typed.keep({ day: dayKey(d), hour: null });
           }}
           onHour={(h) => {
             setHour(h);
-            keep({ day: dayKey(day), hour: h });
+            typed.keep({ day: dayKey(day), hour: h });
             setErrors((e) => ({ ...e, slot: "" }));
           }}
           w={w}
-          timeLabel={timeLabel}
+          timeLabel={(d, h) => otherDay(d, h) + timeLabel(d, h)}
         />
         {/* the time picked reads under the calendar, where the slot's message goes too */}
+        <p className="cf-note">{w.note}</p>
         <p className="cf-sum" aria-live="polite">
           {when}
         </p>

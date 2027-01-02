@@ -185,9 +185,9 @@ it("is kept only from a student with Pro of their own that is live now", async (
   ];
   db.tables = tables;
   expect((await schoolEnding(run())).map((d) => d.userId)).toEqual([
-    "none",
     "ended",
     "lapsed-card",
+    "none",
     "unpaid-tutor",
   ]);
 });

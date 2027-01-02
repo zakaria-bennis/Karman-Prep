@@ -1,3 +1,6 @@
+import { closedAccount } from "@/lib/mail/stops";
+import { stopSessionReminders } from "@/lib/session-reminders/settings";
+import { stopStudentEmail } from "@/lib/student-email/settings";
 import { dropTermChange } from "@/lib/portal/next-term";
 import { tellDeleted, whoToTell } from "@/lib/account/deleted-told";
 import "server-only";
@@ -95,6 +98,23 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
     .select("student_user_id");
   if (linkError) throw new Error(`clerk delete: ${linkError.message}`);
   await closeParentInvites(user.id);
+  // a student who left is nobody's child here: the parent's portal went on with "No practice" and plans to buy for
+  // them. Whoever pays keeps the child, for the card and the invoices, and is told (deleted-told.ts)
+  const told = await whoToTell(user.id);
+  if (told) {
+    const gone = db.from("parent_student_links").delete().eq("student_user_id", user.id);
+    const pay = told.payers.map((p) => p.id);
+    const { error: childError } = await (pay.length
+      ? gone.not("parent_user_id", "in", `(${pay.join(",")})`)
+      : gone);
+    if (childError) throw new Error(`clerk delete: ${childError.message}`);
+  }
+  // nor does any email go out to an account that is gone
+  await Promise.all([
+    closedAccount(user.id),
+    stopStudentEmail(user.id),
+    stopSessionReminders(user.id),
+  ]);
   const noAdmin = await onlySchoolAdmin(untypedAdmin(), user.id);
   if (unended) throw unended;
   await alertUntilSent(`clerk-deleted:${clerkId}`, "account-deleted", {
@@ -117,5 +137,5 @@ export async function closeClerkUser(clerkId: string): Promise<void> {
       `Their record and work are still here. To delete them: Admin, People, ${appUrl()}/admin/people/${user.id}`,
     ],
   });
-  await tellDeleted(await whoToTell(user.id), left.length > 0);
+  await tellDeleted(told, left.length > 0);
 }
