@@ -351,24 +351,27 @@ export async function ownTutor(
   };
 }
 
-/** The Cal.com event types of the tutors a student is with now. Free times are shown for these alone:
+/** The Cal.com event types of the tutors a student is with now, each with its tutor (users.id). Free times are shown for these alone:
  *  the number in the request is not passed to Cal.com as sent, so one student cannot read the calendar
  *  of a tutor who is not theirs (found 2026-12-27). */
 export async function ownTutorEventTypes(
   db: SupabaseClient,
   studentUuid: string
-): Promise<Set<string>> {
+): Promise<Map<string, string>> {
   const { data: links } = await db
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", studentUuid)
     .is("ended_at", null);
   const tutorIds = ((links ?? []) as Array<{ tutor_user_id: string }>).map((l) => l.tutor_user_id);
-  if (tutorIds.length === 0) return new Set();
-  const { data: tutors } = await db.from("users").select("cal_event_type_id").in("id", tutorIds);
-  return new Set(
-    ((tutors ?? []) as Array<{ cal_event_type_id: string | number | null }>)
+  if (tutorIds.length === 0) return new Map();
+  const { data: tutors } = await db
+    .from("users")
+    .select("id, cal_event_type_id")
+    .in("id", tutorIds);
+  return new Map(
+    ((tutors ?? []) as Array<{ id: string; cal_event_type_id: string | number | null }>)
       .filter((t) => t.cal_event_type_id != null)
-      .map((t) => String(t.cal_event_type_id))
+      .map((t) => [String(t.cal_event_type_id), t.id])
   );
 }

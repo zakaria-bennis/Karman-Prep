@@ -23,6 +23,7 @@ export const SAY = {
   askKarman: "Ask Karman to move this session, from your Schedule.",
   tutorOnly: "Message your tutor to change this session.",
   reported: "That session was held and its status has gone out, so it can't be changed.",
+  taken: "That time is no longer open. Please pick another.",
   noCalendar: "This session cannot be changed here. Message your tutor.",
 } as const;
 
@@ -34,8 +35,7 @@ export const already = (status: string) =>
 export function calSays(err: unknown, action: "book" | "move" | "cancel") {
   const status = err instanceof CalAdapterError ? err.statusCode : 0;
   const refused = status >= 400 && status < 500;
-  if (refused && action !== "cancel")
-    return say(409, "That time is no longer open. Please pick another.");
+  if (refused && action !== "cancel") return say(409, SAY.taken);
   const what = action === "book" ? "booking" : action;
   return say(502, `The ${what} did not go through. Please try again in a minute.`);
 }

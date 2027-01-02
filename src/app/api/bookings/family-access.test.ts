@@ -20,6 +20,8 @@ vi.mock("@/lib/bookings/state", () => ({
   takeLock: async () => ({ until: "x" }),
   dropLock: async () => {},
 }));
+const teachesThen = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("@/lib/bookings/teaches", () => ({ teachesThen }));
 const rescheduleBooking = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/integrations/cal", () => ({ rescheduleBooking, CalAdapterError: class {} }));
 const at = vi.hoisted(() => ({
@@ -179,6 +181,14 @@ describe("a press that waited for another one on the same session", () => {
     plan.mockResolvedValue({ planId: "cohort", planIds: ["cohort"], tier: "small_group" });
     expect((await move("kid")).status).toBe(403);
     expect(ledger).not.toHaveBeenCalled();
+  });
+
+  it("never moves a session into a class or workshop of its tutor", async () => {
+    teachesThen.mockResolvedValueOnce(true);
+    const answer = await move("kid");
+    expect(answer.status).toBe(409);
+    expect(JSON.stringify(await answer.json())).toContain("no longer open");
+    expect(rescheduleBooking).not.toHaveBeenCalled();
   });
 
   it("does not move a session a second time", async () => {

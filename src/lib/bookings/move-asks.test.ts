@@ -43,11 +43,15 @@ beforeEach(() => {
     id: "b1",
     student_id: "s1",
     status: "scheduled",
+    tutor_id: "t1",
     scheduled_start: from,
+    scheduled_end: new Date(Date.parse(from) + 3_600_000).toISOString(),
     cal_booking_uid: "cal_1",
   };
   h.client = memorySupabase({
     session_move_asks: [],
+    sessions: [],
+    live_events: [],
     users: [{ id: "s1", time_zone: "America/New_York" }],
   }).client;
   h.move.mockResolvedValue({ ok: true, booking: {} });
@@ -87,6 +91,30 @@ describe("the founder's answer", () => {
     );
     expect((await moveAsAsked(id, to, "admin")).ok).toBe(false);
     expect(h.move).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves nothing into an hour the tutor teaches", async () => {
+    h.client = memorySupabase({
+      session_move_asks: [],
+      sessions: [
+        {
+          id: "c1",
+          tutor_id: "t1",
+          status: "scheduled",
+          scheduled_start: to,
+          scheduled_end: new Date(Date.parse(to) + 3_600_000).toISOString(),
+        },
+      ],
+      live_events: [],
+      users: [{ id: "s1", time_zone: "America/New_York" }],
+    }).client;
+    await ask();
+    const [id] = await idOf();
+    expect(await moveAsAsked(id, to, "admin")).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("teaches"),
+    });
+    expect(h.move).not.toHaveBeenCalled();
   });
 
   it("leaves it where it is, and the tutor sees that", async () => {
