@@ -264,3 +264,23 @@
     min-height: 64px;
   }
 }
+
+/* from 700 wide a session of the day list is one line: its hour, whose it is, what is owed at the end */
+@media (min-width: 700px) and (max-width: 959px) {
+  .board .slot {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 48px;
+  }
+
+  .slot em {
+    margin-top: 0;
+  }
+}
+
+/* in a day's narrow column a long name goes on for as many lines as it has */
+@media (min-width: 960px) {
+  .slot b {
+    -webkit-line-clamp: 6;
+  }
+}

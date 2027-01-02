@@ -652,3 +652,24 @@
     display: inline-flex;
   }
 }
+
+/* between a phone and two columns the search stands on the heading's line, as on Students */
+@media (min-width: 700px) and (max-width: 959px) {
+  .whoCard {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: center;
+  }
+
+  .whoCard > * {
+    grid-column: 1 / -1;
+  }
+
+  .whoCard > h2 {
+    grid-column: 1;
+  }
+
+  .whoCard > .find {
+    grid-column: 2;
+    height: 44px;
+  }
+}
