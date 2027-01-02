@@ -254,6 +254,13 @@
   }
 }
 
+/* with room two stand side by side: Sign up was a meter from what it signs up for */
+@media (min-width: 960px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* a tablet: as tall as a finger needs */
 @media (any-pointer: coarse) {
   .row .join,
