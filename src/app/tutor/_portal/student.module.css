@@ -630,6 +630,13 @@
   }
 }
 
+/* the way into the session is drawn as tall as a finger where one may press it */
+@media (min-width: 620px) and (any-pointer: coarse) {
+  .facts .fact > .join > :is(a, button) {
+    min-height: 44px;
+  }
+}
+
 /* ---- narrower ---- */
 @media (max-width: 1099px) {
   .facts {

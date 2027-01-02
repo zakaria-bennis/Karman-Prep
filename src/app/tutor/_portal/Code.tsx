@@ -212,7 +212,7 @@ export default function Code({ onGo }: { onGo: Go }) {
                 line="Students open your link, or type the code in their Account."
               />
             ) : (
-              <ul>
+              <ul className={c.students}>
                 {students.map((s, i) => (
                   <li
                     key={s.id}

@@ -31,8 +31,8 @@
   clear: both;
 }
 
-/* on a phone Sign out comes last, under everything set up here */
-@media (max-width: 959px), (hover: none) {
+/* in one column Sign out comes last, under everything set up here */
+@media (max-width: 959px) {
   .account > :first-child:not(:only-child) {
     display: contents;
   }
@@ -47,5 +47,44 @@
   .account > :first-child > section > b {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+}
+
+/* the settings are one list, until the screen has room for two (below) */
+.half {
+  display: contents;
+}
+
+/* one column in the middle of a screen wider than it: the page's name stands over the column, not in the corner */
+@media (min-width: 700px) and (max-width: 959px) {
+  .page > :first-child {
+    width: min(100%, 560px);
+    margin-inline: auto;
+  }
+}
+
+/* from here the profile stands beside what is set up, with a mouse or a finger, and the two share the page's width */
+@media (min-width: 960px) {
+  .page .account.account.account {
+    grid-template-columns: clamp(260px, 24vw, 340px) minmax(0, 1fr);
+    align-items: start;
+    justify-content: start;
+    width: 100%;
+    margin-inline: 0;
+    gap: 12px;
+  }
+}
+
+/* and the settings in two columns once each is as wide as a form needs */
+@media (min-width: 1200px) {
+  .page .account.account > :last-child {
+    grid-template-columns: repeat(2, minmax(0, 620px));
+    align-items: start;
+  }
+
+  .half {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
   }
 }
