@@ -145,7 +145,11 @@ function Waiting({
       <h2>Take 2 full-length exams to see your predicted score</h2>
       {ready ? (
         <>
-          <div className={styles.slots} role="img" aria-label={`${taken} of 2 taken`}>
+          <div
+            className={styles.slots}
+            role="img"
+            aria-label={`${taken} of 2 taken${taken ? `, exam 1 score ${student.exams[0].score}` : ""}`}
+          >
             {[0, 1].map((i) => (
               <i key={i} data-on={i < taken || undefined}>
                 {student.exams[i]?.score}
@@ -170,7 +174,7 @@ function Waiting({
           <p>
             <b>{answered}</b> of {BEFORE_EXAM} questions before your first exam
           </p>
-          <GoButton onDone={daily.start}>Start Daily 10</GoButton>
+          <GoButton onDone={daily.start}>{daily.word}</GoButton>
           <button
             type="button"
             className={styles.sooner}
@@ -265,6 +269,17 @@ export function ScorePane({
   );
   // the numbers said are scores that were given; between two exams the line has none (progressData.ts)
   const said = useMemo(() => saidOn(student, points), [student, points]);
+  /** A span that opens between two exams starts at the score held then, the one the change is counted from, and goes
+   *  straight on to the next exam from there. */
+  const drawn = points.map((p) => {
+    const start = points[0].day;
+    const next = exams[0]?.day ?? Infinity;
+    if (!said[0] || p.day >= next) return p;
+    const to = points.find((q) => q.day >= next);
+    const t = to ? (p.day - start) / (to.day - start) : 0;
+    const on = (k: Series) => said[0][k] + ((to ? to[k] : said[0][k]) - said[0][k]) * t;
+    return { ...p, total: on("total"), rw: on("rw"), math: on("math") };
+  });
   const latest = said[said.length - 1];
   const first = said[0];
   // the day pointed at on the graph, if any: the number above shows that day instead of today
@@ -359,9 +374,10 @@ export function ScorePane({
           <Graph
             student={student}
             from={from}
-            points={points.map((p) => ({ day: p.day, value: p[series] }))}
+            points={drawn.map((p, i) => ({ day: points[i].day, value: p[series] }))}
+            stops={[points[0].day, ...exams.map((e) => e.day), student.days]}
             ticks={niceMarks(
-              [...points, ...exams].map((p) => p[series]),
+              [...drawn, ...exams].map((p) => p[series]),
               series === "total"
                 ? { least: 400, most: 1600, finest: 10 }
                 : { least: 200, most: 800, finest: 10 }

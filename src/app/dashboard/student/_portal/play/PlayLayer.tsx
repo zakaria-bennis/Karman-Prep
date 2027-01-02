@@ -3,14 +3,12 @@
 // A start page (the skill page, the Daily 10's, endless's, a time trial's, the challenge card, a
 // lesson's compass) calls `play(request, from)`; this layer covers the portal and:
 //   placard  a time trial, endless and the Daily 10 open under their placard (Placard.tsx), over the quiz,
-//            blurred, while the questions load behind it: its Start is the start (founder, 2026-12-22)
+//            blurred, while the questions load: its Start is the start (founder, 2026-12-22)
 //   opens    anything else: the Start button's glass grows into the whole screen while the questions are fetched
-//            (something new, not a mirror of the ending's transition: founder, 2026-11-20)
 //   plays    the activity on the real quiz screen (RunPlay, ChallengePlay, LocalPlay)
 //   ends     the last question is carried into the ending (ActivityEnd), which banks nothing itself:
 //            the server banked the coins when the run finished
-// Done closes it and asks the portal to read the student again, so levels and coins are current.
-// With less motion asked for, nothing animates.
+// Done closes it and asks the portal to read the student again. With less motion asked for, nothing animates.
 import gsap from "gsap";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
@@ -546,6 +544,8 @@ export function PlayLayer({
         topic={opened.title}
         seed={opened.seed}
         playKey={opened.key}
+        left={opened.left}
+        leftAs={request.kind === "strategy" ? request.skillId : undefined}
         onProgress={progress}
         onExit={close}
         onFinished={(right, answers) => {

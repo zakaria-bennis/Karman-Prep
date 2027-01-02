@@ -17,6 +17,10 @@ vi.mock("./portalData", async (real) => ({
 }));
 const askUpgrade = vi.fn();
 vi.mock("./upgradeStore", () => ({ askUpgrade: (why: string) => askUpgrade(why) }));
+vi.mock("./keepFocus", async (real) => ({
+  ...(await real<typeof import("./keepFocus")>()),
+  usesKeys: () => true,
+}));
 import MistakeLog from "./MistakeLog";
 
 const CIRCLES = "Circles and radians";
@@ -72,7 +76,11 @@ const rows = () =>
 const set = () => within(screen.getByRole("region", { name: "Mistake set" }));
 const START = /^Start the mistake set/;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // what was open is a step in the browser's history, and the next log would open on it
+  window.history.replaceState(null, "");
+});
 beforeEach(() => {
   play.mockClear();
   portal.today.dailyDone = false;
@@ -155,13 +163,13 @@ it("a phone's one filter button holds the same choices", async () => {
 
 it("a tap on Preview shows the question and its choices, not the answer; another closes it", async () => {
   show([sitting(200, CIRCLES, "a")]);
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   const panel = screen.getByRole("group", { name: `Preview of ${CIRCLES}` });
   expect(panel.textContent).toBe("Words of aA7B8C9D11");
   expect(panel.querySelector("[data-is], [data-right], [data-correct]")).toBeNull();
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   expect(screen.queryByRole("group", { name: /^Preview of/ })).toBeNull();
-  await press(`Preview, ${CIRCLES}`);
+  await press(new RegExp(`^Preview, ${CIRCLES}, question \\d+$`));
   fireEvent.keyDown(document, { key: "Escape" });
   expect(screen.queryByRole("group", { name: /^Preview of/ })).toBeNull();
 });
@@ -182,7 +190,7 @@ it("offers no Daily 10 once today's is done; with Free's questions used up, Star
   portal.today.dailyDone = false;
   portal.access = { questionsLeft: 0 } as never;
   show([sitting(200, CIRCLES, "a")]);
-  await press(START);
+  await press("Upgrade for the mistake set");
   expect(askUpgrade).toHaveBeenCalledWith("questions");
   expect(play).not.toHaveBeenCalled();
 });
@@ -193,7 +201,7 @@ it("a set begun can be finished with Free's questions used up", async () => {
     "review:log": { answered: 1, total: 1, finishes: true },
   };
   show([sitting(200, CIRCLES, "a")]);
-  await press(START);
+  await press("Keep going with the mistake set");
   expect(play.mock.calls[0][0]).toEqual({ kind: "review" });
   (portal as { begun?: unknown }).begun = undefined;
 });
@@ -211,4 +219,47 @@ it("empty bookmarks open the last sitting's questions", async () => {
   await press("Bookmarks");
   await press("Bookmark one from your last exam");
   expect(screen.getByText("Question 1")).toBeTruthy();
+});
+
+it("a key's first press on Preview leaves it open", async () => {
+  // jsdom never matches :focus-visible by itself
+  const matches = vi.spyOn(HTMLElement.prototype, "matches").mockImplementation(function (
+    this: HTMLElement,
+    by: string
+  ) {
+    return by === ":focus-visible" || Element.prototype.matches.call(this, by);
+  });
+  show([sitting(200, CIRCLES, "a")]);
+  const preview = screen.getByRole("button", { name: /^Preview, / });
+  act(() => preview.focus());
+  expect(preview.getAttribute("aria-expanded")).toBe("true");
+  await press(/^Preview, /);
+  expect(preview.getAttribute("aria-expanded")).toBe("true");
+  await press(/^Preview, /);
+  expect(preview.getAttribute("aria-expanded")).toBe("false");
+  matches.mockRestore();
+});
+
+it("by key: into the mistake it opened, on the arrow it pressed, and back to a menu's button", async () => {
+  show([
+    sitting(200, CIRCLES, "a"),
+    sitting(199, PERCENT, "b"),
+    sitting(198, "Linear functions", "c"),
+  ]);
+  await act(async () => void fireEvent.click(screen.getByText(CIRCLES)));
+  const inPane = () => {
+    const at = document.activeElement!;
+    return at.getAttribute("role") === "group" && !!at.closest("section");
+  };
+  expect(inPane()).toBe(true);
+  expect(document.activeElement!.textContent).toContain(CIRCLES);
+  await press("Question after");
+  expect(screen.getByRole("button", { name: "Question after" })).toHaveFocus();
+  // the last one: that arrow cannot be pressed any more
+  await press("Question after");
+  expect(inPane()).toBe(true);
+  expect(document.activeElement!.textContent).toContain("Linear functions");
+  await press("To fix");
+  await press("Missed twice");
+  expect(screen.getByRole("button", { name: "Missed twice" })).toHaveFocus();
 });

@@ -29,6 +29,7 @@ import {
 } from "react";
 import { StreakLine } from "./flame/StreakFlame";
 import lib from "./library.module.css";
+import { usesKeys } from "./keepFocus";
 import { usePortalData } from "./portalData";
 import styles from "./progressActivity.module.css";
 import { dateOf, proficientOn, streakOf, todayOf, type DayLog, type Student } from "./progressData";
@@ -118,6 +119,7 @@ export function Stats({
   const book = useMemo(() => ledger(student, logs), [student, logs]);
   const period = spanFor(wanted, student.days);
   const to = student.days;
+  const last = student.exams.at(-1);
   const from = period.days === Infinity ? 0 : Math.max(0, to - period.days);
   return (
     <section
@@ -150,14 +152,25 @@ export function Stats({
                 <span className={styles.name}>{stat.name}</span>
                 <span className={styles.value}>
                   {stat.show(series[to])}
-                  {stat.after && <small>{stat.after}</small>}
+                  {/* a space between the two, for whoever hears it */}
+                  {stat.after && <small> {stat.after}</small>}
                 </span>
                 {/* the ticker's place is kept for all time, when there is nothing to compare */}
                 <span className={styles.tick} data-way={way}>
                   {period.days === Infinity ? "" : moved === 0 ? "no change" : stat.moved(moved)}
                 </span>
-                {/* a count of exams has no line worth drawing: its place is kept, empty */}
-                {key !== "exams" && (
+                {/* a count of exams has no line worth drawing: the last one's day stands there */}
+                {key === "exams" ? (
+                  last && (
+                    <span className={styles.lastExam}>
+                      Last one{" "}
+                      {dateOf(student, last.day).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  )
+                ) : (
                   <Spark
                     values={thin(series.slice(start, to + 1))}
                     way={way === "flat" ? "up" : way}
@@ -207,6 +220,9 @@ export function Calendar({
   const [picked, setPicked] = useState(student.days);
   const [listing, setListing] = useState(false);
   const head = useRef<HTMLElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const run = useMemo(() => streakOf(student, logs).current, [student, logs]);
   const keptToday = usePortalData()?.today.kept !== false;
 
@@ -240,7 +256,17 @@ export function Calendar({
 
   useEffect(() => {
     if (!listing) return;
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setListing(false);
+    // it opens on the month shown, not on the newest one with this one cut off at its foot
+    const shown = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (list.current && shown)
+      list.current.scrollTop =
+        shown.offsetTop - (list.current.clientHeight - shown.offsetHeight) / 2;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setListing(false);
+      // the keyboard goes back to what opened the list
+      if (head.current?.contains(document.activeElement)) opener.current?.focus();
+    };
     const away = (e: PointerEvent) => {
       if (!head.current?.contains(e.target as Node)) setListing(false);
     };
@@ -256,8 +282,15 @@ export function Calendar({
   const length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const canBack = month > months[months.length - 1];
   const canNext = month < months[0];
+  /** Shows a month, with a day of its own under it: the day pressed in another month stayed there. */
+  const open = (to: Date) => {
+    setMonth(to);
+    const first = student.days - daysBetween(to, today);
+    const last = first + new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate() - 1;
+    setPicked(Math.max(0, Math.min(student.days, last)));
+  };
   const turn = (by: number) => {
-    setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
+    open(new Date(month.getFullYear(), month.getMonth() + by, 1));
   };
   /** A date in the month shown, counted as a day of the student's log (it may lie outside it). */
   const dayOf = (date: number) =>
@@ -301,6 +334,7 @@ export function Calendar({
       <header ref={head}>
         {/* the month's name opens the list of months, for going further back in one press */}
         <button
+          ref={opener}
           type="button"
           className={styles.month}
           aria-haspopup="listbox"
@@ -323,6 +357,8 @@ export function Calendar({
           onClick={() => {
             setMonth(thisMonth);
             setPicked(student.days);
+            // it goes away under the keyboard, which stays at the month
+            if (usesKeys()) opener.current?.focus({ preventScroll: true });
           }}
         >
           Today
@@ -343,14 +379,15 @@ export function Calendar({
           </svg>
         </button>
         {listing && (
-          <ul className={styles.months} role="listbox" aria-label="Month">
+          <ul ref={list} className={styles.months} role="listbox" aria-label="Month">
             {months.map((m) => (
               <li key={m.getTime()} role="option" aria-selected={m.getTime() === month.getTime()}>
                 <button
                   type="button"
                   onClick={() => {
-                    setMonth(m);
+                    open(m);
                     setListing(false);
+                    opener.current?.focus();
                   }}
                 >
                   {monthName(m)}
@@ -401,10 +438,12 @@ export function Calendar({
               data-mark={mark}
               title={marked ? marked.slice(2, 3).toUpperCase() + marked.slice(3) : undefined}
               aria-pressed={day === picked && day >= 0}
-              aria-label={`${month.toLocaleDateString("en-US", { month: "long" })} ${date}${day >= 0 ? `, ${done} questions` : ""}${marked}`}
+              aria-label={`${month.toLocaleDateString("en-US", { month: "long" })} ${date}${day >= 0 ? `, ${done} ${done === 1 ? "question" : "questions"}` : ""}${marked}`}
               disabled={day < 0}
               onClick={() => {
                 setPicked(day);
+                // what was done that day is under the month: on a phone it stood behind the bottom bar
+                requestAnimationFrame(() => box.current?.scrollIntoView?.({ block: "nearest" }));
               }}
             >
               {date}
@@ -414,7 +453,7 @@ export function Calendar({
       </div>
 
       {/* what was done on the day pressed. Its height is fixed, so pressing a day moves nothing. */}
-      <div className={styles.detail} aria-live="polite">
+      <div ref={box} className={styles.detail} aria-live="polite">
         <div className={styles.detailHead}>
           <h3>
             {when.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
@@ -432,12 +471,16 @@ export function Calendar({
           )}
         </div>
         {log.questions === 0 ? (
-          <p className={styles.none}>Nothing logged.</p>
+          <p className={styles.none}>
+            Nothing logged.
+            {/* an empty day inside the streak: why it did not end there */}
+            {picked < student.days && picked > student.days - run && " Your streak held."}
+          </p>
         ) : (
           <dl>
             <div>
               <dd>{log.questions}</dd>
-              <dt>questions</dt>
+              <dt>{log.questions === 1 ? "question" : "questions"}</dt>
             </div>
             <div>
               <dd>{clock(log.minutes)}</dd>

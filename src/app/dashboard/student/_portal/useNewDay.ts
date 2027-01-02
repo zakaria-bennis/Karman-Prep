@@ -7,13 +7,17 @@ import { useEffect } from "react";
 import { centralDay } from "@/lib/dates/test-day";
 import { dayKeyIn } from "@/lib/daily-ten/day";
 import { quizIsUp } from "./play/quizUp";
-import { useFreshPage } from "./useFreshPage";
+import { takeOwed, useFreshPage } from "./useFreshPage";
 
 /** `day`: the Challenge's day (Central), as the server read it; undefined on the design page. `own`: the student's own,
  *  by which everything else turns over. */
 export function useNewDay(day: string | undefined, own?: { day: string; zone: string }) {
   const freshPage = useFreshPage();
   const { day: ownDay, zone } = own ?? {};
+  // back in the portal: what was asked for as the student left it
+  useEffect(() => {
+    if (takeOwed()) freshPage();
+  }, [freshPage]);
   useEffect(() => {
     if (!day) return;
     const turned = () =>

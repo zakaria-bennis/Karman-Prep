@@ -15,6 +15,7 @@ import { FigureSlot } from "@/components/learn/quiz-shell/FigureSlot";
 import lib from "./library.module.css";
 import { MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
 import DidntLoad from "./DidntLoad";
+import { BackCloses } from "./play/backCloses";
 import { useDrawnChoices } from "./MistakeLogFigure";
 import log from "./mistakeLog.module.css";
 import styles from "./mistakeLogRows.module.css";
@@ -61,7 +62,13 @@ export function MistakeRows({
   onRetry: (q: Listed) => void;
   onOpen: (q: Listed) => void;
 }) {
-  const [peek, setPeek] = useState<{ q: Listed; row: HTMLElement; again?: boolean } | null>(null);
+  const [peek, setPeek] = useState<{
+    q: Listed;
+    row: HTMLElement;
+    again?: boolean;
+    byFocus?: boolean;
+    byTap?: boolean;
+  } | null>(null);
   // the way from the button into the panel crosses a sliver of the row: it stays open that long
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stay = () => clearTimeout(leaving.current);
@@ -70,9 +77,9 @@ export function MistakeRows({
     leaving.current = setTimeout(() => setPeek(null), 140);
   };
   useEffect(() => () => clearTimeout(leaving.current), []);
-  const show = (q: Listed, button: HTMLElement) => {
+  const show = (q: Listed, button: HTMLElement, by: { byFocus?: true; byTap?: boolean } = {}) => {
     stay();
-    setPeek({ q, row: button.closest("li")! });
+    setPeek({ q, row: button.closest("li")!, ...by });
   };
   const retry = (at: NonNullable<typeof peek>) => {
     stay();
@@ -89,7 +96,12 @@ export function MistakeRows({
           <h3>{dayName(student, group.day)}</h3>
           <ul>
             {group.rows.map((q) => (
-              <li key={q.id} className={styles.item} aria-current={current === q.id || undefined}>
+              <li
+                key={q.id}
+                data-q={q.id}
+                className={styles.item}
+                aria-current={current === q.id || undefined}
+              >
                 <button type="button" className={styles.open} onClick={() => onOpen(q)}>
                   <span className={styles.name}>
                     <b>
@@ -109,20 +121,22 @@ export function MistakeRows({
                 <button
                   type="button"
                   className={styles.preview}
-                  aria-label={`Preview, ${q.found.skill.name}`}
+                  aria-label={`Preview, ${q.found.skill.name}, question ${q.number}`}
                   aria-expanded={peek?.q.id === q.id}
                   onPointerEnter={(e) => e.pointerType === "mouse" && show(q, e.currentTarget)}
                   onPointerLeave={(e) => e.pointerType === "mouse" && leave()}
                   onFocus={(e) => {
-                    if (e.currentTarget.matches(":focus-visible")) show(q, e.currentTarget);
+                    if (e.currentTarget.matches(":focus-visible"))
+                      show(q, e.currentTarget, { byFocus: true });
                   }}
                   onBlur={leave}
                   onClick={(e) => {
                     // under a mouse it is open already
                     const mouse = (e.nativeEvent as PointerEvent).pointerType === "mouse";
                     if (peek?.q.id === q.id && failed(q)) retry(peek);
-                    else if (!mouse && peek?.q.id === q.id) setPeek(null);
-                    else show(q, e.currentTarget);
+                    // the first press after a key brought the focus here (which opened it) leaves it open
+                    else if (!mouse && peek?.q.id === q.id && !peek.byFocus) setPeek(null);
+                    else show(q, e.currentTarget, { byTap: !mouse });
                   }}
                 >
                   Preview
@@ -145,6 +159,8 @@ export function MistakeRows({
             setPeek(null);
           }}
         >
+          {/* tapped open, it covers the list: the phone's Back closes it */}
+          {peek.byTap && <BackCloses onBack={() => setPeek(null)} />}
           {peeked ? (
             <PreviewBody q={peeked} />
           ) : (
@@ -188,7 +204,10 @@ function Preview({
       const at = row.getBoundingClientRect();
       const pad = 12;
       const high = window.innerHeight;
-      const under = high - at.bottom - GAP - pad;
+      // on a phone it ends over the bar, which lay under it with its corners out
+      const bar = document.querySelector('nav[aria-label="Portal"]')?.getBoundingClientRect();
+      const floor = bar && bar.width > bar.height && bar.top > high / 2 ? bar.top : high;
+      const under = floor - at.bottom - GAP - pad;
       const over = at.top - GAP - pad;
       el.style.maxHeight = "";
       const wants = el.scrollHeight;

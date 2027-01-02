@@ -142,6 +142,10 @@ describe("a skill's first try", { timeout: 60_000 }, () => {
       await play.actionStartTrial({ scope: { kind: "domain", domain: "Algebra" } })
     );
     const section = view.sections[0];
+    // its time ran out
+    db.tables.quiz_runs.find((r) => r.id === view.id)!.started_at = new Date(
+      Date.now() - 2 * 3_600_000
+    ).toISOString();
     await quiz.actionSubmitRunSection({
       runId: view.id,
       sectionKey: section.key,

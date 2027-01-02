@@ -54,6 +54,8 @@
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   gap: 6px;
   flex: 1 1 auto;
+  /* each row as tall as its things: shared out over a tall screen, they were long empty boxes */
+  align-content: start;
   min-height: 0;
   /* room for the keyboard ring (2px at offset 2) on the things at its edges, which the scrolling
      would otherwise cut; the margin keeps the rack where it was */
@@ -90,7 +92,7 @@
   box-shadow:
     var(--lens-shade),
     inset 0 0 0 2px var(--ink);
-  font-weight: 600;
+  /* no heavier: a long name grew into its own frame */
 }
 
 .wardrobe .thing:active {
@@ -229,8 +231,9 @@
   }
 }
 
-/* a phone: the character on top, small, and the things under it in a pane that scrolls inside */
-@media (max-width: 959px) {
+/* a phone, and a tablet on its side: the character on top, small, and the things under it in a pane that scrolls
+   inside */
+@media (max-width: 959px), (hover: none) {
   .fitting {
     order: -1;
     gap: 8px;

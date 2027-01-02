@@ -2,7 +2,7 @@
 // The school classes a student sits in, and the code that joins one (Settings, Parent, tutor and class). A
 // student without a name is asked for it first: their teacher sees it, and never their email. Once in, the
 // one thing to do next is their homework. `NameForClass` asks a student who joined before names were asked.
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { actionSaveName } from "@/lib/portal/settings-actions";
@@ -12,9 +12,11 @@ import { usePortalData } from "./portalData";
 import { Group, Row, Say } from "./settingsControls";
 import { setSetting } from "./settingsStore";
 import styles from "./settings.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
 const AGAIN = "That didn't work. Try again.";
+const unsent = () => (navigator.onLine ? AGAIN : "You're offline. Try again once you're back.");
 
 type Named = { first: string; last: string };
 const NO_ONE: Named = { first: "", last: "" };
@@ -76,7 +78,7 @@ export function SchoolClass({
       setName({ first: "", last: data?.name ?? "" });
       return setNameless(true);
     }
-    if (!r?.ok) return setProblem(r?.error ?? AGAIN);
+    if (!r?.ok) return setProblem(r ? r.error : unsent());
     setJoined(r.joined);
     onChange();
   };
@@ -128,7 +130,7 @@ export function SchoolClass({
 /** On Homework, for a student a teacher gave work who has no name on their account. */
 export function NameForClass() {
   const data = usePortalData();
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [name, setName] = useState(NO_ONE);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -139,9 +141,9 @@ export function NameForClass() {
     setBusy(true);
     const r = await actionSaveName(name).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setProblem(r?.error ?? AGAIN);
+    if (!r?.ok) return setProblem(r ? r.error : unsent());
     setSetting("name", [r.first, r.last].filter(Boolean).join(" "));
-    router.refresh();
+    freshPage();
   };
   return (
     <form className={`${lib.glass} ${styles.settings} ${styles.named}`} onSubmit={save}>

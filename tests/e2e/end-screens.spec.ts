@@ -122,13 +122,16 @@ async function unreachable(page: Page, scope: Locator) {
  *  relative }` last, after the ending's own sheet. `next dev` happens to load it first, which hides the
  *  fault; a production build loads it after (the bug the founder met on the live site). Every sheet
  *  holding that rule is moved to the end of the page, so the rule outranks a single class set before
- *  it. Returns how many sheets were moved. */
+ *  it. Returns how many sheets were moved. The rule stands in `:where` since 2027-01-01, which gives it
+ *  no weight at all: last or first, it can no longer win, and this keeps it so. */
 async function productionOrder(page: Page): Promise<number> {
   return page.evaluate(() => {
     const holds = (rules: CSSRuleList): boolean =>
       Array.from(rules).some((r) =>
         r instanceof CSSStyleRule
-          ? r.selectorText.split(",").some((x) => x.trim() === ".kp-shell") &&
+          ? r.selectorText
+              .split(",")
+              .some((x) => [".kp-shell", ":where(.kp-shell)"].includes(x.trim())) &&
             r.style.position === "relative"
           : "cssRules" in r && holds((r as CSSGroupingRule).cssRules)
       );

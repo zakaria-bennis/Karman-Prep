@@ -198,7 +198,8 @@ function predictReal(exams: readonly Exam[], days: number): Point[] {
     const a = marks[Math.max(0, next - 1)];
     const b = marks[next];
     const t = b.day === a.day ? 1 : (day - a.day) / (b.day - a.day);
-    const at = (k: Series) => round10(a[k] + (b[k] - a[k]) * t);
+    // never rounded: two sections rounded apart made the total a saw's teeth, 10 up and 10 down a day
+    const at = (k: Series) => a[k] + (b[k] - a[k]) * t;
     points.push({
       day,
       total: whole ? at("rw") + at("math") : at("total"),

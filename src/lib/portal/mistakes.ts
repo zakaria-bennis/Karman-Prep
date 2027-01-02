@@ -85,6 +85,8 @@ type Answer = {
   response_time_seconds: number;
   answered_at: string;
   ordinal: number;
+  /** What the quiz asked it for (a run's answers say so). */
+  skill_id?: string;
 } & WithQuestionOrigin;
 type Sitting = {
   id: string;
@@ -461,12 +463,14 @@ function drawSittings(
     for (const a of [...s.answers].sort((x, y) => x.ordinal - y.ordinal)) {
       const snap = snaps.get(a.question_id) ?? bank.get(a.question_id);
       if (!snap) continue;
-      const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? "";
+      const catalogSkill = snap.binding?.catalogSkillId ?? s.catalogSkill ?? a.skill_id ?? "";
       const source = sourceOfAnswer(a);
       const skill =
         tagOf.get(source) ??
         skill72(skillOfSubSkill(creditOf(a.question_id, source, catalogSkill).subSkillId) ?? "")
-          ?.name;
+          ?.name ??
+        // a question with no tag at all was counted among the mistakes and shown nowhere
+        (a.skill_id && skill72(currentSkillId(a.skill_id))?.name);
       if (!skill) continue;
       const mark = marks.get(a.question_id);
       asked.push({
@@ -483,13 +487,16 @@ function drawSittings(
       });
     }
     if (!asked.length) continue;
+    // when it was worked on, not when it was made: one is made ready as the page opens, so a Daily 10 done in the
+    // evening said "3:12 AM" (found 2027-01-01)
+    const first = s.answers.map((a) => a.answered_at).sort()[0] ?? s.startedAt;
     const name = s.mode === "skill" ? s.name || s.setOn || asked[0].skill : s.name || MODES[s.mode];
     out.push({
       id: s.id,
-      day: dayOf(s.startedAt),
+      day: dayOf(first),
       mode: s.mode,
       name,
-      at: minutesOf(s.startedAt, zone),
+      at: minutesOf(first, zone),
       began: s.startedAt,
       score: s.score,
       ...(s.seed ? { seed: s.seed } : {}),

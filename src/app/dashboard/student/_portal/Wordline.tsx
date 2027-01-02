@@ -33,6 +33,7 @@ import {
 import lib from "./library.module.css";
 import { ownKey } from "./browserKeys";
 import { buzz } from "./buzz";
+import { passFocus } from "./keepFocus";
 import styles from "./wordline.module.css";
 import { glide } from "@/lib/painting/motion";
 
@@ -95,6 +96,7 @@ export function WordlinePage() {
   const [note, setNote] = useState("");
   const [shake, setShake] = useState(0);
   const side = useRef<HTMLElement>(null);
+  const told = useRef<HTMLParagraphElement>(null);
 
   /* the puzzle changes at the player's own midnight: a page left open overnight, or a phone woken the
      next morning, turns to the new day's word when it is looked at again */
@@ -217,6 +219,8 @@ export function WordlinePage() {
     if (!answer || hint || !hintOpen(guesses.length) || over) return;
     if (!wordlineHint(answer, kind)) return;
     update({ hint: kind });
+    // the three buttons are gone: what the hint says takes the keyboard, and is read
+    passFocus(() => told.current);
   };
 
   if (!answer) return <div className={`${lib.library} ${styles.page}`} />;
@@ -260,7 +264,10 @@ export function WordlinePage() {
                 aria-label={
                   done
                     ? `${done}: ${scored!.map((s, i) => `${done[i]} ${SAY[s]}`).join(", ")}`
-                    : undefined
+                    : active && given.size
+                      ? // letters of the hint stand in the row as if they had been typed
+                        `Typed: ${draft || "nothing"}. Hint: ${[...given].map(([i, l]) => `${l} in place ${i + 1}`).join(", ")}`
+                      : undefined
                 }
               >
                 {Array.from({ length }, (_, i) => {
@@ -289,7 +296,7 @@ export function WordlinePage() {
 
         <div className={styles.hint}>
           {hint ? (
-            <p className={styles.said}>
+            <p ref={told} tabIndex={-1} className={styles.said}>
               <b>{hint.part}</b> {hint.meaning}
               {hint.origin ? <small> {hint.origin}</small> : null}
             </p>

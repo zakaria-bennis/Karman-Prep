@@ -4,10 +4,12 @@
 import { motion, type Transition } from "framer-motion";
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { Rich } from "@/lib/lessons/types";
+import { mathInWords } from "@/lib/quiz/math-words";
 import { useStill } from "@/lib/painting/useStill";
 import { buzz } from "../../buzz";
 import { POP, SLIDE, STILL } from "../../shellMotion";
 import { LessonText } from "../LessonText";
+import { plainOf } from "../words";
 import s from "./steps.module.css";
 
 /** What a step is given. It calls `right` once, when it is done, and `wrong` as often as needed. */
@@ -75,7 +77,42 @@ const SPOKEN: Record<string, string> = {
   "'s": "Apostrophe s",
   "s'": "s apostrophe",
 };
-export const spoken = (text: string) => SPOKEN[text];
+/** A mark by its name, and a piece with math in it in words: a button's name leaves typeset math out, so an answer
+ *  of only math was silent. Undefined when it reads well as it stands. */
+export const spoken = (text: string): string | undefined =>
+  SPOKEN[text] ?? mathInWords(text.replace(/\*\*|<\/?[a-z]+>/g, "")) ?? undefined;
+const MARKS: [RegExp, string][] = [
+  [/,/g, " comma"],
+  [/;/g, " semicolon"],
+  [/:/g, " colon"],
+  [/\./g, " period"],
+  [/\?/g, " question mark"],
+  [/\s*[—–]\s*/g, " dash "],
+  [/\(/g, "open parenthesis "],
+  [/\)/g, " close parenthesis"],
+  [/['’]/g, " apostrophe "],
+];
+const lettersOf = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+/** One of several answers by its name. Two that differ only by a mark sound the same to who listens, so these say it:
+ *  "frost semicolon the". Undefined when it reads well as it stands. */
+export function toldApart(all: readonly string[], i: number): string | undefined {
+  const plain = all.map(plainOf);
+  const twin = plain.some(
+    (t, k) => k !== i && lettersOf(t) && lettersOf(t) === lettersOf(plain[i])
+  );
+  // a few words with a mark at their head or inside are an answer about the mark: ", so", "noon, then"
+  const short =
+    plain[i].trim().split(/\s+/).length <= 4 && /^[,;:.—–]|[,;:.—–]\s+\S/.test(plain[i]);
+  if ((!twin && !short) || all[i].includes("$") || SPOKEN[all[i]]) return spoken(all[i]);
+  return marksInWords(plain[i]);
+}
+/** "lunch," as "lunch comma". */
+export const marksInWords = (text: string) =>
+  MARKS.reduce((t, [mark, word]) => t.replace(mark, word), text)
+    .replace(/\s+/g, " ")
+    .trim();
+/** A piece in words, whatever it holds. */
+export const inWords = (text: string): string => spoken(text) ?? plainOf(text);
 
 /** A tile that is picked by a tap, by dragging it to `target`, or by its number on the keyboard. Its place
  *  in the row is kept while it is away. */
@@ -89,8 +126,11 @@ export function Tile({
   onPick,
   target,
   children,
+  said,
 }: {
   text: Rich;
+  /** Its name, where its text alone would not tell it from the others. */
+  said?: string;
   /** Shared with the piece it turns into, so it flies there. */
   id: string;
   /** It is somewhere else now: only its place is drawn. */
@@ -123,7 +163,7 @@ export function Tile({
           data-spent={spent || undefined}
           data-tile={number}
           disabled={disabled || spent}
-          aria-label={spoken(text)}
+          aria-label={said ?? spoken(text)}
           drag={!disabled && !spent && !!target}
           dragSnapToOrigin
           dragElastic={0.18}

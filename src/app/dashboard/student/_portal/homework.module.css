@@ -38,7 +38,7 @@
   margin: 0;
   padding: 0 14px 0 10px;
   border-radius: 11px;
-  --flame: 0.8;
+  --flame: 0.74;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
@@ -46,7 +46,7 @@
 }
 
 .streak > span {
-  translate: 0 2px;
+  translate: 0 0;
 }
 
 .homework .streak b {
@@ -223,6 +223,11 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* a sentence, not a count: it may take two lines */
+.classButton em[data-words] {
+  white-space: normal;
+}
+
 .board {
   flex: none;
   fill: none;
@@ -258,7 +263,9 @@
   min-height: 84px;
   padding: 12px 16px 12px 20px;
   border-radius: 20px;
+  /* clip: what is only hidden can still be scrolled, and the card came back with its name pushed out of it */
   overflow: hidden;
+  overflow: clip;
   flex: 1 1 0;
   /* laid on no thicker than a piece of homework, so it does not shout: orange into dark */
   background: linear-gradient(
@@ -748,7 +755,8 @@
   }
 
   /* a day with nothing on it hugs its header instead of stretching to the side's height */
-  .main:has(.dayBody:empty) {
+  .main:has(.dayBody:empty),
+  .main:has(.nothing) {
     align-self: start;
   }
 }
@@ -757,6 +765,11 @@
 .side[data-planned] {
   grid-template-rows: auto auto minmax(0, 1fr);
   align-content: stretch;
+}
+
+/* so does the next class, no taller than its words */
+.side[data-planned] > .classButton {
+  align-self: end;
 }
 
 /* ---- a phone ---- */
@@ -839,7 +852,7 @@
     margin: 4px 0 0;
   }
 
-  .views button {
+  .homework .views button {
     flex: 1 1 0;
   }
 
@@ -877,9 +890,56 @@
 }
 
 /* a signed-in student's piece the tutor has not opened yet: said quietly where Start would be */
+/* a day with nothing on it says so: a bare strip looked like one that had not loaded */
+.homework .nothing {
+  padding: 4px 8px 6px;
+  font-size: 16px;
+  font-weight: 500;
+  opacity: 0.84;
+}
+
+/* a class or a session on its day of the week, under the day's name */
+.homework .colClass {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--lens);
+  box-shadow: inset 0 0 0 1px var(--lens-edge);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.homework .colClass b {
+  display: inline-block;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .homework .waits {
   flex: none;
   font-size: 13px;
   font-weight: 600;
   opacity: 0.65;
+}
+
+/* the narrowest phones: the ten dots keep clear of the button */
+@media (max-width: 359px) {
+  /* the name keeps its words whole: the check has no room of its own until it is drawn */
+  .work[data-state="todo"]:not([data-small]) > .sign {
+    display: none;
+  }
+
+  .daily {
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+  }
+
+  .dots {
+    gap: 3px;
+  }
+
+  .dots i {
+    width: 6.5px;
+    height: 6.5px;
+  }
 }

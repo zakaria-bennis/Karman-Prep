@@ -20,6 +20,7 @@ import gsap from "gsap";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Coin } from "@/components/portal/Coin";
 import { prefersStill } from "@/lib/painting/motion";
+import { setPaysUpTo } from "@/lib/coins/earn";
 import { clampLevel72, standingOf } from "@/lib/play/mastery";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { isOnSkill } from "@/lib/skills/named-in";
@@ -32,6 +33,7 @@ import { requestOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
 import lib from "./library.module.css";
 import { Icon, Tile } from "./practice";
+import { askForSets, useSetWord } from "./useSetWord";
 import practice from "./practice.module.css";
 import { LessonFilm } from "./lesson/LessonFilm";
 import { useSkillFilm } from "./lesson/useSkillFilm";
@@ -60,11 +62,10 @@ export interface OpenSkill {
 }
 
 /** The design page's stand-ins: the last set, the coins, the due date. A signed-in student's own
- *  come from `useSkillFacts`; "Up to 120" coins is what a set itself can earn. A skill's first try is left
+ *  come from `useSkillFacts`; "Up to" is the most the next set can pay (setPaysUpTo). A skill's first try is left
  *  out: what it still pays is worked out as a round ends (play/server/first-tries.ts), not on this page. */
 const LAST = [1, 1, 0, 1, 1, 1, 0, 1];
 const LAST_WHEN = "2 days ago";
-const COINS = 120;
 const DUE = "Thursday";
 const TO_REVIEW = 3;
 
@@ -113,7 +114,8 @@ function useSkillFacts(name: string) {
   const failed = soon === "failed";
   const sittings = failed ? [] : (soon?.sittings ?? []);
   const mistakes = failed ? undefined : soon?.mistakes;
-  const mine = lastSetOn(name, sittings);
+  const half = real.begun?.[`set:${SKILLS72.find((s) => s.name === name)?.id}`]?.answered;
+  const mine = lastSetOn(name, sittings, half);
   const work = real.homework?.work.find(
     (w) => w.state !== "done" && w.from >= 0 && isOnSkill(w.name, name)
   );
@@ -173,6 +175,7 @@ export default function SkillPage({
     toReview: TO_REVIEW,
     reviewSays,
   } = useSkillFacts(skill.name);
+  const pays = setPaysUpTo(level, usePortalData()?.rewards?.multiplier?.now ?? 1);
   const skillId = SKILLS72.find((s) => s.name === skill.name)?.id ?? null;
   const inClass = useClassPractice(skillId);
   const { layer, play } = usePlay(undefined, (finished) => finished && lookAgain());
@@ -187,14 +190,19 @@ export default function SkillPage({
   // (Free has none: known before the server's answer, so the main button never moves)
   const shut = film?.open ? film.open.watch === null : data?.planId === "free";
   const filmLeads = !learned && !!film && !shut && seen !== skillId;
+  const go = useSetWord()(skill.name);
   // the set this page is for is ready before Start
-  useWarm(real && skillId && !inClass ? [{ kind: "set", skillId, skill: skill.name }] : null);
+  useWarm(
+    real && skillId && !inClass && !go.out ? [{ kind: "set", skillId, skill: skill.name }] : null
+  );
   const start = (from: Element | null) =>
-    inClass
-      ? play({ kind: "review", classWork: inClass.id, skillId: inClass.skillId }, from)
-      : real && skillId
-        ? play({ kind: "set", skillId, skill: skill.name }, from)
-        : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
+    go.out && !inClass
+      ? askForSets()
+      : inClass
+        ? play({ kind: "review", classWork: inClass.id, skillId: inClass.skillId }, from)
+        : real && skillId
+          ? play({ kind: "set", skillId, skill: skill.name }, from)
+          : play({ kind: "demo", title: skill.name, questions: CIRCLES }, from);
   const other = (icon: "endless" | "trial" | "review", from: Element) => {
     if (icon !== "review")
       return play(requestOf(icon, { kind: "skill", name: skill.name }, real), from);
@@ -263,7 +271,7 @@ export default function SkillPage({
         ) : (
           DUE && (
             <p className={styles.due} data-rise>
-              <Icon name="check" size={14} />
+              <Icon name="clock" size={14} />
               Due {DUE}
             </p>
           )
@@ -293,6 +301,7 @@ export default function SkillPage({
               <>
                 <span
                   className={styles.dots}
+                  role="img"
                   aria-label={`${LAST.filter(Boolean).length} of ${LAST.length}`}
                 >
                   {LAST.map((right, i) => (
@@ -309,7 +318,8 @@ export default function SkillPage({
             <small>Up to</small>
             <b>
               <Coin size={22} />
-              {COINS}
+              {pays}
+              <span className="sr-only"> coins</span>
             </b>
           </div>
         </div>
@@ -322,7 +332,15 @@ export default function SkillPage({
           disabled={inClass?.done}
           onClick={() => start(startRef.current)}
         >
-          <span>{inClass ? (inClass.done ? "Done" : "Start") : "Start skill set"}</span>
+          <span>
+            {inClass
+              ? inClass.done
+                ? "Done"
+                : "Start"
+              : go.word === "Start"
+                ? "Start skill set"
+                : go.word}
+          </span>
           {!inClass?.done && <Icon name="go" size={20} />}
         </button>
       </section>

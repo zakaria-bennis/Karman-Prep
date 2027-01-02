@@ -132,7 +132,7 @@ function DotPlot({ fig }: { fig: Chart<"dot"> }) {
   const starts = placeNames(marks.map((m, i) => ({ x: xs[i], w: textW(m.text, 12) })));
   const steps = Math.min(cols.length, 8);
   const label =
-    `Dot plot of ${vals.length} values: ${cols.map(([v, c]) => `${fmt(v)} ${c} time${c > 1 ? "s" : ""}`).join(", ")}` +
+    `Dot plot of ${vals.length} values: ${cols.map(([v, c]) => `${fmt(v)}: ${c} time${c > 1 ? "s" : ""}`).join(", ")}` +
     marks.map((m) => `; ${m.text}`).join("");
 
   return (

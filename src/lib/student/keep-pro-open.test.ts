@@ -33,7 +33,7 @@ const grant = (who: string, plan = "private-10", over = {}) => ({
   ...over,
 });
 let id = 0;
-const move = (who: string, from: string, to: string, at: string) => ({
+const move = (who: string, from: string, to: string | null, at: string) => ({
   id: ++id,
   student_id: who,
   from_date: from,
@@ -137,12 +137,17 @@ describe("the SAT dates waiting for a yes", () => {
 describe("the one move a Private student makes alone", () => {
   it("is theirs until they make it, and is said only with a package and a date", async () => {
     // ben moved once; ava twice; cal's package was taken back
-    expect(await ownMoveLeft("ben")).toBe(false);
-    expect(await ownMoveLeft("ava")).toBe(false);
+    expect(await ownMoveLeft("ben")).toMatchObject({ left: false });
+    expect(await ownMoveLeft("ava")).toMatchObject({ left: false });
     expect(await ownMoveLeft("cal")).toBeNull();
     rows.sat_date_moves = [];
-    expect(await ownMoveLeft("ben")).toBe(true);
+    expect(await ownMoveLeft("ben")).toEqual({ left: true, day: MAY });
+    // the date taken off: the move is still counted from it, and theirs
+    rows.sat_date_moves = [move("ben", MAY, null, "2027-01-20T00:00:00Z")];
     rows.users[1].sat_test_date = null;
+    expect(await ownMoveLeft("ben")).toEqual({ left: true, day: MAY });
+    // never a date at all
+    rows.sat_date_moves = [];
     expect(await ownMoveLeft("ben")).toBeNull();
   });
   it("is told in plain words", () => {

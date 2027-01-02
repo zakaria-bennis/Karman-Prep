@@ -19,6 +19,7 @@
 // What is mine: the names of the work, how much there is, and the class days and time.
 import { addDays, daysBetween } from "@/lib/dates/calendar-days";
 import type { RealHomework } from "@/lib/portal/homework";
+import { JOIN_EARLY_MINUTES } from "@/lib/student/calendar";
 import type { HomeworkOpens } from "@/lib/student/homework-model";
 
 export const KINDS = { rw: "Reading and Writing", math: "Math", mixed: "Mixed" } as const;
@@ -32,6 +33,10 @@ export const SORTS = {
   review: "Review",
 } as const;
 export type Sort = keyof typeof SORTS;
+
+/** Work still to come that has nowhere to go yet (the tutor opens it later): past its day it is not missed. */
+export const notOpenYet = (w: Work) =>
+  !w.review && !w.mistakes && !w.classWork && !w.opens && !w.href && !w.task;
 
 export type Work = {
   id: string;
@@ -72,6 +77,11 @@ export type Work = {
     finishes?: true;
   };
 };
+/** One live class or session of a day. */
+type Lesson = Pick<
+  HomeworkDay,
+  "class" | "classAt" | "classEnds" | "classJoin" | "session" | "workshop"
+>;
 export type HomeworkDay = {
   date: Date;
   /** Days from today: 0 today, less than 0 past. */
@@ -80,12 +90,81 @@ export type HomeworkDay = {
   class?: string;
   /** A real class: when it begins (the made-up ones begin at CLASS.hour). */
   classAt?: number;
+  classEnds?: number;
   /** A real class's meeting link (Zoom), when it has one. */
   classJoin?: string | null;
   /** It is a session one to one, not a class: how long it is, in minutes. */
   session?: number;
+  /** It is a workshop they signed up for. */
+  workshop?: true;
+  /** What else is held that day, after it. */
+  later?: Lesson[];
   work: Work[];
 };
+
+/** Every class and session of a day, in order. */
+export const lessonsOf = (day: HomeworkDay): HomeworkDay[] =>
+  // what each one is comes from itself, never from the first one of its day
+  day.class
+    ? [
+        day,
+        ...(day.later ?? []).map((l) => ({
+          ...day,
+          ...l,
+          session: l.session,
+          workshop: l.workshop,
+        })),
+      ]
+    : [];
+
+export const lessonWord = (l: Pick<HomeworkDay, "session" | "workshop">) =>
+  l.workshop ? "Workshop" : l.session ? "Session" : "Class";
+/** "Class at 7:00 PM", "Session at 4:00 PM", "Workshop at 5:00 PM": a line for each. */
+export const lessonLines = (day: HomeworkDay) =>
+  lessonsOf(day).map((l) => `${lessonWord(l)} at ${l.class}`);
+/** How many minutes before it begins its door opens: a workshop's with its Join in the Library (student/calendar.ts). */
+export const doorEarly = (l: Pick<HomeworkDay, "workshop">) =>
+  l.workshop ? JOIN_EARLY_MINUTES : CLASS.early;
+
+/** When a class or session begins and ends. Its real end: every class counted as 90 minutes, and an hour's class said
+ *  "Join now" half an hour after it was over (found 2027-01-01). */
+export const beginsAt = (l: HomeworkDay) =>
+  l.classAt ?? new Date(l.date).setHours(CLASS.hour, 0, 0, 0);
+export const endsAt = (l: HomeworkDay) =>
+  l.classEnds ?? beginsAt(l) + (l.session ?? CLASS.minutes) * 60_000;
+/** A class can run over, so its way back in stays a little. A session's is on Schedule, which knows when its tutor
+ *  ended it. */
+export const doorShuts = (l: HomeworkDay) =>
+  endsAt(l) + (l.session || l.workshop ? 0 : CLASS.late * 60_000);
+
+/** Its day, as the next one is named: "Friday" alone, a week away, was read as today's on a Friday. */
+export const lessonDay = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
+  from === 0
+    ? "Today"
+    : from < 7
+      ? date.toLocaleDateString("en-US", { weekday: "long" })
+      : date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+
+/** The next class or session from now whose door has not shut. */
+export const nextLesson = (days: readonly HomeworkDay[], now: number) =>
+  days.flatMap(lessonsOf).find((l) => doorShuts(l) > now);
+
+/** How many pieces a week's days gone by left missed, of those that could be opened (the design page's always could). */
+export const missedOf = (days: readonly HomeworkDay[], real: boolean) =>
+  days
+    .filter((d) => d.from < 0)
+    .flatMap((d) => d.work)
+    .filter((w) => w.state === "missing" && !w.waits && !(real && notOpenYet(w))).length;
+
+/** "Jan 8". */
+export const shortDate = (day: HomeworkDay) =>
+  day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/** How much of the work is done. */
+export const tally = (work: readonly Work[]) => ({
+  all: work.length,
+  done: work.filter((w) => w.state === "done").length,
+});
 
 /** "Today", "Tomorrow", "Friday". */
 export const dayName = ({ from, date }: Pick<HomeworkDay, "from" | "date">) =>
@@ -122,9 +201,9 @@ const MATH = [
   "Circle equations",
 ];
 
-/** The live class: when it begins, how long it runs (mine), and how early its door opens: the
+/** The live class: when it begins, how long it runs (mine), how early its door opens and how long past its end it stays open: the
  *  countdown ends five minutes before the class, at 6:55 for a class at 7 (founder, 2026-11-16). */
-export const CLASS = { hour: 19, minutes: 90, early: 5 };
+export const CLASS = { hour: 19, minutes: 90, early: 5, late: 15 };
 
 /** One week's days, Sunday to Saturday. `week` 0 is this week (the one holding `today`, from
  *  midnight), -1 the one before. */
@@ -242,39 +321,68 @@ export const emptyWeek = (done: { dailyDone: boolean; challengeDone: boolean }):
   examOpensOn: null,
 });
 
+/** "4:00 PM", on the student's own clock. */
+const clock = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
 /** A real student's week, Sunday to Saturday, from the work and classes the server read. */
 export function realWeek(
   week: number,
   real: {
     work: readonly (Work & { from: number })[];
     classes: readonly {
-      from: number;
-      time: string;
+      /** The class's own day and time, Central: never shown, the student's own are worked out from `at`. */
+      from?: number;
+      time?: string;
       at: number;
       joinUrl?: string | null;
       minutes?: number;
+      ends?: number;
     }[];
   },
   /** Today, from midnight (useToday). */
-  today: Date
+  today: Date,
+  signedUp: readonly {
+    start: string;
+    end: string;
+    saved: boolean | null;
+    joinUrl: string | null;
+  }[] = []
 ): HomeworkDay[] {
   const sunday = addDays(today, week * 7 - today.getDay());
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(sunday, i);
     const from = daysBetween(today, date);
-    // a session one to one is on the student's own clock, as on Schedule; a class keeps to Central, as it is run
-    const lesson = real.classes.find((c) =>
-      c.minutes ? daysBetween(today, new Date(c.at)) === from : c.from === from
-    );
+    // a class and a session are on the student's own day and clock, as on Schedule: a class read at Central time in
+    // London sent them in at the wrong hour (found 2027-01-01)
+    // every one of the day: with the first alone, a second session had no way in from Home
+    const classes = real.classes
+      .filter((c) => daysBetween(today, new Date(c.at)) === from)
+      .map(
+        (c): Lesson => ({
+          class: clock(new Date(c.at)),
+          classAt: c.at,
+          classEnds: c.ends,
+          classJoin: c.joinUrl ?? null,
+          session: c.minutes,
+        })
+      );
+    const workshops = signedUp
+      .filter((w) => w.saved && daysBetween(today, new Date(w.start)) === from)
+      .map(
+        (w): Lesson => ({
+          class: clock(new Date(w.start)),
+          classAt: Date.parse(w.start),
+          classEnds: Date.parse(w.end),
+          classJoin: w.joinUrl,
+          workshop: true,
+        })
+      );
+    const [first, ...later] = [...classes, ...workshops].sort((a, b) => a.classAt! - b.classAt!);
     return {
       date,
       from,
-      class: lesson?.minutes
-        ? new Date(lesson.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-        : lesson?.time,
-      classAt: lesson?.at,
-      classJoin: lesson?.joinUrl ?? null,
-      session: lesson?.minutes,
+      ...first,
+      ...(later.length ? { later } : {}),
       work: real.work.filter((w) => w.from === from).map(({ from: _from, ...w }) => w),
     };
   });

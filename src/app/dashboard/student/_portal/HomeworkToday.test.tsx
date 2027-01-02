@@ -3,7 +3,16 @@
 // are two of the day's things, one Start is bright, each task opens its own activity, and Free's later
 // days wait behind the trial.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import kit from "@/components/portal-kit/kit.module.css";
 
 const { play, refresh, opened, openLesson } = vi.hoisted(() => ({
@@ -103,52 +112,9 @@ import { startAtHome } from "./nextTask";
 import { closeUpgrade, useUpgrade } from "./upgradeStore";
 import { closeTrialOffer, useTrialOffer } from "./trial/offerStore";
 import { markTourDone, restartTour } from "./tour/tourStore";
-import type { TaskType } from "@/lib/study-plan/engine";
 import { workOfTask } from "@/lib/study-plan/work";
+import { student, task, TODAY } from "./homeworkToday.fixture";
 
-const TODAY = "2026-12-22";
-const task = (type: TaskType, skillId: string) => ({
-  id: `${type}:${skillId}:${TODAY}`,
-  type,
-  skillId,
-  why: "New skill",
-  since: TODAY,
-});
-const student = (
-  over: {
-    dailyDone?: boolean;
-    locked?: boolean;
-    due?: string | null;
-    form?: number | null;
-    kept?: boolean | null;
-    streak?: number;
-  } = {}
-) => ({
-  streak: over.streak ?? 6,
-  today: {
-    dailyDone: over.dailyDone ?? false,
-    challengeDone: over.dailyDone ?? false,
-    kept: over.kept === undefined ? !!over.dailyDone : over.kept,
-  },
-  student: { days: 20, exams: [] },
-  planId: "pro",
-  access: { questionsLeft: null as number | null },
-  homework: {
-    work: [task("lesson", "rw-main-idea"), task("set", "m-percentages")].map((t) =>
-      workOfTask(t, TODAY, TODAY, over.locked ?? false)
-    ),
-    classes: [],
-    dailyDone: over.dailyDone ?? false,
-    challengeDone: over.dailyDone ?? false,
-    weekNow: 1,
-    weeks: null,
-    examOpensOn: null,
-    plan: {
-      examDue: over.due === undefined ? "2026-12-26" : over.due,
-      examForm: over.form ?? null,
-    },
-  },
-});
 const show = () => render(<Homework examOpen={false} onTrail={() => {}} planned />);
 
 afterEach(() => {
@@ -320,9 +286,13 @@ describe("Today", () => {
       await screen.findByRole("button", { name: /for example Turn over/ }, { timeout: 4000 })
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Prefixes" })).toBeNull();
-    for (let i = 0; i < 19; i++) fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    const got = (at: number) => {
+      const on = screen.getByRole("button", { name: "Got it" });
+      fireEvent(on, Object.defineProperty(createEvent.click(on), "timeStamp", { value: at }));
+    };
+    for (let i = 0; i < 19; i++) got(1000 + i * 1000);
     expect(opened).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    got(20_000);
     expect(opened).toHaveBeenCalledExactlyOnceWith({ taskId: `cards:transitions-1:${TODAY}` });
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     // its last button goes on to what is next on the day
@@ -649,6 +619,8 @@ describe("Today", () => {
     const d = data as ReturnType<typeof student>;
     d.access.questionsLeft = 0;
     d.today.challengeDone = d.homework.challengeDone = true;
+    // a lesson is open on every plan, so it would still be left
+    d.homework.work = d.homework.work.filter((w) => w.task?.type !== "lesson");
     show();
     expect(screen.queryByLabelText(/left today/)).toBeNull();
     expect(screen.getByText(/All done/)).toBeTruthy();
@@ -677,7 +649,7 @@ describe("Today", () => {
     show();
     const banner = () => screen.getByRole("region", { name: "Full-length exam" });
     expect(screen.getByText(/Due Saturday/)).toBeTruthy();
-    expect(screen.getByText("3d 13h")).toBeTruthy();
+    expect(screen.getByText("4d 13h")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start anyway" })).toBeTruthy();
     // named as the exam list names it; with no word on which one it is, no number is made up
     expect(within(banner()).getByRole("heading").textContent).toBe("Full-length examExam");
