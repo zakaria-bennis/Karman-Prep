@@ -152,7 +152,15 @@ export function DailyTenEnd({
         <LevelChanges changes={changes} />
         <div className={s.actions}>
           {next && (
-            <Cta href={`/learn/set/${encodeURIComponent(next.skillId)}`}>Practice {next.label}</Cta>
+            <>
+              {/* a phone: a long skill's name stands over the button, which keeps to one line */}
+              <p className={s.nextSkill} aria-hidden="true">
+                {next.label}
+              </p>
+              <Cta href={`/learn/set/${encodeURIComponent(next.skillId)}`}>
+                Practice<span className={s.nextName}> {next.label}</span>
+              </Cta>
+            </>
           )}
           <Link className="kp-link" href="/dashboard/student">
             Done

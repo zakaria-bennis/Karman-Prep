@@ -365,7 +365,9 @@ force and tested (TR-10).
    practice, daily questions and the diagnostic), has a small always-visible Transfer icon in the
    choice's tool cluster beside cross-out (daily questions have no cross-out, so their cluster
    holds the icon alone; AR-11); a tap on the choice selects the answer exactly as today
-   and never starts a transfer (TR-41, TR-42). All other content keeps the item 5 flow.
+   and never starts a transfer (TR-41, TR-42). A tap on the icon is the icon's own: the first tap
+   sends the number and never picks the answer (founder, 2027-01-02). All other content keeps the
+   item 5 flow.
 4. Owner-confirmed. When f is defined neither in the calculator nor in the question, "Evaluate
    f(a)" is shown disabled with a short reason (TR-31, TR-62).
 5. Owner-confirmed. "Click the thing, then export, then click the button on top of it" means: tap

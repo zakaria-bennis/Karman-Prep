@@ -177,8 +177,11 @@
   [data-transfer-control][data-placement="cluster"][data-picked="true"] {
     opacity: 1;
   }
-  /* an unseen pill never takes a tap meant for the choice; keyboard focus still reveals it */
-  [data-transfer-control][data-placement="cluster"]:not([data-picked="true"]):not(:focus-within)
+  /* An unseen pill never takes a tap meant for the choice; keyboard focus still reveals it. Where
+     the icon always shows ([data-tools], the quiz shell's choices) its first tap is its own: it
+     sends the number and the answer stays as it is (founder, 2027-01-02). */
+  [data-calculator-cluster]:not([data-tools])
+    > [data-transfer-control][data-placement="cluster"]:not([data-picked="true"]):not(:focus-within)
     > button {
     pointer-events: none;
   }
