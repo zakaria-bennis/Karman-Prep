@@ -485,7 +485,7 @@ export async function loadStudentView(
                 !notTaught(p.status)
               );
             })
-            .map((p) => ({ id: p.id, end: p.end }))
+            .map((p) => ({ id: p.id, start: p.start }))
         : [],
   };
 }

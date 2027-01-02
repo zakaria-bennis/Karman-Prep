@@ -239,9 +239,58 @@ describe("sending a status", () => {
     calls.draft.mockResolvedValue({ ok: true, value: sent });
     fireEvent.click(button);
     await waitFor(() => expect(onSent).toHaveBeenCalled());
-    expect(screen.getByText(/It had gone out already/)).toBeInTheDocument();
+    expect(screen.getByText(/It went out already/)).toBeInTheDocument();
     expect(screen.getByLabelText("Status")).toHaveValue("The words that went.");
     expect(screen.queryByRole("button", { name: /^Send/ })).toBeNull();
+  });
+
+  it.each([true, false])(
+    "says so when other words had gone from another window, and keeps these (parents: %s)",
+    async (parents) => {
+      const error = "This session's status already went out.";
+      const can = parents ? DRAFT.can : { chat: false, email: false, linked: null };
+      calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, can } });
+      calls.send.mockResolvedValue({ ok: false, error, over: "sent" });
+      const { button } = await open();
+      const mine = `My own words. ${DRAFT.text}`;
+      fireEvent.change(screen.getByLabelText("Status"), { target: { value: mine } });
+      const sent = { ...DRAFT, can, text: "The words that went.", alreadySent: true, missed: [] };
+      calls.draft.mockResolvedValue({ ok: true, value: sent });
+      fireEvent.click(button);
+      expect(await screen.findByText(/went out already, from another window/)).toBeVisible();
+      expect(screen.getByLabelText("Your words here, not sent")).toHaveValue(mine);
+      expect(screen.getByLabelText("Status")).toHaveValue("The words that went.");
+      expect(screen.getByRole("heading", { name: "This status went out" })).toBeVisible();
+      expect(screen.queryByText(/status is kept|parents have it/)).toBeNull();
+    }
+  );
+
+  it("keeps the green check when the words that went are these", async () => {
+    const can = { chat: false, email: false, linked: null };
+    calls.draft.mockResolvedValue({ ok: true, value: { ...DRAFT, can } });
+    calls.send.mockResolvedValue({ ok: false, error: "x", over: "sent" });
+    const { button } = await open();
+    const sent = { ...DRAFT, can, alreadySent: true, missed: [] };
+    calls.draft.mockResolvedValue({ ok: true, value: sent });
+    fireEvent.click(button);
+    expect(await screen.findByText("Ana's status is kept")).toBeVisible();
+    expect(screen.queryByLabelText("Your words here, not sent")).toBeNull();
+    expect(screen.queryByText(/another window/)).toBeNull();
+  });
+
+  it("keeps the words when what went can't be read, until it can", async () => {
+    calls.send.mockResolvedValue({ ok: false, error: "x", over: "sent" });
+    const { button } = await open();
+    const mine = `My own words. ${DRAFT.text}`;
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: mine } });
+    calls.draft.mockResolvedValueOnce({ ok: false, error: "Try later." });
+    const sent = { ...DRAFT, text: "The words that went.", alreadySent: true, missed: [] };
+    fireEvent.click(button);
+    const again = await screen.findByRole("button", { name: "Try again" });
+    calls.draft.mockResolvedValue({ ok: true, value: sent });
+    fireEvent.click(again);
+    expect(await screen.findByLabelText("Your words here, not sent")).toHaveValue(mine);
+    expect(screen.getByLabelText("Status")).toHaveValue("The words that went.");
   });
 
   it("offers no Send once its session is found canceled", async () => {

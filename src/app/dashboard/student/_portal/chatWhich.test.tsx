@@ -145,6 +145,15 @@ it("none is open when the person asked for is not there", async () => {
   expect(shown()).toEqual([]);
 });
 
+it("nor is the one that was open last, and another can still be chosen", async () => {
+  await open();
+  await press(/Maya/);
+  await reload({ begins: false });
+  expect(shown()).toEqual([]);
+  await press(/Omar/);
+  expect(shown()).toEqual(["Omar"]);
+});
+
 it("a parent's chat that is closed doesn't leave the class chat in its place", async () => {
   const beside = { name: "Ana", pane: <section aria-label="Ana" />, close: () => {} };
   const page = await open({ beside });

@@ -20,7 +20,7 @@ import { Empty, Head, Seg } from "./Bits";
 import { chatNames } from "./chatNames";
 import { ChatPause } from "./ChatPause";
 import { familyKey, type Go } from "./go";
-import { ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
+import { NotYours, ParentRows, ParentsLost, ParentTalk } from "./ParentChat";
 import Statuses from "./Statuses";
 import { useTutor, useTutorViewer } from "./tutorData";
 import t from "./tutor.module.css";
@@ -162,15 +162,18 @@ export default function TutorChat({
             peer="Student"
             names={names}
             above={
-              families === null ? (
-                <ParentsLost />
-              ) : families?.length ? (
-                <ParentRows
-                  families={families}
-                  open={parent ? familyKey(parent) : null}
-                  onOpen={(key) => onGo({ page: "chat", family: key })}
-                />
-              ) : null
+              <>
+                {chatWith && !found && <NotYours />}
+                {families === null ? (
+                  <ParentsLost />
+                ) : families?.length ? (
+                  <ParentRows
+                    families={families}
+                    open={parent ? familyKey(parent) : null}
+                    onOpen={(key) => onGo({ page: "chat", family: key })}
+                  />
+                ) : null}
+              </>
             }
             beside={
               parent

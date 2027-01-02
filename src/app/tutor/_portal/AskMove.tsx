@@ -8,6 +8,7 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { startOf } from "@/lib/tutor-portal/code-status";
 import type { TutorSession } from "@/lib/tutor-portal/types";
+import { Says } from "./Bits";
 import { actionAskToMove } from "./booking-actions";
 import { atOf, NewTime, type At } from "./NewTime";
 import s from "./schedule.module.css";
@@ -67,6 +68,7 @@ export function AskMove({
 
   return (
     <div className={st.add}>
+      <Says>{`Ask to move session with ${of.who}`}</Says>
       <p className={s.when}>
         Now: {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>

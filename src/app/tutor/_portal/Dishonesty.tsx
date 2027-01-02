@@ -9,7 +9,8 @@ import { useEffect, useState } from "react";
 import type { Dishonesty as Card } from "@/lib/integrity/load";
 import type { Shown } from "@/lib/integrity/signals";
 import { actionDishonesty, actionDismissDishonesty } from "./dishonesty-actions";
-import { Sheet } from "./Bits";
+import { Says, Sheet } from "./Bits";
+import { say } from "./keptFocus";
 import { useTutor } from "./tutorData";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -61,8 +62,9 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
   const dismiss = async () => {
     setError(null);
     const r = await actionDismissDishonesty({ clerkId, through: card.latest }).catch(() => null);
-    if (r?.ok) setCard(null);
-    else setError(r?.error ?? "That didn't save. Try again.");
+    if (!r?.ok) return setError(r?.error ?? "That didn't save. Try again.");
+    setCard(null);
+    say("Marked as not an issue.");
   };
 
   return (
@@ -94,6 +96,7 @@ export function Dishonesty({ clerkId, cohortId }: { clerkId: string; cohortId: s
       </section>
       <Sheet open={open} title={card.name} onClose={() => setOpen(false)}>
         <div className={d.all}>
+          <Says>{`Questions ${card.name} answered`}</Says>
           {card.findings.map((f) => (
             <section key={f.kind} aria-label={f.line}>
               <h3>{f.line}</h3>

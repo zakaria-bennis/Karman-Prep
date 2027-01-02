@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // What a tutor changes on a student's page is still there after looking at another view, or opening Assign and
 // coming back: the page was read before the change. The dev sample's own student.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { sampleStudent, sampleTutor } from "@/app/dev/tutor-tour/sample";
 
 const NOW = Date.now();
@@ -104,4 +105,39 @@ it.each(Object.entries(away))("keeps what was changed after %s", async (_, look)
   expect(box()).toHaveValue("New note");
   expect(screen.getByRole("button", { name: "Plan Transitions" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "SAT 2027-06-05" })).toBeInTheDocument();
+});
+
+/** The page of a Private student, opened on Statuses or Skills. */
+const openOn = async (view: string, more: object) => {
+  cleanup();
+  h.view.mockResolvedValue({ ok: true, value: { ...v, track: "private", ...more } });
+  await act(async () => void render(<StudentPage clerkId={v.clerkId} onGo={() => {}} />));
+  await press(view, "radio");
+};
+
+it("a status still owed has the day its session began, also when it ended past midnight", async () => {
+  const start = new Date();
+  start.setDate(start.getDate() - 9);
+  start.setHours(23, 0, 0, 0);
+  const notesDue = [
+    {
+      id: "b1",
+      start: start.toISOString(),
+      end: new Date(start.getTime() + 3_600_000).toISOString(),
+    },
+  ];
+  await openOn("Statuses", { notesDue });
+  const day = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  expect(screen.getByText(`Session ${day}`)).toBeInTheDocument();
+});
+
+it("a group's summary counts the skills in progress apart from those not started, as its list does", async () => {
+  const [one, two] = SKILLS72.filter((k) => k.domain === "Algebra");
+  const at = (level: number, tried = true) => ({ level, tried, questions: 1 });
+  await openOn("Skills", { skills: { [one.name]: at(0), [two.name]: at(3) } });
+  const group = screen.getByRole("region", { name: /^Algebra/ });
+  const left = SKILLS72.filter((k) => k.domain === "Algebra").length - 2;
+  expect(within(group).getAllByRole("img")[0]).toHaveAccessibleName(
+    `0 Platinum, 1 Gold, 0 Silver, 0 Bronze, 1 In progress, ${left} Not started`
+  );
 });

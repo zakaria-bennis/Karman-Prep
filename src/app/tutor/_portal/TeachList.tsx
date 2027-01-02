@@ -9,7 +9,7 @@ import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
 import { Empty } from "./Bits";
-import { say } from "./keptFocus";
+import { say, unsay } from "./keptFocus";
 import s from "./student.module.css";
 
 export interface TeachItem {
@@ -116,7 +116,9 @@ export function TeachList({
       ? "No skill by that name."
       : `${offered.length} ${offered.length === 1 ? "skill" : "skills"} listed. Down arrow to choose.`;
   useEffect(() => {
-    if (listed) say(listed);
+    if (!listed) return;
+    say(listed);
+    return () => unsay(listed);
   }, [listed]);
   return (
     <section className={`${glass} ${s.panel} ${s.teach}`} aria-labelledby={id}>

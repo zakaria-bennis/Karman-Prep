@@ -56,6 +56,9 @@ const EARLIER = "Your earlier press had gone out. These are the words the parent
 const EARLIER_UNSURE =
   "The email had gone out from an earlier press, maybe in other words. The portal has these words.";
 const ELSEWHERE = "It had gone out already. These are the words the parents have.";
+/** Other words than the ones this page sent: these stay on the screen. */
+const NOT_THESE =
+  "It went out already, from another window. Your words here were not sent. They are below, to copy.";
 const NO_PARENT = "No parent is connected yet. They will see it in their portal when they connect.";
 /** Skills offered as homework before "Show more". */
 const SHOW = 3;
@@ -105,6 +108,8 @@ export default function StatusPage({
   /** What became of the homework that went with it. */
   const [set, setSet] = useState<string | null>(null);
   const [sent, setSent] = useState<Channel[] | null>(null);
+  /** What the tutor wrote here that did not go: other words had gone first. */
+  const [unsent, setUnsent] = useState<string | null>(null);
   /** The parents' addresses the email did not reach. */
   const [missed, setMissed] = useState<string[]>([]);
   /** Which emails went could not be read. */
@@ -160,6 +165,8 @@ export default function StatusPage({
             setDraft({ ...d, edited: true });
             return "kept";
           }
+          if (d.alreadySent)
+            setUnsent(before.trim() && before.trim() !== d.text.trim() ? before : null);
           setDraft(d);
           setText(d.text);
           setTicked(d.picks.map((p) => p.skill));
@@ -315,8 +322,8 @@ export default function StatusPage({
       if (r && "over" in r && r.over) {
         // another page sent it: this one shows it so, in the words the parents have
         if (r.over === "sent") {
-          await load();
-          gone.current = true;
+          // not read: Try again reads it, and the words here are still these
+          gone.current = (await load()) !== "failed";
           setSent((was) => was ?? ["portal"]);
           setTold(true);
           setSaid({ tone: "done", text: ELSEWHERE });
@@ -332,9 +339,8 @@ export default function StatusPage({
     // the words the parents have are read back
     if (r.value.earlier) {
       setSaid({ tone: "done", text: r.value.earlier === true ? EARLIER : EARLIER_UNSURE });
-      await load();
-    }
-    gone.current = true;
+      gone.current = (await load()) !== "failed";
+    } else gone.current = true;
     setMissed(r.value.missed);
     setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status" });
@@ -375,9 +381,9 @@ export default function StatusPage({
     <div className={st.stack}>
       {sent && (
         <section ref={word} className={`${glass} ${s.panel} ${st.gone}`} role="status">
-          {missed.length === 0 && !unsure && tick}
+          {missed.length === 0 && !unsure && !unsent && tick}
           <h2>
-            {unsure
+            {unsure || unsent
               ? "This status went out"
               : missed.length === 0
                 ? nobody
@@ -420,7 +426,11 @@ export default function StatusPage({
               </button>
             </div>
           ))}
-          {said && !nobody && <Say tone={said.tone}>{said.text}</Say>}
+          {said && (unsent || !nobody) && (
+            <Say tone={unsent ? "problem" : said.tone}>
+              {unsent && said.text === ELSEWHERE ? NOT_THESE : said.text}
+            </Say>
+          )}
           <div className={s.go}>{onward}</div>
         </section>
       )}
@@ -457,6 +467,12 @@ export default function StatusPage({
           maxLength={3800}
           readOnly={readOnly || busy || !!sent}
         />
+        {unsent && (
+          <label className={st.to}>
+            Your words here, not sent
+            <textarea className={st.words} value={unsent} readOnly />
+          </label>
+        )}
         {!sent && <Full of={text} most={3800} />}
         {!sent && (
           <>

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Meter, Pill } from "@/components/portal-kit/kit";
 import type { HomeworkRow } from "@/lib/tutor-portal/types";
 import { actionCancelHomework } from "./actions";
-import { toNewRows } from "./keptFocus";
+import { say, toNewRows } from "./keptFocus";
 import { dayIn } from "./tutorData";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
@@ -70,8 +70,9 @@ export function HomeworkList({
                   setError(null);
                   const res = await actionCancelHomework({ id: r.id }).catch(() => null);
                   setBusy(null);
-                  if (res?.ok) onChanged();
-                  else setError(res?.error ?? "It wasn't taken back. Try again.");
+                  if (!res?.ok) return setError(res?.error ?? "It wasn't taken back. Try again.");
+                  onChanged();
+                  say(`${r.title} taken back.`);
                 }}
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

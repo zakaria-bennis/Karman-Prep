@@ -89,6 +89,13 @@ export const ParentsLost = () => (
   <p className={s.over}>The parents didn&rsquo;t load. Reload to try again.</p>
 );
 
+/** The address asked for a chat with someone else's student. */
+export const NotYours = () => (
+  <p className={s.over} role="status">
+    This student isn&rsquo;t one of yours.
+  </p>
+);
+
 export function ParentTalk({ family }: { family: TutorFamily }) {
   const { readOnly } = useTutor();
   const refresh = useQuietRefresh();
