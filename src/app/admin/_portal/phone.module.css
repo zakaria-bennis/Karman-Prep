@@ -113,6 +113,19 @@
   }
 
   /* a choice to make is as wide as the row */
+  /* two buttons share the line, under the date */
+  .rowEnd.rowEnd:has(> button ~ button) {
+    flex: 1 1 100%;
+  }
+
+  .rowEnd.rowEnd:has(> button ~ button) > * {
+    flex: 1 1 0;
+  }
+
+  .rowEnd.rowEnd:has(> button ~ button) > span {
+    flex-basis: 100%;
+  }
+
   .rowEnd.rowEnd:has(select) {
     flex: 1 1 100%;
   }

@@ -334,7 +334,7 @@ export default function InspectorDetailClient({
       {leaveSheet}
       {/* Top action bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line)] bg-[color-mix(in_srgb,var(--card)_50%,transparent)] px-4 py-3">
-        <div className="flex flex-1 items-center gap-2 text-xs text-[color:var(--mute)]">
+        <div className="flex flex-1 items-center gap-2 text-xs text-[color:var(--mute)] max-sm:basis-full max-sm:flex-wrap">
           <span>Status:</span>
           {gotten ? (
             <span className="rounded bg-[color-mix(in_srgb,var(--good)_15%,transparent)] px-2 py-0.5 text-xs font-semibold text-[color:var(--good)]">

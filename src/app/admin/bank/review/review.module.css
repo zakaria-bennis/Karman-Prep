@@ -280,6 +280,12 @@
   cursor: pointer;
 }
 
+@media (max-width: 699px) {
+  .small button {
+    min-height: 44px;
+  }
+}
+
 .was {
   position: relative;
   font-size: 13.5px;

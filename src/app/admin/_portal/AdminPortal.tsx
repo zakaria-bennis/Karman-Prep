@@ -51,6 +51,7 @@ import ui from "./admin.module.css";
 import barsCss from "./bars.module.css";
 import fr from "./frame.module.css";
 import "@/components/admin/workbench/tokens.css";
+import "@/components/admin/workbench/phone.css";
 import "../admin-shell.css";
 
 export default function AdminPortal({
