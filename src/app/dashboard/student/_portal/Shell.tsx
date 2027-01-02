@@ -74,13 +74,7 @@ import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
 import { preloadTabs } from "./lazyTabs";
-import {
-  useAccountMenu,
-  useEscapeStat,
-  useMode,
-  useRailNow,
-  useStepsTaken,
-} from "./useShellEffects";
+import { useEscapeStat, useMode, useRailNow, useStepsTaken } from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import { watchStrain } from "@/lib/flight/strain";
@@ -380,8 +374,6 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
       setPage(menuFor(next).home);
     });
   };
-
-  useAccountMenu(menu, () => setMenu(false));
 
   // a tab whose read failed says so instead of drawing its empty state (DidntLoad.tsx)
   const area = UNREAD_TABS.find((t) => t === page);

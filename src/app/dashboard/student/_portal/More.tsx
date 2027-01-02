@@ -10,6 +10,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import type { Menu } from "./plans";
 import { Sticker, type StickerName } from "./stickers";
+import { useAccountMenu } from "./useShellEffects";
 import { useSignOut } from "./useSignOut";
 import shell from "./shell.module.css";
 
@@ -31,6 +32,8 @@ export function AccountMenu({
   onClose: () => void;
 }) {
   const { signOut, leaving } = useSignOut();
+  // Escape, the arrows, and a press or the keyboard elsewhere: one answer in the three portals that open it
+  useAccountMenu(open, onClose);
   return (
     <AnimatePresence>
       {open && (

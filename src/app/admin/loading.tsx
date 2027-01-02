@@ -13,9 +13,5 @@ import { isOldTool } from "./_portal/nav";
 export default function Loading() {
   const pathname = usePathname() ?? "/admin";
   const place = pathname.split("/")[2] ?? "today";
-  return isOldTool(pathname) ? (
-    <PageLoading />
-  ) : (
-    <PageLoading shape={shapeOf("admin", place)} />
-  );
+  return isOldTool(pathname) ? <PageLoading /> : <PageLoading shape={shapeOf("admin", place)} />;
 }
