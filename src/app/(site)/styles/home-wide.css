@@ -1,0 +1,53 @@
+/* The home page on an iPad, a laptop and a large screen (founder, 2027-01-02). The opening, the lanterns and the ten
+   ways stay as he made them; only what was lost or hard to read is repaired. Nothing here reaches a phone. */
+/* the questions: one column in the middle, a bubble at most 65 letters wide */
+@media (min-width: 641px) {
+  .ks.page-home .ask > * {
+    max-width: 1040px;
+    margin-inline: auto;
+  }
+  .ks.page-home .ask > .mist {
+    max-width: none;
+  }
+  .ks.page-home .askbar-view :is(.chat-q, .chat-a) {
+    max-width: min(84%, 38em);
+  }
+}
+
+/* a window this low (a laptop's page at 200%, half a screen on its side): the words start under the bar, and the
+   button is never at the very edge */
+@media (min-width: 641px) and (max-height: 620px) {
+  .ks.page-home .claim {
+    align-items: flex-start;
+    padding-top: 96px;
+  }
+}
+
+/* a very large screen: the page stands in the middle, and the title grows with it in its three lines */
+@media (min-width: 1720px) {
+  .ks.page-home main {
+    --gutter: calc((100vw - 1560px) / 2);
+  }
+  .ks.page-home .sect .inner {
+    width: 100%;
+  }
+  .ks.page-home .claim .say {
+    max-width: 1020px;
+  }
+  .ks.page-home .claim .mist {
+    background: radial-gradient(
+      ellipse 50% 50% at calc(var(--gutter) + 400px) 54%,
+      color-mix(in srgb, var(--mist) 52%, transparent),
+      color-mix(in srgb, var(--mist) 30%, transparent) 48%,
+      transparent 76%
+    );
+  }
+}
+@media (min-width: 2200px) {
+  .ks.page-home h1 {
+    font-size: 84px;
+  }
+  .ks.page-home .claim .say {
+    max-width: 1180px;
+  }
+}

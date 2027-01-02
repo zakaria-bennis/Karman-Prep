@@ -95,3 +95,23 @@
   padding-inline: 4px;
   background: none;
 }
+
+/* a phone: the end is no taller than what it says, and the packs stand in one row on the narrowest too */
+@media (max-width: 520px) {
+  .over {
+    gap: 24px;
+    min-height: 0;
+    padding: 20px 4px;
+  }
+
+  .over h2 {
+    font-size: 24px;
+  }
+
+  .others p,
+  .others button,
+  .soon p,
+  .soon li {
+    font-size: 16px;
+  }
+}

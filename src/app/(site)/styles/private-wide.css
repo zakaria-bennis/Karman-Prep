@@ -1,0 +1,25 @@
+/* Private tutoring on an upright iPad and in half a laptop's window (founder, 2027-01-02). Every word, price and picture
+   stays. Only this page loads this sheet (private-tutoring/page.tsx), beside the phone's (plans-phone.css); nothing
+   here reaches a phone. */
+
+/* what the parent hears: the phone beside its words */
+@media (min-width: 641px) and (max-width: 999px) {
+  .ks .pv-trust .pg-in.pv-two {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: clamp(28px, 5vw, 56px);
+  }
+}
+@media (min-width: 641px) and (max-width: 820px) {
+  /* the two packages stand side by side here too (private.css): a smaller ribbon, clear of the name */
+  .ks .pv-packs .pl-rib span {
+    right: -76px;
+    top: 20px;
+    padding: 4px 0 5px;
+    font-size: 13px;
+  }
+  /* the free call: its button is as wide as any other on the site, in the middle under the fields */
+  .ks .cf-end .btn {
+    justify-self: center;
+    padding-inline: 44px;
+  }
+}

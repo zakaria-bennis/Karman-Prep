@@ -26,12 +26,12 @@
 }
 
 .skill b {
-  font: 600 17px/1.2 var(--font-sans);
+  font: 600 16px/1.2 var(--font-sans);
   text-wrap: balance;
 }
 
 .skill small {
-  font: 500 13.5px/1.25 var(--font-sans);
+  font: 500 13px/1.25 var(--font-sans);
   color: color-mix(in srgb, currentColor 88%, transparent);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -42,6 +42,17 @@
 
 .start.start {
   flex: none;
+}
+
+/* the narrowest phones: the name has every pixel the button can spare */
+@media (max-width: 349px) {
+  .next {
+    gap: 8px;
+  }
+
+  .start.start {
+    padding-inline: 16px;
+  }
 }
 
 @media (min-width: 960px) {

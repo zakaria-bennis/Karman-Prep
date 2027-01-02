@@ -1,0 +1,61 @@
+/* Pricing on an upright iPad and in half a laptop's window (founder, 2027-01-02). From 901px on his three cards stand
+   as they are (plan-cards.css). Every word, price and picture stays. Only this page loads this sheet
+   (pricing/page.tsx), beside the phone's (plans-phone.css); nothing here reaches a phone. */
+
+@media (min-width: 641px) and (max-width: 900px) {
+  /* no last word alone on a line */
+  .ks .pz-plans :is(.pz-promise, .pz-price small, .pz-list li) {
+    text-wrap: balance;
+  }
+}
+
+/* the cohort goes across the top, with the two private packages side by side under it. Its left side holds the name,
+   the price, the SAT date and the button; its right side the scholarship, the guarantee and what comes with it */
+@media (min-width: 641px) and (max-width: 900px) {
+  /* the headline in one line */
+  .ks.lit .pg-hero.pz h1 {
+    max-width: none;
+    font-size: min(4.8vw, 46px);
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-cards {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto) 1fr;
+    align-items: start;
+    gap: 14px clamp(24px, 4vw, 40px);
+    padding: 26px;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card > .pz-award-row {
+    display: contents;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-award {
+    grid-area: 1 / 2 / span 2;
+    justify-self: start;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > * {
+    grid-column: 1;
+    margin-block: 0;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > .pz-promise {
+    grid-area: 1 / 2 / span 2;
+    align-self: end;
+    margin-top: 58px;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > :is(.pz-go, .pz-yours) {
+    grid-row: 4;
+    justify-self: start;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > .pz-lead {
+    grid-area: 3 / 2;
+  }
+  .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > .pz-list {
+    grid-area: 3 / 2 / span 2;
+    margin-top: 34px;
+  }
+}

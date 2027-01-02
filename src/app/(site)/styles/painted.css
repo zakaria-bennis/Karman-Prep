@@ -85,14 +85,12 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 0 -118px;
+  /* it ends just under the bar, so a title scrolled near the top is read, not washed out (2027-01-02) */
+  inset: 0 0 -46px;
   pointer-events: none;
   background: linear-gradient(
-    var(--wash, var(--mist)) calc(100% - 110px),
-    color-mix(in srgb, var(--wash, var(--mist)) 92%, transparent) calc(100% - 88px),
-    color-mix(in srgb, var(--wash, var(--mist)) 72%, transparent) calc(100% - 62px),
-    color-mix(in srgb, var(--wash, var(--mist)) 45%, transparent) calc(100% - 38px),
-    color-mix(in srgb, var(--wash, var(--mist)) 18%, transparent) calc(100% - 16px),
+    var(--wash, var(--mist)) calc(100% - 44px),
+    calc(100% - 22px),
     transparent
   );
 }

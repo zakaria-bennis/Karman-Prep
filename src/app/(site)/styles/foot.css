@@ -47,7 +47,7 @@
   justify-content: space-between;
   gap: 24px clamp(24px, 4vw, 60px);
   width: 100%;
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto;
 }
 /* a little more dusk behind the links at night, with no edge: the evening sky and its lit snow are bright there */
@@ -256,12 +256,6 @@
   }
   .ks .ft .ft-social a {
     background: none;
-  }
-  .ks .ft-legal a {
-    min-height: 40px;
-  }
-  .ks .ft .ft-fine {
-    font-size: 12px;
   }
 }
 

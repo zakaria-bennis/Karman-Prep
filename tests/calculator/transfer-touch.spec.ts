@@ -21,8 +21,9 @@ import {
   touchOnly,
   url,
 } from "./transfer-helpers";
+import { trigger } from "./quiz-helpers";
 
-test("TR-42 answer-choice controls sit after cross-out; on touch screens only the picked choice shows its control, at the coarse size; otherwise only on hover or focus within the cluster", async ({
+test("TR-42 answer-choice controls sit after cross-out and always show, on every choice, at the coarse size on touch screens (founder, 2026-12-28)", async ({
   page,
 }, info) => {
   const touch = /ios|android/.test(info.project.name);
@@ -38,25 +39,11 @@ test("TR-42 answer-choice controls sit after cross-out; on touch screens only th
           "aria-label",
           /^Cross out choice /
         );
+      await a.scrollIntoViewIfNeeded();
+      expect(await opacity(a)).toBe("1");
       if (touch) {
-        await a.scrollIntoViewIfNeeded();
-        const row = a.locator("xpath=ancestor::*[@data-calculator-cluster]/..");
-        expect(await opacity(a)).toBe("0");
-        await row.getByRole("radio").first().tap();
-        await expect.poll(() => opacity(a)).toBe("1");
         const b = await box(a.locator("button"));
         expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-        expect((await box(a.locator("[data-transfer-glyph]"))).width).toBe(20);
-        await page.keyboard.press("Escape");
-        expect(await opacity(a)).toBe("1");
-      } else {
-        await page.mouse.move(5, 790);
-        expect(await opacity(a)).toBe("0");
-        await a.locator("xpath=ancestor::*[@data-calculator-cluster]/..").hover();
-        expect(await opacity(a)).toBe("1");
-        await page.mouse.move(5, 790);
-        await a.locator("button").focus();
-        expect(await opacity(a)).toBe("1");
       }
     }
   }
@@ -82,8 +69,6 @@ test("TR-41 a transfer from an answer choice never selects, changes, crosses out
         "button [data-transfer-control], label [data-transfer-control], [role=radio] [data-transfer-control]"
       )
     ).toHaveCount(0);
-    // on touch the control shows on the picked choice, so the answer is picked first
-    if (touch) await choiceContainer(page, "A").getByRole("radio").first().tap();
     const before = await answerState(page);
     if (touch) await choiceControl(page, "A").tap();
     else {
@@ -91,12 +76,40 @@ test("TR-41 a transfer from an answer choice never selects, changes, crosses out
       await choiceControl(page, "A").click();
     }
     await expect.poll(() => rows(page)).toEqual(expected[flow]);
-    await page.getByRole("button", { name: "Close calculator", exact: true }).click();
+    await trigger(page).click();
     expect(await answerState(page), flow).toEqual(before);
   }
 });
 
-test("AR-11 at 1024×768 with touch emulation the picked diagnostic choice shows its control without hover and without transitions; the coarse rule never depends on hover", async ({
+test("the first tap on a choice's icon is the icon's own: it sends the number and never picks the answer, and a tap beside it still picks (founder, 2027-01-02)", async ({
+  page,
+}, info) => {
+  touchOnly(info.project.name);
+  const radio = (letter: string) => choiceContainer(page, letter).getByRole("radio").first();
+  for (const flow of ["practice", "catalog", "daily", "diagnostic"]) {
+    await page.goto(url(flow));
+    await expect(choiceControl(page, "A")).toBeVisible();
+    expect((await answerState(page)).checked, flow).toBe(0);
+    // nothing picked yet: the number goes, the answer stays open
+    await choiceControl(page, "A").tap();
+    await expect.poll(async () => (await rows(page))?.[0], flow).toBeTruthy();
+    await trigger(page).tap();
+    expect((await answerState(page)).checked, flow).toBe(0);
+    // another answer is picked: it stays picked
+    await radio("B").tap();
+    await expect(radio("B")).toHaveAttribute("aria-checked", "true");
+    await choiceControl(page, "A").tap();
+    await expect(frame(page)).toBeVisible();
+    await trigger(page).tap();
+    await expect(radio("B")).toHaveAttribute("aria-checked", "true");
+    await expect(radio("A")).toHaveAttribute("aria-checked", "false");
+    // the answer itself still picks
+    await radio("A").tap({ position: { x: 20, y: 20 } });
+    await expect(radio("A")).toHaveAttribute("aria-checked", "true");
+  }
+});
+
+test("AR-11 at 1024×768 with touch emulation every diagnostic choice shows its control without hover and without transitions; the coarse rule never depends on hover", async ({
   browser,
 }, info) => {
   test.skip(info.project.name !== "calculator-chrome", "Chromium touch emulation");
@@ -111,13 +124,7 @@ test("AR-11 at 1024×768 with touch emulation the picked diagnostic choice shows
   const clusterAnchors = page.locator("[data-calculator-cluster] > [data-transfer-control]");
   await expect(clusterAnchors).toHaveCount(3);
   const first = clusterAnchors.first();
-  expect(await opacity(first)).toBe("0");
-  await first
-    .locator("xpath=ancestor::*[@data-calculator-cluster]/..")
-    .getByRole("radio")
-    .first()
-    .tap();
-  await expect.poll(() => opacity(first)).toBe("1");
+  expect(await opacity(first)).toBe("1");
   for (const a of await clusterAnchors.all()) {
     expect(await opacity(a.locator(".."))).toBe("1");
     expect(await a.locator("..").evaluate((el) => getComputedStyle(el).transitionDuration)).toBe(
@@ -224,11 +231,11 @@ test("TR-57 selection clears on an outside tap, Escape, opening the calculator, 
   await tapItem(page, "y>2x+1");
   await press(page, "Open Karman calculator");
   await expect(selected(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Close calculator", exact: true }).tap();
+  await trigger(page).tap();
   await tapItem(page, "y>2x+1");
   await control(page, "y>2x+1").tap();
   await expect(selected(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Close calculator", exact: true }).tap();
+  await trigger(page).tap();
   await tapItem(page, "y>2x+1");
   await press(page, "Next");
   await expect(page.getByText("The function", { exact: false })).toBeVisible();

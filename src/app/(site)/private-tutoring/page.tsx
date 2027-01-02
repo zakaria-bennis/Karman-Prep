@@ -7,6 +7,8 @@ import { formatPrice, MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/of
 import { openPrograms } from "@/lib/reserve/programs";
 import { centralDay } from "@/lib/dates/test-day";
 import { liveWords } from "@/lib/live-words/load";
+import "../styles/plans-phone.css";
+import "../styles/private-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.private,
@@ -25,7 +27,7 @@ export default async function PrivatePage() {
   // tomorrow from 6 pm Central
   const today = centralDay();
   return (
-    <SitePage kind="lit" next="private" className={litFonts}>
+    <SitePage kind="lit" next="private" className={`sells ${litFonts}`}>
       <PrivateSections
         today={today}
         sat={openPrograms(new Date())[0]?.satDate ?? MARCH_PROGRAM.satDate}

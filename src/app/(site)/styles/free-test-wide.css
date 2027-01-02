@@ -1,0 +1,11 @@
+/* The free practice test page on an upright iPad and in half a laptop's window (founder, 2027-01-02): each test's
+   button keeps its name on one line. Only this page loads this sheet (free-practice-test/page.tsx); nothing here
+   reaches a phone. */
+@media (min-width: 641px) and (max-width: 900px) {
+  .ks.lit .ftc .btn {
+    gap: 8px;
+    padding-inline: 18px;
+    font-size: clamp(16px, 2.35vw, 19px);
+    white-space: nowrap;
+  }
+}

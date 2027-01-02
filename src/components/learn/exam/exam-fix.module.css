@@ -61,3 +61,18 @@
 :global(:root[data-kp-mode="dark"]) .done {
   --on-mark: #10241a;
 }
+
+/* the narrowest phones: the words on one line, as everywhere else; the arrow gives its room to them */
+@media (max-width: 374px) {
+  .fix button {
+    font-size: 16px;
+  }
+
+  .fix button svg {
+    display: none;
+  }
+
+  .fix button span {
+    white-space: nowrap;
+  }
+}

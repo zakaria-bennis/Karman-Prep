@@ -1,0 +1,22 @@
+/* What every page of the website carries, on an iPad, a laptop and a large screen: the top bar and the foot
+   (the bar's fade is in painted.css).
+   Tightened and not redesigned (founder, 2027-01-02). Everything here starts at 641px, so a phone never sees it. */
+
+/* the bar, the foot and the home page have a widest point, and stand in the middle of a large screen. 1560 is the
+   widest opening of any page (program-page.css, schools.css), so the logo stands over its first word */
+@media (min-width: 1720px) {
+  .ks :is(.hd, .ft) {
+    --gutter: calc((100vw - 1560px) / 2);
+  }
+}
+
+/* wherever a finger can be used every line of the foot is high enough for one, at any width (Apple, WCAG 2.5.8) */
+@media (min-width: 641px) and (any-pointer: coarse) {
+  .ks .ft .col a,
+  .ks .ft-legal a {
+    min-height: 44px;
+  }
+  .ks .ft .col .h {
+    margin-bottom: 0;
+  }
+}
