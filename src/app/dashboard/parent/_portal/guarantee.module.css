@@ -164,6 +164,8 @@
     font-size: 16px;
     font-weight: 500;
     line-height: 1.5;
+    /* each line fills before the next starts: kept together, the last words left half a line empty */
+    text-wrap: wrap;
   }
 
   .alerts .stateMark {
