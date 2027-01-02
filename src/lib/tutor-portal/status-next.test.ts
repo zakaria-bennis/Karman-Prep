@@ -126,7 +126,19 @@ describe("the next session in a status's words", () => {
     expect(text).toContain("Sunday, January 3, from 6:30 to 7:30 AM GMT+5:30.");
     const now = asNextIs(text, SAT, at("2027-01-09"), { ...of, ...far }).text;
     expect(now).toContain("Sunday, January 10, from 6:30 to 7:30 AM GMT+5:30.");
-    expect(now).toContain("due Saturday, January 9.");
+    expect(now).toContain("due Sunday, January 10.");
+  });
+
+  it("has its homework due by the family's own day of it, also in words kept with the tutor's", () => {
+    // 11 PM on Saturday for the family, and already Sunday for the tutor
+    const late = { id: "b9", start: "2027-01-03T05:00:00Z", end: "2027-01-03T06:00:00Z" };
+    const away = { zone: "America/Chicago", tutorZone: "Europe/London" };
+    const kept = words({ next: late, due: "2027-01-03", ...away });
+    vi.setSystemTime(Date.parse("2027-01-01T18:00:00Z"));
+    const now = asOpened(kept, late, late, away);
+    expect(now.text).toContain("due Saturday, January 2.");
+    expect(now.changed).toBe("The homework is now due Saturday, January 2.");
+    expect(asOpened(now.text, late, late, away)).toEqual({ text: now.text, changed: null });
   });
 });
 

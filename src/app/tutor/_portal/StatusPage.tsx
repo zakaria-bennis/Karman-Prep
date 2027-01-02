@@ -277,7 +277,7 @@ export default function StatusPage({
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
     setTicked(now);
     // the status's homework sentence always names what is ticked
-    setText((was) => withHomework(was, draft.first, now, dueOn, draft.next));
+    setText((was) => withHomework(was, draft.first, now, dueOn, draft.next, draft.zone));
   };
   const toggle = (c: Channel) =>
     setVia((was) => {

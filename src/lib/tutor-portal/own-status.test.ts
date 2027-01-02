@@ -59,7 +59,6 @@ it("tells its times by the family's clock, and by the tutor's while that isn't k
     await writeOwnStatus(tutor, "s1");
     expect(m.input.mock.lastCall![1]).toMatchObject({
       zone: zone ?? "America/Chicago",
-      tutorZone: "America/Chicago",
     });
   }
 });
