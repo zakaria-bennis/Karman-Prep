@@ -181,6 +181,8 @@ export async function glance(
   for (const s of sittings) {
     if (s.completed_at > (last.get(s.student_id) ?? "")) last.set(s.student_id, s.completed_at);
   }
+  // away is marked from and until a day of the tutor's own, whatever day it is for the student (away-actions.ts)
+  const tutorsToday = dayIn(zone, nowMs);
   // a day is over by the student's own clock
   const zoneOf = new Map(people.map((p) => [p.id, p.time_zone || zone]));
   const clerkOf = new Map(people.map((p) => [p.id, p.clerk_id]));
@@ -221,7 +223,7 @@ export async function glance(
         homeworkLate: late.length,
         homework:
           off.has(p.clerk_id) ||
-          (awayUntil !== null && awayUntil > today) ||
+          (awayUntil !== null && awayUntil > tutorsToday) ||
           finishedSat({ testDate: p.sat_test_date, nextAt: next, lastActive }, mine, nowMs)
             ? "off"
             : hasHomework(set, today)
@@ -238,7 +240,7 @@ export async function glance(
             awayUntil,
           },
           nowMs,
-          today
+          tutorsToday
         ),
         nextAt: next,
         testDate: satDateOf(p.sat_test_date, nowMs),

@@ -46,7 +46,7 @@ export function slipOf(
     awayUntil: string | null;
   },
   nowMs: number,
-  /** The day it is for the student. */
+  /** The day it is for the tutor, who marks them as away. */
   today: string
 ): { slip: Slip; slipFrom: string | null; away: string | null } {
   if (s.awayUntil && s.awayUntil > today) return { slip: null, slipFrom: null, away: s.awayUntil };
