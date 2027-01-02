@@ -5,7 +5,7 @@
 import { useEffect, useState, useTransition } from "react";
 import type { SeatReceipt } from "@/lib/parent/view";
 import { actionSeatBilling, actionSeatPayments } from "@/lib/portal/seat-payment-actions";
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import kit from "@/components/portal-kit/kit.module.css";
 import { dayOf, money } from "./words";
 import { Group, Row, Say } from "../settingsControls";

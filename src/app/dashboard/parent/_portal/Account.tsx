@@ -18,7 +18,6 @@
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
-import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Pill, kit } from "@/components/portal-kit/kit";
@@ -28,14 +27,14 @@ import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
   DEFAULT_DAILY_EMAIL_TIME,
   dailyEmailTimeLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { Said } from "./Said";
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
@@ -134,7 +133,7 @@ function Plan() {
   const { child, say, data, dark, refresh } = useParent();
   const search = useSearchParams();
   // the length picked on Pricing goes along to the page that takes the payment
-  const picked = billingTermSchema.safeParse(search.get("term")).data;
+  const picked = PRO_TERMS.find((t) => t.term === search.get("term"))?.term;
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;

@@ -132,6 +132,12 @@ it("the student portal opens without the code of what is not on its first screen
 /* Every word of the website (35 KB), its whole error page and Zod came with pages that show none of them:
    45 to 65 KB more on each, and a tap on a slow phone was answered up to 1.8 s later (measured 2026-12-31). The
    few words a page's own code says are in lib/marketing/site-words.ts. */
+it("the parent portal opens without Reserve's words and the admin's money tables", () => {
+  const seen = brought("app/dashboard/parent/_portal/Portal.tsx");
+  const early = [...seen.keys()].filter((f) => /reserve-copy|[\\/]admin[\\/]money[\\/]/.test(f));
+  expect(early.map((f) => chain(seen, f))).toEqual([]);
+});
+
 it("the website's own code brings none of the site's words, nor what opens later", () => {
   for (const entry of [
     "components/site/ShellBehaviour.tsx",
