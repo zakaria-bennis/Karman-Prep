@@ -1335,7 +1335,7 @@
 
 @media (min-width: 960px) and (hover: hover) {
   .nav :is(.item, .who) {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 
