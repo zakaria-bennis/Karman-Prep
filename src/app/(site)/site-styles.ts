@@ -56,3 +56,5 @@ import "./styles/more-phone.css";
 import "./styles/polish.css";
 import "./styles/home-phone.css";
 import "./styles/shell-phone.css";
+import "./styles/home-wide.css";
+import "./styles/shell-wide.css";
