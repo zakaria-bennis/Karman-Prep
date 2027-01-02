@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AFTER_SIGN_OUT, isLeaving, signOutFully, stayHere } from "./sign-out";
+import { AFTER_SIGN_OUT, afterTheirs, isLeaving, signOutFully, stayHere } from "./sign-out";
 
 const assign = vi.fn();
 let online = true;
@@ -20,6 +20,24 @@ afterEach(() => {
 });
 const shown = () => document.documentElement.dataset.leaving;
 const session = { id: "sess_1" };
+
+describe("a page that finishes the last person's sign-out", () => {
+  const opened = (pathname: string, type: string, search = "") => {
+    vi.stubGlobal("location", { assign, pathname, search });
+    vi.stubGlobal("performance", { getEntriesByType: () => [{ type }] });
+    return afterTheirs();
+  };
+  it("brings the next person to sign in, which they came for", () => {
+    expect(opened("/dashboard/parent", "navigate")).toBe("/auth/sign-in");
+    expect(opened("/auth/sign-up", "navigate", "?redirect_url=/call")).toBe(
+      "/auth/sign-up?redirect_url=/call"
+    );
+  });
+  it("goes home after Back, and from a public page", () => {
+    expect(opened("/dashboard/parent", "back_forward")).toBe(AFTER_SIGN_OUT);
+    expect(opened("/call", "navigate")).toBe(AFTER_SIGN_OUT);
+  });
+});
 
 describe("signOutFully", () => {
   it("lets Clerk end the session, then loads the home page afresh", async () => {

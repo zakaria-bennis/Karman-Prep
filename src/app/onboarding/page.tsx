@@ -12,6 +12,7 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { openInvitePath } from "@/lib/parent/invite-open";
 import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -29,6 +30,7 @@ import { reserveProfile } from "@/lib/reserve/buyer";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
 import { openPrograms } from "@/lib/reserve/programs";
 import { getPlan } from "@/lib/plans";
+import { linkBack } from "@/lib/onboarding/link-back";
 import { parentUnused } from "@/lib/parent/back-to-student";
 
 export const metadata: Metadata = {
@@ -42,11 +44,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function OnboardingPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ as?: string; saved?: string }>;
-}) {
+type Asked = { as?: string; saved?: string; link?: string };
+
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<Asked> }) {
   const account = await safeAuth()
     .then((a) => a.userId ?? null)
     .catch(() => null);
@@ -54,7 +54,8 @@ export default async function OnboardingPage({
   // A new account lands here after sign-up. If this browser opened a parent's invite first and the
   // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
   // Asked before anything is drawn, so it is a real redirect.
-  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
+  if (signedIn && (await openInvitePath((await cookies()).get(INVITE_COOKIE)?.value)))
+    redirect("/portal");
   // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
   // the portals' endless world, so the exam it leads to carries on in the same landscape.
   return (
@@ -72,12 +73,12 @@ async function Intake({
   signedIn,
   mine,
 }: {
-  searchParams: Promise<{ as?: string; saved?: string }>;
+  searchParams: Promise<Asked>;
   signedIn: boolean;
   /** The account that is signed in. */
   mine: string | null;
 }) {
-  const { as, saved } = await searchParams;
+  const { as, saved, link } = await searchParams;
   const now = Date.now();
   const today = centralDay(now);
   const { data } = await createAdminClient()
@@ -132,7 +133,7 @@ async function Intake({
           : null;
   // "Or book a free call first" opens the free-call form over this page (as on /call): a signed-in
   // visitor is not asked their name and email again
-  const account = signedIn ? await reserveProfile().catch(() => null) : null;
+  const account = signedIn ? await reserveProfile({ record: false }).catch(() => null) : null;
   const call = {
     // "See every plan": the Pricing page's plans, and the one a student account already has
     plans: everyPlanData(new Date(now)),
@@ -157,6 +158,7 @@ async function Intake({
       // back from the flow's own account step (ACCOUNT_SAVED): it says so while it goes on
       saved={saved === "1"}
       who={who}
+      link={signedIn ? linkBack(link) : null}
       parentAccount={me?.unused}
       call={call}
       others={<OtherWays className="ob-fix ob-others" link="ob-quiet" />}

@@ -15,6 +15,8 @@ import type Mode from "./SessionMode";
 import { useTutor } from "./tutorData";
 import { useStudentView } from "./useStudentView";
 import "./sessionLooks";
+// 2 KB kept with the page for the same reason: it shares an icon with a notice on every portal's page
+import "@/components/calculator/CalculatorWindow";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
 
