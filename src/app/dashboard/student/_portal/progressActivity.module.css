@@ -564,7 +564,7 @@
 
 /* a laptop: the calendar and the streak share one screen. The weeks share one height, whether a month
    has five of them or six, so turning a month moves nothing; on a low screen they close up */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .calendar[data-own] {
     gap: 12px;
     padding: 14px 18px 18px;
@@ -572,12 +572,32 @@
 
   .calendar[data-own] .grid {
     grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
-    height: clamp(195px, var(--win-h, 100dvh) - 525px, 70cqi);
+    height: clamp(195px, var(--win-h, 100dvh) - 525px - var(--bar, 0px), 70cqi);
   }
 
   .calendar[data-own] .day {
     aspect-ratio: auto;
     min-height: 0;
+  }
+}
+
+/* a large tablet on its side has the height for days a finger hits, 44 and more */
+@media (min-width: 1200px) and (min-height: 940px) and (any-pointer: coarse) {
+  .calendar[data-own] .grid {
+    column-gap: 2px;
+    height: clamp(300px, calc(var(--win-h, 100dvh) - 525px - var(--bar, 0px)), 100cqi);
+  }
+}
+
+/* a large tablet held up: a day is wider than tall, so the whole month stands above the menu */
+@media (min-width: 960px) and (max-width: 1199px) and (min-height: 1200px) {
+  .calendar[data-own] .day {
+    aspect-ratio: auto;
+    height: 44px;
+  }
+
+  .calendar[data-own] .detail {
+    min-height: 56px;
   }
 }
 
@@ -594,17 +614,23 @@
 
 /* a phone: the six and the streak under them fit one screen */
 @media (max-width: 599px) {
+  .stats {
+    gap: 8px;
+  }
+
   .stat {
+    grid-template-rows: auto auto auto 26px;
     padding: 6px 8px;
   }
 
   .tick {
-    min-height: 14px;
+    min-height: 0;
     line-height: 14px;
   }
 
   .value {
     font-size: 24px;
+    white-space: normal;
   }
 }
 
@@ -639,6 +665,11 @@
 
   .grid {
     gap: 4px;
+  }
+
+  .day {
+    aspect-ratio: auto;
+    height: 44px;
   }
 
   .detail {
@@ -679,11 +710,22 @@
   }
 
   .calendar header button[aria-label] {
-    width: 36px;
+    width: 40px;
+  }
+
+  .stats {
+    padding: 8px;
+  }
+
+  .stats .cells {
+    gap: 6px;
+  }
+
+  .stat {
+    padding: 6px 4px;
   }
 
   .name {
-    font-size: 12px;
     letter-spacing: -0.01em;
   }
 
@@ -695,6 +737,6 @@
   .value small,
   .stats[data-beside] .value small {
     margin-left: 0;
-    font-size: 11.5px;
+    letter-spacing: -0.02em;
   }
 }

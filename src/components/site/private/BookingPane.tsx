@@ -44,8 +44,9 @@ export default function BookingPane({
     const el = box.current;
     if (!el) return;
     const io = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
+      // a fast thumb can leave two reports at once, "not yet" and "now": any "now" counts
+      (seen) => {
+        if (!seen.some((e) => e.isIntersecting)) return;
         io.disconnect();
         const t = Date.now();
         schedule.start("private-20", t, {
@@ -57,7 +58,9 @@ export default function BookingPane({
       { rootMargin: "600px" }
     );
     io.observe(el);
-    const seen = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { threshold: 0.6 });
+    const seen = new IntersectionObserver((all) => setNear(all[all.length - 1].isIntersecting), {
+      threshold: 0.6,
+    });
     seen.observe(el);
     return () => {
       io.disconnect();

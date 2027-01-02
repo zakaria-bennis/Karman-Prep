@@ -718,11 +718,11 @@
 }
 
 /* with room: the left beside the right, and both reach down the screen */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .homework {
     grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: var(--from-class,) auto minmax(0, 1fr);
-    min-height: calc(var(--win-h, 100dvh) - 88px);
+    min-height: calc(var(--win-h, 100dvh) - 88px - var(--bar, 0px));
   }
 
   /* what a school class puts on top (ClassMeetings.tsx) takes a row before the others */
@@ -758,6 +758,33 @@
   .main:has(.dayBody:empty),
   .main:has(.nothing) {
     align-self: start;
+  }
+}
+
+/* on a computer, 16 inside the day, as inside every portal's card */
+@media (min-width: 960px) and (hover: hover) {
+  .main {
+    padding: 16px;
+  }
+}
+
+/* a tablet on its side, with the menu along its foot: the exam's strip and the ring give way a little, so the next
+   class and what to do next stand above the menu */
+@media (min-width: 960px) and (max-height: 860px) and (hover: none) {
+  .homework .exam {
+    min-height: 112px;
+  }
+
+  .side:not([data-planned]) {
+    padding-block: 16px;
+  }
+
+  .side:not([data-planned]) > .ring {
+    zoom: 0.7;
+  }
+
+  .homework .classButton {
+    margin-top: 4px;
   }
 }
 
@@ -922,7 +949,115 @@
   opacity: 0.65;
 }
 
-/* the narrowest phones: the ten dots keep clear of the button */
+/* ---- a phone held up: the exam, the ring and the day's two cards all stand above the menu (at 390 by 664, what
+   Safari leaves), so the strips are no taller than what they say. The words are the phone's three sizes ---- */
+@media (max-width: 699px) {
+  .homework .exam {
+    min-height: 88px;
+  }
+
+  .homework .exam h2,
+  .daily b {
+    font-size: 20px;
+  }
+
+  .homework .streak b,
+  .classButton b,
+  .homework .colHead,
+  .colHead span,
+  .work[data-small] b {
+    font-size: 16px;
+  }
+
+  .daily,
+  .homework .classButton {
+    border-radius: 16px;
+  }
+
+  .side {
+    padding-block: 6px;
+  }
+
+  .ring {
+    zoom: 0.38;
+  }
+
+  .homework .streak {
+    padding: 0 12px 0 8px;
+    font-size: 13px;
+  }
+
+  .main {
+    gap: 10px;
+  }
+
+  .daily {
+    min-height: 68px;
+    padding: 10px 12px 10px 16px;
+  }
+
+  .daily b > small {
+    font-size: 13px;
+  }
+
+  /* when the class is stands beside what it is, so the button is two lines, as every row is */
+  .classButton > span {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+    align-items: baseline;
+  }
+
+  .classButton b {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .classButton em {
+    font: 600 13px/1.2 var(--font-sans);
+    text-align: right;
+  }
+
+  .classButton em[data-words] {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  /* the week: a day is one short line, and its work runs under it a piece to a line, its name whole */
+  .week {
+    gap: 4px;
+  }
+
+  .col {
+    gap: 6px;
+    padding: 0 6px;
+  }
+
+  .homework .col .list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  /* an empty day is its name and nothing under it */
+  .homework .col .list:empty {
+    display: none;
+  }
+
+  .homework .col .list:not(:empty) {
+    margin-bottom: 8px;
+  }
+
+  .homework .colHead {
+    align-items: center;
+  }
+
+  .homework .work[data-small] {
+    min-height: 48px;
+    padding: 8px 12px;
+  }
+}
+
+/* the narrowest phones: the ten dots keep clear of the button, and the streak of the page's name */
 @media (max-width: 359px) {
   /* the name keeps its words whole: the check has no room of its own until it is drawn */
   .work[data-state="todo"]:not([data-small]) > .sign {
@@ -941,5 +1076,17 @@
   .dots i {
     width: 6.5px;
     height: 6.5px;
+  }
+  .homework .streak {
+    padding: 0 8px;
+  }
+
+  .homework .streak [data-low] {
+    display: none;
+  }
+
+  /* the board's room is the words' */
+  .board {
+    display: none;
   }
 }

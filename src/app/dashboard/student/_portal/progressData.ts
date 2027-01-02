@@ -223,6 +223,10 @@ export const saidOn = (student: Student, points: readonly Point[]): readonly Poi
  *  which names the day before across a daylight-saving change). */
 export const dateOf = (student: Student, day: number) =>
   addDays(todayOf(student), day - student.days);
+/** The one that takes the most room, of what a number will say. */
+export const longest = (words: string[]) =>
+  words.reduce((a, b) => (b.length > a.length ? b : a), "");
+
 export const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 export const long = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 

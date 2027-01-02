@@ -539,10 +539,10 @@
 }
 
 /* ---- on a computer: the card fills the screen's height ---- */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .page {
-    height: calc(var(--win-h, 100dvh) - 112px);
-    min-height: 600px;
+    height: calc(var(--win-h, 100dvh) - 112px - var(--bar, 0px));
+    min-height: 440px;
     align-content: stretch;
   }
 
@@ -551,9 +551,16 @@
   }
 }
 
-@media (max-width: 959px), (hover: none) {
+@media (max-width: 959px) {
   .pile {
     min-height: 380px;
+  }
+}
+
+/* a tablet held up: the card takes the height there is, its two buttons where the thumbs are */
+@media (min-width: 700px) and (max-width: 959px) {
+  .pile {
+    min-height: clamp(380px, calc(var(--win-h, 100dvh) - 480px), 640px);
   }
 }
 
@@ -563,27 +570,56 @@
   }
 
   .stage {
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: var(--pad);
   }
 
-  /* each name as wide as it needs, so the long ones have room */
+  /* each name as wide as it needs, so the long ones have room; with Safari's larger text they take two rows */
   .decks {
-    grid-template-columns: repeat(4, auto);
+    display: flex;
+    flex-wrap: wrap;
   }
 
   .decks button {
-    min-height: 42px;
-    padding: 0 2px;
-    font-size: 14px;
+    position: relative;
+    flex: 1 1 auto;
+    padding: 0 4px;
   }
 
+  /* a button says one thing: how many of its cards are back stands under it, outside */
+  .decks:has(small) {
+    row-gap: 22px;
+    margin-bottom: 20px;
+  }
+
+  .decks small {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    font-weight: 500;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* the card takes what the screen has between the decks and its two buttons, which stay over the menu */
   .pile {
-    min-height: 320px;
+    min-height: clamp(176px, calc(var(--win-h, 100dvh) - 366px), 380px);
   }
 
   .count {
     min-width: 0;
+    font-size: 16px;
+  }
+
+  .note {
+    top: 20px;
+    font-size: 16px;
+  }
+
+  .quiet {
+    font-size: 13px;
   }
 
   .mid {
@@ -606,7 +642,9 @@
 
   .step {
     min-width: 0;
-    padding: 0 14px;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
     font-size: 16px !important;
   }
 
@@ -616,17 +654,27 @@
   }
 }
 
+/* a narrow phone: the four names still stand in one row, so the card and its buttons stay over the menu */
 @media (max-width: 379px) {
-  .decks {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .decks button {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+
+  .pile {
+    min-height: clamp(152px, calc(var(--win-h, 100dvh) - 388px), 300px);
+  }
+
+  .face,
+  .under {
+    padding: 16px 12px;
   }
 }
 
 /* the narrowest phones */
 @media (max-width: 360px) {
   .step {
-    padding: 0 10px;
-    font-size: 15px !important;
+    padding: 0 12px;
   }
 
   .step svg {

@@ -191,3 +191,42 @@
     transition: none;
   }
 }
+
+/* ---- a phone: what a session is for is read whole, on two lines when it is long ---- */
+@media (max-width: 699px) {
+  .tabs {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .sessions .tabs button {
+    flex: 1;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+
+  .item,
+  .sessions .item > :is(button, .still) {
+    border-radius: 12px;
+  }
+
+  .tabs i,
+  .item i,
+  .date small {
+    font-size: 13px;
+  }
+
+  .date {
+    border-radius: 10px;
+  }
+
+  .what b {
+    font-size: 16px;
+  }
+
+  .what small {
+    line-height: 1.3;
+    white-space: normal;
+  }
+}

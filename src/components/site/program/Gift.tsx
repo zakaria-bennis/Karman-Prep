@@ -19,9 +19,12 @@ export default function Gift({
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setOpen(true), {
-      threshold: 0.7,
-    });
+    const io = new IntersectionObserver(
+      (all) => all.some((e) => e.isIntersecting) && setOpen(true),
+      {
+        threshold: 0.7,
+      }
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);

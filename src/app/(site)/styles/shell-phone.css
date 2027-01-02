@@ -1,0 +1,131 @@
+/* What every page of the website carries, on a phone: the top bar's fade, the menu, the page's main button, the links in
+   the text and the foot. Tightened and not redesigned (founder, 2027-01-01): a button's words stand in one line, a
+   finger finds every link, and nothing is cut off or longer than it has to be. Loaded last. Phones only. */
+@media (max-width: 640px) {
+  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
+  .ks.lit .hd::before {
+    inset: 0 0 -34px;
+    background: linear-gradient(
+      var(--wash, var(--mist)) calc(100% - 32px),
+      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
+      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
+      transparent
+    );
+  }
+
+  /* the main button: as wide as the words above it, its own words in one line in the middle. Home and the pages that
+     carry `sells` (Pricing, the Program, Private tutoring, the free practice test) */
+  .ks.lit:is(.page-home.page-home, .sells.sells) main .btn:not(.ftc .btn, .pz-go),
+  .ks.lit .sheet .btn {
+    justify-content: center;
+    min-height: 52px;
+    padding-inline: 16px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .ks.lit:is(.page-home.page-home, .sells.sells) main .btn:not(.ftc .btn, .pz-go) {
+    width: 100%;
+  }
+
+  .ks.lit main :is(.go-row, .act, .fpt-go) {
+    width: 100%;
+  }
+
+  /* the light and dark button waits while the scholarship's card is open: it lay on the card's last words. The mark
+     is PlanCards.tsx's (a page-wide :has() is slow, page-wide-has.test.ts) */
+  .ks[data-award] .theme.theme.theme {
+    visibility: hidden;
+  }
+
+  /* the times of a free call, on Private tutoring and on the call's own page */
+  .ks .sp-days span {
+    font-size: 13px;
+  }
+  .ks .sp-times[data-quarters] [data-named] {
+    grid-column: span 2;
+  }
+
+  /* the menu: all of it on the screen of a small iPhone too */
+  .ks .sheet {
+    max-height: calc(100svh - 90px);
+    padding: 10px 20px 18px;
+    gap: 12px;
+  }
+
+  /* the foot: every line is high enough for a finger, and each pair of headings shares a line. The icons share theirs
+     with the motion button and the water is a little shorter, so little height is added. As much sky over the big
+     Karman as water under it */
+  .ks .ft {
+    grid-template-rows: auto 30.5vw auto;
+    padding-top: 4px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ks .ft-cols {
+    gap: 4px 20px;
+  }
+  .ks .ft .col .h {
+    margin-bottom: 0;
+    padding-bottom: 3px;
+    font-size: min(20px, 5.3vw);
+    white-space: nowrap;
+  }
+  .ks .ft .col a {
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .ks .ft .ft-base {
+    justify-content: space-between;
+    gap: 0 12px;
+    padding: 3vw 0 0;
+  }
+  .ks .ft .ft-social {
+    gap: 0;
+  }
+  .ks .ft-legal {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    gap: 0 8px;
+  }
+  .ks .ft-legal a {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ks .ft-legal a:first-child {
+    justify-content: flex-start;
+  }
+  /* only these last lines stand beside the light and dark button */
+  .ks .ft .ft-fine {
+    padding-right: max(0px, 76px - var(--gutter));
+    font-size: 13px;
+    line-height: 1.4;
+  }
+}
+
+/* a short screen (an iPhone SE, or Safari at 125%) */
+@media (max-width: 640px) and (max-height: 620px) {
+  .ks .sheet nav a {
+    min-height: 45px;
+    font-size: 20px;
+  }
+}
+
+/* the narrowest phones: a link in the text, and the foot's longest line, keep to one line */
+@media (max-width: 380px) {
+  .ks.lit :is(.lk, .more, .fpt-link) {
+    gap: 6px;
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (max-width: 350px) {
+  .ks .ft .ft-base {
+    column-gap: 4px;
+  }
+  .ks.lit .fpt-link {
+    font-size: 14.5px;
+  }
+  .ks .ft .col a {
+    font-size: 15px;
+  }
+}

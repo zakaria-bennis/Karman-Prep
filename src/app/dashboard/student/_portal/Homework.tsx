@@ -539,7 +539,7 @@ export default function Homework({
           <Ticker lines={matching && all && day.from === 0 ? [MATCHING_WORDS, ...lines] : lines} />
           <ClassWaits />
           {/* the plan already leads with what the last exam cost them */}
-          {!planned && <HomeworkReinforce />}
+          {!planned && <HomeworkReinforce where="side" />}
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
           {next && !(planned && next.workshop) && (!planned || !!real || next.session) ? (
@@ -690,7 +690,7 @@ export default function Homework({
         />
       )}
       {examLast && exam}
-      {planned && !whole && <NextWorkshop where="foot" />}
+      {!whole && (planned ? <NextWorkshop where="foot" /> : <HomeworkReinforce where="foot" />)}
     </div>
   );
 }

@@ -25,12 +25,12 @@
 }
 
 /* a laptop: everything on one screen, and one screen tall */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .board {
     grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 420px);
     align-items: stretch;
     /* never shorter than the calendar at its lowest with the streak under it, so both sides end on one line */
-    height: max(628px, calc(var(--win-h, 100dvh) - 92px));
+    height: max(628px, calc(var(--win-h, 100dvh) - 92px - var(--bar, 0px)));
   }
 
   .board > * {
@@ -45,7 +45,7 @@
 }
 
 /* a narrower one: the score and its numbers on top, the calendar and the streak side by side under them */
-@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+@media (min-width: 960px) and (max-width: 1199px) {
   .board > * {
     max-width: none;
   }
@@ -140,7 +140,7 @@
 }
 
 /* a laptop: it takes just what the calendar leaves, down to the board's own foot */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .streak {
     min-height: 0;
   }
@@ -187,7 +187,7 @@
   }
 }
 
-@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+@media (min-width: 960px) and (max-width: 1199px) {
   .streak {
     --big: 1.9;
     --fire: 50%;
@@ -209,8 +209,8 @@
 
 @media (max-width: 599px) {
   .streak {
-    --big: 0.8;
-    min-height: 160px;
+    --big: 0.7;
+    min-height: 132px;
     padding: 12px 18px 14px;
   }
 }

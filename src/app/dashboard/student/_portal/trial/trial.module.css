@@ -325,3 +325,151 @@
 :global(html[data-quiz-up]) .bar {
   visibility: hidden;
 }
+
+/* ---- a phone: the sheet is pulled down (SheetPull.tsx), what it costs is not under its way out, and every
+   button is as wide as the sheet ---- */
+@media (max-width: 640px) {
+  /* the plain words at the foot lie on the veil alone: the page and its menu do not show through them */
+  .veil {
+    background: linear-gradient(rgb(10 12 28 / 0.42) 20%, rgb(12 14 32 / 0.95) 72%);
+  }
+
+  :global([data-kp-mode="light"]) .veil {
+    background: linear-gradient(rgb(36 30 56 / 0.64) 20%, rgb(30 25 48 / 0.96) 72%);
+  }
+
+  .sheet {
+    position: relative;
+    max-height: calc(var(--win-h, 100dvh) - 12px);
+    padding-top: 20px;
+  }
+
+  .note {
+    padding: 28px 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+
+  .card :global(.pz-go) {
+    justify-content: center;
+    width: 100%;
+  }
+
+  /* what is in it, then the button, and what it costs right under it: read before the button is pressed */
+  .sheet .card :global(.pz-card) {
+    gap: 10px;
+    padding: 16px 16px 12px;
+    border-radius: 24px;
+  }
+
+  .sheet .card :global(.pz-list) {
+    gap: 6px;
+    margin: 0;
+  }
+
+  .card :global(.pz-go) {
+    order: 1;
+  }
+
+  /* over the card's shadow, which dimmed its first words */
+  .charge {
+    position: relative;
+    z-index: 1;
+    margin-top: -4px;
+    font-size: 15px;
+    text-wrap: balance;
+  }
+
+  .parent[type] {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+
+  .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .say {
+    font-size: 16px;
+  }
+
+  /* the last line of the sheet, which scrolls where it is taller than the phone: it lies on nothing */
+  .later[type] {
+    position: static;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 24px;
+    border-radius: 12px;
+    font-size: 16px;
+    background: none;
+  }
+
+  /* as tall as its button needs: 44 to press, and the corners of a panel */
+  .bar {
+    min-height: 50px;
+    padding: 3px 3px 3px 14px;
+    border-radius: 15px;
+  }
+
+  .bar :is(button[type], a[href]) {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bar p {
+    font-size: 13px;
+  }
+
+  /* four lines of the longer sentence, and six where the phone's text is set larger */
+  :global(.kp-shell):has(> .bar[data-long]) > main {
+    --under-bar: calc(96px + (var(--text-k, 1) - 1) * 150px);
+    --win-h: calc(100dvh / var(--text-k, 1) - var(--under-bar));
+    padding-top: var(--under-bar);
+  }
+
+  /* three terms in one line: smaller sides, whole words */
+  .card :global(.pz-term) button {
+    padding: 0 1px;
+    font-size: 13px;
+  }
+}
+
+/* the smallest phone: the main button is in sight as the card opens */
+@media (max-width: 359px) {
+  .sheet .card :global(.pz-card) {
+    gap: 8px;
+    padding: 12px 12px 10px;
+  }
+
+  /* three terms stay inside their bar where the phone's text is set larger */
+  .sheet .card :global(.pz-term) {
+    margin-inline: -4px;
+  }
+
+  .card :global(.pz-term) button {
+    letter-spacing: -0.02em;
+  }
+
+  .sheet .card :global(.pz-promise) {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+
+  .sheet .card :global(.pz-price .num) {
+    font-size: 40px;
+  }
+
+  .sheet .card :global(.pz-list) {
+    gap: 4px;
+  }
+
+  .sheet .card :global(.pz-list li) {
+    font-size: 15px;
+    line-height: 1.28;
+  }
+}

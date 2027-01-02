@@ -37,6 +37,7 @@ import {
   NAMES,
   dateOf,
   long,
+  longest,
   predict,
   short,
   pointOf,
@@ -319,7 +320,11 @@ export function ScorePane({
                     ? `Score ${since}`
                     : `${NAMES[series]} ${since}`}
               </h2>
-              <p className={styles.total} data-long={(come && !moved) || undefined}>
+              <p
+                className={styles.total}
+                data-long={(come && !moved) || undefined}
+                data-room={past && !come ? longest(said.map((x) => String(x[series]))) : undefined}
+              >
                 {come ? step : shown[series]}
               </p>
               {/* the ticker: how far it has moved over the span, with a sign, green up and red down */}

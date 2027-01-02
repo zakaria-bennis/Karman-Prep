@@ -72,11 +72,18 @@
   }
 }
 
-/* on a phone the time stays beside the name */
+/* on a phone it is no taller than its words: with the 116 above, the day's second task began under the menu.
+   The time stays beside the name, and the sentence under them is one line (two with Safari's larger text) */
 @media (max-width: 599px) {
   .big.big {
     gap: 8px;
-    padding: 14px 16px 14px 14px;
+    min-height: 76px;
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .big .start::after {
+    border-radius: 16px;
   }
 
   .big.big > p {
@@ -84,13 +91,22 @@
   }
 
   .big.big > svg {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
   }
 
   .big.big b {
     column-gap: 8px;
-    font-size: 25px;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .big.big .time {
+    font-size: 13px;
+  }
+
+  .big .start.start {
+    padding-inline: 16px;
   }
 }
 
@@ -98,17 +114,6 @@
 @media (max-width: 379px) {
   .big.big > svg {
     display: none;
-  }
-}
-
-@media (max-width: 349px) {
-  .big.big {
-    padding: 12px 14px 12px 12px;
-  }
-
-  .big.big b {
-    column-gap: 6px;
-    font-size: 23px;
   }
 }
 

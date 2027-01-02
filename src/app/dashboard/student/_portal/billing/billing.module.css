@@ -113,3 +113,15 @@
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
+
+/* ---- a phone ---- */
+@media (max-width: 699px) {
+  .keepBox p,
+  .sad p {
+    font-size: 16px;
+  }
+
+  .keepBox > button {
+    flex: 1 1 100%;
+  }
+}

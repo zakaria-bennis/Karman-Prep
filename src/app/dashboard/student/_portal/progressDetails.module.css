@@ -436,7 +436,7 @@
 }
 
 /* with room: the stock piece and what stands behind it, side by side across the whole page */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .statPage {
     grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     align-items: stretch;

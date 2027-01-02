@@ -137,6 +137,14 @@
     transform var(--t-press) var(--out);
 }
 
+/* with room, the corner of the yellow button beside it; a phone, upright or on its side, keeps
+   the round one */
+@media (min-width: 700px) and (min-height: 500px) {
+  .card .later {
+    border-radius: 12px;
+  }
+}
+
 .card .later:active {
   transform: scale(0.96);
 }

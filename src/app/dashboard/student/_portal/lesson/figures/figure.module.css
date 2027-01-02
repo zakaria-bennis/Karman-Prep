@@ -159,3 +159,10 @@
   letter-spacing: 0.01em;
   vertical-align: 1px;
 }
+
+/* nothing on a phone is smaller than 13 */
+@media (max-width: 699px) {
+  .tag {
+    font-size: 13px;
+  }
+}

@@ -18,7 +18,7 @@ import { useMemo, useState } from "react";
 import lib from "./library.module.css";
 import styles from "./progress.module.css";
 import { PACE_GOAL, PACE_PARTS, paceOf, type Found, type PacePart } from "./progressBreakdowns";
-import { dateOf, long, short, type DayLog, type Student } from "./progressData";
+import { dateOf, long, longest, short, type DayLog, type Student } from "./progressData";
 import Details, { Only, panesOf } from "./ProgressDetails";
 import page from "./progressDetails.module.css";
 import { Graph, niceMarks, spanFor, type SpanKey } from "./ProgressGraph";
@@ -78,6 +78,8 @@ export default function ProgressStat({
   // a count begins from nothing: from the first day, that day's own work is part of what was gained
   const base = start === 0 && !RATES.has(shownKey) ? 0 : series[start];
   const moved = series[day] - base;
+  // while a day is pointed at, the number keeps the room, and the size, of the longest it says on the way
+  const room = past ? longest(series.slice(start).map(stat.show)) : undefined;
   const over = goal === null ? 0 : series[day] - goal;
   // a count of exams over time says nothing, so that page is its list alone, across the whole page
   const lone = key === "exams";
@@ -136,7 +138,11 @@ export default function ProgressStat({
               {pacing && part !== "all" ? `${PACE_PARTS[part]} pacing` : stat.name}
               {past && ` on ${long(dateOf(student, day))}`}
             </h2>
-            <p className={styles.total} data-long={stat.show(series[day]).length > 5 || undefined}>
+            <p
+              className={styles.total}
+              data-long={(room ?? stat.show(series[day])).length > 5 || undefined}
+              data-room={room}
+            >
               {stat.show(series[day])}
               {stat.after && <small>{stat.after}</small>}
             </p>

@@ -274,3 +274,27 @@
     animation: none;
   }
 }
+
+/* ---- a phone: 44 to press, the corners of every other button, nothing under 13 ---- */
+@media (max-width: 699px) {
+  .row .join,
+  .upcoming {
+    justify-content: center;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .row .join {
+    flex: 1 1 auto;
+  }
+
+  :global(.kp-shell) .upcoming {
+    font-size: 16px;
+  }
+
+  .date small,
+  .row em {
+    font-size: 13px;
+  }
+}

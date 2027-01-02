@@ -501,6 +501,7 @@
   .modesHead > :not(h2) {
     order: 1;
     justify-self: center;
+    min-height: 44px;
     margin-top: 4px;
   }
 
@@ -522,8 +523,7 @@
     gap: 7px;
     height: 100%;
     padding: 8px 2px;
-    font-size: 14px;
-    letter-spacing: -0.01em;
+    font-size: 13px;
     text-align: center;
   }
 
@@ -531,6 +531,72 @@
     width: 54px;
     height: 54px;
     border-radius: 14px;
+  }
+
+  /* the two of the day are two rows, as on Today: a picture, what it is, Start. Side by side each was a tall tile
+     whose picture and words stood at other heights than its neighbor's */
+  .today ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .task {
+    grid-template-rows: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    gap: 2px 8px;
+    min-height: 72px;
+    padding: 12px;
+    border-radius: 16px;
+    text-align: left;
+  }
+
+  .task .tile {
+    width: 40px;
+    height: 40px;
+  }
+
+  .task .tile svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .task .gobtn {
+    width: auto;
+    padding-inline: 16px;
+  }
+
+  .taskWords b {
+    font-size: 16px;
+  }
+
+  .taskWords > span {
+    font-size: 13px;
+  }
+}
+
+/* the narrowest: the words have the picture's room, and the sentence runs under the button too */
+@media (max-width: 379px) {
+  .task {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .task .tile:not([data-done]) {
+    display: none;
+  }
+
+  .task:not([data-done]) .taskWords {
+    display: contents;
+  }
+
+  .task:not([data-done]) .taskWords > span {
+    grid-column: 1 / -1;
+  }
+
+  .task:not([data-done]) .gobtn {
+    grid-row: 1;
+    grid-column: 2;
   }
 }
 
@@ -549,6 +615,13 @@
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 100%;
   margin: 0;
+}
+
+/* a finger on a tablet has the 44 it needs */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .modesHead > button {
+    min-height: 44px;
+  }
 }
 
 /* ---- Free's questions at the top of Today: how many of the 100 are left, and the way up ---- */
@@ -621,6 +694,15 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* a phone's small words are one size */
+@media (max-width: 599px) {
+  .today .streak,
+  .today .freeLeft,
+  .today .freeLeft em {
+    font-size: 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
