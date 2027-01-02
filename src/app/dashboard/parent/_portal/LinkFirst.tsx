@@ -7,7 +7,7 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";

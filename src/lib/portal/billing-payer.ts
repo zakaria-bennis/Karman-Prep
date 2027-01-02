@@ -29,7 +29,7 @@ export interface Billing {
 
 /** Also said on a page left open while the student was disconnected on another device: the plan can still be on. */
 export const NOT_CONNECTED =
-  "That student isn't connected to you. If you pay for their plan, it's still on: open Account again to find it.";
+  "That student isn't connected to you. If you pay for their plan, it's still on. Load this page again, and find it in Account under \"Plans you pay for\".";
 
 /** The plan's student and the signed-in account, or why not. `change`: refused while an admin
  *  previews or views as someone, as every change in the portals is. */

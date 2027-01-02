@@ -162,6 +162,8 @@ export interface ChildView {
     endsAt?: string | null;
     /** The plan is 12 months, paid once. */
     once?: true;
+    /** In the free days: the day of the first payment. */
+    firstAt?: string;
   };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). Null while their school or an
    *  outside tutor gives them Karman (school/offers.ts). */

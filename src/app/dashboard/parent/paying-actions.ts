@@ -11,13 +11,18 @@ import { stillPaying, type StillPaying } from "@/lib/parent/still-paying";
 import { VIEWING_AS } from "@/lib/parent/view";
 import { untypedAdmin } from "@/lib/school/db";
 
-/** Null when it could not be read. */
-export async function stillPayingAction(): Promise<StillPaying[] | null> {
+const shownSchema = z.array(z.string().max(60)).max(50);
+
+/** Null when it could not be read. `shown`: the students on the page that asks. One who connected since is not there
+ *  yet, and neither was their plan (2027-01-02). */
+export async function stillPayingAction(shown: string[]): Promise<StillPaying[] | null> {
+  const seen = shownSchema.safeParse(shown);
+  if (!seen.success) return null;
   const ctx = await requireParentContext();
   if (ctx.isAdmin) return [];
   return stillPaying(
     ctx.viewer,
-    ctx.children.map((c) => c.clerkId)
+    ctx.children.filter((c) => seen.data.includes(c.id)).map((c) => c.clerkId)
   ).catch((error) => {
     console.error("[parent] plans still paid for could not be read", error);
     return null;

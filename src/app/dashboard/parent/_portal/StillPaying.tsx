@@ -24,7 +24,7 @@ export function StillPaying({ home = false }: { home?: boolean }) {
   const connected = data.children.map((c) => c.id).join();
   useEffect(() => {
     let live = true;
-    stillPayingAction()
+    stillPayingAction(connected ? connected.split(",") : [])
       .catch(() => null)
       .then((r) => live && setPlans(r));
     return () => {

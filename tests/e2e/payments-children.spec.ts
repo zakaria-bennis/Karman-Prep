@@ -160,7 +160,10 @@ for (const [size, look] of Object.entries(SIZES))
       const chosen = page.getByText(`The ${picked.sat} SAT. Classes start`);
       await expect(async () => {
         if (!(await chosen.isVisible())) {
-          const change = page.getByRole("button", { name: "Change" });
+          const change = page
+            .getByRole("paragraph")
+            .filter({ hasText: "Classes start" })
+            .getByRole("button", { name: "Change" });
           if (await change.isVisible()) await change.click({ timeout: 2_000 });
           const sat = page.getByRole("radio", { name: picked.month, exact: true });
           await sat.dispatchEvent("click", {}, { timeout: 2_000 });

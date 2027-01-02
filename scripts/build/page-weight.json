@@ -62,6 +62,7 @@
   "/billing": { "js": 200, "css": 138, "fonts": 83 },
   "/call": { "js": 194, "css": 137, "fonts": 60 },
   "/checkout/pay": { "js": 208, "css": 137, "fonts": 60 },
+  "/checkout/who": { "js": 212, "css": 89, "fonts": 75 },
   "/coming-soon": { "js": 172, "css": 17, "fonts": 0 },
   "/contact": { "js": 193, "css": 137, "fonts": 60 },
   "/cookies": { "js": 188, "css": 137, "fonts": 60 },

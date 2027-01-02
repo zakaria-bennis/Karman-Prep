@@ -15,7 +15,7 @@ export async function askStudent(studentUserId: string, parentUserId: string) {
   try {
     const { askToConnect } = await import("@/lib/parent/invites");
     const outcome = await askToConnect(studentUserId, parentUserId);
-    console.log(`[reserve] parent asked to connect: ${outcome}`);
+    console.warn(`[reserve] parent asked to connect: ${outcome}`);
   } catch (e) {
     console.error("[reserve] asking the student to connect failed", e);
   }

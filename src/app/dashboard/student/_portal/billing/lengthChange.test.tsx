@@ -101,3 +101,15 @@ it("says that a monthly plan is billed again before a Cohort seat ends it", asyn
   render(<OwnBilling real dark={false} fallback={null} />);
   await screen.findByText(/The last payment before then covers only the days left/);
 });
+
+it("says that a waiting Cohort seat ends a shorter length, before 12 months are changed to one", async () => {
+  cleanup();
+  const ends = "Your Cohort opens on February 15. This plan ends that day.";
+  const year = { ...VIEW, term: "year", status: "trialing", shorterEnds: ends } as BillingView;
+  reads(year);
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await press(WORDS.lengthChange);
+  expect(screen.queryByText(WORDS.lengthOneWay, { exact: false })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: /every 3 months/ }));
+  expect(screen.getByText(`${ends} ${WORDS.lengthOneWay}`)).toBeTruthy();
+});

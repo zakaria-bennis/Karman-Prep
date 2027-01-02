@@ -28,7 +28,16 @@ vi.mock("./billing-stripe", async (real) => ({
   ...(await real<typeof import("./billing-stripe")>()),
   planRow: async () => t.row,
 }));
-vi.mock("./own-student", () => ({ portalDb: () => ({}) }));
+const after = vi.hoisted(() => ({
+  saved: vi.fn(async (_to: object) => ({ error: null })),
+  sync: vi.fn(),
+}));
+vi.mock("./own-student", () => ({
+  portalDb: () => ({
+    from: () => ({ update: (to: object) => ({ eq: () => after.saved(to) }) }),
+  }),
+}));
+vi.mock("@/lib/checkout/pro-until-cohort", () => ({ syncProWithCohort: after.sync }));
 
 import { dropTermChange, nextTermOf, settleTermChange } from "./next-term";
 import { actionChangeTerm } from "./term-actions";
@@ -96,6 +105,9 @@ describe("another length for Pro", () => {
       "sub_1",
       expect.objectContaining({ trial_end: END, proration_behavior: "none" })
     );
+    // and a waiting Cohort seat is held against the new length before the page reads the plan again
+    expect(after.saved).toHaveBeenCalledWith({ billing_term: "year" });
+    expect(after.sync).toHaveBeenCalledWith("s1");
   });
   it("is taken back by the length they have", async () => {
     t.stripe.subscriptions.retrieve.mockResolvedValue(

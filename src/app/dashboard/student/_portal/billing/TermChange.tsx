@@ -82,6 +82,11 @@ export function TermChange({
             <p className={own.small}>
               {view.status === "trialing" ? WORDS.lengthWhenFree(day) : WORDS.lengthWhen(day)}
             </p>
+            {view.shorterEnds && term !== "year" && (
+              <p className={own.small}>
+                {view.shorterEnds} {WORDS.lengthOneWay}
+              </p>
+            )}
             {bad && <Say tone="problem">{bad}</Say>}
             <div className={styles.pair}>
               <button

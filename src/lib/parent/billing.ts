@@ -62,6 +62,8 @@ export interface BillingSource {
   endsAt: string | null;
   /** The plan is 12 months, paid once. */
   once: boolean;
+  /** In the free days of a plan that goes on after them: the day of its first payment. */
+  firstAt: string | null;
 }
 
 type Viewer = { clerkId: string; email: string | null };
@@ -160,6 +162,12 @@ export async function billingSource(
     paysSeat: held.some((s) => s.status !== "cancelled" && paidBy(s, viewer.clerkId)),
     seatId: owed?.id ?? null,
     endsAt,
+    firstAt:
+      status === "trialing" &&
+      plan?.current_period_end &&
+      !(endsAt && Date.parse(endsAt) <= Date.parse(plan.current_period_end))
+        ? plan.current_period_end
+        : null,
     once: renewing && plan?.billing_term === "year",
     classWords: inClass ? classWords(inClass.program_id ?? null) : null,
   };

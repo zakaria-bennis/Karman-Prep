@@ -29,3 +29,87 @@
   height: 44px;
   border-radius: 22px;
 }
+
+/* ---- on a phone: what is coming, in the places it will have ---- */
+.quiz,
+.exams {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .pane[data-wide] {
+    display: none;
+  }
+
+  /* the level check's card: as tall as its words make it, in the middle */
+  .pane:not([data-wide]) {
+    min-height: 273px;
+    margin-top: 6px;
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .go {
+    border-radius: 12px;
+  }
+
+  .quiz,
+  .exams {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  :is(.quiz, .exams) i {
+    box-sizing: border-box;
+    display: block;
+    background: var(--pane);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  /* the quiz's two bars and the question between them (quiz-shell.module.css) */
+  .quiz .top {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(env(safe-area-inset-top) + 57px);
+    box-shadow: inset 0 -1px 0 var(--edge);
+  }
+
+  .quiz .question {
+    position: absolute;
+    inset: calc(env(safe-area-inset-top) + 64px) 7px calc(env(safe-area-inset-bottom) + 61px);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .quiz .foot {
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(env(safe-area-inset-bottom) + 61px);
+    box-shadow: inset 0 1px 0 var(--edge);
+  }
+
+  /* the exams: the way back, the room their name has, and the cards */
+  .exams {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: max(16px, env(safe-area-inset-top)) 12px 0;
+    overflow: hidden;
+  }
+
+  .exams i {
+    border-radius: 24px;
+  }
+
+  .exams i:nth-child(2) {
+    margin-bottom: 4px;
+  }
+
+  .exams .back {
+    height: 34px;
+    margin-bottom: 51px;
+    border-radius: 12px;
+  }
+}

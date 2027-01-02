@@ -18,7 +18,6 @@
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
-import { billingTermSchema } from "@/lib/integrations/stripe/schemas";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 import { Pill, kit } from "@/components/portal-kit/kit";
@@ -28,14 +27,14 @@ import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
   DEFAULT_DAILY_EMAIL_TIME,
   dailyEmailTimeLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { Said } from "./Said";
-import { CANCEL_SEAT } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
@@ -135,7 +134,7 @@ function Plan() {
   const { child, say, data, dark, refresh } = useParent();
   const search = useSearchParams();
   // the length picked on Pricing goes along to the page that takes the payment
-  const picked = billingTermSchema.safeParse(search.get("term")).data;
+  const picked = PRO_TERMS.find((t) => t.term === search.get("term"))?.term;
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -389,7 +388,7 @@ function Student({ id, name }: { id: string; name: string }) {
           <Say>
             You stop seeing {name}&rsquo;s practice until you connect again.{" "}
             {pays
-              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : child.billing.once ? "doesn't renew" : "goes on until you cancel it"}. You find it here, under "Plans you pay for".`
+              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : child.billing.once ? "doesn't renew" : "goes on until you cancel it"}.${child.billing.firstAt ? ` Its first payment is on ${longDay(child.billing.firstAt)}.` : ""} You find it here, under "Plans you pay for".`
               : "A plan you pay for goes on until you cancel it."}{" "}
             {child?.id === id && child.billing.toCome ? "The Cohort payments go on too. " : ""}
             {child?.id === id && child.hours ? "Private hours stay theirs to use. " : ""}

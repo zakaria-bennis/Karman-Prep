@@ -60,6 +60,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
       paysSeat: false,
       proCustomer: "cus_live",
@@ -85,6 +86,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
       paysSeat: false,
       proCustomer: "cus_1",
@@ -108,6 +110,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
       paysSeat: true,
       proCustomer: null,
@@ -150,6 +153,14 @@ describe("billingSource", () => {
       async () => true
     );
     expect([read.endsAt, read.once]).toEqual([seat, true]);
+    const free = { ...row, status: "trialing", current_period_end: "2027-01-05T04:00:00Z" };
+    const first = async (r: Record<string, unknown>) =>
+      (await billingSource(db({ subscriptions: [r] }).client, "kid", PAT, async () => true))
+        .firstAt;
+    expect(await first(free)).toBe("2027-01-05T04:00:00Z");
+    expect(await first(row)).toBeNull();
+    ends.seat.mockResolvedValue(null);
+    expect(await first({ ...free, cancel_at: free.current_period_end })).toBeNull();
   });
 
   it("names the seat with payments to come to its payer only: its card is not the Pro plan's", async () => {
@@ -194,6 +205,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
     });
     // Pro still running, or its payment failing, comes first: it is what the parent must see to
@@ -206,6 +218,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
     });
     // a refunded seat does not take the place of the plan before it
@@ -273,6 +286,7 @@ describe("billingSource", () => {
       seatId: null,
       endsAt: null,
       once: false,
+      firstAt: null,
       classWords: null,
       paysSeat: false,
       proCustomer: null,

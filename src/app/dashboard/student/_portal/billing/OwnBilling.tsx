@@ -481,6 +481,7 @@ export function OwnBilling({
                       term: nextTerm,
                       price: planPrice("pro", nextTerm),
                       nextCents: undefined,
+                      shorterEnds: undefined,
                     }
                   : { ...view, nextTerm };
                 const read = await fresh(worked);

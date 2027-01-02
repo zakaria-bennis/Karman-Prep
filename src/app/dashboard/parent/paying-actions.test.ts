@@ -2,7 +2,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  ctx: { viewer: { clerkId: "me", email: null }, isAdmin: false, viewingAs: false, children: [] },
+  ctx: {
+    viewer: { clerkId: "me", email: null },
+    isAdmin: false,
+    viewingAs: false,
+    children: [] as unknown[],
+  },
   isPayer: vi.fn(),
   url: vi.fn(async () => "https://stripe.test/portal"),
 }));
@@ -21,7 +26,8 @@ vi.mock("@/lib/school/db", () => ({
     }),
   }),
 }));
-import { openPaidPlanAction } from "./paying-actions";
+import { stillPaying } from "@/lib/parent/still-paying";
+import { openPaidPlanAction, stillPayingAction } from "./paying-actions";
 
 const ID = "00000000-0000-4000-8000-0000000000aa";
 beforeEach(() => vi.clearAllMocks());
@@ -44,4 +50,15 @@ it("is refused while an admin views as the parent", async () => {
   expect((await openPaidPlanAction(ID)).ok).toBe(false);
   expect(h.isPayer).not.toHaveBeenCalled();
   h.ctx.viewingAs = false;
+});
+
+it("still lists the plan of a student who connected while the page was open", async () => {
+  h.ctx.children = [
+    { id: "a", clerkId: "kid-a" },
+    { id: "b", clerkId: "kid-b" },
+  ];
+  vi.mocked(stillPaying).mockResolvedValue([]);
+  await stillPayingAction(["a"]);
+  expect(stillPaying).toHaveBeenCalledWith(h.ctx.viewer, ["kid-a"]);
+  h.ctx.children = [];
 });
