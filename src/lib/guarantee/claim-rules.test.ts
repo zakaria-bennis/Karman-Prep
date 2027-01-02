@@ -5,6 +5,7 @@ import { NO_START, UNKNOWN_START } from "./official-start";
 import {
   claimOf,
   openLines,
+  parentStatusOf,
   resultOf,
   statusOf,
   viewOf,
@@ -336,6 +337,28 @@ describe("the page", () => {
       { key: "practice", count: 95, of: 90, done: true },
     ]);
     expect(v).toMatchObject({ start: 1180, target: 1340, satDay: SAT, afterSat: true, why: null });
+  });
+
+  it("counts the same to the parent as to the student, halfway and at the end", () => {
+    const r = privately();
+    const now = FIRST + 36 * DAY;
+    const half = {
+      ...r,
+      counts: {
+        ...r.counts,
+        ...{ now, held: r.counts.held.slice(0, 6), until: null },
+        exams: r.counts.exams.filter((x) => Date.parse(x.at as string) < now).slice(1),
+      },
+      report: null,
+    };
+    for (const of of [half, cohort(1), cohort()]) {
+      const seen = Object.fromEntries(
+        parentStatusOf(of).requirements.map((q) => [q.key, q.value] as const)
+      );
+      for (const g of viewOf(of).gauges.filter((x) => x.key !== "practice"))
+        expect(seen[g.key]).toBe(`${g.count} of ${g.of}`);
+    }
+    expect(parentStatusOf(half).requirements[1]).toMatchObject({ value: "6 of 10", state: "ok" });
   });
 
   it("counts Private's own sessions, and says the last day for the SAT", () => {

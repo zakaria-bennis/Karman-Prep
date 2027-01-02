@@ -27,7 +27,7 @@ import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
 import type { Student } from "@/app/dashboard/student/_portal/progressData";
 import { guaranteeFor } from "./guarantee";
 import { isPromisePlan } from "./promise";
-import { statusOf } from "@/lib/guarantee/claim-rules";
+import { parentStatusOf } from "@/lib/guarantee/claim-rules";
 import { readGuarantee } from "@/lib/guarantee/claim-store";
 import { claimSay } from "@/lib/guarantee/claim-words";
 import { cohortPaused } from "@/lib/plans/class-seat";
@@ -404,7 +404,7 @@ async function loadChild(
     // nothing is asked for a guarantee they do not have
     start: read?.late ? null : start,
     startWhy: start === "review" ? official.reviewWhy : null,
-    promise: read && !read.late ? statusOf(read) : null,
+    promise: read && !read.late ? parentStatusOf(read) : null,
     ...(read?.late ? { late: true as const } : {}),
     promisePlan: read?.counts.plan ?? null,
     claim: read?.claim ? claimSay(read.claim) : null,
