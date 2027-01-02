@@ -47,7 +47,7 @@ vi.mock("@/lib/admin/portal/db", async () => {
       const from = (t: string) => {
         const c = f.client.from(t) as Record<string, unknown>;
         // the few filters the fake does not know: record them and keep chaining
-        for (const k of ["not", "gte", "lte", "neq", "range"]) c[k] = () => c;
+        for (const k of ["not", "gte", "lt", "lte", "neq", "range"]) c[k] = () => c;
         c.or = (text: string) => (or(text), c);
         return c;
       };

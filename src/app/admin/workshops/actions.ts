@@ -10,6 +10,7 @@ import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAdmin } from "@/lib/admin/portal/activity";
 import { adb } from "@/lib/admin/portal/db";
+import { mustBeFree, Refused } from "@/lib/admin/portal/class-fit";
 import { centralMoment, linkIn } from "@/lib/admin/portal/workshop-rules";
 import { hostsList } from "@/lib/admin/portal/workshops";
 import { yearOf } from "@/lib/admin/portal/year";
@@ -18,8 +19,6 @@ import { tellCalledOff } from "@/lib/workshops/called-off";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 
 export type WorkshopResult = { ok: true; message: string } | { ok: false; error: string };
-
-class Refused extends Error {}
 
 async function run<S extends z.ZodType>(
   schema: S,
@@ -66,7 +65,14 @@ const which = z.union([
   z.object({ key: z.string().regex(/^weekly-\d{4}-\d{2}-\d{2}$/) }),
 ]);
 
-type Found = { id: string; title: string; starts_at: string; ends_at: string };
+type Found = {
+  id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  host_user_id: string | null;
+  cancelled_at: string | null;
+};
 
 const dayWords = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -97,7 +103,7 @@ async function find(w: z.infer<typeof which>): Promise<Found> {
   }
   const { data, error } = await db
     .from("live_events")
-    .select("id, title, starts_at, ends_at")
+    .select("id, title, starts_at, ends_at, host_user_id, cancelled_at")
     .eq("kind", "workshop")
     .eq("key" in w ? "series_key" : "id", "key" in w ? w.key : w.id)
     .maybeSingle();
@@ -110,6 +116,9 @@ async function mustHost(id: string | null) {
   if (id && !(await hostsList()).some((h) => h.id === id))
     throw new Refused("Only a tutor or an admin can teach one.");
 }
+
+const ahead = (w: Found) => Date.parse(w.ends_at) > Date.now();
+const when = (w: Found) => [{ start: w.starts_at, end: w.ends_at }];
 
 async function change(id: string, to: Record<string, unknown>) {
   const { error } = await adb()
@@ -132,6 +141,8 @@ export async function saveWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(saveInput, input, async (v, admin) => {
     await mustHost(v.hostId ?? null);
     const w = await find(v.which);
+    if (v.hostId && v.hostId !== w.host_user_id && !w.cancelled_at && ahead(w))
+      await mustBeFree(v.hostId, when(w), [w.id]);
     await change(w.id, {
       ...(v.title !== undefined && { title: v.title }),
       ...(v.hostId !== undefined && { host_user_id: v.hostId }),
@@ -164,6 +175,8 @@ export async function addWorkshop(input: unknown): Promise<WorkshopResult> {
     if (at === null) throw new Refused("Pick the day and the time.");
     if (at <= Date.now()) throw new Refused("That time has passed.");
     const startsAt = new Date(at).toISOString();
+    const endsAt = new Date(at + v.minutes * 60_000).toISOString();
+    await mustBeFree(v.hostId, [{ start: startsAt, end: endsAt }]);
     const { data, error } = await adb()
       .from("live_events")
       .insert({
@@ -172,7 +185,7 @@ export async function addWorkshop(input: unknown): Promise<WorkshopResult> {
         host_user_id: v.hostId,
         join_url: v.joinUrl,
         starts_at: startsAt,
-        ends_at: new Date(at + v.minutes * 60_000).toISOString(),
+        ends_at: endsAt,
       })
       .select("id")
       .single();
@@ -208,7 +221,10 @@ async function turn(id: string, off: boolean): Promise<boolean> {
 export async function callOffWorkshop(input: unknown): Promise<WorkshopResult> {
   return run(offInput, input, async (v, admin) => {
     const w = await find(v.which);
-    if (Date.parse(w.ends_at) <= Date.now()) throw new Refused("That one is already over.");
+    if (!ahead(w)) throw new Refused("That one is already over.");
+    // their hour may have gone to a class since it was called off
+    if (!v.off && w.cancelled_at && w.host_user_id)
+      await mustBeFree(w.host_user_id, when(w), [w.id]);
     if (!(await turn(w.id, v.off)))
       // pressed twice, or in another tab: it is so already, and nobody is told again
       return v.off ? "Called off already." : "On the calendar already.";
