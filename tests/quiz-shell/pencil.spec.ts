@@ -148,13 +148,43 @@ test.describe("on every browser", () => {
     await shell(page).evaluate((el: HTMLElement) =>
       el.style.setProperty("--quiz-text-scale", "1.5")
     );
-    await page.waitForTimeout(300);
-    const after = await wordRect(page, "passage", "astronomy");
-    const p = await firstPoint(page, "passage");
-    expect(p.x).toBeGreaterThan(after.x - 4);
-    expect(p.x).toBeLessThan(after.x + after.width + 4);
-    expect(p.y).toBeGreaterThan(after.y - 4);
-    expect(p.y).toBeLessThan(after.y + after.height + 4);
+    // the ink follows once the words stand still
+    await expect(async () => {
+      const after = await wordRect(page, "passage", "astronomy");
+      expect(after.width).toBeGreaterThan(w.width * 1.2);
+      const p = await firstPoint(page, "passage");
+      expect(p.x).toBeGreaterThan(after.x - 4);
+      expect(p.x).toBeLessThan(after.x + after.width + 4);
+      expect(p.y).toBeGreaterThan(after.y - 4);
+      expect(p.y).toBeLessThan(after.y + after.height + 4);
+    }).toPass({ timeout: 5_000 });
+  });
+
+  test("ink stays on its place of a graph when the calculator opens beside it", async ({
+    page,
+  }) => {
+    await open(page, "set=instant&calc=1&q=plane");
+    const pencil = page.getByRole("button", { name: "Pencil" });
+    await pencil.click();
+    const curve = page.locator(`${CURRENT} [data-ink-figure] path[data-part="g"]`);
+    await curve.waitFor();
+    // where on the curve the ink begins, as a share of its width and height
+    const share = async () => {
+      const box = await curve.boundingBox();
+      if (!box) return { x: NaN, y: NaN };
+      const first = await firstPoint(page, "passage");
+      return { x: (first.x - box.x) / box.width, y: (first.y - box.y) / box.height };
+    };
+    const box = (await curve.boundingBox())!;
+    const at = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3 };
+    await mouseStroke(page, line(at, { x: at.x + 60, y: at.y + 30 }));
+    await page.getByRole("button", { name: "Toggle Karman calculator" }).click();
+    // none for a moment, while the graph is drawn again at its new width
+    await expect
+      .poll(async () => (await curve.boundingBox())?.width ?? Infinity)
+      .toBeLessThan(box.width / 2);
+    await expect.poll(async () => Math.abs((await share()).x - 0.3)).toBeLessThan(0.02);
+    expect(Math.abs((await share()).y - 0.3)).toBeLessThan(0.02);
   });
 
   test("ink hides on the next question and returns on the way back", async ({ page }) => {
@@ -282,12 +312,18 @@ test.describe("Apple Pencil and fingers (Chrome input emulation)", () => {
     await open(page, "set=instant&q=math");
     const client = await cdp(page);
     await page.getByRole("button", { name: "Pencil" }).click();
-    const b = (await page.getByRole("radio").nth(1).boundingBox())!;
+    const b = (await page
+      .getByRole("radiogroup", { name: "Answer choices" })
+      .getByRole("radio")
+      .nth(1)
+      .boundingBox())!;
     await penStroke(client, [
       { x: b.x + 200, y: b.y + 20 },
       { x: b.x + 203, y: b.y + 21 },
     ]);
-    await expect(page.getByRole("radio").nth(1)).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.getByRole("radiogroup", { name: "Answer choices" }).getByRole("radio").nth(1)
+    ).toHaveAttribute("aria-checked", "true");
     expect(await strokes(page, "question")).toBe(0);
   });
 

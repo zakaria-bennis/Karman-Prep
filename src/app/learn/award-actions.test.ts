@@ -44,6 +44,16 @@ vi.mock("@/lib/lessons", () => ({
 
 import { actionFinishStrategy } from "./play-actions";
 
+/** The students, each with the lesson opened unless said otherwise. */
+const opened = (lessons = ["synthetic_a", "synthetic_b"]) =>
+  memorySupabase({
+    users: ["synthetic_a", "synthetic_b"].map((id) => ({ id: `row_${id}`, clerk_id: id })),
+    lesson_progress: lessons.map((id) => ({
+      user_id: `row_${id}`,
+      lesson_id: "rw-main-idea",
+      parts: [],
+    })),
+  }).tables;
 const coins = () => (t.tables.student_coin_awards ?? []) as { student_id: string; coins: number }[];
 const strategy = async (answers: (string | null)[], ask?: string) => {
   const r = await actionFinishStrategy({ skillId: "rw-main-idea", answers, ask });
@@ -52,7 +62,7 @@ const strategy = async (answers: (string | null)[], ask?: string) => {
 };
 
 beforeEach(() => {
-  t.tables = memorySupabase({}).tables;
+  t.tables = opened();
   t.roles = { synthetic_a: "student", synthetic_b: "student", synthetic_parent: "parent" };
   t.who = "synthetic_a";
   t.daysUnread = false;
@@ -61,9 +71,16 @@ beforeEach(() => {
 describe("the strategy quiz's coins", () => {
   it("are graded on the server from the chosen letters", async () => {
     const all = await strategy(["A", "B"]);
-    t.tables = memorySupabase({}).tables;
+    t.tables = opened();
     const none = await strategy(["B", "A"]);
     expect(all.coins).toBeGreaterThan(none.coins);
+  });
+  it("pay once the lesson has been opened, not before", async () => {
+    t.tables = opened([]);
+    expect(await strategy(["A", "B"])).toMatchObject({ coins: 0, lines: [] });
+    expect(coins()).toEqual([]);
+    t.tables = opened();
+    expect((await strategy(["A", "B"])).coins).toBeGreaterThan(0);
   });
   it("the earlier days unread: nothing now, and taking it again pays (reliability A8)", async () => {
     t.daysUnread = true;

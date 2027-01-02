@@ -23,6 +23,9 @@ function opensTools(e: KeyboardEvent): boolean {
   return key === "u" && (e.ctrlKey || (e.metaKey && e.altKey));
 }
 
+/** A pointer gone out this soon before the window changed its size went nowhere: the window did. */
+const TURN_MS = 1_000;
+
 export function useGuard({
   enabled,
   onEvent,
@@ -37,6 +40,14 @@ export function useGuard({
     // a finger never leaves the window: a phone's keyboard that makes the page shorter has the browser
     // report the last touch as a mouse gone out, and that hid the question from a student who was typing
     let finger = false;
+    // the window as it was when the pointer was last seen in it: a tablet that is turned, or a window drawn
+    // smaller, leaves the pointer outside without its having gone anywhere, and that hid the question of a
+    // student who only turned the iPad (wave 1, 2027-01-01)
+    let room = "";
+    const size = () => `${window.innerWidth}x${window.innerHeight}`;
+    // Firefox says that the pointer left before it says that the window changed
+    let gone = -Infinity;
+    const resized = () => performance.now() - gone < TURN_MS && !held && show();
     const hide = () => setMasked(true);
     const show = () => {
       held = false;
@@ -47,8 +58,9 @@ export function useGuard({
       // the pointer went out through an edge of the window; out through the top, with the page
       // still in front, it is resting on the browser's own tabs or address bar, and that alone
       // does not blur the question (founder, 2026-11-23)
-      if (e.relatedTarget || finger) return;
+      if (e.relatedTarget || finger || (room && room !== size())) return;
       if (e.clientY <= 0 && document.hasFocus()) return;
+      gone = performance.now();
       hide();
     };
     const back = () => !held && document.hasFocus() && show();
@@ -56,7 +68,8 @@ export function useGuard({
     // screenshot tool takes the pointer away from the page while it is choosing its picture)
     const returned = () => document.hasFocus() && show();
     const by = (e: PointerEvent) => {
-      finger = e.pointerType === "touch";
+      finger = e.pointerType === "touch" || e.pointerType === "pen";
+      room = size();
     };
     const keys = (e: KeyboardEvent) => {
       if (opensTools(e)) {
@@ -74,6 +87,7 @@ export function useGuard({
       }
     };
     const menu = (e: MouseEvent) => e.preventDefault();
+    window.addEventListener("resize", resized);
     window.addEventListener("blur", hide);
     window.addEventListener("focus", back);
     window.addEventListener("beforeprint", hide);
@@ -89,6 +103,7 @@ export function useGuard({
     window.addEventListener("keyup", keys, true);
     document.addEventListener("contextmenu", menu);
     return () => {
+      window.removeEventListener("resize", resized);
       window.removeEventListener("blur", hide);
       window.removeEventListener("focus", back);
       window.removeEventListener("beforeprint", hide);

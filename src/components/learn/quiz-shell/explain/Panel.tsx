@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Fragment, useMemo, type ReactNode } from "react";
 import {
   coloredBits,
+  uncolored,
   type Guide,
   type GuideStep,
   type Part,
@@ -15,6 +16,7 @@ import {
 import { findQuote } from "@/lib/explanations/quotes";
 import { holdsWords } from "@/lib/explanations/guide-text";
 import { evenSigns, orRows, raisePowers, roomyRows } from "@/lib/quiz/tidy-math";
+import { mathInWords } from "@/lib/quiz/math-words";
 import { besideUnits, italicWords, italicsOf, withItalics } from "@/lib/quiz/printed-marks";
 import { BlankFillContext } from "../../blank-fill";
 import MathText from "../../MathText";
@@ -113,6 +115,15 @@ export function heldEnd(text: string): [string, string] {
   return end ? [text.slice(0, end.index), end[0]] : [text, ""];
 }
 
+/** What a part is called where it holds math: a screen reader leaves out the math inside a button. */
+const spoken = (...says: (string | undefined)[]) =>
+  mathInWords(
+    says
+      .filter(Boolean)
+      .map((s) => uncolored(s!))
+      .join(" ")
+  ) ?? undefined;
+
 /** What a step says; {1:these words} take the color of the part they are about. */
 function Said({ children: text }: { children: string }) {
   const italics = useItalics();
@@ -195,6 +206,7 @@ function Why({ e }: { e: Explained }) {
         className={styles.part}
         data-tone="bad"
         aria-pressed={e.stop === 0}
+        aria-label={spoken(guide.wrong[about].say)}
         onClick={() => e.go(0)}
       >
         <Said>{guide.wrong[about].say}</Said>
@@ -392,6 +404,7 @@ function Quoted({ choice, told }: { choice: string; told: Lit[] }) {
 function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
   const { reduced } = useShellMotion();
   const colored = !!step.math && holdsWords(step.math);
+  const line = step.math && (colored ? step.math : `\\(${step.math}\\)`);
   const math = step.math && (
     <span className={styles.math}>
       {colored ? (
@@ -408,6 +421,9 @@ function Step({ e, step, at }: { e: Explained; step: GuideStep; at: number }) {
       data-tone="good"
       data-words={(e.guide.sideBySide && !math) || undefined}
       aria-pressed={e.stop === at + 1}
+      aria-label={
+        e.guide.sideBySide ? spoken(line, step.lead, step.say) : spoken(step.lead, step.say, line)
+      }
       onClick={(event) => {
         e.go(at + 1);
         // the whole step is read, so it comes clear of the fade at the foot

@@ -3,7 +3,7 @@
 // sheet, a checklist, the rules and the time available, then a get-ready screen. Pressing Start begins
 // the exam and its clock. Calm, professional and focused. Never reachable when the week's three exams
 // are used or a class or session is today (the page checks that on the server before this renders).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import { ReferenceSheet } from "@/components/learn/quiz-shell/ReferenceSheet";
@@ -19,6 +19,8 @@ const hoursOf = (info: StartInfo) => {
   const halves = Math.ceil((info.modules.reduce((sum, m) => sum + m.minutes, 0) + 10) / 30);
   return `${Math.floor(halves / 2)}${halves % 2 ? "½" : ""}`;
 };
+/** A second Enter meant for Continue must not start the exam's clock. */
+const STRAY_MS = 1500;
 const CHECKLIST = [
   "Device charged with a steady connection",
   "Scratch paper and a pencil",
@@ -54,6 +56,27 @@ export function ExamStart({
   const sheet = useRef<HTMLDialogElement>(null);
   const extra = info.accommodation > 1;
 
+  // Start says "Enter": it begins the exam wherever the keyboard is, and the keyboard comes along to this page
+  const start = useRef(onStart);
+  useEffect(() => {
+    start.current = onStart;
+  });
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (ready) title.current?.focus({ preventScroll: true });
+  }, [ready]);
+  useEffect(() => {
+    if (!ready || busy) return;
+    const since = Date.now();
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== "Enter" || ev.repeat || Date.now() - since < STRAY_MS) return;
+      if ((ev.target as Element).closest?.("a, button")) return;
+      start.current();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [ready, busy]);
+
   if (ready)
     return (
       <section className={`${s.pane} ${s.narrow} ${s.center} ${s.rise}`} aria-labelledby="ready">
@@ -63,12 +86,12 @@ export function ExamStart({
           <Karman feeling="calm" size={150} narrow={140} />
         </div>
         <div className={s.head}>
-          <h1 id="ready" className={s.title}>
+          <h1 id="ready" ref={title} tabIndex={-1} style={{ outline: "none" }} className={s.title}>
             Get ready
           </h1>
           <p className={s.lead}>
             Take a breath. Start begins Reading and Writing Module 1 and its{" "}
-            {info.modules[0].minutes}-minute clock.
+            {`${info.modules[0].minutes}\u2011minute clock.`}
           </p>
         </div>
         {error && <p className={s.error}>{error}</p>}

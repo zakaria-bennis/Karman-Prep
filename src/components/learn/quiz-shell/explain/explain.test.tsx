@@ -130,6 +130,16 @@ describe("the explanation", () => {
     expect(headings(pane)[1]).toBe(`Why ${picked} is wrong`);
   });
 
+  it("says the math of a step aloud: a button's own math is left out by a screen reader", () => {
+    const sample = GUIDES.grammar;
+    const guide = sample.guide as { steps: object[] };
+    const steps = [{ lead: "Divide", math: "x = \\frac{6}{2}", say: "So {1:\\(x\\)} is 3." }];
+    GUIDES.sums = { ...sample, guide: { ...guide, steps } };
+    const [step] = stepsOf(showGuide("sums", true));
+    delete GUIDES.sums;
+    expect(step).toHaveAccessibleName(/x equals 6 over 2 Divide So x is 3\./);
+  });
+
   it("prints the short list of choices again only when a step rules another one out", () => {
     const sample = GUIDES.vocabulary;
     const guide = sample.guide as { steps: object[] };

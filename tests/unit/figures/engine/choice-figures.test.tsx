@@ -246,7 +246,7 @@ describe("M5: the radio keyboard model", () => {
     choice_text: "",
   }));
 
-  it("one Tab stop; arrow keys move between choices, skipping crossed ones; Enter selects", () => {
+  it("one Tab stop; arrow keys move between choices, crossed ones too (X brings one back); Enter selects, never a crossed one", () => {
     const onSelect = vi.fn();
     render(
       <FigureChoices
@@ -265,7 +265,11 @@ describe("M5: the radio keyboard model", () => {
 
     radio("B").focus();
     fireEvent.keyDown(radio("B"), { key: "ArrowDown" });
-    expect(document.activeElement).toBe(radio("D")); // C is crossed out
+    expect(document.activeElement).toBe(radio("C")); // crossed out, and still reached
+    expect(radio("C")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(radio("C"));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.keyDown(radio("C"), { key: "ArrowDown" });
     fireEvent.keyDown(radio("D"), { key: "ArrowRight" });
     expect(document.activeElement).toBe(radio("A")); // wraps
     fireEvent.keyDown(radio("A"), { key: "ArrowUp" });

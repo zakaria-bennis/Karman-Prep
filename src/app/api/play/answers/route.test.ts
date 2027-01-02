@@ -2,10 +2,12 @@
 // browser sends again. The keeping itself is run-picks.pg.test.ts. Invented ids only.
 import { beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ student: vi.fn(), rpc: vi.fn() }));
+const m = vi.hoisted(() => ({ student: vi.fn(), rpc: vi.fn(), run: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/play/server/student-id", () => ({ studentId: m.student }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ rpc: m.rpc }) }));
+
+vi.mock("@/lib/assembler/run-store", () => ({ getOwnedRun: m.run }));
 
 import { POST } from "./route";
 
@@ -25,6 +27,25 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
 beforeEach(() => {
   m.student.mockReset().mockResolvedValue("kid");
   m.rpc.mockReset().mockResolvedValue({ data: true, error: null });
+  m.run.mockReset().mockResolvedValue({ completedAt: at, form: {} });
+});
+
+// taken for a round that was over, a time trial begun on a dead line was closed with every answer in it
+it("a round whose Start was not heard yet is not over: its answers are sent again", async () => {
+  m.rpc.mockResolvedValue({ data: false, error: null });
+  m.run.mockResolvedValue({ completedAt: null, form: { waiting: true } });
+  expect((await post({ runId: RUN, answers: [one("A")] })).status).toBe(425);
+  // heard in between
+  m.run.mockResolvedValue({ completedAt: null, form: {} });
+  m.rpc
+    .mockReset()
+    .mockResolvedValueOnce({ data: false, error: null })
+    .mockResolvedValue({ data: true, error: null });
+  expect((await post({ runId: RUN, answers: [one("A")] })).status).toBe(200);
+  // set aside
+  m.rpc.mockReset().mockResolvedValue({ data: false, error: null });
+  m.run.mockResolvedValue({ completedAt: null, scope: "abandoned:x", form: { waiting: true } });
+  expect((await post({ runId: RUN, answers: [one("A")] })).status).toBe(409);
 });
 
 it("keeps the student's own answers, one row a question, and says nothing about them", async () => {

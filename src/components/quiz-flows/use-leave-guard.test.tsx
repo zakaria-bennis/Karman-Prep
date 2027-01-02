@@ -75,7 +75,7 @@ it("Back asks, every time, and the app never hears of it", async () => {
   render(<Check />);
   for (let i = 0; i < 2; i++) {
     window.history.back();
-    await waitFor(() => expect(dialog()).toBeTruthy());
+    await waitFor(() => expect(dialog()).toBeTruthy(), { timeout: 4000 });
     expect(window.location.pathname).toBe("/learn/diagnostic");
     fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
   }

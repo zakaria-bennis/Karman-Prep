@@ -33,8 +33,8 @@ import type { Allowed } from "@/lib/play/server/student-id";
 import { changeRunResult } from "@/lib/play/server/run-result";
 import { assembleTrialModule } from "./forms";
 import { QUESTION_ORIGIN, sourceOfAnswer, type WithQuestionOrigin } from "./variant-source";
-import { loadQuizAccess } from "./plan-gate";
-import { assertEnoughForTrial } from "./plan-limit";
+import { loadQuizAccess, type QuizAccess } from "./plan-gate";
+import { assertEnoughForTrial, HARDEST_MESSAGE, PlanLimitError } from "./plan-limit";
 import {
   abandonOpenRun,
   answeredInRuns,
@@ -45,7 +45,8 @@ import {
 } from "./run-store";
 import { insertOneStart } from "./one-start";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
-import { answersKept, openView } from "./run-picks";
+import { beyondPlan } from "./begun-run";
+import { answersKept, loadPicks, openView } from "./run-picks";
 import { buildView, sectionQuestionIds } from "./run-view";
 
 const trialSectionSchema = z.enum(["reading", "math"]);
@@ -144,14 +145,21 @@ export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = 
 const WAITING_MS = 60 * 60_000;
 
 /** Start was pressed on a round that was made ready behind its placard: its clock starts now. A round
- *  already under way keeps its own start. Returns when it started. */
-export async function beginTrial(clerkId: string, runId: string): Promise<{ startedAt: string }> {
+ *  already under way keeps its own start. Returns when it started. `ago`: pressed this long ago (ms) on a dead line;
+ *  never so long that its time would be up, since its answers are still to come. */
+export async function beginTrial(
+  clerkId: string,
+  runId: string,
+  ago = 0
+): Promise<{ startedAt: string }> {
   const run = await getOwnedRun(runId, clerkId);
   if (!run || run.kind !== "time-trial" || run.completedAt)
     throw new Error("Practice session is unavailable");
   if (!run.form.waiting) return { startedAt: run.startedAt };
+  if (beyondPlan(run, await loadQuizAccess(clerkId))) throw new PlanLimitError(HARDEST_MESSAGE);
   const { waiting: _, ...form } = run.form;
-  const startedAt = new Date().toISOString();
+  const limit = (form.sections[0]?.seconds ?? 0) * 1000;
+  const startedAt = new Date(Date.now() - Math.min(ago, limit)).toISOString();
   const { error } = await (createAdminClient() as unknown as SupabaseClient)
     .from("quiz_runs")
     .update({ form, started_at: startedAt })
@@ -170,10 +178,16 @@ export async function beginTrial(clerkId: string, runId: string): Promise<{ star
 export async function abandonStaleTrial(
   run: RunRecord,
   responses: readonly RunResponse[],
-  now = Date.now()
+  now = Date.now(),
+  /** The student's plan now: a round made ready on a wider one and never begun is made again. */
+  access?: Pick<QuizAccess, "practiceSet">
 ): Promise<ReadonlySet<string> | null> {
   if (responses.length) return null;
   if (run.form.waiting) {
+    if (access && beyondPlan(run, access)) {
+      await abandonOpenRun(run);
+      return new Set();
+    }
     // made ready behind its placard and never started: good for an hour (the pace, the accuracy and the
     // questions are the student's of then), and nobody saw its questions
     if (now - Date.parse(run.startedAt) < WAITING_MS) return null;
@@ -210,7 +224,7 @@ export async function startTimeTrial(
   let looked: ReadonlySet<string> = new Set();
   if (open) {
     const responses = await loadResponses(open.id);
-    const setAside = await abandonStaleTrial(open, responses);
+    const setAside = await abandonStaleTrial(open, responses, Date.now(), await accessRead);
     if (!setAside) return openView(open, responses);
     looked = setAside;
   }
@@ -287,7 +301,8 @@ export async function startTimeTrial(
 export function trialRoundOf(
   run: RunRecord,
   responses: readonly RunResponse[],
-  elapsedSeconds: number
+  elapsedSeconds: number,
+  late = false
 ): TrialRoundResult | null {
   // a skill or domain trial (src/lib/play/server/trials.ts) is timed by its section's pace
   const section = trialSectionSchema.safeParse(
@@ -309,7 +324,36 @@ export function trialRoundOf(
     correct: rows.filter((r) => r.isCorrect).length,
     answered: rows.filter((r) => r.studentAnswer.trim() !== "").length,
     questions: ids.size,
+    late,
   });
+}
+
+/** Pure: how long the round took, by the server's clock from its start to when its answers came in, less the
+ *  grace a slow line is given. The device's own count is used only where it says longer. `over`: they came
+ *  after the round's time. */
+export function roundTime(
+  run: Pick<RunRecord, "startedAt" | "form">,
+  responses: readonly RunResponse[],
+  deviceSeconds: number
+): { seconds: number; over: boolean } {
+  const started = Date.parse(run.startedAt);
+  const handedIn = Math.max(...responses.map((r) => Date.parse(r.answeredAt)));
+  const limit = run.form.sections[0]?.seconds;
+  const took = handedIn - started;
+  if (!Number.isFinite(took)) return { seconds: deviceSeconds, over: false };
+  return {
+    seconds: Math.max(deviceSeconds, Math.floor((took - TRIAL_GRACE_MS) / 1000)),
+    over: !!limit && took > limit * 1000 + TRIAL_GRACE_MS,
+  };
+}
+
+/** Whether Karman had every one of these answers before the round's time was up: kept as they were given
+ *  (quiz_run_picks takes none after it), so a round whose hand in was held up by the line still counts whole. */
+async function keptInTime(run: RunRecord, responses: readonly RunResponse[]): Promise<boolean> {
+  const kept = await loadPicks(run.id);
+  return responses.every(
+    (r) => !r.studentAnswer.trim() || kept[r.questionId]?.answer?.trim() === r.studentAnswer.trim()
+  );
 }
 
 /** After submitSection finished a time-trial run: store the round with the run's result, then
@@ -320,7 +364,9 @@ export async function finishTimeTrial(
   elapsedSeconds: number
 ): Promise<RunRecord> {
   if (!run.completedAt || !run.result || run.result.trial) return run;
-  const trial = trialRoundOf(run, responses, elapsedSeconds);
+  const time = roundTime(run, responses, elapsedSeconds);
+  const late = time.over && !(await keptInTime(run, responses));
+  const trial = trialRoundOf(run, responses, time.seconds, late);
   if (!trial) return run;
   // a guarded write: never over a Second chance or coins saved on the run since (run-result.ts)
   const saved = await changeRunResult(run.id, run.studentId, (r) =>
@@ -329,9 +375,11 @@ export async function finishTimeTrial(
   // stored by another request already (its history row too): the run as it was saved
   if (!saved) return (await getOwnedRun(run.id, run.studentId)) ?? run;
   const result = saved;
-  await recordRound(run, trial).catch((error) =>
-    console.error("[time trial] history row", error instanceof Error ? error.message : "")
-  );
+  // a round with no answer in it is nobody's practice: no row in the history, and no homework done
+  if (trial.answered > 0)
+    await recordRound(run, trial).catch((error) =>
+      console.error("[time trial] history row", error instanceof Error ? error.message : "")
+    );
   return { ...run, result };
 }
 

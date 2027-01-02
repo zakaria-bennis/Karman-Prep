@@ -17,6 +17,8 @@
     0 24px 60px -24px rgb(10 12 30 / 0.55);
   padding: clamp(20px, 4vw, 40px);
   display: grid;
+  /* never wider than the pane: a long word or a row of numbers wraps instead of pushing it off a phone */
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
 .narrow {
@@ -74,6 +76,11 @@
   align-items: center;
   gap: 8px;
 }
+/* beside the way forward it is the same button, only quiet */
+.pane .actions .quiet {
+  min-height: 44px;
+  border-radius: 12px;
+}
 .quiet:focus-visible {
   outline: var(--ring-w) solid var(--focus-ink, var(--ink));
   outline-offset: var(--ring-gap);
@@ -99,6 +106,10 @@
   display: grid;
   gap: 12px;
   align-content: start;
+}
+/* a second heading in one block starts a part of its own */
+.block > ul + .label {
+  margin-top: 16px;
 }
 .label {
   font-size: 13px;
@@ -131,6 +142,19 @@
 .rowMeta {
   color: var(--soft);
   font-size: 14px;
+}
+/* a narrow phone: the number of questions goes under the module's name, which keeps its line */
+@media (max-width: 440px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .rowMeta {
+    grid-area: 2 / 1;
+  }
+  .rowBreak > :empty {
+    display: none;
+  }
 }
 .total {
   display: flex;

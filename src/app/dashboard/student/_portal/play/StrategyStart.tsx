@@ -6,13 +6,14 @@
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { portalFontVars } from "@/components/portal/fonts";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
+import { portalFontVars } from "@/components/portal/fonts";
 import kit from "@/components/portal-kit/kit.module.css";
 import { prefersStill } from "@/lib/painting/motion";
 import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/lessons";
 import { skill72 } from "@/lib/skills/ids72";
 import { Compass } from "./Compass";
+import { ResumeIfKept } from "./ResumeIfKept";
 import { usePlay } from "./usePlay";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
@@ -26,10 +27,12 @@ export function StrategyStart({ skillId }: { skillId: string }) {
   const [name, setName] = useState<string | null>(null);
   const start = useRef<HTMLButtonElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const { layer, play } = usePlay();
+  const { layer, play, playing: current } = usePlay();
   // left halfway: how many are answered, read again when the quiz over this page is left
   const [answered, setAnswered] = useState(0);
-  const playing = !!layer;
+  const playing = !!current;
+  // one that a reload brought back was closed: it is not this page's own player
+  const [closed, setClosed] = useState(0);
   useEffect(() => {
     if (!quiz?.length || playing) return;
     let live = true;
@@ -39,7 +42,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
     return () => {
       live = false;
     };
-  }, [skillId, quiz, playing]);
+  }, [skillId, quiz, playing, closed]);
 
   useEffect(() => {
     let live = true;
@@ -124,6 +127,7 @@ export function StrategyStart({ skillId }: { skillId: string }) {
         )}
       </section>
       {layer}
+      <ResumeIfKept onClosed={() => setClosed((n) => n + 1)} />
     </div>
   );
 }

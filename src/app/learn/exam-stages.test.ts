@@ -90,16 +90,17 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }))
 import { actionExamEndBreak, actionExamStart, actionExamSubmit } from "./exam-actions";
 import ExamPage from "./exam/[form]/page";
 
-/** The trips each step waits for now. In the comment: before the reads were made side by side. */
+/** The trips each step waits for now. In the comment: before the reads were made side by side.
+ *  A hand-in reads the answers once more after it is graded: the other device may have saved one meanwhile. */
 const STAGES: Record<string, number> = {
   "exam: the start page": 6, // 9
   "exam: Start": 7, // 17
   "exam: the page of one under way": 7, // 8
-  "exam: module 1 handed in": 10, // 13
-  "exam: module 2 handed in, then the break": 7, // 9
+  "exam: module 1 handed in": 11, // 13
+  "exam: module 2 handed in, then the break": 8, // 9
   "exam: the break ended": 6, // 7
-  "exam: Math module 1 handed in": 10, // 13
-  "exam: the last module handed in": 12, // 16
+  "exam: Math module 1 handed in": 11, // 13
+  "exam: the last module handed in": 13, // 16
   // one more than any other start: only for a student who never opened the portal, which keeps the zone itself
   "exam: Start, no time zone kept yet": 9, // 17
 };
