@@ -213,6 +213,10 @@
   border-radius: 10px;
 }
 
+.ks .tw .tw-note {
+  display: none;
+}
+
 /* ---------- waiting for Stripe ---------- */
 .ks .tw-wait {
   display: flex;
@@ -288,16 +292,26 @@
     line-height: 1.42;
   }
   .ks .tw-ways {
-    gap: 10px;
+    gap: 0;
     margin-top: 18px;
   }
+  /* a button has one line here: what to know first stands under it */
   .ks .tw .tw-way {
-    min-height: 62px;
-    padding: 8px 22px;
+    min-height: 56px;
+    padding: 0 22px;
     font-size: 17px;
   }
   .ks .tw-way small {
-    font-size: 14.5px;
+    display: none;
+  }
+  .ks .tw .tw-note {
+    display: block;
+    margin: 5px 22px 12px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .ks .tw .tw-note:last-child {
+    margin-bottom: 0;
   }
   .ks .tw .tw-go {
     width: 100%;

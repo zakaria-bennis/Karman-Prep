@@ -33,7 +33,7 @@ const ROOM_FIRST = [
 
 export default function ContactPage() {
   return (
-    <SitePage kind="lit" next="contact" className={litFonts}>
+    <SitePage kind="lit" next="contact" className={`${litFonts} tight`}>
       {ROOM_FIRST}
       <ContactSections />
     </SitePage>
