@@ -7,7 +7,8 @@ const SIZE = { width: 1080, height: 675 };
 
 export default function TestPicture({ test }: { test: Test }) {
   return test === "full" ? (
-    <ByMode src={TEST_PICTURE.full} alt="" {...SIZE} />
+    // on the first screen: fetched ahead of the page's code, which held it back to 2.8 seconds on a slow phone
+    <ByMode src={TEST_PICTURE.full} alt="" fetchPriority="high" {...SIZE} />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={TEST_PICTURE.short} alt="" {...SIZE} />
