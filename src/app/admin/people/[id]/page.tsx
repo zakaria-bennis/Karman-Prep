@@ -239,6 +239,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 />
               ) : null}
             </Figures>
+            {p.noGuarantee ? (
+              <p className={ui.note}>
+                No guarantee: their Cohort was paid for after its first class.
+              </p>
+            ) : null}
             {g &&
               (g.baseline === null ? (
                 <p className={ui.note}>

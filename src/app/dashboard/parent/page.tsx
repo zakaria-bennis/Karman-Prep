@@ -29,7 +29,7 @@ export default async function ParentPortalPage({
   const gone = !!asked && !linked && !ctx.isAdmin;
   return (
     <>
-      <KeepZone who={ctx.viewer.userId} />
+      <KeepZone who={ctx.viewer.userId} kept={data.timeZone} />
       <Portal data={data} asked={page ?? null} gone={gone} />
     </>
   );

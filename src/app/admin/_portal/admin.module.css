@@ -56,6 +56,12 @@
   color: inherit;
 }
 
+/* stronger than the Settings' own `.field input`, so the order of the style files does not decide */
+.admin label input {
+  font-weight: inherit;
+  color: inherit;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

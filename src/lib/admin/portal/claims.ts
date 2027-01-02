@@ -5,6 +5,7 @@ import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
+import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { adb, fullName, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
@@ -12,7 +13,9 @@ export interface Guaranteed {
   id: string;
   name: string;
   plan: string;
+  /** Null for a Cohort paid for after its first class, which has no guarantee (`late`). */
   status: GuaranteeStatus | null;
+  late: boolean;
   /** The start's standing: "unknown" when it could not be read, never shown as no start. */
   start: ReturnType<typeof startStanding>;
 }
@@ -46,7 +49,7 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     readByIds(list, (some) => rows<U>(db.from("users").select(cols).in(column, some)));
   const users = (await Promise.all([by("clerk_id", keys), by("id", uuids)])).flat();
   const holder = new Map(users.flatMap((u) => [[u.clerk_id, u] as const, [u.id, u] as const]));
-  const [scores, starts] = await Promise.all([
+  const [scores, starts, late] = await Promise.all([
     loadScoredExams(
       db,
       users.map((u) => u.clerk_id),
@@ -60,6 +63,10 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
       (all) => new Map<string, StartState>(all),
       () => null
     ),
+    readByIds(
+      users.map((u) => u.clerk_id),
+      async (some) => [...(await lateBuyers(db, some))]
+    ).then((all) => new Set(all)),
   ]);
   const seen = new Set<string>();
   const out: Guaranteed[] = [];
@@ -76,11 +83,14 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
           : g.plan_id === "private-20"
             ? "Private 20"
             : "Private 10",
-      status: guaranteeFor(
-        g.plan_id,
-        starts?.get(u.clerk_id)?.start?.score ?? null,
-        predictionOf(scores.get(u.clerk_id) ?? [], Date.now()).now
-      ),
+      late: late.has(u.clerk_id),
+      status: late.has(u.clerk_id)
+        ? null
+        : guaranteeFor(
+            g.plan_id,
+            starts?.get(u.clerk_id)?.start?.score ?? null,
+            predictionOf(scores.get(u.clerk_id) ?? [], Date.now()).now
+          ),
       start: startStanding(starts?.get(u.clerk_id)),
     });
   }

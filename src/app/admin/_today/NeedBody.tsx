@@ -55,7 +55,18 @@ export default function NeedBody({ need, onGone }: { need: Need; onGone: Done })
     case "claim":
       return <ClaimBody need={need} onGone={onGone} />;
     case "pro":
-      return <ProBody need={need} />;
+      return need.program ? (
+        <>
+          <Facts facts={need.facts} />
+          <div className={op.buttons}>
+            <Link className={kit.go} href={need.page}>
+              Open the claim
+            </Link>
+          </div>
+        </>
+      ) : (
+        <ProBody need={need} />
+      );
     case "score":
       return <ScoreBody need={need} onGone={onGone} />;
     case "start":

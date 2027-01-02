@@ -4,7 +4,7 @@
 // (founder, 2026-12-25).
 import { useEffect, useRef, useState } from "react";
 import { mirror } from "@/lib/glass/mirror";
-import { prefersStill } from "@/lib/painting/motion";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 import e from "./ending.module.css";
 
 /** The glass itself: the first thing in a row that has `e.glass`. */
@@ -28,7 +28,14 @@ export function Cost({ n, unit, wait = 0 }: { n: number; unit: string; wait?: nu
     };
     setShown(0);
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    const off = onStill(() => {
+      cancelAnimationFrame(frame);
+      setShown(n);
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(frame);
+    };
   }, [n, wait]);
   return (
     <span className={e.cost}>

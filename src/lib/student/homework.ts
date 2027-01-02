@@ -191,7 +191,13 @@ const classTutor = (member: Row) =>
 /** Those rows, found by the Clerk id, so a page load reads them beside the account and not after it, and
  *  once (speed round, 2026-12-27: they were eight reads in two waits). What cannot be read is none, and
  *  said so (`failed`). */
-export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => {
+export const taughtRows = cache((clerkId: string) => readTaught(clerkId, false));
+
+/** Those rows with everything a class ever set, though its seat has ended: what the guarantee counts
+ *  (guarantee/facts.ts), whose claim comes after the program. */
+export const everTaughtRows = (clerkId: string) => readTaught(clerkId, true);
+
+async function readTaught(clerkId: string, ended: boolean): Promise<TaughtRows> {
   const client = db();
   let failed = false;
   const orNone = (query: () => Read) =>
@@ -233,6 +239,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
   const classes = held("cohort_members");
   const tutors = held("tutor_assignments");
   const open =
+    ended ||
     !classes.length ||
     (await hasClassSeat(clerkId).catch((error: unknown) => {
       failed = true;
@@ -251,7 +258,7 @@ export const taughtRows = cache(async (clerkId: string): Promise<TaughtRows> => 
     trials,
     failed,
   };
-});
+}
 
 /** Reads of this page load, by what they ask: the tab badge's count and the Homework page ask for the same
  *  class work, trial runs and names. Outside a page's own render nothing is kept (React's cache()). */

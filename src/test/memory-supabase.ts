@@ -94,6 +94,7 @@ const EMBEDS: Record<string, Join> = {
   "school_classes.users": oneOf("users", "teacher_user_id"),
   "school_classes.schools": oneOf("schools", "school_id"),
   "tutor_affiliate_redemptions.tutor_affiliates": oneOf("tutor_affiliates", "affiliate_id"),
+  "guarantee_claims.score_reports": oneOf("score_reports", "final_report_id"),
   "pro_guarantees.pro_guarantee_claims": manyOf("pro_guarantee_claims", "guarantee_id"),
   "quiz_questions.answer_choices": manyOf("answer_choices", "question_id"),
   "quiz_run_responses.quiz_runs": {

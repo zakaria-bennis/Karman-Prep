@@ -7,16 +7,13 @@
 // the next, and from then on it stays where they leave it. Under reduced motion, or when the painting is held
 // still, it never moves on by itself, and a face changes in place instead of rising.
 import { useEffect, useRef, useState } from "react";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 /** Long enough to read the longest line under a name, the change included. */
 export const EACH_MS = 5200;
 /** How far a finger travels before it counts as a swipe, and as more than a tap. */
 const SWIPE = 36;
 const TAP = 8;
-
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 
 export default function TutorMoon({
   tutors,

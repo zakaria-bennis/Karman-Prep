@@ -123,4 +123,8 @@ describe("correctionSchema", () => {
     expect(correctionSchema.safeParse({ ...ok, total: 1350 }).success).toBe(false);
     expect(correctionSchema.safeParse({ ...ok, math: 695, total: 1345 }).success).toBe(false);
   });
+  it("refuses a test day that has not come", () => {
+    const ahead = correctionSchema.safeParse({ ...ok, testDate: "2999-03-06" });
+    expect(ahead.error?.issues.map((i) => i.path)).toEqual([["testDate"]]);
+  });
 });

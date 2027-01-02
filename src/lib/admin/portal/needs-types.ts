@@ -210,7 +210,14 @@ export type Need = Base &
         /** Approved already: what is left is sending the money, on the claim's own page. */
         decided: boolean;
       }
-    | { kind: "pro"; claimId: string; facts: Fact[]; page: string }
+    | {
+        /** A guarantee claim: Pro's is decided here, a Cohort's or Private's (`program`) on its page. */
+        kind: "pro";
+        claimId: string;
+        facts: Fact[];
+        page: string;
+        program?: true;
+      }
     | {
         kind: "score";
         reportId: string;

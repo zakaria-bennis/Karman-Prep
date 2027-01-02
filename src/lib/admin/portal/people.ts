@@ -18,6 +18,7 @@ import {
   type SubscriptionInfo,
 } from "@/lib/admin/plans";
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
+import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { salesOf, type GrantRow, type RefundRow, type SeatRow } from "@/lib/admin/money/load";
 import { outcomesOf } from "@/lib/attendance/read";
 import { shownStatus } from "@/lib/attendance/rules";
@@ -220,6 +221,8 @@ export interface Person {
   /** No live start because an admin voided it: the family sees "In review" until an admin sets one. */
   startVoided: boolean;
   guarantee: GuaranteeStatus | null;
+  /** A Cohort paid for after its first class, which has no guarantee. */
+  noGuarantee: boolean;
   answered: number;
   /** When they last answered a question, anywhere `answered` counts. */
   lastActive: string | null;
@@ -459,7 +462,9 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const exams = examDays(scoreMap.get(clerkId) ?? [], now);
   const predicted = predictionOf(exams, now).now;
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
-  const startChoices = guaranteed && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
+  const late = plan.planId === "cohort" && (await lateBuyers(db, [clerkId])).has(clerkId);
+  const startChoices =
+    guaranteed && !late && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
 
   const otherIds = [
     ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),
@@ -513,9 +518,11 @@ export async function loadPerson(id: string): Promise<Person | null> {
     startUnknown: official.unknown,
     startVoided: official.voided,
     startChoices,
-    guarantee: guaranteed
-      ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
-      : null,
+    noGuarantee: late,
+    guarantee:
+      guaranteed && !late
+        ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
+        : null,
     answered: answered.count,
     lastActive: answered.last,
     family: links.map((l) => {
