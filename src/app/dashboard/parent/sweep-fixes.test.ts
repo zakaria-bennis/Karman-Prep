@@ -153,10 +153,15 @@ describe("the parent invite page for a new adult", () => {
     expect(h.ensureUserRow).not.toHaveBeenCalled();
   });
 
-  it("makes the account's record before reading it", async () => {
+  it("shows a new adult the invite, and makes them nobody's student by it", async () => {
+    const had = h.me;
+    h.me = null as never;
+    h.viewInvite.mockClear();
     const { default: Page } = await import("@/app/join/parent/[token]/page");
     await Page({ params: Promise.resolve({ token: TOKEN }), searchParams: Promise.resolve({}) });
-    expect(h.ensureUserRow).toHaveBeenCalledWith("user_a");
+    h.me = had;
+    expect(h.viewInvite).toHaveBeenCalledWith({ token: TOKEN }, "");
+    expect(h.ensureUserRow).not.toHaveBeenCalled();
   });
 
   it("makes no record for someone an admin is viewing as", async () => {
