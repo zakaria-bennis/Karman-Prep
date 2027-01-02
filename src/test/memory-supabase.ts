@@ -480,7 +480,6 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           const row: Row = {
             id: newId(),
             started_at: new Date().toISOString(),
-            // an exam's row has no such default: one without an answer was never answered
             ...(table === "exam_responses" ? {} : { answered_at: new Date().toISOString() }),
             completed_at: null,
             result: null,
