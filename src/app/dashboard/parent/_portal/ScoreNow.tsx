@@ -69,6 +69,10 @@ export function ScoreNow({ child }: { child: ChildView }) {
   const moved = now - said[0].total;
   const since = all[0].day > from ? `since ${short(dateOf(student, all[0].day))}` : "past month";
   const goal = child.guarantee?.target ?? null;
+  // a line that crosses 1000: the number keeps the room of its longest, so nothing beside it moves under a finger
+  const digits = said.map((p) => String(p.total).length);
+  const room = Math.max(...digits);
+  const steady = Math.min(...digits) < room;
   const values = [...points.map((p) => p.total), ...(goal ? [goal] : [])];
   const low = between(Math.floor((Math.min(...values) - 15) / 50) * 50);
   const high = between(Math.ceil((Math.max(...values) + 10) / 50) * 50);
@@ -83,7 +87,15 @@ export function ScoreNow({ child }: { child: ChildView }) {
         <Left days={student.testIn} />
       </div>
       <p className={styles.big} data-size="score">
-        {at === null ? now : said[at].total}
+        {steady ? (
+          <span style={{ minWidth: `calc(${room}ch - ${room * 0.02}em)`, textAlign: "right" }}>
+            {at === null ? now : said[at].total}
+          </span>
+        ) : at === null ? (
+          now
+        ) : (
+          said[at].total
+        )}
         <small
           className={progress.ticker}
           data-way={moved > 0 ? "up" : moved < 0 ? "down" : "flat"}

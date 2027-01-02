@@ -30,11 +30,11 @@ import styles from "./styles";
 const PAGES = ["Score", "Skills", "Calendar"] as const;
 type PageName = (typeof PAGES)[number];
 
-/** Room for the three pieces at once: a laptop, an iPad on its side (wide.module.css), or paper (print.module.css). */
-const ROOM = "(min-width: 960px), print";
-const roomNow = () => window.matchMedia?.(ROOM).matches ?? false;
-function onRoom(changed: () => void) {
-  const query = window.matchMedia?.(ROOM);
+/** On paper the three pieces stand one after the other (print.module.css). */
+const PAPER = "print";
+const onPaper = () => window.matchMedia?.(PAPER).matches ?? false;
+function turned(changed: () => void) {
+  const query = window.matchMedia?.(PAPER);
   query?.addEventListener("change", changed);
   return () => query?.removeEventListener("change", changed);
 }
@@ -192,7 +192,7 @@ export function Progress({
 }) {
   const child = useChild();
   const { rail, still } = useParent();
-  const all = useSyncExternalStore(onRoom, roomNow, () => false) || rail;
+  const all = useSyncExternalStore(turned, onPaper, () => false) || rail;
   const { student } = child;
   const [span, setSpan] = useState<SpanKey | null>(null);
   // the calendar counts the skills that went up on a day from the recorded moves, never from a guess

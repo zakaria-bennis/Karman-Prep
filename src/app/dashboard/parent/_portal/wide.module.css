@@ -1,9 +1,8 @@
 /*
  * The parent portal on an iPad, a laptop and a large screen. A phone never reads this sheet: every rule stands from
- * 700 wide, and the phone's own look is in the other sheets. Three forms, by the room there is:
+ * 700 wide, and the phone's own look is in the other sheets. Two forms, by the room there is:
  *   the bar        an iPad, or a narrow window: the phone's bar at the foot, real margins at the sides
  *   the rail       from 960 with a mouse
- *   two panes      from 960 on both, so an iPad on its side is laid out like a laptop
  * --room is the height left for a page between its top line and its foot.
  */
 
@@ -32,11 +31,21 @@
 
   /* Ask and Terms: buttons that look like buttons, as on a phone */
   .portal .more.more {
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 12px;
+    position: relative;
+    min-height: 32px;
+    /* its card's title stays level with the card beside it */
+    margin-block: -5px;
+    padding: 0 14px;
+    border-radius: 10px;
     box-shadow: inset 0 0 0 1px var(--lens-edge);
     font-size: 15px;
+  }
+
+  /* a finger has 44 */
+  .portal .more.more::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
   }
 }
 
@@ -60,8 +69,7 @@
 /* a finger: what was drawn for a mouse is as tall as a fingertip */
 @media (min-width: 700px) and (pointer: coarse) {
   .portal .glassBtn,
-  .portal .told,
-  .portal .more.more {
+  .portal .told {
     min-height: 44px;
   }
 
@@ -70,11 +78,9 @@
   }
 }
 
-/* ---- a button is as wide as its words, never as wide as the page ---- */
+/* ---- a page-wide yellow bar is louder than what it says: these are as wide as their words ---- */
 @media (min-width: 700px) {
-  .portal :is(.account, .first, .dayWork, .sessions, .startFrame) .fill,
-  .portal :is(.account, .first) .piece > button,
-  .portal .code > button,
+  .portal :is(.dayWork, .sessions, .startFrame) .fill,
   .portal .startFrame > button {
     justify-self: start;
     width: auto;
@@ -83,11 +89,6 @@
 
   .portal .sessions .fill {
     justify-self: center;
-  }
-
-  .portal .account .stack {
-    display: flex;
-    flex-wrap: wrap;
   }
 }
 
@@ -136,11 +137,6 @@
     max-height: 580px;
   }
 
-  /* neither a score nor practice yet: panels as tall as their few words ask for, not tall and hollow */
-  .portal .home > .halves:has(.noScore):not(:has(li[data-top])) {
-    max-height: 400px;
-  }
-
   .portal .practiced:has(ul) {
     grid-template-rows: auto auto minmax(96px, 1fr);
   }
@@ -177,7 +173,11 @@
   }
 
   .portal .firstPiece > .fill {
-    margin-right: 40%;
+    flex: 1 1 100%;
+  }
+
+  .portal .firstPiece > button:not(.fill) {
+    flex: 1 1 0;
   }
 }
 
@@ -193,70 +193,22 @@
   }
 
   /* no line yet: its few words in the middle of their panel */
-  .portal .progressPage .pieces > :first-child:not(:has([role="slider"])) {
+  .portal .progressPage .pieces > :first-child:not(:only-child, :has([role="slider"])) {
     place-content: center;
   }
 }
 
-/* an iPad on its side has a laptop's room, and its three pieces beside each other (the student's sheet asks for a
-   mouse as well) */
-@media (min-width: 960px) and (hover: none) {
-  .portal .progressPage .pieces {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-  }
-
-  .portal .progressPage .pieces > :first-child {
-    grid-column: 1 / -1;
+/* "No change" is set at 72 and "+40" at 96: both keep the taller line, so the card never jumps under a finger */
+@media (min-width: 700px) {
+  .portal .progressPage .pieces h2 + p[data-long] {
+    line-height: 1.3333;
   }
 }
 
-/* three beside each other from 1100, with a finger or a mouse: a laptop's page enlarged to 125% has them too */
-@media (min-width: 1100px) and (max-width: 1399px), (min-width: 1100px) and (hover: none) {
-  .portal .progressPage .pieces {
+/* a laptop's page enlarged: the pieces are as wide as what stands under them */
+@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+  .portal .progressPage .pieces.pieces {
     max-width: none;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
-  }
-
-  .portal .progressPage .pieces > :first-child {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .portal .progressPage .pieces > :nth-child(2) {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .portal .progressPage .pieces > :nth-child(3) {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-
-/* ---- Schedule: what is next and the hours at the left, every session at the right, its buttons near its day ---- */
-@media (min-width: 960px) {
-  .portal .schedule:has(> .next) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 1fr;
-  }
-
-  .portal .schedule[data-hours]:has(> .next) {
-    grid-template-rows: auto auto 1fr;
-  }
-
-  .portal .schedule:has(> .next) > .next {
-    min-height: clamp(290px, var(--room) - 200px, 440px);
-  }
-
-  .portal .schedule:has(> .next):not([data-hours]) > .next {
-    min-height: clamp(290px, var(--room), 520px);
-  }
-
-  .portal .schedule:has(> .next) > .sessions {
-    grid-area: 1 / 2 / -1 / 3;
-    /* the row under the left column is there only for a long list: a short one ends where that column does */
-    margin-bottom: var(--pad);
   }
 }
 
@@ -307,26 +259,12 @@
   }
 }
 
-/* ---- Account: one column in the middle on an iPad held upright, two from there ---- */
+/* ---- Account: a switch is 32 tall, and a finger has the whole row's height round it ---- */
 @media (min-width: 700px) {
-  .portal .account.account.account {
-    max-width: 640px;
-    margin-inline: auto;
-  }
-
-  /* the switch is 32 tall: a finger has the whole row's height round it */
   .portal .account [role="switch"]::after {
     content: "";
     position: absolute;
     inset: -8px;
-  }
-}
-
-@media (min-width: 960px) {
-  .portal .account.account.account {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    max-width: none;
   }
 }
 
