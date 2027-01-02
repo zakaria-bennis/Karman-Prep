@@ -1,0 +1,65 @@
+[
+  {
+    "id": "wide-parent-report",
+    "title": "iPad on its side: the report of one day",
+    "text": [
+      "The left card was mostly empty, and the exam and the tutor's words were pushed under the bar.",
+      "Work, exam and the tutor's words stand on the left, what was practiced on the right, both equally tall. The whole day is there without scrolling."
+    ],
+    "picture": "wide-parent-report.jpg"
+  },
+  {
+    "id": "wide-parent-children",
+    "title": "iPad on its side: a parent with three children",
+    "text": [
+      "A long name broke onto two lines, and the homework was hidden behind the bar.",
+      "Every name has the room it needs on one line, and the whole first page is seen at once."
+    ],
+    "picture": "wide-parent-children.jpg"
+  },
+  {
+    "id": "wide-parent-paper",
+    "title": "The same report on paper",
+    "text": [
+      "It printed pale grey, on two pages, with the bar on top of the text and no name.",
+      "It prints in dark ink on one page, with the child's name at the top."
+    ],
+    "picture": "wide-parent-paper.jpg"
+  },
+  {
+    "id": "wide-parent-welcome",
+    "title": "Laptop: the first thing a new parent sees",
+    "text": [
+      "The card stood high and to the left, with two small buttons under each other.",
+      "The card stands in the middle of the view, and the two smaller choices share one row."
+    ],
+    "picture": "wide-parent-welcome.jpg"
+  },
+  {
+    "id": "wide-parent-progress",
+    "title": "Laptop with the page enlarged to 125%: progress",
+    "text": [
+      "The score line stood in a narrow strip in the middle of the page.",
+      "It is as wide as the page, so each exam on the line is easier to see and to touch."
+    ],
+    "picture": "wide-parent-progress.jpg"
+  },
+  {
+    "id": "wide-parent-booking",
+    "title": "iPad on its side: booking when the tutor has no times",
+    "text": [
+      "A wide, mostly empty window, with no cross to close it.",
+      "The window is as large as its words, and has a cross."
+    ],
+    "picture": "wide-parent-booking.jpg"
+  },
+  {
+    "id": "wide-parent-guarantee",
+    "title": "iPad on its side: the guarantee before it starts",
+    "text": [
+      "One card took half the row and left a hole beside it.",
+      "It is as wide as the card under it."
+    ],
+    "picture": "wide-parent-guarantee.jpg"
+  }
+]
