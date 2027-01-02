@@ -11,5 +11,7 @@
   {"id": "phone-admin-classes", "title": "Admin: placing a student in a class", "text": ["The Place button was small and alone under the list of classes.", "The list and its button share one line."], "picture": "admin-classes.jpg"},
   {"id": "phone-admin-class", "title": "Admin: one class", "text": ["The class name broke in two beside three things, and the students' names into three lines.", "The class name has its own line with the buttons under it, and names are read whole."], "picture": "admin-class.jpg"},
   {"id": "phone-admin-message", "title": "Admin: a conversation with a parent", "text": ["The button pushed the parent's name into two lines.", "The name has the line, and the button is full width under it."], "picture": "admin-message.jpg"},
-  {"id": "phone-admin-private", "title": "Admin: private hours", "text": ["Used, booked and left broke into two lines.", "They are read in one line."], "picture": "admin-private.jpg"}
+  {"id": "phone-admin-private", "title": "Admin: private hours", "text": ["Used, booked and left broke into two lines.", "They are read in one line."], "picture": "admin-private.jpg"},
+  {"id": "phone-admin-schools", "title": "Admin: schools that asked for a call", "text": ["Two buttons that belong together sat on two lines, mixed with the date.", "The date comes first, then the two buttons side by side."], "picture": "admin-schools.jpg"},
+  {"id": "phone-studio-note", "title": "Page Studio on a small phone: leave a note", "text": ["The whole screen slid sideways, and the button's words broke in two.", "Everything fits, and each button has one line of words."], "picture": "studio-note.jpg"}
 ]
