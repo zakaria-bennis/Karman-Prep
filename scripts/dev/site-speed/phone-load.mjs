@@ -20,7 +20,7 @@
 // the day's card has been seen already, as on every later visit.
 //
 // --film keeps the picture at 0.5, 1, 1.5, 2, 3, 4, 5, 6 and 8 seconds of one visit as NAME-SIDE.jpg, side by side.
-// --check fails when a screen is over its limit in phone-limits.json.
+// --check fails when a screen is over its limit in phone-limits.json, which gives the reason where one is higher.
 import { chromium } from "playwright";
 import { X509Certificate, createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -336,7 +336,7 @@ if (has("check")) {
   // a screen named in the file may be over a general limit for the reason written beside it, never over its own
   const own = JSON.parse(readFileSync(new URL("./phone-limits.json", import.meta.url), "utf8"));
   const over = rows.flatMap((row) =>
-    Object.entries({ ...LIMITS, ...own[`${row.area}: ${row.name}`] })
+    Object.entries({ ...LIMITS, ...own.every, ...own[`${row.area}: ${row.name}`] })
       .filter(([n, most]) => typeof most === "number" && row.cold[n] > most)
       .map(
         ([n, most]) => `${row.area}: ${row.name} [${row.side}] ${n} ${row.cold[n]}, limit ${most}`

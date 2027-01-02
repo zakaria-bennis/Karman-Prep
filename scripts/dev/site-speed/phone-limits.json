@@ -1,0 +1,28 @@
+{
+  "//": "What phone-load.mjs --check holds each screen to, beside the general limits at the head of its LIMITS: words (ms until the page can be read) everywhere, and a higher limit only where a reason stands. Measured 2027-01-02 on a test computer set as a slow phone (--paced, three visits, lanes 1); blocked is what a computer without a graphics card needs.",
+  "every": { "words": 2000, "script": 600 },
+  "website: Home": {
+    "blocked": 1100,
+    "why": "the living valley starts once the page answers taps; without a graphics card its drawing is counted here"
+  },
+  "website: Program": { "blocked": 600, "why": "as on Home" },
+  "website: Pricing": { "blocked": 550, "why": "as on Home" },
+  "website: Free practice test": { "blocked": 500, "why": "as on Home" },
+  "website: Sign in": { "blocked": 450, "why": "as on Home, with the sign-in form's own code" },
+  "student: Home": {
+    "blocked": 1300,
+    "script": 950,
+    "why": "the whole portal wakes at once: every tab shares one page"
+  },
+  "student: Library": {
+    "blocked": 1000,
+    "script": 1350,
+    "why": "as on Home, with the living shelves"
+  },
+  "student: Progress": { "blocked": 900, "script": 1150, "why": "as on Home" },
+  "student: Mistake Log": { "blocked": 1000, "script": 1150, "why": "as on Home" },
+  "parent: Home": { "blocked": 550, "why": "the whole portal wakes at once" },
+  "parent: Schedule": { "blocked": 550, "why": "the whole portal wakes at once" },
+  "school: Today": { "blocked": 450, "why": "the whole portal wakes at once" },
+  "admin: Today": { "blocked": 550, "why": "the whole portal wakes at once" }
+}
