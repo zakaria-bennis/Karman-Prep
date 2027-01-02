@@ -93,11 +93,21 @@ it("stays at the newest message when the window gets smaller", async () => {
   vi.unstubAllGlobals();
 });
 
-it("says so when a message can hold no more", () => {
-  type("a".repeat(3999));
-  expect(screen.queryByText(/4,000 characters/)).toBeNull();
+it("keeps a text too long for one message whole, says by how much, and sends it once it fits", async () => {
+  calls.write.mockClear().mockResolvedValue({ ok: true });
+  expect(box()).not.toHaveAttribute("maxlength");
+  type("a".repeat(4012));
+  expect(box().value).toHaveLength(4012);
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "12 characters too long. One message can hold 4,000."
+  );
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  fireEvent.submit(box().closest("form")!);
+  expect(calls.write).not.toHaveBeenCalled();
   type("a".repeat(4000));
-  expect(screen.getByRole("status")).toHaveTextContent(/4,000 characters/);
+  expect(screen.queryByText(/too long/)).toBeNull();
+  await act(async () => send());
+  expect(calls.write).toHaveBeenCalledOnce();
 });
 
 it("has the words begun there still, after another chat and after a reload", async () => {

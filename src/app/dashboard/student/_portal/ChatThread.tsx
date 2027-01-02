@@ -19,7 +19,7 @@ import {
   type Thread,
 } from "./chatStore";
 import styles from "./chat.module.css";
-import { FullWords } from "./ChatFull";
+import { isTooLong, TooLong } from "./ChatFull";
 import { openKey } from "./chatOpen";
 import { useSeenGoing, whyNot } from "./chatRefused";
 import { unsent } from "./chatUnsent";
@@ -247,7 +247,7 @@ export default function ChatThread({
   useEffect(() => chat.opened(thread.id), [thread.id, ready]);
 
   const send = (body: { text?: string }) => {
-    if (!ready) return;
+    if (!ready || isTooLong(draft, MESSAGE_MAX)) return;
     chat.send(thread.id, { ...body, question: held ?? undefined, replyTo: replyTo ?? undefined });
     setDraft("");
     setReplyTo(null);
@@ -551,7 +551,7 @@ export default function ChatThread({
               </button>
             </p>
           )}
-          <FullWords words={draft} max={MESSAGE_MAX} />
+          <TooLong words={draft} max={MESSAGE_MAX} />
           <form
             className={styles.write}
             onSubmit={(e) => {
@@ -609,14 +609,13 @@ export default function ChatThread({
               }}
               placeholder={held ? "Say what you need help with" : "Message"}
               aria-label="Message"
-              maxLength={MESSAGE_MAX}
               enterKeyHint="send"
             />
             <button
               type="submit"
               className={styles.send}
               aria-label="Send"
-              disabled={!ready || (!draft.trim() && !held)}
+              disabled={!ready || (!draft.trim() && !held) || isTooLong(draft, MESSAGE_MAX)}
             >
               <svg viewBox="0 0 24 24" width="20" height="20">
                 <path d="M12 19V5.500M6 11l6-6 6 6" />
