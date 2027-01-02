@@ -196,7 +196,7 @@ describe("FigureChoices", () => {
     const choice = (l: string) => screen.getByRole("button", { name: new RegExp(`^Choice ${l}`) });
     expect(choice("B")).toHaveAttribute("aria-pressed", "true");
     expect(choice("A")).toHaveAttribute("aria-pressed", "false");
-    expect(choice("C")).toBeDisabled();
+    expect(choice("C")).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Restore choice C" }));
     expect(onToggleCrossed).toHaveBeenCalledWith("C");
     fireEvent.click(screen.getByRole("button", { name: "Cross out choice A" }));
@@ -331,7 +331,7 @@ describe("student surfaces draw figure choices", () => {
     expect(screen.queryByText("Graph C")).toBeNull();
     // Elimination is kept.
     fireEvent.click(screen.getByRole("button", { name: "Cross out choice C" }));
-    expect(buttons[2]).toBeDisabled();
+    expect(buttons[2]).toHaveAttribute("aria-disabled", "true");
   });
 
   it("ActiveQuizScreen draws figure choices and keeps selection", () => {
