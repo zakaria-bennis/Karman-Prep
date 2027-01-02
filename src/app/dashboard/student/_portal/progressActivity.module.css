@@ -564,7 +564,7 @@
 
 /* a laptop: the calendar and the streak share one screen. The weeks share one height, whether a month
    has five of them or six, so turning a month moves nothing; on a low screen they close up */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .calendar[data-own] {
     gap: 12px;
     padding: 14px 18px 18px;
@@ -572,7 +572,7 @@
 
   .calendar[data-own] .grid {
     grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
-    height: clamp(195px, var(--win-h, 100dvh) - 525px, 70cqi);
+    height: clamp(195px, var(--win-h, 100dvh) - 525px - var(--bar, 0px), 70cqi);
   }
 
   .calendar[data-own] .day {

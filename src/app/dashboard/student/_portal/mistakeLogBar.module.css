@@ -181,7 +181,7 @@
 }
 
 /* on a phone or a tablet it ends above the bar at the screen's foot */
-@media (max-width: 959px), (hover: none) {
+@media (max-width: 959px) {
   .bar:not([data-wide]) .menu {
     max-height: max(260px, calc(var(--win-h, 100dvh) - 420px));
   }

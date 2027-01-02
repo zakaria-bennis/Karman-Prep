@@ -689,6 +689,24 @@
   stroke-linejoin: round;
 }
 
+/* a low window: the domains under these start on the first screen */
+@media (min-width: 960px) and (max-height: 920px) {
+  .modes {
+    gap: 4px;
+    padding: 14px 24px;
+  }
+
+  .modes ul {
+    gap: 0 4px;
+    margin-bottom: -6px;
+  }
+
+  .mode {
+    min-height: 60px;
+    padding-block: 6px;
+  }
+}
+
 /* a phone's small words are one size */
 @media (max-width: 599px) {
   .today .streak,

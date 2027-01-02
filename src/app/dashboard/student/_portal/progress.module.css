@@ -606,7 +606,7 @@
 }
 
 /* one screen tall there, so its insides can ask how tall it is: a low window and larger text come to the same */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .score[data-wide] {
     container-type: size;
   }

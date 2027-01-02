@@ -159,6 +159,13 @@
   }
 }
 
+/* under a finger every Start on the shelves is 44 tall (a phone's stay as they were approved) */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .start.start {
+    min-height: 44px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .skill:hover b {
     text-decoration: underline;

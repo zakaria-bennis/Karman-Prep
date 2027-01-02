@@ -718,11 +718,11 @@
 }
 
 /* with room: the left beside the right, and both reach down the screen */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .homework {
     grid-template-columns: 320px minmax(0, 1fr);
     grid-template-rows: var(--from-class,) auto minmax(0, 1fr);
-    min-height: calc(var(--win-h, 100dvh) - 88px);
+    min-height: calc(var(--win-h, 100dvh) - 88px - var(--bar, 0px));
   }
 
   /* what a school class puts on top (ClassMeetings.tsx) takes a row before the others */
@@ -758,6 +758,59 @@
   .main:has(.dayBody:empty),
   .main:has(.nothing) {
     align-self: start;
+  }
+
+  /* so does a taught student's day with the Challenge and the Daily 10 alone: under them stood an empty pane */
+  .homework:not([data-whole]) .main:not(:has(.list, .done)) {
+    align-self: start;
+  }
+}
+
+/* a low window, a small laptop's or a tablet's on its side: the exam's strip and the ring give way, so the day's
+   tasks, the next class and what to do next all stand on the first screen */
+@media (min-width: 960px) and (max-height: 860px) {
+  .homework .exam {
+    min-height: 112px;
+  }
+
+  .side:not([data-planned]) {
+    padding-block: 16px;
+  }
+
+  .side:not([data-planned]) > .ring {
+    zoom: 0.7;
+  }
+
+  .homework .classButton {
+    margin-top: 4px;
+  }
+}
+
+/* a tall window with a short day: its few pieces take some of the room, instead of leaving half the pane empty */
+@media (min-width: 700px) and (min-height: 880px) {
+  .homework .dayBody > .list:not(:has(> :nth-child(5))) > li > .work {
+    min-height: 88px;
+  }
+
+  .homework .lead > * {
+    min-height: 132px;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 1040px) {
+  .homework .dayBody > .list:not(:has(> :nth-child(5))) > li > .work {
+    min-height: 100px;
+  }
+
+  .homework .lead > * {
+    min-height: 148px;
+  }
+}
+
+/* a large screen: the left grows with the page */
+@media (min-width: 1600px) {
+  .homework {
+    grid-template-columns: 384px minmax(0, 1fr);
   }
 }
 

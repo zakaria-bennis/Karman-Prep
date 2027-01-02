@@ -71,6 +71,7 @@ import { DAILY } from "./play/demo-questions";
 import { demoOf } from "./play/requestOf";
 import { isLocked } from "@/lib/portal/locks";
 import { say } from "./say";
+import { useWide as useWideScreen } from "./folders/useWide";
 import { useStill } from "@/lib/painting/useStill";
 import { usesKeys } from "./keepFocus";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -111,7 +112,7 @@ export default function MistakeLogWhenRead(props: Props) {
 }
 
 function MistakeLog({
-  rail,
+  rail: menuRail,
   student,
   flags,
   onSkill,
@@ -129,6 +130,9 @@ function MistakeLog({
   onSkill: (found: Found) => void;
   onTrail: (trail: Trail | null) => void;
 }) {
+  // a tablet on its side keeps the menu at its foot, and has the computer's log: the list and what is open beside it
+  const wideScreen = useWideScreen();
+  const rail = menuRail || wideScreen;
   const still = useStill();
   const skills = useSkills();
   const portal = usePortalData();

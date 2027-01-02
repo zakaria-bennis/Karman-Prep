@@ -244,7 +244,7 @@
 }
 
 /* ---- with room: the lesson at the left, everything else beside it ---- */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .page {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     grid-template-rows: auto auto;
@@ -294,7 +294,7 @@
 }
 
 /* the film is the largest thing on the page */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .page[data-film] {
     grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   }
@@ -346,5 +346,21 @@
     gap: 12px;
     min-height: 64px;
     padding: 8px 12px;
+  }
+}
+
+/* a low window: the skill's page ends on the first screen */
+@media (min-width: 960px) and (max-height: 860px) {
+  .level {
+    gap: 14px;
+    padding: 18px 20px;
+  }
+}
+
+/* a tablet held up: the one main button is a button, not a bar across the page */
+@media (min-width: 700px) and (max-width: 959px) {
+  .page .start {
+    justify-self: center;
+    width: min(100%, 420px);
   }
 }

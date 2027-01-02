@@ -678,7 +678,7 @@
 /* with room: the log has the page to itself until something is picked. Then it draws in to the left
    and what was picked comes in at the right. Each is as tall as the screen and scrolls inside itself,
    so the page never scrolls (72 above the panes, 16 below). */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .mistakes {
     position: relative;
     display: block;
@@ -686,7 +686,7 @@
 
   .log,
   .reading {
-    height: calc(var(--win-h, 100dvh) - 88px);
+    height: calc(var(--win-h, 100dvh) - 88px - var(--bar, 0px));
     min-height: 480px;
   }
 
@@ -727,7 +727,7 @@
 
 /* on a phone or a tablet the log is as tall as the room between the page's title and the bar at the foot (84
    above, 88 below), and its list scrolls inside it, so the mistake set is always there */
-@media (max-width: 959px) and (min-height: 500px), (hover: none) and (min-height: 500px) {
+@media (max-width: 959px) and (min-height: 500px) {
   .log {
     height: calc(var(--win-h, 100dvh) - 172px - max(12px, env(safe-area-inset-bottom, 0px)));
     min-height: 440px;

@@ -29,6 +29,7 @@ import type { SpanKey } from "./ProgressGraph";
 import ProgressScore from "./ProgressScore";
 import ProgressStreak from "./ProgressStreak";
 import { useStudent } from "./portalData";
+import { useWide } from "./folders/useWide";
 import { useStill } from "@/lib/painting/useStill";
 
 export { STUDENTS, type StudentKey };
@@ -36,7 +37,7 @@ export { STUDENTS, type StudentKey };
 const PAGES = ["Score", "Activity", "Calendar"] as const;
 
 export default function Progress({
-  rail,
+  rail: menuRail,
   student: key,
   stat,
   onStat,
@@ -56,6 +57,9 @@ export default function Progress({
   /** Whether the student is on the Free plan, which has no predicted score. */
   free: boolean;
 }) {
+  // a tablet on its side keeps the menu at its foot, and has the computer's page
+  const wide = useWide();
+  const rail = menuRail || wide;
   const still = useStill();
   const student: Student = useStudent(key);
   const logs = useMemo(() => activity(student), [student]);
