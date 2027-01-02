@@ -1,0 +1,20 @@
+[
+  {
+    "id": "wide-loading-laptop",
+    "title": "Waiting for a page on a laptop",
+    "text": [
+      "While a page loaded, one big panel with gray bars stood there, and then everything jumped into other places.",
+      "Now the empty panels already stand exactly where the page will be. It fills in, and nothing moves. The same in the student, tutor, parent and admin portals, the quiz and the exams."
+    ],
+    "picture": "wide-loading-laptop.jpg"
+  },
+  {
+    "id": "wide-loading-ipad",
+    "title": "Waiting for a page on an iPad",
+    "text": [
+      "On an iPad the waiting page was one list of gray bars, whatever page was coming.",
+      "Now each page waits in its own shape, held upright or on its side, with even room at both sides."
+    ],
+    "picture": "wide-loading-ipad.jpg"
+  }
+]
