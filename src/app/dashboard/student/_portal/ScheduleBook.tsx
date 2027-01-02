@@ -451,32 +451,34 @@ export default function Book({
               {looking ? (
                 <p className={styles.shut}>Opening {tutorFirst()}&rsquo;s calendar</p>
               ) : day !== null && today && today.slots.length > 0 && !today.why ? (
-                <ul
-                  className={styles.times}
-                  ref={times}
-                  tabIndex={timeStop === undefined ? 0 : undefined}
-                  onKeyDown={walk}
-                  aria-label={`Times, ${dateLong(day)}`}
-                >
-                  {today.slots.map(({ t, open }) => (
-                    <li key={t}>
-                      <button
-                        type="button"
-                        aria-pressed={t === start}
-                        tabIndex={t === timeStop ? 0 : -1}
-                        disabled={!open}
-                        data-sky={skyOf(t)}
-                        aria-label={open ? clock(t) : `${clock(t)}, not available`}
-                        onClick={(e) => {
-                          press(e.currentTarget);
-                          setTime(t);
-                        }}
-                      >
-                        {clock(t)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <div className={styles.room}>
+                  <ul
+                    className={styles.times}
+                    ref={times}
+                    tabIndex={timeStop === undefined ? 0 : undefined}
+                    onKeyDown={walk}
+                    aria-label={`Times, ${dateLong(day)}`}
+                  >
+                    {today.slots.map(({ t, open }) => (
+                      <li key={t}>
+                        <button
+                          type="button"
+                          aria-pressed={t === start}
+                          tabIndex={t === timeStop ? 0 : -1}
+                          disabled={!open}
+                          data-sky={skyOf(t)}
+                          aria-label={open ? clock(t) : `${clock(t)}, not available`}
+                          onClick={(e) => {
+                            press(e.currentTarget);
+                            setTime(t);
+                          }}
+                        >
+                          {clock(t)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : (
                 <p className={styles.shut}>
                   {today?.why === "week"

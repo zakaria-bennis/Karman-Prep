@@ -154,7 +154,7 @@
 
 /* a laptop or an iPad on its side is wide and low: as on the page a parent pays on, what they get stands at the
    left, all of it, and the price with its button at the right, both as tall as each other */
-@media (min-width: 800px) and (max-height: 960px) {
+@media (min-width: 800px) and (min-height: 500px) and (max-height: 960px) {
   .sheet:not(.note) {
     width: min(880px, 100% - 48px);
     gap: 14px;

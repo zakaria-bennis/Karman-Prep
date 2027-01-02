@@ -8,7 +8,7 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-  container-type: inline-size;
+  container: book / inline-size;
 }
 
 /* the calendar, and beside it (when the pane is wide) the length and the open times */
@@ -18,7 +18,7 @@
   align-items: start;
 }
 
-@container (min-width: 640px) {
+@container book (min-width: 640px) {
   .pick {
     grid-template-columns: clamp(336px, 56cqi, 400px) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
@@ -40,10 +40,23 @@
     grid-row: 1 / span 2;
   }
 
-  .pick .times {
+  /* what is left under the month's name, and in it whole rows of times (48 and the gap of 8): none is cut in half */
+  .pick .room {
+    display: block;
     flex: 1 1 0;
-    max-height: none;
     min-height: 0;
+    container-type: size;
+  }
+
+  .pick .times {
+    max-height: 100cqh;
+    max-height: calc(round(down, 100cqh + 4px, 56px) - 4px);
+    scroll-snap-type: y proximity;
+    scroll-padding: 2px;
+  }
+
+  .pick .times li {
+    scroll-snap-align: start;
   }
 }
 
@@ -327,6 +340,10 @@
 .day[data-sat][aria-pressed="true"] > span {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+.room {
+  display: contents;
 }
 
 /* ---- the times, in a list that scrolls on its own; each wears the color of its sky ---- */
