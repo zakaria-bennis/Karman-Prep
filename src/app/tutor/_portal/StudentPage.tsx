@@ -71,6 +71,7 @@ function Skills({ v }: { v: StudentView }) {
                   counts={LEVEL_NAMES.map(
                     (_, at) => skills.filter((k) => level(k.name) === at).length
                   )}
+                  begun={skills.filter((k) => !level(k.name) && v.skills[k.name]?.tried).length}
                 />
                 <ul className={s.gems}>
                   {skills.map((k) => (

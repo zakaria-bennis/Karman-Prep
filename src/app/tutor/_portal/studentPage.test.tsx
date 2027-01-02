@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // What a tutor changes on a student's page is still there after looking at another view, or opening Assign and
 // coming back: the page was read before the change. The dev sample's own student.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SKILLS72 } from "@/lib/skills/ids72";
 import { sampleStudent, sampleTutor } from "@/app/dev/tutor-tour/sample";
 
 const NOW = Date.now();
@@ -128,4 +129,15 @@ it("a status still owed has the day its session began, also when it ended past m
   await openOn("Statuses", { notesDue });
   const day = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   expect(screen.getByText(`Session ${day}`)).toBeInTheDocument();
+});
+
+it("a group's summary counts the skills in progress apart from those not started, as its list does", async () => {
+  const [one, two] = SKILLS72.filter((k) => k.domain === "Algebra");
+  const at = (level: number, tried = true) => ({ level, tried, questions: 1 });
+  await openOn("Skills", { skills: { [one.name]: at(0), [two.name]: at(3) } });
+  const group = screen.getByRole("region", { name: /^Algebra/ });
+  const left = SKILLS72.filter((k) => k.domain === "Algebra").length - 2;
+  expect(within(group).getAllByRole("img")[0]).toHaveAccessibleName(
+    `0 Platinum, 1 Gold, 0 Silver, 0 Bronze, 1 In progress, ${left} Not started`
+  );
 });

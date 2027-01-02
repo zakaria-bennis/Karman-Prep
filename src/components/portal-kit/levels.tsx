@@ -32,13 +32,19 @@ export function ringOf(counts: number[]): string {
   return `conic-gradient(from 0deg, ${stops.join(", ")})`;
 }
 
-const said = (counts: number[]) =>
-  TOP_DOWN.map((level) => `${counts[level] ?? 0} ${LEVELS[level]}`).join(", ");
+/** How many stand in each place, the lowest first. `begun`: how many of those at level 0 are in progress. */
+const placed = ([none = 0, ...rest]: number[], begun: number) => [none - begun, begun, ...rest];
+
+/** In progress is told from Not started where it was counted. */
+const said = (counts: number[], begun?: number) =>
+  begun === undefined
+    ? TOP_DOWN.map((level) => `${counts[level] ?? 0} ${LEVELS[level]}`).join(", ")
+    : PLACES.map(({ name, at }) => `${placed(counts, begun)[at] ?? 0} ${name}`).join(", ");
 
 /** One band cut by level, Platinum first. `counts` runs from Not started to Platinum. */
-export function LevelBand({ counts }: { counts: number[] }) {
+export function LevelBand({ counts, begun }: { counts: number[]; begun?: number }) {
   return (
-    <span className={lib.band} role="img" aria-label={said(counts)}>
+    <span className={lib.band} role="img" aria-label={said(counts, begun)}>
       {TOP_DOWN.map((level) => (
         <i key={level} data-level={level} style={{ flexGrow: counts[level] ?? 0 }} />
       ))}
@@ -47,9 +53,17 @@ export function LevelBand({ counts }: { counts: number[] }) {
 }
 
 /** The Library's ring, cut by level, with a number in the middle. */
-export function LevelRing({ counts, children }: { counts: number[]; children: ReactNode }) {
+export function LevelRing({
+  counts,
+  begun,
+  children,
+}: {
+  counts: number[];
+  begun?: number;
+  children: ReactNode;
+}) {
   return (
-    <div className={`${lib.ring} ${kit.levelRing}`} role="img" aria-label={said(counts)}>
+    <div className={`${lib.ring} ${kit.levelRing}`} role="img" aria-label={said(counts, begun)}>
       <i style={{ background: ringOf(counts) }} />
       <p>{children}</p>
     </div>
@@ -59,8 +73,7 @@ export function LevelRing({ counts, children }: { counts: number[]; children: Re
 /** Each place a skill can stand, with its mark and its count, the best first. `begun`: how many of those at level 0
  *  are in progress. */
 export function LevelKey({ counts, begun }: { counts: number[]; begun: number }) {
-  const [none = 0, ...rest] = counts;
-  const by = [none - begun, begun, ...rest];
+  const by = placed(counts, begun);
   return (
     <ul className={lib.key}>
       {PLACES.map(({ name, at, level }) => (
