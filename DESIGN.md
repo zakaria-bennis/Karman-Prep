@@ -38,7 +38,7 @@ commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 | -------------------------- | ------------------ | --------------------- | --------------------- |
 | Text                       | `--ink`            | `#1d1a22`             | `#f6f1e7`             |
 | Quiet text                 | `--soft`           | ink at 90%            | ink at 90%            |
-| The action color (the 10)  | `--go` / `--on-go` | `#0a5a43` / `#fffdf8` | `#8fe6c3` / `#0d241c` |
+| The action color (the 10)  | `--go` / `--on-go` | `#e88e1a` / `#24160a` | `#f9b548` / `#24160a` |
 | Level: Bronze              | `--level-bronze`   | `#dcebff`             | the same              |
 | Level: Silver              | `--level-silver`   | `#9cc3ff`             | the same              |
 | Level: Gold                | `--level-gold`     | `#5f9dff`             | the same              |
@@ -52,7 +52,8 @@ commit 08c8c76.** A new shared token goes in `src/app/tokens.css`.
 | An empty bar or ring       | `--track`          | ink at 10%            | ink at 10%            |
 | Hover wash                 | `--hover`          | white at 13%          | white at 6%           |
 
-Gold is the accent of the public site and of tutor and admin main buttons at night; it is never orange.
+The action color is the yellow of Karman's logo, one for the website and every portal (founder, 2026-12-17;
+`src/app/brand-buttons.css`). Only a screen's one main action wears it, and it is never the color of words.
 Color carries meaning through a pill, a mark or a bar's own fill, never through a tinted card.
 
 **To be replaced:** seven reds in use (`#c8372d`, `#d63046`, `#d8483d`, `#d83a4a`, `#e0425f`, `#f0412f`,
@@ -67,7 +68,8 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
   and the two or three large words of a hero card. Nothing else. Fredoka (`--fun`, Schedule's pay sheet)
   is **to be replaced**.
 - Sizes: **13, 16, 20**. 13 for labels and second lines, 16 for body and controls, 20 for a panel
-  heading. The page title is 20 on a phone and 30 on a desktop (`P/shell.module.css`, `.title`).
+  heading. A page's own name is 16 at weight 650, in one line of glass 34 tall (`K/PageBar.tsx`; founder,
+  2026-12-27: "the bar before it stood too tall").
 - Weights: **500 and 600**. 700 only for the page title and a pill.
 - Big numbers: Nunito 750, `tabular-nums lining-nums`, at 30 (a fact), 44 (a ring's middle) or 56 (the
   one hero number of a screen). The predicted score on Progress is 96 (76 on a phone).
@@ -101,7 +103,7 @@ radio, check, caret) becomes `--p2`. `--soft` at 84% (Settings) and 74% (Schedul
 | A round icon button, an avatar                                                         | 50%                         |
 | A sheet                                                                                | 24 (24 24 0 0 on a phone)   |
 
-**To be replaced:** 12, 14 and 18 on controls; `--r-lens: 16px` in the shell and
+**To be replaced:** 18, 22 and fully round on buttons with words; `--r-lens: 16px` in the shell and
 10 in the Library (two values under one name: the Library's 10 is the standard, the shell's 16 is the
 menu's own and gets its own name).
 
@@ -131,25 +133,25 @@ One primary, one quiet, one danger. All three are classes in `K/kit.module.css`,
 |               | Primary `kit.go`                                                                                             | Quiet `kit.quiet`                                                 | Danger `kit.danger`               |
 | ------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------- |
 | Use           | the one main action of a screen                                                                              | everything else that is a button                                  | delete, cancel a plan, sign out   |
-| Size          | 44 tall, padding `0 20px`, corner 22                                                                         | the same                                                          | the same                          |
+| Size          | 44 tall, padding `0 20px`, corner 12                                                                         | the same                                                          | the same                          |
 | Type          | 600 16px                                                                                                     | the same                                                          | the same                          |
 | Fill          | `--go`, text `--on-go`                                                                                       | light: ink 6%; dark: none; both a 1px `--lens-edge`; text `--ink` | `--down`, text `#fffdf8`          |
 | Hover (mouse) | brightness 1.08                                                                                              | light: ink 10%; dark: `--hover`                                   | brightness 1.08                   |
 | Press         | `scale(0.96)` (none under reduced motion) and the fill darkens: `--go` 86% with ink                          | the same; fill ink 14%                                            | the same; `--down` 86% with black |
 | Focus         | the focus ring (section 10)                                                                                  | the same                                                          | the same                          |
 | Disabled      | opacity 0.5, no pointer                                                                                      | the same                                                          | the same                          |
-| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                                                          | not used                          |
+| Loading       | `aria-busy="true"`: the words stay, unseen, so the button keeps its width; an 18px ring turns in their place | the same                                                          | the same                          |
 
 - One primary per screen. A second action beside it is quiet.
 - Full width on a phone when it is the screen's main action (`width: 100%`); never wider than its panel.
 - A press is felt at once: the scale runs on `--t-press` with `--out`.
 - A button that starts something slow sets `aria-busy` the moment it is pressed and ignores further
   presses until it is done.
-- Round icon buttons are 44 by 44, corner 50%, press `scale(0.92)`, with an `aria-label`.
-- A segmented choice (filters, views, spans) is the Library's: `filter` in `P/library.module.css`. A
-  glass tray, buttons 44 tall with corner `--r-lens`, and a lens that slides to the choice on the
-  `SLIDE` spring.
-- A row that opens something: hover `--hover`, press `scale(0.985)`, a chevron that moves 3px on hover.
+- Round icon buttons are `IconButton` (`K/pieces.tsx`): 44 by 44, corner 50%, press `scale(0.92)`, with an `aria-label`.
+- A segmented choice (filters, views, spans) is `Seg` (`K/Seg.tsx`): a tray, choices 44 tall with corner 10,
+  and a lens that slides to the choice on the `SLIDE` spring. Arrow keys move it.
+- A row that opens something is `Row` (`K/pieces.tsx`): hover `--hover`, press `scale(0.985)`, a chevron that
+  moves 3px on hover.
 
 **To be replaced** (each becomes `kit.go`, `kit.quiet` or `kit.danger`):
 `.schedule .go`, `.schedule .join`, `.left .plus` (48 tall), `.pay .go` and `.pay .second`
@@ -165,7 +167,7 @@ base edge, hover lift), `.homework .classButton`,
 
 - A link in a sentence: `color: var(--ink)`, weight 600, underline 1.5px, offset 3px. Never color alone.
 - A "more" link beside a heading: plain words and a chevron; the chevron moves 3px on hover.
-- Back: the shell's `Where` (`P/Where.tsx`) on a sub-page; the glass `back` pill elsewhere.
+- Back: the page's bar, `PageBar` (`K/PageBar.tsx`), in every portal: "Library / Math".
 - A link gets the same focus ring and the same 44px touch height as a button.
 
 ## 9. Inputs
@@ -258,7 +260,8 @@ they are (section 1), unused by new code.
 - **Loading a panel:** a skeleton the size of what is coming (a `--track` block, corner `--r-lens`), with
   `role="status"` and `aria-label="Loading"`. Never a spinner in the middle of a page, never a layout
   that moves when the content lands.
-- **Loading a page:** a `loading.tsx` that draws the shell and skeleton panels.
+- **Loading a page:** a `loading.tsx` that draws the shell and the page's own outline. On a phone each page has its
+  measured one in `K/loadingShapes.ts`: when a page's top changes, its line there changes too.
 - **Empty:** `Empty` from `K/kit.tsx`: an optional drawing, a title, one line saying what will appear,
   at most one button.
 - **Error in place:** `Say` from `P/settingsControls.tsx` (`tone="problem"`, `role="alert"`), beside what
@@ -298,8 +301,8 @@ The marketing pages (`src/app/(site)/`, styles in `src/app/(site)/styles/`) keep
 painting; this section records it as the code has it. **The home page layout, the top bar and the
 background are being redesigned (PR 413, PR 403): record, do not restyle.**
 
-- **Accent:** `--go` on `.ks.lit` (`painted.css`): `#2449b8` by day, gold `#e7cf9a` at night
-  (`relit.css`). Gold, never orange (founder, 2026-11-25).
+- **Accent:** the same yellow as the portals, `--brand-go-light` by day and `--brand-go-dark` at night
+  (section 2).
 - **Hero button, one per page, on the painting:** `.ks.lit .btn` (`painted.css`, about line 415). 70 tall,
   padding `0 32px 0 38px`, fully round, `--go` fill, cream words, 700 at `clamp(20px, 1.6vw, 23px)`.
   Founder pick 2026-11-10: it keeps its size and fill. Its light ring plays once when the page arrives and
@@ -324,7 +327,50 @@ background are being redesigned (PR 413, PR 403): record, do not restyle.**
 - Everything else on the site meets sections 2 to 13: focus ring, motion rules, touch targets, the
   loading, empty and error states.
 
-## 15. What a finished screen passes
+## 15. On a phone
+
+Settled for every phone screen on 2027-01-01. "Phone" is 699 wide and under in the portals, 640 and under on the
+public site. Every shared piece stands on one page, with the longest words it has to carry: `/dev/phone-kit`.
+
+**Three sizes of each thing**
+
+- Words: 13, 16, 20. The one exception is the menu's bar: 13, then 12 under 390 wide and 11 under 360, as large
+  as "Homework" can be in a fifth of it.
+- Corners: 10 (a row, a field, a lens), 12 (a button, a page's name), 16 (a panel, a message), 24 (a sheet, a
+  large card). A main button 52 tall or more has 14. A pill that only says something, and a round button, stay round.
+- The website's main button stays fully round; the portals' buttons keep their soft corners (founder,
+  2027-01-01: "Keep it round"). Same yellow, two shapes, on purpose: do not make them one.
+- Heights of what is pressed: 44, 48, 52.
+- Steps: 4, 8, 12, 16, 24, 40. A portal's panels stand 12 from the screen's side, words at least 16.
+
+**The pieces**
+
+| Piece                  | Use                                                | On a phone                                                                                                                                                 |
+| ---------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                 | `kit.go`, `kit.quiet`, `kit.danger`                | one line of words, never two and never cut; 20 of room at its sides, 16 under 360 wide                                                                     |
+| Two buttons            | `Actions` (`K/pieces.tsx`)                         | side by side and equally wide while each keeps to one line, else under each other, the main one on top                                                     |
+| Round icon button      | `IconButton`                                       | 44                                                                                                                                                         |
+| Row                    | `Row`                                              | 48 or taller, full width, a chevron; the only pressed thing that may have a second line                                                                    |
+| Choice                 | `Seg` (`K/Seg.tsx`)                                | fills the width; with more choices than fit it slides, and its soft edge says so                                                                           |
+| Sheet                  | the class `sheetPhone` and `<SheetPhone onClose/>` | from the bottom edge, corners 24; a grabber, a visible Close, a swipe down, a press outside and the phone's Back all close it; the page behind stays still |
+| Page's name and back   | `PageBar`                                          | 34 tall to the eye, 44 to the finger                                                                                                                       |
+| A message for a moment | `K/toast.module.css`                               | 12 above the bar, 16 from the sides, corner 16, words 16                                                                                                   |
+| The menu's bar         | `P/shell.module.css`, `.nav`                       | 72 tall, 12 from the screen's edge or on the home line, five names of one word                                                                             |
+
+**What every page does** (`src/app/phone.css`, `touch.css`, `layout.tsx`)
+
+- It fills the screen, round the notch and the home line. What is fixed at the bottom is padded
+  `max(12px, env(safe-area-inset-bottom))`.
+- A field's words are 16 or more, so Safari never zooms the page. Zooming is never forbidden.
+- A press shows at once, leaves no gray flash and no hover behind, and never waits for a second tap.
+- Heights are `100dvh` for what follows the screen and `100svh` for a first screen, never `100vh`.
+- Larger text in Safari narrows the page instead of growing the words: 390 wide at 125% is 312. Check 312, and 256
+  for the smallest phone.
+
+**Still to come to this** (sheets read on 2027-01-02; the owners of each are in the phone pull requests): 70 sizes of
+words where there should be 3, 33 corners where there should be 4. New code adds none.
+
+## 16. What a finished screen passes
 
 1. One primary button, in the kit's shape, with hover, press, focus, disabled and loading.
 2. Every control reachable by keyboard, with the ring showing and not cut off.
