@@ -3,9 +3,12 @@
 // "fixed" to the whole list instead of the screen. It takes the keyboard and hands it back.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import StudentQuestionPreview from "./StudentQuestionPreview";
+
+// fetched when the window opens; here it is there already, so no test waits for its first load
+beforeAll(() => import("@/app/admin/bank/AsStudent"), 30_000);
 
 const question = {
   id: "q1",
