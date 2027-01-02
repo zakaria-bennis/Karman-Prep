@@ -1,0 +1,101 @@
+[
+  {
+    "id": "wide-signup-pay",
+    "title": "Paying on a laptop: the Pay button is always there",
+    "text": [
+      "On a laptop the Pay button was below the edge of the screen, so nobody saw how to finish.",
+      "The Pay button waits at the foot of the screen until you reach it, and the whole bill stays beside the card."
+    ],
+    "picture": "wide-pay.jpg"
+  },
+  {
+    "id": "wide-signup-parent-offer",
+    "title": "The parent's offer on a laptop: the whole offer at once",
+    "text": [
+      "The price and the free days were hidden far below, so a parent met the button before the price.",
+      "What they get stands on the left and what it costs on the right, with the button. Nothing to scroll."
+    ],
+    "picture": "wide-parent-offer.jpg"
+  },
+  {
+    "id": "wide-signup-last-screen",
+    "title": "After paying for a seat: one look on a laptop",
+    "text": [
+      "Two of the four cards were below the edge, and the parent portal was easy to miss.",
+      "All four cards stand on one screen, two beside two."
+    ],
+    "picture": "wide-last-screen.jpg"
+  },
+  {
+    "id": "wide-signup-last-score",
+    "title": "The score report on a laptop: every button in view",
+    "text": [
+      "The student's link and the parent portal were below the edge of the screen.",
+      "The report, the student's link and the parent portal stand together. Only the small print is further down."
+    ],
+    "picture": "wide-last-score.jpg"
+  },
+  {
+    "id": "wide-signup-ipad-keys",
+    "title": "Get started on an iPad: the keyboard hides nothing",
+    "text": [
+      "With the keyboard up on an iPad on its side, the message about the password and the button were hidden.",
+      "The message and the button stand above the keyboard."
+    ],
+    "picture": "wide-ipad-keys.jpg"
+  },
+  {
+    "id": "wide-signup-pay-ipad",
+    "title": "Paying on an upright iPad: Pay in view",
+    "text": [
+      "On an upright iPad the Pay button was below the edge.",
+      "The bill is shorter, email and phone stand beside each other, and Pay is in view from the start."
+    ],
+    "picture": "wide-pay-ipad.jpg"
+  },
+  {
+    "id": "wide-signup-pay-trial",
+    "title": "The free trial on an iPad on its side: what you pay, in full",
+    "text": [
+      "The line that says what you pay today was cut by the edge of the screen.",
+      "The line stands whole under the button, and the list on the left ends inside the screen."
+    ],
+    "picture": "wide-pay-trial.jpg"
+  },
+  {
+    "id": "wide-signup-account",
+    "title": "Making an account: the card fits its fields",
+    "text": [
+      "The card was wider than an email needs, and wider than the sign-in page.",
+      "The card and its fields are the size of what goes in them."
+    ],
+    "picture": "wide-account.jpg"
+  },
+  {
+    "id": "wide-signup-password-rules",
+    "title": "Choosing a password on a laptop: room to breathe",
+    "text": [
+      "Five rules in one column pushed the page tight against the logo and the bottom edge.",
+      "The rules stand two beside each other, and everything around them has room."
+    ],
+    "picture": "wide-password-rules.jpg"
+  },
+  {
+    "id": "wide-signup-password-once",
+    "title": "The password page: said once",
+    "text": [
+      "The word Password stood above the field and again inside it.",
+      "It stands in the field. Edit and Forgot password are also easier to hit with a finger."
+    ],
+    "picture": "wide-password-once.jpg"
+  },
+  {
+    "id": "wide-signup-forgot",
+    "title": "Forgot password on a laptop: even spacing",
+    "text": [
+      "The list was spread out and its last link touched the bottom edge.",
+      "The ways in stand the same distance apart, and the last link has room under it."
+    ],
+    "picture": "wide-forgot.jpg"
+  }
+]
