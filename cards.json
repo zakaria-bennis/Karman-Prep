@@ -4,7 +4,7 @@
     "title": "Paying on a laptop: the Pay button is always there",
     "text": [
       "On a laptop the Pay button was below the edge of the screen, so nobody saw how to finish.",
-      "The Pay button waits at the foot of the screen until you reach it, and the whole bill stays beside the card."
+      "The Pay button waits at the foot of the screen, the list ends cleanly above it, and the whole bill stays beside the card."
     ],
     "picture": "wide-pay.jpg"
   },
@@ -85,7 +85,7 @@
     "title": "The password page: said once",
     "text": [
       "The word Password stood above the field and again inside it.",
-      "It stands in the field. Edit and Forgot password are also easier to hit with a finger."
+      "It stands in the field, and rises to the top of it and stays there while you type. Edit and Forgot password are easier to hit with a finger."
     ],
     "picture": "wide-password-once.jpg"
   },
