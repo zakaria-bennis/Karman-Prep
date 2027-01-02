@@ -117,8 +117,8 @@ export default function FigureChoicesView({
   }, [refused]);
   const interactive = !!onSelect;
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const isOff = (letter: string) => disabled || submitted || !!crossed?.(letter);
-  const enabled = choices.flatMap((c, i) => (isOff(c.letter) ? [] : [i]));
+  const isOff = disabled || submitted;
+  const enabled = isOff ? [] : choices.map((_, i) => i);
   // The one Tab stop of the radio group: the selected choice, else the first enabled one.
   const selectedIndex = choices.findIndex((c) => c.letter === selected);
   const tabStop = enabled.includes(selectedIndex) ? selectedIndex : (enabled[0] ?? -1);
@@ -225,8 +225,10 @@ export default function FigureChoicesView({
                       onKeyDown: (event: KeyboardEvent) => onArrow(event, i),
                     }
                   : { "aria-pressed": isSelected })}
-                disabled={isOff(letter)}
-                onClick={() => onSelect(letter)}
+                disabled={isOff}
+                // crossed out it keeps the keyboard, so X brings it back
+                aria-disabled={isCrossed || undefined}
+                onClick={() => !isCrossed && onSelect(letter)}
                 className={cn(
                   boxClass,
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info",

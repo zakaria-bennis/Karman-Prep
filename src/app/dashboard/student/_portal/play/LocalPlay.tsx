@@ -11,6 +11,7 @@ import { loadLocal, saveLocal } from "./resume";
 import { signOf, type Left } from "@/lib/student/strategy-left";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { dropLeft, keepLeft } from "./strategyLeft";
+import { usePlayViewer } from "./playViewer";
 import { useReadyEnd } from "./useReadyEnd";
 
 /** One made-up or lesson question: its words, four choices, the right one, why. */
@@ -120,7 +121,11 @@ export function LocalPlay({
     return { answers, index: left.index };
   });
   // one left halfway goes on with its clock too, which started again at zero beside answers that were kept
-  const attemptKey = leftAs ? `strategy-${leftAs}-${signOf(made)}` : `local-${key}`;
+  // (each student's own, on a shared computer)
+  const viewer = usePlayViewer();
+  const attemptKey = leftAs
+    ? `strategy-${leftAs}-${signOf(made)}${viewer ? `-${viewer}` : ""}`
+    : `local-${key}`;
   const [index, setIndex] = useState(() => Math.min(kept.index, Math.max(0, made.length - 1)));
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>(() => {
     const out: Record<string, StudentQuizReview> = {};

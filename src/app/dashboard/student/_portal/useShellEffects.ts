@@ -95,8 +95,7 @@ export function useAccountMenu(open: boolean, close: () => void) {
           document.querySelector<HTMLElement>("button[data-account][aria-expanded]")?.focus();
         return close();
       }
-      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-      if (!step || !mine(e.target)) return;
+      if (!/^(Arrow(Up|Down)|Home|End)$/.test(e.key) || !mine(e.target)) return;
       // the arrows go through the menu and round its ends, as in every menu of a computer
       const items = [
         ...document.querySelectorAll<HTMLElement>(
@@ -106,8 +105,15 @@ export function useAccountMenu(open: boolean, close: () => void) {
       if (!items.length) return;
       e.preventDefault();
       const at = items.indexOf(document.activeElement as HTMLElement);
-      const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : at + step;
-      items[(next + items.length) % items.length].focus();
+      const last = items.length - 1;
+      const down = e.key === "ArrowDown";
+      const next =
+        e.key === "Home" || (down && at === last)
+          ? 0
+          : e.key === "End" || (e.key === "ArrowUp" && at <= 0)
+            ? last
+            : at + (down ? 1 : -1);
+      items[next].focus();
     };
     // a press or the keyboard somewhere else: it was left
     const away = (e: Event) => {

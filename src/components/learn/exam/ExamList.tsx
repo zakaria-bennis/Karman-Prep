@@ -225,7 +225,11 @@ export function ExamList({
   const locked = data.exams.filter((e) => e.status === "upgrade");
   // what the plan opens once the placement exam is taken
   const after =
-    form !== null && isPlacement(form) ? data.exams.filter((e) => e.status === "later") : [];
+    form !== null && isPlacement(form)
+      ? data.exams.filter(
+          (e) => !isPlacement(e.form) && (e.status === "later" || e.status === "next")
+        )
+      : [];
   const numbered = data.exams.filter((e) => !isPlacement(e.form));
   const allDone =
     form === null && numbered.length > 0 && numbered.every((e) => e.status === "done");

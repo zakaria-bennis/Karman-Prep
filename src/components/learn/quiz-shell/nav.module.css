@@ -68,12 +68,19 @@
   background: color-mix(in srgb, var(--grid-answered) 92%, transparent);
   color: #0b2416;
 }
-.square[data-saved]:is([data-state="answered"], [data-state="open"]):not([aria-current="true"]) {
+.square[data-saved][data-state="answered"]:not([aria-current="true"]) {
   background: color-mix(in srgb, var(--grid-saved) 94%, transparent);
   color: #2e2002;
 }
+/* bookmarked and still blank: an empty pane in a bookmark's color, never filled as an answered one */
+.square[data-saved][data-state="open"]:not([aria-current="true"]) {
+  border: 2px solid var(--grid-saved);
+}
+.square[data-saved][data-state="open"]:not([aria-current="true"]) .savedMark {
+  color: var(--grid-saved);
+}
 /* on a colored pane the corner signs take its ink */
-.square:is([data-state="answered"], [data-saved]):not([aria-current="true"]) .savedMark {
+.square[data-state="answered"]:not([aria-current="true"]) .savedMark {
   color: inherit;
 }
 .square[data-state="correct"] {
@@ -97,7 +104,7 @@
   .square:not(:disabled):hover {
     translate: 0 -2px;
   }
-  .square[data-state="open"]:not([aria-current="true"], [data-saved]):hover {
+  .square[data-state="open"]:not([aria-current="true"]):hover {
     background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
   }
 }
@@ -237,10 +244,14 @@
 }
 /* Check your work: a sheet of the quiz's frosted glass over the whole page, so the background
    stays out of the way, and the questions five to a row as rounded squares. */
+/* it scrolls when it is taller than the screen (a phone on its side, large text, a message under it): then it
+   starts at the top, where centering would put its first row out of reach */
 .check {
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
-  place-items: center;
+  place-items: safe center;
   padding: 32px 16px;
   background: var(--quiz-panel);
   -webkit-backdrop-filter: var(--quiz-frost);
@@ -254,6 +265,12 @@
   font-size: 1.5rem;
   font-weight: 800;
   text-align: center;
+}
+/* the narrowest phones: more rows, so every square is wide enough for a finger */
+@media (max-width: 374px) {
+  .grid {
+    grid-template-columns: repeat(var(--nav-cols-narrow, 8), minmax(0, 1fr));
+  }
 }
 .grid[data-check] {
   gap: 12px;

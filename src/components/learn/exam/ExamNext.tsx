@@ -59,7 +59,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
   const plan = planSummary(rec.planId);
   const said = [
     weak.length
-      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where most of your points were lost.`
+      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where you lost the most points.`
       : null,
     slow.length
       ? `Complete at least 50 questions in each of the following domains: ${listed(slow.map((d) => d.name))}.`

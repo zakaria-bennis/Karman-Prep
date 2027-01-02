@@ -25,6 +25,7 @@ import {
   submitModule,
   type SittingView,
 } from "@/lib/exams/service";
+import { EARLIER_KEPT } from "@/lib/exams/plan";
 import { examToFix, type ExamsPage } from "@/lib/exams/left-to-fix";
 import { deleteSitting, findSitting } from "@/lib/exams/store";
 import { followZone } from "@/lib/student/follow-zone";
@@ -87,6 +88,15 @@ const answersSchema = z
       flagged: z.boolean(),
       path: examPathSchema.nullish(),
       answeredAt: z.string().datetime({ offset: true }).nullish(),
+      earlier: z
+        .array(
+          z.object({
+            answer: z.string().max(40).nullable(),
+            answeredAt: z.string().datetime({ offset: true }),
+          })
+        )
+        .max(EARLIER_KEPT)
+        .optional(),
     })
   )
   .max(40);

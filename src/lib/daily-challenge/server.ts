@@ -225,7 +225,7 @@ export async function loadDailySlot(subject: DailySubject, asOf = new Date()): P
     if (!found) return { state: "empty" };
     return {
       state: "ready",
-      value: { day, subject, question: toStudentQuizQuestion(found.question) },
+      value: { day, subject, question: { ...toStudentQuizQuestion(found.question), hint: null } },
     };
   } catch (error) {
     console.error("[daily challenge] reviewed question read failed", error);

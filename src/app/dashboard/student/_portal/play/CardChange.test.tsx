@@ -125,3 +125,12 @@ it("puts the sentence under the last line of a long name, and has the name leave
   expect(nameFoot).toHaveBeenLastCalledWith(expect.any(String), 600, 1200, 117);
   [wide, high, said].forEach((s) => s.mockRestore());
 });
+
+it("keeps Tab away from the buttons of the ending under it", async () => {
+  show([UP]);
+  await open();
+  const scene = screen.getByRole("dialog");
+  expect(document.activeElement).toBe(scene);
+  expect(fireEvent.keyDown(scene, { key: "Tab" })).toBe(false);
+  expect(done).not.toHaveBeenCalled();
+});

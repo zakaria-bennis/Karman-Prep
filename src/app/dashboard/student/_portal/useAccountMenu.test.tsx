@@ -64,6 +64,8 @@ describe("Escape with the account menu open", () => {
     expect(press("ArrowDown")).toBe("Sign out");
     expect(press("ArrowDown")).toBe("Settings");
     expect(press("ArrowUp")).toBe("Sign out");
+    expect(press("Home")).toBe("Settings");
+    expect(press("End")).toBe("Sign out");
   });
 
   it("closes when the keyboard goes on to the page", () => {
