@@ -79,5 +79,14 @@
       "It opens at the top, with the button always in reach."
     ],
     "picture": "phone-quiz-exams.jpg"
+  },
+  {
+    "id": "phone-quiz-daily",
+    "title": "Daily 10: the last screen",
+    "text": [
+      "The main button carried a long skill name on three lines.",
+      "The skill's name stands above, and the button keeps to one line."
+    ],
+    "picture": "phone-quiz-daily.jpg"
   }
 ]
