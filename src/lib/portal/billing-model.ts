@@ -134,6 +134,8 @@ export interface BillingView {
   endsOn: string | null;
   /** A canceled plan that is kept again still ends on this day, when a waiting Cohort seat opens. */
   keptUntil?: string;
+  /** 12 months beside a waiting Cohort seat: what becomes of a shorter length when the seat opens. */
+  shorterEnds?: string;
   /** The day a waiting Cohort seat opens and ends this plan. It may still renew before then; its payer
    *  cannot keep it past that day. Absent for any other plan. */
   cohortEndsOn?: string;
@@ -204,6 +206,7 @@ export function billingView(
     nextCents?: number | null;
     nextIsLast?: boolean;
     keptUntil?: string | null;
+    shorterEnds?: string | null;
   }
 ): BillingView {
   const ends = endsAt(row);
@@ -219,6 +222,7 @@ export function billingView(
     ...(stripeSide.nextIsLast ? { nextIsLast: true } : {}),
     endsOn: ends,
     ...(stripeSide.keptUntil && ends ? { keptUntil: stripeSide.keptUntil } : {}),
+    ...(stripeSide.shorterEnds ? { shorterEnds: stripeSide.shorterEnds } : {}),
     ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
     ...(stripeSide.stays ? { stays: stripeSide.stays } : {}),
     paidThrough: yearPlanPaid(row) ? (ends ?? row.current_period_end) : null,

@@ -106,6 +106,18 @@ it("before disconnecting, says that the family pays for a plan that goes on, and
     screen.getByText(/You pay for their Pro, and it goes on until you cancel it/)
   ).toBeTruthy();
   cleanup();
+  const year = {
+    canManage: true,
+    renewing: true,
+    once: true as const,
+    firstAt: "2027-01-05T18:00:00Z",
+  };
+  show(<Account />, { billing: { ...base.child!.billing, ...year } });
+  fireEvent.click(screen.getByRole("button", { name: /^Disconnect/ }));
+  expect(
+    screen.getByText(/it doesn't renew\. Its first payment is on January 5, 2027\./)
+  ).toBeTruthy();
+  cleanup();
   ask(false);
   expect(screen.queryByText(/You pay for their Pro/)).toBeNull();
 });

@@ -118,7 +118,7 @@ export const WORDS = {
     { once, free, sum }: { once?: boolean; free?: boolean; sum?: string } = {}
   ) =>
     once
-      ? `Changed your mind? Keep it and your one payment is taken on ${day}.`
+      ? `Changed your mind? Keep it and your one payment${sum ? `, ${sum},` : ""} is taken on ${day}.`
       : sum || free
         ? `Changed your mind? Keep it and your ${free ? "first" : "next"} payment${sum ? `, ${sum},` : ""} is on ${day}.`
         : `Changed your mind? Keep it and it renews on ${day}.`,

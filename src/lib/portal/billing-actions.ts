@@ -37,6 +37,7 @@ import { PRO_TERMS } from "@/lib/marketing/offer";
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
 import { seatEndsYear, syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { getPlan } from "@/lib/plans";
+import { proUntilCohortLine } from "@/lib/plans/opening-words";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
@@ -208,18 +209,26 @@ export async function actionBillingDetails(
     const now = await standing(row, sub);
     // three rounds of testers read "covers only the days left" and no sum
     const kept = sub && (await keptUntil(now, sub));
-    const monthly = now.billing_term !== "year";
+    // the 12 months are paid once: only in their free days is that payment still ahead
+    const ahead = now.billing_term !== "year" || now.status === "trialing";
     const cents =
-      sub && monthly && now.cohort_ends_at && !endsAt(now)
+      sub && ahead && now.cohort_ends_at && !endsAt(now)
         ? await nextCents(sub.id)
-        : sub && monthly && kept
+        : sub && ahead && kept
           ? await nextCents(sub.id, kept)
           : null;
+    // 12 months bought beside a waiting seat run on past it; a shorter length would not
+    const seat =
+      now.billing_term === "year" && now.status === "trialing" && !now.cohort_ends_at
+        ? (await getPlan(now.user_id, undefined, undefined, {}).catch(() => null))?.cohortOpens
+        : null;
     const full = PRO_TERMS.find((t) => t.term === now.billing_term)?.price;
     return {
       ok: true,
       view: billingView(now, {
         keptUntil: kept,
+        shorterEnds:
+          seat && proUntilCohortLine(seat, who.viewer.parent ? "Your student" : null, false),
         nextCents: cents,
         nextIsLast: !!cents && !!full && cents < full * 100,
         card,
