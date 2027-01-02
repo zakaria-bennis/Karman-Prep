@@ -55,7 +55,7 @@ export function SentStatus({
     say(said);
   }, [said]);
   return (
-    <section className={`${glass} ${s.panel}`} aria-labelledby="sent">
+    <section className={`${glass} ${s.panel} ${st.sent}`} aria-labelledby="sent">
       <header ref={top}>
         <h2 id="sent">
           {onReopen || (word && word !== WENT.karman)
