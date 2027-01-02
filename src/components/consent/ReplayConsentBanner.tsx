@@ -32,6 +32,7 @@ import { useEffect, useRef, useState } from "react";
 import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import { usePathname } from "next/navigation";
 import "./consent.css";
+import { prefersStill } from "@/lib/painting/motion";
 
 /** Where the card never shows. Portal and quiz screens have a fixed Submit bar or phone tab bar at
  *  the bottom (design rule 34). The guided forms are a visitor in the middle of one task, and on a
@@ -187,13 +188,12 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     }
     // The cookie takes its bite and the card drops away; reduced motion skips straight to gone.
     setLeaving(true);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(
       () => {
         if (byKeys) before.current?.focus({ preventScroll: true });
         setDismissed(true);
       },
-      still ? 0 : 380
+      prefersStill() ? 0 : 380
     );
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isPromisePlan,
+  practiceDue,
   promiseStatus,
   weeklyTestTimes,
   weeklyTests,
@@ -49,6 +50,21 @@ describe("promiseStatus", () => {
     expect(req(s, "practice").value).toBe("100%");
   });
 
+  it("counts a class made up at a workshop as attended", () => {
+    const missed = (day: number, madeUp = false) => ({
+      startsAt: ago(day),
+      status: "no_show",
+      madeUp,
+    });
+    const held = [missed(20, true), missed(18), { startsAt: ago(13), status: "completed" }];
+    const s = promiseStatus({ ...base, firstAt: ago(20), held });
+    expect(req(s, "classes")).toMatchObject({ value: "2 of 3", state: "ok" });
+    expect(req(s, "classes").say).toBe("One missed class was made up at a workshop.");
+    // three missed and one made up: two still count, as the guarantee allows
+    const three = promiseStatus({ ...base, firstAt: ago(20), held: [...held, missed(6)] });
+    expect(req(three, "classes").state).toBe("warn");
+  });
+
   it("warns when the cohort has used its two allowed misses", () => {
     const s = promiseStatus({
       ...base,
@@ -60,7 +76,7 @@ describe("promiseStatus", () => {
       ],
     });
     expect(req(s, "classes").state).toBe("warn");
-    expect(s.missing).toContain("No more classes can be missed");
+    expect(s.missing).toContain("2 live classes were missed, the most the guarantee allows.");
   });
 
   it("is lost after a third missed cohort class", () => {
@@ -91,7 +107,7 @@ describe("promiseStatus", () => {
       due: [{ done: true }, { done: false }, { done: true }, { done: false }],
     });
     expect(req(s, "practice").value).toBe("50%");
-    expect(s.missing[0]).toBe("Practice at 50%, 90% needed");
+    expect(s.missing[0]).toBe("Weekly practice is at 50%. The guarantee requires 90%.");
   });
 
   it("asks for the start score when it is missing once classes have begun", () => {
@@ -134,7 +150,7 @@ describe("promiseStatus", () => {
   });
 
   it("lets a cohort take one test late but not a private student", () => {
-    const missedOne = { firstAt: ago(15), exams: [{ at: ago(6) }, { at: ago(0.2) }] };
+    const missedOne = { firstAt: ago(8), exams: [{ at: ago(0.2) }] };
     expect(req(promiseStatus({ ...base, ...missedOne }), "tests").state).toBe("warn");
     expect(req(promiseStatus({ ...base, plan: "private-20", ...missedOne }), "tests").state).toBe(
       "missed"
@@ -190,7 +206,7 @@ describe("the first days (founder, 2026-12-08: a new student is never off track)
     expect(req(weekTwo, "tests")).toMatchObject({
       value: "1 of 1",
       state: "later",
-      say: "This week's test still due",
+      say: "This week's test is still due.",
     });
     expect(weekTwo.state).toBe("on-track");
     expect(weekTwo.missing).toEqual([]);
@@ -206,10 +222,14 @@ describe("the first days (founder, 2026-12-08: a new student is never off track)
 
 describe("weeklyTests", () => {
   it("counts whole weeks and the one running", () => {
-    expect(weeklyTests({ firstAt: ago(15), exams: [{ at: ago(1) }], now: NOW })).toEqual({
+    expect(weeklyTests({ firstAt: ago(15), exams: [{ at: ago(1) }], now: NOW })).toMatchObject({
       weeks: 2,
       missedWeeks: 2,
       thisWeek: true,
+      over: false,
+      makeUp: null,
+      lateUsed: false,
+      open: Infinity,
     });
   });
 
@@ -217,6 +237,93 @@ describe("weeklyTests", () => {
     expect(weeklyTests({ firstAt: ago(3), exams: [{ at: ago(10) }], now: NOW }).thisWeek).toBe(
       false
     );
+  });
+});
+
+describe("the program's own weeks", () => {
+  it("counts nine weeks for the Cohort, and none after them", () => {
+    const exams = Array.from({ length: 9 }, (_, w) => ({ at: ago(100 - w * 7 - 1) }));
+    const s = promiseStatus({ ...base, firstAt: ago(100), exams });
+    expect(req(s, "tests")).toMatchObject({ value: "9 of 9", count: 9, state: "met" });
+  });
+
+  it("takes the last week's test a week late", () => {
+    const exams = [0, 1, 2, 3, 4, 5, 6, 7, 9].map((w) => ({ at: ago(100 - w * 7 - 1) }));
+    const s = promiseStatus({ ...base, firstAt: ago(100), exams });
+    expect(req(s, "tests").state).toBe("met");
+  });
+
+  describe("whose last week the SAT cuts short", () => {
+    // the first class on a Thursday: the ninth week begins two days before the SAT of March 6
+    const day = (d: string) => `${d}T23:00:00Z`;
+    const weeks = ["01-08", "01-15", "01-22", "01-29", "02-05", "02-12", "02-19"].map((d) => ({
+      at: day(`2027-${d}`),
+    }));
+    const eight = [...weeks, { at: day("2027-02-26") }];
+    const at = (now: string, exams: { at: string }[]) =>
+      promiseStatus({
+        ...base,
+        now: Date.parse(day(now)),
+        firstAt: day("2027-01-07"),
+        satDay: "2027-03-06",
+        exams,
+      });
+
+    it("takes its test early, as a second one the week before", () => {
+      const nine = [...eight, { at: day("2027-03-02") }];
+      expect(req(at("2027-03-05", nine), "tests")).toMatchObject({ count: 9, state: "ok" });
+      expect(req(at("2027-03-08", nine), "tests")).toMatchObject({ value: "9 of 9", state: "met" });
+      // and one in the week itself, before the SAT
+      const last = [...eight, { at: day("2027-03-04") }];
+      expect(req(at("2027-03-08", last), "tests").value).toBe("9 of 9");
+    });
+
+    it("is over with the SAT: one never taken, or taken after it, is a week with no test", () => {
+      for (const exams of [eight, [...eight, { at: day("2027-03-09") }]])
+        expect(req(at("2027-03-20", exams), "tests")).toMatchObject({
+          value: "8 of 9",
+          state: "missed",
+        });
+    });
+
+    it("never counts one second test for two weeks", () => {
+      const skipped = [...weeks.slice(0, 6), eight[7], { at: day("2027-03-02") }];
+      expect(req(at("2027-03-08", skipped), "tests").value).toBe("8 of 9");
+    });
+  });
+
+  it("stops at a package's last session", () => {
+    const until = ago(20);
+    const s = promiseStatus({
+      ...base,
+      plan: "private-10",
+      firstAt: ago(35),
+      until,
+      exams: [{ at: ago(34) }, { at: ago(27) }],
+    });
+    expect(req(s, "tests")).toMatchObject({ value: "2 of 2", state: "met" });
+  });
+
+  it("makes one missed week up with a second test the week after", () => {
+    const exams = [{ at: ago(12) }, { at: ago(10) }];
+    expect(weeklyTests({ firstAt: ago(20), exams, now: NOW }, { late: 1 }).missedWeeks).toBe(0);
+    expect(weeklyTests({ firstAt: ago(20), exams, now: NOW }).missedWeeks).toBe(1);
+  });
+});
+
+describe("practiceDue", () => {
+  it("counts only work that has come due and can be done", () => {
+    expect(
+      practiceDue([
+        { id: "a", from: -2, state: "missing" },
+        { id: "b", from: -3, state: "done" },
+        { id: "c", from: 0, state: "done" },
+        { id: "d", from: 0, state: "todo" },
+        { id: "e", from: 0, state: "todo", waits: true },
+        { id: "cohort:f", from: -1, state: "missing" },
+        { id: "g", from: 3, state: "todo" },
+      ])
+    ).toEqual([{ done: false }, { done: true }, { done: true }]);
   });
 });
 

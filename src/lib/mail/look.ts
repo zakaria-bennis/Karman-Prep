@@ -127,6 +127,15 @@ export const steps = (list: readonly { do: string; why?: string; href?: string }
     )
     .join("")}</table>`;
 
+/** Things that need care, in no order: a bold line and what it means, with no numbers. */
+export const points = (list: readonly { what: string; why?: string }[]) =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px">${list
+    .map(
+      (one) =>
+        `<tr><td class="rule" style="padding:14px 0;border-top:1px solid #e6e1d6"><p style="margin:0;font-size:16px;line-height:24px;font-weight:600">${esc(one.what)}</p>${one.why ? `<p class="soft" style="margin:2px 0 0;font-size:15px;line-height:22px;color:${SOFT}">${esc(one.why)}</p>` : ""}</td></tr>`
+    )
+    .join("")}</table>`;
+
 /** Always the live site: a mail program cannot reach a developer's computer. */
 const FILES = "https://karmanprep.com";
 /** The pictures at the top (public/mail), 1120 by 440: each place by day and by night. */

@@ -44,6 +44,8 @@ import {
   roomAbove,
   type Box,
 } from "./partner-map-geo";
+import { onStill, prefersStill } from "@/lib/painting/motion";
+import { useStill } from "@/lib/painting/useStill";
 
 const W = US_VIEWBOX.w;
 const H = US_VIEWBOX.h;
@@ -153,9 +155,6 @@ const dotSize = (el: Element | null) =>
   Number(el && getComputedStyle(el).getPropertyValue("--dot")) || 1;
 const put = ([x, y]: Spot) => `translate(${x.toFixed(2)} ${y.toFixed(2)})`;
 
-const reduced = () =>
-  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: CopySection }) {
   const [view, setView] = useState<Box>(WHOLE);
   const [state, setState] = useState<string | null>(null);
@@ -178,6 +177,9 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   const card = useRef<HTMLDivElement>(null);
   const map = useRef<SVGSVGElement>(null);
   const flight = useRef(0);
+  /** Puts the map where it is flying to. */
+  const landing = useRef<(() => void) | null>(null);
+  const still = useStill();
   const list = useRef<HTMLDivElement>(null);
   const refocus = useRef(false);
   /** Whether the last press was a finger. */
@@ -206,16 +208,18 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
       setView(to);
       setSpots(toSpots);
       setFlying(false);
+      landing.current = null;
     };
-    if (reduced()) return land();
+    if (prefersStill()) return land();
     setFlying(true);
+    landing.current = land;
     const t0 = performance.now();
     const ms = 900;
     const step = (t: number) => {
       const p = Math.min(1, (t - t0) / ms);
       // ease in and out, so the flight leaves gently and lands softly
       const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      if (p === 1) return land();
+      if (p === 1) return landing.current?.();
       show(
         lerpBox(from, to, e),
         toSpots.map(([x, y], i): Spot => {
@@ -227,7 +231,17 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
     };
     flight.current = requestAnimationFrame(step);
   }, []);
-  useEffect(() => () => cancelAnimationFrame(flight.current), []);
+  useEffect(() => {
+    // asked for less motion on the way, it is there at once
+    const off = onStill(() => {
+      cancelAnimationFrame(flight.current);
+      landing.current?.();
+    });
+    return () => {
+      off();
+      cancelAnimationFrame(flight.current);
+    };
+  }, []);
 
   const open = useCallback(
     (code: string | null, district: string | null = null) => {
@@ -312,7 +326,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
   // another. It starts once the dots have landed.
   const idle = !state && !hover && !peek && !pin && !query && !busy;
   useEffect(() => {
-    if (!idle || reduced()) return setTour(null);
+    if (!idle || still) return setTour(null);
     const el = card.current;
     let seen = false;
     let timer: number | undefined;
@@ -327,7 +341,7 @@ export default function PartnerMap({ w }: { /** site-copy.ts section 105 */ w: C
       io.disconnect();
       window.clearTimeout(timer);
     };
-  }, [idle]);
+  }, [idle, still]);
 
   const results = useMemo(() => findDistricts(query).slice(0, 8), [query]);
   const shown = hover ?? pin ?? (tour !== null ? TOUR[tour].name : null);

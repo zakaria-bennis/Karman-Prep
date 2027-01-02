@@ -228,7 +228,7 @@
 .ringFill {
   stroke: var(--level-silver);
   stroke-dasharray: 1;
-  stroke-dashoffset: calc((1 - var(--v)) * 1px);
+  stroke-dashoffset: calc((1 - var(--v)) * 1px); /* Firefox wants a length here */
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--level-silver) 45%, transparent));
   animation: sweep 0.7s var(--out) both;
 }

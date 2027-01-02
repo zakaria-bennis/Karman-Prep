@@ -25,10 +25,12 @@ import { SignIn, SignUp } from "@clerk/nextjs";
 import { InLine } from "./InLine";
 import { AgreeLine } from "./AgreeLine";
 import { LAST_USED, useLastWay, type LastWay } from "./last-way";
+import { BUTTON } from "@/lib/brand/button";
 import "./last-used.css";
 import PasswordHelp from "./PasswordHelp";
 import { passwordMeetsRules } from "./password-rules";
 import { PROVIDER_LOGO } from "./provider-logos";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 const DEV = process.env.NODE_ENV !== "production";
 
@@ -48,8 +50,8 @@ const APPEARANCE = {
     socialButtonsPlacement: "top" as const,
   },
   variables: {
-    colorPrimary: "#fab444",
-    colorTextOnPrimaryBackground: "#241a10",
+    colorPrimary: BUTTON.dark,
+    colorTextOnPrimaryBackground: BUTTON.ink,
     colorBackground: "transparent",
     colorText: "#ffffff",
     colorTextSecondary: "#ffffff",
@@ -201,7 +203,7 @@ function Typed({ pool }: { pool: readonly string[] }) {
   useEffect(() => {
     const line = pool[Math.floor(Math.random() * pool.length)];
     setFull(line);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersStill()) {
       setText(line);
       return;
     }
@@ -217,7 +219,14 @@ function Typed({ pool }: { pool: readonly string[] }) {
       timer = setTimeout(step, ch === "." ? 90 : ch === "," ? 50 : 10 + Math.random() * 10);
     };
     timer = setTimeout(step, 60);
-    return () => clearTimeout(timer);
+    const off = onStill(() => {
+      clearTimeout(timer);
+      setText(line);
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
   }, [pool]);
 
   return (

@@ -30,6 +30,7 @@ import "./no-select.css";
 import "./touch.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
+import "./still.css";
 import "./level-colors.css";
 
 // None of the faces in this file is preloaded: a preload here goes to every page, and the public pages and the

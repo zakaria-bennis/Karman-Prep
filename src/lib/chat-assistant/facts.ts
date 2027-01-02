@@ -119,7 +119,7 @@ export function karmanFacts(now = new Date(), tutorOn = false): string {
     lines("Private tutoring includes", PRIVATE_INCLUDES),
     lines("Free plan", FREE_PLAN),
     `The plan for independent tutors is ${formatPrice(TUTOR_AFFILIATE_PLAN.monthly)} a month for up to ${TUTOR_AFFILIATE_PLAN.maxStudents} students at a time. A new tutor's first ${TUTOR_TRIAL.days} days are free. It is on karmanprep.com${ROUTES.tutors}.`,
-    `A school license or a tutor's code gives each student ${GIVEN_PRO.name}: every question and all ${QUESTION_BANK.proTests} full-length exams. ${GIVEN_PRO.without}`,
+    `A school license or a tutor's code gives each student ${GIVEN_PRO.name}: every question and all ${QUESTION_BANK.proTests} full-length exams. From a school: ${GIVEN_PRO.without.school} From a tutor's code: the parent portal is included. ${GIVEN_PRO.without.tutor} A student on a tutor's code is not offered another plan inside their account.`,
     lines("Pro plan", PRO_PLAN),
     `Ways to pay for ${PRO_PLAN.name}: ${PRO_TERMS.map((t) => `${formatPrice(t.price)} ${t.term === "month" ? "a month" : t.renews ? `every ${t.months} months` : `for ${t.months} months, one payment that does not renew`}`).join("; ")}.`,
     `Plan renewal: the monthly and 3-month plans renew until cancelled. ${PLAN_RENEWAL}`,

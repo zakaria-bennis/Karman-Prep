@@ -94,11 +94,11 @@
   margin-top: 1px;
 }
 .ks .pg-tick circle {
-  fill: var(--a, var(--cobalt));
+  fill: var(--a, var(--calm));
 }
 .ks .pg-tick path {
   fill: none;
-  stroke: #fff;
+  stroke: var(--on-calm);
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -181,7 +181,7 @@
   }
 }
 .ks .pg-terms {
-  --a: #2f8f6b;
+  --a: var(--calm);
   width: min(100%, 780px);
   display: grid;
   gap: 14px;
@@ -229,17 +229,8 @@
     inset 0 0 0 1px rgba(255, 250, 243, 0.14),
     0 24px 46px -30px rgba(0, 0, 0, 0.9);
 }
-.ks.lit[data-mode="dark"] .pg-terms {
-  --a: #7fd3ad;
-}
-.ks.lit[data-mode="dark"] .pg-tick path {
-  stroke: #17151c;
-}
 .ks.lit[data-mode="dark"] .pg-seg {
-  background: rgba(255, 250, 243, 0.14);
-}
-.ks.lit[data-mode="dark"] .pg-seg button[aria-checked="true"] {
-  color: var(--ink);
+  background: rgba(255, 250, 243, 0.04);
 }
 .ks.lit[data-mode="dark"] .pg-small {
   color: #cdc7d6;
@@ -307,7 +298,7 @@
 }
 
 .ks .pg-start {
-  --a: #2449b8;
+  --a: var(--calm);
   width: min(100%, 640px);
   display: grid;
   gap: 16px;
@@ -453,7 +444,7 @@
 
 /* ---------- 3. what the seat is worth: an itemised list at Karman's own prices, then the cohort's price ---------- */
 .ks .pg-bill {
-  --a: #2449b8;
+  --a: var(--calm);
   display: grid;
   padding: 8px 22px 18px;
   border-radius: 28px;
@@ -636,7 +627,7 @@
 /* 2026-11-13 (founder): no solid black or white cards. Every card is frosted glass with a quiet tint, so the
    landscape still reads first, in day and in night. */
 .ks :is(.pg-terms, .pg-bill, .pg-start) {
-  --tint: #2449b8;
+  --tint: #9a8f8a;
   background:
     linear-gradient(
       165deg,

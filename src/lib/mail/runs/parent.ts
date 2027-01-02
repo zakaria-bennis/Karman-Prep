@@ -5,6 +5,7 @@ import { hoursSalesOpen } from "@/lib/schedule/hours";
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { examName, isPlacement } from "@/lib/exams/placement";
 import { GUARANTEE, MARCH_PROGRAM } from "@/lib/marketing/offer";
+import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { guaranteeFor } from "@/lib/parent/guarantee";
 import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
 import * as say from "../parent";
@@ -86,8 +87,8 @@ export const connected: Reader = async ({ db, since }) => {
   });
 };
 
-/** The plan that carries the guarantee, for each student who has one. */
-async function guaranteed({ db }: Run, clerkIds: string[]): Promise<Map<string, string>> {
+/** The plan that carries the guarantee, for each student who has one: not a Cohort paid for after its first class. */
+async function guaranteed({ db, now }: Run, clerkIds: string[]): Promise<Map<string, string>> {
   if (!clerkIds.length) return new Map();
   const grants = await rowsOf<{ user_id: string; plan_id: string }>(clerkIds, (part, from, to) =>
     db
@@ -100,7 +101,12 @@ async function guaranteed({ db }: Run, clerkIds: string[]): Promise<Map<string, 
       .order("id")
       .range(from, to)
   );
-  return new Map(grants.map((g) => [g.user_id, g.plan_id]));
+  const late = await lateBuyers(
+    db,
+    grants.map((g) => g.user_id),
+    now
+  );
+  return new Map(grants.flatMap((g) => (late.has(g.user_id) ? [] : [[g.user_id, g.plan_id]])));
 }
 
 export const guaranteeOn: Reader = async (run) => {

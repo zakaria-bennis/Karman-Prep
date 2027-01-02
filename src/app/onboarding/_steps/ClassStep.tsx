@@ -12,6 +12,7 @@ import {
   type EnglishClass,
   type MathClass,
 } from "@/lib/study-plan/classes";
+import { glide } from "@/lib/painting/motion";
 
 type AnyClass = MathClass | EnglishClass;
 /** Where each wheel opens: a class with others above and below it. */
@@ -62,9 +63,8 @@ export function ClassStep({
   };
   const turnTo = (to: number, smooth = true) => {
     const next = Math.min(list.length - 1, Math.max(0, to));
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (next === row) return choose(next);
-    wheel.current?.scrollTo({ top: next * tall(), behavior: smooth && !still ? "smooth" : "auto" });
+    wheel.current?.scrollTo({ top: next * tall(), behavior: smooth ? glide() : "auto" });
   };
   const keys: Record<string, number> = {
     ArrowUp: row - 1,

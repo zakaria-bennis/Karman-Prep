@@ -11,6 +11,7 @@ import { ACCESSORY_ART } from "../accessories";
 import type { AccessoryId } from "@/lib/rewards/catalog";
 import { EASE, stillNow, touchNow } from "../motion";
 import { applyMood, blink, type PetMood } from "./moods";
+import { useStill } from "@/lib/painting/useStill";
 
 /**
  * A free-standing companion head with the end screen's idle life, ported from
@@ -102,11 +103,8 @@ export function cheerAll() {
 function cheerRec(p: Rec) {
   const svg = p.el.querySelector("svg");
   if (!svg || p.busy) return;
-  // still: a happy face, and no waddle
-  if (stillNow() || typeof svg.animate !== "function") {
-    applyMood(p.el, "h");
-    return;
-  }
+  // still: its calm face stays, eyes open, and there is no waddle
+  if (stillNow() || typeof svg.animate !== "function") return;
   p.busy = true;
   applyMood(p.el, "h");
   svg.style.transformOrigin = "50% 92%";
@@ -177,7 +175,9 @@ export const Pet = forwardRef<PetHandle, PetProps>(function Pet(
   // one object per drawing: React re-applies innerHTML whenever this object changes, which
   // would drop an accessory put on by wearOn
   const inner = useMemo(() => ({ __html: html }), [html]);
-  const isTouch = touch ?? touchNow();
+  // less motion: the eyes are open on a phone as well
+  const still = useStill();
+  const isTouch = (touch ?? touchNow()) && !still;
   const resolved: PetMood = mood === "h" ? idleOf(isTouch) : mood;
 
   useEffect(() => {

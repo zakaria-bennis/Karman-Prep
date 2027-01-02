@@ -8,6 +8,7 @@
 // on a score picks it, and the arrow keys and typed digits work too (founder, 2026-12-28).
 // Styles: app/onboarding/intake.css, which sets the height of a row for each screen.
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { glide } from "@/lib/painting/motion";
 
 const TOP = 1600;
 /** Digits typed with no longer pause than this are one score. */
@@ -70,8 +71,7 @@ export function ScoreWheel({
     const next = Math.min(count - 1, Math.max(0, to));
     going.current = passed.current = next;
     if (next !== now.current) onChange(String(TOP - next * 10));
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    wheel.current?.scrollTo({ top: next * tall(), behavior: smooth && !still ? "smooth" : "auto" });
+    wheel.current?.scrollTo({ top: next * tall(), behavior: smooth ? glide() : "auto" });
   };
 
   const typed = useRef({ digits: "", at: 0 });

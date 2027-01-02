@@ -11,6 +11,7 @@
 // visible half always holds the full set. Under reduced motion, or when the painting is held still, the
 // arc is simply there and does not turn.
 import { useEffect, useRef, useState } from "react";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 /** Seconds for the wheel to move one photo along. */
 const STEP_S = 3.8;
@@ -20,9 +21,6 @@ const FAN_MS = 1500;
 const RX = 0.44;
 const RY = 0.86;
 
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 const ease = (t: number) => 1 - (1 - t) ** 4;
 const focusedByKeys = (e: Element) => {
   try {
@@ -96,6 +94,8 @@ export default function TutorArc({
       last = now;
       if (!seen || document.hidden) return;
       const hold = still();
+      // it rests as it opens, a face on each side of the top, never part way round
+      if (hold) turn = (Math.floor(turn / gap) + 0.5) * gap;
       if (arrived && !fanAt) fanAt = now;
       const fan = hold ? 1 : fanAt ? ease(Math.min(1, (now - fanAt) / FAN_MS)) : 0;
       if (fan === 1 && !hold && held.current === null) turn = (turn + (gap / STEP_S) * dt) % 360;

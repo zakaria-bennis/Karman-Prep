@@ -13,6 +13,7 @@ import { schedule, useSchedule } from "@/app/dashboard/student/_portal/scheduleS
 import look from "@/app/dashboard/student/_portal/schedule.module.css";
 import { heading } from "@/components/portal/fonts";
 import { useStill } from "@/lib/painting/useStill";
+import { glide } from "@/lib/painting/motion";
 
 const Book = dynamic(() => import("@/app/dashboard/student/_portal/ScheduleBook"), { ssr: false });
 const nothing = () => {};
@@ -96,7 +97,7 @@ export default function BookingPane({
         if (b && list)
           list.scrollBy({
             top: b.getBoundingClientRect().top - list.getBoundingClientRect().top - 50,
-            behavior: "smooth",
+            behavior: glide(),
           });
       }, PLAY.list)
     );

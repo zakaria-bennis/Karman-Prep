@@ -16,8 +16,8 @@ import {
 import { PARENT_CHOICE_IDS, type ParentChoice } from "@/lib/mail/parent-choices";
 import { chooseMail } from "@/lib/mail/stops";
 import { billingSource } from "@/lib/parent/billing";
-import { DAILY_EMAIL_TIMES, isTimeZone } from "@/lib/parent/daily-email-schedule";
-import { saveDailyEmailChoice, saveParentTimeZone } from "@/lib/parent/daily-email-settings";
+import { DAILY_EMAIL_TIMES } from "@/lib/parent/daily-email-schedule";
+import { saveDailyEmailChoice } from "@/lib/parent/daily-email-settings";
 import { claimWithCode } from "@/lib/parent/invites";
 import { LINK_CODE_PATTERN, normalizeLinkCode } from "@/lib/parent/parent-invite-model";
 import {
@@ -175,21 +175,20 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
 
 const dailyEmail = z.object({
   time: z.union([z.enum(DAILY_EMAIL_TIMES), z.literal("off")]),
-  zone: z.string().refine(isTimeZone),
 });
 
-/** When the daily email arrives and in which time zone, or off. */
-export async function saveDailyEmailAction(input: { time: string; zone: string }): Promise<Result> {
+/** When the daily email arrives, by the clock where the parent is (follow-zone.ts), or off. */
+export async function saveDailyEmailAction(input: { time: string }): Promise<Result> {
   const ctx = await requireParentContext();
   const refused = viewingAs(ctx);
   if (refused) return refused;
   const parsed = dailyEmail.safeParse(input);
-  if (!parsed.success) return { ok: false, text: "Pick a time and a time zone from the lists." };
+  if (!parsed.success) return { ok: false, text: "Pick a time from the list." };
   try {
-    await Promise.all([
-      saveDailyEmailChoice(ctx.viewer.userId, parsed.data.time === "off" ? null : parsed.data.time),
-      saveParentTimeZone(ctx.viewer.userId, parsed.data.zone),
-    ]);
+    await saveDailyEmailChoice(
+      ctx.viewer.userId,
+      parsed.data.time === "off" ? null : parsed.data.time
+    );
   } catch (error) {
     console.error("[parent] daily email time could not be saved", error);
     return { ok: false, text: AGAIN };

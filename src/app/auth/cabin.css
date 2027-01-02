@@ -28,7 +28,7 @@
   --word-glow: 0 1px 2px rgb(14 8 30 / 0.55), 0 2px 22px rgb(14 8 30 / 0.6);
   --alarm: #ffd6cf;
   --met: #7fd9a2;
-  --go: #fab444;
+  --go: var(--brand-go-dark);
   --frost: blur(18px) saturate(1.35);
   position: relative;
   min-height: 100svh;
@@ -49,7 +49,7 @@
   --met: #1f7a48;
 }
 .ks[data-mode="light"] .cb {
-  --go: #e8901c;
+  --go: var(--brand-go-light);
 }
 .ks[data-inside] .cb {
   --shade: 32 16 8;

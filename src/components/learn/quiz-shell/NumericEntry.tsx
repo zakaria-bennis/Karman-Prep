@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ANSWER_BOX_ID, standingNote, typeAnswer, type Typed } from "@/lib/quiz/answer-box";
 import styles from "./pane.module.css";
+import { glide } from "@/lib/painting/motion";
 
 /** Where a phone's keys are put: low on the screen, just above the bottom bar (QuizShell). */
 export const KEYS_SLOT_ID = "quiz-keys-slot";
@@ -157,10 +158,7 @@ export function NumericEntry({
               // the keys take room at the bottom: once they are up, the box is brought to the foot
               // of what is left, so as much of the question as fits shows over it
               const box = e.currentTarget;
-              window.setTimeout(
-                () => box.scrollIntoView({ block: "end", behavior: "smooth" }),
-                260
-              );
+              window.setTimeout(() => box.scrollIntoView({ block: "end", behavior: glide() }), 260);
             }}
             // with keys of its own on screen, the device's keyboard is never called up
             inputMode={touch ? "none" : "decimal"}

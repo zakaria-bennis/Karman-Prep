@@ -26,7 +26,8 @@ import {
   type SittingView,
 } from "@/lib/exams/service";
 import { examToFix, type ExamsPage } from "@/lib/exams/left-to-fix";
-import { deleteSitting, findSitting, storeTimeZone } from "@/lib/exams/store";
+import { deleteSitting, findSitting } from "@/lib/exams/store";
+import { followZone } from "@/lib/student/follow-zone";
 
 export type ExamActionResult<T> =
   | { ok: true; value: T }
@@ -48,6 +49,10 @@ async function studentWith<T>(
 }
 
 const student = async (): Promise<string> => (await studentWith(async () => undefined)).id;
+
+/** The time zone of their device, kept with the account. One that could not be kept never stops an exam. */
+const keepZone = (id: string, zone: string) =>
+  followZone(id, zone).catch((e: unknown) => console.error("[zone]", (e as Error)?.message));
 
 const DID_NOT_GO_THROUGH = "That did not go through. Your saved answers are safe. Try again.";
 
@@ -92,7 +97,7 @@ export async function actionExamList(input: {
   return wrap(async () => {
     const id = await student();
     const zone = zoneSchema.parse(input.timeZone);
-    if (zone) await storeTimeZone(id, zone);
+    if (zone) await keepZone(id, zone);
     const list = await examList(id, await examAccess(id), new Date(), (form) =>
       learnLater(form, true)
     );
@@ -112,8 +117,8 @@ export async function actionExamStart(input: {
     const form = formSchema.parse(input.form);
     const zone = zoneSchema.parse(input.timeZone);
     const [access, account] = await read;
-    // kept the first time only, and before the start, which reads the day of a class in it
-    if (zone && !account?.timeZone) await storeTimeZone(id, zone);
+    // before the start, which reads the day of a class in it
+    if (zone && account?.timeZone !== zone) await keepZone(id, zone);
     const out = await startExam({
       studentId: id,
       form,

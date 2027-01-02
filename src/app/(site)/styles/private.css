@@ -3,10 +3,10 @@
 /* .cf is the call form itself: it also opens over onboarding, outside this page's sections, and without the color
    its chosen day and time had no fill */
 .ks :is(.pv-hero, .pv-trust, .pv-book, .pv-packs, .pv-close, .cf) {
-  --a: #2449b8;
+  --a: var(--calm);
 }
 .ks.lit[data-mode="dark"] :is(.pv-hero, .pv-trust, .pv-book, .pv-packs, .pv-close, .cf) {
-  --a: #8fb0ff;
+  --a: var(--calm);
 }
 
 /* ---------- 1 and 2. the tutor who knows the student, and the update to the parents: words beside
@@ -332,8 +332,6 @@
 /* ---------- the day-and-time picker, in the call form ---------- */
 .ks .sp {
   --chip: color-mix(in srgb, currentColor 7%, transparent);
-  --on: var(--a);
-  --on-ink: #fff;
   display: grid;
   gap: 14px;
   min-width: 0;
@@ -442,10 +440,9 @@
   visibility: hidden;
 }
 .ks .sp-days button[aria-checked="true"] {
-  background: var(--on);
-  color: var(--on-ink);
+  background: var(--picked);
   translate: 0 -3px;
-  box-shadow: 0 12px 20px -12px var(--on);
+  box-shadow: var(--picked-edge);
 }
 .ks .sp-days button[aria-checked="true"] span {
   opacity: 0.9;
@@ -498,9 +495,8 @@
   }
 }
 .ks .sp-times button[aria-checked="true"] {
-  background: var(--on);
-  color: var(--on-ink);
-  box-shadow: 0 12px 20px -12px var(--on);
+  background: var(--picked);
+  box-shadow: var(--picked-edge);
 }
 .ks .sp-times p {
   grid-column: 1 / -1;
@@ -633,7 +629,7 @@
   --lens: rgb(255 255 255 / 0.4);
   --lens-edge: rgb(255 255 255 / 0.72);
   --hover: rgb(255 255 255 / 0.2);
-  --go: var(--brand-go-light, #ffd95c);
+  --go: var(--brand-go-light);
   --on-go: var(--brand-on-go, #1d1a22);
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   position: relative;
@@ -657,7 +653,7 @@
   --lens: rgb(255 255 255 / 0.13);
   --lens-edge: rgb(255 255 255 / 0.26);
   --hover: rgb(255 255 255 / 0.07);
-  --go: var(--brand-go-dark, #ffd95c);
+  --go: var(--brand-go-dark);
   background: rgb(14 16 34 / 0.66);
 }
 .ks .pv-cal :is(h2, h3, p, ul, ol) {

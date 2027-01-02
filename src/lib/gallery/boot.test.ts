@@ -22,8 +22,10 @@ describe("whether the research is walked or read", () => {
   it("walks when nothing asks for stillness", () => expect(visit()).toBe(true));
   it("reads when the device asks for less motion", () =>
     expect(visit({ still: true })).toBe(false));
-  it("reads when the footer's button holds motion", () =>
-    expect(visit({ kept: { "karman-motion": "off" } })).toBe(false));
+  it("reads when the footer's button holds motion", () => {
+    expect(visit({ kept: { "karman-motion": "still" } })).toBe(false);
+    expect(visit({ kept: { "karman-motion": "off" } })).toBe(false);
+  });
   it("keeps the visitor's choice to read", () =>
     expect(visit({ kept: { [READ_KEY]: "1" } })).toBe(false));
 });

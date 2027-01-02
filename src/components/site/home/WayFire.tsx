@@ -5,6 +5,7 @@
 // button pressed, one moment of it stands still.
 import { useEffect, useRef } from "react";
 import { FINE, Fire, H, WATCH } from "./fire";
+import { prefersStill } from "@/lib/painting/motion";
 
 /** Units of the drawing (376 by 220) to one cell of the fire, which burns in the left part of it. */
 const CELL = 2;
@@ -21,9 +22,6 @@ export default function WayFire() {
     const canvas = at.current;
     const pen = canvas?.getContext("2d");
     if (!canvas || !pen) return;
-    const ks = document.getElementById("ks");
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
-    const still = () => calm.matches || !!ks?.classList.contains("still-motion");
     const picture = pen.createImageData(ACROSS, HIGH);
     let fire: Fire | null = null;
     let raf = 0;
@@ -36,7 +34,7 @@ export default function WayFire() {
     };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (now - last < EVERY_MS - 2 || still() || document.hidden) return;
+      if (now - last < EVERY_MS - 2 || prefersStill() || document.hidden) return;
       last = now;
       draw(2);
     };

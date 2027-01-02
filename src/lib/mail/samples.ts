@@ -3,6 +3,7 @@
  * (scripts/dev/mail-gallery.mjs) and the tests read. `sends` says what
  * sends it. Every name and number here is made up.
  */
+import { GUARANTEE } from "@/lib/marketing/offer";
 import type { Mail } from "./mail";
 import { reminderMail } from "@/lib/session-reminders/reminders";
 import * as parent from "./parent";
@@ -406,6 +407,29 @@ const rows: Row[] = [
         ["Full-length tests", "All 9"],
         ["The SAT", "The one the class ends on"],
       ],
+      url: URL,
+    }),
+  ],
+  [
+    "parent",
+    "How it's going",
+    "guarantee-behind",
+    "Their student falls behind on what the guarantee needs, at most once a week",
+    "mail/runs/guarantee-behind.ts",
+    parent.guaranteeBehind({
+      student: "Maya",
+      behind: [
+        {
+          say: "2 live classes were missed, the most the guarantee allows.",
+          todo: "Maya needs to attend every class that is left.",
+        },
+        {
+          say: "Weekly practice is at 81%. The guarantee requires 90%.",
+          todo: "Maya needs to complete the work that is past due. It still counts.",
+        },
+      ],
+      lost: false,
+      claimEmail: GUARANTEE.claimEmail,
       url: URL,
     }),
   ],

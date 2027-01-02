@@ -80,7 +80,7 @@
 }
 .ks .askbar-box:focus-within {
   box-shadow:
-    0 0 0 3px #1a66d8,
+    0 0 0 3px var(--calm),
     0 0 0 5px #fff,
     0 14px 30px -22px rgba(29, 26, 34, 0.7);
 }
@@ -118,8 +118,8 @@
   height: 46px;
   border: 0;
   border-radius: 50%;
-  background: linear-gradient(#1a86f7, #0a6fe6);
-  color: #fff;
+  background: var(--go);
+  color: var(--on-go);
   cursor: pointer;
   transition: opacity 0.2s;
 }

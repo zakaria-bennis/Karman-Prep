@@ -8,6 +8,7 @@
  */
 import type { PlanEndWord } from "./plan-word";
 import type { SchoolEnding } from "@/lib/school/ending";
+import type { ClaimPlan } from "@/lib/plans/claim-window";
 import type { ClassMeeting } from "@/lib/school/homework";
 import type { ProGuaranteeView } from "@/lib/pro-guarantee/store";
 import type { PlanId } from "@/lib/plans/catalog";
@@ -58,10 +59,13 @@ export interface PortalData {
   hadPlan?: true;
   /** Their own Pro is off until its failed payment is paid. */
   proOverdue?: true;
-  /** Their Pro comes from an outside tutor's code: nothing in Settings, Guarantee is sold to them. */
+  /** Their Pro comes from an outside tutor's code: their parent has the parent portal, and nothing is sold to either, in
+   *  Settings, Guarantee too, but for the locked workshop's sheet (school/offers.ts). */
   proFromTutor?: true;
   /** A plan of theirs ended, and they have not put the word away (plan-word.ts). */
   planEnd?: PlanEndWord;
+  /** That Cohort had no guarantee, or it could not be read (plan-facts.ts). */
+  noGuarantee?: true;
   /** What the plan opens right now (src/lib/assembler/plan-gate.ts): questions left on Free (null
    *  with no limit), how many that plan holds, and the hardest level open. */
   access: { questionsLeft: number | null; questionLimit: number | null; maxDifficulty: number };
@@ -91,6 +95,8 @@ export interface PortalData {
     own?: { day: string; zone: string };
     shared?: string;
   };
+  /** The time zone kept with the account, null until one is (useKeepZone.ts). */
+  timeZone?: string | null;
   /** Workshops coming up, for the Library. */
   workshops: RealWorkshop[];
   /** Each of the skills: the student's level (0 to 3) and the questions behind it. */
@@ -148,6 +154,11 @@ export interface PortalData {
   /** On the Cohort, or held a Cohort purchase that was never refunded: shows the Settings
    *  Scholarship folder after the plan ends (visibility only; plans/claim-window.ts). */
   heldCohort?: boolean;
+  /** A Cohort or Private purchase whose guarantee may still be claimed, after its plan ended: keeps the
+   *  Settings Guarantee folder (plans/claim-window.ts). */
+  claimPlan?: ClaimPlan | null;
+  /** After those days: a claim was sent, or a report in time for one, so the folder stays (guarantee/claim-store.ts). */
+  guaranteeStays?: boolean;
   /** Where the student is in each lesson they have opened, by lesson id. */
   lessons?: Record<string, LessonProgress>;
   /** What they started and have not finished: today's Daily 10, sets, reviews and the level check. */

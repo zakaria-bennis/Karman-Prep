@@ -34,6 +34,7 @@ import { useSettings } from "./settingsStore";
 import "@/components/site/deal/plan-colors.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import styles from "./guaranteeAds.module.css";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 type Key = Program;
 
@@ -71,7 +72,7 @@ function useTicking(key: string, points: number, start: Start, wait: number) {
   const [gain, setGain] = useState({ rw: 0, math: 0 });
   useEffect(() => {
     const goal = sectionGains(points, start);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersStill()) {
       setGain(goal);
       return;
     }
@@ -88,7 +89,13 @@ function useTicking(key: string, points: number, start: Start, wait: number) {
       };
       frame = requestAnimationFrame(step);
     }, wait);
+    const off = onStill(() => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      setGain(goal);
+    });
     return () => {
+      off();
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
@@ -101,7 +108,10 @@ function useTicking(key: string, points: number, start: Start, wait: number) {
 export function GoChip() {
   const [n, setN] = useState(0);
   useEffect(() => {
-    const t = window.setInterval(() => setN((x) => (x + 1) % PROGRAMS.length), 3000);
+    const t = window.setInterval(
+      () => prefersStill() || setN((x) => (x + 1) % PROGRAMS.length),
+      3000
+    );
     return () => window.clearInterval(t);
   }, []);
   // a student who is sold the guarantee; the design page shows it beside the advertisement (?gstate=sell)

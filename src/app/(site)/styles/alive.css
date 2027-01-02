@@ -179,7 +179,7 @@
 .ks .plan.program.near-light::before {
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(235, 162, 31, 0.12),
+    color-mix(in srgb, var(--brand-go-dark) 12%, transparent),
     transparent 60%
   );
 }

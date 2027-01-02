@@ -14,7 +14,13 @@ import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
 import { keepInSight } from "./live/in-sight";
 import { tuckWhileScrolling } from "./live/tuck";
-import { motionPaused, setMotionPaused } from "./live/motion";
+import {
+  deviceStill,
+  MOTION_EVENT,
+  prefersStill,
+  setStillChosen,
+  stillChosen,
+} from "@/lib/painting/motion";
 
 export default function ShellBehaviour() {
   useEffect(() => {
@@ -26,7 +32,6 @@ export default function ShellBehaviour() {
     offs.push(() => ac.abort());
     const on = <K extends keyof WindowEventMap>(type: K, fn: (e: WindowEventMap[K]) => void) =>
       addEventListener(type, fn, { passive: true, signal });
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     /* ---------- page change: only the walk into the sign-in pages is animated (site.css, auth/cabin.css), and
        the way into the museum and back is held on the screen until the next page is painted (way.css) ---------- */
@@ -135,15 +140,16 @@ export default function ShellBehaviour() {
     const motion = ks.querySelector<HTMLButtonElement>(".motion");
     if (motion) {
       const label = () => {
-        motion.textContent = motionPaused() ? PLAY : PAUSE;
+        motion.textContent = stillChosen() ? PLAY : PAUSE;
+        // the device already asks for less motion: there is nothing to switch
+        motion.hidden = deviceStill();
       };
-      motion.hidden = reduce;
+      on(MOTION_EVENT as keyof WindowEventMap, label);
       label();
       motion.addEventListener(
         "click",
         () => {
-          setMotionPaused(!motionPaused());
-          label();
+          setStillChosen(!stillChosen());
         },
         { signal }
       );
@@ -224,7 +230,7 @@ export default function ShellBehaviour() {
       const set = (show: boolean, refocus = false) => {
         clearTimeout(leaving);
         sheet.removeAttribute("data-leaving");
-        if (show || reduce) sheet.hidden = !show;
+        if (show || prefersStill()) sheet.hidden = !show;
         else if (!sheet.hidden) {
           sheet.setAttribute("data-leaving", "");
           leaving = setTimeout(() => {
@@ -326,7 +332,13 @@ export default function ShellBehaviour() {
     offs.push(() => rio.disconnect());
     requestAnimationFrame(() => ks.classList.add("ready"));
 
-    offs.push(startAlive(ks));
+    // the small touches stop where the choice is made, and start afresh when motion is back
+    let alive = startAlive(ks);
+    on(MOTION_EVENT as keyof WindowEventMap, () => {
+      alive();
+      alive = startAlive(ks);
+    });
+    offs.push(() => alive());
     // everything listens now: a tap made before this code came is answered (lib/perf/early-taps.ts)
     window.__kpAwake = true;
     window.__kpTaps?.live();
