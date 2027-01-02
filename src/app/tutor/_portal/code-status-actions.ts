@@ -7,6 +7,7 @@
 // email goes only to the one address the tutor saved for this student, from Karman's sender with the
 // tutor's name on it and their address to reply to.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAddress } from "@/lib/mail/kinds";
 import { z } from "zod";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import { takeAsk } from "@/lib/question-ask/limit";
@@ -196,7 +197,7 @@ export async function actionSendCodeStatus(raw: z.infer<typeof sendInput>): Prom
         from: `${caller.name.replace(/[<>",\r\n]/g, "")} via Karman <${FROM}>`,
         to: [email],
         subject: subject.replace(/[\r\n]+/g, " "),
-        text: body,
+        text: withAddress(body),
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
       // two pages pressing Send at once: the provider takes one for each session

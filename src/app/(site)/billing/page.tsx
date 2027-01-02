@@ -27,6 +27,7 @@ import {
 } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { settingsHref } from "@/lib/portal/settings-rules";
+import { TUTOR_WELCOME_PATH } from "@/lib/tutor-affiliate/buyer";
 import { createAdminClient } from "@/lib/supabase/server";
 import { LIVE_SUBSCRIPTION_STATUSES, pickSubscription } from "@/lib/billing/subscription-pick";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
@@ -73,6 +74,10 @@ export default async function BillingPage({
     const back = plan ? `/billing?plan=${plan}&term=${term}` : "/billing";
     redirect(`/auth/sign-in?redirect_url=${encodeURIComponent(back)}`);
   }
+
+  // the tutor plan is on no card here: its own page says what happened and offers the payment page again
+  if (plan === TUTOR_AFFILIATE_PLAN.id && params.said === "checkout-failed")
+    redirect(`${TUTOR_WELCOME_PATH}?said=checkout-failed`);
 
   // A student's plan and billing live in the portal's Settings (Plan and billing).
   const { clerkId } = await resolveEffectiveClerkId(userId);
@@ -136,12 +141,12 @@ export default async function BillingPage({
                   : ""
               }
               manage={s["plan manage"]}
-              trouble={s["plan trouble"].replace("{email}", CONTACT.support)}
+              trouble={s["plan trouble"].replace("{email}", CONTACT.billing)}
             />
           ) : failed ? (
             // checkout broke on the way to payment (checkout/start): the page's own line, the plan
             // still picked below, never the error itself; gone from the address once shown
-            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.support)} />
+            <CheckoutFailed line={s["plan trouble"].replace("{email}", CONTACT.billing)} />
           ) : said ? (
             <CheckoutFailed line={said} />
           ) : params.required === "1" ? (

@@ -158,11 +158,13 @@
   font-weight: 600;
   line-height: 1.25;
 }
-/* on a phone a day under a day, its work side by side, as in the portal */
 @media (max-width: 640px) {
   .ks .pv-pane {
     padding: 14px;
   }
+}
+/* on a phone, and beside the words on a small laptop, a day under a day, its work side by side, as in the portal */
+@media (max-width: 640px), (min-width: 1000px) and (max-width: 1239px) {
   .ks .pv-week {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -181,6 +183,16 @@
     min-width: 0;
     min-height: 46px;
     padding: 6px 10px;
+  }
+}
+/* the narrowest phones: a day with two things to do has no room for their signs */
+@media (max-width: 374px) {
+  .ks .pv-work:not(:only-of-type) svg {
+    display: none;
+  }
+  .ks .pv-work:not(:only-of-type) {
+    padding-inline: 7px;
+    font-size: 13px;
   }
 }
 /* once: a missed skill, then its work takes its place in the week; the sessions come last */
@@ -499,7 +511,7 @@
   scale: 0.94;
 }
 .ks .sp button:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1146,6 +1158,12 @@
     height: 72px;
   }
 }
+.ks .cf-note {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
 .ks .cf-sum {
   margin: 0;
   min-height: 22px;
@@ -1169,6 +1187,8 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     min-height: 0;
+    /* the calendar stands first here: Tab goes the way it is seen, where a browser knows how */
+    reading-flow: grid-order;
   }
   .ks :is(.cf-fields, .cf-when, .cf-end) {
     grid-column: 1;
@@ -1210,4 +1230,10 @@
 }
 .ks.lit[data-mode="dark"] .cf-msg {
   color: #ffb4ab;
+}
+/* a phone held sideways: a few rows of times at once, where one and a half showed */
+@media (max-height: 500px) {
+  .ks .pv-alone form.cf {
+    min-height: 430px;
+  }
 }

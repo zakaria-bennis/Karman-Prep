@@ -22,4 +22,16 @@ if (!EMAIL_ON) {
   resend.emails.send = (async () => off("email")) as unknown as typeof resend.emails.send;
   resend.contacts.create = (async () => off("contact")) as unknown as typeof resend.contacts.create;
 }
+
+/** With every email it takes, the provider says how many of a free day's are used (mail/allowance.ts). A count that
+ *  cannot be noted never makes a sent email look refused. */
+const take = resend.emails.send.bind(resend.emails);
+resend.emails.send = (async (...email: Parameters<typeof take>) => {
+  const answer = await take(...email);
+  if (answer.headers?.["x-resend-daily-quota"])
+    await import("@/lib/mail/allowance")
+      .then((a) => a.noteUsed(answer.headers))
+      .catch((e) => console.error("[email] the day's count was not noted", e));
+  return answer;
+}) as typeof resend.emails.send;
 export const FROM = process.env.RESEND_FROM_EMAIL || "hello@karmanprep.com";

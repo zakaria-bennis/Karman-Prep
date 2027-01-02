@@ -22,7 +22,6 @@ import {
   type Reader,
   type Run,
 } from "./kit";
-import { unsaid } from "./student";
 
 const MINUTES = 60_000;
 const full = (p: Person | undefined, none: string) =>
@@ -235,23 +234,14 @@ export const schoolEnding: Reader = async (run) => {
   const due = near.filter(({ p }) =>
     plans.get(p.clerk_id)?.sources.every((s) => s.kind === "school")
   );
-  const about = new Map(due.map(({ p, tell }) => [p.id, `school:${tell.key}`]));
-  const day = new Map(due.map(({ p, tell }) => [p.id, tell.day]));
-  // a month long this is the same people every ten minutes: those told already are left out in one read
-  const untold = await unsaid(
-    run,
-    "student/school-ending",
-    due.map((d) => d.p),
-    (p) => about.get(p.id)!,
-    60
-  );
-  return untold.map((p) => ({
-    about: about.get(p.id)!,
+  // a month long this is the same people every ten minutes: the run leaves out whoever was told (run.ts)
+  return due.map(({ p, tell }) => ({
+    about: `school:${tell.key}`,
     userId: p.id,
     to: p.email,
     mail: say.schoolEnding({
       first: p.first_name?.trim() || null,
-      day: shortDay(day.get(p.id)!),
+      day: shortDay(tell.day),
       url: links.student(),
     }),
   }));

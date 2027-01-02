@@ -4,8 +4,10 @@ import "server-only";
  * session emails use (failed_emails), five tries over about fifteen hours. One that never goes shows on the
  * admin's Today. Behind every email with a switch (post.ts), and the ones about what a family bought.
  */
-import { enqueueFailedEmail } from "@/lib/integrations/resend/email-queue";
+import { enqueueFailedEmail, HeldForTomorrow } from "@/lib/integrations/resend/email-queue";
 import { untypedAdmin } from "@/lib/school/db";
+import { mayGo } from "./allowance";
+import { heldBack } from "./kinds";
 import type { Mail } from "./mail";
 import { ownNewsOver } from "./own-over";
 import { sendMail } from "./send";
@@ -41,10 +43,11 @@ export async function sendOnce(w: Waiting & { userId: string | null }): Promise<
   if (error) throw new Error(`mail log: ${error.message}`);
   let sent = false;
   try {
+    await mayGo(w.id);
     sent = await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo });
     return sent;
   } catch (e) {
-    console.error(`[mail] ${w.id} was refused`, e);
+    if (!(e instanceof HeldForTomorrow)) console.error(`[mail] ${w.id} was refused`, e);
     if (NOT_KEPT.has(w.id) || !(await tryLater(wait, e))) throw e;
     return false;
   } finally {
@@ -87,6 +90,8 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
   const w = payload as unknown as Waiting;
   if (SOON.has(w.id) && Date.now() - Date.parse(since) > SOON_MS)
     throw new Error("It was too late to send it.");
+  // one that advertises, from before the postal address was asked for: let go, not kept trying
+  if (heldBack(w.id)) return false;
   const db = untypedAdmin();
   const old = await ownNewsOver(db, w.key);
   // its key is free again, so the next run writes what is true now
@@ -95,6 +100,7 @@ export async function sendAgain(payload: Record<string, unknown>, since: string)
     if (error) throw new Error(`mail log: ${error.message}`);
   }
   if (old) return false;
+  await mayGo(w.id);
   if (!(await sendMail(w.to, w.mail, { stop: w.stop, replyTo: w.replyTo, once: w.key })))
     throw new Error("Email is switched off.");
   await db.from("mail_log").update({ status: "sent" }).eq("key", w.key);

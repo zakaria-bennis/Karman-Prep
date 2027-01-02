@@ -148,6 +148,10 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
   if (refused) return refused;
   if (ctx.isAdmin) return { ok: false, text: "An admin account can't be linked to a student." };
   const parsed = linkCode.safeParse(String(code ?? ""));
+  const wrong = "That code didn't work. Check it, or ask for a new one: each code works once.";
+  // 8 letters and numbers, but some of them are in no code of ours (an I, a 0)
+  if (!parsed.success && /^[a-z0-9]{8}$/i.test(normalizeLinkCode(String(code ?? ""))))
+    return { ok: false, text: wrong };
   if (!parsed.success)
     return { ok: false, text: "Codes are 8 letters and numbers, like K7Q2-MP4X." };
   const result = await claimWithCode(parsed.data, ctx.viewer.userId);
@@ -165,7 +169,7 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
           ? "Codes are paused for a little while. Try again in an hour, or open the link in the email."
           : result.outcome === "self"
             ? "That code is for your own account."
-            : "That code didn't work. Check it, or ask for a new one: each code works once.",
+            : wrong,
   };
 }
 

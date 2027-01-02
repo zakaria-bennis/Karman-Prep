@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import ByMode from "@/components/site/ByMode";
 import MacFrame from "@/components/site/MacFrame";
+import { ON_PHONE } from "./on-phone";
 import { useShown } from "./useShown";
 
 /** The screens in the titles' order: their files in public/site/program. */
@@ -36,6 +37,7 @@ export default function OpeningScreens({
           <ByMode
             key={shot}
             src={`/site/program/${shot}-${size}`}
+            narrow={size === "phone" ? ON_PHONE : undefined}
             alt={i === up ? alts[i] : ""}
             aria-hidden={i !== up || undefined}
             data-on={i === up || undefined}

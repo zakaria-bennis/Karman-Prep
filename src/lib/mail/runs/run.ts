@@ -1,13 +1,25 @@
 import "server-only";
 /*
  * Every ten minutes, from the every-2-minutes cron: for each email whose switch is on, reads who is due it and
- * sends to those not written to yet. An email that is off is not read for at all. Never throws. The ones about a
+ * sends to those not written to yet, in turns; while more wait than one run sends, it goes on two minutes later. An email that is off is not read for at all. Never throws. The ones about a
  * payment or a role go out at that moment instead (post.ts, postNow).
  */
-import { mailsOn, post } from "../post";
+import { atOnce } from "../at-once";
+import { keyOf, mailsOn, markSaid, post } from "../post";
+import { CLOSED, isStopped } from "../stops";
 import { untypedAdmin } from "@/lib/school/db";
-import type { MailId } from "../switches";
-import { DAY, ago, later, type Reader } from "./kit";
+import { SWITCHED, type MailId } from "../switches";
+import {
+  DAY,
+  ago,
+  later,
+  rowsOf,
+  type Due,
+  type DueLater,
+  type LateReader,
+  type Reader,
+  type Run,
+} from "./kit";
 import * as chat from "./chat";
 import { guaranteeBehind } from "./guarantee-behind";
 import * as parent from "./parent";
@@ -17,7 +29,8 @@ import * as school from "./school";
 import * as student from "./student";
 import * as tutor from "./tutor";
 
-export const READERS: Partial<Record<MailId, Reader>> = {
+type Readers = Partial<Record<MailId, Reader | LateReader>>;
+export const READERS: Readers = {
   "student/welcome-free": student.welcomeFree,
   "student/level-check-waiting": student.levelCheckWaiting,
   "student/level-check-done": student.levelCheckDone,
@@ -76,39 +89,109 @@ export const READERS: Partial<Record<MailId, Reader>> = {
 
 /** One run holds the cron no longer than this; the next one goes on from there. */
 const LIMIT_MS = 15_000;
-const MOST = 60;
+/** The most in one run, a few at a time. The provider takes ten requests a second from all of Karman together: a run
+ *  asks for fewer, and leaves room for what goes out at the moment itself. */
+const MOST = 100;
+const AT_ONCE = 6;
+const APART_MS = 130;
 
-export const isMailTick = (now: Date) => now.getUTCMinutes() % 10 < 2;
+/** Every ten minutes; and again two minutes after a run that stopped at its most, for those who still wait. */
+async function isTime(db: Run["db"], now: Date, on: readonly MailId[]): Promise<boolean> {
+  if (now.getUTCMinutes() % 10 < 2) return true;
+  if (!on.length) return false;
+  const { count, error } = await db
+    .from("mail_log")
+    .select("key", { count: "exact", head: true })
+    .in("mail", on)
+    .gte("created_at", ago(now, 3 * 60_000));
+  if (error) throw new Error(`mail log: ${error.message}`);
+  return (count ?? 0) >= MOST / 2;
+}
+
+type Waiting = (Due | DueLater) & { id: MailId };
+
+/** Without the ones already written to, or who stopped it: read together, so that a thousand old ones cost a run a
+ *  few reads and never its whole time. */
+async function unsent(db: Run["db"], all: readonly Waiting[]): Promise<Waiting[]> {
+  const [said, stops] = await Promise.all([
+    rowsOf<{ key: string }>(all.map(keyOf), (part, from, to) =>
+      db.from("mail_log").select("key").in("key", part).order("key").range(from, to)
+    ),
+    rowsOf<{ user_id: string; mails: string[] | null }>(
+      all.flatMap((w) => w.userId || []),
+      (part, from, to) =>
+        db
+          .from("mail_stops")
+          .select("user_id, mails")
+          .in("user_id", part)
+          .order("user_id")
+          .range(from, to)
+    ),
+  ]);
+  const gone = new Set(said.map((r) => r.key));
+  const stopped = new Map(stops.map((r) => [r.user_id, r.mails ?? "all"] as const));
+  return all.filter(
+    (w) =>
+      w.to &&
+      !gone.has(keyOf(w)) &&
+      !stopped.get(w.userId ?? "")?.includes(CLOSED) &&
+      !(SWITCHED[w.id].stop && isStopped(stopped.get(w.userId ?? "") ?? [], w.id))
+  );
+}
+
+/** The first of each email, then the second of each: a rush of one never holds up the others. */
+const inTurns = (lists: readonly Waiting[][]): Waiting[] =>
+  lists
+    .flatMap((list) => list.map((w, turn) => ({ w, turn })))
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ w }) => w);
 
 export async function runMails(
   now: Date = new Date(),
-  readers: Partial<Record<MailId, Reader>> = READERS
+  readers: Readers = READERS
 ): Promise<{ sent: number; failed: number }> {
   const count = { sent: 0, failed: 0 };
-  if (!isMailTick(now)) return count;
   const until = Date.now() + LIMIT_MS;
+  const failed = (what: string, e: unknown) => {
+    count.failed += 1;
+    console.error(`[mail] ${what}`, e);
+  };
   try {
+    const db = untypedAdmin();
     const on = await mailsOn();
-    for (const [id, changedAt] of on) {
+    if (!(await isTime(db, now, [...on.keys()]))) return count;
+    const lists: Waiting[][] = [];
+    await atOnce([...on], 4, async ([id, changedAt]) => {
       const read = readers[id];
-      if (!read) continue;
-      if (Date.now() > until || count.sent >= MOST) break;
+      if (!read || Date.now() > until) return;
       try {
         const since = later(changedAt.toISOString(), ago(now, DAY));
-        for (const due of await read({ db: untypedAdmin(), now, since })) {
-          if (Date.now() > until || count.sent >= MOST) break;
-          try {
-            if (await post({ id, ...due })) count.sent += 1;
-          } catch (e) {
-            count.failed += 1;
-            console.error(`[mail] ${id} was not sent`, e);
-          }
-        }
+        const due = await read({ db, now, since });
+        lists.push(
+          await unsent(
+            db,
+            due.map((d) => ({ ...d, id }))
+          )
+        );
       } catch (e) {
-        count.failed += 1;
-        console.error(`[mail] ${id} could not be read`, e);
+        failed(`${id} could not be read`, e);
       }
-    }
+    });
+    let next = 0;
+    await atOnce(inTurns(lists).slice(0, MOST), AT_ONCE, async (w) => {
+      const wait = next - Date.now();
+      next = Math.max(next, Date.now()) + APART_MS;
+      if (next > until) return;
+      if (wait > 0) await new Promise((go) => setTimeout(go, wait));
+      try {
+        const mail = "write" in w ? await w.write() : w.mail;
+        // nothing to say this time: not asked again at every run
+        if (!mail) await markSaid({ id: w.id, about: w.about, userId: w.userId! });
+        else if (await post({ ...w, mail })) count.sent += 1;
+      } catch (e) {
+        failed(`${w.id} was not sent`, e);
+      }
+    });
     // counts only: no names or addresses in the log
     if (count.sent || count.failed) console.info("[mail] run", count);
   } catch (e) {
