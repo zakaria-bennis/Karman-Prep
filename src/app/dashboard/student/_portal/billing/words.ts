@@ -4,7 +4,8 @@
  * end of the time paid for, with no refund for that time (PLAN_RENEWAL in offer.ts, /refunds).
  */
 import { KARMAN_ZONE } from "@/lib/dates/test-day";
-import type { CancelReason } from "@/lib/portal/billing-model";
+import { PRO_GUARANTEE } from "@/lib/marketing/offer";
+import type { BillingView, CancelReason } from "@/lib/portal/billing-model";
 
 const BRANDS: Record<string, string> = {
   visa: "Visa",
@@ -28,14 +29,17 @@ const MONTHS = [
   "December",
 ];
 
-/** "January 4, 2027": a moment in Karman's own zone, as the payment page and the emails say it (read in UTC, an
- *  evening purchase showed its next payment a day late); a bare date as it stands. */
+/** The reader's own zone in their browser, as the payment page says it (dates/reader-day.ts: two zones named two days
+ *  for one payment, 2027-01-02). Karman's own on the server. */
+const HERE = typeof window === "undefined" ? KARMAN_ZONE : undefined;
+
+/** "January 4, 2027": a moment on the reader's day; a bare date as it stands. */
 export const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
-    timeZone: iso.length > 10 ? KARMAN_ZONE : "UTC",
+    timeZone: iso.length > 10 ? HERE : "UTC",
   });
 
 /** "$39", or "$39.50" when there are cents. */
@@ -70,6 +74,10 @@ export const WORDS = {
     `The new length starts at your next payment, on ${day}. Nothing is charged today.`,
   lengthSave: "Save",
   doneLength: (day: string) => `Done. The new length starts on ${day}.`,
+  /** Canceled on another device while the length was picked here. */
+  lengthEnded: "This plan was canceled on another page, so its length didn't change.",
+  /** Beside a waiting Cohort seat: the plan then ends with it, and a plan that ends has no length to pick. */
+  lengthOneWay: "You can't go back to 12 months after this.",
   lengthWhenFree: (day: string) =>
     `Your free days stay as they are. Your first payment, on ${day}, is for the new length.`,
   doneLengthFree: (day: string) => `Done. Your first payment, on ${day}, is for the new length.`,
@@ -79,12 +87,22 @@ export const WORDS = {
   cancel: "Cancel",
 
   sadTitle: "We're sad to see you go",
-  sadLine: (day: string) => `Your plan stays on until ${day}, and you won't be charged again.`,
+  /** `free`: in the free days nothing was charged yet. */
+  sadLine: (day: string, name?: string, free = false) =>
+    `If you cancel, ${name ? `${name}'s` : "your"} plan stays on until ${day}, and you won't be charged for it${free ? "" : " again"}.`,
   /** A plan whose last payment failed: it is off until that is paid, and the payment is still owed. */
   sadLineOwing: (day: string, cents: number) =>
     `Your plan is paused, because your last payment of ${money(cents)} didn't go through. It is still owed for the time until ${day}. You won't be charged for any time after that.`,
   /** A 12-month plan whose one payment failed: canceling ends the plan and that payment at once. */
   sadLineUnpaid: "Your plan ends now, and we won't try your last payment again.",
+  /** Pro from a school, a tutor or a code, which this plan's end leaves as it is. */
+  stays: (parent: boolean, { from, until }: NonNullable<BillingView["stays"]>) =>
+    `${from === "other" ? "The other Pro on" : "The Pro from"} ${parent ? "their" : "your"} ${from === "other" ? "account" : from} stays on${until ? ` until ${dayOf(until)}` : ""}.`,
+  /** Canceled while a Cohort seat waits: the days between the two. */
+  gap: (parent: boolean, opens: string) =>
+    `${parent ? "Their" : "Your"} Cohort opens on ${opens}. There is no Pro between the two days.`,
+  /** The guarantee asks for its days of Pro in a row. */
+  sadGuarantee: `The score guarantee needs ${PRO_GUARANTEE.windowDays} days of Pro in a row. It ends if Pro stops before that.`,
   why: "Why are you leaving?",
   note: "Anything else? (optional)",
   keep: "Keep my plan",
@@ -92,13 +110,31 @@ export const WORDS = {
   pickFirst: "Pick a reason first.",
 
   endsShort: "Plan ends",
-  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that. */
-  endsWithCohort: (parent: boolean, renews: boolean) =>
-    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? " The last payment before then covers only the days left." : ""}`,
-  endsLine: (day: string) => `Changed your mind? Keep it and it renews on ${day}.`,
+  /** Under "Plan ends" when a Cohort seat ends it. `renews`: a payment is still to come before that; `more`: and it is a
+   *  whole one, so others follow it (2027-01-01: a monthly plan named one day and was billed on two). */
+  endsWithCohort: (parent: boolean, renews: boolean, more: string | null = null) =>
+    `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? (more ? ` It's billed ${more} until then, and the last payment covers only the days left.` : " The last payment before then covers only the days left.") : ""}`,
+  /** `once`: the 12 months in their free days, whose one payment is still to come. */
+  endsLine: (
+    day: string,
+    { once, free, sum }: { once?: boolean; free?: boolean; sum?: string } = {}
+  ) =>
+    once
+      ? `Changed your mind? Keep it and your one payment${sum ? `, ${sum},` : ""} is taken on ${day}.`
+      : sum || free
+        ? `Changed your mind? Keep it and your ${free ? "first" : "next"} payment${sum ? `, ${sum},` : ""} is on ${day}.`
+        : `Changed your mind? Keep it and it renews on ${day}.`,
+  /** Beside it, with a Cohort seat waiting: the whole price stood there, and a part of it was taken (2027-01-01).
+   *  `more`: how often it is billed until then, when that payment is not the last. */
+  keptUntil: (parent: boolean, day: string, more: string | null = null) =>
+    `${more ? `It's billed ${more} until ${day}` : `It then ends on ${day}`}, when ${parent ? "the" : "your"} Cohort opens, and the last payment ${more ? "" : "before then "}covers only the days left.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",
-  doneKeep: (day: string) => `Kept. Your plan renews on ${day}.`,
+  doneKeep: (
+    day: string,
+    { once, free, sum }: { once?: boolean; free?: boolean; sum?: string } = {}
+  ) =>
+    `Kept. Your ${once ? "one" : free ? "first" : "next"} payment${sum ? `, ${sum},` : ""} is on ${day}.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,
@@ -117,7 +153,7 @@ export const WORDS = {
   neverMind: "Never mind",
   paused:
     "Your plan is paused, because a payment for it is disputed at the bank. It comes back if the dispute is withdrawn or the bank decides for Karman. You are not charged meanwhile.",
-  cardSaved: "Card saved.",
+  cardSaved: "Card saved for Pro.",
   cardNotOpened: "The card form didn't open. Try again in a moment.",
   tryAgain: "Try again",
   cardNotSaved: "That card wasn't saved. Try again.",
@@ -126,7 +162,7 @@ export const WORDS = {
   trouble: "Your card and receipts didn't load. Try again in a moment.",
   pastDue:
     "Your last payment didn't go through. Your plan is paused until you change your card and pay.",
-  noReceipts: "No receipts yet.",
+  noReceipts: "No receipts for this plan yet.",
   failed: "That didn't go through, and your plan hasn't changed. Try again.",
 } as const;
 

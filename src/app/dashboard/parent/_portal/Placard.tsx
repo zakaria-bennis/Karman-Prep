@@ -9,8 +9,8 @@ import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useParent } from "./context";
 import styles from "./styles";
 
-// what Tab goes round: not a screen reader's own Close (BookSheet.tsx), which is no Tab stop
-const CONTROLS = 'textarea, input, a[href], button:not(:disabled):not([tabindex="-1"])';
+// what Tab goes round
+const CONTROLS = "textarea, input, a[href], button:not(:disabled)";
 
 export function Placard({
   open,

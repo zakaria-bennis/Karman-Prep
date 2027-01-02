@@ -14,7 +14,9 @@ import "server-only";
  *   comp an admin ended (source "admin") is not a pause;
  * - or a seat reserved and paid (paid, placed) for a cohort that has not ended, a cohort not yet
  *   started included; a seat with no settled cohort counts too. A seat not yet claimed by an account
- *   counts when the student made it or it was made under the student's email. So does a seat still
+ *   counts when the student made it, it was made under the student's email, or a connected parent made
+ *   it for the student's first name (2027-01-01: a parent with a paid seat was sold hours for the same
+ *   child, who had not opened the seat's link yet). So does a seat still
  *   "started" whose own checkout is finished but paid by bank and not arrived yet (Stripe is asked:
  *   the row says nothing until the money lands, reserve/service.ts confirmPaid);
  * - or a class membership (left_at empty) in a Cohort class (tier small_group) that has not ended.
@@ -23,7 +25,7 @@ import "server-only";
  *   in-app Cohort checkout opens only after the placement). Classes of the retired seminar tier
  *   ("group") do not count.
  * Caught only at the claim, by the Cohort-over-Private alert (package-rules.ts): a seat paid through
- * a checkout other than the one on its row, or by a parent under an email that is not the student's.
+ * a checkout other than the one on its row, or by a parent who is not connected or typed another name.
  * Not on it: a refunded seat (its grant revoked and its own payment given back in full, or its
  * reservation cancelled), a cohort whose dates have passed, a membership in a finished cohort (nothing
  * closes those), or a membership in a retired seminar ("group") class.
@@ -40,6 +42,7 @@ import { seatRefund } from "@/lib/billing/seat-refunded";
 import { alertUntilSent } from "@/lib/billing/alerts";
 import { cohortEnded, programEnded } from "./cohort-ended";
 import { centralDay } from "@/lib/dates/test-day";
+import { sameStudent } from "@/lib/reserve/same-name";
 
 export { programEnded };
 
@@ -69,12 +72,22 @@ export async function holdsCohort(studentClerkId: string, now = new Date()): Pro
 
 /** True while a Cohort seat the student paid for still counts: as holdsCohort, but a place the founder
  *  gave by hand (a class, a free plan) is not a purchase. A placed student who has not paid yet may
- *  still pay for the seat; one who has is not sold it twice. */
-export async function boughtCohort(studentClerkId: string, now = new Date()): Promise<boolean> {
-  return onCohort(studentClerkId, now, true);
+ *  still pay for the seat; one who has is not sold it twice. `besides`: a seat left out, the one
+ *  being claimed, which is not a second one. */
+export async function boughtCohort(
+  studentClerkId: string,
+  now = new Date(),
+  besides?: string
+): Promise<boolean> {
+  return onCohort(studentClerkId, now, true, besides);
 }
 
-async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Promise<boolean> {
+async function onCohort(
+  studentClerkId: string,
+  now: Date,
+  paidFor: boolean,
+  besides?: string
+): Promise<boolean> {
   const plan = await getPlan(studentClerkId, undefined, undefined, PAID_ONLY);
   if (plan.cohortOpens) return true;
   if (
@@ -89,7 +102,7 @@ async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Pr
   const [user, seats, revoked] = await Promise.all([
     db
       .from("users")
-      .select("id, sat_test_date, email")
+      .select("id, sat_test_date, email, first_name")
       .eq("clerk_id", studentClerkId)
       .maybeSingle(),
     db
@@ -109,13 +122,13 @@ async function onCohort(studentClerkId: string, now: Date, paidFor: boolean): Pr
     []) as { program_id: string | null }[];
   if (seatRows.some((s) => !programEnded(s.program_id, today))) return true;
   const me = must(
-    user as Read<{ id: string; sat_test_date: string | null; email: string | null }>,
+    user as Read<{ id: string; sat_test_date: string | null } & Pick<Me, "email" | "first_name">>,
     "the account"
   );
   type Paused = { source_ref: string | null; starts_at: string | null };
   const revokedRows = (must(revoked as Read<Paused[]>, "Cohort grants") ?? []) as Paused[];
   // with no account row yet, the seats made by this student still count
-  if (await unclaimedSeat(studentClerkId, me?.email ?? null, now)) return true;
+  if (await unclaimedSeat(studentClerkId, me, now, besides)) return true;
   if (!me?.id) {
     // a paused Cohort cannot be judged without the account (its SAT date): fail closed
     if (revokedRows.length) throw new Error("the account could not be found for a paused Cohort");
@@ -164,29 +177,80 @@ type SeatRow = {
   status: string;
   program_id: string | null;
   stripe_checkout_session_id: string | null;
+  student_first_name?: string | null;
+  payment_option?: string | null;
 };
+type Me = { id: string; email: string | null; first_name: string | null };
+const SEAT =
+  "id, status, program_id, stripe_checkout_session_id, student_first_name, payment_option";
 
-/** A seat no account has claimed yet, made by the student (details.buyer) or under the student's
- *  email, for a cohort not ended: paid (paid, placed), or "started" with its bank payment on the way. */
+/** The accounts of the parents connected to this student. */
+async function parentsOf(studentId: string): Promise<string[]> {
+  const { data, error } = await createAdminClient()
+    .from("parent_student_links")
+    .select("parent:users!parent_student_links_parent_user_id_fkey (clerk_id)")
+    .eq("student_user_id", studentId);
+  if (error) throw new Error(`the connected parents could not be read: ${error.message}`);
+  type P = { clerk_id: string | null };
+  return ((data ?? []) as { parent: P | P[] | null }[]).flatMap((l) => {
+    const p = Array.isArray(l.parent) ? l.parent[0] : l.parent;
+    return p?.clerk_id ? [p.clerk_id] : [];
+  });
+}
+
+/** A seat no account has claimed yet, made by the student (details.buyer), under the student's
+ *  email or by a connected parent for the student's first name, for a cohort not ended: paid (paid, placed), or "started" with its bank payment on the way. */
 async function unclaimedSeat(
   studentClerkId: string,
-  email: string | null,
-  now: Date
+  me: Me | null,
+  now: Date,
+  besides?: string
 ): Promise<boolean> {
+  const open = await unclaimedSeats(studentClerkId, me, now, besides);
+  if (open.some((r) => r.status !== "started")) return true;
+  return paidAtStripe(
+    studentClerkId,
+    open.filter((r) => r.status === "started"),
+    centralDay(now)
+  );
+}
+
+/** The paid seat waiting for this student to open its link, as its opening needs it. Null when there is none. */
+export async function seatToClaim(
+  studentClerkId: string,
+  now = new Date()
+): Promise<{ programId: string | null; full: boolean } | null> {
+  const { data, error } = await createAdminClient()
+    .from("users")
+    .select("id, email, first_name")
+    .eq("clerk_id", studentClerkId)
+    .maybeSingle();
+  if (error) throw new Error(`the account could not be read: ${error.message}`);
+  const seat = (await unclaimedSeats(studentClerkId, data as Me | null, now)).find(
+    (r) => r.status !== "started"
+  );
+  return seat ? { programId: seat.program_id, full: seat.payment_option !== "installments" } : null;
+}
+
+async function unclaimedSeats(
+  studentClerkId: string,
+  me: Me | null,
+  now: Date,
+  besides?: string
+): Promise<SeatRow[]> {
+  const email = me?.email ?? null;
+  const name = me?.first_name?.trim() || null;
+  const parents = me && name ? await parentsOf(me.id) : [];
   // the calendar day in Central, the one clock for dates (src/lib/dates/test-day.ts)
   const today = centralDay(now);
   const db = createAdminClient();
   const since = new Date(now.getTime() - CLEARING_DAYS * DAY).toISOString();
   const held = () =>
-    db
-      .from("seat_reservations")
-      .select("id, status, program_id, stripe_checkout_session_id")
-      .is("clerk_user_id", null)
-      .in("status", SEAT_HELD);
+    db.from("seat_reservations").select(SEAT).is("clerk_user_id", null).in("status", SEAT_HELD);
   const started = () =>
     db
       .from("seat_reservations")
-      .select("id, status, program_id, stripe_checkout_session_id")
+      .select(SEAT)
       .is("clerk_user_id", null)
       .eq("status", "started")
       .not("stripe_checkout_session_id", "is", null)
@@ -197,17 +261,18 @@ async function unclaimedSeat(
     email ? held().ilike("parent_email", exactly(email)) : none,
     started().eq("details->>buyer", studentClerkId),
     email ? started().ilike("parent_email", exactly(email)) : none,
+    parents.length ? held().in("details->>buyer", parents) : none,
+    parents.length ? started().in("details->>buyer", parents) : none,
   ]);
-  const rows = reads.flatMap(
-    (r) => (must(r as Read<SeatRow[]>, "unclaimed seats") ?? []) as SeatRow[]
-  );
-  const open = rows.filter((r) => !programEnded(r.program_id, today));
-  if (open.some((r) => r.status !== "started")) return true;
-  return paidAtStripe(
-    studentClerkId,
-    open.filter((r) => r.status === "started"),
-    today
-  );
+  const rows = reads
+    .flatMap((r, i) =>
+      ((must(r as Read<SeatRow[]>, "unclaimed seats") ?? []) as SeatRow[]).filter(
+        // a parent's seat is for the child it names, not for a brother or sister
+        (s) => i < 4 || sameStudent(s.student_first_name ?? null, name)
+      )
+    )
+    .filter((s) => !besides || s.id !== besides);
+  return rows.filter((r) => !programEnded(r.program_id, today));
 }
 
 /** A "started" seat whose own checkout is finished at Stripe: paid while the row has not caught up

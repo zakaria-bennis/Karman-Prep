@@ -15,7 +15,7 @@ export const CHECKOUT_NOTICES = {
   "sat-date-parent":
     "Packages are sold for an SAT that's still ahead, and your student's SAT date has passed. Ask them to set the next SAT date in My SAT first.",
   /** Pro on a parent's own account would reach no student: Account has the way to pay for the student's. */
-  "pro-parent": `${PRO_PLAN.name} goes on your student's own account. If they're on Free, press "Get ${PRO_PLAN.name}" to pay for it.`,
+  "pro-parent": `${PRO_PLAN.name} goes on your student's own account. If Plan below has no "Get ${PRO_PLAN.name}" button, their plan already includes it.`,
   /** A tutor's or a teacher's account: its portal shows no student's plan. */
   "staff-plan":
     "This is a tutor or teacher account, so a student's plan can't be bought from it. Sign out, then sign in as the student or a parent.",
@@ -30,6 +30,8 @@ export const CHECKOUT_NOTICES = {
   /** One free trial per card (billing/one-trial.ts): the card had one, and the first payment was refused. */
   "trial-unpaid":
     "This card or payment account already had a free trial, so your first payment was due today, and it didn't go through. Pro isn't on yet. On the next page you can pay another way.",
+  /** Pro was paid for in another tab, or by a parent, a moment before (billing/two-pro.ts). */
+  "second-pro": `You already have ${PRO_PLAN.name}, so this second plan was stopped. Nothing was charged for it.`,
   /** Founder's words, 2026-12-08 (W2): a Cohort seat whose class has ended, or whose SAT day has
    *  begun in Central. The Plan screen shows a "Book a call" link with it (SettingsPlan.tsx). */
   "cohort-ended":
@@ -40,8 +42,17 @@ export const CHECKOUT_NOTICES = {
     "This class isn't running, so its seat can't be purchased. You can reserve a seat in the next one.",
   /** Pro asked for by a student whose plan has all of it: the Cohort, a Private package or a gift. */
   "has-pro": "Your plan already includes everything in Pro, so you don't need to buy it.",
+  /** Pro bought again by a student who pays for it, on or paused: nothing was charged. */
+  "own-pro": `You already have a ${PRO_PLAN.name} plan, so nothing was bought. It is on this page. If you canceled it, press "Keep my plan" first.`,
+  /** The same, when a parent pays for it: only they can change it. */
+  "parent-pays": `Your parent pays for your ${PRO_PLAN.name}, so nothing was bought. Ask them to change it.`,
+  /** The page to pay for a student's hours, left open while the parent disconnected from them. */
+  "not-connected":
+    "You aren't connected to this student now, so no hours were bought and nothing was charged. Connect first.",
   /** The link to pay for a class, opened again by a student who already bought a Cohort seat. */
   "cohort-bought": "You already have a Cohort seat, so you don't need to buy another one.",
+  /** A Cohort seat paid for a moment ago, before Stripe's message about it arrived (cohort-twice.ts). */
+  "seat-on-its-way": `Your Cohort payment went through, so don't pay again. Your seat shows here soon. If it doesn't by tomorrow, email ${CONTACT.billing}.`,
   /** Checkout broke on the way to payment (checkout/start: a throw, Stripe's 5xx, or no email on the
    *  account). The portal's own words, already said when Stripe's billing page will not open
    *  (SettingsPlan.tsx); the public Billing page says its own "plan trouble" line for the same code. */
@@ -62,9 +73,12 @@ export function noticeOf(code: string | null | undefined): string | null {
     : null;
 }
 
-/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen. */
+/** Where the button under a refusal goes: a first payment that failed is paid again on the Plan screen,
+ *  which also shows the plan they have. */
 export const afterRefusal = (said: CheckoutNotice, next: string): string =>
-  said === "trial-unpaid" ? "/dashboard/student?page=account&folder=plan" : next;
+  said === "trial-unpaid" || said === "second-pro"
+    ? "/dashboard/student?page=account&folder=plan"
+    : next;
 
 /** A path with the notice added. */
 export function withNotice(path: string, code: CheckoutNotice): string {

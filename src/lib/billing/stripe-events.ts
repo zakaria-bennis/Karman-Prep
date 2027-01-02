@@ -6,6 +6,7 @@
 // alert is sent once per key (alerts.ts). Server only.
 // ============================================================
 
+import { tellHoursTwice } from "@/lib/checkout/hours-twice";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
@@ -29,6 +30,8 @@ import {
   type Buyer,
 } from "./alert-text";
 import { alertOnce, buyerOf } from "./alerts";
+import { oneTrialPerCard } from "./one-trial";
+import { day } from "@/lib/mail/money-kit";
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
 import { bankFailureRule, installmentRule, refundRule, type PaidFor } from "./rules";
 
@@ -70,18 +73,41 @@ export async function alertCheckoutSale(
     session.metadata?.buyerId ?? userId,
     session.customer_details?.phone ?? null
   );
+  const free = await freeDaysOf(session);
   await alertOnce(
     `sale:${session.id}`,
     "sale",
     saleText({
       what: planLabel(planId, session.metadata?.term),
-      amount: money(session.amount_total ?? 0),
+      amount: free?.charged ?? money(session.amount_total ?? 0),
+      ...(free?.until ? { freeUntil: free.until } : {}),
       buyer,
       bank,
       tutor: planId.startsWith("private-"),
       late: await landedLate(session, bank, landedAt),
     })
   );
+  await tellHoursTwice(session);
+}
+
+/** A plan that began with free days: when they end, or what was charged when the card had used its free days
+ *  before (one-trial.ts). Null for any other payment, or when Stripe does not answer. */
+async function freeDaysOf(
+  session: Stripe.Checkout.Session
+): Promise<{ until?: string; charged?: string } | null> {
+  const subId = idOf(session.subscription);
+  if (!subId || session.payment_status !== "no_payment_required") return null;
+  try {
+    const sub = await oneTrialPerCard(
+      await stripe.subscriptions.retrieve(subId, { expand: ["latest_invoice"] })
+    );
+    if (sub.status === "trialing" && sub.trial_end) return { until: day(sub.trial_end) };
+    const invoice = sub.latest_invoice;
+    return invoice && typeof invoice !== "string" ? { charged: money(invoice.amount_paid) } : null;
+  } catch (e) {
+    console.error("[billing] a plan's free days were not read", e);
+    return null;
+  }
 }
 
 /** A Cohort seat paid from a bank whose money arrived once its SAT day had begun in Central: sent
@@ -187,6 +213,9 @@ export async function setCohortPaused(deposit: string, paused: boolean): Promise
 export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolean) {
   const subId = idOf(invoice.parent?.subscription_details?.subscription);
   if (!subId) return;
+  // a "failed" can arrive after the same payment went through: a family that has paid is never told its
+  // card was declined, and never loses the plan for it
+  if (!paid && invoice.id && (await stripe.invoices.retrieve(invoice.id)).status === "paid") return;
   const plan = await installmentPlan(subId);
   if (!plan) {
     // loaded only here: it leads back to this file
@@ -199,8 +228,10 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
   if (action === "resume") {
     // a plan that ended early, or whose deposit was refunded, stays off: a late "paid" for an older
     // installment, sent again or out of order, must not turn it back on (installments-ended.ts)
-    const { endedEarly } = await import("./installments-ended");
-    const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
+    // and neither does one while a newer installment has failed for good
+    const { endedEarly, newestFailed } = await import("./installments-ended");
+    const off = (await endedEarly(plan)) || (await newestFailed(subId));
+    const resumed = !off && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
     // the whole price is in: the seat opens as one paid in full does (plans/cohort-opening.ts)
     if (invoices.filter((i) => i.amount_paid > 0).length >= MARCH_PROGRAM.installments.count)

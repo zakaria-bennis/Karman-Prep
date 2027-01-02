@@ -151,6 +151,7 @@ export const APP_ROUTES: readonly string[] = [
   "/checkout/done",
   "/checkout/pay",
   "/checkout/start",
+  "/checkout/who",
   "/coming-soon",
   "/contact",
   "/cookies",

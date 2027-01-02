@@ -92,11 +92,17 @@ describe("changing a session", () => {
   it("what comes back holds nothing of the tutor's own", async () => {
     m.user = "kid";
     m.calCancel.mockResolvedValue(undefined);
-    Object.assign(m.row, { zoom_start_url: "https://zoom.example/start", recap_draft: "words" });
+    Object.assign(m.row, {
+      zoom_start_url: "https://zoom.example/start",
+      zoom_join_url: "https://zoom.example/join",
+      recap_draft: "words",
+    });
     const { booking } = await (await cancel()).json();
     expect(booking).toMatchObject({ id: "b1", status: "cancelled" });
     expect(Object.keys(booking)).not.toContain("zoom_start_url");
     expect(Object.keys(booking)).not.toContain("recap_draft");
+    // nor the student's own link: a parent reads this answer too
+    expect(JSON.stringify(booking)).not.toMatch(/zoom/i);
   });
   it("a cancel that waited for a move cancels the moved session on Cal", async () => {
     m.user = "kid";

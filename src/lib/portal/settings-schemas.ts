@@ -23,7 +23,7 @@ export const nameSchema = z
   })
   .strict();
 
-/** A class code from a teacher: six letters and numbers (LKV3PQ), typed in any case or spacing. */
+/** A class code from a teacher: six letters and numbers, typed in any case or spacing. */
 export const classCodeSchema = z
   .object({
     code: z

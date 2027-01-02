@@ -18,6 +18,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { visitorOrigin } from "@/lib/checkout/origin";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { unknownBuyer } from "@/lib/checkout/who-for";
 import { NO_EMAIL, startCheckout } from "@/lib/integrations/stripe/start-checkout";
 
 /** Only these query values pass through; startCheckout validates them again. */
@@ -29,6 +31,9 @@ const querySchema = z.object({
   /** A parent's pick: the connected student a private package is for (users.id). */
   forStudent: z.string().trim().max(40).optional(),
 });
+
+/** The plans a student's account holds that anyone can buy by themself. */
+const ASKED_FOR = new Set<string>([PRO_PLAN.id, ...PRIVATE_PACKAGES.map((p) => p.id)]);
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -52,6 +57,16 @@ export async function GET(req: NextRequest) {
     const signUp = new URL("/auth/sign-up", origin);
     signUp.searchParams.set("redirect_url", `${here.pathname}${here.search}`);
     return NextResponse.redirect(signUp, 303);
+  }
+
+  // a new account that never said whose it is: asked once, so a parent does not become the student
+  if (ASKED_FOR.has(input.plan ?? "") && searchParams.get("who") !== "student") {
+    if (await unknownBuyer(userId)) {
+      const who = new URL("/checkout/who", origin);
+      who.searchParams.set("plan", input.plan!);
+      if (input.term) who.searchParams.set("term", input.term);
+      return NextResponse.redirect(who, 303);
+    }
   }
 
   let failed = false;

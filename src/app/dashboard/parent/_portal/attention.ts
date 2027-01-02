@@ -6,7 +6,7 @@ import { SUPPORT } from "@/lib/tutor-parent/model";
 import { startMissingLine } from "@/lib/guarantee/start-words";
 import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
 import { monthDay } from "@/lib/parent/promise";
-import type { ChildView } from "@/lib/parent/view";
+import type { ChildView, ParentView } from "@/lib/parent/view";
 import type { Tone } from "@/components/portal-kit/kit";
 import type { Page } from "./nav";
 
@@ -33,7 +33,11 @@ type Facts = Pick<
   | "firstName"
 >;
 
-export function attentionOf(child: Facts): Attention | null {
+/** `seats`: paid ones whose student is not connected; Account holds their links and payments. */
+export function attentionOf(
+  child: Facts,
+  seats: Pick<ParentView["seats"][number], "name" | "path">[] = []
+): Attention | null {
   // only the one who pays can put it right
   if (child.billing.status === "past_due" && child.billing.canManage)
     return {
@@ -56,6 +60,18 @@ export function attentionOf(child: Facts): Attention | null {
       tone: "good",
       act: "Read",
       to: "chat",
+    };
+  // paid for another student, whose link is still to be sent
+  const unsent = seats.filter((s) => s.path);
+  if (unsent.length)
+    return {
+      say:
+        unsent.length > 1
+          ? `${unsent.length} seats wait for their students`
+          : `${unsent[0].name ?? "Your student"}'s seat waits for them`,
+      tone: "calm",
+      act: "Send link",
+      to: "account",
     };
   // Account has the hours and the way to add more
   if (child.private && child.hours && child.hours.left <= LOW_HOURS) {

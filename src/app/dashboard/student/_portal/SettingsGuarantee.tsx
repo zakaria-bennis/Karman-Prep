@@ -190,6 +190,14 @@ function ProGuarantee() {
   // the counts were not read: said so, never drawn as nothing finished
   if (view.workUnread) return <DidntLoad />;
   const s = view.standing;
+  // a Cohort seat opens before this plan's guarantee could be reached, and brings its own start: the placement exam
+  const opens = s.phase === "no-start" && real && data.cohortOpens?.at;
+  if (opens && Date.parse(opens) - Date.now() < P.windowDays * 864e5)
+    return (
+      <Group title={W.title}>
+        <Say>{W.cohortFirst}</Say>
+      </Group>
+    );
   if (s.phase === "no-start" || s.phase === "review")
     return (
       <Group title={W.title}>

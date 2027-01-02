@@ -16,7 +16,12 @@ const held = (over: Partial<PlanState>): PlanState => ({
 it("a purchase is open until the SAT day itself, the day My SAT names, in every US time zone", () => {
   const endsAt = purchaseAccessEndsAt("2027-05-01");
   for (const zone of ["America/New_York", "America/Chicago", "Pacific/Honolulu"])
-    expect(planStateLine(held({ endsAt }), zone)).toBe("Open until May 1, 2027");
+    expect(planStateLine(held({ endsAt }), zone)).toBe(
+      "Open until May 1, 2027, and for longer while hours are left"
+    );
+  expect(planStateLine(held({ endsAt, planId: "cohort" }), "America/Chicago")).toBe(
+    "Open until May 1, 2027"
+  );
   expect(planStateLine(held({}))).toBeNull();
 });
 
@@ -31,4 +36,9 @@ it("says the school's own last day", () => {
   const state = held({ source: "school", endsAt: "2027-06-16T12:00:00+00:00" });
   expect(planStateLine(state)).toBe("Provided by your school until June 15, 2027");
   expect(planStateLine(held({ source: "school" }))).toBe("Provided by your school");
+});
+
+it("never says paid in the free days", () => {
+  const free = held({ source: "subscription", status: "trialing", endsAt: "2027-01-04T18:00:00Z" });
+  expect(planStateLine(free)).toBe("Active");
 });

@@ -27,3 +27,14 @@ it("a refusal is a plain card with a plain way on, not the welcome", () => {
   expect(container).not.toHaveTextContent("Hooray");
   expect(container).not.toHaveTextContent(RESERVE.payPage.paid.button);
 });
+
+it("after a deposit: the price, what was paid today, and the payments to come", () => {
+  const later = { label: "Then 3 payments, on March 1, March 15, and March 29", each: "$300 each" };
+  const { container } = render(
+    <Paid state="paid" name="" what="Cohort" amount="$95" price="$995" later={later} next="/" />
+  );
+  const said = container.textContent ?? "";
+  const at = ["$995", "$95", later.label, later.each].map((w) => said.indexOf(w));
+  expect(at.every((n) => n >= 0)).toBe(true);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+});

@@ -276,6 +276,11 @@ describe("linkWithCodeAction", () => {
     expect(claimWithCode).not.toHaveBeenCalled();
   });
 
+  it("calls eight characters that are no code a wrong code, not a short one", async () => {
+    expect((await actions.linkWithCodeAction("O0O0-O0O0")).text).toMatch(/didn't work/);
+    expect((await actions.linkWithCodeAction("K7Q2")).text).toMatch(/8 letters and numbers/);
+  });
+
   it("passes the limit's answer on", async () => {
     claimWithCode.mockResolvedValueOnce({ outcome: "limit" });
     const r = await actions.linkWithCodeAction("K7Q2-MP4X");

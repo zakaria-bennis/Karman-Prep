@@ -48,6 +48,8 @@
 
 /* left: what is being bought */
 .ks .co-sum {
+  /* the open promotion code is wider than a phone by nature: it takes the room there is */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 .ks .co-back {
@@ -86,6 +88,7 @@
 }
 .ks .co-bill {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 18px;
   border-top: 1.5px solid var(--line);
@@ -449,6 +452,9 @@
   .ks .co:not([data-ready]) .co-pay {
     min-height: 1035px;
   }
+}
+.ks .pw .pw-go {
+  justify-content: center;
 }
 .ks :is(.co, .pp-paid) :is(.co-go, .pp-go) {
   justify-content: center;

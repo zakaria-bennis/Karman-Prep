@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import kit from "@/components/portal-kit/kit.module.css";
 import { planPrice, type BillingView } from "@/lib/portal/billing-model";
+import { dayMark, sayDays } from "@/lib/dates/reader-day";
 import { WORDS } from "./words";
 
 vi.mock("server-only", () => ({}));
@@ -78,6 +79,41 @@ afterEach(() => {
 });
 
 describe("own billing page", () => {
+  it("keeps the plan as it is now, not as it was before a change of length in the free days", async () => {
+    const ends = { ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn };
+    const year = { ...VIEW, term: "year", price: "$399 for 12 months" } as const;
+    m.details.mockResolvedValueOnce({ ok: true, view: ends });
+    m.details.mockResolvedValueOnce({ ok: true, view: year });
+    m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Keep my plan" }));
+    const said = await screen.findByText("Kept. Your one payment is on January 4, 2027.");
+    expect(screen.getByText("$399 for 12 months")).toBeTruthy();
+    // the answer is where the keyboard and the eyes are
+    expect(document.activeElement).toContainElement(said);
+  });
+
+  it("Keep my plan, on a page left open while another tab canceled, shows that it still ends", async () => {
+    m.details.mockResolvedValueOnce({ ok: true, view: VIEW });
+    m.details.mockResolvedValueOnce({
+      ok: true,
+      view: { ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
+    expect(await screen.findByText("Plan ends")).toBeInTheDocument();
+    // and there it can really be kept
+    expect(screen.getByRole("button", { name: "Keep my plan" })).toBeInTheDocument();
+  });
+
+  it("names the student to the parent who pays, on the plan and before a cancel", async () => {
+    render(<OwnBilling real child="c1" name="Layla" dark={false} fallback={null} />);
+    expect(await screen.findByText("Pro for Layla")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(/^If you cancel, Layla's plan stays on until/)).toBeTruthy();
+  });
+
   it("a card form that did not open offers to try again", async () => {
     show();
     fireEvent.click(await screen.findByText("Change"));
@@ -106,6 +142,28 @@ describe("own billing page", () => {
     }
   );
 
+  it("says before and after a cancel that Pro from a school or tutor stays, else what it does to the guarantee", async () => {
+    const stays = { from: "school", until: "2027-12-31" };
+    const line = "The Pro from your school stays on until December 31, 2027.";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, stays } });
+    m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(line)).toBeTruthy();
+    // the step opens at its first words
+    expect(document.activeElement).toBe(screen.getByText("We're sad to see you go"));
+    expect(screen.queryByText(/score guarantee needs/)).toBeNull();
+    fireEvent.click(screen.getByText("It costs too much"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
+    await screen.findByText("Plan ends");
+    expect(screen.getByText(line)).toBeTruthy();
+    cleanup();
+    m.details.mockResolvedValue({ ok: true, view: VIEW });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.getByText(/score guarantee needs 90 days of Pro in a row/)).toBeTruthy();
+  });
+
   it("asks for a reason, then cancels once, and Keep my plan takes it back", async () => {
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });
     m.keep.mockResolvedValue({ ok: true, renewsOn: VIEW.renewsOn });
@@ -125,7 +183,7 @@ describe("own billing page", () => {
     expect(await screen.findByText("Done. Your plan ends on January 4, 2027.")).toBeTruthy();
     expect(m.cancel).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
-    expect(await screen.findByText("Kept. Your plan renews on January 4, 2027.")).toBeTruthy();
+    expect(await screen.findByText("Kept. Your next payment is on January 4, 2027.")).toBeTruthy();
     expect(m.keep).toHaveBeenCalledTimes(1);
   });
 
@@ -237,7 +295,7 @@ describe("own billing page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel my plan" }));
     await screen.findByText("Done. Your plan ends on January 4, 2027.");
     fireEvent.click(screen.getByRole("button", { name: "Keep my plan" }));
-    await screen.findByText("Kept. Your plan renews on January 4, 2027.");
+    await screen.findByText("Kept. Your next payment is on January 4, 2027.");
     expect(m.details).toHaveBeenCalledWith({ child });
     expect(m.cancel).toHaveBeenCalledWith({ reason: "test_done", child });
     expect(m.keep).toHaveBeenCalledWith({ child });
@@ -330,12 +388,12 @@ describe("own billing page", () => {
     expect(screen.queryByText(/Practice/)).toBeNull();
   });
 
-  it("says the day the payment page and the emails say: Karman's day, not UTC's", async () => {
-    // 8:30 in the evening of January 3 in Austin
-    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, renewsOn: "2027-01-04T02:30:00Z" } });
+  it("says the day the payment page says, in the reader's own zone", async () => {
+    // January 3 in Austin, January 4 in London: the two pages named two days for one payment (2027-01-02)
+    const at = "2027-01-04T02:30:00Z";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, renewsOn: at } });
     show();
-    expect(await screen.findByText("January 3, 2027")).toBeTruthy();
-    expect(screen.queryByText("January 4, 2027")).toBeNull();
+    expect(await screen.findByText(`${sayDays(dayMark(new Date(at)))}, 2027`)).toBeTruthy();
   });
 
   it("in the free days: says nothing is paid yet, and a new length is the plan's at once", async () => {

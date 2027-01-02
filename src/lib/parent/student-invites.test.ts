@@ -169,6 +169,8 @@ describe("the student says yes", () => {
     });
     expect(linked("mom", "kid")).toBe(true);
     expect(tables.student_invites[0].accepted_by_user_id).toBe("kid");
+    // the page tells the student it connected from everyone else by whose link it was
+    expect(await viewStudentInvite(token, db, now)).toEqual({ state: "used", parentId: "mom" });
   });
 
   it("cannot be reused, by anyone (reuse after use)", async () => {

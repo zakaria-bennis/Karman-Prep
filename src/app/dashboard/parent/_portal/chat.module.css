@@ -46,6 +46,12 @@
   gap: 8px;
 }
 
+/* light mode: dark words straight on the forest could not be read (2027-01-01) */
+:global(:root[data-kp-mode="light"]) .reads button {
+  --kit-quiet-rest: rgb(255 251 244 / 0.8);
+  --kit-quiet-hover: rgb(255 251 244 / 0.92);
+}
+
 .reads button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
@@ -64,6 +70,11 @@
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+/* the row scrolls, which would cut a ring drawn outside the button (portal-lit.css draws it there) */
+.views.views button:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .unread {
@@ -115,12 +126,32 @@
   flex-direction: column;
   gap: 12px;
   height: calc(var(--win-h, 100dvh) - var(--off) - var(--kids) - var(--reads));
-  min-height: 340px;
+  /* low enough for a phone on its side and a window at 200%: taller than its room, the box to write in
+     stood under the bar (2027-01-01) */
+  min-height: 132px;
 }
 
 /* nothing said yet: its line sits in the middle of the room */
 .thread > div {
   flex: 1 1 auto;
+}
+
+/* a window at 200% or a phone on its side: room for the last lines beside the box, which grows to three lines and
+   stops clear of the bar when it is written in (2027-01-01: the lines were cut to an empty strip) */
+@media (max-height: 480px) {
+  .portal .thread {
+    min-height: 260px;
+  }
+
+  .portal .thread > div {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .portal .write textarea {
+    max-height: 80px;
+    scroll-margin-block: 24px 120px;
+  }
 }
 
 .bubbles {

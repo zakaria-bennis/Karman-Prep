@@ -90,7 +90,7 @@ const at = (kind: "1:1" | "Class", days: number) => ({
   kind,
   startsAt: new Date(Date.now() + days * 86_400_000).toISOString(),
   endsAt: new Date(Date.now() + days * 86_400_000 + 3_600_000).toISOString(),
-  ...{ with: "Elena", status: "scheduled", joinUrl: null },
+  ...{ with: "Elena", status: "scheduled" },
 });
 const names = () => screen.queryByRole("tablist", { name: "Your students" });
 
@@ -232,4 +232,33 @@ describe("Schedule by plan", () => {
     expect(screen.queryByRole("button", { name: "Schedule" })).toBeNull();
     expect(drawn).not.toContain("Schedule");
   });
+});
+
+it("the unread number sits on Chat's icon, which the closed menu of a laptop shows", () => {
+  const data = view([NORA], NORA, PRIVATE);
+  const child = {
+    ...data.child!,
+    thread: [
+      {
+        id: "u1",
+        from: "staff" as const,
+        kind: "message" as const,
+        body: "Hello",
+        sessionStartsAt: null,
+        createdAt: "2026-12-30T10:00:00Z",
+        readAt: null,
+        authorName: null,
+        status: "open" as const,
+      },
+    ],
+    letters: [],
+  };
+  render(<Portal data={{ ...data, child }} asked="schedule" />);
+  for (const chat of screen.getAllByRole("button", { name: "Chat, 1 unread", hidden: true })) {
+    // in the icon's own box, not in the button around icon and word
+    const box = within(chat).getByText("1").parentElement!;
+    expect(box).not.toBe(chat);
+    expect(box.querySelector("svg")).not.toBeNull();
+    expect(box.textContent).toBe("1");
+  }
 });

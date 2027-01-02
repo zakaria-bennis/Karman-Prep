@@ -72,6 +72,22 @@ export const RESERVE = {
     button: "Open Karman",
     href: "/dashboard/student",
   },
+  /** In place of the payment, to a parent: the student they named has a seat already. */
+  haveOne: {
+    parent: {
+      headline: "{name} already has a seat",
+      line: "{name} already has a Cohort seat, so there's nothing to pay here. Is this for another student with the same name? Add the first letter of their last name.",
+      button: "Open Karman",
+      href: "/dashboard/parent",
+    },
+    /** On the seat's own link, signed in or not. */
+    byLink: {
+      headline: "{name} already has a seat",
+      line: "{name} already has a Cohort seat, so there's nothing to pay here.",
+      button: "Open Karman",
+      href: "/dashboard/parent",
+    },
+  },
   /** A seat paid from a bank, whose money has not arrived. */
   paying: {
     headline: "Your payment is on its way",
@@ -164,7 +180,7 @@ export const RESERVE = {
     whatOpen: `The ${MP.weeks}-week SAT cohort`,
     /** The breakdown. No tax line: none is charged. */
     deposit: "Deposit",
-    later: "Then {count} payments, every two weeks",
+    later: "Then {count} automatic payments, {days}",
     each: "{each} each",
     total: "Total today",
     subtotal: "Subtotal",
@@ -172,6 +188,8 @@ export const RESERVE = {
     or: "Or",
     contact: "Contact information",
     email: "Email",
+    /** Said to be needed before it is asked for (2027-01-01). */
+    phone: "Mobile phone (required)",
     method: "Payment method",
     /** A promotion code, on the bill. {percent} is "50"; {amount} {per} is "$99 a month". */
     code: {
@@ -182,6 +200,8 @@ export const RESERVE = {
       off: "{percent}% off",
       bad: "That code didn't work. Check it and try again.",
       then: "Then {amount} {per}.",
+      /** A code for some months of a renewing plan, before the line saying what it renews for. */
+      lasts: "Your code lasts {months} months.",
     },
     /** The ways whose button says "Continue with ...", because they finish on their own screen. */
     ways: {
@@ -200,7 +220,20 @@ export const RESERVE = {
       /** An ad blocker is the usual reason. `again` is the button under it. */
       load: `Payment didn't load. If you use an ad blocker, turn it off for this page and try again. Still stuck? Email ${CONTACT.general}.`,
       pay: "That payment didn't go through. Try again, or pay another way.",
+      /** Karman could not be asked before charging: nothing was sent to Stripe. */
+      unasked:
+        "We couldn't reach Karman, so nothing was charged. Check your connection and try again.",
+      /** Pay pressed on a page that was out of date; the line above the payment follows. */
+      unpaid: "Nothing was charged.",
+      /** Pay pressed on a second phone or tab, after the first went through. */
+      twice: "This was already paid on another page. You weren't charged again.",
+      price: "The price here is now {amount}.",
+      what: "This page is now for: {what}.",
+      changed:
+        "Nothing was charged. Something changed after you opened this page, so read it again first.",
     },
+    /** Pay was pressed a while ago and no answer has come: it may have been charged, so never "try again". */
+    slow: "Still waiting for an answer. Check your connection, and keep this page open. Don't pay again on another page.",
     /** Under the pay button. {terms} and {privacy} are the two links; a free trial pays nothing today. */
     agree: {
       pay: "By paying, you agree to the {terms} and {privacy}.",
@@ -223,9 +256,6 @@ export const RESERVE = {
        *  plan's own line (founder, 2026-11-26 and 2026-11-28). */
       planCheer: "Congratulations. That's a real step toward conquering the SAT.",
       planLine: "You're on the way to becoming an SAT Pro!",
-      /** A private package, bought with no call (2026-12-19): a tutor is matched by hand in Admin,
-       *  then the student books sessions on the Schedule page. */
-      packageLine: "Next, we match your student with a tutor. Sessions are booked in the portal.",
       /** The plan paid from a bank: on from today, while the bank sends the payment. */
       planClearingText: "Your bank is sending the payment. It takes a few business days to arrive.",
       amount: "Paid today",
@@ -366,6 +396,15 @@ export const RESERVE = {
     taken: [
       "This link was already used",
       `It opens on one account only. If that account is yours, sign in to it. If it isn't, write to ${CONTACT.support}.`,
+    ],
+    "other-name": [
+      "This is {name}'s seat",
+      "The account you're signed in to has another name. The seat goes on one account and stays there. If you aren't {name}, sign out first, and {name} opens the link with their own account.",
+    ],
+    sure: "I'm {name}, add my seat",
+    "has-seat": [
+      "This account already has a Cohort seat",
+      `So this one wasn't added to it, and it's still open. If it's for a brother or a sister, they open the link with their own account. If it's a second seat for you, write to ${CONTACT.billing}.`,
     ],
     full: [
       "This link was already used",

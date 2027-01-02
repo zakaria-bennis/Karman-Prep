@@ -55,6 +55,17 @@ async function depositsOf(studentClerkId: string): Promise<DepositRow[]> {
   return refs.length ? depositRows(refs) : [];
 }
 
+/** The day a seat that is not open yet ends a 12-month plan begun before its deposit. Stripe keeps the plan's own
+ *  end (it bills no more, so nothing is set there); package-rules.ts ends it that day. Null for every other. */
+export async function seatEndsYear(
+  studentClerkId: string,
+  begunAt: number
+): Promise<string | null> {
+  const paid = (await depositsOf(studentClerkId)).map((d) => Date.parse(d.paid_at));
+  if (!paid.length || begunAt >= Math.max(...paid)) return null;
+  return (await getPlan(studentClerkId, undefined, undefined, PAID_ONLY)).cohortOpens?.at ?? null;
+}
+
 async function saveEnd(id: string, sub: Stripe.Subscription) {
   const end = sub.items?.data?.[0]?.current_period_end;
   const { error } = await db()

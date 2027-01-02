@@ -7,9 +7,11 @@
 // fireworks over the landscape, the fox, a word of congratulation and the plan's own line. A private
 // package gets the same welcome: a tutor is matched next, and sessions are booked in the portal.
 // Words: reserve-copy.ts (payPage.paid). Styles: styles/pay.css. The fox and the confetti: private.css.
+import type { ReactNode } from "react";
 import { Fox } from "@/components/portal/Fox";
 import FoxCheer, { Confetti } from "@/components/site/private/FoxCheer";
 import Fireworks from "./Fireworks";
+import Unpaid from "./Unpaid";
 import { ROUTES } from "@/components/site/routes";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { PORTAL_LINK } from "@/lib/marketing/site-words";
@@ -32,6 +34,9 @@ export interface PaidProps {
   what: string;
   /** What was paid today: "$995". */
   amount: string;
+  /** A deposit: the whole price, and the payments still to come. */
+  price?: string;
+  later?: { label: string; each: string } | null;
   /** "A1B2C3D4". A plan has none to show. */
   reference?: string;
   /** Where the confirmation went. Left out when this page cannot promise one. */
@@ -41,7 +46,7 @@ export interface PaidProps {
   /** A package that ended the student's Pro plan: the line saying so. */
   ended?: string | null;
   /** A plan that began with free days: nothing was charged, and when the first payment comes. */
-  note?: string | null;
+  note?: ReactNode;
   /** Said instead of the welcome, on the receipt's own card: nothing was given, and why (notices.ts). */
   instead?: string | null;
   /** A package paid after its SAT day began: a plain receipt (what, paid today, where the details
@@ -56,6 +61,8 @@ export default function Paid({
   welcome,
   what,
   amount,
+  price,
+  later,
   reference,
   email,
   next,
@@ -112,6 +119,7 @@ export default function Paid({
               </span>
             ))}
           </h1>
+          <Unpaid paid />
           {paid ? null : <p className="pw-paid">{welcome.clearing}</p>}
           {note ? <p className="pw-paid">{note}</p> : null}
           {ended ? <p className="pw-paid">{ended}</p> : null}
@@ -126,15 +134,22 @@ export default function Paid({
       {paid ? <Confetti /> : null}
       <FoxCheer />
       <h1>{say(paid ? W.title : W.clearingTitle)}</h1>
+      <Unpaid paid />
       <dl className="pp-bill">
         <div>
           <dt>{what}</dt>
-          <dd className="num">{paid ? amount : ""}</dd>
+          <dd className="num">{paid ? (price ?? amount) : ""}</dd>
         </div>
         {paid ? (
           <div className="pp-total">
             <dt>{W.amount}</dt>
             <dd className="num">{amount}</dd>
+          </div>
+        ) : null}
+        {later ? (
+          <div>
+            <dt>{later.label}</dt>
+            <dd className="num">{later.each}</dd>
           </div>
         ) : null}
         {reference ? (

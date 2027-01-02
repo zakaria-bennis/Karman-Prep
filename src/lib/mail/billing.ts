@@ -9,6 +9,7 @@ import { parentPayer } from "@/lib/checkout/parent-pay";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { MARCH_PROGRAM, PRO_PLAN } from "@/lib/marketing/offer";
 import { settingsHref } from "@/lib/portal/settings-rules";
+import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
 import { money, type Buyer } from "@/lib/billing/alert-text";
@@ -215,7 +216,26 @@ export const renewalDeclined = (invoice: Stripe.Invoice, subId: string) =>
       );
   });
 
-/** A renewing plan ended. Not when something better took its place (Pro ends when the Cohort or Private starts). */
+/** Whoever paid for the student's newest purchase, by account; null when that is not known. */
+async function newestBuyer(clerkId: string): Promise<string | null> {
+  const bought = await one<{ source_ref: string | null }>(
+    untypedAdmin()
+      .from("plan_grants")
+      .select("source_ref")
+      .eq("user_id", clerkId)
+      .eq("source", "purchase")
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+  );
+  if (!bought?.source_ref?.startsWith("cs_")) return null;
+  const { metadata } = await stripe.checkout.sessions.retrieve(bought.source_ref);
+  return metadata?.buyerId ?? metadata?.userId ?? null;
+}
+
+/** A renewing plan ended. Not when something better took its place (Pro ends when the Cohort or Private starts), except
+ *  to a parent whose plan someone else's purchase ended: nobody had told them (2027-01-01). */
 export const planEnded = (saved: { user_id: string; plan_id: string }, subId: string) =>
   ifOn(["student/plan-ended", "parent/plan-ended", "tutor/tutor-plan-ended"], async (on) => {
     const who = await userBy(saved.user_id);
@@ -232,8 +252,9 @@ export const planEnded = (saved: { user_id: string; plan_id: string }, subId: st
     }
     if (saved.plan_id !== PRO_PLAN.id) return;
     const { getPlan } = await import("@/lib/plans");
-    if ((await getPlan(saved.user_id)).planId !== "free") return;
+    const now = (await getPlan(saved.user_id)).planId;
     const paid = on.has("parent/plan-ended") ? await payerOf(saved.user_id, subId) : null;
+    if (now !== "free" && (!paid || (await newestBuyer(saved.user_id)) !== saved.user_id)) return;
     if (paid)
       await post({
         id: "parent/plan-ended",
@@ -243,9 +264,11 @@ export const planEnded = (saved: { user_id: string; plan_id: string }, subId: st
         mail: proEnded({
           student: name(who.first_name),
           plan: PRO_PLAN.name,
+          instead: now === "free" ? null : PLAN_NAMES[now],
           url: paid.payer.manageUrl,
         }),
       });
+    if (now !== "free") return;
     if (!on.has("student/plan-ended")) return;
     const mail = student.planEnded({
       first: who.first_name,

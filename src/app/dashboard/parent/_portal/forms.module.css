@@ -93,6 +93,14 @@
   max-width: 540px;
 }
 
+/* the plans paid for, outside Account */
+.paying h2 {
+  margin: 0;
+  padding: 12px 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 .firstPiece {
   gap: 16px;
   padding: 24px;

@@ -43,6 +43,12 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   alertCohortOverPrivate: overPrivate,
   endPlansForSeat: endForSeat,
 }));
+const cohort = vi.hoisted(() => ({ bought: false, paid: false, tell: vi.fn(async () => {}) }));
+vi.mock("@/lib/checkout/cohort-now", () => ({ boughtCohort: async () => cohort.bought }));
+vi.mock("@/lib/checkout/cohort-twice", () => ({
+  tellTwoSeats: cohort.tell,
+  seatPaidAlready: async () => cohort.paid,
+}));
 const pauseIfUnpaid = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("@/lib/billing/installments-ended", () => ({ pauseIfUnpaid }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => hold.db }));
@@ -141,6 +147,68 @@ it("the student gets the seat, and its parents are asked for, when Clerk does no
   expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
   expect(seat().clerk_user_id).toBe("c-kid");
   expect(hold.tables.parent_invites.map((i) => i.claimed_by_user_id)).toEqual(["dad"]);
+});
+
+it("tells the founder when the student had already bought a seat, and only then", async () => {
+  start("parent", "c-dad");
+  await pay();
+  cohort.bought = true;
+  expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+  cohort.bought = false;
+  expect(cohort.tell).toHaveBeenCalledExactlyOnceWith("c-kid", seat().stripe_checkout_session_id);
+});
+
+describe("one seat on one account", () => {
+  const OTHER = "44444444-4444-4444-8444-444444444444";
+  const two = async (name: string) => {
+    start("parent", "c-dad");
+    await pay();
+    const other = { ...seat(), id: "55555555-5555-4555-8555-555555555555", claim_token: OTHER };
+    hold.tables.seat_reservations.push({
+      ...other,
+      student_first_name: name,
+      stripe_checkout_session_id: "cs_test_2",
+    });
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("claimed");
+    recordPurchaseGrant.mockClear();
+  };
+
+  it("a sister's link opened on her brother's account leaves her seat open for her", async () => {
+    await two("Ana");
+    expect(await claimReservation(OTHER, "c-kid")).toBe("has-seat");
+    expect(hold.tables.seat_reservations[1].clerk_user_id).toBeNull();
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(cohort.tell).not.toHaveBeenCalled();
+    hold.tables.users.push(person("ana", "student", "Ana"));
+    expect(await claimReservation(OTHER, "c-ana")).toBe("claimed");
+  });
+
+  it("a first seat opened on an account with another name is asked about first", async () => {
+    start("parent", "c-dad");
+    await pay();
+    seat().student_first_name = "Ana";
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("other-name");
+    expect(seat().clerk_user_id).toBeNull();
+    expect(recordPurchaseGrant).not.toHaveBeenCalled();
+    expect(await claimReservation(CLAIM, "c-kid", true)).toBe("claimed");
+  });
+
+  it("a second seat for the same student: the founder hears, so the money can go back", async () => {
+    await two("maya ");
+    expect(await claimReservation(OTHER, "c-kid")).toBe("has-seat");
+    expect(cohort.tell).toHaveBeenCalledExactlyOnceWith("c-kid", "cs_test_2");
+  });
+
+  it("a seat bought from the Plan screen counts; one sent back does not", async () => {
+    start("parent", "c-dad");
+    await pay();
+    cohort.paid = true;
+    expect(await claimReservation(CLAIM, "c-kid")).toBe("has-seat");
+    cohort.paid = false;
+    await two("Maya");
+    seat().status = "cancelled";
+    expect(await claimReservation(OTHER, "c-kid")).toBe("claimed");
+  });
 });
 
 it("a parent who closed their account is not asked for, and leaves room on the seat", async () => {

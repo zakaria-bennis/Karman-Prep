@@ -2,7 +2,7 @@
 
 // Back and forward in the parent portal (founder, 2026-12-20): each page the parent moves to is a step in
 // the browser's history, so Back returns to the page before instead of leaving for the website.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const push = vi.hoisted(() => vi.fn());
@@ -49,6 +49,11 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  globalThis.IntersectionObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver;
 });
 afterAll(() => {
   window.matchMedia = realMatchMedia;
@@ -106,5 +111,20 @@ describe("Back in the parent portal", () => {
     });
     expect(window.history.length).toBe(start);
     expect(window.location.search).toBe("?page=progress");
+  });
+
+  it("closes what lies over the page, and the page under it stays", async () => {
+    window.history.replaceState(null, "", "/dashboard/parent?page=progress");
+    window.history.pushState(null, "", "/dashboard/parent?page=schedule");
+    render(<Portal data={sampleView("private", undefined)} asked="schedule" />);
+    await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Move" })[0]));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await step(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(current()).toBe("Schedule");
+    expect(window.location.search).toBe("?page=schedule");
+    await step(() => window.history.back());
+    expect(window.location.search).toBe("?page=progress");
+    cleanup();
   });
 });

@@ -14,9 +14,13 @@ import styles from "./styles";
 
 const W = FINDER_PARENT.plan;
 
+/** What goes with the link. Many students already have an account, so it is about connecting, not the free test. */
+const MESSAGE =
+  "I'd like to follow your SAT prep on Karman. Open this to connect with me, or to make your account first:";
+
 export function SendLink({ className }: { className: string }) {
   const { data, refresh } = useParent();
-  const { state, send } = useSendStudentLink(W.message);
+  const { state, send } = useSendStudentLink(MESSAGE);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const waiting = data.invites.filter((i) => i.status === "waiting").length;
@@ -70,14 +74,18 @@ export function SendLink({ className }: { className: string }) {
         {W.send}
       </button>
       {made ? (
-        <input
-          className={styles.input}
-          data-words=""
-          readOnly
-          aria-label={W.link}
-          value={state.url}
-          onFocus={(e) => e.currentTarget.select()}
-        />
+        // the link can't be shown again once this page is left (only its hash is kept)
+        <>
+          <Say>Not sent yet. Copy this link and send it to {name.trim()} now.</Say>
+          <input
+            className={styles.input}
+            data-words=""
+            readOnly
+            aria-label={W.link}
+            value={state.url}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </>
       ) : (
         waiting >= STUDENT_INVITE_LIMITS.open && (
           <p className={styles.small}>A new request cancels the oldest one waiting.</p>

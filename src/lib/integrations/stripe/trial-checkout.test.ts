@@ -1,6 +1,6 @@
 // Both checkouts that can start with free days say the one-trial rule and mark the plan with it.
 import { beforeEach, expect, it, vi } from "vitest";
-import { ONE_TRIAL_RULE } from "@/lib/marketing/offer";
+import { PRO_PLAN, formatPrice, oneTrialRule } from "@/lib/marketing/offer";
 
 const m = vi.hoisted(() => ({ create: vi.fn(async (_: unknown) => ({ id: "cs_test_1" })) }));
 vi.mock("stripe", () => {
@@ -17,6 +17,7 @@ import { createCheckoutSession, createPlanPaySession } from "./client";
 import { findStripePrice } from "./prices";
 
 const spec = findStripePrice("pro", "month")!;
+const RULE = oneTrialRule(PRO_PLAN.name, formatPrice(spec.amount));
 const capabilities = Object.fromEntries(
   ["klarna", "affirm", "us_bank_account_ach", "cashapp", "amazon_pay"].map((w) => [
     `${w}_payments`,
@@ -48,11 +49,11 @@ it("the parent's checkout, on Stripe's own page", async () => {
     cancelUrl: "https://a.test",
   };
   await createCheckoutSession({ ...open, trialDays: 3 });
-  expect(sent().custom_text?.submit.message).toContain(ONE_TRIAL_RULE);
+  expect(sent().custom_text?.submit.message).toContain(RULE);
   expect(sent().subscription_data.metadata.trial_rule).toBe("one-per-card");
   m.create.mockClear();
   await createCheckoutSession({ ...open, trialDays: 0 });
-  expect(sent().custom_text?.submit.message).not.toContain(ONE_TRIAL_RULE);
+  expect(sent().custom_text?.submit.message).not.toContain(RULE);
   expect(sent().subscription_data.metadata).not.toHaveProperty("trial_rule");
 });
 

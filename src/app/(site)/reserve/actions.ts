@@ -86,7 +86,8 @@ export async function seatStillOpen(input: unknown): Promise<boolean> {
   const { userId } = await safeAuth();
   const clerkId = userId ? (await resolveEffectiveClerkId(userId)).clerkId : null;
   const { stillPayable } = await import("@/lib/reserve/hours-first");
-  return stillPayable(asked.data.reservationId, { clerkId, parentToken: asked.data.parentToken });
+  const { reservationId, parentToken, told } = asked.data;
+  return stillPayable(reservationId, { clerkId, parentToken }, told);
 }
 
 /** On the payment page, the moment Stripe says the payment is made: mark the seat paid now, so the

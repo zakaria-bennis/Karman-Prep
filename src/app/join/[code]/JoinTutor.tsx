@@ -13,7 +13,7 @@ export function JoinTutor({ tutorName, code }: { tutorName: string; code: string
         They will see your practice, your answers and your scores, and can give you homework. Only
         join if this is your tutor.
       </p>
-      <p className={frame.meta}>You can leave any time in Settings.</p>
+      <p className={frame.meta}>You can leave any time in Account.</p>
       <div className={frame.actions}>
         <form action={joinTutorAction}>
           <input type="hidden" name="code" value={code} />

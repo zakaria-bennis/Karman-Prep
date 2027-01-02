@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   list: vi.fn(),
   voidInvoice: vi.fn(),
 }));
+const sync = vi.hoisted(() => vi.fn());
 const YEAR_END = 1830556800; // 2028-01-04
 const ENDED = 1799020800; // 2027-01-04
 const ENDED_ISO = "2027-01-04T00:00:00.000Z";
@@ -35,6 +36,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
     invoices: { list: m.list, voidInvoice: m.voidInvoice },
   },
 }));
+vi.mock("@/lib/checkout/pro-until-cohort", () => ({
+  syncProWithCohort: sync,
+  seatEndsYear: async () => null,
+}));
 vi.mock("./billing-payer", () => ({
   billingFor: async () => ({
     ok: true,
@@ -51,7 +56,7 @@ vi.mock("./own-student", () => ({
         ...{ update: save, insert: save },
         then: (done: (r: unknown) => unknown) => done({ data: [row], error: null }),
       };
-      for (const step of ["select", "eq", "order", "limit"]) query[step] = () => query;
+      for (const step of ["select", "eq", "is", "order", "limit"]) query[step] = () => query;
       return query;
     },
   }),
@@ -124,6 +129,17 @@ it("once the payment went through, canceling ends nothing early", async () => {
     ...{ ok: true, endsOn: row.current_period_end },
   });
   expect(m.cancel).not.toHaveBeenCalled();
+});
+
+it("a plan kept beside a waiting Cohort seat gets its end at the opening again at once", async () => {
+  Object.assign(row, { billing_term: "month", status: "active" });
+  m.retrieve.mockResolvedValue(sub({ status: "active", cancel_at_period_end: true, metadata: {} }));
+  m.update.mockResolvedValue(sub({ status: "active", cancel_at_period_end: false }));
+  sync.mockImplementation(async () => void m.order.push(`sync after ${m.saved.length} saved`));
+  expect(await actionKeepPlan({})).toMatchObject({ ok: true });
+  expect(sync).toHaveBeenCalledExactlyOnceWith("user_student");
+  expect(m.order).toEqual(["sync after 1 saved"]);
+  Object.assign(row, { billing_term: "year", status: "past_due" });
 });
 
 it("cannot be kept into a second year", async () => {

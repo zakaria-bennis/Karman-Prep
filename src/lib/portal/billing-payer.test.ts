@@ -57,7 +57,7 @@ vi.mock("./own-student", () => ({
   }),
 }));
 
-const { billingFor, pays } = await import("./billing-payer");
+const { NOT_CONNECTED, billingFor, pays } = await import("./billing-payer");
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const plan = (user: string, customer: string) =>
@@ -118,13 +118,9 @@ describe("is the signed-in account the payer of this plan", () => {
 
   it("a child not linked to this parent, or a student naming a child, is refused", async () => {
     s.signedIn = "user_dad";
-    expect(await payer(id(4), plan("user_ben", "cus_ben"))).toBe(
-      "That student isn't connected to you."
-    );
+    expect(await payer(id(4), plan("user_ben", "cus_ben"))).toBe(NOT_CONNECTED);
     s.signedIn = "user_ava";
-    expect(await payer(id(4), plan("user_ben", "cus_ben"))).toBe(
-      "That student isn't connected to you."
-    );
+    expect(await payer(id(4), plan("user_ben", "cus_ben"))).toBe(NOT_CONNECTED);
   });
 
   it("an admin viewing as the parent reads what the parent reads, and changes nothing", async () => {

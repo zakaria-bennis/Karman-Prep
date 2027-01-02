@@ -53,7 +53,7 @@ describe("a paid Cohort seat ends the renewing plan", () => {
     });
     expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
       description:
-        "9-week Cohort. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
+        "9-week Cohort. Your Pro plan has ended, so it isn't billed again. The Cohort includes everything in it.",
     });
   });
 
@@ -62,7 +62,7 @@ describe("a paid Cohort seat ends the renewing plan", () => {
     expect(await endReplacedPlans(STUDENT, SEAT)).toEqual(["Pro"]);
     expect(m.piUpdate).toHaveBeenCalledWith("pi_1", {
       description:
-        "9-week Cohort, deposit. Your Pro plan has ended, so you won't be billed for it again. The Cohort includes everything in it.",
+        "9-week Cohort, deposit. Your Pro plan has ended, so it isn't billed again. The Cohort includes everything in it.",
     });
   });
 
@@ -173,26 +173,35 @@ describe("a reserved seat claimed by an account that pays for Pro", () => {
 describe("said before paying", () => {
   it("tells the student the running plan ends once the seat is paid", async () => {
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
-      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+      "Your Pro plan ends once this is paid, so it isn't billed again. The Cohort includes everything in it. Any time left on it isn't refunded."
     );
+  });
+
+  it("tells a student that the plan is the one their parent pays for", async () => {
+    m.subs = [{ ...pro(), stripe_customer_id: "cus_parent" }];
+    m.payer = "user_parent";
+    expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
+      "The Pro plan your parent pays for ends once this is paid, so it isn't billed again. The Cohort includes everything in it. Any time left on it isn't refunded."
+    );
+    m.payer = STUDENT;
   });
 
   it("names Pro once when an old Practice subscription bills beside it", async () => {
     m.subs = [pro(), { ...pro("sub_practice"), plan_id: "practice" }];
     expect(await endsOnPaymentLine(STUDENT, "cohort")).toBe(
-      "Your Pro plan ends once this is paid, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+      "Your Pro plan ends once this is paid, so it isn't billed again. The Cohort includes everything in it. Any time left on it isn't refunded."
     );
   });
 
   it("names the student to a parent, and Private for a package", async () => {
     expect(await endsOnPaymentLine(STUDENT, "private-20", "Ava")).toBe(
-      "Ava's Pro plan ends once this is paid, so you won't be billed for it again. Private includes everything in it. Any time left on it isn't refunded."
+      "Ava's Pro plan ends once this is paid, so it isn't billed again. Private includes everything in it. Any time left on it isn't refunded."
     );
   });
 
   it("says when a parent's reserved seat ends it: once the student opens their own link", async () => {
     expect(await endsOnPaymentLine(STUDENT, "cohort", "Ava", "when Ava opens their own link")).toBe(
-      "Ava's Pro plan ends when Ava opens their own link, so you won't be billed for it again. The Cohort includes everything in it. Any time left on it isn't refunded."
+      "Ava's Pro plan ends when Ava opens their own link, so it isn't billed again. The Cohort includes everything in it. Any time left on it isn't refunded."
     );
   });
 
@@ -205,7 +214,7 @@ describe("said before paying", () => {
 
   it("the paid screen's line names what was bought", () => {
     expect(endedLine(["Practice"], null, "cohort")).toBe(
-      "Your Practice plan has ended, so you won't be billed for it again. The Cohort includes everything in it."
+      "Your Practice plan has ended, so it isn't billed again. The Cohort includes everything in it."
     );
   });
 });

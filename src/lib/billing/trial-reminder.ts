@@ -16,6 +16,7 @@ import { PRO_PLAN, PRO_TERMS, TUTOR_AFFILIATE_PLAN, formatPrice } from "@/lib/ma
 import { settingsHref } from "@/lib/portal/settings-rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { claimOnce, releaseClaim } from "./alerts";
+import { nextPayment } from "./next-payment";
 
 const HOUR = 60 * 60 * 1000;
 /** How long before the first payment the reminder goes out. */
@@ -42,7 +43,9 @@ export interface TrialFacts {
   plan: string;
   /** "December 24". */
   day: string;
+  /** The plan's own price; the run puts in what Stripe will take, less any code (next-payment.ts). */
   amount: string;
+  price: number;
   /** What the payment covers: "month", "3 months". */
   covers: string;
   url: string;
@@ -71,6 +74,7 @@ export function reminderFor(row: TrialRow, now: Date, firstName: string | null):
       timeZone: ZONE,
     }),
     amount: formatPrice(price),
+    price,
     covers: months === 1 ? "month" : `${months} months`,
     url: `${appUrl()}${tutor ? "/tutor?page=code" : settingsHref("plan")}`,
   };
@@ -112,6 +116,7 @@ export async function sendTrialReminders(now: Date = new Date()): Promise<number
       );
       const to = payer?.email ?? user.email;
       if (!to) continue;
+      due.amount = await nextPayment(row.stripe_subscription_id, due.price);
       const mail = payer
         ? forParent({ ...due, student: user.first_name || "Your student", url: payer.manageUrl })
         : forStudent(due);

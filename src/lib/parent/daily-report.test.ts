@@ -34,7 +34,7 @@ const build = (r: DailyReportRows, day = "2026-11-12") =>
   buildDailyReport(r, { day, timeZone: ZONE, now: NOW });
 
 describe("daily report builder", () => {
-  it("counts only the day's answers, in the parent's zone", () => {
+  it("counts only the day's answers, in the zone it is given", () => {
     const report = build(
       rows({
         answers: [

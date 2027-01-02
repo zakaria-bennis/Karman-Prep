@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 const me = vi.hoisted(() => ({ inSchool: false, proFromTutor: false }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true, ...me }) }));
 vi.mock("@/lib/portal/settings-plan-actions", () => plan);
+vi.mock("./billing/SeatPayments", () => ({ SeatPayments: () => null }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));

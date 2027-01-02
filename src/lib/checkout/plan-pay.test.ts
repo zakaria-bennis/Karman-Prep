@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  held: [] as { plan_id: string; status: string }[],
+  held: [] as Record<string, string>[],
   upserts: [] as Record<string, unknown>[],
 }));
 const client = vi.hoisted(() => ({
   stripe: {
-    checkout: { sessions: { retrieve: vi.fn() } },
+    checkout: { sessions: { retrieve: vi.fn(), expire: vi.fn(async () => ({})) } },
     customers: { update: vi.fn(async () => ({})) },
     subscriptions: { update: vi.fn() },
   },
@@ -36,14 +36,24 @@ vi.mock("@/lib/billing/one-trial", async (original) => ({
   ...(await original<typeof import("@/lib/billing/one-trial")>()),
   oneTrialPerCard: trials.check,
 }));
-const one = vi.hoisted(() => ({ openRenewal: vi.fn(), closeOpenRenewals: vi.fn() }));
+const one = vi.hoisted(() => ({ openCheckout: vi.fn(), closeOpenRenewals: vi.fn() }));
 
+vi.mock("@/lib/checkout/for-student", () => ({
+  connectedStudents: async () => [{ id: "kid", clerkId: "user_kid" }],
+}));
+vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
+vi.mock("@/lib/checkout/family-hours", () => ({ closeOthersHours: async () => true }));
+vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: async () => [] }));
 vi.mock("@/lib/billing/given-back", () => ({ moneyWentBack: async () => false }));
 vi.mock("@/lib/integrations/stripe/client", () => client);
 vi.mock("@/lib/checkout/one-checkout", () => one);
 vi.mock("@/lib/plans", () => grants);
-vi.mock("@/lib/checkout/deposit-line", () => ({ proBesideSeatLine: async () => rules.beside }));
+vi.mock("@/lib/checkout/deposit-line", () => ({
+  proBesideSeatLine: async () => rules.beside,
+  givenProLine: async () => null,
+}));
 vi.mock("@/lib/billing/stripe-events", () => ({ alertCheckoutSale: async () => {} }));
+vi.mock("@/lib/billing/next-payment", () => ({ nextPayment: async () => "$89.10" }));
 vi.mock("@/lib/billing/alerts", () => ({ alertUntilSent: rules.alert }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async (clerkId: string) => rules.cohort.has(clerkId),
@@ -64,7 +74,12 @@ vi.mock("@/lib/supabase/server", () => ({
         db.upserts.push(row);
         return { error: null };
       },
-      select: () => ({ eq: async () => ({ data: db.held, error: null }) }),
+      select: () => ({
+        eq: () =>
+          Object.assign(Promise.resolve({ data: db.held, error: null }), {
+            maybeSingle: async () => ({ data: { id: "row_1" }, error: null }),
+          }),
+      }),
     }),
   }),
 }));
@@ -104,7 +119,7 @@ beforeEach(() => {
   db.upserts = [];
   client.stripe.checkout.sessions.retrieve.mockResolvedValue(session());
   client.createPlanPaySession.mockResolvedValue({ client_secret: "secret_tap" });
-  one.openRenewal.mockResolvedValue(null);
+  one.openCheckout.mockResolvedValue(null);
   one.closeOpenRenewals.mockResolvedValue(undefined);
   rules.cohort = new Set();
   rules.saleEnds = new Map();
@@ -212,8 +227,17 @@ describe("the plan payment page", () => {
   });
 
   it("says paid, and takes no second payment, once the account holds the plan", async () => {
-    db.held = [{ plan_id: "pro", status: "active" }];
+    const mine = { plan_id: "pro", status: "active", billing_term: "month" };
+    db.held = [{ ...mine, stripe_customer_id: "cus_1" }];
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ state: "paid" });
+    // bought by a parent, or for another length: nothing was paid here, and the page says so
+    for (const other of [{ stripe_customer_id: "cus_mom" }, { billing_term: "year" }]) {
+      db.held = [{ ...mine, stripe_customer_id: "cus_1", ...other }];
+      expect(await planPayment("user_1", ID, APP)).toMatchObject({
+        state: "refused",
+        said: "second-pro",
+      });
+    }
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
@@ -231,9 +255,9 @@ describe("the plan payment page", () => {
 
 describe("the same plan open in two tabs (reliability B3)", () => {
   it("both tabs share the one-tap checkout too", async () => {
-    one.openRenewal.mockResolvedValue({ client_secret: "secret_first_tap" });
+    one.openCheckout.mockResolvedValue({ client_secret: "secret_first_tap" });
     expect(await planPayment("user_1", ID, APP)).toMatchObject({ tapSecret: "secret_first_tap" });
-    expect(one.openRenewal.mock.calls[0][0]).toMatchObject({ customerId: "cus_1", tap: true });
+    expect(one.openCheckout.mock.calls[0][0]).toMatchObject({ customerId: "cus_1", tap: true });
     expect(client.createPlanPaySession).not.toHaveBeenCalled();
   });
 
@@ -591,6 +615,21 @@ describe("one free trial per card (founder, 2026-12-28)", () => {
   it("a card's first trial begins, and nothing is said to be charged", async () => {
     expect(await confirmPlanPaid("user_1", ID)).toMatchObject({ state: "paid", trial: "running" });
     expect(db.upserts[0]).toMatchObject({ status: "trialing" });
+  });
+
+  it("opened again in the free days, the page still says the first payment and its day", async () => {
+    const at = (over: object) =>
+      client.stripe.checkout.sessions.retrieve.mockResolvedValue({
+        ...begun(),
+        subscription: { ...(begun().subscription as object), trial_end: 1799000000, ...over },
+      });
+    at({});
+    expect(await planPayment("user_1", ID, APP)).toMatchObject({
+      first: { first: "$89.10", at: 1799000000000, seat: false },
+    });
+    // canceled meanwhile: no payment is named
+    at({ cancel_at_period_end: true });
+    expect(await planPayment("user_1", ID, APP)).not.toHaveProperty("first");
   });
 
   it("a card that had one: the plan is written as paid, and the page says why", async () => {

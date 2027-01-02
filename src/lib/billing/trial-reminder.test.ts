@@ -6,6 +6,10 @@ import { trialEnding as forStudent } from "@/lib/mail/student";
 const m = vi.hoisted(() => ({
   taken: new Set<string>(),
   send: vi.fn(async (..._: unknown[]) => true),
+  preview: vi.fn(async () => ({ amount_due: 19900 })),
+}));
+vi.mock("@/lib/integrations/stripe/client", () => ({
+  stripe: { invoices: { createPreview: m.preview } },
 }));
 vi.mock("./alerts", () => ({
   claimOnce: async (key: string) => !m.taken.has(key) && !!m.taken.add(key),
@@ -115,5 +119,16 @@ describe("the hourly run", () => {
     expect(m.send.mock.calls.map((c) => c[2])).toEqual(
       Array(3).fill({ once: "trial-reminder:sub_1" })
     );
+  });
+  it("names what will really be taken, less a promotion code", async () => {
+    m.preview.mockResolvedValueOnce({ amount_due: 17910 });
+    await sendTrialReminders(NOW);
+    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("That day $179.10");
+  });
+
+  it("names the plan's price when Stripe does not answer", async () => {
+    m.preview.mockRejectedValueOnce(new Error("down"));
+    expect(await sendTrialReminders(NOW)).toBe(1);
+    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("That day $199");
   });
 });

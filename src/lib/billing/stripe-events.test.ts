@@ -61,7 +61,10 @@ const fakeDb = vi.hoisted(() => () => ({
 }));
 const stripe = vi.hoisted(() => ({
   subscriptions: { retrieve: vi.fn(), cancel: vi.fn(async () => ({})) },
-  invoices: { list: vi.fn(async () => ({ data: [{}, {}] })) },
+  invoices: {
+    list: vi.fn(async () => ({ data: [{}, {}] })),
+    retrieve: vi.fn(async (_id: string) => ({ status: "open" })),
+  },
   paymentIntents: { retrieve: vi.fn() },
   checkout: { sessions: { list: vi.fn(async () => ({ data: [{ id: "cs_deposit" }] })) } },
   invoicePayments: { list: vi.fn() },
@@ -75,8 +78,14 @@ const alerts = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe }));
-const ended = vi.hoisted(() => ({ early: vi.fn(async () => false) }));
-vi.mock("./installments-ended", () => ({ endedEarly: ended.early }));
+const ended = vi.hoisted(() => ({
+  early: vi.fn(async () => false),
+  newest: vi.fn(async () => false),
+}));
+vi.mock("./installments-ended", () => ({ endedEarly: ended.early, newestFailed: ended.newest }));
+const trial = vi.hoisted(() => ({ check: vi.fn(async (sub: unknown) => sub) }));
+vi.mock("./one-trial", () => ({ oneTrialPerCard: trial.check }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: fakeDb }));
 const mails = vi.hoisted(() => ({
   installmentDeclined: vi.fn(async () => {}),
@@ -163,6 +172,26 @@ describe("a sale", () => {
     expect(alerts.sent[0].key).toBe("sale:cs_pack");
     expect(alerts.sent[0].subject).toBe("SALE: Private 20, $2,495, Pat Lee");
     expect(alerts.sent[0].lines).toContain("Next: assign their tutor in Admin, under Private.");
+  });
+
+  it("says free days began, never that money is in, until something was charged", async () => {
+    const plan = as<Stripe.Checkout.Session>({
+      id: "cs_free",
+      payment_status: "no_payment_required",
+      amount_total: 0,
+      subscription: "sub_free",
+      metadata: { userId: "user_1", planId: "pro", term: "month" },
+    });
+    const ends = Date.parse("2027-01-15T18:00:00Z") / 1000;
+    stripe.subscriptions.retrieve.mockResolvedValue({ status: "trialing", trial_end: ends });
+    await alertCheckoutSale(plan);
+    expect(alerts.sent[0].subject).toBe("FREE DAYS: Pro, monthly, Pat Lee");
+    expect(alerts.sent[0].lines[1]).toContain("Nothing has been paid yet.");
+    expect(alerts.sent[0].lines[1]).toContain("January 15");
+    // a card that had its free days before is charged at once
+    trial.check.mockResolvedValueOnce({ status: "active", latest_invoice: { amount_paid: 9900 } });
+    await alertCheckoutSale(as({ ...plan, id: "cs_free2" }));
+    expect(alerts.sent[1].subject).toBe("SALE: Pro, monthly, $99, Pat Lee");
   });
 
   it("says nothing of an unpaid checkout or the tutor plan", async () => {
@@ -265,6 +294,20 @@ describe("a cohort installment", () => {
     expect(alerts.sent[0].lines).not.toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
+  });
+
+  it("a late 'paid' never turns the plan back on while a newer installment has failed for good", async () => {
+    ended.newest.mockResolvedValueOnce(true);
+    await onInstallmentInvoice(invoice(), true);
+    expect(db.writes).toHaveLength(0);
+  });
+
+  it("a 'failed' that arrives after the payment went through pauses nothing and tells nobody", async () => {
+    stripe.invoices.retrieve.mockResolvedValueOnce({ status: "paid" });
+    await onInstallmentInvoice(invoice(), false);
+    expect(db.writes).toHaveLength(0);
+    expect(alerts.sent).toHaveLength(0);
+    expect(mails.installmentDeclined).not.toHaveBeenCalled();
   });
 
   it("hands an invoice that is not an installment to the renewing plans", async () => {

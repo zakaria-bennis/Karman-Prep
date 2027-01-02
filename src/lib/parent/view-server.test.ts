@@ -63,6 +63,15 @@ describe("the tutor chat a parent reads", () => {
         created_at: "b",
       },
       {
+        id: "1b",
+        sender_id: "s",
+        content: "my notes",
+        media_urls: ["y.jpg"],
+        question: null,
+        from_assistant: false,
+        created_at: "ab",
+      },
+      {
         id: "1",
         sender_id: "s",
         content: null,
@@ -84,6 +93,7 @@ describe("the tutor chat a parent reads", () => {
     const lines = chatLines(rows, "s", "David");
     expect(lines.map((l) => [l.id, l.text, l.extra, l.mine, l.who])).toEqual([
       ["1", null, "photo", true, ""],
+      ["1b", "Photo: my notes", "photo", true, ""],
       ["2", "Shared a question: see this", "question", true, ""],
       ["3", "Nice", null, false, "David"],
     ]);
@@ -207,6 +217,16 @@ describe("a Cohort purchase in the parent view", () => {
       { ...no, id: "3", label: "leo Diaz", status: "waiting", createdAt: "2099-01-01T00:00:00Z" },
     ]);
     expect((await viewWithSat("2027-03-06")).refused).toEqual([]);
+  });
+
+  it("drops a request they said no to once the same student is asked again", async () => {
+    const at = { createdAt: new Date().toISOString() };
+    m.invites.mockResolvedValueOnce([
+      { ...at, id: "2", label: "leo ", status: "waiting" },
+      { ...at, id: "1", label: "Leo", status: "declined" },
+      { ...at, id: "0", label: "Mia", status: "declined" },
+    ]);
+    expect((await viewWithSat("2027-03-06")).refused).toEqual([{ id: "0", name: "Mia" }]);
   });
 
   it("leaves the student's past questions unread: a parent's page never shows them", async () => {

@@ -99,9 +99,10 @@ describe("Account", () => {
       </Ctx.Provider>
     );
     const cut = async (nth: number) => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Disconnect" })[nth]);
+      fireEvent.click(screen.getAllByRole("button", { name: /^Disconnect / })[nth]);
       // Keep, then the Disconnect that does it
       const keep = screen.getByRole("button", { name: "Keep" });
+      expect(document.activeElement).toBe(keep);
       fireEvent.click(keep.nextElementSibling!);
       await settled();
     };
@@ -132,6 +133,40 @@ describe("Chat", () => {
     expect(screen.getByText("Same words")).toBeTruthy();
     rerender(page({ ...child }));
     expect(screen.queryByText("Same words")).toBeNull();
+  });
+
+  it("never cuts a long message: the whole of it is tried, and the answer says it is too long", async () => {
+    const long = "word ".repeat(1000).trim();
+    actions.sendMessageAction.mockResolvedValue({
+      ok: false,
+      text: "Keep it under 4,000 characters.",
+    });
+    render(
+      <Ctx.Provider value={portal()}>
+        <Chat />
+      </Ctx.Provider>
+    );
+    const box = () => screen.getByPlaceholderText<HTMLTextAreaElement>(/^Write to/);
+    // a box with a limit drops the end of pasted words without a sign
+    expect(box().maxLength).toBe(-1);
+    fireEvent.change(box(), { target: { value: long } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await settled();
+    expect(actions.sendMessageAction.mock.calls[0][0]).toMatchObject({ body: long });
+    expect(screen.getByRole("alert").textContent).toBe("Keep it under 4,000 characters.");
+    expect(box().value).toBe(long);
+  });
+
+  it("keeps an unsent message while another child is looked at, and shows it under no other", () => {
+    const at = (id: string) => page({ ...base.child!, id, letters: [], thread: [] });
+    const first = render(at("one"));
+    write("About the first");
+    first.unmount();
+    const second = render(at("two"));
+    expect(box().value).toBe("");
+    second.unmount();
+    render(at("one"));
+    expect(box().value).toBe("About the first");
   });
 
   it("keeps what was typed while a message failed to send", async () => {

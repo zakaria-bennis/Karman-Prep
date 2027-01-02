@@ -4,9 +4,15 @@
 // includes, the guarantee, then the free days and the price. The one button stays in reach at the foot of
 // the screen on every page length, and submits a plain form, so it works before the page's scripts do.
 import { motion } from "framer-motion";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
-import { TRIAL_WORDS, trialSteps } from "@/app/dashboard/student/_portal/trial/words";
+import {
+  ONE_TRIAL,
+  TRIAL_WORDS,
+  afterLine,
+  renewLine,
+  trialSteps,
+} from "@/app/dashboard/student/_portal/trial/words";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { LinkFrame } from "@/components/portal-kit/JoinFrame";
 import { glass, kit } from "@/components/portal-kit/kit";
@@ -37,8 +43,17 @@ export interface OfferProps {
   name: string;
   plan: string;
   includes: string[];
-  guarantee: { line: string; remedy: string; href: string };
+  /** Null where the plan ends before the guarantee could be reached. */
+  guarantee: { line: string; remedy: string; href: string } | null;
+  /** The student's Cohort seat waits to open: what becomes of a renewing plan then, and of the 12 months. */
+  seat?: { renews: string; year: string } | null;
+  /** The student has Pro from a tutor or a school: what paying adds to it. */
+  given?: string | null;
   terms: OfferTerm[];
+  /** The length picked before coming here. */
+  first?: ProTerm;
+  /** Connected to this student already: the plan is in their own account. */
+  connected?: boolean;
   /** 0 once the student has had a plan before: the first payment is today. */
   trialDays: number;
   /** The server's moment, so both draw the same days until the browser's own zone is known. */
@@ -59,18 +74,22 @@ export default function PayOffer({
   plan,
   includes,
   guarantee,
+  seat,
+  given,
   terms,
+  first,
+  connected,
   trialDays,
   now,
   legal,
 }: OfferProps) {
   const still = useStill();
   const mounted = useMounted();
-  const [term, setTerm] = useState<ProTerm>(PRO_DEFAULT_TERM);
+  const [term, setTerm] = useState<ProTerm>(first ?? PRO_DEFAULT_TERM);
   const [problem, pay, busy] = useActionState(startPayAction, null);
   const pick = terms.find((t) => t.term === term) ?? terms[0];
   // the day of the first payment is the parent's own once the page is open; Central until then
-  const steps = trialSteps(term, new Date(now), mounted ? undefined : "America/Chicago");
+  const steps = trialSteps(term, new Date(now), mounted ? undefined : "America/Chicago", !!seat);
   const free = trialDays > 0;
 
   return (
@@ -86,6 +105,7 @@ export default function PayOffer({
           <h1 id="pay-title">
             {plan} for {name}
           </h1>
+          {given && <p>{given}</p>}
           <ul className={styles.includes}>
             {includes.map((line) => (
               <li key={line}>
@@ -96,17 +116,20 @@ export default function PayOffer({
           </ul>
         </section>
 
-        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
-          <h2 id="pay-guarantee">Guarantee</h2>
-          <p className={styles.promise}>{guarantee.line}</p>
-          <p>{guarantee.remedy}</p>
-          <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
-            What it asks for
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-            </svg>
-          </a>
-        </section>
+        {/* a Cohort seat ends this plan before the guarantee's days are done; the 12 months run on */}
+        {guarantee && (!seat || term === "year") && (
+          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
+            <h2 id="pay-guarantee">Guarantee</h2>
+            <p className={styles.promise}>{guarantee.line}</p>
+            <p>{guarantee.remedy}</p>
+            <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
+              What it asks for
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+              </svg>
+            </a>
+          </section>
+        )}
 
         <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
           <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
@@ -120,7 +143,11 @@ export default function PayOffer({
                   form="pay"
                   value={t.term}
                   checked={t.term === term}
-                  onChange={() => setTerm(t.term)}
+                  onChange={() => {
+                    setTerm(t.term);
+                    // kept in the address, so Back from the payment opens on it again
+                    window.history.replaceState(null, "", `?term=${t.term}`);
+                  }}
                 />
                 {t.term === term && (
                   <motion.span
@@ -143,6 +170,7 @@ export default function PayOffer({
               <BilledNote t={pick} unseen={styles.unseen} />
             </p>
           </div>
+          {seat && <p>{term === "year" ? seat.year : seat.renews}</p>}
           {free ? (
             <ol className={styles.steps}>
               {steps.map((s) => (
@@ -155,9 +183,27 @@ export default function PayOffer({
           ) : (
             <p>{pick.more}</p>
           )}
+          <p>
+            {renewLine(term, { byLink: !connected, free, seat: !!seat }).replace(
+              "{amount}",
+              formatPrice(pick.due)
+            )}
+          </p>
         </section>
 
-        <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
+        <form
+          id="pay"
+          action={pay}
+          // sent by hand once the page is live: React empties a form it has sent, and after an answer that said no the
+          // length went back to the first one while the page still showed the one picked (2027-01-01)
+          onSubmit={(e) => {
+            e.preventDefault();
+            const sent = new FormData(e.currentTarget);
+            sent.set("term", term);
+            startTransition(() => pay(sent));
+          }}
+          className={`${glass} ${styles.bar}`}
+        >
           <input type="hidden" name="token" value={token} />
           <p>
             <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
@@ -165,6 +211,11 @@ export default function PayOffer({
           <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
             {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
           </button>
+          {/* the button can be pressed before the lengths are on the screen: what it starts is said here too */}
+          <p className={styles.after}>
+            {afterLine(term, free ? steps.at(-1)!.when : null, !!seat)}
+            {free && ` ${ONE_TRIAL.under.replace("{amount}", formatPrice(pick.due))}`}
+          </p>
           {problem && (
             <p className={styles.problem} role="alert">
               {problem.say}

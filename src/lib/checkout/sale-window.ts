@@ -73,14 +73,15 @@ export function pageExpiry(
 
 /** Whether Private hours are offered on a plan screen (the student's Plan, the parent's Account): "open"
  *  while the package sale runs (checkout's own window); "sat-date" (the line asking for the next SAT
- *  date) only once the SAT date has passed; "closed" on the Cohort, on the SAT day itself and the half
- *  hour before it (no offer and no line), and when unsure (`ends` undefined: the date was not read). */
+ *  date) only once the SAT date has passed; "cohort" on the Cohort; "closed" on the SAT day itself and the half
+ *  hour before it (no offer and no line), and when unsure (`cohort` null or `ends` undefined: not read). */
 export function hoursOffer(
-  cohort: boolean,
+  cohort: boolean | null,
   ends: Date | null | undefined,
   now: Date
-): "open" | "sat-date" | "closed" {
-  if (cohort || ends === undefined) return "closed";
+): "open" | "sat-date" | "cohort" | "closed" {
+  if (cohort) return "cohort";
+  if (cohort === null || ends === undefined) return "closed";
   if (pageExpiry(ends, now).open) return "open";
   return saleDatePassed(ends, now) ? "sat-date" : "closed";
 }

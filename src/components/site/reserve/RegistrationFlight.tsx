@@ -132,7 +132,9 @@ export default function RegistrationFlight({
       fly(base + drift);
     }, 160);
     track("form_step", { form: "reserve", step: `start-${STEPS[step]}`, kind: "view" });
-    if (step > 0) card.current?.querySelector<HTMLElement>("input[type='text']")?.focus();
+    // each new question is read out, and the next Tab starts at it: the keyboard was left at the top of the page
+    const on = (q: string) => card.current?.querySelector<HTMLElement>(q);
+    if (step > 0) (on("input[type='text']") ?? on("h1"))?.focus();
     return () => {
       clearInterval(t);
     };
@@ -272,7 +274,7 @@ export default function RegistrationFlight({
   const body: Partial<Record<Step, ReactNode>> = {
     score: (
       <>
-        <h1>{W.score.headline}</h1>
+        <h1 tabIndex={-1}>{W.score.headline}</h1>
         {number(score, setScore, W.score.field, noScore)}
         <label className="ob-tick">
           <input
@@ -290,7 +292,7 @@ export default function RegistrationFlight({
     ),
     goal: (
       <>
-        <h1>{say(W.goal.headline)}</h1>
+        <h1 tabIndex={-1}>{say(W.goal.headline)}</h1>
         {number(
           goal,
           setGoal,
@@ -302,7 +304,7 @@ export default function RegistrationFlight({
     ),
     hardest: (
       <>
-        <h1>{W.hardest.headline}</h1>
+        <h1 tabIndex={-1}>{W.hardest.headline}</h1>
         <div className="ob-opts" role="radiogroup" aria-label={W.hardest.headline}>
           {HARDEST.map((k) => (
             <button
@@ -324,7 +326,7 @@ export default function RegistrationFlight({
     ),
     times: (
       <>
-        <h1>{say(W.times.headline)}</h1>
+        <h1 tabIndex={-1}>{say(W.times.headline)}</h1>
         <div className="ob-opts" role="group" aria-label={say(W.times.headline)}>
           {CLASS_TIMES.map((k) => (
             <button
@@ -344,7 +346,7 @@ export default function RegistrationFlight({
     ),
     note: (
       <>
-        <h1>{W.note.headline}</h1>
+        <h1 tabIndex={-1}>{W.note.headline}</h1>
         <label className="rs-pill" data-filled={note ? true : undefined}>
           <span>{W.note.field}</span>
           <input

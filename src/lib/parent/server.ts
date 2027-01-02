@@ -23,9 +23,7 @@ import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
-import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
-import { safeZoomUrl } from "./join-window";
 import { withClassAttendance } from "./promise";
 
 export interface Child {
@@ -169,8 +167,6 @@ export interface SessionGlance {
   came?: Times;
   /** A 1:1 session's recording; a class's is never shown (lib/recordings). */
   recording?: RecordingView;
-  /** The Zoom meeting, joined from the account at session time. */
-  joinUrl: string | null;
   endsAt: string;
 }
 
@@ -271,29 +267,27 @@ const attendanceOf = (supabase: Admin, studentUserId: string) =>
     .limit(500);
 
 /** Every session and class of the child. A class they were absent from is theirs as missed ("no_show"),
- *  whatever the class's own status, so Schedule, the guarantee and the missed-class alert all agree. */
+ *  whatever the class's own status, so Schedule, the guarantee and the missed-class alert all agree.
+ *  No way to join is read: only students join on Zoom (founder, 2026-12-31), so a parent is sent no link. */
 export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
   // a failed read throws: "Nothing booked" over a session tonight would be a lie
   const read = <T>(r: { data: T; error: unknown }): T => {
     if (r.error) throw r.error;
     return r.data;
   };
-  const [every, member, seat] = await Promise.all([
+  const [every, members, seat] = await Promise.all([
     supabase
       .from("bookings")
       .select(
-        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!bookings_tutor_id_fkey (first_name)"
+        "id, tutor_id, plan_tier, scheduled_start, scheduled_end, duration_minutes, status, credit_forfeited, tutor:users!bookings_tutor_id_fkey (first_name)"
       )
       .eq("student_id", child.id)
       .order("scheduled_start", { ascending: true })
       .then(read),
     supabase
       .from("cohort_members")
-      .select("cohort_id")
+      .select("cohort_id, joined_at, left_at")
       .eq("user_id", child.id)
-      .is("left_at", null)
-      .limit(1)
-      .maybeSingle()
       .then(read),
     hasClassSeat(child.clerkId),
   ]);
@@ -302,15 +296,6 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
   );
   type One<T> = T | T[] | null;
   const pick = <T>(v: One<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
-  type BookingRow = {
-    id: string;
-    tutor_id: string | null;
-  };
-  // a session with no meeting of its own joins on the tutor's personal Zoom link
-  const links = await personalZoomLinks(
-    supabase as unknown as SupabaseClient,
-    (bookings as unknown as BookingRow[]).map((b) => b.tutor_id)
-  ).catch(() => new Map<string, string>());
   type Mine = {
     id: string;
     tutor_id: string | null;
@@ -318,7 +303,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     scheduled_end: string | null;
     duration_minutes: number | null;
     status: string;
-    zoom_join_url: string | null;
+    credit_forfeited: boolean | null;
     tutor: One<{ first_name: string | null }>;
   };
   const seen = await withAttendance(
@@ -339,38 +324,50 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
     with: pick(b.tutor)?.first_name ?? null,
     status: b.status,
     recording: recordings.get(b.id),
-    joinUrl: safeZoomUrl(b.zoom_join_url ?? (b.tutor_id ? links.get(b.tutor_id) : null) ?? null),
     endsAt: sessionEnd(b.scheduled_start, b.scheduled_end, b.duration_minutes),
   }));
-  if (seat && member?.cohort_id) {
+  // every class the child has been in: after a change of class, what they missed in the one before is still theirs
+  type Membership = { cohort_id: string; joined_at: string; left_at: string | null };
+  const been = new Map(((members ?? []) as Membership[]).map((m) => [m.cohort_id, m]));
+  if (seat && been.size) {
     type ClassRow = {
       id: string;
+      cohort_id: string;
       tutor_id: string | null;
       scheduled_start: string;
       scheduled_end: string | null;
       duration_minutes: number | null;
       status: string | null;
-      zoom_join_url: string | null;
       tutor: One<{ first_name: string | null }>;
     };
     const classes = await supabase
       .from("sessions")
       .select(
-        "id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, zoom_join_url, tutor:users!sessions_tutor_id_fkey (first_name)"
+        "id, cohort_id, tutor_id, scheduled_start, scheduled_end, duration_minutes, status, tutor:users!sessions_tutor_id_fkey (first_name)"
       )
-      .eq("cohort_id", member.cohort_id)
+      .in("cohort_id", [...been.keys()])
       .order("scheduled_start", { ascending: true })
       .then(read);
-    const classLinks = await personalZoomLinks(
-      supabase as unknown as SupabaseClient,
-      ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
-    ).catch(() => new Map<string, string>());
     const [marks, workshops] = await Promise.all([
       attendanceOf(supabase, child.id).then(read),
       workshopsJoined(supabase, [child.id]),
     ]);
+    const marked = new Set(((marks ?? []) as { session_id: string }[]).map((m) => m.session_id));
+    // theirs: held while they were in the class, or marked for them (placed again in a class they left, only the
+    // later day is kept). A class held before they joined was never theirs to miss or to attend (2027-01-01)
+    const theirs = (c: ClassRow) => {
+      const { joined_at, left_at } = been.get(c.cohort_id)!;
+      const starts = Date.parse(c.scheduled_start);
+      const ends = Date.parse(sessionEnd(c.scheduled_start, c.scheduled_end, c.duration_minutes));
+      return (
+        marked.has(c.id) ||
+        (ends > Date.parse(joined_at) && (!left_at || starts < Date.parse(left_at)))
+      );
+    };
     const mine = withClassAttendance(
-      ((classes ?? []) as ClassRow[]).map((c) => ({ ...c, status: c.status ?? "scheduled" })),
+      ((classes ?? []) as ClassRow[])
+        .filter(theirs)
+        .map((c) => ({ ...c, status: c.status ?? "scheduled" })),
       (marks ?? []) as { session_id: string; present: boolean }[]
     );
     const made = madeUp(
@@ -385,17 +382,17 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status,
         ...(s.status === "no_show" && made.has(s.scheduled_start) ? { madeUp: true } : {}),
-        joinUrl: safeZoomUrl(
-          s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null
-        ),
         endsAt: sessionEnd(s.scheduled_start, s.scheduled_end, s.duration_minutes),
       });
     }
   }
-  // A session stays in "coming up" until it ends, so it can be joined while it runs.
+  // A session stays in "coming up" until it ends, so it shows while it runs.
   const nowIso = now.toISOString();
   const live = all.filter((s) => s.status !== "cancelled");
+  const used = new Set(seen.flatMap((b: Mine) => (b.credit_forfeited ? [b.id] : [])));
   return {
+    /** Canceled too late to keep its hour: shown, or the hours go down with no reason in sight. */
+    lost: all.filter((s) => s.status === "cancelled" && used.has(s.id)),
     upcoming: live
       .filter((s) => s.endsAt >= nowIso)
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),

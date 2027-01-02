@@ -11,6 +11,7 @@ const child = (over: Partial<Parameters<typeof railOf>[0] & object> = {}) => ({
   tutor: null,
   notes: [],
   daily: false,
+  upcoming: [],
   ...over,
 });
 
@@ -40,6 +41,19 @@ describe("the parent menu", () => {
         "chat",
         "account",
       ]);
+  });
+
+  it("shows Schedule while a session is still booked, whatever the plan is now", () => {
+    const booked = {
+      id: "b",
+      kind: "1:1" as const,
+      startsAt: "",
+      endsAt: "",
+      with: null,
+      status: "",
+    };
+    expect(railOf(child({ daily: true, upcoming: [booked] }))).toContain("schedule");
+    expect(railOf(child({ daily: true }))).not.toContain("schedule");
   });
 
   it("gives a Pro family Chat, where the answer to what they wrote is read", () => {

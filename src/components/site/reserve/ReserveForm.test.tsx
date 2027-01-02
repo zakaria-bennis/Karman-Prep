@@ -122,17 +122,28 @@ describe("the choices from a keyboard", () => {
     arrowTo(program()[0], program()[1]);
     await wait(350);
     expect(program()[1].checked).toBe(true); // still the same question
-    fireEvent.submit(program()[1].form!); // Enter
+    fireEvent.keyDown(program()[1], { key: "Enter" });
+    await wait(350);
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
 
-  it("puts the class picked in the address, so a reload opens on it again", () => {
-    window.history.replaceState(null, "", "/reserve?sat=another");
+  it("keeps the class picked here in the address, which Back from the payment page opens again", () => {
+    window.history.replaceState(null, "", `/reserve?sat=${openPrograms(NOW)[0].id}`);
     firstStep("");
-    fireEvent.click(program()[1]);
-    expect(new URLSearchParams(window.location.search).get("sat")).toMatch(/june/);
-    window.history.replaceState(null, "", "/");
+    fireEvent.keyDown(program()[1], { key: "Enter" });
+    expect(new URLSearchParams(window.location.search).get("sat")).toBe(openPrograms(NOW)[1].id);
+    fireEvent.click(program().at(-1)!);
+    expect(new URLSearchParams(window.location.search).get("sat")).toBeNull();
+  });
+
+  it("takes Enter on a choice not picked yet, as a tap", async () => {
+    vi.mocked(payForSeat).mockClear();
+    vi.mocked(payForSeat).mockResolvedValue({ ok: false, error: "server" });
+    firstStep("2027-05-01");
+    fireEvent.keyDown(pay()[0], { key: "Enter" });
+    await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(payForSeat).mock.calls[0][0]).toMatchObject({ payment: "full" });
   });
 
   it("never opens the payment page from an arrow key", async () => {

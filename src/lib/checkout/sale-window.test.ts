@@ -90,7 +90,8 @@ describe("Private hours on the plan screens (student Plan, parent Account), for 
   it("offered until half an hour before the SAT day, with no SAT date, and never on the Cohort", () => {
     expect(at("2027-03-05T18:00:00Z")).toBe("open"); // Mar 5, noon
     expect(hoursOffer(false, null, new Date("2027-03-06T12:00:00Z"))).toBe("open");
-    expect(hoursOffer(true, null, new Date("2027-03-01T12:00:00Z"))).toBe("closed");
+    expect(hoursOffer(true, null, new Date("2027-03-01T12:00:00Z"))).toBe("cohort");
+    expect(hoursOffer(null, null, new Date("2027-03-01T12:00:00Z"))).toBe("closed"); // not read
   });
 
   it("hidden with no line in the last half hour and on the SAT day itself (the date has not passed)", () => {

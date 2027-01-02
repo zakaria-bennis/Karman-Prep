@@ -22,7 +22,7 @@ import { hanken } from "@/components/site/hanken-font";
 import { useSendLink } from "@/components/parent/useSendStudentLink";
 import { ROUTES } from "@/components/site/routes";
 import { PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
-import { seatWaitsLine } from "@/lib/plans/opening-words";
+import { proUntilCohortLine } from "@/lib/plans/opening-words";
 import { payLinkAction } from "@/lib/checkout/pay-link-action";
 import { Sheet } from "./Sheet";
 import styles from "./trial.module.css";
@@ -36,8 +36,12 @@ import {
 } from "./words";
 
 /** A student under 18 rarely pays: their parent does, on a page of their own that needs no account. */
-function AskParent({ text }: { text: string }) {
-  const { state, send } = useSendLink(payLinkAction, text);
+function AskParent({ text, term }: { text: string; term: ProTerm }) {
+  // the length picked here is the one the parent's page opens on
+  const { state, send } = useSendLink(async () => {
+    const made = await payLinkAction();
+    return made.ok ? { ...made, path: `${made.path}?term=${term}` } : made;
+  }, text);
   const said =
     state.kind === "copied"
       ? W.parentCopied
@@ -95,9 +99,11 @@ export default function TrialOffer({
   const now = useMemo(() => new Date(), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const cards = useMemo(() => {
     const { headline: _headline, ...all } = pricingData(now);
-    if (hadPlan) return all;
-    return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, cta: W.go } : p)) };
-  }, [now, hadPlan]);
+    // a plan the waiting Cohort seat ends cannot reach its guarantee (pro-guarantee)
+    const short = !!cohortOpens && term !== "year";
+    const own = { ...(hadPlan ? {} : { cta: W.go }), ...(short ? { promise: undefined } : {}) };
+    return { ...all, self: all.self.map((p) => (p.id === PRO_PLAN.id ? { ...p, ...own } : p)) };
+  }, [now, hadPlan, cohortOpens, term]);
 
   return (
     <Sheet
@@ -110,7 +116,9 @@ export default function TrialOffer({
         {why?.title || (hadPlan ? PRO_WORDS : W).title}
       </h2>
       {why?.say ? <p className={styles.say}>{why.say}</p> : null}
-      {cohortOpens ? <p className={styles.say}>{seatWaitsLine(cohortOpens)}</p> : null}
+      {cohortOpens ? (
+        <p className={styles.say}>{proUntilCohortLine(cohortOpens, null, term === "year")}</p>
+      ) : null}
       {!note && (
         <>
           <div
@@ -128,9 +136,13 @@ export default function TrialOffer({
             />
           </div>
           <p className={styles.charge} aria-live="polite">
-            {hadPlan ? payLine(term) : chargeLine(term, now)}
+            {hadPlan
+              ? payLine(term, !!cohortOpens)
+              : chargeLine(term, now, undefined, !!cohortOpens)}
           </p>
-          {askParent && <AskParent text={(hadPlan ? PRO_WORDS : W).parentText} />}
+          {askParent && (
+            <AskParent key={term} term={term} text={(hadPlan ? PRO_WORDS : W).parentText} />
+          )}
           {cohortOpens ? null : (
             <a className={styles.more} href={ROUTES.pricing}>
               {W.more}

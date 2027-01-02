@@ -3,12 +3,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
+  seated: [] as string[],
   hours: {} as Record<string, { total: number; booked: number } | "fail">,
   create: vi.fn(),
   retrieve: vi.fn(),
   customer: vi.fn(async () => ({ id: "cus_new" })),
   alert: vi.fn(async () => {}),
   tell: vi.fn(async () => {}),
+  ends: vi.fn(async (): Promise<string | null> => null),
   db: null as unknown,
   tables: {} as Record<string, Record<string, unknown>[]>,
 }));
@@ -30,10 +32,15 @@ vi.mock("@/lib/checkout/package-rules", () => ({
 }));
 vi.mock("@/lib/billing/given-back", () => ({ seatWentBack: async () => false }));
 vi.mock("@/lib/billing/installments-ended", () => ({ pauseIfUnpaid: async () => {} }));
+vi.mock("@/lib/checkout/cohort-now", () => ({
+  boughtCohort: async (id: string) => m.seated.includes(id),
+  programEnded: (id: string | null) => id === "over",
+}));
 vi.mock("@/lib/plans/resolve", () => ({ recordPurchaseGrant: async () => ({ ok: true }) }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.db }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: () => m.db }));
 vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: async () => "kid" }));
+vi.mock("./ends-line", () => ({ seatEndsLine: m.ends }));
 vi.mock("./remember", () => ({ rememberOnAccount: async () => {} }));
 vi.mock("./notify", () => ({
   appUrl: () => "https://karman.test",
@@ -138,9 +145,9 @@ describe("a student with hours to use", () => {
   });
 
   it("two tabs: hours bought while the payment page is open stop its pay button and the next load", async () => {
-    expect(await stillPayable(SEAT, BY_KID)).toBe(true);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(true);
     m.hours["c-kid"] = { total: 1, booked: 1 };
-    expect(await stillPayable(SEAT, BY_KID)).toBe(false);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(false);
     expect(await paymentFor(SEAT)).toMatchObject({
       state: "hours",
       first: { href: "/dashboard/student?page=schedule" },
@@ -148,23 +155,30 @@ describe("a student with hours to use", () => {
     expect(m.create).not.toHaveBeenCalled();
   });
 
+  it("two tabs: a plan bought meanwhile, which the seat would end, is said before the seat is paid", async () => {
+    const line = "Your Pro plan ends once this is paid.";
+    m.ends.mockResolvedValueOnce(line).mockResolvedValueOnce(line);
+    expect(await stillPayable(SEAT, BY_KID, null)).toBe(false);
+    expect(await stillPayable(SEAT, BY_KID, line)).toBe(true);
+  });
+
   it("nothing is sold when the hours cannot be read", async () => {
     m.hours["c-kid"] = "fail";
     expect(await checkoutReservation(pay, KID)).toEqual({ ok: false, error: "server" });
     expect(await paymentFor(SEAT)).toMatchObject({ state: "trouble" });
-    await expect(stillPayable(SEAT, BY_KID)).rejects.toThrow("Synthetic");
+    await expect(stillPayable(SEAT, BY_KID, null)).rejects.toThrow("Synthetic");
     expect(m.create).not.toHaveBeenCalled();
     // the names are kept all the same, so the family can be followed up
     expect(await saveDetails(names("Maya"), KID)).toMatchObject({ ok: true });
   });
 
   it("the pay button's question is answered as the page is: its account, or the parent's link", async () => {
-    expect(await stillPayable(SEAT, { clerkId: null, parentToken: LINK })).toBe(true);
+    expect(await stillPayable(SEAT, { clerkId: null, parentToken: LINK }, null)).toBe(true);
     // anyone else hears the same "no" whatever the hours, which are not even read
     for (const hours of [null, { total: 4, booked: 0 }, "fail" as const]) {
       m.hours = hours ? { "c-kid": hours } : {};
       for (const clerkId of [null, "c-other"])
-        expect(await stillPayable(SEAT, { clerkId, parentToken: "a-guess" })).toBe(false);
+        expect(await stillPayable(SEAT, { clerkId, parentToken: "a-guess" }, null)).toBe(false);
     }
   });
 
@@ -266,5 +280,58 @@ describe("the words", () => {
     const first = hoursFirstWords({ total: 0.5, booked: 0 });
     expect(first.line).toContain("You have half an hour of private tutoring left");
     expect(first.href).toMatch(/^mailto:/);
+  });
+});
+
+describe("one seat for each student (2027-01-01: a parent paid two deposits for one child)", () => {
+  const no = { ok: false, error: "hours", line: expect.stringContaining("nothing to pay here") };
+  const other = (over = {}) => {
+    start(byDad);
+    m.tables.seat_reservations.push({ ...row(), id: LINK, status: "paid", ...over });
+  };
+  beforeEach(() => {
+    m.hours = {};
+    m.seated = [];
+  });
+
+  it("a second seat under the same name is never named, opened or paid", async () => {
+    other();
+    expect(await saveDetails(names(" maya"), DAD)).toEqual(no);
+    expect(await checkoutReservation(pay, DAD)).toEqual(no);
+    expect(await stillPayable(SEAT, { clerkId: "c-dad", parentToken: "" }, null)).toBe(false);
+    expect(await paymentFor(SEAT)).toMatchObject({
+      state: "hours",
+      first: { headline: expect.stringMatching(/^maya already has a seat$/i) },
+    });
+    expect(m.create).not.toHaveBeenCalled();
+  });
+
+  it("is sold for another student, or when the first was given back or its cohort is over", async () => {
+    for (const over of [
+      { student_first_name: "Leo" },
+      { status: "cancelled" },
+      { program_id: "over" },
+      { details: { buyer: "c-other" } },
+    ]) {
+      other(over);
+      expect(await checkoutReservation(pay, DAD)).toMatchObject({ ok: true });
+    }
+  });
+
+  it("sees the seat a connected student bought themselves", async () => {
+    start(byDad);
+    m.seated = ["c-kid"];
+    expect(await checkoutReservation(pay, DAD)).toEqual(no);
+  });
+
+  it("a student who has one reads so, whoever opens the page", async () => {
+    start();
+    m.seated = ["c-kid"];
+    expect(await paymentFor(SEAT)).toMatchObject({
+      first: { headline: "You already have a seat" },
+    });
+    expect(await paymentFor(SEAT, "", LINK)).toMatchObject({
+      first: { headline: expect.stringContaining("already has a seat") },
+    });
   });
 });

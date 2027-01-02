@@ -1,6 +1,6 @@
 // GET /reserve/claim?r=<claim token>: the button on the welcome page. Signed out, the student is sent to
 // create an account and comes back here; signed in, the paid seat is attached to the account and the
-// platform opens. A seat can be attached to one account only. When it can't be attached, /join/seat says why; a
+// platform opens. An account with another first name is asked first (&sure=1 is its yes). A seat can be attached to one account only. When it can't be attached, /join/seat says why; a
 // link that is no seat's goes to the welcome page, which says so.
 import { NextRequest, NextResponse } from "next/server";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(signUp, 303);
   }
   try {
-    const outcome = await claimReservation(token, userId);
+    const outcome = await claimReservation(token, userId, searchParams.get("sure") === "1");
     if (outcome === "claimed" || outcome === "yours")
       return NextResponse.redirect(new URL("/dashboard/student?welcome=1", origin), 303);
     console.warn(`[reserve/claim] ${outcome}`);

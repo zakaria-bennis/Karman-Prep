@@ -159,7 +159,7 @@
   flex: 1 1 0;
   place-items: center;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
   border-radius: var(--r-lens);
   cursor: pointer;
 }
@@ -226,6 +226,15 @@
 }
 
 /* ---- what is due today and the one button: always in reach, over the page while it scrolls ---- */
+/* a control reached with the keyboard stops above it, and the lengths with the price under them */
+:global(html):has(.bar) {
+  scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 132px);
+}
+
+.terms input {
+  scroll-margin-bottom: 140px;
+}
+
 .bar {
   position: sticky;
   bottom: max(12px, env(safe-area-inset-bottom));
@@ -249,6 +258,13 @@
 .problem {
   color: var(--down);
   font-weight: 600;
+}
+
+.bar .after {
+  grid-column: 1 / -1;
+  padding-right: 8px;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 .bar .problem {

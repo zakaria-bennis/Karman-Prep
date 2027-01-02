@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({ loadStripe: vi.fn() }));
 vi.mock("@stripe/stripe-js/pure", () => ({ loadStripe: m.loadStripe }));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("./Paid", () => ({ default: () => null }));
+import Unpaid from "./Unpaid";
 import PayStage, { type PayStageProps } from "./PayStage";
 
 const props: PayStageProps = {
@@ -249,15 +250,48 @@ it("says what the payment changes above every way to pay, the one-tap ones too",
   expect(info.compareDocumentPosition(fast) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-it("charges only while the page may still be paid: not once hours were bought in another tab", async () => {
-  const confirm = vi.fn(async () => ({ type: "error", error: { message: "made up" } }));
+it("pressed on two devices at once: the one that was too late loads again, and says it is paid already", async () => {
+  const confirm = vi.fn(async () => ({
+    type: "error",
+    error: { code: null, message: "This checkout is no longer open." },
+  }));
   const { actions } = openingCheckout(async () => ({
     type: "success",
     actions: { ...actions, confirm },
   }));
   const reload = vi.fn();
   vi.stubGlobal("location", { ...window.location, reload });
-  const payable = vi.fn<() => Promise<boolean>>();
+  // the other payment is written a moment after it is taken
+  const payable = vi.fn(async () => false);
+  payable.mockResolvedValueOnce(true as never).mockResolvedValueOnce(true as never);
+  vi.useFakeTimers();
+  const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
+  await wait(4_000);
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(reload).not.toHaveBeenCalled();
+  await wait(3_000);
+  expect(reload).toHaveBeenCalledTimes(1);
+  cleanup();
+  render(<Unpaid paid />);
+  expect(screen.getByText(RESERVE.payPage.errors.twice)).toBeInTheDocument();
+  cleanup();
+  render(<Unpaid paid />);
+  expect(screen.queryByText(RESERVE.payPage.errors.twice)).toBeNull();
+});
+
+it("charges only while the page may still be paid: not once hours were bought in another tab", async () => {
+  const confirm = vi.fn(async () => ({
+    type: "error",
+    error: { code: "paymentFailed", message: "made up" },
+  }));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  const reload = vi.fn();
+  vi.stubGlobal("location", { ...window.location, reload });
+  const payable = vi.fn(async () => true);
   vi.useFakeTimers();
   const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
   await wait(4_000);
@@ -268,7 +302,7 @@ it("charges only while the page may still be paid: not once hours were bought in
   // the answer never came: nothing is charged, and the page can be tried again
   payable.mockRejectedValueOnce(new Error("made up"));
   await press();
-  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.pay);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.unasked);
   payable.mockResolvedValueOnce(true);
   await press();
   expect(confirm).toHaveBeenCalledTimes(1);
@@ -278,7 +312,44 @@ it("charges only while the page may still be paid: not once hours were bought in
   await press();
   expect(reload).toHaveBeenCalledTimes(1);
   expect(confirm).toHaveBeenCalledTimes(1);
+  // and the page that comes says at the button that nothing was charged (2027-01-01: it said nothing there)
+  cleanup();
+  const again = () =>
+    render(<PayStage {...props} what="The class in June" info="10 hours were just added." />);
+  again();
+  await wait(4_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    `${RESERVE.payPage.errors.changed} This page is now for: The class in June. 10 hours were just added.`
+  );
+  cleanup();
+  again();
+  await wait(4_000);
+  expect(screen.queryByRole("alert")).toBeNull();
   vi.unstubAllGlobals();
+});
+
+it("says so when a payment gets no answer, and when Karman could not be asked nothing is charged", async () => {
+  const confirm = vi.fn(() => new Promise(() => {}));
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: { ...actions, confirm },
+  }));
+  vi.useFakeTimers();
+  const payable = vi.fn<() => Promise<boolean>>().mockReturnValueOnce(new Promise(() => {}));
+  payable.mockResolvedValueOnce(true);
+  const { container } = render(<PayStage {...props} phone="5125550142" payable={payable} />);
+  await wait(4_000);
+  const go = container.querySelector(".co-go")!;
+  fireEvent.click(go);
+  await wait(16_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.errors.unasked);
+  expect(confirm).not.toHaveBeenCalled();
+  fireEvent.click(go);
+  await wait(1_000);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await wait(16_000);
+  expect(screen.getByRole("alert")).toHaveTextContent(RESERVE.payPage.slow);
+  expect(go).toHaveAttribute("data-busy");
 });
 
 it("brings a declined card's reason into view: under the button it is past a phone's screen", async () => {
@@ -300,4 +371,77 @@ it("brings a declined card's reason into view: under the button it is past a pho
   await wait(0);
   expect(screen.getByRole("alert")).toHaveTextContent("Your card was declined.");
   expect(shown).toContain("Your card was declined.");
+});
+
+it("says at the button that a plan renews, and shows a code that lowers the payment after the free days", async () => {
+  const minor = (n: number) => ({ minorUnitsAmount: n });
+  const session = (recurring: unknown) => ({
+    total: { subtotal: minor(0), discount: minor(0), total: minor(0) },
+    discountAmounts: [{ promotionCode: "HALF", displayName: "HALF", percentOff: 50, recurring }],
+    recurring: { dueNext: { total: minor(9950) } },
+  });
+  const shown = async (recurring: unknown) => {
+    const { actions } = openingCheckout(async () => ({
+      type: "success",
+      actions: { ...actions, getSession: () => session(recurring) },
+    }));
+    vi.useFakeTimers();
+    const { container, unmount } = render(
+      <PayStage
+        {...props}
+        promo
+        trial={{
+          steps: [{ when: "January 4", what: "Your first payment, {first}." }],
+          ...{
+            go: "Start",
+            going: "Starting",
+            today: "today",
+            under: "Or {amount} today.",
+            charged: "",
+          },
+        }}
+        renews={{ price: 199, line: "Renews every 3 months for {amount} until you cancel." }}
+      />
+    );
+    await wait(4_000);
+    const text = container.textContent ?? "";
+    unmount();
+    vi.useRealTimers();
+    return text;
+  };
+  const once = await shown(null);
+  for (const line of ["Your first payment, $99.50.", "HALF", "-$99.50", "Or $99.50 today."])
+    expect(once).toContain(line);
+  expect(once).toContain("Renews every 3 months for $199 until you cancel.");
+  expect(await shown({ type: "forever" })).toContain("Renews every 3 months for $99.50 until");
+  expect(await shown({ type: "repeating", durationInMonths: 6 })).toContain(
+    "Your code lasts 6 months. Renews every 3 months for $199"
+  );
+});
+
+it("once paid, no longer offers to send the seat to a parent", async () => {
+  const { actions } = openingCheckout(async () => ({
+    type: "success",
+    actions: {
+      ...actions,
+      confirm: async () => ({
+        type: "success",
+        session: { id: "cs_test_1", total: { total: { minorUnitsAmount: 9500 } } },
+      }),
+    },
+  }));
+  vi.useFakeTimers();
+  const { container } = render(
+    <PayStage
+      {...props}
+      phone="5125550142"
+      settle={async () => ({ state: "paid" as const })}
+      below={<p>Send this to my parent</p>}
+    />
+  );
+  await wait(4_000);
+  expect(container).toHaveTextContent("Send this to my parent");
+  fireEvent.click(container.querySelector(".co-go")!);
+  await wait(0);
+  expect(container).not.toHaveTextContent("Send this to my parent");
 });

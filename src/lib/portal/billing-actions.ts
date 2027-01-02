@@ -32,7 +32,12 @@
  * Development seeds carry placeholder ids ("sub_dev...", "cus_dev..."): those are changed in the
  * database only, never sent to Stripe, and refused in production.
  */
+import { nextCents } from "@/lib/billing/next-payment";
+import { PRO_TERMS } from "@/lib/marketing/offer";
 import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
+import { seatEndsYear, syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
+import { getPlan } from "@/lib/plans";
+import { proUntilCohortLine } from "@/lib/plans/opening-words";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { portalDb, type Failure } from "./own-student";
@@ -128,6 +133,42 @@ async function saveCancelState(row: Row, sub: Stripe.Subscription) {
 
 // ---------------------------------------------------------------- read
 
+const GIVEN_BY: Record<string, "school" | "tutor" | "other"> = {
+  school: "school",
+  "tutor-affiliate": "tutor",
+  admin: "other",
+};
+
+/** Pro the student holds besides the plan paid for here, the one that lasts longest. Unreadable reads as none. */
+async function staysOf(row: Row): Promise<BillingView["stays"]> {
+  const plan = await getPlan(row.user_id, undefined, undefined, {}).catch(() => null);
+  const end = Date.parse(row.cancel_at ?? row.current_period_end ?? "") || Date.now();
+  const last = (s: { endsAt: string | null }) => (s.endsAt ? Date.parse(s.endsAt) : Infinity);
+  const [given] = (plan?.sources ?? [])
+    .filter((s) => GIVEN_BY[s.kind] && s.planId !== "free" && last(s) > end)
+    .sort((a, b) => last(b) - last(a));
+  return given && { from: GIVEN_BY[given.kind], until: given.endsAt };
+}
+
+/** The plan as it stands, with the day a waiting Cohort seat ends a 12-month one. */
+async function standing(row: Row, sub: Stripe.Subscription | null) {
+  const now = sub ? stateOf(row, sub) : row;
+  if (!sub || now.cohort_ends_at || !yearPlanRunning(now)) return now;
+  const at = await seatEndsYear(row.user_id, sub.created * 1000).catch(() => null);
+  return at ? { ...now, cohort_ends_at: at } : now;
+}
+
+/** The day a waiting Cohort seat would end a canceled plan that is kept again. Unreadable reads as none. */
+async function keptUntil(now: Row, sub: Stripe.Subscription): Promise<string | null> {
+  const ends = endsAt(now);
+  if (!ends) return null;
+  const at =
+    now.billing_term === "year"
+      ? await seatEndsYear(now.user_id, sub.created * 1000).catch(() => null)
+      : (await getPlan(now.user_id, undefined, undefined, {}).catch(() => null))?.cohortOpens?.at;
+  return at && Date.parse(at) > Date.parse(ends) ? at : null;
+}
+
 /** The plan, its price, the next payment or the last day, the card and the receipts. Null when the
  *  student has no renewing plan (Free, a school's, a one-time purchase). */
 export async function actionBillingDetails(
@@ -140,14 +181,18 @@ export async function actionBillingDetails(
     if (!who.ok) return who;
     const row = await planRow(who.student.clerkId);
     if (!row) return { ok: true, view: null };
+    const stays = await staysOf(row);
     // someone else pays: the plan and its dates, never their card, receipts or amounts
     if (!(await pays(row, who.viewer))) {
       const sub = isDev(row.stripe_subscription_id) ? null : await liveSub(row).catch(() => null);
-      const now = sub ? stateOf(row, sub) : row;
-      return { ok: true, view: billingView(now, { card: null, receipts: [], payer: false }) };
+      const now = await standing(row, sub);
+      return {
+        ok: true,
+        view: billingView(now, { card: null, receipts: [], payer: false, stays }),
+      };
     }
     if (isDev(row.stripe_subscription_id) || isDev(row.stripe_customer_id))
-      return { ok: true, view: billingView(row, { card: null, receipts: [] }) };
+      return { ok: true, view: billingView(row, { card: null, receipts: [], stays }) };
     // Stripe not answering leaves the plan readable from our table: the page says the rest didn't load
     let trouble = false;
     const failed = (what: string) => (e: unknown) => {
@@ -161,15 +206,37 @@ export async function actionBillingDetails(
     ]);
     const next = sub ? nextTermOf(sub, row.billing_term) : null;
     const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
-    const now = sub ? stateOf(row, sub) : row;
+    const now = await standing(row, sub);
+    // three rounds of testers read "covers only the days left" and no sum
+    const kept = sub && (await keptUntil(now, sub));
+    // the 12 months are paid once: only in their free days is that payment still ahead
+    const ahead = now.billing_term !== "year" || now.status === "trialing";
+    const cents =
+      sub && ahead && now.cohort_ends_at && !endsAt(now)
+        ? await nextCents(sub.id)
+        : sub && ahead && kept
+          ? await nextCents(sub.id, kept)
+          : null;
+    // 12 months bought beside a waiting seat run on past it; a shorter length would not
+    const seat =
+      now.billing_term === "year" && now.status === "trialing" && !now.cohort_ends_at
+        ? (await getPlan(now.user_id, undefined, undefined, {}).catch(() => null))?.cohortOpens
+        : null;
+    const full = PRO_TERMS.find((t) => t.term === now.billing_term)?.price;
     return {
       ok: true,
       view: billingView(now, {
+        keptUntil: kept,
+        shorterEnds:
+          seat && proUntilCohortLine(seat, who.viewer.parent ? "Your student" : null, false),
+        nextCents: cents,
+        nextIsLast: !!cents && !!full && cents < full * 100,
         card,
         receipts: receipts ?? [],
         trouble,
         due: sub ? openPayment(sub) : null,
         nextTerm: next,
+        stays,
       }),
     };
   } catch (e) {
@@ -314,6 +381,9 @@ export async function actionKeepPlan(
           : { cancel_at_period_end: false }),
       });
       await saveCancelState(row, sub);
+      // a plan kept while a Cohort seat waits still ends the day the seat opens. Only the next visit to the student's
+      // portal set that again, and until then the payer read that the plan goes on (2027-01-01)
+      await syncProWithCohort(row.user_id);
       renews = iso(sub.items?.data?.[0]?.current_period_end) ?? renews;
     }
     const { data: open } = await portalDb()

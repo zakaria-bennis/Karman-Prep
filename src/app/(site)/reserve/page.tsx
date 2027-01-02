@@ -10,7 +10,7 @@ import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { ownHoursFirst, seatHoursFirst } from "@/lib/reserve/hours-first";
-import { openPrograms } from "@/lib/reserve/programs";
+import { UNDECIDED, openPrograms } from "@/lib/reserve/programs";
 import { parentPaying, seatAlready } from "@/lib/reserve/already";
 import { openReservation } from "@/lib/reserve/service";
 
@@ -31,7 +31,7 @@ export default async function ReservePage({
 }: {
   searchParams: Promise<{ sat?: string }>;
 }) {
-  // the SAT picked on the Pricing card
+  // the SAT picked on the Pricing card, or in the form itself ("not sure yet" too)
   const { sat } = await searchParams;
   // with no cohort open there is nothing to reserve (the server refuses too): no months, no "Not sure
   // yet", only the way to talk to Karman. Said before anyone is asked to make an account for it
@@ -71,7 +71,7 @@ export default async function ReservePage({
         <div className="mist" aria-hidden="true" />
         <ReserveForm
           programs={programs}
-          picked={programs.some((p) => p.id === sat) ? sat : undefined}
+          picked={sat === UNDECIDED || programs.some((p) => p.id === sat) ? sat : undefined}
           note={paying}
           me={{
             who: me.who,

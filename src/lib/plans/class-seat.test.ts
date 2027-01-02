@@ -149,6 +149,57 @@ it("a class the student was absent from is missed for them, whatever the class's
   expect(status).toMatchObject({ absent: "no_show", there: "completed", unmarked: "completed" });
 });
 
+it("a class counts for a student only while they were in it, and the one they moved from stays theirs", async () => {
+  open([]);
+  const [seat] = state.tables.cohort_members;
+  const [own] = state.tables.sessions;
+  const held = (id: string, cohort_id: string, daysAgo: number) => ({
+    ...{ ...own, id, cohort_id, status: "completed" },
+    scheduled_start: iso(-24 * daysAgo),
+    scheduled_end: iso(-24 * daysAgo + 1),
+  });
+  // two weeks in A, then B from six days ago; B began long before
+  state.tables.cohort_members = [
+    { ...seat, cohort_id: "A", joined_at: iso(-24 * 20), left_at: iso(-24 * 6) },
+    { ...seat, cohort_id: "B", joined_at: iso(-24 * 6), left_at: null },
+  ];
+  state.tables.sessions = [
+    ...[held("A before", "A", 22), held("A missed", "A", 15), held("A after", "A", 2)],
+    ...[held("B before", "B", 15), held("B marked", "B", 8), held("B theirs", "B", 3)],
+  ];
+  // placed again in a class they had left: only the later day is kept, but the mark is theirs
+  state.tables.class_attendance = [
+    { session_id: "A missed", student_user_id: MADE_UP.userId, present: false },
+    { session_id: "B marked", student_user_id: MADE_UP.userId, present: true },
+  ];
+  state.db = memorySupabase(state.tables);
+  const child = { id: MADE_UP.userId, clerkId: ME, firstName: "Ada", name: "Ada" };
+  const { past } = await sessionsFor(untypedAdmin(), child, new Date(now));
+  const classes = past.filter((s) => s.kind === "Cohort class").map((s) => [s.id, s.status]);
+  expect(classes).toEqual([
+    ["B theirs", "completed"],
+    ["B marked", "completed"],
+    ["A missed", "no_show"],
+  ]);
+});
+
+it("a session canceled too late is told to the parent beside the past ones; one that kept its hour is not", async () => {
+  open([]);
+  const [own] = state.tables.bookings;
+  const off = { ...own, status: "cancelled" };
+  state.tables.bookings = [
+    { ...off, id: "used", credit_forfeited: true },
+    { ...off, id: "kept", credit_forfeited: false },
+  ];
+  state.db = memorySupabase(state.tables);
+  const child = { id: MADE_UP.userId, clerkId: ME, firstName: "Ada", name: "Ada" };
+  const { lost, past, upcoming } = await sessionsFor(untypedAdmin(), child, new Date(now));
+  expect(lost.map((s) => s.id)).toEqual(["used"]);
+  const shown = [...past, ...upcoming].map((s) => s.id);
+  expect(shown).not.toContain("used");
+  expect(shown).not.toContain("kept");
+});
+
 it("a class missed and made up at a workshop says so, and still reads as missed", async () => {
   open([]);
   const [own] = state.tables.sessions;

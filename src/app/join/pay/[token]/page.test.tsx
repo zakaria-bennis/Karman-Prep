@@ -10,6 +10,10 @@ vi.mock("@/lib/checkout/parent-pay", () => ({
   parentPaid: vi.fn(),
   paidPath: vi.fn(),
 }));
+vi.mock("@/lib/checkout/deposit-line", () => ({ givenProLine: async () => null }));
+vi.mock("@/lib/checkout/payer-here", () => ({ heldPayer: vi.fn(), holdPayer: vi.fn() }));
+vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
+vi.mock("@/lib/supabase/queries/admin", () => ({ resolveEffectiveClerkId: vi.fn() }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: vi.fn() }));
 vi.mock("@/components/parent/SwitchAccount", () => ({ SwitchAccount: () => null }));
 vi.mock("./PayOffer", () => ({ default: () => null }));

@@ -64,21 +64,42 @@ const STAND_IN: BillingView = {
 
 type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
+/** "every month", for a plan whose next payment is a whole one although a Cohort seat ends it: more follow. */
+const billedOften = (view: BillingView) =>
+  view.payer && view.status !== "past_due" && view.term !== "year" && !view.nextIsLast
+    ? view.term === "month"
+      ? "every month"
+      : "every 3 months"
+    : null;
+
+/** What the next payment of a plan that is kept is called, and its sum where a Cohort seat makes it less. */
+const keptAs = (view: BillingView) => ({
+  once: view.term === "year",
+  free: view.status === "trialing",
+  sum: view.nextCents ? money(view.nextCents) : undefined,
+});
+
 export function OwnBilling({
   child,
+  name,
   real,
   dark,
   fallback,
   extra,
+  onPlanChanged,
 }: {
   /** The connected student whose plan it is, in the parent portal; unset on the student's own. */
   child?: string;
+  /** That student's first name: the plan and the cancel step say whose plan it is. */
+  name?: string;
   real: boolean;
   dark: boolean;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
   /** The way on that belongs to the sentence above the page (a class not running): on the Plan card, as on `fallback`. */
   extra?: ReactNode;
+  /** The plan was canceled, kept or changed here: what the rest of the page says about it is read again. */
+  onPlanChanged?: () => void;
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
@@ -91,6 +112,20 @@ export function OwnBilling({
   const inFlight = useRef(false);
   // the page shows still on arrival; only a change of step slides
   const moved = useRef(false);
+  const sad = useRef<HTMLHeadingElement>(null);
+  // what an action came to is brought into view: the page is long, and a cancel said nothing where the eyes were
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!said || step !== "page") return;
+    answer.current?.focus({ preventScroll: true });
+    answer.current?.scrollIntoView?.({ block: "center" });
+  }, [said, step]);
+  // what canceling does is read before the button: the step opens at its first words, not where Cancel stood
+  useEffect(() => {
+    if (step !== "cancel") return;
+    sad.current?.focus({ preventScroll: true });
+    sad.current?.scrollIntoView?.({ block: "center" });
+  }, [step]);
   // every action names the child when the paying parent acts from the parent portal
   const as = child ? { child } : {};
 
@@ -108,6 +143,15 @@ export function OwnBilling({
       live = false;
     };
   }, [real, child]);
+
+  // "it ends on January 4" stood in the warning before disconnecting, after the plan had been kept (2027-01-01)
+  const told = useRef<string | null>(null);
+  const now = view && [view.status, view.endsOn, view.renewsOn, view.nextTerm].join(" ");
+  useEffect(() => {
+    if (!now) return;
+    if (told.current && told.current !== now) onPlanChanged?.();
+    told.current = now;
+  }, [now, onPlanChanged]);
 
   if (!view)
     return (
@@ -132,6 +176,35 @@ export function OwnBilling({
     open("page");
   };
 
+  /** "Keep my plan", before anything was canceled here. It may have been in another tab, so the plan is read again:
+   *  a page that looked kept went on to end. */
+  const stay = () => {
+    back();
+    if (!real) return;
+    void actionBillingDetails(as)
+      .then((r) => r.ok && r.view && setView(r.view))
+      .catch(() => null);
+  };
+
+  /** A new length was refused: canceled on another device, most likely. The plan is read again, and what stood under
+   *  the last press goes: a red line and a green "Done" were on the page together (2027-01-01). */
+  const notChanged = async () => {
+    setSaid(null);
+    const r = real ? await actionBillingDetails(as).catch(() => null) : null;
+    if (!r?.ok || !r.view) return;
+    setView(r.view);
+    if (r.view.endsOn && !view.endsOn) setSaid({ tone: "problem", text: WORDS.lengthEnded });
+  };
+
+  /** The plan as the server has it now; what the page worked out itself when that cannot be read. */
+  const fresh = async (worked: BillingView) => {
+    const r = real ? await actionBillingDetails(as).catch(() => null) : null;
+    // one read a moment too early still has the plan as it was before the press
+    // (a plan kept beside a Cohort seat still has a last day: the day the seat opens)
+    const ends = r?.ok && r.view && !r.view.cohortEndsOn ? r.view.endsOn : null;
+    return r?.ok && r.view && !ends === !worked.endsOn ? r.view : worked;
+  };
+
   /** Ends the plan at the close of its paid time, or at once when none was paid for. One tap at a time: the button waits. */
   const cancel = async () => {
     if (inFlight.current) return;
@@ -146,7 +219,7 @@ export function OwnBilling({
         : { ok: true as const, endsOn: view.renewsOn, ended: false };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const ends = r.endsOn ?? view.renewsOn;
-      setView({
+      const worked: BillingView = {
         ...view,
         renewsOn: null,
         nextTerm: undefined,
@@ -157,7 +230,9 @@ export function OwnBilling({
           : unpaidYear // paid in the meantime: the 12 months run, and nothing is owed
             ? { status: "active", dueCents: null, dueInvoice: null, paidThrough: ends }
             : {}),
-      });
+      };
+      // its length may have changed on another device: Keep must name the plan that is kept
+      setView(r.ended || unpaidYear ? worked : await fresh(worked));
       back();
       setSaid({
         tone: "done",
@@ -180,8 +255,13 @@ export function OwnBilling({
         : { ok: true as const, renewsOn: view.endsOn };
       if (!r?.ok) return setSaid({ tone: "problem", text: r?.error ?? WORDS.failed });
       const renews = r.renewsOn ?? view.endsOn;
-      setView({ ...view, renewsOn: renews, endsOn: null });
-      setSaid({ tone: "done", text: WORDS.doneKeep(renews ? dayOf(renews) : day) });
+      // in the free days a change of length is made at once: the plan kept is not the one first shown
+      const now = await fresh({ ...view, renewsOn: renews, endsOn: null });
+      setView(now);
+      setSaid({
+        tone: "done",
+        text: WORDS.doneKeep(renews ? dayOf(renews) : day, keptAs(now)),
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -250,7 +330,11 @@ export function OwnBilling({
       <Row
         name={view.status === "trialing" ? WORDS.first : WORDS.next}
         note={view.status === "trialing" && !child ? WORDS.freeDays : undefined}
-        value={view.renewsOn ? dayOf(view.renewsOn) : undefined}
+        value={
+          view.renewsOn
+            ? `${view.nextCents ? `${money(view.nextCents)} on ` : ""}${dayOf(view.renewsOn)}`
+            : undefined
+        }
       />
     );
   // set to end by the family, so it can be kept
@@ -261,7 +345,7 @@ export function OwnBilling({
       {view.paidThrough || unpaidYear || view.renewsOn ? dates : null}
       <Row
         name={WORDS.endsShort}
-        note={WORDS.endsWithCohort(!!child, !!view.renewsOn)}
+        note={WORDS.endsWithCohort(!!child, !!view.renewsOn, billedOften(view))}
         value={dayOf(view.cohortEndsOn)}
       />
     </>
@@ -274,6 +358,7 @@ export function OwnBilling({
       <Group title={WORDS.plan}>
         <Row name={PLAN_NAMES[view.planId]} />
         {ending ? <Row name={WORDS.endsShort} value={dayOf(ending)} /> : rows}
+        {ending && view.stays && <Say tone="note">{WORDS.stays(!!child, view.stays)}</Say>}
         {extra}
         <Say tone="note">{child ? OTHER_PAYS : PARENT_PAYS}</Say>
       </Group>
@@ -293,14 +378,23 @@ export function OwnBilling({
         >
           <Group>
             <div className={own.sad}>
-              <h2 className={own.serif}>{WORDS.sadTitle}</h2>
+              <h2 ref={sad} tabIndex={-1} className={own.serif} style={{ outline: "none" }}>
+                {WORDS.sadTitle}
+              </h2>
               <p>
                 {unpaidYear
                   ? WORDS.sadLineUnpaid
                   : view.dueCents
                     ? WORDS.sadLineOwing(day, view.dueCents)
-                    : WORDS.sadLine(day)}
+                    : WORDS.sadLine(day, name, view.status === "trialing")}
               </p>
+              {view.stays ? (
+                <p>{WORDS.stays(!!child, view.stays)}</p>
+              ) : view.cohortEndsOn && view.renewsOn ? (
+                <p>{WORDS.gap(!!child, dayOf(view.cohortEndsOn))}</p>
+              ) : (
+                view.planId === "pro" && !view.cohortEndsOn && <p>{WORDS.sadGuarantee}</p>
+              )}
             </div>
           </Group>
           <Group title={WORDS.why}>
@@ -309,7 +403,7 @@ export function OwnBilling({
             {said && <Say tone={said.tone}>{said.text}</Say>}
             <div className={styles.pair}>
               {/* the bright one keeps the plan; canceling is one press beside it */}
-              <button type="button" className={kit.go} disabled={busy} onClick={back}>
+              <button type="button" className={kit.go} disabled={busy} onClick={stay}>
                 {WORDS.keep}
               </button>
               <button
@@ -335,7 +429,10 @@ export function OwnBilling({
           {/* first: someone who pressed for Pro and landed here learns why at once */}
           {view.status === "past_due" && <Say tone="problem">{WORDS.pastDue}</Say>}
           <Group title={WORDS.plan}>
-            <Row name={PLAN_NAMES[view.planId]} note={view.price ?? undefined} />
+            <Row
+              name={name ? `${PLAN_NAMES[view.planId]} for ${name}` : PLAN_NAMES[view.planId]}
+              note={view.price ?? undefined}
+            />
             {ending ? (
               <Row
                 name={WORDS.endsShort}
@@ -343,7 +440,15 @@ export function OwnBilling({
                 below={
                   live ? (
                     <div className={own.keepBox}>
-                      <p>{WORDS.endsLine(day)}</p>
+                      <p>
+                        {WORDS.endsLine(day, keptAs(view))}
+                        {view.keptUntil &&
+                          ` ${WORDS.keptUntil(!!child, dayOf(view.keptUntil), view.nextCents ? billedOften(view) : null)}`}
+                      </p>
+                      {view.keptUntil && !view.stays && (
+                        <p>{WORDS.gap(!!child, dayOf(view.keptUntil))}</p>
+                      )}
+                      {view.stays && <p>{WORDS.stays(!!child, view.stays)}</p>}
                       <button
                         type="button"
                         className={kit.go}
@@ -366,13 +471,22 @@ export function OwnBilling({
               view={view}
               child={child}
               real={real}
-              onChanged={(nextTerm) => {
-                // in the free days nothing is paid for yet: the plan is the new length at once (next-term.ts)
-                if (nextTerm && view.status === "trialing") {
-                  setView({ ...view, term: nextTerm, price: planPrice("pro", nextTerm) });
-                  return setSaid({ tone: "done", text: WORDS.doneLengthFree(day) });
-                }
-                setView({ ...view, nextTerm });
+              onRefused={() => void notChanged()}
+              onChanged={async (nextTerm) => {
+                // in the free days the plan itself has changed by now (next-term.ts), not only what comes next
+                const free = nextTerm && view.status === "trialing";
+                const worked = free
+                  ? {
+                      ...view,
+                      term: nextTerm,
+                      price: planPrice("pro", nextTerm),
+                      nextCents: undefined,
+                      shorterEnds: undefined,
+                    }
+                  : { ...view, nextTerm };
+                const read = await fresh(worked);
+                setView(free && read.term !== nextTerm ? worked : read);
+                if (free) return setSaid({ tone: "done", text: WORDS.doneLengthFree(day) });
                 setSaid({
                   tone: "done",
                   text: nextTerm ? WORDS.doneLength(day) : WORDS.doneLengthKept,
@@ -383,7 +497,11 @@ export function OwnBilling({
           </Group>
           {view.status === "paused" && <Say tone="problem">{WORDS.paused}</Say>}
           {view.trouble && <Say tone="problem">{WORDS.trouble}</Say>}
-          {said && <Say tone={said.tone}>{said.text}</Say>}
+          {said && (
+            <div ref={answer} tabIndex={-1} style={{ outline: "none" }}>
+              <Say tone={said.tone}>{said.text}</Say>
+            </div>
+          )}
 
           {live && !view.trouble && (
             <Group title={WORDS.card}>

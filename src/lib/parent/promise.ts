@@ -243,7 +243,8 @@ export function promiseStatus(input: PromiseInput): PromiseStatus {
     reqs.push({
       key: "practice",
       name: "Practice",
-      value: `${pct}%`,
+      // homework, not the days practiced that Progress counts
+      value: `${pct}% of what was assigned`,
       count: pct,
       state: pct >= GUARANTEE.practicePct ? "ok" : "warn",
       say:

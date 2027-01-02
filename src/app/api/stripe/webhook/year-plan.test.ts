@@ -19,7 +19,10 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/billing/stripe-events", () => ({}));
-vi.mock("@/lib/billing/two-pro", () => ({ alertSecondPro: async () => {} }));
+vi.mock("@/lib/billing/two-pro", () => ({
+  alertSecondPro: async () => {},
+  endSecondTrial: async () => false,
+}));
 vi.mock("@/lib/billing/welcome", () => ({ welcomeStudent: async () => {} }));
 vi.mock("@/lib/billing/installments-ended", () => ({ onInstallmentsChange: async () => false }));
 vi.mock("@/lib/checkout/package-rules", () => ({ holdsCohort: async () => false }));

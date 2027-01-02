@@ -86,21 +86,11 @@
   color: #ffd1cc;
 }
 
-.next .overActions > :is(a, button)[data-go] {
-  background: var(--brand-go-dark);
-  color: var(--brand-on-go);
-  box-shadow: none;
-}
-
-/* pressed, the buttons on the photo keep their own look: the glass ones take a stronger white, and
-   Join now a darker logo yellow under its dark label (about 6:1), in both modes */
+/* pressed, the buttons on the photo keep their own look: a stronger white,
+   in both modes */
 /* (.next twice: these must outrank the portal's own pressed glass and main button, dark mode included) */
 .next.next .overActions > :is(a, button):active:not(:disabled) {
   background: rgb(255 255 255 / 0.3);
-}
-
-.next.next .overActions > :is(a, button)[data-go]:active:not(:disabled) {
-  background: color-mix(in srgb, var(--brand-go-dark) 80%, #000);
 }
 
 @keyframes settle {
@@ -242,6 +232,7 @@
   padding: 10px 0 0;
   border-top: 1px solid var(--track);
   line-height: 1.4;
+  align-content: start;
 }
 
 .outcomes li:first-child {
@@ -357,6 +348,23 @@
 
 .skillRing li {
   font-size: 16px;
+}
+
+/* a list on a phone too, each number in line with its level: the Library's phone key is made of its own parts */
+.skillRing.skillRing > ul {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.skillRing.skillRing li > * {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 6px;
+}
+
+.skillRing.skillRing li [data-level] {
+  justify-self: start;
 }
 
 .bySection {
@@ -524,6 +532,8 @@
 
 /* light mode: the student's own panes on Home, Progress and Account take this portal's thicker glass, as every
    other panel here has, so small words read over bright leaves */
-:global(:root[data-kp-mode="light"]) :is(.home, .progressPage, .account) :is(section, form) {
+:global(:root[data-kp-mode="light"]) :is(.home, .progressPage, .account) :is(section, form),
+/* the way to the Guarantee is a button: on the thin glass its words were black on the deep sea (2027-01-01) */
+:global(:root[data-kp-mode="light"]) .progressPage button {
   --glass: rgb(255 251 244 / 0.8);
 }

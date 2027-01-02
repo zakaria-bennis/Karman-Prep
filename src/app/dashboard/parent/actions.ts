@@ -35,6 +35,8 @@ import {
 import { paidBy } from "@/lib/parent/seats";
 import { requireParentContext, sessionsFor, type ParentContext } from "@/lib/parent/server";
 import { VIEWING_AS } from "@/lib/parent/view";
+import type { SeatReceipt } from "@/lib/parent/view";
+import { seatReceipts } from "@/lib/reserve/seat-receipts";
 import { untypedAdmin } from "@/lib/school/db";
 import { claudeAssistant } from "@/lib/message-assistant/claude";
 import { isAssistantOn, readFamily } from "@/lib/message-assistant/server";
@@ -113,17 +115,10 @@ export async function openSeatBillingAction(id: string): Promise<Result> {
   const ctx = await requireParentContext();
   const refused = viewingAs(ctx);
   if (refused) return refused;
-  const parsed = z.string().uuid().safeParse(id);
-  if (!parsed.success) return { ok: false, text: NOT_PAYER };
-  const { data } = await untypedAdmin()
-    .from("seat_reservations")
-    .select("stripe_customer_id, details")
-    .eq("id", parsed.data)
-    .in("status", ["paid", "placed"])
-    .maybeSingle();
-  if (!data || !paidBy(data, ctx.viewer.clerkId)) return { ok: false, text: NOT_PAYER };
+  const customer = await seatCustomer(id, ctx.viewer.clerkId);
+  if (!customer) return { ok: false, text: NOT_PAYER };
   try {
-    const url = await customerPortalUrl(data.stripe_customer_id as string, "/dashboard/parent", {
+    const url = await customerPortalUrl(customer, "/dashboard/parent", {
       cancel: true,
     });
     return { ok: true, text: "Opening Stripe", url };
@@ -133,6 +128,34 @@ export async function openSeatBillingAction(id: string): Promise<Result> {
   }
 }
 
+/** What was paid for a seat, to the account that paid for it. */
+export async function seatReceiptsAction(
+  id: string
+): Promise<{ ok: true; receipts: SeatReceipt[] } | { ok: false }> {
+  const ctx = await requireParentContext();
+  if (viewingAs(ctx)) return { ok: false };
+  try {
+    const customer = await seatCustomer(id, ctx.viewer.clerkId);
+    return customer ? { ok: true, receipts: await seatReceipts(customer) } : { ok: false };
+  } catch (error) {
+    console.error("[parent] the seat's receipts were not read", error);
+    return { ok: false };
+  }
+}
+
+/** The seat's own Stripe customer, for the account that paid for it; null for anyone else. */
+async function seatCustomer(id: string, clerkId: string): Promise<string | null> {
+  const parsed = z.string().uuid().safeParse(id);
+  if (!parsed.success) return null;
+  const { data } = await untypedAdmin()
+    .from("seat_reservations")
+    .select("stripe_customer_id, details")
+    .eq("id", parsed.data)
+    .in("status", ["paid", "placed"])
+    .maybeSingle();
+  return data && paidBy(data, clerkId) ? (data.stripe_customer_id as string) : null;
+}
+
 const linkCode = z
   .string()
   .max(20)
@@ -140,7 +163,7 @@ const linkCode = z
   .refine((code) => LINK_CODE_PATTERN.test(code));
 
 /** A parent types the code from their student's "Invite a parent". That asks the student, who
- *  confirms them by name in their own Settings; nothing is linked before that. Wrong codes are
+ *  confirms them by name in their own Account; nothing is linked before that. Wrong codes are
  *  limited (src/lib/parent/invites.ts). */
 export async function linkWithCodeAction(code: string): Promise<Result> {
   const ctx = await requireParentContext();
@@ -149,16 +172,20 @@ export async function linkWithCodeAction(code: string): Promise<Result> {
   if (ctx.isAdmin) return { ok: false, text: "An admin account can't be linked to a student." };
   const parsed = linkCode.safeParse(String(code ?? ""));
   const wrong = "That code didn't work. Check it, or ask for a new one: each code works once.";
-  // 8 letters and numbers, but some of them are in no code of ours (an I, a 0)
-  if (!parsed.success && /^[a-z0-9]{8}$/i.test(normalizeLinkCode(String(code ?? ""))))
-    return { ok: false, text: wrong };
+  // eight characters that no code can have (an O for a 0) are a wrong code, not a short one
   if (!parsed.success)
-    return { ok: false, text: "Codes are 8 letters and numbers, like K7Q2-MP4X." };
+    return {
+      ok: false,
+      text:
+        String(code ?? "").replace(/[^a-z0-9]/gi, "").length === 8
+          ? wrong
+          : "Codes are 8 letters and numbers, like K7Q2-MP4X.",
+    };
   const result = await claimWithCode(parsed.data, ctx.viewer.userId);
   if (result.outcome === "claimed" || result.outcome === "yours")
     return {
       ok: true,
-      text: `Sent to ${result.studentFirstName}. Once they confirm in their Settings, they appear here.`,
+      text: `Sent to ${result.studentFirstName}. Once they confirm in their Account, they appear here.`,
     };
   return {
     ok: false,

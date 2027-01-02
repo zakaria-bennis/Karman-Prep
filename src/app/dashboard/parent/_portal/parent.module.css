@@ -81,12 +81,28 @@
   white-space: nowrap;
 }
 
+/* a Close only Tab brings up; in sight where the sheet has nothing else to press */
+.closeKey:not(:focus-visible, [data-stopped] ~ *) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- the frame: the phone's bar holds its items in a row of equal shares ---- */
 .portal .items li[data-item] {
   position: relative;
 }
 
 @media not ((min-width: 960px) and (hover: hover)) {
+  /* a control reached with the Tab key stops above the bar, not under it: the bar's 76 and the room round it */
+  :global(html):has(.portal) {
+    scroll-padding-block: 12px calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+  }
+
   /* one class only: the shell hides the other form's list (data-form) with two */
   .items {
     display: flex;

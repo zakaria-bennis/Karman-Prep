@@ -7,6 +7,7 @@ vi.mock("@/lib/school/db", () => ({
   },
 }));
 
+import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import type { UntypedAdmin } from "@/lib/school/db";
 import { fakeDb, type Tables } from "./fake-db.testkit";
 import { parentSeats } from "./seats";
@@ -47,6 +48,9 @@ describe("what a parent on a paid seat sees before the student connects them (re
         claimPath: "/reserve/claim?r=claim-1",
         asked: false,
         billingId: "seat-1",
+        toCome: null,
+        classWords: expect.any(String),
+        deposit: false,
       },
     ]);
     expect((await parentSeats(mom, [], db, now))[0].billingId).toBeNull();
@@ -67,6 +71,9 @@ describe("what a parent on a paid seat sees before the student connects them (re
       claimPath: null,
       asked: true,
       billingId: "seat-1",
+      toCome: null,
+      classWords: expect.any(String),
+      deposit: false,
     });
     // the other parent was not asked for, so is not shown as waiting
     expect((await parentSeats(mom, [], db, now))[0].asked).toBe(false);
@@ -83,7 +90,15 @@ describe("what a parent on a paid seat sees before the student connects them (re
       },
     ];
     expect(await parentSeats(dad, [], db, now)).toEqual([
-      { studentFirstName: "Maya", claimPath: null, asked: false, billingId: "seat-1" },
+      {
+        studentFirstName: "Maya",
+        claimPath: null,
+        asked: false,
+        billingId: "seat-1",
+        toCome: null,
+        classWords: expect.any(String),
+        deposit: false,
+      },
     ]);
     tables.parent_invites = [
       { student_user_id: "kid", claimed_by_user_id: "dad", expires_at: "2026-11-30T00:00:00.000Z" },
@@ -99,4 +114,16 @@ describe("what a parent on a paid seat sees before the student connects them (re
     ];
     expect(await parentSeats(dad, ["c-kid"], db, now)).toEqual([]);
   });
+});
+
+it("after a deposit: the payments still to come, to the payer only, and none once they are over", async () => {
+  tables.seat_reservations = [
+    seat({ payment_option: "installments", program_id: NEXT_PROGRAMS[0].id }),
+  ];
+  const at = async (who: typeof dad, when = now) =>
+    (await parentSeats(who, [], db, when))[0].toCome;
+  const { count, amount } = MARCH_PROGRAM.installments;
+  expect(await at(dad)).toContain(`${count} payments of $${amount} to come, on `);
+  expect(await at(mom)).toBeNull();
+  expect(await at(dad, new Date("2028-01-01T00:00:00Z"))).toBeNull();
 });

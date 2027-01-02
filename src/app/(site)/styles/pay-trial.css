@@ -67,10 +67,10 @@
 .ks.lit .co-pay h2 {
   margin-bottom: 8px;
 }
-@media (min-width: 940px) {
+@media (min-width: 1100px) {
   .ks .co-group {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 232px;
   }
   .ks .co-row + .co-row {
     box-shadow: inset 1.5px 0 0 var(--line);
@@ -85,4 +85,9 @@
     text-overflow: ellipsis;
     overflow-wrap: normal;
   }
+}
+
+/* a box reached with the Tab key stops clear of the bar at the top */
+html:has(.ks .co) {
+  scroll-padding-block: 96px 24px;
 }

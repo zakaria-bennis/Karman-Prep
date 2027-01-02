@@ -4,7 +4,7 @@
  * nothing of the student's work, and paying through it can only give that student a plan, so it does not
  * expire. Pure but for the secret, which callers pass.
  */
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /** The student's 16 bytes, then half of the signature: 22 characters each. */
@@ -22,6 +22,27 @@ export function payToken(studentId: string, secret: string | undefined): string 
   if (!secret || !UUID.test(studentId)) return null;
   const id = studentId.toLowerCase();
   return Buffer.from(id.replace(/-/g, ""), "hex").toString("base64url") + sign(id, secret);
+}
+
+/** The payer's own mark on the browser they paid in (a cookie), as their checkout keeps it: never the mark itself. */
+export const payerMark = (held: string) =>
+  createHash("sha256").update(`payer:${held}`).digest("hex").slice(0, 32);
+
+/** What the links in a payer's emails carry, so that they open on any device. Null without a secret. */
+export const paidKey = (checkoutId: string, secret: string | undefined): string | null =>
+  secret
+    ? createHmac("sha256", secret)
+        .update(`paid-checkout:${checkoutId}`)
+        .digest()
+        .subarray(0, 16)
+        .toString("base64url")
+    : null;
+
+/** Two marks or keys, compared in the same time whether or not they match. */
+export function sameKey(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const [x, y] = [Buffer.from(a), Buffer.from(b)];
+  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 export const payPath = (token: string) => `/join/pay/${token}`;

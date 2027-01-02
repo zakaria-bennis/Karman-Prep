@@ -15,9 +15,13 @@
 //      their account; the paid seat is attached to it. The founder then places the student in a class
 //      by starting score (admin, cohorts).
 import type Stripe from "stripe";
+import { askForParents, askStudent, userIdOf } from "./ask-student";
+import { hasSeat } from "./has-seat";
+import { sameName, sameStudent } from "./same-name";
 import { keepCheckout } from "./keep-checkout";
 import { seatAdded } from "./seat-added";
-import { seatHoursFirst, type HoursFirst } from "./hours-first";
+import { otherSeatPaid, seatStopped } from "./held";
+import type { HoursFirst } from "./hours-first";
 import { createReservationCheckoutSession, stripe } from "@/lib/integrations/stripe/client";
 import { recordPurchaseGrant } from "@/lib/plans/resolve";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
@@ -30,7 +34,6 @@ import { formatPrice } from "@/lib/marketing/offer";
 import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { seatWentBack } from "@/lib/billing/given-back";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { testDateOpen } from "@/lib/dates/test-day";
 import {
   appUrl,
@@ -52,7 +55,7 @@ import { detailsSchema, emailSchema, seatSchema } from "./schemas";
 export type ReserveResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: "invalid" | "closed" | "server" | "role" | "name" }
-  /** The student still has Private hours to use (hours-first.ts); `line` says so. */
+  /** The student has a seat already, or Private hours to use first (held.ts); `line` says so. */
   | { ok: false; error: "hours"; line: string };
 
 export type { Buyer, Reservation };
@@ -227,7 +230,7 @@ export async function saveDetails(
 }
 
 const hoursFirstOf = (filled_by: Reservation["filled_by"], buyer: string, name = "") =>
-  seatHoursFirst({ filled_by, student_first_name: name, details: { buyer } });
+  seatStopped({ filled_by, student_first_name: name, details: { buyer } });
 
 /** Opens the payment for the buyer's own reservation. */
 export async function checkoutReservation(
@@ -253,7 +256,7 @@ export async function checkoutReservation(
   if (made !== "free") return { ok: false, error: made === "made" ? "invalid" : "server" };
   try {
     // Private hours come first (package-rules.ts); hours that cannot be read sell nothing
-    const first = await seatHoursFirst(r);
+    const first = await seatStopped(r);
     if (first) return { ok: false, error: "hours", line: first.line };
     const customerId =
       r.stripe_customer_id ??
@@ -367,6 +370,10 @@ export async function settleReservation(
           ? "Paid by bank transfer. The money has arrived."
           : "Paid by card or wallet. The money is in.",
         ...(late ? ["Late: landed on or after the SAT date."] : []),
+        // two pages paid in the same moment: the gate (held.ts) saw neither
+        ...((await otherSeatPaid(r).catch(() => false))
+          ? ["CHECK: this account already paid for a seat under this name. Ask, and refund one."]
+          : []),
         "Place the student in a class in Admin, Cohorts.",
         "",
         ...describe(r),
@@ -449,7 +456,7 @@ export async function paymentFor(
     const sale = seatSale(seat.program_id ?? UNDECIDED, now);
     if (!sale.open) return null;
     // Private hours come first, those bought since this payment was opened included
-    const first = await seatHoursFirst(seat, !isSeatParent(seat, parentToken));
+    const first = await seatStopped(seat, !isSeatParent(seat, parentToken));
     if (first) return { state: "hours", seat, first };
     const until = sale.expiresAt ? { expiresAt: sale.expiresAt } : {};
     if (retried && seat.program_id && seat.payment_option && seat.stripe_customer_id) {
@@ -554,39 +561,6 @@ export async function findReservation(token: string): Promise<Reservation | null
   return (data as Reservation | null) ?? null;
 }
 
-const userIdOf = async (clerkId: string) =>
-  (await createAdminClient().from("users").select("id").eq("clerk_id", clerkId).maybeSingle()).data
-    ?.id ?? null;
-
-/** A seat's parent asks its student to connect. Links nothing and shows the parent nothing: the
- *  student answers in Settings. Never fails the seat. */
-async function askStudent(studentUserId: string, parentUserId: string) {
-  try {
-    const { askToConnect } = await import("@/lib/parent/invites");
-    const outcome = await askToConnect(studentUserId, parentUserId);
-    console.log(`[reserve] parent asked to connect: ${outcome}`);
-  } catch (e) {
-    console.error("[reserve] asking the student to connect failed", e);
-  }
-}
-
-/** Once the student's account holds the seat: each parent already on the seat asks to connect.
- *  Never fails the claim. */
-async function askForParents(r: Reservation, clerkUserId: string) {
-  try {
-    const studentId = await ensureUserRow(clerkUserId);
-    if (!studentId) return;
-    // Clerk not answering: every parent on the seat, as it stands
-    const parents = await stillOpen(r.parent_clerk_ids).catch(() => r.parent_clerk_ids);
-    for (const parent of parents) {
-      const parentId = await userIdOf(parent);
-      if (parentId) await askStudent(studentId, parentId);
-    }
-  } catch (e) {
-    console.error("[reserve] asking for the parents failed", e);
-  }
-}
-
 /** The parents' link (/reserve/parent): turns a new account into a parent account, keeps it on the seat
  *  (two at most), and, once the student's account exists, asks the student to connect. The link can be
  *  forwarded, so holding it proves nothing about the student: only the student's yes connects them. */
@@ -622,18 +596,24 @@ export async function joinAsParent(
   return "joined";
 }
 
-/** Attaches a paid seat to the student's new account and opens the platform. One account per seat. */
+/** Attaches a paid seat to the student's new account and opens the platform. One account per seat, and one seat
+ *  per account: a sister's link opened while her brother is signed in would give him her seat, and leave her
+ *  without what was paid for (2027-01-01). */
 export async function claimReservation(
   token: string,
-  clerkUserId: string
-): Promise<"claimed" | "yours" | "taken" | "unpaid" | "missing" | "parent"> {
+  clerkUserId: string,
+  /** They have said that the seat is theirs, though the account has another first name. */
+  sure = false
+): Promise<
+  "claimed" | "yours" | "taken" | "unpaid" | "missing" | "parent" | "has-seat" | "other-name"
+> {
   const r = await findReservation(token);
   if (!r) return "missing";
   // a parent opened the student's link while signed in to a parent account: the seat stays unclaimed
   if (r.parent_clerk_ids.includes(clerkUserId)) return "parent";
   const { data: who } = await createAdminClient()
     .from("users")
-    .select("role")
+    .select("role, first_name")
     .eq("clerk_id", clerkUserId)
     .maybeSingle();
   if (who?.role === "parent") return "parent";
@@ -660,6 +640,22 @@ export async function claimReservation(
     return "yours";
   }
   if (!paid || (await seatWentBack(seat))) return "unpaid";
+  // one they paid for themselves goes on their account whatever it holds, and the founder hears below
+  const { tellTwoSeats } = await import("@/lib/checkout/cohort-twice");
+  if (buyerOf(r) !== clerkUserId) {
+    const theirs = sameName(r.student_first_name);
+    const mine = sameName((who?.first_name as string | null) ?? null);
+    if (await hasSeat(clerkUserId, ref)) {
+      // the same student's twice: the founder hears. A brother's or a sister's is nothing to tell
+      if (sameStudent(theirs, mine))
+        await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
+      return "has-seat";
+    }
+    // a link opened where a brother, a sister or a friend is signed in: asked, for a seat never moves by itself
+    if (!sure && theirs && mine && !sameStudent(theirs, mine)) return "other-name";
+  }
+  const { boughtCohort } = await import("@/lib/checkout/cohort-now");
+  const second = await boughtCohort(clerkUserId, new Date(), r.id).catch(() => false);
   const { data } = await createAdminClient()
     .from(TABLE)
     .update({ clerk_user_id: clerkUserId, claimed_at: new Date().toISOString() })
@@ -672,6 +668,8 @@ export async function claimReservation(
   // the Cohort on top of Private hours: the founder is told; a Pro plan the account
   // already pays for ends, as on any Cohort purchase (neither blocks the claim)
   await alertCohortOverPrivate(clerkUserId, ref).catch((e) => console.error("[reserve] alert", e));
+  if (second)
+    await tellTwoSeats(clerkUserId, ref).catch((e) => console.error("[reserve] two seats", e));
   await endPlansForSeat(clerkUserId, r.stripe_checkout_session_id);
   await rememberOnAccount(r, clerkUserId);
   await askForParents(r, clerkUserId);

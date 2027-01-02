@@ -4,6 +4,8 @@ import { litFonts } from "@/components/site/home/fonts";
 import { planBullets } from "@/components/site/deal/pricing-data";
 import Notice from "@/components/site/reserve/Notice";
 import Paid from "@/components/site/reserve/Paid";
+import { cancelSeatBefore, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
+import { programStartDay } from "@/lib/plans/cohort-opening";
 import PayStage from "@/components/site/reserve/PayStage";
 import SendToParent from "@/components/site/reserve/SendToParent";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
@@ -14,6 +16,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { allPrograms } from "@/lib/reserve/programs";
 import { seatEndsLine } from "@/lib/reserve/ends-line";
+import { laterPayments } from "@/lib/reserve/later-words";
 import { isSeatParent, seatPayPath } from "@/lib/reserve/pay-path";
 import { buyerOf, paymentFor, referenceOf } from "@/lib/reserve/service";
 import { SITE } from "@/lib/marketing/site-copy";
@@ -69,10 +72,13 @@ export default async function ReservePayPage({
   const sat = allPrograms().find((p) => p.id === seat.program_id)?.sat;
   const what = sat ? W.what.replace("{sat}", sat) : W.whatOpen;
   const amount = formatPrice(deposit ? MP.depositAmount : MP.price);
+  const later = deposit ? laterPayments(seat.paid_at, seat.program_id) : null;
   const paid = {
     name: seat.student_first_name ?? "",
     what,
     amount,
+    price: formatPrice(MP.price),
+    later,
     reference: referenceOf(seat.id),
     email: seat.parent_email,
     next: `/reserve/welcome?r=${seat.claim_token}`,
@@ -85,7 +91,11 @@ export default async function ReservePayPage({
           <PayStage
             flow="reserve"
             settle={seatPaid.bind(null, seat.id)}
-            payable={seatStillOpen.bind(null, { reservationId: seat.id, parentToken: p })}
+            payable={seatStillOpen.bind(null, {
+              reservationId: seat.id,
+              parentToken: p,
+              told: ends,
+            })}
             clientSecret={pay.clientSecret}
             tapSecret={pay.tapSecret}
             publishableKey={process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ""}
@@ -94,14 +104,7 @@ export default async function ReservePayPage({
             what={what}
             amount={amount}
             price={formatPrice(MP.price)}
-            later={
-              deposit
-                ? {
-                    label: W.later.replace("{count}", String(MP.installments.count)),
-                    each: W.each.replace("{each}", formatPrice(MP.installments.amount)),
-                  }
-                : null
-            }
+            later={later}
             includes={planBullets("cohort")}
             promise={RESERVE.pay.promise}
             email={seat.parent_email}
@@ -113,16 +116,18 @@ export default async function ReservePayPage({
             }}
             notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
             info={ends}
+            cancel={`${cancelSeatBefore(programStartDay(seat.program_id), !deposit)} ${HOW_TO_CANCEL}`}
             paid={paid}
+            // the student's own page, never the parent's, who came by the seat's own link; gone once paid
+            below={
+              seat.filled_by === "student" && buyer && !isSeatParent(seat, p) ? (
+                <SendToParent seat={seat.id} email={seat.parent_email} />
+              ) : null
+            }
           />
         ) : (
           <Paid {...paid} state={pay.state} />
         )}
-        {/* the student's own page, never the parent's, who came by the seat's own link */}
-        {pay.state === "open" &&
-          seat.filled_by === "student" &&
-          buyer &&
-          !isSeatParent(seat, p) && <SendToParent seat={seat.id} email={seat.parent_email} />}
       </section>
     </SitePage>
   );

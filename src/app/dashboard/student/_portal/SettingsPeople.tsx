@@ -310,7 +310,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     if (!r) return setSaid({ tone: "problem", text: AGAIN });
     const askSwitch = !r.ok && r.reason === "linked_elsewhere";
     setSwitchTo(askSwitch ? code : null);
-    setSaid({ tone: r.ok ? "done" : askSwitch ? "note" : "problem", text: redeemMessage(r) });
+    setSaid({
+      tone: r.ok ? "done" : askSwitch ? "note" : "problem",
+      text: redeemMessage(r, other),
+    });
     if (r.ok) onChange();
   };
   const look = async (code: string) => {

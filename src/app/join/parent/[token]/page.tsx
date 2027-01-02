@@ -1,6 +1,6 @@
 /*
  * An adult opens a student's invite link, signed in, and asks to be connected. The student then
- * confirms them by name in their own Settings; until then this page says so and shows nothing of
+ * confirms them by name in their own Account; until then this page says so and shows nothing of
  * the student. The rules and the threat model are in src/lib/parent/invites.ts.
  */
 import type { Metadata } from "next";
@@ -21,7 +21,9 @@ import { claimParentInviteAction } from "./actions";
 // The token is in the address: no referrer leaves this page, and it is never indexed.
 export const metadata: Metadata = {
   title: "Parent invite",
-  referrer: "no-referrer",
+  // to no other site. Not "no-referrer": a form pressed before the page's scripts came was then refused as if it
+  // came from somewhere else (2027-01-01)
+  referrer: "same-origin",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
@@ -48,34 +50,35 @@ export default async function JoinParentPage({
   if (valid && !isImpersonating) await ensureUserRow(clerkId);
   const { data: me } = await untypedAdmin()
     .from("users")
-    .select("id, first_name, email")
+    .select("id, role")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   const view =
     valid && me
       ? await viewInvite({ token }, me.id as string)
       : { outcome: "missing" as const, studentFirstName: null, used: false };
-  const used = view.outcome === "closed" && view.used;
+  const used = (view.outcome === "closed" || view.outcome === "self") && view.used;
   const first = view.studentFirstName ?? "your student";
 
-  const portal = (
+  const student = me?.role === "student";
+  const portal = student ? (
+    <Link className={kit.quiet} href="/dashboard/student">
+      Back to your portal
+    </Link>
+  ) : (
     <Link className={kit.quiet} href="/dashboard/parent">
       Open the parent portal
     </Link>
   );
 
-  if (view.outcome === "self")
+  if (view.outcome === "self" && !view.over)
     return (
       <JoinFrame title="This is your own invite">
         <p className={frame.meta}>
           Send this link to your parent. They open it signed in to their own account, then you
-          confirm them here in Settings.
+          confirm them in Account, under Parent, tutor and class.
         </p>
-        <div className={frame.actions}>
-          <Link className={kit.quiet} href="/dashboard/student">
-            Back to your portal
-          </Link>
-        </div>
+        <div className={frame.actions}>{portal}</div>
       </JoinFrame>
     );
   if (view.outcome === "claimed" && error === "role")
@@ -109,8 +112,8 @@ export default async function JoinParentPage({
     return (
       <JoinFrame title={`Waiting for ${first}`}>
         <p className={frame.meta}>
-          {first} confirms it in their Settings. They&rsquo;ll appear in your parent portal once
-          they do.
+          {first} confirms it in their Account. They&rsquo;ll appear in your parent portal once they
+          do.
         </p>
         <div className={frame.actions}>{portal}</div>
       </JoinFrame>
@@ -126,11 +129,13 @@ export default async function JoinParentPage({
       }
     >
       <p className={frame.meta}>
-        {view.outcome === "taken"
-          ? "Each link is for one person. Ask your student to make a new one."
-          : used
-            ? "If it was you, your student is already in your parent portal."
-            : "It may have expired. Ask your student to make a new one from Invite a parent."}
+        {student
+          ? "Each link is for one parent. Make a new one in Account, under Parent, tutor and class. The parent portal comes with Pro, the Cohort and Private."
+          : view.outcome === "taken"
+            ? "Each link is for one person. Ask your student to make a new one."
+            : used
+              ? "If it was you, your student is already in your parent portal."
+              : "It may have expired. Ask your student to make a new one from Invite a parent."}
       </p>
       <div className={frame.actions}>
         {portal}

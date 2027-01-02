@@ -9,7 +9,9 @@ const m = vi.hoisted(() => ({
   update: vi.fn(),
   retrieve: vi.fn(),
   alert: vi.fn(async () => {}),
+  second: vi.fn(async (_student: string, _sub: unknown) => false),
 }));
+vi.mock("./two-pro", () => ({ endSecondTrial: m.second }));
 vi.mock("./alerts", () => ({ alertOnce: m.alert }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: {
@@ -117,6 +119,22 @@ describe("one free trial per card", () => {
     await oneTrialPerCard(plan("sub_b", { status: "active" }));
     await oneTrialPerCard(plan("sub_b", { status: "past_due" }));
     expect(m.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("a second plan for a student who has Pro is stopped before the card pays, whoever asks", async () => {
+    await oneTrialPerCard(plan("sub_a"));
+    m.second.mockResolvedValueOnce(true);
+    m.retrieve.mockResolvedValueOnce(plan("sub_b", { status: "canceled" }));
+    expect((await oneTrialPerCard(plan("sub_b"))).status).toBe("canceled");
+    expect(m.second).toHaveBeenCalledWith("someone", expect.objectContaining({ id: "sub_b" }));
+    expect(m.update).not.toHaveBeenCalled();
+  });
+
+  it("takes nothing while it cannot tell whether the plan is a second one", async () => {
+    await oneTrialPerCard(plan("sub_a"));
+    m.second.mockRejectedValueOnce(new Error("no answer"));
+    expect((await oneTrialPerCard(plan("sub_b"))).status).toBe("trialing");
+    expect(m.update).not.toHaveBeenCalled();
   });
 
   it("a trial that was canceled still counts", async () => {

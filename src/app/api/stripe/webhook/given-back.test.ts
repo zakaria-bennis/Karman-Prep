@@ -13,6 +13,10 @@ const m = vi.hoisted(() => ({
   settle: vi.fn(async () => "paid"),
   alert: vi.fn(async (_key: string, _kind: string, _text: unknown) => undefined),
 }));
+vi.mock("@/lib/checkout/cohort-twice", () => ({
+  seatPaidAlready: async () => false,
+  lostTheSeat: async () => false,
+}));
 vi.mock("@sentry/nextjs", () => ({
   setTag: vi.fn(),
   addBreadcrumb: vi.fn(),

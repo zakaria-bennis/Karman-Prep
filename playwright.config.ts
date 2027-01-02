@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 // ============================================================
@@ -33,6 +34,7 @@ const SOFTWARE_WEBGL = {
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
+const FAKE_STRIPE = process.env.FAKE_STRIPE_URL ?? "http://localhost:4242";
 
 export default defineConfig({
   // `tests/visual/` lives alongside `tests/e2e/`. The visual
@@ -154,16 +156,37 @@ export default defineConfig({
   // Auto-start the dev server with the bypass set to the admin
   // seed persona. Tests that need a different persona impersonate
   // through the UI (mirroring how a real admin would).
-  webServer: {
-    command: "npm run dev:next",
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    // CI prints the server's request lines ("GET /admin/crm 200 in 41s (compile: 38s ...)"), so a slow
-    // run shows which page was slow and why.
-    stdout: process.env.CI ? "pipe" : "ignore",
-    env: {
-      DEV_IMPERSONATE_CLERK_ID: "dev_seed_admin",
+  webServer: [
+    // The made-up Stripe (tests/e2e/support/fake-stripe): the site's calls to Stripe go to it, so the
+    // payment tests pay without money and without a key.
+    {
+      command: "npx tsx tests/e2e/support/fake-stripe/server.ts",
+      url: `${FAKE_STRIPE}/_test/state`,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        FAKE_STRIPE_PORT: new URL(FAKE_STRIPE).port,
+        FAKE_STRIPE_URL: FAKE_STRIPE,
+        FAKE_STRIPE_HOOK: `${BASE_URL}/api/stripe/webhook`,
+        STRIPE_WEBHOOK_SECRET: "whsec_made_up",
+      },
     },
-  },
+    {
+      command: "npm run dev:next",
+      url: BASE_URL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      // CI prints the server's request lines ("GET /admin/crm 200 in 41s (compile: 38s ...)"), so a slow
+      // run shows which page was slow and why.
+      stdout: process.env.CI ? "pipe" : "ignore",
+      env: {
+        DEV_IMPERSONATE_CLERK_ID: "dev_seed_admin",
+        FAKE_STRIPE_URL: FAKE_STRIPE,
+        NODE_OPTIONS: `--import ${path.join(__dirname, "tests/e2e/support/fake-stripe/into-next.mjs")}`,
+        STRIPE_SECRET_KEY: "sk_test_made_up",
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_made_up",
+        STRIPE_WEBHOOK_SECRET: "whsec_made_up",
+        CRON_SECRET: "made-up-secret-for-the-tests",
+      },
+    },
+  ],
 });

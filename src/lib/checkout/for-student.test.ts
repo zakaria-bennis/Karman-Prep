@@ -28,6 +28,11 @@ describe("pickStudent", () => {
     });
   });
 
+  it("asks too when only one of a parent's students can have hours", () => {
+    expect(pickStudent([ANA], "private-10", undefined, 3)).toMatchObject({ ok: false });
+    expect(pickStudent([ANA], "private-10", "a-uuid", 3)).toMatchObject({ clerkId: "user_ana" });
+  });
+
   it("refuses a student who is not connected to this parent", () => {
     expect(pickStudent([ANA], "private-10", "someone-else")).toMatchObject({ ok: false });
   });

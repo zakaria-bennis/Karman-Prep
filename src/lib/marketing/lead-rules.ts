@@ -9,8 +9,12 @@ export function okEmail(v: string): boolean {
 /** A phone number: ten to fifteen digits, with the usual spaces, dots, dashes, brackets and a leading +. */
 export function okPhone(v: string): boolean {
   const s = v.trim();
-  const digits = s.replace(/\D/g, "").length;
-  return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15 && /[1-9]/.test(s);
+  const digits = s.replace(/\D/g, "");
+  if (!/^\+?[\d\s().-]+$/.test(s) || digits.length < 10 || digits.length > 15) return false;
+  // one digit over and over is nobody's; an American number's area code starts with 2 to 9
+  if (/^(\d)\1+$/.test(digits)) return false;
+  const american = /^1?(\d{10})$/.exec(digits)?.[1];
+  return !american || (s.startsWith("+") && digits.length === 10) || /^[2-9]/.test(american);
 }
 
 /** A phone number as it is typed, or as a phone or a payment provider holds it ("+15125550142"):

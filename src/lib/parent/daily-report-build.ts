@@ -100,7 +100,7 @@ export function dayLabel(day: string): string {
 
 /**
  * The day to show: the requested one when it is a real day no later than today, else today, in
- * the parent's zone (Central time when none is stored or it is invalid).
+ * `zone`, the student's own (Central time when none is stored or it is invalid).
  */
 export function resolveReportDay(
   requested: string | null | undefined,

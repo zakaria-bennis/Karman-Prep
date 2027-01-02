@@ -50,7 +50,19 @@ export function saleText(sale: {
   tutor: boolean;
   /** A Cohort seat's bank payment that arrived once its SAT day had begun (admin-only words). */
   late?: boolean;
+  /** A plan that began with free days: the day they end. Nothing has been paid yet. */
+  freeUntil?: string;
 }): AlertText {
+  if (sale.freeUntil)
+    return {
+      subject: `FREE DAYS: ${sale.what}, ${who(sale.buyer)}`,
+      lines: [
+        `${sale.what} was started with its free days.`,
+        `Nothing has been paid yet. The first payment is taken on ${sale.freeUntil}, unless they cancel before then.`,
+        "",
+        ...about(sale.buyer),
+      ],
+    };
   return {
     subject: `SALE: ${sale.what}, ${sale.amount}, ${who(sale.buyer)}`,
     lines: [

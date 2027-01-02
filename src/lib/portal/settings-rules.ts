@@ -32,12 +32,12 @@ export function settingsHref(
 
 export type RedeemAnswer = RedeemResult | { ok: false; reason: "error"; message: string };
 
-/** What a tutor code's answer says, in the student's words. */
-export function redeemMessage(result: RedeemAnswer): string {
+/** What a tutor code's answer says, in the student's words. `other`: they have a plan of their own besides. */
+export function redeemMessage(result: RedeemAnswer, other = false): string {
   if (result.ok) {
     return result.status === "already_joined"
       ? `You're already in ${result.tutorName}'s group.`
-      : `You're in ${result.tutorName}'s group. You have Pro.`;
+      : `You're in ${result.tutorName}'s group. ${other ? "Your own plan stays on." : "You have Pro."}`;
   }
   switch (result.reason) {
     case "invalid_code":
@@ -108,7 +108,8 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
   switch (state.source) {
     case "subscription":
       if (state.status === "past_due") return "Payment due";
-      return day ? `Paid through ${day}` : "Active";
+      // in the free days nothing is paid yet
+      return day && state.status !== "trialing" ? `Paid through ${day}` : "Active";
     case "school":
       return state.endsAt
         ? `Provided by your school until ${formatLongDate(schoolProDay(state.endsAt))}`
@@ -120,7 +121,10 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
     // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's
     case "purchase":
       return state.endsAt
-        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}`
+        ? `Open until ${longDay(new Date(Date.parse(state.endsAt) - 86_400_000).toISOString(), timeZone)}${
+            // paid hours outlast the SAT day (plan-data.ts)
+            state.planId.startsWith("private") ? ", and for longer while hours are left" : ""
+          }`
         : null;
     case "admin":
       return day ? `Ends ${day}` : null;

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
+import Unpaid from "./Unpaid";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 /** One card in place of the form or the payment: why there is nothing to do here, and the way on. */
@@ -22,6 +23,7 @@ export default function Notice({
         <div className="rs gq-card">
           <div className="rs-step">
             <h1 tabIndex={-1}>{headline}</h1>
+            <Unpaid />
             <p className="rs-note">{line}</p>
             <div className="rs-nav">
               <span />

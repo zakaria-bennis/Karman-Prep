@@ -65,6 +65,16 @@ describe("Home's one line", () => {
     expect(says({ private: true, hours: hours(1) })).toBe("1 hour left to book");
     expect(says({ private: true, hours: hours(3) }) ?? "").not.toMatch(/left to book/);
   });
+  it("names a paid seat whose link is still to be sent, and nothing once the student has it", () => {
+    const calm = kid({ private: false, guaranteed: false, start: null, letters: [] });
+    const seat = { name: "Zane", path: "/reserve/claim?r=t" };
+    expect(attentionOf(calm, [seat])).toMatchObject({
+      say: "Zane's seat waits for them",
+      to: "account",
+    });
+    expect(attentionOf(calm, [seat, seat])?.say).toBe("2 seats wait for their students");
+    expect(attentionOf(calm, [{ ...seat, path: null }])).toBeNull();
+  });
   it("gives the last day to make up a weekly test, and then says the guarantee has ended", () => {
     const quiet = { letters: [], hours: null, guaranteed: true, start: "in" as const };
     const test = { key: "tests" as const, name: "Weekly tests", value: "2 of 3", count: 2 };
@@ -143,11 +153,28 @@ describe("Account", () => {
     expect(screen.queryByText("Free")).toBeNull();
     expect(screen.queryByText(/^Get /)).toBeNull();
   });
+  it("tells a parent who isn't the payer why no payments show, and how the payer opens them", () => {
+    const pro = { planId: "pro", planName: "Pro", pay: null } as const;
+    const theirs = { ...failing, status: "active", canManage: false };
+    show(<Account />, { child: kid({ ...pro, billing: theirs }) });
+    expect(screen.getByText(/show only to the person who paid/)).toBeInTheDocument();
+    cleanup();
+    show(<Account />, { child: kid({ ...pro, billing: { ...theirs, renewing: false } }) });
+    expect(screen.queryByText(/show only to the person who paid/)).toBeNull();
+  });
   it("offers Pro again once a plan has ended, and reads no billing rows for it", () => {
     const billing = { ...failing, status: "canceled", renewing: false };
     show(<Account />, { child: kid({ planId: "free", planName: "Free", pay, billing }) });
     expect(screen.getByText(/^Get /)).toBeInTheDocument();
     expect(details).not.toHaveBeenCalled();
+  });
+  it("tutoring bought after Pro ended is Active, not Canceled", () => {
+    const billing = { ...failing, status: "canceled", renewing: false };
+    show(<Account />, {
+      child: kid({ planId: "private-10", planName: "Private 10", pay: null, billing }),
+    });
+    expect(screen.getByText("Active")).toBeInTheDocument();
+    expect(screen.queryByText("Canceled")).toBeNull();
   });
   it("shows a paused Cohort by name, with the way to pay", () => {
     const billing = { status: null, renewing: false, canManage: true, payments: [] };

@@ -30,6 +30,7 @@ import { hours, hoursText } from "./scheduleData";
 import { Group, Row, Say, Seg } from "./settingsControls";
 import { Help } from "./SettingsAccount";
 import { OwnBilling } from "./billing/OwnBilling";
+import { SeatPayments } from "./billing/SeatPayments";
 import { TesterSwitch } from "./SettingsTester";
 import { TestAccounts } from "./SettingsTestAccounts";
 import type { PaneProps } from "./SettingsPanes";
@@ -193,6 +194,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       ) : (
         planCard
       )}
+      {real && <SeatPayments />}
       {problem && <Say tone="problem">{problem}</Say>}
       {required && !offer && canUpgrade && <Say>That page needs a paid plan.</Say>}
 
@@ -297,7 +299,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
             {/* a renewing plan's receipts are on its own billing page above; a plan paid once
               shows its receipts here, or a way to ask for one */}
             {!state.renewing && !state.receipts?.length && (
-              <Row name="Receipts" note="Emailed when you paid">
+              <Row name="Receipts" note="Emailed to the person who paid">
                 <a
                   className={kit.quiet}
                   href={`mailto:${CONTACT.billing}?subject=${encodeURIComponent("A copy of my receipt")}`}

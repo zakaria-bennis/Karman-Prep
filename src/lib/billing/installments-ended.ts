@@ -215,6 +215,17 @@ export async function endedEarly(plan: Plan, at?: number): Promise<boolean> {
   );
 }
 
+/** True when the newest installment failed and Stripe has stopped trying it, the same as that installment's own
+ *  event (rules.ts, installmentRule). */
+export async function newestFailed(subscriptionId: string): Promise<boolean> {
+  const { data: invoices } = await stripe.invoices.list({
+    subscription: subscriptionId,
+    limit: 20,
+  });
+  const newest = invoices.find((i) => ["paid", "open", "uncollectible"].includes(i.status ?? ""));
+  return !!newest && newest.status !== "paid" && newest.attempted && !newest.next_payment_attempt;
+}
+
 /** A seat's student has just taken it, and its Cohort plan was written. An installment that failed for
  *  good, or a plan that ended early, before that had no plan to pause, so it is paused now; it comes back
  *  on when the installment is paid, as always (onInstallmentInvoice). Never throws: the seat is claimed
@@ -227,12 +238,8 @@ export async function pauseIfUnpaid(deposit: string, customer: string): Promise<
     const sub = made?.subscription ?? made?.released_subscription;
     const plan = sub ? await installmentPlan(typeof sub === "string" ? sub : sub.id) : null;
     if (!plan) return;
-    const { data: invoices } = await stripe.invoices.list({ subscription: plan.sub.id, limit: 20 });
-    const newest = invoices.find((i) => ["paid", "open", "uncollectible"].includes(i.status ?? ""));
-    // the same as a failed installment's own event (rules.ts, installmentRule)
-    const failed =
-      !!newest && newest.status !== "paid" && newest.attempted && !newest.next_payment_attempt;
-    if (failed || (await endedEarly(plan))) await setCohortPaused(deposit, true);
+    if ((await newestFailed(plan.sub.id)) || (await endedEarly(plan)))
+      await setCohortPaused(deposit, true);
   } catch (e) {
     Sentry.captureException(e, { tags: { area: "reserve-claim" }, extra: { deposit } });
   }

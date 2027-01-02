@@ -8,6 +8,7 @@
 //              payments with receipts, and Stripe. For the parent who pays a Pro plan, the
 //              student's own billing rows follow (OwnBilling, naming the child): card, receipts
 //              and cancel; the payments and Stripe link show otherwise
+//   StillPaying  a running plan they pay for whose student is not connected
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
 //   Updates    the daily email's time, and the instant alerts
@@ -15,9 +16,10 @@
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
 // child's school or outside tutor gives them Karman, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
-import { CHECKOUT_NOTICES, noticeOf } from "@/lib/checkout/notices";
+import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { Pill, kit } from "@/components/portal-kit/kit";
 import { You } from "@/components/portal-kit/You";
 import list from "@/components/portal-kit/select.module.css";
@@ -25,12 +27,14 @@ import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { SkySwitch } from "@/components/shared/SkySwitch";
 import { Group, Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
-import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
+import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN, PRO_TERMS } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
   DEFAULT_DAILY_EMAIL_TIME,
   dailyEmailTimeLabel,
 } from "@/lib/parent/daily-email-schedule";
+import { Said } from "./Said";
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
@@ -44,11 +48,13 @@ import {
   cancelStudentInviteAction,
   disconnectStudentAction,
 } from "../invite-actions";
-import { CodeForm, SeatLink } from "./LinkFirst";
+import { CodeForm, SeatBilling, SeatLink } from "./LinkFirst";
+import { StillPaying } from "./StillPaying";
 import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
 import { dateOf, timeOf } from "./bits";
 import { useParent } from "./context";
+import { dayOf as longDay } from "@/app/dashboard/student/_portal/billing/words";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
@@ -83,7 +89,8 @@ function WhoFor() {
   const pkg = useBuy();
   // a Cohort student, or one whose SAT date has passed, is not offered Private hours
   const open = data.children.filter((c) => c.hours === "open" || c.hours === "asked");
-  if (!pkg || open.length < 2 || data.parent.isAdmin) return null;
+  // asked with one left too: the parent may have meant another child (checkout/for-student.ts)
+  if (!pkg || data.children.length < 2 || data.parent.isAdmin) return null;
   return (
     <Group title="Who are the hours for?">
       {open.map((c) => (
@@ -93,6 +100,21 @@ function WhoFor() {
           </a>
         </Row>
       ))}
+      {data.children
+        .filter((c) => !open.includes(c))
+        .map((c) => (
+          <Row
+            key={c.id}
+            name={c.name}
+            note={
+              c.hours === "sat-date"
+                ? "The SAT date has passed"
+                : c.hours === "cohort"
+                  ? CHECKOUT_NOTICES["cohort-hours"]
+                  : "Private hours aren't offered right now"
+            }
+          />
+        ))}
     </Group>
   );
 }
@@ -100,8 +122,18 @@ function WhoFor() {
 const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
+// whoever pays needs it as much as a family that pays nothing yet
+const help = (
+  <p className={styles.small}>
+    Billing: <a href={`mailto:${CONTACT.billing}`}>{CONTACT.billing}</a>
+  </p>
+);
+
 function Plan() {
-  const { child, say, data, dark } = useParent();
+  const { child, say, data, dark, refresh } = useParent();
+  const search = useSearchParams();
+  // the length picked on Pricing goes along to the page that takes the payment
+  const picked = PRO_TERMS.find((t) => t.term === search.get("term"))?.term;
   const [opening, start] = useTransition();
   if (!child) return null;
   const b = child.billing;
@@ -138,6 +170,7 @@ function Plan() {
     <Say tone="problem">{UNREAD_WORDS}</Say>
   ) : (
     <>
+      {b.payments.length > 0 && <p className={styles.small}>Payments</p>}
       {paymentRows(b.payments)}
       {b.canManage && (
         <button
@@ -156,32 +189,36 @@ function Plan() {
           Card and invoices
         </button>
       )}
+      {help}
     </>
   );
   // the bill could not be read, and Free is what a plan with a failed payment looks like: say neither Free nor Get Pro
   const unsure = child.failed.includes("billing") && child.planId === "free" && !child.paused;
+  // a Pro plan that has ended says nothing of the plan shown: tutoring paid after it read "Canceled"
+  const state = b.renewing || b.status === "incomplete" ? b.status : null;
   const planRow = !unsure && (
     <Row name={owing ? PRO_PLAN.name : child.planName} note={child.firstName}>
       {child.pay ? (
         // on Free: the same page a student's own link opens (/join/pay), on this parent's card
-        <a className={kit.go} href={child.pay}>
+        <a className={kit.go} href={`${child.pay}${picked ? `?term=${picked}` : ""}`}>
           Get {PRO_PLAN.name}
         </a>
       ) : child.planId === "free" && !owing && !child.paused ? null : (
         <Pill
-          tone={
-            child.paused || b.status === "past_due" || b.status === "incomplete" ? "bad" : "good"
-          }
+          tone={child.paused || state === "past_due" || state === "incomplete" ? "bad" : "good"}
         >
-          {child.paused ? STATUS.paused : b.status ? (STATUS[b.status] ?? b.status) : "Active"}
+          {child.paused ? STATUS.paused : state ? (STATUS[state] ?? state) : "Active"}
         </Pill>
       )}
     </Row>
   );
   const hoursOpen =
     data.children.some((c) => c.id === child.id && c.hours === "open") && !data.parent.isAdmin;
+  // said once: a purchase refused for it has the same words at the top of the page
   const satPassed =
-    data.children.some((c) => c.id === child.id && c.hours === "sat-date") && !data.parent.isAdmin;
+    search.get("said") !== "sat-date-parent" &&
+    data.children.some((c) => c.id === child.id && c.hours === "sat-date") &&
+    !data.parent.isAdmin;
   const pausedLine = child.paused && (
     <Say tone="problem">
       {child.firstName}&rsquo;s class is paused until the last payment is settled.
@@ -190,7 +227,25 @@ function Plan() {
   );
   const extras = (
     <>
-      {child.cohortOpens && <Row name="Cohort" note={childWaitsLine(child.cohortOpens)} />}
+      {child.cohortOpens && (
+        <Row
+          name="Cohort"
+          note={[
+            b.classWords,
+            `${childWaitsLine(child.cohortOpens)}.`,
+            b.paysSeat && !b.toCome && CANCEL_SEAT,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+        />
+      )}
+      {b.toCome && !child.paused && (
+        <Row name="Cohort payments" note={`${b.toCome} ${CANCEL_SEAT}`} />
+      )}
+      {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
+      {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (
+        <SeatBilling id={b.seatId} label="Card for the Cohort payments" />
+      )}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
       {child.guaranteed && !child.late && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
@@ -209,7 +264,11 @@ function Plan() {
             name={p.name}
             note={`${p.hours} hours for ${child.firstName}, ${money(p.price * 100)}`}
           >
-            <a className={kit.quiet} href={buyHref(p.id, child.id)}>
+            <a
+              className={kit.quiet}
+              href={buyHref(p.id, child.id)}
+              aria-label={`Buy ${p.name} for ${child.firstName}`}
+            >
               Buy
             </a>
           </Row>
@@ -220,29 +279,29 @@ function Plan() {
     return (
       <Group title="Plan">
         {planRow}
+        {child.planHeld && <p className={styles.small}>{child.planHeld}</p>}
         {pausedLine}
         {extras}
+        {b.ended && <p className={styles.small}>{b.ended}</p>}
         {billing}
+        {b.renewing && !b.canManage && (
+          <p className={styles.small}>
+            The payments and the card show only to the person who paid. If you paid with another
+            email, the link in our email about the plan opens them.
+          </p>
+        )}
       </Group>
     );
-  // the payer: Karman's own Plan card names the plan, so it is not said twice; the hours and
-  // Private packages follow it
-  const more =
-    others.length > 0 ||
-    child.paused ||
-    !!child.cohortOpens ||
-    !!child.proUntil ||
-    child.guaranteed ||
-    !!child.hours ||
-    satPassed ||
-    hoursOpen;
+  // the payer: Karman's own Plan card names the plan, so it is not said twice; the rest follows it
   return (
     <>
       <OwnBilling
         key={child.id}
         child={child.id}
+        name={child.firstName}
         real
         dark={dark}
+        onPlanChanged={refresh}
         fallback={
           <Group title="Plan">
             {planRow}
@@ -250,18 +309,18 @@ function Plan() {
           </Group>
         }
       />
-      {more && (
-        <Group>
-          {child.paused && (
-            <Row name="Cohort">
-              <Pill tone="bad">{STATUS.paused}</Pill>
-            </Row>
-          )}
-          {pausedLine}
-          {extras}
-          {paymentRows(others)}
-        </Group>
-      )}
+      <Group>
+        {child.paused && (
+          <Row name="Cohort">
+            <Pill tone="bad">{STATUS.paused}</Pill>
+          </Row>
+        )}
+        {pausedLine}
+        {extras}
+        {others.length > 0 && <p className={styles.small}>Payments</p>}
+        {paymentRows(others)}
+        {help}
+      </Group>
     </>
   );
 }
@@ -271,6 +330,20 @@ function Student({ id, name }: { id: string; name: string }) {
   const { child, say, refresh } = useParent();
   const [sure, setSure] = useState(false);
   const [busy, start] = useTransition();
+  // known for the child on the page only
+  const pays = child?.id === id && child.billing.canManage && child.billing.renewing;
+  const asked = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  // the question opens under a phone's bar: it is brought to the middle, with the safe answer in hand
+  useEffect(() => {
+    if (!sure) return;
+    asked.current?.scrollIntoView?.({ block: "center" });
+    asked.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [sure]);
+  const keep = () => {
+    flushSync(() => setSure(false));
+    opener.current?.focus();
+  };
   const disconnect = () =>
     start(async () => {
       const r = await disconnectStudentAction(id).catch(failed);
@@ -289,15 +362,36 @@ function Student({ id, name }: { id: string; name: string }) {
     <>
       <Row name={name}>
         {!sure && (
-          <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+          <button
+            ref={opener}
+            type="button"
+            className={kit.quiet}
+            aria-label={`Disconnect ${name}`}
+            // the plan may have been canceled or kept on another device: read again, so the question is true
+            onClick={() => (setSure(true), refresh())}
+          >
             Disconnect
           </button>
         )}
       </Row>
       {sure && (
-        <div className={styles.sure}>
-          <Say>You stop seeing {name}&rsquo;s practice.</Say>
-          <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
+        <div
+          ref={asked}
+          className={styles.sure}
+          role="group"
+          aria-label={`Disconnect ${name}?`}
+          onKeyDown={(e) => e.key === "Escape" && !busy && keep()}
+        >
+          <Say>
+            You stop seeing {name}&rsquo;s practice until you connect again.{" "}
+            {pays
+              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : child.billing.once ? "doesn't renew" : "goes on until you cancel it"}.${child.billing.firstAt ? ` Its first payment is on ${longDay(child.billing.firstAt)}.` : ""} You find it here, under "Plans you pay for".`
+              : "A plan you pay for goes on until you cancel it."}{" "}
+            {child?.id === id && child.billing.toCome ? "The Cohort payments go on too. " : ""}
+            {child?.id === id && child.hours ? "Private hours stay theirs to use. " : ""}
+            Receipts here come back when you connect again. Each was emailed to you too.
+          </Say>
+          <button type="button" className={kit.quiet} onClick={keep}>
             Keep
           </button>
           <button
@@ -323,6 +417,7 @@ function Students() {
   const { data, say, refresh } = useParent();
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
+  const [canceled, setCanceled] = useState(0);
   if (data.parent.isAdmin) return null;
   const many = data.children.length > 0;
   // two with the same whole name carry the number they have at the top of the page
@@ -366,6 +461,8 @@ function Students() {
               start(async () => {
                 const r = await cancelStudentInviteAction(i.id).catch(failed);
                 say(r.text, r.ok);
+                // "Link copied" under the button was about this link
+                if (r.ok) setCanceled((n) => n + 1);
                 refresh();
               })
             }
@@ -376,7 +473,7 @@ function Students() {
       ))}
       {data.failed.includes("links") && <Say tone="problem">{UNREAD_WORDS}</Say>}
       <div className={styles.stack}>
-        <SendLink className={many ? kit.quiet : kit.go} />
+        <SendLink key={canceled} className={many ? kit.quiet : kit.go} />
         <CodeForm />
       </div>
     </Group>
@@ -457,6 +554,7 @@ function Updates() {
     );
   return (
     <Group title="Updates">
+      {data.children.length > 1 && <p className={styles.small}>These are for all your students.</p>}
       {(!child || child.daily) && (
         <>
           <Row name="Daily email" note="On study days">
@@ -546,27 +644,25 @@ function Yours() {
   );
 }
 
-/** Why a purchase was refused, when checkout sent the parent back here (?said=). */
-function Said() {
-  const said = noticeOf(useSearchParams().get("said"));
-  return said ? <Say tone="problem">{said}</Say> : null;
-}
-
 export function Account() {
   const { child, data } = useParent();
   return (
     <div className={`${lib.library} ${settings.settings} ${styles.account}`}>
       <div className={styles.accountCol}>
         <Said />
-        {/* a paid seat whose student is not connected: with no student at all, Home shows it */}
+        {/* a paid seat whose student is not connected: on Home too, while there is no student at all */}
         <WhoFor />
-        {child && data.seats.map((s, i) => <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />)}
+        {data.seats.map((s, i) => (
+          <SeatLink key={s.path ?? `${s.name}-${i}`} seat={s} />
+        ))}
         {data.failed.includes("seats") && (
           <Group title="Seats">
             <Say tone="problem">{UNREAD_WORDS}</Say>
           </Group>
         )}
         {child && <Plan />}
+        <StillPaying />
+        {!child && <Group title="Plan">{help}</Group>}
         <Updates />
       </div>
       <div className={styles.accountCol}>

@@ -6,6 +6,7 @@ import "server-only";
  */
 import type Stripe from "stripe";
 import { tutorOf } from "@/lib/chat/extras";
+import { packageNext } from "@/lib/checkout/package-words";
 import { MARCH_PROGRAM, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { sendOnce } from "@/lib/mail/again";
 import { bought } from "@/lib/mail/family-news";
@@ -47,9 +48,7 @@ async function tell(p: {
       : `/dashboard/student?page=${p.cohort ? "homework" : "schedule"}`;
     const next = p.cohort
       ? `Next, ${own ? "take" : `${student} takes`} the placement exam, in the portal. It sets the starting score.`
-      : tutored
-        ? `Next, pick the times in Schedule. The sessions are with ${own ? "your" : "the same"} tutor.`
-        : `Next, we choose ${own ? "your" : `${student}'s`} tutor. Then the times to book open in Schedule.`;
+      : packageNext(own ? null : student, tutored);
     const key = `bought:${p.ref}`;
     await sendOnce({
       id: "bought",

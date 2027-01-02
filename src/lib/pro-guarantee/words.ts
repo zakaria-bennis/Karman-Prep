@@ -81,6 +81,9 @@ export const PRO_REMEDY = `If the score doesn't go up as much as your plan's gua
 export const saysMonths = (months: number, day: string) =>
   `You get ${months === 1 ? "one free month" : `${months} free months`} of Pro on us, from ${sayDay(day)}.`;
 
+/** What loses it, and how often it is given, for a parent who reads how it works. */
+export const PRO_ENDS = `If Pro stops during the ${G.windowDays} days, or they end with a step not done. It counts once per student.`;
+
 /** The claim's words for a student who started under the earlier rules, which they keep: the family chooses
  *  (offer.ts, PRO_GUARANTEE_EARLIER). */
 export const PRO_EARLIER_CLAIM = {
@@ -117,7 +120,7 @@ export const PRO_WORDS = {
   phase: {
     "no-start": `Upload your SAT score report to start. It must be from the last ${GUARANTEE.baselineMonths} months.`,
     review: "Your score report is in review. This will update once it has been reviewed.",
-    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
+    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no guarantee.`,
     working: "Everything here is counted for you as you practice.",
     ready: "Every box is ticked. Take the SAT, then upload your new score report here.",
     lapsed: `Pro stopped during the ${G.windowDays} days, so this guarantee ended.`,
@@ -127,9 +130,9 @@ export const PRO_WORDS = {
   } satisfies Record<Phase, string>,
   /** The same moments, said to a parent (who reads, and sends nothing). */
   parentPhase: {
-    "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Settings.`,
+    "no-start": `Starts when your student uploads an SAT score report from the last ${GUARANTEE.baselineMonths} months, in their Account.`,
     review: "The score report is in review. This will update once it has been reviewed.",
-    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no points target.`,
+    "no-target": `A start of ${PRO_NO_TARGET_FROM} or higher has no guarantee.`,
     working: "Everything here is counted from your student's own practice.",
     ready:
       "Every box is ticked. Next is the SAT, then the new score report, sent from the student portal.",
@@ -144,6 +147,9 @@ export const PRO_WORDS = {
   /** The headline once the final report is in. */
   missedTarget: "Your new score is under the target.",
   noStartButton: "Upload score report",
+  /** Beside a Cohort seat that opens before the days this guarantee needs. */
+  cohortFirst:
+    "Your Cohort opens before the Pro guarantee could be reached. The Cohort has its own guarantee.",
   claim: {
     title: "Your claim",
     reached: "You reached your target. Well done.",

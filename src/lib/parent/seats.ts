@@ -8,6 +8,8 @@ import "server-only";
  *   asked            the student has an account and has not answered yet
  *   neither          the student said no, disconnected, or let the request run out
  */
+import { stillToCome } from "@/lib/reserve/later-words";
+import { allPrograms, notRunning } from "@/lib/reserve/programs";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export interface ParentSeat {
@@ -19,6 +21,20 @@ export interface ParentSeat {
   asked: boolean;
   /** The reservation, only for the account that paid for it: what billing opens with. */
   billingId: string | null;
+  /** The payments still to come after a deposit, to the payer. */
+  toCome: string | null;
+  /** Held with the deposit, so "Paid" alone would be untrue. */
+  deposit: boolean;
+  /** Which class the seat is in. */
+  classWords: string;
+}
+
+/** "For the May 1 SAT. Classes start the week of March 1, 2027." */
+export function classWords(programId: string | null): string {
+  const p = allPrograms().find((x) => x.id === programId);
+  if (p && notRunning(p.id)) return "";
+  if (!p) return "The SAT date isn't set yet. We'll agree on it with you.";
+  return `For the ${p.sat} SAT. Classes start ${p.starts}.`;
 }
 
 export function claimPath(claimToken: string): string {
@@ -31,6 +47,9 @@ type SeatRow = {
   claim_token: string;
   clerk_user_id: string | null;
   stripe_customer_id: string | null;
+  payment_option: string | null;
+  paid_at: string | null;
+  program_id: string | null;
   details: { buyer?: unknown } | null;
 };
 
@@ -48,7 +67,9 @@ export async function parentSeats(
 ): Promise<ParentSeat[]> {
   const { data, error } = await supabase
     .from("seat_reservations")
-    .select("id, student_first_name, claim_token, clerk_user_id, stripe_customer_id, details")
+    .select(
+      "id, student_first_name, claim_token, clerk_user_id, stripe_customer_id, payment_option, paid_at, program_id, details"
+    )
     .in("status", ["paid", "placed"])
     .contains("parent_clerk_ids", [parent.clerkId])
     .order("paid_at", { ascending: true });
@@ -63,6 +84,12 @@ export async function parentSeats(
     claimPath: r.clerk_user_id ? null : claimPath(r.claim_token),
     asked: !!r.clerk_user_id && asked.includes(r.clerk_user_id),
     billingId: paidBy(r, parent.clerkId) ? r.id : null,
+    toCome:
+      r.payment_option === "installments" && paidBy(r, parent.clerkId)
+        ? stillToCome(r.paid_at, r.program_id, now.getTime())
+        : null,
+    deposit: r.payment_option === "installments",
+    classWords: classWords(r.program_id),
   }));
 }
 

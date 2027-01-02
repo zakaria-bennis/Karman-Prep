@@ -22,7 +22,7 @@ import {
 import { findStripePrice, isSubscriptionPlan } from "./prices";
 import { createCheckoutBodySchema } from "./schemas";
 import { isPayer } from "@/lib/billing-portal/stripe";
-import { openRenewal } from "@/lib/checkout/one-checkout";
+import { openCheckout } from "@/lib/checkout/one-checkout";
 import { isPackage, planPayPath, planPayReturnUrl } from "@/lib/checkout/plan-pay";
 import { createAdminClient } from "@/lib/supabase/server";
 import { trackServer } from "@/lib/analytics/server";
@@ -53,6 +53,8 @@ import { seatOpensLine } from "@/lib/checkout/deposit-line";
 import { classStartDay, firstSessionOf } from "@/lib/plans/cohort-deposits";
 import { NO_GUARANTEE_LATE } from "@/lib/guarantee/claim-words";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { payPath, payToken } from "@/lib/checkout/pay-link";
+import { closeOpenSeats } from "@/lib/checkout/cohort-twice";
 import { centralDay, testDateOpen } from "@/lib/dates/test-day";
 import { ownHoursFirst } from "@/lib/reserve/hours-first";
 import { allPrograms, notRunning } from "@/lib/reserve/programs";
@@ -261,8 +263,13 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   // A plan bought on a parent's account would reach no student.
   if (role === "parent" && isSubscriptionPlan(spec.planId) && !forTutors) {
     const linked = await connectedStudents(supabase as unknown as UntypedAdmin, me!.id);
+    // the length picked goes along: to the page where they pay for their one student, or to each "Get Pro"
+    const only = linked.length === 1 ? payToken(linked[0].id, process.env.CRON_SECRET) : null;
+    const back = `${parentBack}&term=${spec.term}`;
     return linked.length
-      ? refuse("pro-parent", parentBack)
+      ? only
+        ? { ...refuse("pro-parent", back), redirect: `${payPath(only)}?term=${spec.term}` }
+        : refuse("pro-parent", back)
       : {
           ok: false,
           status: 409,
@@ -290,7 +297,8 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     const pick = pickStudent(
       linked.filter((s) => !cohort.has(s.id)),
       spec.planId,
-      asked
+      asked,
+      linked.length
     );
     if (!pick.ok) return { ok: false, status: 409, error: pick.error, redirect: pick.redirect };
     student = pick.clerkId;
@@ -316,6 +324,17 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
   }
 
   if (isSubscriptionPlan(spec.planId) && subs?.some((s) => LIVE_STATUSES.has(s.status))) {
+    // Pro asked for by someone who has it: the plan screen, which says so
+    const same = subs.some((s) => LIVE_STATUSES.has(s.status) && s.plan_id === spec.planId);
+    if (spec.planId === PRO_PLAN.id && same) {
+      // paid by a parent: theirs to change, as the plan screen says
+      const at = subs.find((s) => LIVE_STATUSES.has(s.status) && s.plan_id === spec.planId)!;
+      const theirs = await isPayer(at.stripe_customer_id, { clerkId: userId, email }).then(
+        (mine) => !mine,
+        () => false
+      );
+      return refuse(theirs ? "parent-pays" : "own-pro", studentBack);
+    }
     return {
       ok: false,
       status: 409,
@@ -355,10 +374,11 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
       : forTutors && !subs?.some((s) => s.plan_id === plan)
         ? TUTOR_TRIAL.days
         : 0;
-  // a renewing plan already open in another tab is paid there or here, never twice (one-checkout.ts)
-  const already = isSubscriptionPlan(plan)
-    ? await openRenewal({ customerId, userId, spec, trialDays })
-    : null;
+  // a plan or a package already open in another tab is paid there or here, never twice (one-checkout.ts)
+  const already =
+    isSubscriptionPlan(plan) || isPackage(plan)
+      ? await openCheckout({ customerId, userId: student, spec, trialDays })
+      : null;
   if ((isSubscriptionPlan(plan) && !forTutors) || isPackage(plan)) {
     if (already) return { ok: true, url: planPayPath(already.id) };
     const own = await createPlanPaySession({
@@ -375,6 +395,9 @@ export async function startCheckout(userId: string, input: unknown): Promise<Sta
     return { ok: true, url: planPayPath(own.id) };
   }
   if (already?.url) return { ok: true, url: already.url };
+  // one seat, one page to pay on (checkout/cohort-twice.ts)
+  if (plan === "cohort" && (await closeOpenSeats(customerId, userId)))
+    return refuse("seat-on-its-way", studentBack);
   // a Cohort seat ends a Pro plan the student pays for: said before they pay. A failed
   // read says nothing rather than stop the payment (the plan still ends once it is paid). A seat that
   // opens later says the day instead, and that the plan stays on until then

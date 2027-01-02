@@ -9,7 +9,7 @@ import "server-only";
 import { PARENT_CHOICE_IDS } from "@/lib/mail/parent-choices";
 import { isStopped, stoppedBy } from "@/lib/mail/stops";
 import { holdsCohortCached } from "@/lib/checkout/cohort-now";
-import { packageSaleEndsFor } from "@/lib/checkout/package-rules";
+import { endedLine, packageSaleEndsFor, replacesRenewing } from "@/lib/checkout/package-rules";
 import { hoursOffer } from "@/lib/checkout/sale-window";
 import { loadPortalData } from "@/lib/portal/load";
 import { studentContextFor } from "@/lib/student/context";
@@ -18,9 +18,10 @@ import { childProUntilLine } from "@/lib/plans/keep-pro-words";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import type { PlanId } from "@/lib/plans/catalog";
 import { hoursLedger } from "@/lib/bookings/rules";
-import { PRIVATE_PACKAGES } from "@/lib/marketing/offer";
+import { PRIVATE_PACKAGES, PRO_GUARANTEE } from "@/lib/marketing/offer";
 import { tutorOf } from "@/lib/chat/extras";
-import { billingSource } from "./billing";
+import { billingSource, paymentName } from "./billing";
+import { planHeldLine } from "./plan-held";
 import { hiddenFromParents } from "@/lib/school/offers";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { SECTIONS, SKILLS } from "@/app/dashboard/student/_portal/skills72";
@@ -115,7 +116,7 @@ export async function loadParentView(
   const hoursRead = Promise.all(
     ctx.children.map(async (c) => {
       const [cohort, ends] = await Promise.all([
-        holdsCohortCached(c.clerkId).catch(() => true),
+        holdsCohortCached(c.clerkId).catch(() => null),
         packageSaleEndsFor(c.clerkId).catch(() => undefined),
       ]);
       return hoursOffer(cohort, ends, now);
@@ -175,6 +176,9 @@ export async function loadParentView(
       path: s.claimPath,
       asked: s.asked,
       billingId: s.billingId,
+      toCome: s.toCome,
+      deposit: s.deposit,
+      classWords: s.classWords,
     })),
     timeZone: zone,
     settings: {
@@ -200,6 +204,8 @@ export async function loadParentView(
             i.status === "declined" &&
             // no name: they connected later (student-invites.ts, closeRequestsFor)
             !!i.label &&
+            // asked again since: one line for the student, not two
+            !invites.some((o) => o.status === "waiting" && sameLabel(o.label, i.label)) &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
             !ctx.children.some((c) => sameChild(c.firstName, i.label)) &&
             // a new link for them was made since
@@ -224,6 +230,18 @@ const NAMES_BY_SECTION = SECTIONS.map((section) => ({
   section,
   names: SKILLS[section].flatMap((d) => d.skills.map((k) => k.name)),
 }));
+
+/** A waiting Cohort seat ends this Pro plan before the days its guarantee needs: shown, it offered what this family
+ *  cannot reach (payment tests, 2027-01-01). One already begun is always shown. */
+export const seatEndsGuarantee = (
+  endsAt: string | null | undefined,
+  data: { cohortOpens?: unknown; proGuarantee?: { standing: { phase: string } } | null },
+  now = Date.now()
+) =>
+  !!data.cohortOpens &&
+  !!endsAt &&
+  data.proGuarantee?.standing.phase === "no-start" &&
+  Date.parse(endsAt) - now < PRO_GUARANTEE.windowDays * 86_400_000;
 
 /** The open child, and their work on any day of their record (the Day page's). */
 async function loadChild(
@@ -253,7 +271,12 @@ async function loadChild(
     await Promise.all([
       // no past question: the parent is shown a day's counts, never an answer
       loadPortalData(studentCtx, undefined, { sittings: "none" }),
-      quiet(sessionsFor(db, child, now), { upcoming: [], past: [] }, "sessions", lost("sessions")),
+      quiet(
+        sessionsFor(db, child, now),
+        { upcoming: [], past: [], lost: [] },
+        "sessions",
+        lost("sessions")
+      ),
       quiet(tutorNotes(db, child.id), [], "tutor notes", lost("notes")),
       ctx.isAdmin && !ctx.children.some((c) => c.id === child.id)
         ? []
@@ -331,12 +354,13 @@ async function loadChild(
     with: x.with,
     status: x.status,
     ...(x.madeUp ? { madeUp: true } : {}),
-    joinUrl: x.joinUrl,
     recording: x.recording,
     came: x.came,
   });
   const upcoming = sessions.upcoming.map(toView);
-  const past = sessions.past.map(toView);
+  const past = [...sessions.past.map(toView), ...sessions.lost.map(toView)].sort((a, b) =>
+    b.startsAt.localeCompare(a.startsAt)
+  );
   const day = dayView(data, today);
   if (day.failed) failed.add("day");
 
@@ -346,6 +370,17 @@ async function loadChild(
     : null;
 
   const billing = await billingRead;
+  const planHeld =
+    planId === "free"
+      ? null
+      : await quiet(
+          planHeldLine(child.clerkId, {
+            renewing: billing.renewing,
+            endsAt: billing.endsAt ?? null,
+          }),
+          null,
+          "who gives the plan"
+        );
   const hidden = (await hiding).has(child.id);
   const token = payToken(child.id, process.env.CRON_SECRET);
   const proficientNow = Object.values(data.skills).filter((k) => k.level === TOP_LEVEL).length;
@@ -362,6 +397,7 @@ async function loadChild(
     planName: paused && offersPro(planId) ? PLAN_NAMES.cohort : (PLAN_NAMES[planId] ?? "Free"),
     ...(paused ? { paused } : {}),
     ...(data.cohortOpens ? { cohortOpens: data.cohortOpens } : {}),
+    ...(planHeld ? { planHeld } : {}),
     ...(ask ? { proUntil: childProUntilLine(ask, child.firstName) } : {}),
     guaranteed,
     private: planId === "private-10" || planId === "private-20",
@@ -393,7 +429,7 @@ async function loadChild(
     guarantee: read?.late
       ? null
       : guaranteeFor(read?.counts.plan ?? planId, official.start?.score ?? null, scoreOf(s).now),
-    pro: data.proGuarantee?.standing ?? null,
+    pro: seatEndsGuarantee(billing.endsAt, data) ? null : (data.proGuarantee?.standing ?? null),
     // nothing is asked for a guarantee they do not have
     start: read?.late ? null : start,
     startWhy: start === "review" ? official.reviewWhy : null,
@@ -517,23 +553,21 @@ export function chatLines(rows: readonly unknown[], studentUserId: string, tutor
     .map((r): ChatLine => {
       const mine = r.sender_id === studentUserId;
       const words = r.content?.trim() || null;
+      const photo = !!r.media_urls?.length;
+      // what came with the words is named beside them: a photo with words looked like words alone (2027-01-01)
+      const named = r.question ? "Shared a question" : photo ? "Photo" : null;
       return {
         id: r.id,
         mine,
         who: mine ? "" : r.from_assistant ? "Karman assistant" : tutor,
-        text: r.question && words ? `Shared a question: ${words}` : words,
-        extra: r.question ? "question" : r.media_urls?.length && !words ? "photo" : null,
+        text: named && words ? `${named}: ${words}` : words,
+        extra: r.question ? "question" : photo ? "photo" : null,
         at: r.created_at,
       };
     })
     .filter((l) => l.text || l.extra)
     .reverse();
 }
-
-const PLAN_LABEL: Record<string, string> = {
-  subscription: "Plan",
-  invoice: "Plan",
-};
 
 /** The plan's state and, for the parent who paid and nobody else, the payments with their receipts,
  *  read live from Stripe (src/lib/parent/billing.ts). */
@@ -543,11 +577,20 @@ async function billingOf(
   planId: PlanId,
   viewer: ParentContext["viewer"]
 ): Promise<ChildView["billing"]> {
-  const { status, renewing, customerId, payer, paid } = await billingSource(
-    db,
-    child.clerkId,
-    viewer
-  );
+  const source = await billingSource(db, child.clerkId, viewer);
+  const {
+    status,
+    renewing,
+    customerId,
+    payer,
+    paid,
+    toCome,
+    seatId,
+    endsAt,
+    once,
+    firstAt,
+    classWords,
+  } = source;
   let payments: Payment[] = [];
   if (paid.length && process.env.STRIPE_SECRET_KEY) {
     const { stripe } = await import("@/lib/integrations/stripe/client");
@@ -563,8 +606,7 @@ async function billingOf(
             id: c.id,
             at: new Date(c.created * 1000).toISOString(),
             cents: c.amount,
-            label:
-              c.description || PLAN_LABEL[String(c.metadata?.kind ?? "")] || PLAN_NAMES[planId],
+            label: paymentName(c.description, customer === source.proCustomer ? "pro" : planId),
             receiptUrl: c.receipt_url ?? null,
             refunded: c.refunded,
             ...(renewing && customer === customerId ? { pro: true } : {}),
@@ -580,10 +622,26 @@ async function billingOf(
       packageReceipts(db, child.clerkId, viewer.clerkId).catch(() => []),
       new Promise<[]>((done) => setTimeout(() => done([]), 5000)),
     ]);
-    const seen = new Set(payments.map((p) => p.id));
-    payments = [...payments, ...extra.filter((p) => !seen.has(p.id))].sort((a, b) =>
+    // the package's own name wins over the customer's: one parent pays for both on one
+    const packs = new Set(extra.map((p) => p.id));
+    payments = [...payments.filter((p) => !packs.has(p.id)), ...extra].sort((a, b) =>
       b.at.localeCompare(a.at)
     );
   }
-  return { status, renewing, canManage: payer, payments };
+  // the one who paid for Pro reads what became of it when the student bought what replaces it themself
+  const replaced = !!source.proCustomer && !renewing && replacesRenewing(planId);
+  return {
+    status,
+    renewing,
+    ...(replaced ? { ended: endedLine(["Pro"], child.name.split(" ")[0], planId)! } : {}),
+    canManage: payer,
+    payments,
+    endsAt,
+    ...(once ? { once: true as const } : {}),
+    ...(firstAt ? { firstAt } : {}),
+    ...(classWords ? { classWords } : {}),
+    ...(source.paysSeat ? { paysSeat: true as const } : {}),
+    ...(toCome ? { toCome } : {}),
+    ...(seatId ? { seatId } : {}),
+  };
 }

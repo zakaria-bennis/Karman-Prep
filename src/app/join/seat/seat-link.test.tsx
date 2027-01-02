@@ -60,10 +60,13 @@ describe("the student's link", () => {
     m.claim.mockResolvedValue("claimed");
     expect(await student()).toBe(`${at}/dashboard/student?welcome=1`);
   });
-  it.each(["taken", "parent", "unpaid"])("%s: goes to the page that says why", async (why) => {
-    m.claim.mockResolvedValue(why);
-    expect(await student()).toBe(`${at}/join/seat?why=${why}&r=${T}`);
-  });
+  it.each(["taken", "has-seat", "parent", "unpaid"])(
+    "%s: goes to the page that says why",
+    async (why) => {
+      m.claim.mockResolvedValue(why);
+      expect(await student()).toBe(`${at}/join/seat?why=${why}&r=${T}`);
+    }
+  );
   it("one that is no seat's goes to the welcome page, which says so", async () => {
     m.claim.mockResolvedValue("missing");
     expect(await student()).toBe(`${at}/reserve/welcome?r=${T}`);
@@ -78,6 +81,20 @@ describe("the student's link", () => {
   it("a seat still being paid for opens its payment page", async () => {
     m.seat.mockResolvedValue({ id: "s1", status: "started" });
     await expect(show({ why: "unpaid", r: T })).rejects.toThrow("redirect:/reserve/pay?id=s1");
+  });
+});
+
+describe("an account with another name", () => {
+  it("is asked before the seat goes on it, and its yes is carried back", async () => {
+    m.claim.mockResolvedValue("other-name");
+    expect(await student()).toBe(`${at}/join/seat?why=other-name&r=${T}`);
+    m.seat.mockResolvedValue({ id: "s1", status: "paid", student_first_name: "Mid" });
+    const html = await show({ why: "other-name", r: T });
+    expect(html).toContain("This is Mid&#x27;s seat");
+    expect(html).toContain(`href="/reserve/claim?r=${T}&amp;sure=1"`);
+    expect(html).toContain(`switch /reserve/claim?r=${T}`);
+    await claim(new NextRequest(`${at}/reserve/claim?r=${T}&sure=1`));
+    expect(m.claim).toHaveBeenLastCalledWith(T, "u1", true);
   });
 });
 
@@ -97,6 +114,7 @@ describe("the parents' link", () => {
 
 describe("the page", () => {
   it.each([
+    ["has-seat", { r: T }, `switch /reserve/claim?r=${T}`],
     ["taken", { r: T }, `switch /reserve/claim?r=${T}`],
     ["parent", { r: T }, `switch /reserve/claim?r=${T}`],
     ["full", { p: T }, `switch /reserve/parent?p=${T}`],

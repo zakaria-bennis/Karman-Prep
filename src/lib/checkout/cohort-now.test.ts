@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   seats: [] as Record<string, unknown>[],
   grants: [] as Record<string, unknown>[],
   members: [] as Record<string, unknown>[],
+  links: [] as Record<string, unknown>[],
   /** Stripe: money given back on each checkout's charge (cents); a missing key is unknown to Stripe */
   refundedOn: {} as Record<string, number>,
   /** Stripe: a seat's own checkout, by id */
@@ -62,6 +63,7 @@ function table(name: string) {
       seat_reservations: m.seats,
       plan_grants: m.grants,
       cohort_members: m.members,
+      parent_student_links: m.links,
     })[name] ?? [];
   const where: ((r: Record<string, unknown>) => boolean)[] = [];
   const rows = () => source().filter((r) => where.every((w) => w(r)));
@@ -104,8 +106,12 @@ beforeEach(() => {
   m.kind = "purchase";
   m.cohortSat = null;
   m.users = [
-    { id: "uuid-1", clerk_id: STUDENT, sat_test_date: "2027-03-13", email: "ava@example.test" },
+    {
+      ...{ id: "uuid-1", clerk_id: STUDENT, first_name: "Ava" },
+      ...{ sat_test_date: "2027-03-13", email: "ava@example.test" },
+    },
   ];
+  m.links = [];
   m.seats = [];
   m.grants = [];
   m.members = [];
@@ -282,6 +288,36 @@ describe("refused: on the Cohort now", () => {
       },
     ];
     expect(await holdsCohort(STUDENT, new Date("2027-04-01T12:00:00Z"))).toBe(false);
+  });
+
+  it("a connected parent's paid seat counts for the child it names, before the child has opened it", async () => {
+    m.links = [{ student_user_id: "uuid-1", parent: { clerk_id: "user_parent" } }];
+    const seat = (over: Record<string, unknown> = {}) => ({
+      id: "seat-1",
+      clerk_user_id: null,
+      status: "paid",
+      program_id: "cohort-march-2027",
+      parent_email: "mum@example.test",
+      "details->>buyer": "user_parent",
+      student_first_name: " ava",
+      ...over,
+    });
+    m.seats = [seat()];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    expect(await boughtCohort(STUDENT, NOW)).toBe(true);
+    // the seat being claimed is not a second one
+    expect(await boughtCohort(STUDENT, NOW, "seat-1")).toBe(false);
+    // paid by bank, the money on its way
+    m.seats = [seat({ ...started(), "details->>buyer": "user_parent" })];
+    m.sessions = { cs_bank: bankSession("processing") };
+    expect(await holdsCohort(STUDENT, NOW)).toBe(true);
+    // a sister's seat, a stranger's, or one not paid for
+    m.seats = [seat({ student_first_name: "Mia" })];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+    m.seats = [seat({ "details->>buyer": "user_other" })];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
+    m.seats = [seat({ status: "started" })];
+    expect(await holdsCohort(STUDENT, NOW)).toBe(false);
   });
 
   it("365 MEDIUM 1: a started seat whose checkout is finished and paid by bank, money on the way", async () => {

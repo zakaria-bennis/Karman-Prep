@@ -171,11 +171,19 @@ function GuaranteeLine() {
   );
 }
 
-export function Progress({ onDay }: { onDay: (day: string) => void }) {
+export function Progress({
+  onDay,
+  tab: page,
+  onTab: setPage,
+}: {
+  onDay: (day: string) => void;
+  /** Kept by the portal, so the way back from a day is to the calendar it was opened from. */
+  tab: PageName;
+  onTab: (tab: PageName) => void;
+}) {
   const child = useChild();
   const { rail, still } = useParent();
   const { student } = child;
-  const [page, setPage] = useState<PageName>("Score");
   const [span, setSpan] = useState<SpanKey | null>(null);
   // the calendar counts the skills that went up on a day from the recorded moves, never from a guess
   const logs = useMemo(

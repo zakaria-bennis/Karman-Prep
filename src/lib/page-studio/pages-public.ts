@@ -204,6 +204,15 @@ export const PUBLIC_PAGES: readonly StudioPage[] = [
     hint: "Opens from a plan on Pricing, signed in; with nothing to pay it goes back to Pricing",
   },
   {
+    id: "start.who",
+    area: "start",
+    title: "Who is this for?",
+    path: "/checkout/who",
+    file: "src/app/checkout/who/page.tsx",
+    as: "student",
+    hint: "Asked once, before a new account that never said pays",
+  },
+  {
     id: "start.private",
     area: "start",
     title: "Private tutoring: start",

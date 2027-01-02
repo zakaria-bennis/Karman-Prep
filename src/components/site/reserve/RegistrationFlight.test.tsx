@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // After a deposit, the last page says what the student has until the seat opens: never the Free plan to a
 // student with Pro.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,7 +63,10 @@ describe("answers that are on the seat already", () => {
     fireEvent.submit(document.querySelector("form")!);
     await screen.findByText("Change the scores");
     fireEvent.submit(document.querySelector("form")!);
-    fireEvent.click((await screen.findAllByRole("radio"))[0]);
+    // the next question has the keyboard, and is read out
+    const asks = await screen.findAllByRole("radio");
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+    fireEvent.click(asks[0]);
     fireEvent.click(await screen.findByRole("button", { name: "Saturdays" }));
     await press("Continue");
     await screen.findByRole("button", { name: "Finish" });
@@ -78,6 +81,7 @@ describe("answers that are on the seat already", () => {
     save.mockResolvedValueOnce({ ok: false, error: "student" });
     await press("Finish");
     await screen.findByText(/That didn't save/);
+    await waitFor(() => screen.getByRole("button", { name: "Finish" }));
     await press("Finish");
     await last();
   });

@@ -235,16 +235,16 @@ export default function ReserveForm({
    *  2026-11-25: a question answered by a tap has no Continue). */
   const choosing = useRef(0);
   /** The arrow keys walk through the choices, so they only pick one; Space or Enter then goes on, as a
-   *  tap does. Otherwise no one on a keyboard could get past the first choice. */
+   *  tap does. A browser sends no click for Space on a choice picked already, and none for Enter. */
   const walking = useRef(false);
   const onKeys = (e: KeyboardEvent, goOn: () => void) => {
     walking.current = e.key.startsWith("Arrow");
-    // a browser sends no click for Space on a choice that is picked already, and none for Enter
     const on = e.target;
-    if ((e.key !== "Enter" && e.key !== " ") || !(on instanceof HTMLInputElement) || !on.checked)
-      return;
+    if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return;
+    if (!(on instanceof HTMLInputElement) || on.type !== "radio") return;
     e.preventDefault();
-    goOn();
+    if (on.checked) goOn();
+    else on.click();
   };
   const choose = (programId: string) => {
     setProgram(programId);

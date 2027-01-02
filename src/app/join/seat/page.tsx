@@ -15,7 +15,9 @@ import { findReservation } from "@/lib/reserve/service";
 // The token is in the address: no referrer leaves this page, and it is never indexed.
 export const metadata: Metadata = {
   title: "Your seat",
-  referrer: "no-referrer",
+  // to no other site. Not "no-referrer": a form pressed before the page's scripts came was then refused as if it
+  // came from somewhere else (2027-01-01)
+  referrer: "same-origin",
   robots: { index: false, follow: false },
 };
 export const dynamic = "force-dynamic";
@@ -33,7 +35,10 @@ export default async function SeatLinkPage({
     const seat = await findReservation(token);
     if (seat?.status === "started") redirect(seatPayPath(seat.id));
   }
-  const [title, line] = W[why];
+  // whose seat it is, by first name: the student it is for is asked, when the account has another
+  const named = why === "other-name" ? (await findReservation(token))?.student_first_name : null;
+  const fill = (words: string) => words.replaceAll("{name}", named?.trim() || "the student");
+  const [title, line] = W[why].map(fill);
   return (
     <JoinFrame title={title}>
       <p>{line}</p>
@@ -42,6 +47,11 @@ export default async function SeatLinkPage({
           // a plain link: the address is a route that acts on the account, never one to load ahead
           <a className={kit.go} href={back}>
             {W.again}
+          </a>
+        ) : why === "other-name" && back ? (
+          // as above: pressing it puts the seat on this account
+          <a className={kit.quiet} href={`${back}&sure=1`}>
+            {fill(W.sure)}
           </a>
         ) : (
           <Link className={kit.go} href="/portal" prefetch={false}>

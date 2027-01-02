@@ -23,6 +23,7 @@ vi.mock("@/lib/portal/billing-actions", () => ({
   actionCardSetup: vi.fn(),
   actionCardSaved: vi.fn(),
 }));
+vi.mock("./billing/SeatPayments", () => ({ SeatPayments: () => null }));
 vi.mock("./SettingsTester", () => ({ TesterSwitch: () => null }));
 vi.mock("./SettingsTestAccounts", () => ({ TestAccounts: () => null }));
 vi.mock("@/lib/analytics/speed", () => ({ speedStart: vi.fn() }));

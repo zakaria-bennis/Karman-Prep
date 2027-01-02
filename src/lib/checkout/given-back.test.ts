@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   grant: vi.fn(async () => ({ grant: { startsAt: "2027-06-01T00:00:00Z" } })),
 }));
 const charge = { refunded: false, disputed: false };
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   createPlanPaySession: vi.fn(),
   stripe: {
@@ -28,7 +29,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
   },
 }));
 vi.mock("@/lib/checkout/one-checkout", () => ({
-  openRenewal: vi.fn(),
+  openCheckout: vi.fn(),
   closeOpenRenewals: vi.fn(),
 }));
 vi.mock("@/lib/plans", () => ({ recordPurchaseGrant: h.grant }));
@@ -43,6 +44,8 @@ vi.mock("@/lib/checkout/package-rules", () => ({
   endReplacedPlans: async () => [],
   endsOnPaymentLine: async () => null,
 }));
+vi.mock("@/lib/chat/extras", () => ({ tutorOf: async () => null }));
+vi.mock("@/lib/checkout/hours-twice", () => ({ hoursJustAdded: async () => [] }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { confirmPlanPaid, planPayment } from "@/lib/checkout/plan-pay";

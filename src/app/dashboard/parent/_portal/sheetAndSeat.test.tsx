@@ -11,7 +11,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
-vi.mock("../actions", () => ({ sendMessageAction: vi.fn(), markReadAction: vi.fn() }));
+vi.mock("../actions", () => ({
+  sendMessageAction: vi.fn(),
+  markReadAction: vi.fn(),
+  openSeatBillingAction: vi.fn(),
+  seatReceiptsAction: async () => ({
+    ok: true,
+    receipts: [{ id: "ch_1", at: "2027-01-01T18:00:00Z", cents: 99500, url: "https://x.y/r" }],
+  }),
+}));
 vi.mock("@/app/dashboard/parent/invite-actions", () => ({ makeStudentInviteAction: vi.fn() }));
 vi.mock("next/font/local", () => ({
   default: () => ({ className: "", variable: "", style: { fontFamily: "" } }),
@@ -51,8 +59,8 @@ describe("the parent's message sheet", () => {
     opener.focus();
     rerender(page({ kind: "message" }));
     const words = screen.getByRole("textbox");
-    const cancel = screen.getByRole("button", { name: "Cancel" });
-    // with nothing written Send is off, so Cancel is the last
+    const cancel = screen.getByRole("button", { name: "Close" });
+    // with nothing written Send is off, so Close is the last
     cancel.focus();
     fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(words);
@@ -96,7 +104,7 @@ describe("the parent's message sheet", () => {
 });
 
 describe("the parent's booking sheet", () => {
-  it("can be closed by a screen reader, and Tab never stops on that Close", () => {
+  it("has a Close that Tab and a screen reader reach, and keeps Tab inside", () => {
     const onClose = vi.fn();
     const page = (ask: BookingAsk | null) => (
       <Ctx.Provider value={{ ...value, child: data.child && { ...data.child, booking: null } }}>
@@ -106,12 +114,10 @@ describe("the parent's booking sheet", () => {
     render(page({ kind: "book" }));
     const close = screen.getByRole("button", { name: "Close" });
     const write = screen.getByRole("button", { name: "Write a message" });
-    expect(close.tabIndex).toBe(-1);
-    // the only Tab stop goes round to itself, both ways
     write.focus();
-    fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(write);
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(window, { key: "Tab" });
     expect(document.activeElement).toBe(write);
     fireEvent.click(close);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -161,15 +167,18 @@ describe("the parent's booking sheet", () => {
       ...data.child!,
       booking: { ...booking, tutor: booking.tutor && { ...booking.tutor, eventTypeId: null } },
     };
+    const ask = vi.fn();
     render(
-      <Ctx.Provider value={{ ...value, child }}>
+      <Ctx.Provider value={{ ...value, child, ask }}>
         <BookSheet ask={{ kind: "cancel", sessionId: "s1" }} onClose={() => {}} />
       </Ctx.Provider>
     );
     expect(
       await screen.findByText(/calendar isn\u2019t open yet\. Message \w+ to cancel\./)
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Write a message" })).toBeInTheDocument();
+    // the message is about that session, so the tutor is told which one
+    fireEvent.click(screen.getByRole("button", { name: "Write a message" }));
+    expect(ask).toHaveBeenCalledWith({ kind: "miss_class", sessionId: "s1" });
     expect(screen.queryByRole("button", { name: "Yes, cancel" })).toBeNull();
   });
 
@@ -212,9 +221,47 @@ describe("a paid seat's link", () => {
 
   it("is shown when the browser refuses to copy it", async () => {
     refuse(new DOMException("no", "NotAllowedError"));
-    render(<SeatLink seat={seat} />);
+    render(
+      <Ctx.Provider value={value}>
+        <SeatLink seat={seat} />
+      </Ctx.Provider>
+    );
     fireEvent.click(screen.getByRole("button", { name: "Send Theo their link" }));
     expect(await screen.findByDisplayValue(/\/join\/student\/abc$/)).toBeInTheDocument();
+  });
+
+  it("says what is still to come after a deposit, and never asks a connected child to connect", () => {
+    const name = data.children[0].firstName;
+    render(
+      <Ctx.Provider value={value}>
+        <SeatLink seat={{ ...seat, name, toCome: "3 payments to come.", billingId: "seat_1" }} />
+      </Ctx.Provider>
+    );
+    expect(screen.getByText(/The deposit is paid\. 3 payments to come\./)).toBeInTheDocument();
+    expect(screen.getByText(/put the seat on their account/)).toBeInTheDocument();
+    expect(screen.getByText(/^To cancel the seat, email /)).toBeInTheDocument();
+    expect(screen.queryByText(/connect you/)).toBeNull();
+  });
+
+  it("shows the parent who paid what was paid, with a receipt, and how to cancel", async () => {
+    const draw = (billingId: string | null) =>
+      render(
+        <Ctx.Provider value={value}>
+          <SeatLink seat={{ ...seat, billingId }} />
+        </Ctx.Provider>
+      );
+    const { unmount } = draw("seat_1");
+    expect(await screen.findByText("Paid $995")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Receipt" })).toHaveAttribute("href", "https://x.y/r");
+    expect(
+      screen.getByText(
+        /^To cancel the seat, email [^ ]+ What you get back is on the Refunds page\.$/
+      )
+    ).toBeInTheDocument();
+    unmount();
+    // the other parent on the seat did not pay
+    draw(null);
+    expect(screen.queryByText(/Paid \$|To cancel/)).toBeNull();
   });
 });
 

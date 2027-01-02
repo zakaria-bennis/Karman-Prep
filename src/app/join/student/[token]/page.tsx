@@ -38,7 +38,7 @@ export const dynamic = "force-dynamic";
 
 const ERRORS: Record<string, string> = {
   closed: "This link was already used. Each link works once.",
-  expired: "This link has expired. Ask your parent to send a new one.",
+  expired: "This link has expired or was canceled. Ask your parent to send a new one.",
   full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in your account first, under Parent, tutor and class.`,
   missing: "This link doesn't work. Ask your parent to send a new one.",
   account: "Your account isn't ready yet. Wait a moment and try again.",
@@ -123,6 +123,9 @@ export default async function JoinStudentPage({
         )}
         <div className={frame.actions}>
           {unused && <ImTheStudent next={back} className={kit.go} />}
+          <Link className={kit.quiet} href={next}>
+            Go to your portal
+          </Link>
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
@@ -192,24 +195,27 @@ export default async function JoinStudentPage({
   // a second link for the same child closes as they connect by the first: nothing is left to ask for
   const linked = Boolean(invite.parentId && me && (await isLinkedFamily(invite.parentId, me.id)));
   const used = invite.state === "used" || linked;
+  const parent = me?.role === "parent";
   return (
     <JoinFrame
       title={
         used
           ? "This link was already used"
           : invite.state === "expired"
-            ? "This link has expired"
+            ? "This link has expired or was canceled"
             : "This link doesn’t work"
       }
     >
       <p className={frame.meta}>
-        {linked
-          ? "Each link works once. If you already connected, you’re all set."
-          : "Ask your parent to send a new one."}
+        {parent
+          ? "Links like this are for students. To connect with yours, send them a new one from your portal."
+          : linked
+            ? "Each link works once. If you already connected, you’re all set."
+            : "Ask your parent to send a new one."}
       </p>
       <div className={frame.actions}>
-        <Link className={kit.quiet} href={next}>
-          {next === STUDENT_INVITE_NEXT ? "Go to your free test" : "Go to your portal"}
+        <Link className={kit.quiet} href={parent ? "/dashboard/parent" : next}>
+          {!parent && next === STUDENT_INVITE_NEXT ? "Go to your free test" : "Go to your portal"}
         </Link>
         <SwitchAccount backTo={back} className={kit.quiet} />
       </div>

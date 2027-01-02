@@ -7,18 +7,26 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
+import { CANCEL_SEAT } from "@/lib/reserve/cancel-seat";
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
 import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
+import { sameStudent } from "@/lib/reserve/same-name";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
 import { ImTheStudent } from "@/components/parent/ImTheStudent";
 import { kit } from "@/components/portal-kit/kit";
+import type { ParentView } from "@/lib/parent/view";
 import { Piece } from "./bits";
 import { useParent } from "./context";
+import { SeatReceipts } from "./SeatReceipts";
 import { SendLink } from "./SendLink";
+import { StillPaying } from "./StillPaying";
 import styles from "./styles";
+
+/** What goes with a paid seat's link: the seat, not the free test. */
+const SEAT_MESSAGE = "Your seat in the Karman Cohort is paid. Make your account here to claim it:";
 
 /** The code from a student's "Invite a parent" email. */
 export function CodeForm() {
@@ -87,7 +95,7 @@ export function CodeForm() {
 }
 
 /** Card and invoices for the parent who paid, whether or not the student has connected. */
-function SeatBilling({ id }: { id: string }) {
+export function SeatBilling({ id, label = "Card and invoices" }: { id: string; label?: string }) {
   const { say } = useParent();
   const [opening, start] = useTransition();
   return (
@@ -104,12 +112,12 @@ function SeatBilling({ id }: { id: string }) {
         })
       }
     >
-      Card and invoices
+      {label}
     </button>
   );
 }
 
-type Seat = { name: string | null; path: string | null; asked: boolean; billingId: string | null };
+type Seat = ParentView["seats"][number];
 
 /** One paid seat whose student is not connected: its link to send, where it stands, and billing for
  *  the parent who paid. Also on Account, for a parent who already follows another student. */
@@ -118,21 +126,39 @@ export function SeatLink({ seat }: { seat: Seat }) {
   const [state, setState] = useState<"idle" | "sent" | "copied" | "ready">("idle");
   const { name, path } = seat;
   const who = name ?? "your student";
+  const { data, child } = useParent();
+  // known for the child on the page only
+  const here = !!child && sameStudent(child.firstName, name);
+  const goesOn = here ? child.billing.renewing : true;
+  // the seat is not on an account yet, even where a student of that name is connected
+  const connected = data.children.some((c) => sameStudent(c.firstName, name));
+  const paid = [
+    seat.deposit || seat.toCome ? "The deposit is paid." : "Paid.",
+    seat.toCome,
+    seat.classWords,
+  ]
+    .filter(Boolean)
+    .join(" ");
   if (!path)
     return (
       <Piece title={name ? `${name}'s seat` : "Seat"}>
         <p className={styles.lead}>
           {seat.asked
-            ? `Paid. Waiting for ${who} to connect you. They tap Connect in their Settings, under Parent, tutor and class.`
-            : `Paid. ${name ?? "Your student"} hasn't connected you. Send them a link below when they're ready.`}
+            ? `${paid} Waiting for ${who} to connect you. Karman asks them when they open it, and they tap Connect.`
+            : `${paid} ${name ?? "Your student"} isn't connected to you. Send them a link below when they're ready.`}
         </p>
+        {seat.billingId && <SeatReceipts id={seat.billingId} />}
         {seat.billingId && <SeatBilling id={seat.billingId} />}
+        {seat.billingId && <p className={styles.small}>{CANCEL_SEAT}</p>}
       </Piece>
     );
   return (
     <Piece title={name ? `${name}'s seat` : "Seat"}>
+      <p className={styles.lead}>{paid}</p>
       <p className={styles.lead}>
-        Paid. Send {who} their link. Once they have an account and connect you, this page fills in.
+        {connected
+          ? `Send ${who} their link. They open it to put the seat on their account.${goesOn ? ` Until they do, ${here ? `their ${PRO_PLAN.name}` : `a ${PRO_PLAN.name} plan they have`} goes on${here && child.billing.once ? "" : " and is billed as usual"}.` : ""}`
+          : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button
         type="button"
@@ -141,7 +167,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
           const url = `${window.location.origin}${path}`;
           try {
             if (typeof navigator.share === "function") {
-              await navigator.share({ text: W.message, url });
+              await navigator.share({ text: SEAT_MESSAGE, url });
               setState("sent");
             } else {
               await navigator.clipboard.writeText(url);
@@ -169,7 +195,9 @@ export function SeatLink({ seat }: { seat: Seat }) {
           onFocus={(e) => e.currentTarget.select()}
         />
       )}
+      {seat.billingId && <SeatReceipts id={seat.billingId} />}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
+      {seat.billingId && <p className={styles.small}>{CANCEL_SEAT}</p>}
     </Piece>
   );
 }
@@ -198,6 +226,12 @@ export function LinkFirst() {
             </p>
           </Piece>
         ))}
+      {/* said here too: with nobody connected this is the page a parent waits on, not Account */}
+      {data.refused.map((r) => (
+        <Piece key={r.id} title={`${r.name ?? "Your student"} declined your request`}>
+          <p className={styles.lead}>You can send them a new link.</p>
+        </Piece>
+      ))}
       {/* a seat's own link is the way in while it waits: this card's link has no seat with it */}
       {!seatLinkWaiting(data.seats) && (
         <Piece className={styles.firstPiece} label="Link your student">
@@ -235,6 +269,8 @@ export function LinkFirst() {
           )}
         </Piece>
       )}
+      {/* a plan that goes on after a disconnect is said where the parent lands, not only in Account */}
+      <StillPaying home />
     </div>
   );
 }

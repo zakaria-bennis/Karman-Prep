@@ -279,6 +279,8 @@ export interface ClaimView {
   studentFirstName: string | null;
   /** It connected someone: a closed invite may instead have been declined or replaced. */
   used?: boolean;
+  /** It connects nobody any more: used, answered, taken back or run out. */
+  over?: boolean;
 }
 
 /** What the join page shows this adult, without changing anything. */
@@ -294,6 +296,8 @@ export async function viewInvite(
   return {
     outcome,
     used: !!invite?.acceptedAt,
+    // judged as anyone else's, since the student's own link always answers "self"
+    over: !["claimed", "taken"].includes(decideClaim(invite, "", now)),
     studentFirstName: named && invite ? await studentFirstName(invite.studentUserId, db) : null,
   };
 }

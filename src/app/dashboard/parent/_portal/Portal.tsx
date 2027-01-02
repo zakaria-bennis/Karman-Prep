@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
   useTransition,
+  type ComponentProps,
   type CSSProperties,
 } from "react";
 import "@/components/portal/portal.css";
@@ -27,6 +28,7 @@ import { portalFontVars } from "@/components/portal/fonts";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
 import { AccountMenu } from "@/app/dashboard/student/_portal/More";
+import { useFresh } from "./useFresh";
 import { useKeptMode, useRailNow } from "@/app/dashboard/student/_portal/useShellEffects";
 import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
@@ -34,7 +36,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
-import { Ctx, isBooking, type Ask, type ParentPortal } from "./context";
+import { Ctx, isBooking, OneChild, type Ask, type ParentPortal } from "./context";
 import { Icon, type ParentIcon } from "./icons";
 import { LABEL, barOf, pageOf, pagesOf, railOf, type Page } from "./nav";
 import { kitRoot } from "@/components/portal-kit/kit";
@@ -51,6 +53,8 @@ import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
 import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
+
+const NONE: [] = [];
 
 export default function Portal({
   data,
@@ -92,7 +96,11 @@ export default function Portal({
   const [note, setNote] = useState<{ text: string; ok: boolean; n: number } | null>(null);
   const [pending, startTransition] = useTransition();
   // the day asked for while its page is on the way (Day.tsx names it at once)
+  const [tab, setTab] = useState<ComponentProps<typeof Progress>["tab"]>("Score");
   const [coming, setComing] = useState<string | null>(null);
+  // the child pressed, until their page is here: the name is marked at once, and another child's score or
+  // minutes must never stand under it (2027-01-01)
+  const [opening, setOpening] = useState<string | null>(null);
   const dir = useRef(1);
 
   // on a desktop the profile at the foot of the rail opens Account, so the rail has no row for it
@@ -131,12 +139,24 @@ export default function Portal({
     else window.history.pushState(null, "", url);
     firstPage.current = false;
   }, [page, child?.id]);
+  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays
+  const over = useRef(false);
+  useEffect(() => {
+    const open = asking !== null;
+    if (open === over.current) return;
+    over.current = open;
+    if (open) window.history.pushState({ placard: true }, "", window.location.href);
+    // closed by its own button: its step goes too, unless another page took its place
+    else if (window.history.state?.placard) window.history.back();
+  }, [asking]);
   // Back or forward: the page the address names, if this child has it
   const firstChild = data.children[0]?.id;
   useEffect(() => {
     const step = () => {
       const { searchParams } = new URL(window.location.href);
       const asks = searchParams.get("page");
+      over.current = false;
+      setAsking(null);
       dir.current = -1;
       setMenu(false);
       // with no child in the address the first one opens (page.tsx)
@@ -165,7 +185,9 @@ export default function Portal({
     [router, child?.student.today]
   );
   useEffect(() => {
-    if (!pending) setComing(null);
+    if (pending) return;
+    setComing(null);
+    setOpening(null);
   }, [pending]);
   const go = useCallback(
     (next: Page) => {
@@ -189,6 +211,7 @@ export default function Portal({
   }, [note]);
   // after something sent or saved: the page stays as it is, never dimmed
   const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
+  useFresh(data, child?.upcoming ?? NONE, refresh, page === "chat");
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {
     if (!gone) return;
@@ -198,12 +221,14 @@ export default function Portal({
     else url.searchParams.delete("child");
     window.history.replaceState(null, "", url);
   }, [gone, say, child]);
-  const pickChild = (id: string) =>
+  const pickChild = (id: string) => {
+    setOpening(id);
     startTransition(() => {
       const url = new URL(window.location.href);
       url.searchParams.set("child", id);
       router.push(`${url.pathname}${url.search}`, { scroll: false });
     });
+  };
 
   // ---- the lens: the lit glass under the current item, moved by a spring
   const list = useRef<HTMLUListElement>(null);
@@ -260,6 +285,8 @@ export default function Portal({
   ).length;
   const several = !!child && data.children.length > 1;
   const who = data.parent.firstName || data.parent.email || "You";
+
+  const next = pending && opening !== child?.id && data.children.find((c) => c.id === opening);
 
   return (
     <Ctx.Provider value={value}>
@@ -332,12 +359,13 @@ export default function Portal({
                         ) : (
                           <Icon name={item as ParentIcon} />
                         )}
+                        {/* in the icon's box: on the row it lay under the closed rail's edge (2027-01-01) */}
+                        {item === "chat" && unread > 0 && (
+                          <i className={shell.badge} aria-hidden="true">
+                            {unread > 9 ? "9+" : unread}
+                          </i>
+                        )}
                       </motion.span>
-                      {item === "chat" && unread > 0 && (
-                        <i className={shell.badge} aria-hidden="true">
-                          {unread}
-                        </i>
-                      )}
                       <span className={shell.word} data-word>
                         {LABEL[item]}
                       </span>
@@ -405,6 +433,10 @@ export default function Portal({
             <div className={styles.page}>
               <LinkFirst />
             </div>
+          ) : next ? (
+            <p className={shell.title} role="status">
+              Opening {next.firstName}
+            </p>
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div
@@ -416,13 +448,15 @@ export default function Portal({
                 animate="here"
                 exit={still ? undefined : "gone"}
               >
-                {page === "home" && <Home />}
-                {page === "progress" && <Progress onDay={openDay} />}
-                {page === "guarantee" && <Guarantee />}
-                {page === "chat" && <Chat />}
-                {page === "schedule" && <Schedule />}
-                {page === "account" && <Account />}
-                {page === "day" && <Day coming={pending ? coming : null} onDay={openDay} />}
+                <OneChild>
+                  {page === "home" && <Home />}
+                  {page === "progress" && <Progress onDay={openDay} tab={tab} onTab={setTab} />}
+                  {page === "guarantee" && <Guarantee />}
+                  {page === "chat" && <Chat />}
+                  {page === "schedule" && <Schedule />}
+                  {page === "account" && <Account />}
+                  {page === "day" && <Day coming={pending ? coming : null} onDay={openDay} />}
+                </OneChild>
               </motion.div>
             </AnimatePresence>
           )}

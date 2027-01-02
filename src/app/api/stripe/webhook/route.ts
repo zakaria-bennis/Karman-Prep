@@ -25,7 +25,7 @@ import {
 import { createAdminClient } from "@/lib/supabase/server";
 import { tellBought } from "@/lib/billing/bought";
 import { welcomeStudent } from "@/lib/billing/welcome";
-import { alertSecondPro } from "@/lib/billing/two-pro";
+import { alertSecondPro, endSecondTrial } from "@/lib/billing/two-pro";
 import { oneTrialPerCard } from "@/lib/billing/one-trial";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import { settleTermChange } from "@/lib/portal/next-term";
@@ -34,6 +34,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { onDispute } from "@/lib/billing/disputes";
 import { alertGivenBack, moneyWentBack } from "@/lib/billing/given-back";
 import { recordPurchaseGrant } from "@/lib/plans";
+import { lostTheSeat, seatPaidAlready, tellSeatPaidTwice } from "@/lib/checkout/cohort-twice";
 import { keepDeposit } from "@/lib/plans/cohort-deposits";
 import {
   alertCohortOverPrivate,
@@ -118,6 +119,14 @@ export const POST = withWebhookInstrumentation(
             }
           }
 
+          // a second Pro for a student who has one, still free: it ends before it takes anything, and its own
+          // `deleted` event saves it (billing/two-pro.ts)
+          if (
+            parsed.row.plan_id === PRO_GUARANTEE.planId &&
+            (await endSecondTrial(parsed.userId, sub))
+          )
+            break;
+
           // a card has one free trial: one that had it before pays now (billing/one-trial.ts), and the plan
           // is saved as it then stands
           sub = await oneTrialPerCard(sub);
@@ -159,11 +168,13 @@ export const POST = withWebhookInstrumentation(
           // is saved by the `updated` event this change sends
           await settleTermChange(sub, parsed.row.billing_term);
           await endYearPlan(sub, parsed.row.billing_term);
-          // a student and a parent can each pay for the same Pro: the founder is told. Last, so an
+          // a student and a parent can each pay for the same Pro. Two begun in the same second each found no
+          // other above, so it is asked again now both are saved; of two paid ones the founder is told. Last, so an
           // alert that cannot be sent (it throws, and this event comes again) holds up nothing above
           if (
             parsed.row.plan_id === PRO_GUARANTEE.planId &&
-            LIVE_SUBSCRIPTION_STATUSES.has(sub.status)
+            LIVE_SUBSCRIPTION_STATUSES.has(sub.status) &&
+            !(await endSecondTrial(parsed.userId, sub))
           )
             await alertSecondPro(parsed.userId, sub.id);
           break;
@@ -284,6 +295,12 @@ export const POST = withWebhookInstrumentation(
             await alertCohortPackage(session);
             break;
           }
+          // a seat another payment already holds (two payment pages): it gives nothing, and goes back
+          const seat = meta.data.planId === "cohort";
+          if (seat && (await seatPaidAlready(meta.data.userId, session.id))) {
+            await tellSeatPaidTwice(session, meta.data.userId);
+            break;
+          }
           // a package paid after its sale ended (a race at midnight Central, or a bank payment that
           // arrives late) is kept like any other and never refunded, and counts at once: hours never
           // end with an SAT (founder, 2026-12-17)
@@ -294,6 +311,10 @@ export const POST = withWebhookInstrumentation(
             planId: meta.data.planId,
             checkoutSessionId: session.id,
           });
+          if (seat && (await lostTheSeat(meta.data.userId, session.id))) {
+            await tellSeatPaidTwice(session, meta.data.userId);
+            break;
+          }
           // The cohort's instalment plan: the deposit is in; schedule the three payments. First, so
           // nothing below can hold them up (review of PR 406, 2026-12-17).
           if (meta.data.planId === "cohort" && session.metadata?.term === "installments") {

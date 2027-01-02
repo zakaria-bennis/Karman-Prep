@@ -44,11 +44,13 @@ import { alertUntilSent } from "@/lib/billing/alerts";
 import { notAtStripe } from "@/lib/billing/rules";
 import { stripeKeyMode } from "@/lib/integrations/key-mode";
 import { hoursText } from "@/lib/bookings/rules";
+import { billedByAnother, billedPlanNames } from "./billed-plans";
 import { hoursToUse, type HoursToUse } from "./private-hours";
 import { syncProWithCohort } from "./pro-until-cohort";
 import { BILLING, ENDED, ENDS_WITH_COHORT, REPLACED } from "./renewing";
 
 export { boughtCohort, holdsCohort } from "./cohort-now";
+export { billedPlanNames };
 
 /** What was bought that includes all of Pro, as the alerts and the payer's lines call it. */
 const boughtName = (planId: string) => (planId === "cohort" ? "the Cohort" : "Private");
@@ -156,23 +158,7 @@ export function endedLine(
 ): string | null {
   if (!names.length) return null;
   const whose = student ? `${student}'s` : "Your";
-  return `${whose} ${names.join(" and ")} plan has ended, so you won't be billed for it again. ${capital(boughtName(planId))} includes everything in it.`;
-}
-
-/** The names of the student's Pro plans that bill. Throws when they cannot be read. */
-export async function billedPlanNames(studentClerkId: string): Promise<string[]> {
-  const { data, error } = await db()
-    .from("subscriptions")
-    .select("plan_id, status")
-    .eq("user_id", studentClerkId);
-  if (error) throw new Error(`subscriptions could not be read: ${error.message}`);
-  return [
-    ...new Set(
-      ((data ?? []) as { plan_id: string; status: string }[])
-        .filter((r) => BILLING.includes(r.status) && REPLACED.has(r.plan_id))
-        .map((r) => nameOf(r.plan_id))
-    ),
-  ];
+  return `${whose} ${names.join(" and ")} plan has ended, so it isn't billed again. ${capital(boughtName(planId))} includes everything in it.`;
 }
 
 /** Said before paying for a package or a Cohort seat while a Pro plan bills: that plan
@@ -188,13 +174,16 @@ export async function endsOnPaymentLine(
   if (!replacesRenewing(planId)) return null;
   const names = await billedPlanNames(studentClerkId);
   if (!names.length) return null;
-  const whose = student ? `${student}'s` : "Your";
+  // a student who ends a plan their parent pays for reads whose plan it is (2027-01-01)
+  const parents = !student && (await billedByAnother(studentClerkId));
+  const whose = student ? `${student}'s` : parents ? "The" : "Your";
+  const which = parents ? " your parent pays for" : "";
   // the founder, 2026-12-17: unused time on the plan that ends is not refunded, said before paying
   const left =
     names.length > 1
       ? "Any time left on them isn't refunded."
       : "Any time left on it isn't refunded.";
-  return `${whose} ${names.join(" and ")} ${names.length > 1 ? "plans end" : "plan ends"} ${when}, so you won't be billed for ${names.length > 1 ? "them" : "it"} again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
+  return `${whose} ${names.join(" and ")} ${names.length > 1 ? `plans${which} end` : `plan${which} ends`} ${when}, so ${names.length > 1 ? "they aren't" : "it isn't"} billed again. ${capital(boughtName(planId))} includes everything in ${names.length > 1 ? "them" : "it"}. ${left}`;
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

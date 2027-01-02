@@ -26,6 +26,7 @@ vi.mock("@/lib/checkout/parent-pay", () => ({
 }));
 vi.mock("@/lib/parent/account", () => ({ becomeParent: m.becomeParent }));
 vi.mock("@/lib/parent/invites", () => ({ askToConnect: m.askToConnect }));
+vi.mock("@/lib/checkout/payer-here", () => ({ heldPayer: vi.fn(), holdPayer: vi.fn() }));
 vi.mock("@/lib/school/db", () => ({ untypedAdmin: vi.fn() }));
 vi.mock("@/lib/security/rate-limit", () => ({ actionIp: vi.fn(), withinLimit: vi.fn() }));
 

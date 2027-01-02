@@ -182,13 +182,6 @@
   padding: 0;
   overflow: hidden;
 }
-.kp-join {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-left: 12px;
-  font-weight: 700;
-}
 
 /* Parent progress: real SAT scores (2026-11-12). */
 .kp-form-row {

@@ -31,12 +31,12 @@ export interface ChildLite {
   id: string;
   firstName: string;
   name: string;
-  /** Whether Private hours are offered for this student now: "open"; "asked" while their school's time runs, or
-   *  when that could not be read: never offered, only sold to a parent who came to buy them (?buy=); "sat-date" when their SAT date
-   *  has passed (founder, 2026-12-08); "closed" on the Cohort (founder, 2026-12-02), on the SAT day
+  /** Whether Private hours are offered for this student now: "open"; "asked" while their school's time runs,
+   *  or when that could not be read: never offered, only sold to a parent who came to buy them (?buy=); "sat-date" when their SAT date
+   *  has passed (founder, 2026-12-08); "cohort" on the Cohort (founder, 2026-12-02); "closed" on the SAT day
    *  itself and the half hour before it (no offer and no line), or when unsure.
    *  The checks checkout refuses with. */
-  hours: "open" | "asked" | "sat-date" | "closed";
+  hours: "open" | "asked" | "sat-date" | "cohort" | "closed";
 }
 
 export interface SessionView {
@@ -48,7 +48,6 @@ export interface SessionView {
   status: string;
   /** A missed class made up at a workshop. */
   madeUp?: boolean;
-  joinUrl: string | null;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
   recording?: RecordingView;
@@ -86,6 +85,8 @@ export interface ChildView {
   paused?: boolean;
   /** A Cohort seat that has not opened yet, and when it does (null: its class has no day yet). */
   cohortOpens?: { at: string | null; full?: true };
+  /** Who gives the plan and until when, or the last day of a canceled one (plan-held.ts). */
+  planHeld?: string;
   /** The SAT moved past the date Pro follows: how long Pro stays open, and who can keep it going. */
   proUntil?: string;
   /** Cohort or Private: the guarantee and the tracker apply. */
@@ -142,7 +143,28 @@ export interface ChildView {
   /** The claim the student sent, and what came of it in words. */
   claim: { status: "submitted" | "approved" | "refused"; say: string } | null;
   /** `renewing`: a Pro plan is running, or its failed payment is being tried again. */
-  billing: { status: string | null; renewing: boolean; canManage: boolean; payments: Payment[] };
+  billing: {
+    status: string | null;
+    renewing: boolean;
+    canManage: boolean;
+    payments: Payment[];
+    /** The Cohort payments still to come, to the parent who pays them. */
+    toCome?: string;
+    /** "For the May 1 SAT. Classes start the week of March 1." A paid seat not in a class yet. */
+    classWords?: string;
+    /** What became of the Pro plan this parent paid for, once a package or a seat took its place. */
+    ended?: string;
+    /** This parent paid for the Cohort seat. */
+    paysSeat?: true;
+    /** The seat those payments are for, whose card is its own. */
+    seatId?: string;
+    /** The last day of a plan that was canceled or never renews. */
+    endsAt?: string | null;
+    /** The plan is 12 months, paid once. */
+    once?: true;
+    /** In the free days: the day of the first payment. */
+    firstAt?: string;
+  };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). Null while their school or an
    *  outside tutor gives them Karman (school/offers.ts). */
   pay: string | null;
@@ -151,6 +173,14 @@ export interface ChildView {
   daily: boolean;
   /** The parts whose read failed: each screen says so where the part would be, never "nothing". */
   failed: ChildPart[];
+}
+
+/** A payment for a Cohort seat. */
+export interface SeatReceipt {
+  id: string;
+  at: string;
+  cents: number;
+  url: string | null;
 }
 
 /** A part of the child's view that is read on its own and may fail on its own. */
@@ -175,7 +205,17 @@ export interface ParentView {
   /** Paid Cohort seats this parent is on whose student is not connected to them: the student's
    *  link while they have no account (`path`), then whether they have been asked and not answered.
    *  `billingId` is set only for the parent who paid. Nothing of the student's work. */
-  seats: { name: string | null; path: string | null; asked: boolean; billingId: string | null }[];
+  seats: {
+    name: string | null;
+    path: string | null;
+    asked: boolean;
+    billingId: string | null;
+    /** What is still to come after a deposit. */
+    toCome?: string | null;
+    deposit?: boolean;
+    /** Which SAT it is for and when its classes start. */
+    classWords?: string;
+  }[];
   /** The time zone kept with the parent's account, null until one is (useKeepZone.ts). */
   timeZone: string | null;
   settings: {

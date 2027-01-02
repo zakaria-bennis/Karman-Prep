@@ -24,7 +24,7 @@ import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/qu
 
 export type MakeLinkResult = { ok: true; path: string } | { ok: false; error: string };
 
-const LIMIT = `You've sent ${STUDENT_INVITE_LIMITS.perDay} requests today. Try again tomorrow, or use one you already sent.`;
+const LIMIT = `You've made ${STUDENT_INVITE_LIMITS.perDay} links today, the most for one day. You can make more tomorrow. A link nobody has used yet still works.`;
 const NOT_PARENT = "Only a parent account can send this link.";
 
 const nameSchema = z.string().trim().min(1).max(LABEL_MAX);

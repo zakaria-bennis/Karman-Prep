@@ -64,7 +64,9 @@ export function taughtStudent(by: "cohort" | "school", nowMs: number): Record<st
     ...base,
     users: people,
     cohorts: [{ id: classId, sat_date: day(40) }],
-    cohort_members: [{ cohort_id: classId, user_id: userId, left_at: null }],
+    cohort_members: [
+      { cohort_id: classId, user_id: userId, joined_at: iso(-24 * 40), left_at: null },
+    ],
     tutor_assignments: [
       { id: id(4), student_user_id: userId, tutor_user_id: tutor, ended_at: null },
     ],

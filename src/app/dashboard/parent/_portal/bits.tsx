@@ -4,13 +4,12 @@
 // state, and the next session laid on a living painted photograph (the Schedule
 // tab's own scenes, src/app/dashboard/student/_portal/scenes).
 import type { ReactNode } from "react";
-import { Empty as KitEmpty, Panel, kit } from "@/components/portal-kit/kit";
+import { Empty as KitEmpty, Panel } from "@/components/portal-kit/kit";
 import PhotoScene from "@/app/dashboard/student/_portal/SchedulePhoto";
 import { pictureFor } from "@/app/dashboard/student/_portal/scenes/photos";
 import { skyOf } from "@/app/dashboard/student/_portal/scheduleData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import type { ChildView, SessionView } from "@/lib/parent/view";
-import { joinOpen } from "@/lib/parent/join-window";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 import { daysBetween } from "@/lib/dates/calendar-days";
@@ -90,7 +89,7 @@ export function NextSession({
 }: {
   session: SessionView;
   big?: boolean;
-  /** What can be done about it until Join opens: while it runs there is nothing to move. */
+  /** What can be done about it until it starts: while it runs there is nothing to move. */
   actions?: ReactNode;
 }) {
   const now = useClock(5000);
@@ -98,7 +97,6 @@ export function NextSession({
   const start = Date.parse(session.startsAt);
   const sky = skyOf(start);
   const picture = pictureFor(start, sky);
-  const live = joinOpen(session.startsAt, session.endsAt, new Date(now));
   const what = session.kind === "1:1" ? "1:1 session" : "Class";
   return (
     <section
@@ -121,14 +119,7 @@ export function NextSession({
           {dayWord(session.startsAt, now)}
           <span>{timeOf(session.startsAt)}</span>
         </p>
-        <div className={styles.overActions}>
-          {live && session.joinUrl ? (
-            <a className={kit.go} data-go href={session.joinUrl} target="_blank" rel="noreferrer">
-              Join now
-            </a>
-          ) : null}
-          {live ? null : actions}
-        </div>
+        <div className={styles.overActions}>{now < start ? actions : null}</div>
       </div>
     </section>
   );

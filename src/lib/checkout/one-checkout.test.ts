@@ -35,7 +35,7 @@ vi.mock("@/lib/integrations/stripe/client", () => ({
 }));
 
 import { findStripePrice } from "@/lib/integrations/stripe/prices";
-import { closeOpenRenewals, openRenewal } from "./one-checkout";
+import { closeOpenRenewals, openCheckout } from "./one-checkout";
 
 const month = findStripePrice("pro", "month")!;
 const year = findStripePrice("pro", "year")!;
@@ -52,7 +52,7 @@ const row = (id: string, over: Partial<Row> = {}): Row => ({
 });
 const statusOf = (id: string) => t.rows.find((r) => r.id === id)?.status;
 const ask = (over: object = {}) =>
-  openRenewal({ customerId: "cus_1", userId: "user_1", spec: month, ...over });
+  openCheckout({ customerId: "cus_1", userId: "user_1", spec: month, ...over });
 
 beforeEach(() => {
   t.rows = [];
@@ -70,6 +70,28 @@ describe("a renewing plan opened in two tabs", () => {
     expect((await ask({ tap: true }))?.id).toBe("tap");
     expect(statusOf("card")).toBe("open");
     expect(statusOf("tap")).toBe("open");
+  });
+
+  it("two devices opening the same hours get one checkout; paid, the next press opens a new one", async () => {
+    const ten = findStripePrice("private-10")!;
+    const hours = (id: string, over: Partial<Row> = {}) =>
+      row(id, {
+        mode: "payment",
+        metadata: { userId: "user_1", planId: "private-10", term: ten.term as string },
+        line_items: { data: [{ price: { id: `price_${ten.lookupKey}` } }] },
+        ...over,
+      });
+    t.rows = [hours("phone"), row("pro")];
+    expect((await ask({ spec: ten }))?.id).toBe("phone");
+    // nobody else's hours, and a Pro checkout is left alone
+    expect(await ask({ spec: ten, userId: "user_2" })).toBeNull();
+    expect(statusOf("pro")).toBe("open");
+    t.rows[0].status = "complete";
+    expect(await ask({ spec: ten })).toBeNull();
+    // the other package closes the one not paid
+    t.rows = [hours("phone")];
+    expect(await ask({ spec: findStripePrice("private-20")! })).toBeNull();
+    expect(statusOf("phone")).toBe("expired");
   });
 
   it("another term closes the one before it, so only one can be paid", async () => {

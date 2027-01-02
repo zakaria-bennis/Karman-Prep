@@ -76,7 +76,6 @@ const classOf = (n: number) => ({
   endsAt: new Date(Date.UTC(2026, 9, 2 + n, 1)).toISOString(),
   with: null,
   status: "completed",
-  joinUrl: null,
 });
 
 it("says a class will be missed without a note, but never sends an empty message", () => {

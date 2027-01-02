@@ -2,7 +2,7 @@
 
 // How long Pro lasts, on the Plan card (founder, 2026-12-30): another length starts at the next payment, so nobody
 // pays twice. Opened in place, as the card form is; the plan's own length takes a waiting change back.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PRO_TERMS, type ProTerm } from "@/lib/marketing/offer";
 import { canChangeTerm, planPrice, type BillingView } from "@/lib/portal/billing-model";
 import { actionChangeTerm } from "@/lib/portal/term-actions";
@@ -22,11 +22,14 @@ export function TermChange({
   child,
   real,
   onChanged,
+  onRefused,
 }: {
   view: BillingView;
   child?: string;
   real: boolean;
-  onChanged: (next: ProTerm | undefined) => void;
+  onChanged: (next: ProTerm | undefined) => Promise<void>;
+  /** The server said no: what the page shows may be old. */
+  onRefused: () => void;
 }) {
   const now = view.nextTerm ?? view.term;
   const [open, setOpen] = useState(false);
@@ -34,6 +37,11 @@ export function TermChange({
   const [bad, setBad] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
+  const choices = useRef<HTMLDivElement>(null);
+  // the button pressed is gone: from a keyboard the next thing is the choices, not the top of the page
+  useEffect(() => {
+    if (open) choices.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }, [open]);
   if (!canChangeTerm(view) || !view.renewsOn) return null;
   const day = dayOf(view.renewsOn);
   const save = async () => {
@@ -45,9 +53,12 @@ export function TermChange({
       const r = real
         ? await actionChangeTerm({ term, ...(child ? { child } : {}) }).catch(() => null)
         : { ok: true as const };
-      if (!r?.ok) return setBad(r?.error ?? WORDS.failed);
+      if (!r?.ok) {
+        setBad(r?.error ?? WORDS.failed);
+        return onRefused();
+      }
+      await onChanged(term === view.term ? undefined : (term as ProTerm));
       setOpen(false);
-      onChanged(term === view.term ? undefined : (term as ProTerm));
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -61,7 +72,7 @@ export function TermChange({
       }
       below={
         open ? (
-          <div className={own.cardForm}>
+          <div ref={choices} className={own.cardForm}>
             <Pick
               label={WORDS.length}
               value={term}
@@ -71,6 +82,11 @@ export function TermChange({
             <p className={own.small}>
               {view.status === "trialing" ? WORDS.lengthWhenFree(day) : WORDS.lengthWhen(day)}
             </p>
+            {view.shorterEnds && term !== "year" && (
+              <p className={own.small}>
+                {view.shorterEnds} {WORDS.lengthOneWay}
+              </p>
+            )}
             {bad && <Say tone="problem">{bad}</Say>}
             <div className={styles.pair}>
               <button

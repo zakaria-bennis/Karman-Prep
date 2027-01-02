@@ -16,7 +16,9 @@ import { bankFailed, notAtStripe } from "@/lib/billing/rules";
 import { alertCheckoutSale } from "@/lib/billing/stripe-events";
 import { moneyWentBack } from "@/lib/billing/given-back";
 import { alertUntilSent } from "@/lib/billing/alerts";
+import { nextPayment } from "@/lib/billing/next-payment";
 import { oneTrialPerCard, trialOutcome } from "@/lib/billing/one-trial";
+import { endSecondTrial } from "@/lib/billing/two-pro";
 import { endYearPlan } from "@/lib/billing/year-plan";
 import {
   endReplacedPlans,
@@ -28,8 +30,14 @@ import {
   paidInTime,
 } from "@/lib/checkout/package-rules";
 import { PRO_PLAN } from "@/lib/marketing/offer";
-import { proBesideSeatLine } from "@/lib/checkout/deposit-line";
-import { closeOpenRenewals, openRenewal } from "@/lib/checkout/one-checkout";
+import { givenProLine, proBesideSeatLine } from "@/lib/checkout/deposit-line";
+import { connectedStudents } from "@/lib/checkout/for-student";
+import type { UntypedAdmin } from "@/lib/school/db";
+import { closeOthersHours } from "@/lib/checkout/family-hours";
+import { hoursJustAdded } from "@/lib/checkout/hours-twice";
+import { justAddedLine } from "@/lib/checkout/package-words";
+import { tutorOf } from "@/lib/chat/extras";
+import { closeOpenRenewals, openCheckout } from "@/lib/checkout/one-checkout";
 import { recordPurchaseGrant } from "@/lib/plans";
 import { pageExpiry, saleDatePassed } from "@/lib/checkout/sale-window";
 import type { CheckoutNotice } from "@/lib/checkout/notices";
@@ -52,7 +60,7 @@ export const planPayReturnUrl = (appUrl: string) =>
  *  refused (notices.ts). */
 export type Refusal = Extract<
   CheckoutNotice,
-  "cohort-refund" | "payment-returned" | "trial-unpaid"
+  "cohort-refund" | "payment-returned" | "trial-unpaid" | "second-pro"
 >;
 
 /** A plan sold with free days: they run, or its card had them before and paid (billing/one-trial.ts). */
@@ -64,14 +72,24 @@ export type PlanPayment =
       clientSecret: string;
       /** The checkout behind the one-tap buttons, or "" when it could not be made. */
       tapSecret: string;
+      /** The checkout behind the one-tap buttons, null when there are none. */
+      tapId: string | null;
       spec: StripePriceSpec;
       /** The buyer's email and mobile number as Stripe holds them, shown on the page. */
       email: string;
       phone: string;
       /** A package ends the student's Pro plan once paid: said before they pay. */
       ends: string | null;
+      /** Pro beside a Cohort seat that has not opened yet: it ends the day the seat opens. */
+      beforeSeat?: boolean;
       /** Free days before the first payment (a first Pro plan), else 0: the page says $0 today. */
       trialDays: number;
+      /** A package: whom the hours are for. */
+      hours?: PackageFor;
+      /** Hours were just added for the same student: said before they pay, and how many times that had happened
+       *  when the page was made (stillPayable). */
+      added?: string | null;
+      purchases?: number;
     }
   /** "clearing": paid from a bank, which takes a few days to arrive. The plan is on meanwhile. */
   | {
@@ -82,6 +100,11 @@ export type PlanPayment =
       /** The plan began with free days: nothing was charged. */
       trialDays?: number;
       trial?: TrialSaid;
+      /** In the free days: the first payment, less any code, and its day. */
+      first?: { first: string; at: number; seat: boolean };
+      /** What was paid, in cents. */
+      paid?: number;
+      hours?: PackageFor;
       /** A package that ended the student's Pro plan: the line saying so, else null. */
       ended?: string | null;
       /** A package paid after the SAT day began: the page shows a plain receipt in place of the
@@ -97,6 +120,100 @@ export type PlanPayment =
   | { state: "trouble" }
   /** Finished, and nothing given: `said` is why. */
   | { state: "refused"; spec: StripePriceSpec; said: Refusal };
+
+/** Whom a package's hours are for: the student's first name when someone else pays (else null), and whether they
+ *  have a tutor already. */
+export interface PackageFor {
+  student: string | null;
+  tutored: boolean;
+  /** The same child's Account, for a parent with more than one. */
+  back?: string;
+}
+
+async function packageFor(
+  session: Stripe.Checkout.Session,
+  userId: string
+): Promise<PackageFor | undefined> {
+  if (session.mode !== "payment") return undefined;
+  const clerkId = session.metadata?.userId ?? userId;
+  const own = clerkId === userId;
+  const [name, id] = await Promise.all([
+    own ? null : firstNameOf(clerkId).catch(() => null),
+    rowIdOf(clerkId).catch(() => null),
+  ]);
+  return {
+    student: own ? null : (name ?? "your student"),
+    tutored: id ? !!(await tutorOf(id).catch(() => null)) : false,
+    ...(own || !id ? {} : { back: `/dashboard/parent?child=${id}&page=account` }),
+  };
+}
+
+async function rowIdOf(clerkId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .from("users")
+    .select("id")
+    .eq("clerk_id", clerkId)
+    .maybeSingle();
+  return data?.id ?? null;
+}
+
+/** Asked as Pay is pressed: false when this checkout was closed (its plan was bought in another tab), hours were
+ *  added for the student since the page was made, or paying now does something to a plan that the page did not say
+ *  (`told`, its line): a Pro plan bought in another tab meanwhile was ended unsaid (2027-01-01). The page then loads
+ *  again, and says so. Throws when Stripe or the database does not answer: nothing is charged on a guess. */
+export async function stillPayable(
+  userId: string,
+  sessionId: string,
+  purchases: number,
+  told: string | null,
+  /** The page's other checkout: the one-tap buttons have their own, beside the list of ways. */
+  other: string | null = null
+): Promise<boolean> {
+  const found = await mine(userId, sessionId);
+  if (!found || found.session.status !== "open") return false;
+  const student = found.session.metadata?.userId ?? userId;
+  if (student !== userId && !(await stillConnected(userId, student))) return false;
+  const { ends } = await saidBefore(student, found.spec, await payerSays(student, userId));
+  if (ends && ends !== told) return false;
+  if (found.session.mode === "payment" && (await hoursJustAdded(student)).length > purchases)
+    return false;
+  if (other && !(await closeOther(userId, other))) return false;
+  return found.session.mode !== "payment" || closeOthersHours(student, userId);
+}
+
+/** Closes the page's other checkout before this one is paid: a card here and a one-tap button on another device in the
+ *  same second were two payments (2027-01-01). False when that one is already paid. Both pressed at once may close
+ *  each other: then nothing is charged, and both pages load again. */
+async function closeOther(userId: string, sessionId: string): Promise<boolean> {
+  const status = async () => (await mine(userId, sessionId))?.session.status;
+  if ((await status()) === "open")
+    await stripe.checkout.sessions.expire(sessionId).catch(() => null);
+  return (await status()) === "expired";
+}
+
+/** Whether the parent paying is still connected to the student. Throws when it cannot be read. */
+async function stillConnected(parentClerkId: string, studentClerkId: string): Promise<boolean> {
+  const id = await rowIdOf(parentClerkId);
+  if (!id) return false;
+  const linked = await connectedStudents(createAdminClient() as unknown as UntypedAdmin, id);
+  return linked.some((s) => s.clerkId === studentClerkId);
+}
+
+/** The name the payer hears: null for the student, the student's for a parent. */
+const payerSays = async (student: string, userId: string) =>
+  student === userId ? null : ((await firstNameOf(student).catch(() => null)) ?? "Your student");
+
+/** What paying does to the plans the student has, said before it. Throws when they cannot be read. */
+async function saidBefore(student: string, spec: StripePriceSpec, name: string | null) {
+  const pro = spec.planId === PRO_PLAN.id;
+  // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
+  const besideSeat = pro ? await proBesideSeatLine(student, spec.term, name) : null;
+  const ends =
+    (await endsOnPaymentLine(student, spec.planId, name)) ??
+    besideSeat ??
+    (pro ? await givenProLine(student, name) : null);
+  return { besideSeat, ends };
+}
 
 /** This account's own checkout for a student plan or a package, or null: a made-up id, somebody
  *  else's, or something else (the tutor plan, a cohort seat). A package a parent pays for a student
@@ -129,6 +246,13 @@ const customerOf = (session: Stripe.Checkout.Session) =>
   session.customer && typeof session.customer !== "string" && !session.customer.deleted
     ? session.customer
     : null;
+
+/** What the plan's own bill took, in cents. */
+const firstBill = (session: Stripe.Checkout.Session) => {
+  const sub = session.subscription;
+  const bill = sub && typeof sub !== "string" ? sub.latest_invoice : null;
+  return bill && typeof bill !== "string" ? (bill.amount_paid ?? 0) : 0;
+};
 
 /** The free days a checkout was opened with (createPlanPaySession writes them), else 0. */
 const trialOf = (session: Stripe.Checkout.Session) => {
@@ -207,6 +331,16 @@ async function record(session: Stripe.Checkout.Session, spec: StripePriceSpec): 
       ...(late ? { late: true as const } : {}),
     };
   }
+  // the student has Pro already, paid in another tab or by another parent: this one ended, unpaid (the webhook
+  // does the same when a read fails here)
+  const begun = session.subscription;
+  if (spec.planId === PRO_PLAN.id && begun && typeof begun !== "string") {
+    const second = await endSecondTrial(session.metadata?.userId ?? "", begun).catch((e) => {
+      console.error("[plan-pay] a second plan was not looked for", e);
+      return false;
+    });
+    if (second) return { ok: false, refused: "second-pro" };
+  }
   // a card has one free trial: one that had it before pays now, and the plan is written as it then stands
   const sub =
     session.subscription && typeof session.subscription !== "string"
@@ -251,6 +385,18 @@ export async function alertCohortPackage(session: Stripe.Checkout.Session): Prom
       `Refund checkout ${session.id} in Stripe.`,
     ],
   });
+}
+
+/** The first payment after free days that still run; nothing for a plan that ends with them. */
+async function firstOf(session: Stripe.Checkout.Session, spec: StripePriceSpec) {
+  const sub = session.subscription;
+  if (!sub || typeof sub === "string" || sub.status !== "trialing" || !sub.trial_end) return {};
+  if (sub.cancel_at_period_end || (sub.cancel_at && sub.cancel_at <= sub.trial_end)) return {};
+  const [first, seat] = await Promise.all([
+    nextPayment(sub.id, spec.amount),
+    proBesideSeatLine(session.metadata?.userId ?? "", spec.term),
+  ]);
+  return { first: { first, at: sub.trial_end * 1000, seat: seat !== null } };
 }
 
 /** The moment a payment is made on the page: asks Stripe whether this checkout is finished, and if so
@@ -310,7 +456,11 @@ export async function planPayment(
         spec,
         phone: phoneOf(session),
         trialDays: trialOf(session),
+        // a card that had its free days paid on the plan's first bill, not at the checkout
+        paid: session.amount_total || firstBill(session),
+        hours: await packageFor(session, userId),
         ...(done.ok && done.trial ? { trial: done.trial } : {}),
+        ...(done.ok && done.trial === "running" ? await firstOf(session, spec) : {}),
         ended: done.ok ? done.ended : null,
         late: done.ok && done.late === true,
       };
@@ -325,6 +475,9 @@ export async function planPayment(
       const back = byParent
         ? "/dashboard/parent?page=account"
         : "/dashboard/student?page=account&folder=plan";
+      // a page left open while the parent disconnected (2027-01-01: it still took the whole payment)
+      if (byParent && !(await stillConnected(buyer, student)))
+        return { state: "closed", spec, said: "not-connected", back };
       if (await holdsCohort(student)) return { state: "closed", spec, said: "cohort-hours", back };
       // the sale ends at midnight Central as the SAT day starts, and a page is not opened inside
       // Stripe's shortest expiry before that (sale-window.ts)
@@ -347,25 +500,29 @@ export async function planPayment(
     if (session.mode === "subscription") {
       const { data: held } = await createAdminClient()
         .from("subscriptions")
-        .select("plan_id, status")
+        .select("plan_id, status, billing_term, stripe_customer_id")
         .eq("user_id", userId);
-      if (held?.some((s) => s.plan_id === spec.planId && HELD.has(s.status)))
+      const has = held?.filter((s) => s.plan_id === spec.planId && HELD.has(s.status)) ?? [];
+      // a plan of another length, or on another payer's card, was not bought here: this checkout took nothing,
+      // and a welcome read as if it had (2027-01-01)
+      const here = customerOf(session)?.id;
+      if (has.some((s) => s.billing_term === spec.term && s.stripe_customer_id === here))
         return { state: "paid", spec, phone: phoneOf(session) };
+      if (has.length) return { state: "refused", spec, said: "second-pro" };
     }
     if (session.status !== "open" || !session.client_secret) return { state: "gone", spec };
     const customer = customerOf(session);
     // the one-tap buttons have a checkout of their own (see createPlanPaySession), the same one in
     // every tab this plan is open in (one-checkout.ts)
-    const shared =
-      customer && session.mode === "subscription"
-        ? await openRenewal({
-            customerId: customer.id,
-            userId: session.metadata?.userId ?? userId,
-            spec,
-            trialDays: trialOf(session),
-            tap: true,
-          })
-        : null;
+    const shared = customer
+      ? await openCheckout({
+          customerId: customer.id,
+          userId: session.metadata?.userId ?? userId,
+          spec,
+          trialDays: trialOf(session),
+          tap: true,
+        })
+      : null;
     const tap = shared?.client_secret
       ? shared
       : customer
@@ -387,21 +544,27 @@ export async function planPayment(
     // said before paying, to the payer (a parent hears the student's name); a failed read says
     // nothing rather than stop the payment (the plan still ends once it is paid)
     const student = session.metadata?.userId ?? userId;
-    const byParent = student !== userId;
-    const name = byParent ? await firstNameOf(student).catch(() => null) : null;
-    const payerSays = byParent ? (name ?? "Your student") : null;
-    // Pro beside a Cohort seat that has not opened yet ends the day the seat opens (deposit-line.ts)
-    const ends =
-      (await endsOnPaymentLine(student, spec.planId, payerSays).catch(() => null)) ??
-      (spec.planId === PRO_PLAN.id ? await proBesideSeatLine(student, spec.term, payerSays) : null);
+    const { besideSeat, ends } = await saidBefore(
+      student,
+      spec,
+      await payerSays(student, userId)
+    ).catch(() => ({ besideSeat: null, ends: null }));
+    // never in the way of a sale: a failed read says nothing, and is asked again as Pay is pressed
+    const added = session.mode === "payment" ? await hoursJustAdded(student).catch(() => []) : [];
+    const hours = await packageFor(session, userId);
     return {
       state: "open",
+      ...(hours
+        ? { hours, added: justAddedLine(added, hours.student), purchases: added.length }
+        : {}),
       clientSecret: session.client_secret,
       tapSecret: tap?.client_secret ?? "",
+      tapId: tap?.client_secret ? tap.id : null,
       spec,
       email: customer?.email ?? "",
       phone: customer?.phone ?? "",
       ends,
+      beforeSeat: besideSeat !== null,
       trialDays: trialOf(session),
     };
   } catch (e) {

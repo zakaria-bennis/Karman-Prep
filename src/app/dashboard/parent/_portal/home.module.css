@@ -314,6 +314,8 @@
   width: 100%;
   min-height: 56px;
   padding: 0 12px 0 16px;
+  /* the portal takes the background off every button: the glass was gone, and its words black on the sea */
+  background: var(--glass);
   color: inherit;
   font: 600 16px/1.25 var(--font-sans);
   text-align: left;

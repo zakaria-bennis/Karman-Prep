@@ -92,12 +92,14 @@ export async function seatHoursFirst(seat: Seat, buyer = true): Promise<HoursFir
   return null;
 }
 
-/** Whether a payment page still open may take the payment: its seat is unpaid and its student has no hours
- *  to use. Asked for the account that reserved it or the parent who came by the seat's own link, as the
- *  page is; false for anyone else, before any hours are read. Throws when it cannot be read. */
+/** Whether a payment page still open may take the payment: its seat is unpaid, and its student has no other
+ *  seat and no hours to use (held.ts). Asked for the account that reserved it or the parent who came by the seat's own link, as the
+ *  page is; false for anyone else, before any hours are read. False too when paying now ends a plan the page did not
+ *  name (`told`, its line): bought in another tab meanwhile. Throws when it cannot be read. */
 export async function stillPayable(
   reservationId: string,
-  by: { clerkId: string | null; parentToken: string }
+  by: { clerkId: string | null; parentToken: string },
+  told: string | null
 ): Promise<boolean> {
   const { data, error } = await createAdminClient()
     .from("seat_reservations")
@@ -109,5 +111,9 @@ export async function stillPayable(
   if (seat?.status !== "started") return false;
   const buyer = seat.details?.buyer;
   if (buyer && buyer !== by.clerkId && !isSeatParent(seat, by.parentToken)) return false;
-  return !(await seatHoursFirst(seat));
+  const { seatStopped } = await import("./held");
+  if (await seatStopped(seat)) return false;
+  const { seatEndsLine } = await import("./ends-line");
+  const ends = await seatEndsLine(seat);
+  return !ends || ends === told;
 }

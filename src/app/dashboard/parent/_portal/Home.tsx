@@ -23,8 +23,8 @@ import { weekOf } from "./week";
 
 function Attention() {
   const child = useChild();
-  const { go, still } = useParent();
-  const line = attentionOf(child);
+  const { data, go, still } = useParent();
+  const line = attentionOf(child, data.seats);
   if (!line) return null;
   return (
     <motion.section
@@ -84,9 +84,10 @@ function Week() {
   const child = useChild();
   const failed = child.failed.includes("progress");
   return (
-    <section className={`${glass} ${styles.week}`} aria-label="This week">
+    <section className={`${glass} ${styles.week}`} aria-labelledby="home-week">
       <div className={styles.practiced}>
-        <h2>This week</h2>
+        {/* with one child no names stand at the top (ChildSwitch.tsx), so the week says whose it is */}
+        <h2 id="home-week">{child.firstName}&rsquo;s week</h2>
         {failed ? <DidntLoad inline /> : <Practice />}
       </div>
       <div className={styles.homework}>
