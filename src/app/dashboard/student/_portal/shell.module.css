@@ -124,7 +124,7 @@
    (its blur never drops under 20px). `names`: the parent portal's bar of children, at the top (ChildSwitch.tsx) */
 .nav,
 .names {
-  --glass: rgb(255 251 244 / 0.9);
+  --glass: rgb(255 251 244 / 0.95);
   --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.7) brightness(1.06);
 }
 
@@ -193,7 +193,6 @@
   height: var(--cell);
   padding: 0 8px;
   border-radius: var(--r-lens);
-  font-size: 10.5px;
   white-space: nowrap;
 }
 
@@ -389,7 +388,9 @@
    bottom of the screen and keeps clear of the browser's own bars and the phone's home line. */
 @media not ((min-width: 960px) and (hover: hover)) {
   .nav {
-    --cell: 56px;
+    /* 4 of glass round 64 of picture and name: the bar is as tall as ever (72), and the names get the room */
+    --pad: 4px;
+    --cell: 64px;
     bottom: max(12px, env(safe-area-inset-bottom));
   }
 
@@ -400,12 +401,6 @@
   /* what the keyboard reaches scrolls clear of the bar, not in under it */
   .main :is(button, a, input, select, summary):focus-visible {
     scroll-margin-bottom: 104px;
-  }
-}
-
-@media (max-width: 379px) {
-  .item {
-    font-size: 10px;
   }
 }
 
@@ -722,6 +717,14 @@
   padding: 0 12px calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
   /* Settings, Text size: the pages are drawn larger or smaller; the menu keeps its size */
   zoom: var(--text-k, 1);
+}
+
+/* a phone's corners are 10, 12, 16 and 24 (DESIGN.md 5) */
+@media (max-width: 699px) {
+  .title.title,
+  .forth.forth {
+    border-radius: 12px;
+  }
 }
 
 /* a page with nothing above it: its name alone, on the same glass as the bar (portal-kit/pageBar.module.css) */
@@ -1219,7 +1222,7 @@
    enough that the words passing under it cannot be read */
 @media not ((min-width: 960px) and (hover: hover)) {
   .shell[data-mode="dark"] :is(.nav, .names) {
-    --glass: rgb(30 34 58 / 0.86);
+    --glass: rgb(30 34 58 / 0.95);
     --frost: blur(calc(20px + 16px * var(--frost-k))) saturate(1.6) brightness(1);
   }
 }
@@ -1308,12 +1311,20 @@
    { font: inherit }") loads after this sheet: on the tutor's phone bar they came out at 16 px and the
    names touched (measured 2026-12-02) */
 .nav .item {
-  font-size: 10.5px;
+  /* as large as the longest name ("Homework") can be in a fifth of the bar: 13, and smaller only on a narrower
+     phone. They were 10.5 and 10 (2027-01-01) */
+  font-size: 13px;
 }
 
-@media (max-width: 379px) {
+@media (max-width: 389px) {
   .nav .item {
-    font-size: 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  .nav .item {
+    font-size: 11px;
   }
 }
 

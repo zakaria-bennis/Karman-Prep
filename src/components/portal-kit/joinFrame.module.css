@@ -65,6 +65,20 @@
   white-space: normal;
 }
 
+/* on a phone the buttons stand under each other, each as wide as the pane, so every one has the room for its
+   words on one line; only a very long first name still wraps (founder, 2027-01-01) */
+@media (max-width: 699px) {
+  .actions.actions :is(a, button) {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 359px) {
+  .pane {
+    padding: 16px;
+  }
+}
+
 /* a link that did not work, said plainly above the choice */
 .problem {
   color: var(--down);

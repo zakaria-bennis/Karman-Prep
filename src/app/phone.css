@@ -1,0 +1,11 @@
+/* What every page does on a phone (founder, 2027-01-01), beside touch.css. Kept apart from globals.css, which the
+   calculator's tests require to stay unchanged. Nothing here reaches a laptop. */
+
+/* On its side a phone has its notch at the left or the right. The page's words keep clear of it; the scenery, which
+   is fixed, still fills the screen. The quiz keeps clear by itself. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body:not(:has([data-quiz-shell])) {
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
+}
