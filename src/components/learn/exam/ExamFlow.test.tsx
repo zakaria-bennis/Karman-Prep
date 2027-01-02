@@ -11,7 +11,7 @@ const actions = vi.hoisted(() => ({
   actionExamState: vi.fn(),
 }));
 const submit = vi.hoisted(() => ({
-  run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
+  run: (_timeUp?: boolean, _answers?: object[]) => Promise.resolve() as Promise<unknown>,
   ask: () => Promise.resolve(false),
   save: (_answers?: object[]) => Promise.resolve(),
 }));
@@ -80,7 +80,7 @@ vi.mock("./ExamModule", () => ({
   }) => {
     submit.ask = p.onAsk;
     submit.save = (answers = []) => p.onSave(answers);
-    submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
+    submit.run = (timeUp = false, answers = []) => p.onSubmit(answers, timeUp, signal);
     return (
       <>
         <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>
@@ -354,6 +354,34 @@ describe("a module handed in on another device while it is open here", () => {
   });
 
   // a slow line: this page's own last save arrives after its own hand-in, and is refused (blind test, 2027-01-01)
+  it("says it too when Submit is pressed with answers that came after that", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    const next = (ended: string) => ({
+      ok: true,
+      value: { ...moduleAt("2026-12-12T15:21:00.000Z", "rw2"), ended: { rw1: ended } },
+    });
+    const given = [
+      { questionId: "a", answer: "B", answeredAt: "2026-12-12T15:10:00.000Z" },
+      { questionId: "b", answer: "C", answeredAt: "2026-12-12T15:16:00.000Z" },
+      { questionId: "c", answer: "D", answeredAt: "2026-12-12T15:17:00.000Z" },
+    ];
+    sendSubmit.mockResolvedValue(next("2026-12-12T15:15:00.000Z"));
+    await act(async () => void (await submit.run(false, given)));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You submitted Section 1, Module 1 on another page or device. 2 answers on this device came after that and do not count. The clock of the next module is running."
+    );
+    cleanup();
+    // its own hand-in, and one the clock made: nothing to say
+    for (const timeUp of [false, true]) {
+      show(open("2026-12-12T15:32:00.000Z"));
+      sendSubmit.mockResolvedValue(next(timeUp ? "2026-12-12T15:16:30.000Z" : LATER));
+      await act(async () => void (await submit.run(timeUp, given)));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText(/^module rw2/)).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it("never says so of the module this page sent in itself", async () => {
     show(open("2026-12-12T15:32:00.000Z"));
     sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });

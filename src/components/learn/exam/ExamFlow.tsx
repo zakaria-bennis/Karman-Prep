@@ -127,6 +127,8 @@ export function ExamFlow({
   /** The module this page has sent in itself. A save still under way then is refused on a slow line: that is no
    *  other device (blind test, 2027-01-01: a student with one tab was told so). */
   const sentIn = useRef<string | null>(null);
+  /** What it sent in with that module by a press of Submit. */
+  const sentWith = useRef<readonly ExamAnswerInput[]>([]);
   const shown = useRef(placeOf(view));
   useEffect(() => void (shown.current = placeOf(view)));
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
@@ -194,6 +196,18 @@ export function ExamFlow({
 
   /** Goes on to where the exam is now, through the transition when it is over. */
   const moveTo = (next: SittingView) => {
+    // Submit pressed, and the module had been handed in elsewhere before these answers were given: they were gone
+    // without a word (blind test, 2027-01-02)
+    if (view?.stage === "module" && sentIn.current === view.module.key) {
+      const { key, title } = view.module;
+      const had = saved.current?.key === key ? saved.current.at : {};
+      const lost = next.ended?.[key] ? uncounted(view, sentWith.current, had, next) : 0;
+      if (lost) {
+        forgetOnDevice(`${view.sittingId}:${key}`);
+        setElsewhere({ title, lost });
+        return setView(next);
+      }
+    }
     const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
     if (next.stage === "done" && card && !prefersStill()) {
       setLeaving({ card, view: next });
@@ -333,6 +347,7 @@ export function ExamFlow({
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
             sentIn.current = view.module.key;
+            sentWith.current = timeUp ? [] : answers;
             const res = await sendSubmit(
               { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
               signal
