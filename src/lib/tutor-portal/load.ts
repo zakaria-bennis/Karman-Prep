@@ -29,7 +29,7 @@ import { finishedAt } from "./homework-done";
 import { seesHomework } from "./homework-seen";
 import { finishedSat, hasHomework } from "./homework-list";
 import { offNow } from "./homework-off";
-import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf, rows } from "./paged";
+import { again, allPages, chunks, dayIn, needed, neededOf, pagesOf } from "./paged";
 import { closedClassStudents, listedFamilies, unreadChats, unreadClasses } from "./unread-chats";
 import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { classesFrom } from "@/lib/tutor-pay/classes";
