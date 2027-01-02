@@ -207,7 +207,7 @@
   }
 
   :global([data-kp-mode="light"]) .columns {
-    background: rgb(243 241 246 / 0.86);
+    background: rgb(243 241 246 / 0.5);
   }
 
   .columns button {
