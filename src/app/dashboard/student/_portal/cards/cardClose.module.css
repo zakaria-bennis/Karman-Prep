@@ -202,11 +202,18 @@
     gap: 8px;
   }
 
-  .row > :first-child {
+  .row:has(.share) > :first-child {
     flex-basis: 100%;
   }
 
   .metals {
     gap: 8px;
+  }
+}
+
+/* the smallest phone: the metals give way, so the card itself is seen; the line under them says what the next one takes */
+@media (max-width: 359px) and (max-height: 640px) {
+  .metals {
+    display: none;
   }
 }
