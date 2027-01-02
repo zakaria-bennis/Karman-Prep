@@ -42,6 +42,25 @@ const place = (page: Page, n: number) =>
     .or(page.locator(`[aria-current="step"][aria-label^="Go to question ${n}"]`))
     .first();
 
+/** How many questions the open set has: said on a wide screen, and on a phone one dot for each. */
+async function total(page: Page) {
+  const said = page.getByRole("button", { name: /^Question 1 of \d+/ });
+  const name = (await said.count()) ? await said.first().ariaSnapshot() : "";
+  const many =
+    Number(name.match(/of (\d+)/)?.[1]) ||
+    (await page.locator('[aria-label^="Go to question"]').count());
+  expect(many).toBeGreaterThan(1);
+  return many;
+}
+
+/** The nth question is open and a student has seen it: Next does nothing for the first 0.4 seconds, so that a double
+ *  press skips none (SEEN_MS in quiz-shell/PrimaryAction.tsx), and a test is faster than that. By then the question
+ *  before it is gone too, with its answer box. */
+async function seen(page: Page, n: number) {
+  await expect(place(page, n)).toBeVisible();
+  await page.waitForTimeout(500);
+}
+
 /** Gives the open question an answer: the nth choice, or a number in the box. */
 async function give(page: Page, n: number) {
   const choices = page.getByRole("radiogroup", { name: "Answer choices" });
@@ -56,7 +75,7 @@ async function give(page: Page, n: number) {
 /** Answers every question of a set graded as it goes. Halfway the page is loaded again. */
 async function answerAll(page: Page, student: string, many: number) {
   for (let n = 1; n <= many; n++) {
-    await expect(place(page, n)).toBeVisible();
+    await seen(page, n);
     await give(page, n);
     await press(page, "Submit");
     await expect.poll(() => answersOf(student)).toBe(n);
@@ -132,20 +151,24 @@ test.describe("practice, from start to end", () => {
         const group = page.getByRole("button", { name: /^Linear equations, \d+ skills/ });
         if (await group.isVisible()) await group.click();
         await skill.click();
-        const start = page.getByRole("button", { name: "Start skill set" });
-        await start.last().click();
+        // a skill with few questions (the seed has four) says so on a card first; one with a whole set opens at once
+        const start = page.getByRole("button", { name: "Start skill set" }).last();
+        await expect(start.or(place(page, 1)).first()).toBeVisible();
+        if (await start.isVisible()) await start.click();
         await expect(place(page, 1)).toBeVisible();
-        const many = Number((await place(page, 1).innerText()).match(/of (\d+)/)?.[1]);
+        const many = await total(page);
         await answerAll(page, student, many);
       });
 
-      played("a time trial handed in with blanks", async (page, student) => {
+      played("a time trial, handed in only when it is whole", async (page, student) => {
         await openMath(page);
         await press(page, "Time trial");
         await press(page, "Start time trial");
         const on = page.getByRole("button", { name: /^(Next|Review)$/ });
+        await expect(place(page, 1)).toBeVisible();
+        const many = await total(page);
         for (let n = 1; n <= 3; n++) {
-          await expect(place(page, n)).toBeVisible();
+          await seen(page, n);
           await give(page, n);
           await on.click();
         }
@@ -155,11 +178,24 @@ test.describe("practice, from start to end", () => {
           .getByRole("button", { name: /^Question \d+,/ })
           .last()
           .click();
+        await seen(page, many);
         await on.click();
         await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible();
         await press(page, /^Submit round/);
+        await expect(page.getByText(`${many - 3} questions are left.`)).toBeVisible();
+        await page
+          .getByRole("button", { name: /^Question 4,/ })
+          .first()
+          .click();
+        for (let n = 4; n <= many; n++) {
+          await seen(page, n);
+          await give(page, n);
+          await on.click();
+        }
+        await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible();
+        await press(page, /^Submit round/);
         await expect(page.locator("[data-quiz-shell]")).toHaveCount(0, { timeout: 30_000 });
-        expect(await answersOf(student)).toBe(3);
+        expect(await answersOf(student)).toBe(many);
       });
     });
   }
