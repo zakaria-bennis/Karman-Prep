@@ -1,0 +1,92 @@
+[
+  {
+    "id": "phone-chat-keys",
+    "title": "Chat: you can see what you type",
+    "text": [
+      "On an iPhone the box you type in slid under the keyboard, so you wrote without seeing it.",
+      "The box and the send button now sit right above the keyboard, and the newest message stays in view."
+    ],
+    "picture": "phone-chat-keys.jpg"
+  },
+  {
+    "id": "phone-chat-questions",
+    "title": "Chat: picking a question to send",
+    "text": [
+      "The list floated in a narrow box and one of its choices dropped alone onto a second line.",
+      "It now fills the width and comes up from the bottom, its choices stay on one line, and you can swipe it down to close it."
+    ],
+    "picture": "phone-chat-questions.jpg"
+  },
+  {
+    "id": "phone-schedule-cancel",
+    "title": "Schedule: canceling a session",
+    "text": [
+      "Yes, cancel and Keep it were small, and Keep it did not look like a button.",
+      "They are now two full buttons of the same size."
+    ],
+    "picture": "phone-schedule-cancel.jpg"
+  },
+  {
+    "id": "phone-schedule-skills",
+    "title": "Schedule: what a session is about",
+    "text": [
+      "The skills of a booked session were cut off with dots.",
+      "Every skill is now written out in full, and Move and Cancel are bigger."
+    ],
+    "picture": "phone-schedule-skills.jpg"
+  },
+  {
+    "id": "phone-rewards-box",
+    "title": "Rewards: the mystery box",
+    "text": [
+      "Open and Wardrobe were small, with an empty hole under them.",
+      "The two buttons fill the card, and the hole is gone."
+    ],
+    "picture": "phone-rewards-box.jpg"
+  },
+  {
+    "id": "phone-rewards-passes",
+    "title": "Rewards: the passes",
+    "text": [
+      "The main button was only as wide as its words.",
+      "It now goes the full width of the card, like the main button on other screens."
+    ],
+    "picture": "phone-rewards-passes.jpg"
+  },
+  {
+    "id": "phone-rewards-share",
+    "title": "Rewards: sharing your cards",
+    "text": [
+      "The Share button was cut off at the bottom of the screen.",
+      "Share is always in view and full width, and you can swipe the box down to close it."
+    ],
+    "picture": "phone-rewards-share.jpg"
+  },
+  {
+    "id": "phone-rewards-gallery",
+    "title": "Skill cards on the smallest phones",
+    "text": [
+      "The 2D button and the Share button ran off the right edge, and the cards were tiny.",
+      "Everything fits, and the cards are about twice as big."
+    ],
+    "picture": "phone-rewards-gallery.jpg"
+  },
+  {
+    "id": "phone-trial",
+    "title": "The free trial",
+    "text": [
+      "Not now sat on top of the line that says when you are charged.",
+      "The charge line can be read before you choose, and the main button is full width."
+    ],
+    "picture": "phone-trial.jpg"
+  },
+  {
+    "id": "phone-settings",
+    "title": "Account: rows that open",
+    "text": [
+      "Nothing showed that a row opens another page.",
+      "Each row now has a small arrow at its end."
+    ],
+    "picture": "phone-settings.jpg"
+  }
+]
