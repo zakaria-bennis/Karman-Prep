@@ -131,7 +131,8 @@ test.describe("school main paths", () => {
         await expect(box.getByText(/after your school's last day, \w/)).toBeVisible();
         await box.getByLabel("Another day").fill(inDays(5));
         await expect(box.getByText(/after your school's last day/)).toHaveCount(0);
-        await box.getByText("Supporting details", { exact: true }).first().click();
+        // a skill the seed has questions in: with none, the box rightly stays open and says so
+        await box.getByText("Linear functions", { exact: true }).first().click();
         await box.getByRole("button", { name: /^Assign to 1, due/ }).click();
         await expect(box).toBeHidden(FIRST);
         expect(await sideways(teacher)).toBe(0);

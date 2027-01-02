@@ -46,6 +46,8 @@ for (const [size, use] of SIZES) {
 
     test("a window takes the keyboard, keeps it, and gives it back", async ({ page }) => {
       await page.goto("/admin/workshops");
+      // the developer badge of `next dev` ("1 issue") takes the keyboard as it pleases; no visitor ever has it
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
       const opener = page.getByRole("button", { name: "Add one" });
       await expect(opener).toBeVisible(FIRST);
       await opener.focus();
