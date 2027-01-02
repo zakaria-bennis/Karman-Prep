@@ -1,53 +1,11 @@
-/* The free practice test page on an iPad, a laptop and a large screen, tightened and not redesigned (founder,
-   2027-01-02): only empty space goes. Only this page loads this sheet (free-practice-test/page.tsx); nothing here
+/* The free practice test page on an upright iPad and in half a laptop's window (founder, 2027-01-02): each test's
+   button keeps its name on one line. Only this page loads this sheet (free-practice-test/page.tsx); nothing here
    reaches a phone. */
-@media (min-width: 641px) {
-  .ks .fpt.pg-sect {
-    min-height: min(100svh, 900px);
-    padding-top: clamp(52px, 7svh, 84px);
-    padding-bottom: clamp(36px, 6svh, 64px);
-  }
-  .ks .fpt :is(.fpt-say p, .fpt-in p, dd) {
-    text-wrap: pretty;
-  }
-}
 @media (min-width: 641px) and (max-width: 900px) {
-  .ks .fpt.pg-sect {
-    min-height: 0;
-  }
-  /* each test's button keeps its name on one line */
   .ks.lit .ftc .btn {
     gap: 8px;
     padding-inline: 18px;
     font-size: clamp(16px, 2.35vw, 19px);
     white-space: nowrap;
-  }
-}
-@media (min-width: 901px) and (max-height: 800px) {
-  .ks .ftc img {
-    height: 25svh;
-  }
-}
-/* the two tests whole, and under them the title of what is in the test */
-@media (min-width: 901px) {
-  .ks .pg-hero.fpt {
-    min-height: calc(100svh - clamp(52px, 7svh, 84px) - clamp(34px, 4.2vw, 58px) - 24px);
-    padding-top: 92px;
-    padding-bottom: 8px;
-  }
-  .ks .pg-hero.fpt .fpt-open {
-    gap: clamp(14px, 2.4svh, 32px);
-  }
-  .ks .pg-hero.fpt + .fpt.pg-sect {
-    min-height: 0;
-  }
-  .ks .pg-hero.fpt + .pg-sect .rv,
-  .ks .pg-hero.fpt + .pg-sect .rv > :last-child {
-    opacity: 1;
-    transform: none;
-  }
-  /* the words and the report start on one line */
-  .ks .fpt-side {
-    align-items: start;
   }
 }

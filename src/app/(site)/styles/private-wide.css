@@ -1,68 +1,9 @@
-/* Private tutoring on an iPad, a laptop and a large screen, tightened and not redesigned (founder, 2027-01-02). Every word,
-   price and picture stays. Only this page loads this sheet (private-tutoring/page.tsx), beside the phone's
-   (plans-phone.css); nothing here reaches a phone. */
+/* Private tutoring on an upright iPad and in half a laptop's window (founder, 2027-01-02). Every word, price and picture
+   stays. Only this page loads this sheet (private-tutoring/page.tsx), beside the phone's (plans-phone.css); nothing
+   here reaches a phone. */
 
-@media (min-width: 641px) {
-  .ks .pv-hero ~ .pg-sect {
-    padding-top: clamp(64px, 9svh, 96px);
-    padding-bottom: clamp(40px, 6svh, 64px);
-  }
-  /* the top of the next section's picture is there under the opening before the page is scrolled */
-  .ks .pv-trust > .pg-in.rv {
-    opacity: 1;
-    transform: none;
-  }
-  .ks .pv-points b {
-    text-wrap: balance;
-  }
-}
-/* a tall window is not filled for its own sake */
-@media (min-width: 641px) and (orientation: portrait), (min-width: 1720px) {
-  .ks .pv-hero ~ .pg-sect {
-    min-height: min(100svh, 980px);
-  }
-}
-@media (min-width: 1000px) {
-  .ks .pv-hero ~ .pv-trust.pg-sect {
-    min-height: 0;
-  }
-}
-@media (min-width: 1000px) and (max-width: 1239px) {
-  .ks .pv-plan {
-    gap: 12px;
-  }
-  .ks .pv-pane {
-    gap: 8px;
-    padding: 14px 16px;
-  }
-  .ks .pv-miss,
-  .ks .pv-work {
-    min-height: 42px;
-  }
-}
-/* under the calendar, the three things to know stand side by side, as wide as it is */
-@media (min-width: 641px) and (max-width: 1239px) {
-  .ks .pv-open > .pv-points {
-    width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-rows: auto auto;
-    gap: 0 clamp(20px, 3vw, 36px);
-    margin-top: 8px;
-  }
-  .ks .pv-open > .pv-points li {
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    row-gap: 6px;
-  }
-  .ks .pv-open > .pv-points b {
-    font-size: clamp(19px, 2.2vw, 25px);
-  }
-}
-/* what the parent hears, on an upright iPad: the words and the phone side by side, on one screen */
+/* what the parent hears: the phone beside its words */
 @media (min-width: 641px) and (max-width: 999px) {
-  .ks .pv-hero ~ .pg-sect {
-    min-height: 0;
-  }
   .ks .pv-trust .pg-in.pv-two {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: clamp(28px, 5vw, 56px);
@@ -76,30 +17,9 @@
     padding: 4px 0 5px;
     font-size: 13px;
   }
-  /* the free call: the fields and the button in one column, the day and the time beside them, as on a laptop */
-  .ks .cf.cf {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: 540px;
-    gap: 16px;
-  }
-  .ks .cf-end {
-    grid-row: 2;
-  }
-  .ks .cf-when {
-    grid-area: 1 / 2 / span 2;
-    order: 0;
-    contain: size;
-    min-height: 100%;
-  }
-  .ks .cf-when .sp-times[data-quarters] {
-    max-height: none;
-  }
+  /* the free call: its button is as wide as any other on the site, in the middle under the fields */
   .ks .cf-end .btn {
-    padding-inline: 14px;
-    white-space: nowrap;
-  }
-  .ks .cf-when .sp-times[data-quarters] button {
-    font-size: 14px;
+    justify-self: center;
+    padding-inline: 44px;
   }
 }

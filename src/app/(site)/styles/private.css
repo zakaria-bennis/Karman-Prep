@@ -43,8 +43,7 @@
   line-height: 1.1;
 }
 .ks.lit .pv-hero h1 {
-  /* in four even lines beside the curriculum */
-  font-size: clamp(34px, 3.3vw, 47px);
+  font-size: clamp(34px, 3.5vw, 52px);
   line-height: 1.08;
 }
 .ks .pv-hero .lede {
@@ -212,17 +211,26 @@
   }
 }
 @media (min-width: 1000px) {
-  /* the top of the next section's picture shows under the opening */
   .ks .pg-hero.pv-hero {
-    min-height: calc(91svh - 34px);
+    min-height: 100svh;
     padding-top: 92px;
-    padding-bottom: 8px;
+    padding-bottom: 20px;
+  }
+  /* the title in four even lines: it may reach into the room before the curriculum */
+  .ks .pv-hero h1 {
+    width: calc(100% + clamp(28px, 4vw, 72px));
   }
   .ks .pg-in.pv-two {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   }
   .ks .pv-trust .pv-two {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  }
+}
+/* a low laptop screen holds the whole opening */
+@media (min-width: 1000px) and (max-height: 780px) {
+  .ks.lit .pv-hero h1 {
+    font-size: 44px;
   }
 }
 /* the parent's phone: Messages (.txt, painted.css) with smaller words, as more is said here; its blue is the deeper
