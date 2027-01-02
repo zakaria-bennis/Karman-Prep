@@ -23,7 +23,13 @@ export async function schoolCounts(): Promise<SchoolCounts | null> {
           .range(from, to)
       ),
       readAllCounted<{ school_id: string }>((from, to, count) =>
-        db.from("school_classes").select("school_id", count).order("id").range(from, to)
+        db
+          .from("school_classes")
+          .select("school_id", count)
+          // a closed class is not one of the school's classes, there or here
+          .is("archived_at", null)
+          .order("id")
+          .range(from, to)
       ),
     ]);
     const bySchool = (all: { school_id: string }[]) => {

@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useDraft } from "@/app/admin/_portal/draft";
-import { STATUS_WORD } from "@/lib/admin/question-list";
+import { STATUS_WORD } from "@/lib/admin/reach";
 import { CSV_HEADERS, ImportResultBanner, manyQuestions } from "@/components/admin/BulkImportPanel";
 import { WbPill } from "@/components/admin/workbench";
 import { readQuestions } from "@/lib/question-bank/read-file";

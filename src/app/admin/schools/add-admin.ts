@@ -7,6 +7,7 @@ import { provenEmail } from "@/lib/auth/proven-email";
 import { sendInviteEmail } from "@/lib/school/email";
 import { saveInvite } from "@/lib/school/invites";
 import { tellRole } from "@/lib/school/member-news";
+import { closeInvites } from "@/lib/school/teachers";
 
 /** Why this person can't run it: one account opens one school (lib/school/access.ts), and they are at another that is
  *  open. Null when they can. */
@@ -63,6 +64,8 @@ export async function addAdmin(
       );
     if (error) console.error("[schools] admin not added:", error.message);
     if (error) return null;
+    // the school may have invited them already: they are in now, and no longer waited for
+    await closeInvites(school.id, email);
     await tellRole(userId, { from: "Karman support", school, admin: true });
     return `${email} is now an administrator. They sign in at karmanprep.com/school.`;
   }
