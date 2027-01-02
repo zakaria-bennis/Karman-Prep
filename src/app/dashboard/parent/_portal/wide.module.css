@@ -108,6 +108,11 @@
     min-height: 0;
   }
 
+  /* a card's heading is the size it is in the other portals */
+  .portal .halves :is(.paneHead, .practiced, .homework) > h2 {
+    font-size: 20px;
+  }
+
   .portal .scoreNow [role="slider"] {
     min-height: 168px;
   }
@@ -134,6 +139,10 @@
     grid-template-rows: none;
     grid-auto-rows: minmax(min-content, 1fr);
     max-height: 580px;
+  }
+
+  .portal .halves > section {
+    padding: 24px;
   }
 
   .portal .practiced:has(ul) {
