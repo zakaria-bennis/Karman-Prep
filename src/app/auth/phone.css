@@ -18,6 +18,12 @@
     -webkit-touch-callout: none;
   }
 
+  /* "Resend" is as tall as a thumb, in the same room */
+  .ks .cb .cl-formResendCodeLink {
+    min-height: 44px;
+    margin-block: -9px;
+  }
+
   /* the password's rules, two beside each other: the button stays near the field they are about */
   .ks .cb .cb-pw {
     gap: 6px 8px;
@@ -104,9 +110,17 @@
     margin-bottom: 12px;
   }
   .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
-    min-height: calc(36svh - 76px);
+    min-height: calc(30svh - 76px);
+  }
+  .ks.lit .cb[data-page="up"]:not([data-email]) .cb-hello {
+    min-height: calc(38svh - 84px);
   }
   .ks .cb .cb-foot {
     margin-top: 0;
+  }
+  /* the way back and the other door sit close under the button: one screen holds them all */
+  .ks .cb[data-email] .cb-foot,
+  .ks .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-foot {
+    gap: 0;
   }
 }

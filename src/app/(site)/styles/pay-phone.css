@@ -11,15 +11,38 @@
     -webkit-touch-callout: none;
   }
   /* the main button: the height a phone gives one, and the card's whole width */
-  .ks.lit :is(.rs, .co, .pp-paid, .pick) .btn {
+  .ks.lit :is(.rs, .co, .pp-paid, .pk, .ob-link, .rs-to-parent) .btn {
     min-height: 56px;
   }
-  .ks.lit .rs-done > .btn {
+  .ks.lit :is(.rs-done > .btn, .ob-link > .btn) {
     width: 100%;
     justify-content: center;
   }
-  .ks .rs-sum {
+  .ks :is(.rs-sum, .co-sum span, .pp-bill dt) {
     text-wrap: balance;
+  }
+  .ks .co .co-info {
+    margin-left: 0;
+    text-wrap: pretty;
+  }
+  /* "Send this to my parent" is as wide as the card it belongs to */
+  .ks .rs-to-parent {
+    justify-items: stretch;
+  }
+  .ks.lit .rs-to-parent .btn {
+    justify-content: center;
+  }
+  /* Back begins where the words above it begin; Change sits in its line without pushing the lines apart */
+  .ks .rs-back {
+    margin-left: -16px;
+  }
+  .ks .rs-change {
+    margin-block: -12px;
+  }
+
+  /* the payment did not load: no empty room where the card would be */
+  .ks .co:has(.co-again) .co-fields {
+    min-height: 0;
   }
 
   /* the promotion code: its box and its Apply stay inside the card */

@@ -6,3 +6,6 @@ html[data-keys] body {
 html[data-keys] .ks.ks.lit .hd {
   position: absolute;
 }
+html[data-keys] .ks.ks.lit .hd::before {
+  display: none;
+}
