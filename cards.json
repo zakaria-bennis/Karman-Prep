@@ -1,0 +1,38 @@
+[
+  {
+    "id": "phone-daily-today",
+    "title": "Today: both tasks on the first screen",
+    "text": [
+      "The Daily 10 was hidden behind the menu, and the Challenge card broke its sentence over two lines.",
+      "The Challenge and the Daily 10 both stand on the first screen, each with one line of words."
+    ],
+    "picture": "today.jpg"
+  },
+  {
+    "id": "phone-daily-homework",
+    "title": "Homework: the day's work comes first",
+    "text": [
+      "Suggestions filled the first screen, so the day's work started below the menu.",
+      "The day's work is right there. The suggestions wait under it. This is how Today already treats the next workshop on a phone."
+    ],
+    "picture": "homework.jpg"
+  },
+  {
+    "id": "phone-daily-week",
+    "title": "The week: one task per line",
+    "text": [
+      "Names were squeezed into two columns over three lines, with big holes between the days.",
+      "Each task has its own line with its whole name, and the empty days take one short line."
+    ],
+    "picture": "week.jpg"
+  },
+  {
+    "id": "phone-daily-small-phone",
+    "title": "The smallest phones: the streak fits",
+    "text": [
+      "On a small phone the streak lay over the word Homework.",
+      "Both fit side by side."
+    ],
+    "picture": "small-phone.jpg"
+  }
+]
