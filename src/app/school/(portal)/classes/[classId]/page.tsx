@@ -125,6 +125,7 @@ export default async function ClassPage({
     <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={`${s.page} ${g.page}`}>
         <Head
+          under
           title={cls.name}
           back={back}
           actions={

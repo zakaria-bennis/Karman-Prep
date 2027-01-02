@@ -227,6 +227,7 @@
 
 @media (max-width: 719px) {
   .frame.frame .gear {
+    flex: none;
     width: 44px;
     padding: 0;
   }
@@ -685,6 +686,25 @@
 @media (max-width: 719px) {
   .askEnd > button {
     flex: 1 1 auto;
+  }
+
+  /* buttons beside a field or each other fill the line they stand in */
+  .join .inline {
+    justify-self: stretch;
+  }
+
+  .inline > .input {
+    flex-grow: 999;
+  }
+
+  .inline > :is(button, a) {
+    flex: 1 1 auto;
+  }
+
+  /* a rare thing is still something to press: its word is the size of every other button's */
+  .frame .minor {
+    border-radius: 12px;
+    font-size: 16px;
   }
 }
 

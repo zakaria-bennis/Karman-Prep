@@ -188,3 +188,36 @@
   font-size: 16px;
   font-weight: 600;
 }
+
+/* a phone: an email has the whole line, and what can be done about it the next; the list to pick from ends where
+   the panel's words do */
+@media (max-width: 719px) {
+  /* a row's wash goes past the words, which stand in line with the panel's name */
+  .list.list {
+    margin-inline: -8px;
+  }
+
+  .hand select {
+    max-width: none;
+  }
+
+  .hand:has(> .both) {
+    gap: 0;
+  }
+
+  .hand:has(> .both) > :first-child {
+    flex-basis: 100%;
+  }
+
+  .both {
+    margin-left: -12px;
+  }
+
+  .does > button {
+    flex: 1 1 auto;
+  }
+
+  .does .last {
+    margin-left: 0;
+  }
+}

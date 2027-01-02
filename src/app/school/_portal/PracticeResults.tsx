@@ -91,6 +91,7 @@ export function PracticeResults({
   return (
     <div className={s.page}>
       <Head
+        under
         title={title}
         back={{ href: `/school/classes/${classId}`, label: className }}
         actions={

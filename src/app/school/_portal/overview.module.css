@@ -172,3 +172,16 @@
     transform: none;
   }
 }
+
+/* one under the other there is nothing to be as tall as */
+@media (max-width: 719px) {
+  .stack .card {
+    gap: 12px;
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .big {
+    font-size: 40px;
+  }
+}

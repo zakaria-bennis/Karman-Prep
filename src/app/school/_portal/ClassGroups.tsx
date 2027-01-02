@@ -257,7 +257,7 @@ function OneStudent({
           trigger={(ask) => (
             <button
               type="button"
-              className={`${s.minor} ${g.last}`}
+              className={`${s.minor} ${g.rare} ${g.last}`}
               data-tone="danger"
               onClick={ask}
             >

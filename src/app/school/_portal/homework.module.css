@@ -105,3 +105,31 @@
     justify-self: center;
   }
 }
+
+/* a phone: a smaller ring, and every line beside it */
+@media (max-width: 719px) {
+  .side.side {
+    gap: 4px 16px;
+  }
+
+  .side > :first-child {
+    width: 104px;
+    height: 104px;
+  }
+
+  .side:has(> .sort) > :first-child {
+    grid-row: 1 / 4;
+  }
+
+  .side > :first-child b {
+    font-size: 28px;
+  }
+
+  .due {
+    font-size: 20px;
+  }
+
+  .side > button {
+    margin-top: 8px;
+  }
+}

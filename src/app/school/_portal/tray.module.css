@@ -46,3 +46,24 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
+
+/* on a phone it is as wide as what it stands over, in one line; more than fits slides under the finger, and the
+   word cut at the edge says so */
+@media (max-width: 719px) {
+  .tray.tray.tray {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    justify-self: stretch;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .tray.tray.tray button {
+    flex: 1 0 auto;
+    max-width: none;
+    padding-inline: 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

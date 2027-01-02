@@ -121,6 +121,7 @@ export default async function AssignmentPage({
   return (
     <div className={s.page}>
       <Head
+        under
         title={plainTitle(a.title)}
         back={{ href: "/school/homework", label: "Homework" }}
         actions={

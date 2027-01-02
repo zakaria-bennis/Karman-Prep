@@ -122,6 +122,7 @@ export function PracticeWatch({
   return (
     <div className={`${s.page} ${p.watch}`}>
       <Head
+        under
         title={title}
         back={{ href: `/school/classes/${classId}`, label: className }}
         actions={
