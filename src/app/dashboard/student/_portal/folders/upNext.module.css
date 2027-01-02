@@ -113,6 +113,17 @@
   text-align: center;
 }
 
+/* a phone's words are its three sizes */
+@media (max-width: 699px) {
+  .first small {
+    font-size: 13px;
+  }
+
+  .first b {
+    font-size: 16px;
+  }
+}
+
 @media (min-width: 960px) {
   .strip.strip {
     display: grid;

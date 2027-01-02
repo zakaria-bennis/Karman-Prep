@@ -1006,17 +1006,18 @@
     padding: 0 6px;
   }
 
-  .col:has(li, .colClass) {
-    padding-bottom: 8px;
-  }
-
   .homework .col .list {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
+  /* an empty day is its name and nothing under it */
   .homework .col .list:empty {
     display: none;
+  }
+
+  .homework .col .list:not(:empty) {
+    margin-bottom: 8px;
   }
 
   .homework .colHead {
