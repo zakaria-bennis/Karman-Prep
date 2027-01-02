@@ -90,8 +90,9 @@ export function savedModeScript(dark: boolean): string {
   return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)};if(new URLSearchParams(location.search).get("night")==="0")m="light";var d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}window.__kpStill&&window.__kpStill(m)}catch(e){}})();`;
 }
 
-/** The screens that stand on today's place. */
-const PLACE_PATHS = "^/(dashboard|learn|tutor|school|admin)(/|$)";
+/** The screens on today's place whose words come with the page. The tutor's are not: theirs still wait for the page's
+ *  code, and the picture, fetched before it, held them back half a second (add them once the server draws them). */
+const PLACE_PATHS = "^/(dashboard|learn|school|admin)(/|$)";
 /** Today's still picture is asked for with the page. Named only in the stylesheet, a phone found it last, after every
  *  script, and drew it in strips over five seconds (phone speed, 2027-01-02). The student's own light is the account's,
  *  which savedModeScript says a moment later where this browser keeps none. The sizes are places.css's. */
