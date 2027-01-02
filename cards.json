@@ -70,5 +70,14 @@
       "The ways in stand the same distance apart, and the last link has room under it."
     ],
     "picture": "wide-forgot.jpg"
+  },
+  {
+    "id": "wide-signup-quiet-buttons",
+    "title": "After paying for a seat, on a laptop: one yellow button, the next step",
+    "text": [
+      "Up to three yellow buttons stood under each other, and none of them said which comes first.",
+      "Only the next step is yellow. With a score report that is \"Choose the PDF\" (left). With the placement exam it is \"Send Amira the link\" (right). The others stay, only quieter."
+    ],
+    "picture": "wide-quiet-buttons.jpg"
   }
 ]
