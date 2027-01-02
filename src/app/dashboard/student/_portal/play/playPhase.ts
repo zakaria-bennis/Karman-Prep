@@ -1,6 +1,5 @@
 // What the player can be showing (PlayLayer.tsx), and the small questions it asks of an opened activity.
 import { failedToReach, isOnline } from "@/lib/connection/online";
-import { actionBeginTrial } from "@/app/learn/play-actions";
 import { actionResumeRun } from "@/app/learn/quiz-run-actions";
 import type { RunView } from "@/lib/assembler/run-types";
 import { SET_SIZE } from "@/lib/play/mastery";
@@ -56,15 +55,6 @@ export function shortSet(request: PlayRequest, opened: Opened): PlacardOf | null
 /** Whether an ending is a finished task: a time trial needs half its questions answered. */
 export const countsAsDone = (end: EndView) =>
   end.activity !== "trial" || halfAnswered(end.answered ?? end.total, end.total);
-
-/** Tells the server the round has begun, asked twice. Should neither get through, the round still counts:
- *  its time comes with its answers. */
-export async function beginOnServer(runId: string) {
-  for (let tries = 0; tries < 2; tries++) {
-    const r = await actionBeginTrial({ runId }).catch(() => null);
-    if (r?.ok) return;
-  }
-}
 
 /** How the activity on screen would reopen after a reload (resume.ts); null when it is not kept. */
 export function reopenOf(request: PlayRequest, opened: Opened): Reopen | null {

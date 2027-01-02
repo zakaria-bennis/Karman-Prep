@@ -54,7 +54,7 @@ describe("the portals", () => {
     "src/app/school/_portal/bits.tsx",
     "src/app/admin/_portal/AdminPortal.tsx",
     "src/components/quiz-flows/FlowStage.tsx",
-    "src/components/learn/LearnLayout.tsx",
+    "src/components/learn/LearnBar.tsx",
   ];
 
   it.each(heads)("%s uses the one bar", (file) => {

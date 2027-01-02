@@ -291,6 +291,22 @@ describe("the Exams page", () => {
       "Exams 6 to 20"
     );
   });
+  it("still counts Exam 1 among those after the placement exam while that one is under way", () => {
+    const list = data({ done: 0, limit: 5 });
+    list.exams = list.exams.map((e) =>
+      e.form === 99
+        ? { ...e, status: "in-progress", total: null, reading: null, math: null, completedAt: null }
+        : e.form === formOfShown(1)
+          ? { ...e, status: "next" }
+          : e
+    );
+    list.running = 99;
+    list.next = formOfShown(1);
+    show(list);
+    expect(screen.getByRole("region", { name: "Exams after the placement exam" }).textContent).toBe(
+      "Exams 1 to 5Open after the placement exam"
+    );
+  });
 });
 
 describe("every exam taken (gap G33)", () => {

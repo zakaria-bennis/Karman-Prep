@@ -401,17 +401,18 @@ export function nextEndless(
   return best?.id ?? null;
 }
 
-/** When the set of this scope was handed in, if it was. */
+/** When the set of this scope was handed in, if it was: one with no answer in it at all does not count. */
 async function handedInAt(clerkId: string, scope: string): Promise<string | null> {
   const { data, error } = await db()
     .from("quiz_runs")
-    .select("completed_at")
+    .select("completed_at, result")
     .eq("student_id", clerkId)
     .eq("scope", scope)
     .not("completed_at", "is", null)
-    .limit(1);
+    .limit(20);
   if (error) throw new Error("Saved run could not be loaded");
-  return (data?.[0]?.completed_at as string | undefined) ?? null;
+  const sets = (data ?? []) as { completed_at: string; result: { answered?: number } | null }[];
+  return sets.find((s) => s.result?.answered !== 0)?.completed_at ?? null;
 }
 
 /**

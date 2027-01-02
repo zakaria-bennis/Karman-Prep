@@ -38,11 +38,13 @@ export async function reservingAccount(): Promise<Buyer | null> {
   return me && !me.viewing && !me.staff ? { clerkId: me.clerkId, email: me.email } : null;
 }
 
-export async function reserveProfile(): Promise<BuyerProfile | null> {
+/** `record`: make a new account's record. A page that only fills in a name leaves it: nobody was asked yet whether they
+ *  are the student. */
+export async function reserveProfile({ record = true } = {}): Promise<BuyerProfile | null> {
   const { userId } = await safeAuth();
   if (!userId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
-  await ensureUserRow(clerkId);
+  if (record) await ensureUserRow(clerkId);
   const { data } = await untypedAdmin()
     .from("users")
     .select(

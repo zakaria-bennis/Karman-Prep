@@ -1,4 +1,7 @@
 // Karman-original fixture questions (rule 45: never imported from College Board material).
+import { FIGURE_SAMPLES } from "@/app/dev/glass-tints/figure-questions";
+import { FIGURE_SPEC_VERSION } from "@/lib/figures/engine/spec";
+import { curve } from "@/lib/generator/math/core/figures";
 import type { StudentQuizQuestion, StudentQuizReview } from "../../../src/types/quiz";
 
 type Seed = Partial<StudentQuizQuestion> & {
@@ -131,6 +134,22 @@ export const FIXTURE = [
     explanation:
       "The ratio is 3 to 2, so 8 cups of milk need $8 \\times \\frac{3}{2} = 12$ cups of flour.",
   }),
+  // the same words with no passage of their own, as the bank keeps most: side by side on a wide screen, one
+  // under the other on a tablet held upright
+  make({
+    id: "rw-one",
+    subject: "reading",
+    topic_cluster: "Command of evidence",
+    question_text: `${PASSAGE}\n\nWhich choice best states the caution that some club members raise?`,
+    choices: [
+      "The fixtures may be brighter than the lights they replaced.",
+      "Drier weather may explain the higher counts.",
+      "The park is too far from the city.",
+      "Counting stars by eye is less reliable.",
+    ],
+    correct: "B",
+    explanation: "The last sentence says the counts might also reflect drier weather.",
+  }),
 ];
 
 // Table answer choices for the "table" question.
@@ -161,6 +180,142 @@ FIXTURE[3].q.answer_choices = FIXTURE[3].q.answer_choices.map((c, i) => ({
   choice_text: "",
   choice_table_data: { header_row: ["$x$", "$y$"], rows: tables[i] },
 }));
+
+const factors = (a: number) => `$h(x) = -3(x - ${a})(x + 7)^2$`;
+const system = (a: string) =>
+  `$\\begin{cases} r + s = 340 \\\\ ${a}r + 0.35s = 127.25 \\end{cases}$`;
+/** Answers wider than a phone at the largest text: a product, points, a system, a sum. */
+/** Words that are held together and are wider than a narrow phone at the largest text. */
+export const WIDE_WORDS = [
+  make({
+    id: "wide-words",
+    question_text:
+      "A circle has an area of $2916\\pi$ square centimeters. The Allentown-Bethlehem-Easton dendrochronologist—who drew it—asks for its radius in centimeters.",
+    choices: ["$54$ square centimeters", "$108$ cubic millimeters", "54", "$1,458$"],
+    correct: "A",
+    explanation: "Take the square root.",
+  }),
+];
+
+export const WIDE_MATH = [
+  make({
+    id: "wide",
+    question_text:
+      "The graph of $h(x) = (x - 5)^2(x + 8)(x - 14)^2(x^2 + 9)$ is shown. Which of these is another way to write it?",
+    choices: [factors(5), "$(-5, 3), (0, -7), (9, 16)$", system("0.45"), "$h(x) = 8x^2 + 6x + 15$"],
+    correct: "A",
+    explanation: "Multiply the factors.",
+  }),
+];
+
+const steps = make({
+  id: "wide-steps",
+  question_text:
+    "If $\\frac{5}{8}(n - 3) - 44 = \\frac{7}{8}(n - 3) + 52$, which equation has the same solution?",
+  choices: [
+    "$(n + 6)^2 + (n - 9)^2 = 41$",
+    "$(n - 6)^2 + (n + 9)^2 = 7$",
+    "$(n + 6)^2 + (n - 9)^2 = 7$",
+    "$(n - 6)^2 + (n + 9)^2 = 41$",
+  ],
+  correct: "A",
+  explanation: "Work it out line by line.",
+});
+/** A long formula in the question, in a step and in the answers as the explanation repeats them. */
+export const WIDE_STEPS = [
+  {
+    ...steps,
+    key: {
+      ...steps.key,
+      studentAnswer: "B",
+      explanation_parts: {
+        v: 2,
+        next: "Look at the signs first.",
+        parts: {
+          a: { in: "A", words: "(n + 6)^2 + (n - 9)^2" },
+          b: { in: "B", words: "(n - 6)^2 + (n + 9)^2" },
+        },
+        steps: [
+          {
+            out: ["B", "D"],
+            say: "The signs of choices B and D are turned around.",
+            lead: "Compare the left sides",
+            math: "\\begin{aligned}&(n-(-6))^2+(n-9)^2=41\\\\&(n+6)^2+(n-9)^2=41\\end{aligned}",
+            tint: { b: "bad" },
+          },
+        ],
+        wrong: [
+          { answer: "B", say: "Choice B turns the signs around.", tint: { b: "bad" } },
+          { answer: "C", say: "Choice C ends in 7.", tint: { a: "bad" } },
+          { answer: "D", say: "Choice D turns the signs around.", tint: { a: "bad" } },
+        ],
+        meanings: [],
+      },
+    } as StudentQuizReview,
+  },
+];
+
+/** Every sign that a question turns on, in the words, on a line of its own, in an answer and in an explanation. */
+export const SIGNS = [
+  make({
+    id: "signs",
+    question_text:
+      "If $y = 2x + k$ and $x - 3 \\le 5$, which equation must be true when $k \\ge -4$ and $z \\ne 7$?\n\n$$\\sqrt{x + 9} = \\frac{x - 1}{2}$$",
+    choices: [
+      "$y = -2x + 3^{n - 1}$",
+      "$y \\ge \\sqrt{2x + 1}$",
+      "$y \\le \\frac{3}{4} + x^{-2}$",
+      "$a_{n + 1} = \\frac{x + 5}{y = 1}$",
+    ],
+    correct: "A",
+    explanation:
+      "Put $k = 3^{n - 1}$ into $y = 2x + k$. Then $x - 3 \\le 5$ and $k \\ge -4$, so $\\sqrt{x + 9} = \\frac{x - 1}{2}$.",
+  }),
+];
+
+const two = FIGURE_SAMPLES.histograms;
+const graphs = make({
+  id: "two-graphs",
+  question_text: two.text,
+  choices: two.choices,
+  correct: "B",
+  explanation: two.why,
+});
+/** Two graphs side by side, laid out at the width they get. */
+export const TWO_GRAPHS = [
+  { ...graphs, q: { ...graphs.q, figure_kind: "chart" as const, figure_spec: two.spec } },
+];
+
+/** A curve on a coordinate plane, laid out again for a narrow pane. */
+const planeFrame = { x: [-2, 6] as [number, number], y: [-4, 6] as [number, number], step: 1 };
+const plane = make({
+  id: "plane",
+  question_text:
+    "The graph of $y = g(x)$ is shown. For what value of $x$ does $g(x)$ reach its minimum?",
+  choices: ["−3", "0", "2", "4"],
+  correct: "C",
+  explanation: "The curve turns at (2, −3).",
+});
+export const PLANE = [
+  {
+    ...plane,
+    q: {
+      ...plane.q,
+      figure_kind: "graph" as const,
+      figure_spec: {
+        version: FIGURE_SPEC_VERSION,
+        type: "plane" as const,
+        frame: { ...planeFrame, xLabel: "x", yLabel: "y" },
+        parts: [
+          curve("g", "y=(x-2)^2-3", (x) => (x - 2) ** 2 - 3, planeFrame),
+          { kind: "point" as const, id: "V", x: 2, y: -3, on: ["g"] },
+        ],
+        labels: [{ text: "(2, −3)", on: "V" }],
+        marks: [],
+      },
+    },
+  },
+];
 
 /** A longer set of simple items for navigator and progress tests. */
 export function longSet(length: number) {

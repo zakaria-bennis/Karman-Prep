@@ -15,15 +15,28 @@ import {
 import type { StudentQuizQuestion } from "@/types/quiz";
 import type { AnnotationContextValue } from "./annotation-context";
 import type { PencilContextValue, PencilTool } from "./pencil-context";
+import type { QuizShellProps } from "./quiz-shell-props";
 import { TEXT_SIZES } from "./MoreMenu";
 
 /** loadedFor: the attempt whose saved work has been read; nothing is saved before that. */
 type State = { workspaces: Record<string, QuestionWorkspace>; loadedFor: string | null };
 type Act =
+  | { answers: Readonly<Record<string, string | null>> }
   | { questionId: string; action: WorkspaceAction }
   | { load: State["workspaces"]; key: string };
 function reduce(state: State, act: Act): State {
   if ("load" in act) return { workspaces: act.load, loadedFor: act.key };
+  if ("answers" in act) {
+    const changed = Object.entries(act.answers).filter(
+      ([id, answer]) => (state.workspaces[id]?.answer ?? null) !== answer
+    );
+    if (!changed.length) return state;
+    const workspaces = changed.reduce(
+      (all, [id, value]) => workspaceReducer(all, id, { type: "answer", value }),
+      state.workspaces
+    );
+    return { ...state, workspaces };
+  }
   return { ...state, workspaces: workspaceReducer(state.workspaces, act.questionId, act.action) };
 }
 
@@ -37,19 +50,20 @@ function readSize(): number {
   }
 }
 
-export function useShellState({
-  attemptKey,
-  q,
-  mode,
-  locked,
-  saved: initialSaved,
-}: {
-  attemptKey: string;
-  q: StudentQuizQuestion | undefined;
-  mode: QuizMode;
-  locked: boolean;
-  saved?: Record<string, "bookmark" | "tutor_flag">;
-}) {
+export function useShellState(
+  {
+    attemptKey,
+    q,
+    mode,
+    locked,
+  }: {
+    attemptKey: string;
+    q: StudentQuizQuestion | undefined;
+    mode: QuizMode;
+    locked: boolean;
+  },
+  { saved: initialSaved, answers }: Pick<QuizShellProps, "saved" | "answers"> = {}
+) {
   const [state, dispatch] = useReducer(reduce, { workspaces: {}, loadedFor: null });
   const [saved, setSaved] = useState(initialSaved ?? {});
   const [pencilOn, setPencilOnState] = useState(false);
@@ -87,6 +101,10 @@ export function useShellState({
   useEffect(() => {
     if (state.loadedFor === attemptKey) saveWorkspaces(attemptKey, state.workspaces);
   }, [attemptKey, state.workspaces, state.loadedFor]);
+  // the same questions answered on another device meanwhile (ExamModule.tsx)
+  useEffect(() => {
+    if (answers) dispatch({ answers });
+  }, [answers]);
   useEffect(() => setTextSizeState(readSize()), []);
   useEffect(() => setPickOffer(null), [q?.id]);
 
@@ -174,6 +192,7 @@ export function useShellState({
     penSeen,
     pickOffer,
     pencil,
+    routing,
     annotations,
     textSize,
     setTextSize(size: number) {
