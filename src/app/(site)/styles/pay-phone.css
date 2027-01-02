@@ -57,9 +57,28 @@
   .ks.lit .co .co-code input {
     width: 0;
   }
+
+  /* a way of paying: its price goes under its name only when large letters leave the name too little room */
+  .ks .rs-pay label {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+  .ks .rs-pay label > span {
+    flex: 1 1 7.5em;
+  }
+  .ks .rs-pay label > small {
+    flex: 0 0 100%;
+  }
 }
 @media (max-width: 359px) {
+  .ks.lit :is(.rs, .co, .pp-paid, .pk, .ob-link, .rs-to-parent) .btn {
+    padding-inline: 16px;
+  }
   .ks .co-code button {
     padding-inline: 16px;
+  }
+  .ks .rs-dates {
+    gap: 8px 6px;
   }
 }

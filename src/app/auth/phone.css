@@ -85,6 +85,17 @@
   }
 }
 
+/* the longest of the ways in stays on one line, with the phone's letters set larger too */
+@media (max-width: 359px) {
+  .ks .cb :is(.cl-socialButtonsBlockButton, .cl-socialButtonsIconButton, .cb-email-pill) {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .ks .cb .cl-socialButtonsBlockButton > span {
+    gap: 8px;
+  }
+}
+
 /* a small phone: the whole form on one screen, its button included */
 @media (max-width: 640px) and (max-height: 620px) {
   .ks .cb {

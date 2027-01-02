@@ -47,6 +47,10 @@
     padding-inline: 12px;
     letter-spacing: -0.005em;
   }
+  .ks .ob-sso button {
+    gap: 8px;
+    text-wrap: nowrap;
+  }
 }
 
 /* a small phone: each step whole on one screen, its button and its links included */

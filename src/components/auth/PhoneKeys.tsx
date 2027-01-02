@@ -16,6 +16,8 @@ const WRONG = '[role="alert"], .cl-formFieldErrorText, .cl-otpCodeFieldErrorText
 /** Less than this is the browser's own bar going away, not a keyboard. */
 const KEYS = 120;
 const EDGE = 12;
+/** The top bar's height on a phone. */
+const BAR = 84;
 
 /** The step a field belongs to, with its button and what is said of the answer. Clerk's code step has no form. */
 const stepOf = (field: Element) =>
@@ -50,6 +52,7 @@ export function PhoneKeys() {
     const view = window.visualViewport;
     if (!view) return;
     const root = document.documentElement;
+    const phone = window.matchMedia("(max-width: 640px)");
     const ac = new AbortController();
     const on = { signal: ac.signal };
     let full = 0;
@@ -109,6 +112,12 @@ export function PhoneKeys() {
       "focusin",
       (e) => {
         const field = e.target;
+        // a new step with nothing to type starts at its heading: the last one may have been scrolled far down
+        if (field instanceof HTMLHeadingElement && phone.matches) {
+          const { top } = field.getBoundingClientRect();
+          if (top < BAR || top > view.height) window.scrollTo({ top: 0, behavior: "instant" });
+          return;
+        }
         if (!(field instanceof HTMLInputElement) || !field.matches(TYPED)) return;
         nameReturnKey(field);
         const step = stepOf(field);
