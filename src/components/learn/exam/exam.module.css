@@ -395,3 +395,12 @@ a.step:focus-visible {
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
 }
+/* A phone: the quiet buttons are the main button's own shape and height */
+@media (max-width: 699.98px) {
+  .pane .quiet,
+  .sheet .quiet {
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
