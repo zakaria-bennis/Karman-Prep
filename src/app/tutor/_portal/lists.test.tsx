@@ -72,6 +72,8 @@ it("says the list has opened, closes it with Escape, and keeps the keyboard on t
   fireEvent.keyDown(listed()!, { key: "Escape" });
   expect(listed()).toBeNull();
   expect(field).toHaveFocus();
+  // and there is no list to go down into any more
+  expect(said()).toBe("");
   fireEvent.keyDown(field, { key: "ArrowDown" });
   fireEvent.click(listed()!);
   expect(listed()).toBeNull();

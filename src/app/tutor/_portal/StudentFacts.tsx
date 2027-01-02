@@ -13,6 +13,7 @@ import type { StudentView } from "@/lib/tutor-portal/types";
 import { Sheet } from "./Bits";
 import { actionSaveStudentDates } from "./teach-actions";
 import type { Go } from "./go";
+import { say } from "./keptFocus";
 import { JoinNext } from "./OwnSession";
 import { StartZoom } from "./StartZoom";
 import { dayAt, dayWord, daysFrom, hoursOf, useTutor } from "./tutorData";
@@ -101,6 +102,7 @@ function SatDays({
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "That didn't save. Try again.");
     onSaved(r.value.chosen);
+    say("SAT dates saved.");
     onClose();
   };
   return (

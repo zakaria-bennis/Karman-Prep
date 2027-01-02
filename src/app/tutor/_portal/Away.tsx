@@ -11,6 +11,7 @@ import { awayWords, SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { actionSetAway } from "./away-actions";
 import { Sheet } from "./Bits";
+import { say } from "./keptFocus";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { useTutor } from "./tutorData";
@@ -41,6 +42,7 @@ export function Away({ of }: { of: RosterStudent }) {
       return setError(r?.error ?? "That didn't save. Check your connection.");
     }
     setOpen(false);
+    say(day ? `${of.first}: ${awayWords(day)}.` : `${of.first} is back.`);
     refresh();
   };
 

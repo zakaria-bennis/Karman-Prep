@@ -387,6 +387,7 @@ function Session({
     if (!r?.ok) return setError(r?.error ?? "That wasn't taken back. Check the connection.");
     setAsked(undefined);
     if (r.value === "already") setError("You already took this back.");
+    else say("Your ask was taken back.");
   };
 
   if (missing)

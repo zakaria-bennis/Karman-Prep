@@ -128,16 +128,28 @@ export function useKeptFocus() {
   }, []);
 }
 
-let hears: ((words: string) => void) | null = null;
+/** How long what was said can be found again: after that it is about something long past, maybe on another page. */
+const SAID_MS = 10_000;
+let hears: ((words: string, over?: boolean) => void) | null = null;
 export const say = (words: string) => hears?.(words);
+/** These words are no longer so: the list they told of has closed. What was said since stays. */
+export const unsay = (words: string) => hears?.(words, true);
 
 /** Where `say` is heard. Each time a new line, so the same words twice are said twice. */
 export function Said() {
   const [said, setSaid] = useState({ words: "", n: 0 });
   useEffect(() => {
-    hears = (words) => setSaid((was) => ({ words, n: was.n + 1 }));
+    hears = (words, over) =>
+      setSaid((was) =>
+        !over ? { words, n: was.n + 1 } : was.words === words ? { ...was, words: "" } : was
+      );
     return () => void (hears = null);
   }, []);
+  useEffect(() => {
+    if (!said.words) return;
+    const past = window.setTimeout(() => unsay(said.words), SAID_MS);
+    return () => window.clearTimeout(past);
+  }, [said]);
   return (
     // at the top: after the page it would make every page a pixel taller than the window
     <p className="sr-only" style={{ top: 0 }} role="status">
