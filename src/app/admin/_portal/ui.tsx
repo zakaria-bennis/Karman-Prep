@@ -98,7 +98,9 @@ export function Fold({
     <details className={`${glass} ${ui.fold} ${wide ? ui.wide : ""}`} open={open}>
       <summary>
         <span>{soft(title)}</span>
-        {hint !== undefined && hint !== null ? <small>{hint}</small> : null}
+        {hint !== undefined && hint !== null ? (
+          <small data-count={/^[\d,]+$/.test(String(hint)) || undefined}>{hint}</small>
+        ) : null}
         <Chevron />
       </summary>
       <div className={ui.foldBody}>{children}</div>

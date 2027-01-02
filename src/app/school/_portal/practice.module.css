@@ -338,6 +338,18 @@
 }
 
 @media (max-width: 719px) {
+  /* a heading and its count are one row, as on every list: the number at the far right, in the words' size */
+  .lists h2[data-at] b {
+    display: block;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+
   /* the button that starts it is on the first screen */
   .start.start {
     gap: 20px;

@@ -138,7 +138,7 @@ export default async function AssignmentPage({
             label={`${outOf(a.done, a.of)} done, ${due}`}
             tone={late ? "late" : undefined}
           >
-            <b>
+            <b data-long={a.of > 99 || undefined}>
               {a.done}
               <small> of {a.of}</small>
             </b>

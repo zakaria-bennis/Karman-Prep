@@ -121,22 +121,27 @@
     grid-row: 1 / 4;
   }
 
-  /* the number stands over its words, so the ring keeps clear of them at any size of class */
+  /* the words a little smaller, so the ring keeps clear of them on every side */
   .side > :first-child p {
-    gap: 0;
-    line-height: 1.2;
+    font-size: 12px;
   }
 
   .side > :first-child b {
-    display: grid;
-    justify-items: center;
-    font-size: 26px;
+    font-size: 22px;
   }
 
   .side > :first-child b small {
-    margin-top: 2px;
     font-size: 13px;
-    line-height: 1.2;
+  }
+
+  /* a class of a hundred or more ("128 of 128") is smaller still, in the same one line */
+  .side > :first-child b[data-long] {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  .side > :first-child b[data-long] small {
+    font-size: 12px;
   }
 
   .due {

@@ -66,4 +66,10 @@
     text-align: center;
     white-space: nowrap;
   }
+
+  /* the number reads as one with its word */
+  .count {
+    margin-left: 6px;
+    opacity: 1;
+  }
 }

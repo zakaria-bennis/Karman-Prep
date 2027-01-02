@@ -242,6 +242,13 @@
     font-size: 16px;
   }
 
+  /* a heading and its count are one row: the number at the far right, in the words' size */
+  .fold > summary small[data-count][data-count] {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
   /* a word that opens something is pressed a full finger tall, and looks no different */
   .link.link {
     position: relative;

@@ -322,6 +322,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* on a phone a heading and its count are one row: the number at the far right, in the words' size */
+@media (max-width: 719px) {
+  header > .count:last-child {
+    flex: none;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+}
+
 .stack {
   display: grid;
   gap: 16px;

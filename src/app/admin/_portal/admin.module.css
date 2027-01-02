@@ -217,6 +217,10 @@
 }
 
 /* ---- a piece folded shut until asked for: its name, a chevron, and what it holds ---- */
+.fold {
+  composes: fold from "./phone.module.css";
+}
+
 .fold.fold {
   min-width: 0;
   padding: 0 calc(var(--pad) + 4px);

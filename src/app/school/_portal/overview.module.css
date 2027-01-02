@@ -10,23 +10,19 @@
   gap: 24px;
 }
 
-/* on a phone the ring's number stands over its words, as a homework's does: a school of a thousand keeps clear of it */
+/* on a phone a school of hundreds, or of thousands, keeps clear of the ring and in one line */
 @media (max-width: 719px) {
-  .practiced > [role="img"] p {
-    gap: 0;
-    line-height: 1.25;
+  .practiced > [role="img"] b[data-long] {
+    font-size: 36px;
+    white-space: nowrap;
   }
 
-  .practiced > [role="img"] b {
-    display: grid;
-    justify-items: center;
-    font-size: 40px;
-  }
-
-  .practiced > [role="img"] b small {
-    margin-top: 2px;
+  .practiced > [role="img"] b[data-long] small {
     font-size: 13px;
-    line-height: 1.25;
+  }
+
+  .practiced > [role="img"] b[data-long="4"] {
+    font-size: 26px;
   }
 }
 
