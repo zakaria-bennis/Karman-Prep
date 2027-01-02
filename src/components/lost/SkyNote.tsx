@@ -41,6 +41,7 @@ const CSS = `
 @media (hover:hover) and (pointer:fine){.sky-row>:first-child:hover{background:linear-gradient(#ffdc85,#ffc65a) border-box}.sky-row>:not(:first-child):hover{background:color-mix(in srgb,currentColor 10%,transparent)}}
 .sky-row>:active{transform:scale(.97)}
 .sky :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (max-width:640px){.sky-row{width:100%}.sky-row>*{flex:1 1 100%;justify-content:center;text-align:center}}
 @media (max-height:520px){.sky main{margin-top:12px;gap:12px}.sky-karman,.sky-karman svg{width:96px!important}.sky h1{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.sky-row>*{transition:none}}
 `;
