@@ -140,6 +140,10 @@ export async function startRing({
     for (const c of list) {
       const lean = Math.max(0, 1 - (Math.abs(c.a) * n) / TAU);
       const back = c.z / (2 * R);
+      const wide = at.s * c.q * 0.714 * Math.abs(Math.cos(c.a));
+      // on a computer the domains' names stand at the left: a card going under them fades out first
+      const clear = narrow() ? 1 : clamp((c.x - wide / 2 - at.x + at.w / 2 + at.s * 0.12) / 24);
+      if (!clear) continue;
       cardsEngine.card(
         c.card.id,
         c.card.level,

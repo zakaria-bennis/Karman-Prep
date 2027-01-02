@@ -5,6 +5,7 @@ import { standingOf } from "@/lib/play/mastery";
 import type { RefObject } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LEVELS, type Skill } from "../skills72";
+import { useSetWord } from "../useSetWord";
 import { StartArrow } from "../StartArrow";
 import { EARNED_BY, nextMetal } from "./card";
 import { CardPic } from "./CardPic";
@@ -36,6 +37,7 @@ export function CardClose({
   onMore: () => void;
   onShare?: () => void;
 }) {
+  const go = useSetWord()(skill.name);
   return (
     <div className={styles.close}>
       <div ref={near} className={styles.near} data-flat={flat || undefined}>
@@ -63,10 +65,10 @@ export function CardClose({
           <button
             type="button"
             className={`${kit.go} ${kit.start}`}
-            aria-label={`Start ${skill.name}`}
+            aria-label={go.label}
             onClick={(e) => onStart(e.currentTarget)}
           >
-            Start
+            {go.word}
             <StartArrow />
           </button>
           <button type="button" className={kit.quiet} onClick={onMore}>

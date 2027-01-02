@@ -37,6 +37,9 @@ export function MistakeSet({
   onStart,
   onDaily,
   dailyLocked = false,
+  dailyBegun = false,
+  locked = false,
+  begun,
 }: {
   /** How many mistakes are still to fix. */
   left: number;
@@ -51,6 +54,12 @@ export function MistakeSet({
   onDaily?: (from: Element) => void;
   /** The free questions are used, so the Daily 10 asks for Pro, as Today says. */
   dailyLocked?: boolean;
+  /** Today's Daily 10 is half done. */
+  dailyBegun?: boolean;
+  /** The same for the mistake set itself: its button says Upgrade before it is pressed. */
+  locked?: boolean;
+  /** One left half way: Start goes on with it, and says so. */
+  begun?: { answered: number; total: number };
 }) {
   const all = useSkills();
   const levels = useMemo(
@@ -80,7 +89,7 @@ export function MistakeSet({
                 "Upgrade"
               ) : (
                 <>
-                  Start Daily 10
+                  {dailyBegun ? "Keep going with Daily 10" : "Start Daily 10"}
                   <StartArrow />
                 </>
               )}
@@ -90,7 +99,9 @@ export function MistakeSet({
       </section>
     );
   const cards = skills.filter((s) => levels.has(s)).slice(0, CARDS);
-  const minutes = isTight(left, room) ? null : reviewMinutes(Math.min(left, QUESTIONS.review));
+  const going = !locked && begun;
+  const minutes =
+    going || isTight(left, room) ? null : reviewMinutes(Math.min(left, QUESTIONS.review));
   return (
     <section className={glass} aria-label="Mistake set">
       {cards.length > 0 && (
@@ -104,15 +115,21 @@ export function MistakeSet({
       )}
       <div>
         <h2>Mistake set</h2>
-        <p>{setWords(left, older, room)}</p>
+        <p>{going ? `${going.answered} of ${going.total} done` : setWords(left, older, room)}</p>
         <button
           type="button"
           className={`${kit.go} ${kit.start}`}
-          aria-label={`Start the mistake set${minutes ? `, about ${minutes} minutes` : ""}`}
+          aria-label={
+            locked
+              ? "Upgrade for the mistake set"
+              : going
+                ? "Keep going with the mistake set"
+                : `Start the mistake set${minutes ? `, about ${minutes} minutes` : ""}`
+          }
           onClick={(e) => onStart(e.currentTarget)}
         >
-          Start
-          {minutes && <small>{minutes} min</small>}
+          {locked ? "Upgrade" : going ? "Keep going" : "Start"}
+          {minutes && !locked && <small>{minutes} min</small>}
           <StartArrow />
         </button>
       </div>

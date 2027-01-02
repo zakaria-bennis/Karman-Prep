@@ -559,6 +559,16 @@
 
 /* a tablet: the hours and the next session side by side, booking under them */
 @media (min-width: 640px) and (max-width: 959px) {
+  /* Join, Move and Cancel in one row beside the hours: Cancel stood alone under the two */
+  .schedule .join {
+    padding: 0 16px;
+  }
+
+  .schedule .acts .move,
+  .schedule .acts .cancel {
+    padding: 0 11px;
+  }
+
   .schedule {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:

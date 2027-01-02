@@ -14,9 +14,10 @@ export default function Said({ still }: { still: boolean }) {
     const t = window.setTimeout(unsay, staysFor(said.text));
     return () => window.clearTimeout(t);
   }, [said]);
+  const overQuiz = !!said && !!document.querySelector("[data-quiz-shell]");
   // the live region stays in the page, so a screen reader hears each sentence that comes into it
   return (
-    <div className={styles.place} role="alert">
+    <div className={styles.place} role="alert" data-over-quiz={overQuiz || undefined}>
       <AnimatePresence mode="wait" initial={false}>
         {said && (
           <motion.button

@@ -53,8 +53,15 @@ export async function toChoiceQuestion(page: Page, student: string) {
     const number = Number(label?.replace(/\D/g, ""));
     await typed.fill(await rightAnswer(student, number));
     await page.getByRole("button", { name: "Submit", exact: true }).click();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(frame.getByLabel(`Question ${number + 1}`, { exact: true }).first()).toBeVisible();
+    // Next stands where Submit stood: within half a second it is the second tap of a double tap, which the portal does not
+    // hear, so that nobody skips an explanation by it (secondTap.ts). Pressed until the next question comes, and only
+    // while this one is the one on screen, so never past it.
+    const at = (n: number) => frame.getByLabel(`Question ${n}`, { exact: true }).first();
+    await expect(async () => {
+      if (await at(number).isVisible())
+        await page.getByRole("button", { name: "Next", exact: true }).click({ timeout: 1000 });
+      await expect(at(number + 1)).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
   }
   throw new Error(`${MOST} typed questions in a row`);
 }

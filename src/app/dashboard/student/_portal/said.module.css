@@ -1,7 +1,8 @@
 /* What the portal says over the page (Said.tsx). */
 .place {
   position: fixed;
-  z-index: 70;
+  /* over a quiz and its windows too: under them it could not be read */
+  z-index: 96;
   inset: auto 16px calc(max(12px, env(safe-area-inset-bottom)) + 92px);
   display: grid;
   justify-items: center;
@@ -26,5 +27,10 @@
 @media (min-width: 960px) and (hover: hover) {
   .place {
     bottom: 24px;
+  }
+
+  /* over a quiz it stands above the quiz's own bar, which lay across it */
+  .place[data-over-quiz] {
+    bottom: 84px;
   }
 }

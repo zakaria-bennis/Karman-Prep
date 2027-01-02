@@ -224,7 +224,7 @@ export function TriangleFig({ fig }: { fig: TriangleFigure }) {
   const h = -Math.min(...base.map((p) => p[1]));
   // pixels per unit: one triangle fills the picture; a pair shares it, the copy scaled by k
   const px = k
-    ? Math.min(150 / (w * (1 + k)), 140 / (h * Math.max(1, k)))
+    ? Math.min(190 / (w * (1 + k)), 140 / (h * Math.max(1, k)))
     : Math.min(184 / w, 168 / h);
   const v1 = base.map((p) => mul(p, px));
   // a triangle too small to hold its angles keeps its arcs and leaves the numbers to the other one
@@ -243,7 +243,7 @@ export function TriangleFig({ fig }: { fig: TriangleFigure }) {
     },
     "first"
   );
-  const shift: P = [x1 * px + 40 - x0 * px * k, 0];
+  const shift: P = [x1 * px + 60 - x0 * px * k, 0];
   const v2 = base.map((p) => add(mul(p, px * k), shift));
   const second = k
     ? drawTriangle(

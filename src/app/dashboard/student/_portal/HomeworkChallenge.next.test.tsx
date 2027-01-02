@@ -42,7 +42,7 @@ it("leaves the next quiz's mark alone when it goes", () => {
 it("comes up by itself once a day and asks: the questions wait for Take it on, and Later leaves them", () => {
   const onClosed = vi.fn();
   render(<ChallengeFlight asks onClosed={onClosed} />);
-  screen.getByText("1 question per subject to get the ball rolling");
+  screen.getByText("1 question per section to get the ball rolling");
   expect(root.hasAttribute("data-quiz-up")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Later" }));
   expect(onClosed).toHaveBeenCalledExactlyOnceWith(false);

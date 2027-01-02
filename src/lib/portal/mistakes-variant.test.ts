@@ -112,7 +112,41 @@ describe("the Mistake Log", () => {
     const sittings = await loadSittings(db as never, "user_invented", () => 0);
     expect(sittings[0]).toMatchObject({ name: newest.name, setOn: newest.name });
     expect(lastSetOn(newest.name, sittings)?.asked).toHaveLength(1);
+    // the one still going on is no last set: the one before it is
+    expect(lastSetOn(newest.name, sittings, 1)).toBeNull();
+    const before = { ...sittings[0], id: "before" };
+    expect(lastSetOn(newest.name, [sittings[0], before], 1)?.id).toBe("before");
     // the skill its question is filed under had no set of its own
     expect(lastSetOn(SKILLS72[0].name, sittings)).toBeNull();
+  });
+
+  it("says when a quiz was worked on, not when it was made ready", async () => {
+    const days: string[] = [];
+    const [sitting] = await loadSittings(
+      fakeDb(asSnapshot()) as never,
+      "user_invented",
+      (at) => (days.push(at), 0)
+    );
+    // made at 4:00 AM Central, its first answer a minute after
+    expect(sitting).toMatchObject({ at: 4 * 60 + 1, began: "2026-12-02T10:00:00Z" });
+    expect(days).toContain("2026-12-02T10:01:00Z");
+  });
+
+  it("shows a question with no tag under the skill its quiz asked it for", async () => {
+    const snapshot = asSnapshot() as unknown as { binding: { catalogSkillId?: string } };
+    delete snapshot.binding.catalogSkillId;
+    const db = fakeDb(snapshot);
+    const untagged = {
+      from: (table: string) =>
+        table === "question_skills72"
+          ? {
+              select: () => ({
+                in: () => Promise.resolve({ data: [], error: null }),
+              }),
+            }
+          : db.from(table),
+    };
+    const sittings = await loadSittings(untagged as never, "user_invented", () => 0);
+    expect(sittings.flatMap((s) => s.asked)).toHaveLength(1);
   });
 });

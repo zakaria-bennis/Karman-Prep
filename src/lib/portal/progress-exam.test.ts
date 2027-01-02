@@ -43,7 +43,7 @@ const base: ProgressInput = {
   sets: [],
   bursts: [],
   testDate: null,
-  proficientAt: () => 0,
+  moves: [],
   proficientNow: 0,
 };
 
@@ -168,7 +168,6 @@ describe("a mixed day", () => {
       { at: "2026-12-09T15:00:00Z", correct: true, seconds: 60 },
       { at: "2026-12-09T15:02:00Z", correct: true, seconds: 30 },
     ];
-    let skillsFrom = -1;
     const p = page({
       ...base,
       answers: practice,
@@ -186,13 +185,8 @@ describe("a mixed day", () => {
       exams: [{ ...scored, right: undefined, asked: undefined }],
       kept: ["2026-12-09"],
       dailyDays: ["2026-12-09"],
-      proficientAt: (so) => {
-        skillsFrom = so.length;
-        return 1;
-      },
       proficientNow: 1,
     });
-    expect(skillsFrom).toBe(2);
     expect(p.questions).toBe(2 + 98 + 1);
     // 60 + 30 + 98 × 20 + 30 = 2,080 seconds: 35 minutes
     expect(p.time).toBe(35);

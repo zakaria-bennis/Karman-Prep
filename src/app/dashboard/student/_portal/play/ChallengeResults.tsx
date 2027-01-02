@@ -85,6 +85,13 @@ function Result({ r, at }: { r: ChallengeResultView; at: number }) {
                 data-mine={p.mine || undefined}
               >
                 <b>{p.label}</b>
+                {(p.mine || p.right) && (
+                  <span className="sr-only">
+                    {[p.mine && "your answer", p.right && "right answer"]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                )}
                 <span className={c.bar}>
                   <i style={{ width: filled ? `${p.percent}%` : 0 }} />
                 </span>
@@ -154,7 +161,8 @@ export function MultiplierRoll({ before, after }: { before: number; after: numbe
   const a = from.padEnd(width, " ");
   const b = to.padEnd(width, " ");
   return (
-    <p className={c.roll} aria-label={`Multiplier ${to}`} data-up={after > before || undefined}>
+    <p className={c.roll} data-up={after > before || undefined}>
+      <span className="sr-only">{`Coins multiplier ${to}`}</span>
       {[...b].map((ch, i) =>
         a[i] === ch ? (
           <span key={i} aria-hidden="true">

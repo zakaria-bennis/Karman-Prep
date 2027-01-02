@@ -2,7 +2,7 @@
 // (the free day, the streak saver, the day's challenge, the tour, a welcome): each asks here, waits, and comes up on
 // the portal's page once the quiz has closed. Until 2026-12-28 "Your streak is safe" opened over a quiz that a
 // reload had brought back, because Today only knew of the quizzes it had started itself.
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { usePortalData } from "../portalData";
 import { onLooked, willReopen } from "./resumeLook";
 
@@ -38,9 +38,32 @@ const subscribe = (l: () => void) => {
   };
 };
 
+/** From this long before a class or session until as long after it, which can run over, nothing opens by itself. */
+const AROUND_CLASS_MS = 15 * 60_000;
+/** Whether the student came for a class or session that is on or about to begin: four boxes stood before Join for
+ *  someone who was late (found 2027-01-01). Settled as the page opens: a box already being read is not taken away, and
+ *  none comes over what the student is doing when the class ends. They come on the next visit. */
+export function useCameForClass(): boolean {
+  const classes = usePortalData()?.homework?.classes;
+  const [came] = useState(() => {
+    const now = Date.now();
+    return (classes ?? []).some(
+      ({ at, ends }) => !!ends && now >= at - AROUND_CLASS_MS && now < ends + AROUND_CLASS_MS
+    );
+  });
+  return came;
+}
+
 /** `early`: what is said until the page is live and this can be known. A message that opens by itself is told yes,
- *  so it waits that moment. */
+ *  so it waits that moment. Nor does one open for someone who came for a class. */
 export function useQuizUp(early = true): boolean {
+  const classOn = useCameForClass();
+  const quiz = useQuizOn(early);
+  return quiz || classOn;
+}
+
+/** The same, class or not: for what a class itself brings up. */
+export function useQuizOn(early = true): boolean {
   const viewer = usePortalData()?.viewer;
   return useSyncExternalStore(
     subscribe,

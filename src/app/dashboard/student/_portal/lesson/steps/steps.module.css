@@ -853,3 +853,11 @@
     font-size: 16px;
   }
 }
+
+/* on a short phone both boxes show whole, with their foot: they were cut straight off (found 2027-01-01) */
+@media (max-width: 640px) and (max-height: 620px) {
+  .sort .bin,
+  .sort[data-text] .bin {
+    min-height: 92px;
+  }
+}

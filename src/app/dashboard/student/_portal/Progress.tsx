@@ -17,6 +17,7 @@
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import lib from "./library.module.css";
+import { useKeptPart } from "./useKeptPart";
 import styles from "./progressBoard.module.css";
 import { Calendar, Stats } from "./ProgressActivity";
 import { STUDENTS, activity, type Student, type StudentKey } from "./progressData";
@@ -58,7 +59,7 @@ export default function Progress({
   const still = useStill();
   const student: Student = useStudent(key);
   const logs = useMemo(() => activity(student), [student]);
-  const [page, setPage] = useState<(typeof PAGES)[number]>("Score");
+  const [page, setPage] = useKeptPart("progress", PAGES);
   // one span of time for the whole page: set on the score or on the numbers, it moves both
   const [span, setSpan] = useState<SpanKey | null>(null);
   const show = (name: (typeof PAGES)[number]) => rail || page === name;

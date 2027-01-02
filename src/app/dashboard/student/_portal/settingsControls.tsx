@@ -308,13 +308,26 @@ export function Pick<T extends string>({
  *  to do about it, or a plain note. */
 export function Say({
   tone = "note",
+  rests = false,
   children,
 }: {
   tone?: "note" | "done" | "problem";
+  /** Not an answer to a press (a read that failed as the page opened): the page is not moved to show it. */
+  rests?: boolean;
   children: ReactNode;
 }) {
+  // a problem is said where it can be read: under a long list it was a whole screen below the press (found 2027-01-01)
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (tone === "problem" && !rests) line.current?.scrollIntoView?.({ block: "nearest" });
+  }, [tone, rests, children]);
   return (
-    <p className={styles.say} data-tone={tone} role={tone === "problem" ? "alert" : "status"}>
+    <p
+      ref={line}
+      className={styles.say}
+      data-tone={tone}
+      role={tone === "problem" ? "alert" : "status"}
+    >
       {tone !== "note" && (
         <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
           <circle cx="10" cy="10" r="8.250" />

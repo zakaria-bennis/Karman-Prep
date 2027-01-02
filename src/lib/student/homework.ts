@@ -50,6 +50,7 @@ import {
   type StudentHomeworkItem,
 } from "./homework-model";
 import { countFor, HOMEWORK_MISTAKES, MISTAKE_HOMEWORK } from "@/lib/play/mistake-homework";
+import { SET_SIZE } from "@/lib/play/mastery";
 import { countMistakes } from "@/lib/play/server/mistake-homework";
 import { TRIAL_MODULE, type TrialSection } from "./time-trial";
 import { assignmentState, type Assignment } from "./unlocks";
@@ -459,7 +460,7 @@ export async function loadStudentHomework(
         : target
           ? practiceHref(target)
           : "/dashboard/student?page=library";
-      size = { questions: PRACTICE_SET_QUESTIONS };
+      size = { questions: isSkill72Target(target) ? SET_SIZE : PRACTICE_SET_QUESTIONS };
       if (done) {
         const from = str(r.created_at) ?? "";
         const until = str(r.completed_at) ?? "";

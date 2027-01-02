@@ -70,6 +70,8 @@ const COPY = {
 } as const;
 /** The most missed cards named at a pack's end. */
 const NAMED = 8;
+/** Two answers closer together than this are one double press, in ms. */
+const TWICE = 350;
 
 const KEY = "karman:flashcards:place:v3";
 interface Place {
@@ -240,6 +242,13 @@ export function FlashcardsPage({
     savePlace(at);
   };
 
+  /* a double press was two answers, the second one for a card nobody saw */
+  const pressed = useRef({ got: false, at: -Infinity });
+  const press = (got: boolean, at: number) => {
+    if (got === pressed.current.got && at - pressed.current.at < TWICE) return;
+    pressed.current = { got, at };
+    pileRef.current?.answer(got);
+  };
   const onAnswer = (got: boolean) => {
     const id = pile?.left[0];
     if (!pile || id === undefined) return;
@@ -290,7 +299,7 @@ export function FlashcardsPage({
         if (!e.repeat) pileRef.current?.turn();
       } else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.repeat) {
         e.preventDefault();
-        pileRef.current?.answer(e.key === "ArrowRight");
+        press(e.key === "ArrowRight", e.timeStamp);
       } else if (e.key === "Backspace" && !e.repeat) {
         e.preventDefault();
         undo();
@@ -481,7 +490,7 @@ export function FlashcardsPage({
                 type="button"
                 className={styles.step}
                 data-lit={lean === false ? "" : undefined}
-                onClick={() => pileRef.current?.answer(false)}
+                onClick={(e) => press(false, e.timeStamp)}
               >
                 <Icon name="not" />
                 <span>{PILE_COPY.not}</span>
@@ -504,7 +513,7 @@ export function FlashcardsPage({
                 type="button"
                 className={styles.step}
                 data-lit={lean === true ? "" : undefined}
-                onClick={() => pileRef.current?.answer(true)}
+                onClick={(e) => press(true, e.timeStamp)}
               >
                 <Icon name="got" />
                 <span>{PILE_COPY.got}</span>
