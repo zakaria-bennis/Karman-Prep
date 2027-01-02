@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const { role } = parsed.data;
+    const { role, begun } = parsed.data;
     const email = accountEmail(clerkUser);
 
     // Mirror Clerk profile fields into Supabase so cohort lists can show
@@ -92,7 +92,8 @@ export async function POST(req: NextRequest) {
     }
 
     // The intake is done (OnboardingClient calls this at its end): the funnel's next step.
-    await trackServer("onboarding_done", userId, { role: existing?.role ?? role ?? "student" });
+    if (!begun)
+      await trackServer("onboarding_done", userId, { role: existing?.role ?? role ?? "student" });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[sync-user] Error:", error);
