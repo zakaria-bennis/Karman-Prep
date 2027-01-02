@@ -169,6 +169,53 @@
   }
 }
 
+/* ---- the pencil's tray ---- */
+/* The whole tray is on the screen, Undo and Redo too, and the ring round the ink in hand keeps off its neighbors.
+   These stand here and not in ink.module.css: 43 lines more in that sheet, and the build cut the site's shared styles
+   another way for a hundred pages (2027-01-02, scripts/build/check-page-weight.mjs). */
+[data-layout="compact"] [aria-label="Pencil tools"] [role="radio"] > span {
+  width: 18px;
+  height: 18px;
+}
+[data-layout="compact"] [aria-label="Pencil tools"] [role="radio"][aria-checked="true"] > span {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--quiz-sheet),
+    0 0 0 4px var(--quiz-text);
+}
+@media (max-width: 384px) {
+  [data-layout="compact"] div:has(> [aria-label="Pencil tools"]) {
+    padding-inline: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] {
+    gap: 2px;
+    padding: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] {
+    padding: 2px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] > span {
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] > button {
+    min-width: 40px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] [role="radio"] {
+    width: clamp(25px, calc((100vw - 194px) / 5), 32px);
+  }
+  /* "Clear all", in the inks' place with the eraser in hand */
+  [data-layout="compact"] [aria-label="Pencil tools"] > button:not([aria-label]) {
+    min-width: clamp(125px, calc(100vw - 194px), 160px);
+    padding-inline: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > span {
+    margin-inline: 1px;
+  }
+}
+
 /* ---- the explanation under the question ---- */
 /* its pane is as wide as the question's, and starts just under the grip */
 [data-layout="compact"] aside[data-quiz-scroll]:has([data-explanation-panel]) {
