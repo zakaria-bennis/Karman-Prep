@@ -4,6 +4,7 @@ import "server-only";
 import type { SupabaseClient as Db } from "@supabase/supabase-js";
 import { withClosed } from "@/lib/attendance/closed";
 import { withAttendance } from "@/lib/attendance/read";
+import { roomStates } from "@/lib/attendance/room-read";
 import { recordingViews } from "@/lib/recordings/read";
 import { asksOf } from "@/lib/bookings/move-asks";
 import { withoutRegistrant } from "@/lib/integrations/zoom/url";
@@ -44,6 +45,7 @@ import { predictionsOf, type FinishedSitting } from "./predictions";
 import { firstNameOr, fullNameOr } from "./person-name";
 import { LISTED_DAYS, satDateOf, slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
+import { standOf } from "./stand";
 import type { RosterStudent, TutorClass, TutorData, TutorSession } from "./types";
 
 const DAY = 86_400_000;
@@ -386,6 +388,26 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   );
   const past = await pastClasses;
   const taken = new Set([...(marks ?? []), ...past.marks].map((m) => m.session_id));
+  // the classes over that nobody has found held, and why not
+  const open = marks
+    ? [...classSessions, ...past.days].filter(
+        (s) =>
+          s.status !== "cancelled" &&
+          Date.parse(s.scheduled_end) <= nowMs &&
+          !s.held_at &&
+          !taken.has(s.id)
+      )
+    : [];
+  const states = await roomStates(
+    d,
+    open.map((s) => ({
+      ...{ id: s.id, kind: "class" as const, tutorId: s.tutor_id },
+      ...{ start: s.scheduled_start, end: s.scheduled_end },
+    }))
+  );
+  const stands = new Map(
+    open.map((s) => [s.id, standOf({ end: s.scheduled_end, held: false }, states.get(s.id), nowMs)])
+  );
   // a class made up at a workshop no longer counts
   const absences = await classesMissed(
     d,
@@ -421,7 +443,6 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         joinUrl: b.zoom_start_url ?? withoutRegistrant(b.zoom_join_url) ?? own ?? null,
         status: b.status,
         noteSent: !!b.recap_email_sent,
-        marked: false,
         asked: asked.get(b.id),
         came: b.came,
         recording: recordings.get(b.id),
@@ -440,8 +461,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
         status: s.status,
         noteSent: !!s.recap_email_sent,
-        // not known: it is not asked for, since it may have been taken
-        marked: !marks || !!s.held_at || taken.has(s.id),
+        stand: stands.get(s.id),
       })),
   ].sort((a, b) => a.start.localeCompare(b.start));
 
@@ -538,7 +558,8 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
               rate,
               from: await paidFrom,
               now: nowMs,
-            }
+            },
+            stands
           ),
         ],
         records,
@@ -606,7 +627,6 @@ async function loadAffiliate(caller: TutorCaller, nowMs: number): Promise<TutorD
       status: s.missed ? "no_show" : "scheduled",
       noteSent: s.sent,
       byHand: s.byHand,
-      marked: false,
     })),
     letters,
     classes: [],

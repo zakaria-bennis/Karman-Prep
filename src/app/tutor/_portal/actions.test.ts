@@ -67,12 +67,7 @@ import {
   actionCancelHomework,
   actionClassView,
 } from "./actions";
-import {
-  actionKeepPro,
-  actionSaveAttendance,
-  actionSaveNote,
-  actionSaveStudentDates,
-} from "./teach-actions";
+import { actionKeepPro, actionSaveNote, actionSaveStudentDates } from "./teach-actions";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const ID2 = "22222222-2222-4222-8222-222222222222";
@@ -126,7 +121,6 @@ describe("refusals", () => {
       actionAssignClass({ cohortId: ID, skillIds: [SKILL], dueOn: later }),
       actionCancelHomework({ id: ID }),
       actionAnswerFlag({ flagId: ID }),
-      actionSaveAttendance({ sessionId: ID, missed: [ID2] }),
       actionSaveNote({ studentClerkId: "s1", body: "Likes examples" }),
       actionSaveStudentDates({ studentClerkId: "s1", dates: ["2027-03-06"] }),
     ]);
@@ -265,7 +259,6 @@ describe("refusals", () => {
     expect(
       (await actionAssign({ studentClerkId: "s1", skillIds: ["not-a-skill"], dueOn: later })).ok
     ).toBe(false);
-    expect((await actionSaveAttendance({ sessionId: "x", missed: [] })).ok).toBe(false);
     expect((await actionSaveNote({ studentClerkId: "s1", body: "a".repeat(4001) })).ok).toBe(false);
     expect((await actionSaveStudentDates({ studentClerkId: "s1", dates: ["March"] })).ok).toBe(
       false

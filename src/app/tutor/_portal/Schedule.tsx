@@ -3,7 +3,7 @@
 // Schedule: the tutor's week, Sunday to Saturday, laid out as the week on the student's Homework is:
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
 // Pressing a session opens what can be done about it: the student's page or the class, Zoom, a message, its
-// status or its attendance once held, and canceling. A Karman tutor's students book the times open on
+// status once held, and canceling. A Karman tutor's students book the times open on
 // their calendar, and the tutor asks an admin to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -14,13 +14,12 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { statusLeft } from "@/lib/tutor-portal/rules";
+import { STAND_WORDS } from "@/lib/tutor-portal/stand";
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { AskMove, askedLine } from "./AskMove";
 import { actionCancelSession, actionTakeBackAsk } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
-import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { say } from "./keptFocus";
 import { Recording } from "@/app/dashboard/student/_portal/Recording";
@@ -73,7 +72,7 @@ const Arrow = ({ back }: { back?: boolean }) => (
 );
 
 /** What a session is waiting for, if anything. */
-type Wants = "status" | "attendance" | null;
+type Wants = "status" | null;
 
 export default function Schedule({ onGo }: { onGo: Go }) {
   const data = useTutor();
@@ -86,10 +85,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
     window.history.replaceState({ ...window.history.state, kpWeek: at.toISOString() }, "");
   };
   const [open, setOpen] = useState<TutorSession | null>(null);
-  const [attend, setAttend] = useState<AttendClass | null>(null);
-  /** Canceled or marked on this page, before the next read. */
+  /** Canceled on this page, before the next read. */
   const [gone, setGone] = useState<string[]>([]);
-  const [taken, setTaken] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
   const own = data.kind === "affiliate";
   const off = planOff(data);
@@ -134,12 +131,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const minutes = all.reduce((n, x) => n + x.minutes, 0);
   const hours =
     minutes % 60 ? hoursOf(minutes) : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`;
-  const wants = (x: TutorSession): Wants => {
-    if (x.kind === "class")
-      return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) ? "attendance" : null;
-    // none can be written while the plan is off
-    return !off && statusLeft(x, now) !== null ? "status" : null;
-  };
+  // none can be written while the plan is off
+  const wants = (x: TutorSession): Wants => (!off && statusLeft(x, now) !== null ? "status" : null);
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const step = (by: 1 | -1) => {
     turnTo(week + by);
@@ -238,9 +231,10 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                     >
                       <small>{clock(x.start)}</small>
                       <b>{x.who}</b>
-                      {need && <em>{need === "status" ? "Status owed" : "Take attendance"}</em>}
+                      {need && <em>Status owed</em>}
                       {!need && x.status === "no_show" && <em>Didn&apos;t come</em>}
-                      {x.status === "not_held" && <em>Not held</em>}
+                      {(x.status === "not_held" || x.stand === "not_held") && <em>Not held</em>}
+                      {x.stand === "checking" && <em>{STAND_WORDS.checking}</em>}
                     </button>
                   );
                 })}
@@ -277,10 +271,6 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             wants={wants(open)}
             now={now}
             onGo={onGo}
-            onAttend={() => {
-              setOpen(null);
-              setAttend(open);
-            }}
             onMissed={(missed) => setCame((was) => ({ ...was, [open.id]: !missed }))}
             onClose={() => setOpen(null)}
             onCanceled={(ids) => {
@@ -306,16 +296,6 @@ export default function Schedule({ onGo }: { onGo: Go }) {
         onGo={onGo}
         onClose={() => setAdding(false)}
       />
-      <AttendSheet
-        of={attend}
-        readOnly={data.readOnly}
-        onClose={() => setAttend(null)}
-        onSaved={() => {
-          if (!attend) return;
-          setTaken((was) => [...was, attend.id]);
-          markDone({ id: `attend ${attend.id}`, kind: "attend" });
-        }}
-      />
     </div>
   );
 }
@@ -325,7 +305,6 @@ function Session({
   wants,
   now,
   onGo,
-  onAttend,
   onMissed,
   onClose,
   onCanceled,
@@ -335,7 +314,6 @@ function Session({
   wants: Wants;
   now: number;
   onGo: Go;
-  onAttend: () => void;
   /** The student didn't come, or (false) did after all. */
   onMissed: (missed: boolean) => void;
   onClose: () => void;
@@ -520,6 +498,7 @@ function Session({
     <>
       <When of={of} />
       {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
+      {of.stand && of.stand !== "held" && <p className={s.when}>{STAND_WORDS[of.stand]}.</p>}
       {of.recording && <Recording of={of.recording} name={`${of.who}, ${dateLong(of.start)}`} />}
       {asked && ahead && (
         <p className={s.when} role="status">
@@ -541,11 +520,6 @@ function Session({
             }
           >
             Write status
-          </button>
-        )}
-        {wants === "attendance" && (
-          <button type="button" className={door ? kit.quiet : kit.go} onClick={onAttend}>
-            Take attendance
           </button>
         )}
         {door && zoom}

@@ -227,7 +227,7 @@ describe("a class that was held", () => {
 describe("a class with no pay says why", () => {
   it.each([
     ["Called off", { sessions: [held({ status: "cancelled" })] }],
-    ["No attendance taken", { class_attendance: [] }],
+    ["Zoom hasn't shown it was held", { class_attendance: [] }],
     ["The tutor has no rate", { users: [tutor("t1", { hourly_rate: null })] }],
     ["Taught by an admin", { users: [tutor("t1", { role: "admin" })] }],
     ["Not taught by a Karman tutor", { users: [tutor("t1", { role: "affiliate_tutor" })] }],

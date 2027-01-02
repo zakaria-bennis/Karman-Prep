@@ -20,14 +20,6 @@ import s from "./today.module.css";
 /** What a task is called on its row */
 function wordsOf(task: Task, now: number): { name: string; line?: string } {
   switch (task.kind) {
-    case "attend":
-    case "owed":
-      return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
-    case "workshop":
-      return {
-        name: "Say your workshop was held",
-        line: `${task.session.who}, ${dayIn(task.session.start, now)}`,
-      };
     case "status":
       return {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
@@ -76,9 +68,6 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
 }
 
 const DO: Record<Task["kind"], string> = {
-  attend: "Take",
-  owed: "Take",
-  workshop: "Open",
   status: "Review",
   paused: "Open",
   warned: "Got it",
@@ -111,11 +100,9 @@ function Row({
 }) {
   const { name, line } = wordsOf(task, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
-  // a workshop is as a class
-  const look = task.kind === "owed" || task.kind === "workshop" ? "attend" : task.kind;
   return (
     <li data-in>
-      <div ref={hold} className={s.task} data-task={look}>
+      <div ref={hold} className={s.task} data-task={task.kind}>
         <TaskIcon
           kind={
             task.kind === "setup"
@@ -124,9 +111,7 @@ function Row({
                 ? task.of.service === "zoom"
                   ? "zoom"
                   : "calendar"
-                : task.kind === "owed" || task.kind === "workshop"
-                  ? "attend"
-                  : task.kind
+                : task.kind
           }
         />
         <span>
@@ -148,8 +133,8 @@ function Row({
             type="button"
             className={first ? kit.go : kit.quiet}
             disabled={busy}
-            // several classes, or one student's two sessions, are told apart by their line
-            aria-label={`${word}: ${name}${["attend", "owed", "workshop", "status"].includes(task.kind) ? `, ${line}` : ""}`}
+            // one student's two sessions are told apart by their line
+            aria-label={`${word}: ${name}${task.kind === "status" ? `, ${line}` : ""}`}
             data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >
@@ -172,13 +157,7 @@ const who = (x: Task): { id: string; name: string } =>
         : { id: "", name: "" };
 
 /** A line that stands for many. */
-function groupWords(kind: Kind, tasks: Task[], now: number): { name: string; line: string } {
-  if (kind === "owed") {
-    const days = tasks.flatMap((x) =>
-      x.kind === "owed" ? { id: x.id, name: dayIn(x.session.start, now) } : []
-    );
-    return { name: `Attendance for ${tasks.length} classes`, line: someOf(days) };
-  }
+function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
   const people = someOf(tasks.map(who));
   switch (kind) {
     case "status":
@@ -192,7 +171,6 @@ function groupWords(kind: Kind, tasks: Task[], now: number): { name: string; lin
   }
 }
 const GROUP_DO: Record<Kind, string> = {
-  owed: "Open",
   status: "Review",
   parent: "Open",
   chat: "Open",
@@ -243,14 +221,14 @@ export function Urgent({
           ? tasks.map((task, i) => row(task, bright && i === 0))
           : shown.map((l, i) => {
               if (l.task) return row(l.task, bright && i === 0);
-              const { name, line } = groupWords(l.group, l.tasks, doing.now);
-              const here = l.group === "flag" || l.group === "owed";
+              const { name, line } = groupWords(l.group, l.tasks);
+              const here = l.group === "flag";
               const on = here && open === l.group;
               const word = on ? "Close" : GROUP_DO[l.group];
               return (
                 <li key={l.id} data-in>
-                  <div className={s.task} data-task={l.group === "owed" ? "attend" : l.group}>
-                    <TaskIcon kind={l.group === "owed" ? "attend" : l.group} />
+                  <div className={s.task} data-task={l.group}>
+                    <TaskIcon kind={l.group} />
                     <span>
                       <b>{name}</b>
                       <small>{line}</small>

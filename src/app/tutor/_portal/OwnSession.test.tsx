@@ -26,7 +26,6 @@ vi.mock("./own-session-actions", () => ({
 vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./StartZoom", () => ({ StartZoom: () => null }));
-vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
 
 import { Said } from "./keptFocus";
 import { AddSession } from "./OwnSession";

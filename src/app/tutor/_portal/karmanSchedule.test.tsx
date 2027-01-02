@@ -19,7 +19,6 @@ vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./MoveSession", () => ({ MoveSession: () => null, otherWeeks: () => [] }));
 vi.mock("./OwnSession", () => ({ AddSession: () => null, JoinNext: () => null }));
 vi.mock("./status-actions", () => ({ actionStartLink: calls.start }));
-vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => data.current,
@@ -42,7 +41,6 @@ const session = (asked?: { to: string; kept: boolean }) => {
     joinUrl: null,
     status: "scheduled",
     noteSent: false,
-    marked: false,
     asked,
   };
 };
@@ -169,4 +167,25 @@ describe("canceling a session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
     expect(screen.getByText(/once your calendar is connected/)).toBeInTheDocument();
   });
+});
+
+it("says of a class that is over when an admin is checking it, and asks for nothing", async () => {
+  const start = Date.now() - 86_400_000;
+  data.current = {
+    ...(data.current as object),
+    sessions: [
+      {
+        ...session(),
+        ...{ kind: "class", who: "Saturday class", studentId: null, cohortId: "c1" },
+        ...{ start: new Date(start).toISOString(), end: new Date(start + 3_600_000).toISOString() },
+        stand: "checking",
+      },
+    ],
+  };
+  render(<Schedule onGo={() => {}} />);
+  const slot = await screen.findByRole("button", { name: /Saturday class/ });
+  expect(slot).toHaveTextContent("An admin is checking this");
+  fireEvent.click(slot);
+  expect(await screen.findByText("An admin is checking this.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /attendance/i })).toBeNull();
 });

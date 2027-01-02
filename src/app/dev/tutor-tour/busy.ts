@@ -79,7 +79,6 @@ function sessions(now: number): TutorSession[] {
       joinUrl: "https://us02web.zoom.us/j/84031557291",
       status: "scheduled",
       noteSent: !!sent,
-      marked: false,
     };
   });
 }

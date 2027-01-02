@@ -2,7 +2,7 @@
 
 // One class on one page: when it meets, who came, its middle score and its week across the top; what
 // to teach next (the skills the most of it still misses, with who) and its homework at the left; its
-// students and its classes held at the right. Attendance is one sheet with everyone down as here
+// students and its classes held at the right. Who came is Zoom's to say, and each class opens with it
 // (AttendSheet.tsx); the guarantee counts it, so a student near the limit shows as slipping.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -11,10 +11,10 @@ import { SKILLS72 } from "@/lib/skills/ids72";
 import type { ClassView } from "@/lib/tutor-portal/class";
 import { names } from "@/lib/tutor-portal/names";
 import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { STAND_WORDS, waits } from "@/lib/tutor-portal/stand";
 import Assign from "./Assign";
 import { AttendSheet } from "./AttendSheet";
 import { Chev, Empty, Head } from "./Bits";
-import { markDone } from "./doneToday";
 import { actionClassView } from "./actions";
 import type { Go } from "./go";
 import { land } from "./keptFocus";
@@ -34,21 +34,30 @@ type Held = ClassView["sessions"][number];
 const SHOW = 4;
 
 const here = (x: Held) => Object.values(x.marks).filter(Boolean).length;
-const marked = (x: Held) => x.held || Object.keys(x.marks).length > 0;
-/** It was held, and nobody was in it. */
-const empty = (x: Held) => x.held && Object.keys(x.marks).length === 0;
+const marked = (x: Held) => Object.keys(x.marks).length > 0;
 /** Who missed it: by name while they are in the class, and how many more have left it since. */
 const whoMissed = (x: Held, members: ClassView["members"]) => {
+  const asking = members.filter((m) => x.asking.includes(m.id)).map((m) => m.first);
+  const others = x.asking.length - asking.length;
+  const check =
+    x.asking.length > 0 &&
+    `An admin is checking on ${names([...asking, ...(others ? [`${others} who left`] : [])])}`;
   const out = members.filter((m) => x.marks[m.id] === false).map((m) => m.first);
   const left = Object.values(x.marks).filter((here) => !here).length - out.length;
-  if (out.length + left === 0) return "Everyone came";
-  return `${names([...out, ...(left ? [`${left} who left`] : [])])} missed it`;
+  if (out.length + left === 0) return check || "Everyone came";
+  const missed = `${names([...out, ...(left ? [`${left} who left`] : [])])} missed it`;
+  return check ? `${missed}. ${check}` : missed;
 };
-
-/** "Take today's", "Take yesterday's", "Take Dec 16". */
-const takeWord = (iso: string, now: number) => {
-  const day = dayIn(iso, now);
-  return `Take ${day === "today" || day === "yesterday" ? `${day}'s` : day}`;
+/** What is known of one: who missed it, or why that isn't known. */
+const saysOf = (x: Held, members: ClassView["members"], now: number) => {
+  if (!x.stand) return "On now";
+  if (x.stand !== "held") return STAND_WORDS[x.stand];
+  const known = (id: string) => id in x.marks || x.asking.includes(id);
+  // found held at once, and who missed it only after Zoom's last word
+  const more = members.some((m) => Date.parse(m.joinedAt) <= Date.parse(x.start) && !known(m.id));
+  if (waits(x.end, now) && (more || !marked(x))) return STAND_WORDS.waiting;
+  if (marked(x) || x.asking.length > 0) return whoMissed(x, members);
+  return more ? "No record of who came" : "Nobody was in it";
 };
 
 /** One class's page is not the next one's: what is open in it is theirs. */
@@ -160,7 +169,6 @@ function Class({
   const door = !!next && Date.parse(next.start) - now < DOOR_MS;
   /** The next one from ten minutes before it, else one still going past its end. */
   const room = (door ? next : stillHeld.at(-1))?.joinUrl;
-  const toMark = !!last && !marked(last);
   const planned = plan.map((p) => ID_OF.get(p.skill)).filter((x): x is string => !!x);
   const practiced = view.members.filter((m) => m.week > 0).length;
 
@@ -168,7 +176,7 @@ function Class({
     <div className={t.page}>
       <Head title={view.name} back={back}>
         {room && (
-          <a className={toMark ? kit.quiet : kit.go} href={room} target="_blank" rel="noreferrer">
+          <a className={kit.go} href={room} target="_blank" rel="noreferrer">
             Start on Zoom
           </a>
         )}
@@ -191,22 +199,17 @@ function Class({
           {!before ? (
             <>
               <b className={s.big}>None yet</b>
-              <p>{on ? "This is the first." : "Attendance opens when it begins."}</p>
+              <p>{on ? "This is the first." : "Who came shows once it is over."}</p>
             </>
           ) : !marked(before) ? (
             <>
               <b className={s.big}>{dayWord(before.start, now)}</b>
-              <p>Nobody is marked yet</p>
-            </>
-          ) : empty(before) ? (
-            <>
-              <b className={s.big}>{dayWord(before.start, now)}</b>
-              <p>Nobody was in it</p>
+              <p>{saysOf(before, view.members, now)}</p>
             </>
           ) : (
             <>
               <b className={s.big}>
-                {here(before)} of {Object.keys(before.marks).length}
+                {here(before)} of {Object.keys(before.marks).length + before.asking.length}
               </b>
               <p>here {dayIn(before.start, now)}</p>
             </>
@@ -254,7 +257,7 @@ function Class({
             {!readOnly && planned.length > 0 && size > 0 && (
               <button
                 type="button"
-                className={toMark || door ? kit.quiet : kit.go}
+                className={door ? kit.quiet : kit.go}
                 onClick={() => assigning.open(planned)}
               >
                 Set as homework
@@ -302,11 +305,6 @@ function Class({
           <section className={`${glass} ${s.panel}`} aria-labelledby="held">
             <header>
               <h2 id="held">Attendance</h2>
-              {toMark && !readOnly && (
-                <button type="button" className={kit.go} onClick={() => setAttend(last)}>
-                  {takeWord(last.start, now)}
-                </button>
-              )}
             </header>
             {held.length === 0 ? (
               <Empty
@@ -325,17 +323,11 @@ function Class({
                       <button
                         type="button"
                         onClick={() => setAttend(x)}
-                        aria-label={`${dayWord(x.start, now)}: ${marked(x) ? `${here(x)} here. Change` : "take attendance"}`}
+                        aria-label={`${dayWord(x.start, now)}: ${saysOf(x, view.members, now)}`}
                       >
                         <span>
                           <b>{dayWord(x.start, now)}</b>
-                          <small>
-                            {!marked(x)
-                              ? "Not taken"
-                              : empty(x)
-                                ? "Nobody was in it"
-                                : whoMissed(x, view.members)}
-                          </small>
+                          <small>{saysOf(x, view.members, now)}</small>
                         </span>
                         <Chev />
                       </button>
@@ -385,12 +377,7 @@ function Class({
 
       <AttendSheet
         of={attend && { id: attend.id, start: attend.start, who: view.name }}
-        readOnly={readOnly}
         onClose={() => setAttend(null)}
-        onSaved={() => {
-          if (attend && !marked(attend)) markDone({ id: `attend ${attend.id}`, kind: "attend" });
-          load();
-        }}
       />
     </div>
   );

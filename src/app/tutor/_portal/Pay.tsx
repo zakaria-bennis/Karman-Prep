@@ -10,10 +10,7 @@ import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
-import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
-import { WorkshopHeld } from "./WorkshopHeld";
-import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { money } from "./money";
 import { Payouts } from "./Payouts";
@@ -77,16 +74,8 @@ export default function Pay({ onGo }: { onGo: Go }) {
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** Paid out on this page, before the next read. */
   const [sent, setSent] = useState<string[]>([]);
-  /** The class whose attendance is being taken. */
-  const [attend, setAttend] = useState<AttendClass | null>(null);
-  /** The classes it was taken for on this page, before the next read. */
-  const [taken, setTaken] = useState<string[]>([]);
   const rows = (pay?.rows ?? []).map((r) =>
-    r.step === "ready" && sent.includes(r.id)
-      ? { ...r, step: "sending" as const }
-      : r.attend && taken.includes(r.id)
-        ? { ...r, attend: false, why: "Attendance saved" }
-        : r
+    r.step === "ready" && sent.includes(r.id) ? { ...r, step: "sending" as const } : r
   );
   const ready = payAt(rows, "ready");
   const shown = useRun(ready);
@@ -188,7 +177,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 <ul>
                   {m.rows.map((r, i) => (
                     <li key={r.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
-                      <Row r={r} readOnly={readOnly} onGo={onGo} onAttend={() => setAttend(r)} />
+                      <Row r={r} onGo={onGo} />
                     </li>
                   ))}
                 </ul>
@@ -199,33 +188,11 @@ export default function Pay({ onGo }: { onGo: Go }) {
           )}
         </section>
       </div>
-      <AttendSheet
-        of={attend}
-        readOnly={readOnly}
-        onClose={() => setAttend(null)}
-        onSaved={() => {
-          if (attend) {
-            markDone({ id: `attend ${attend.id}`, kind: "attend" });
-            setTaken((was) => [...was, attend.id]);
-          }
-          refresh();
-        }}
-      />
     </div>
   );
 }
 
-function Row({
-  r,
-  readOnly,
-  onGo,
-  onAttend,
-}: {
-  r: PayRow;
-  readOnly: boolean;
-  onGo: Go;
-  onAttend: () => void;
-}) {
+function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
   const d = new Date(r.start);
   const inside = (
     <>
@@ -240,26 +207,20 @@ function Row({
           {r.missed && ", didn't come"}
         </small>
       </span>
-      {r.sayHeld ? (
-        <WorkshopHeld id={r.id} name={r.who} readOnly={readOnly} />
-      ) : (
-        <span className={s.step}>
-          {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
-        </span>
-      )}
+      <span className={s.step}>
+        {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
+      </span>
       <span className={s.amount}>{r.amount === null ? "" : money(r.amount)}</span>
     </>
   );
   const { bookingId } = r;
-  return bookingId || r.attend ? (
+  return bookingId ? (
     <button
       type="button"
       className={s.row}
-      // theirs to do: a status to send, or an attendance to take
+      // theirs to do
       data-step="status"
-      onClick={() =>
-        bookingId ? onGo({ page: "chat", view: "statuses", status: bookingId }) : onAttend()
-      }
+      onClick={() => onGo({ page: "chat", view: "statuses", status: bookingId })}
     >
       {inside}
     </button>

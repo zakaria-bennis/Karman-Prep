@@ -103,32 +103,11 @@ it("brings the word that homework was assigned into sight", () => {
   }
 });
 
-it("older classes without attendance are one line, which opens each to be taken", () => {
-  const onDo = vi.fn();
-  const owed = [3, 7, 10].map((day) => ({
-    id: `attend k${day}`,
-    kind: "owed",
-    session: { id: `k${day}`, who: "Saturday class", start: new Date(2026, 11, day, 16) },
-  }));
-  render(
-    <Urgent
-      {...{ tasks: owed as never, bright: true, busy: null, problem: null, onDo }}
-      now={new Date(2026, 11, 31, 12).getTime()}
-      onPage={vi.fn()}
-      hold={vi.fn()}
-    />
-  );
-  expect(screen.getByText("Dec 3, Dec 7 and Dec 10")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Open: Attendance for 3 classes" }));
-  fireEvent.click(screen.getByRole("button", { name: "Take: Attendance, Saturday class, Dec 7" }));
-  expect(onDo).toHaveBeenCalledWith(owed[1]);
-});
-
 it("goes on to the first row Show all brings", async () => {
   const tasks = [20, 21, 22, 23, 24, 25, 26].map((day) => ({
     id: `a${day}`,
-    kind: "attend",
-    session: { id: `k${day}`, who: "Class", start: new Date(2026, 11, day, 16).toISOString() },
+    kind: "status",
+    session: { id: `k${day}`, who: "Ana Test", start: new Date(2026, 11, day, 16).toISOString() },
   }));
   render(
     <Urgent
@@ -142,7 +121,7 @@ it("goes on to the first row Show all brings", async () => {
   all.focus();
   fireEvent.click(all);
   await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Take: Attendance, Class, Dec 25" })).toHaveFocus()
+    expect(screen.getByRole("button", { name: /Session Dec 22$/ })).toHaveFocus()
   );
   const fewer = screen.getByRole("button", { name: "Show fewer" });
   fewer.focus();
@@ -151,19 +130,14 @@ it("goes on to the first row Show all brings", async () => {
   expect(fewer).toHaveFocus();
 });
 
-it("tells one class's attendance from another's by the day", () => {
-  const session = (id: string, day: number) => ({
-    id,
-    who: "Saturday class",
-    start: new Date(2026, 11, day, 16).toISOString(),
-  });
+it("tells one student's two sessions apart by the day", () => {
   render(
     <Urgent
       tasks={
         [25, 28].map((day) => ({
           id: `a${day}`,
-          kind: "attend",
-          session: session(`k${day}`, day),
+          kind: "status",
+          session: { id: `k${day}`, who: "Ana Test", start: new Date(2026, 11, day, 16) },
         })) as never
       }
       bright
@@ -177,6 +151,6 @@ it("tells one class's attendance from another's by the day", () => {
   );
   for (const day of ["Dec 25", "Dec 28"])
     expect(
-      screen.getByRole("button", { name: `Take: Attendance, Saturday class, ${day}` })
+      screen.getByRole("button", { name: `Review: Status for Ana's parents, Session ${day}` })
     ).toBeInTheDocument();
 });

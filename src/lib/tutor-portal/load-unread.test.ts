@@ -100,7 +100,7 @@ function world(down: string | null = null, times = Infinity) {
   m.db = memorySupabase(m.tables, { fails: (table) => table === down && failed++ < times });
 }
 
-it("keeps a class they taught and no longer lead in Pay, with its attendance to take, and nowhere else", async () => {
+it("keeps a class they taught and no longer lead in Pay, with where it stands, and nowhere else", async () => {
   world();
   m.tables.cohorts.push({ id: "class-2", name: "March", tier: "small_group", tutor_user_id: "t2" });
   m.tables.sessions.push(
@@ -109,14 +109,21 @@ it("keeps a class they taught and no longer lead in Pay, with its attendance to 
     { ...held("said", -120), cohort_id: "class-2", held_at: at(-119) }
   );
   m.tables.tutor_pay_settings = [{ id: true, classes_from: at(-900) }];
+  m.tables.sessions.push(held("asked", -30));
+  m.tables.room_outcomes = [
+    { id: "o2", session_id: "asked", student_user_id: null, outcome: "unclear", settled_at: null },
+    { id: "o", session_id: "mine", student_user_id: null, outcome: "unclear", settled_at: null },
+  ];
   const data = await loadTutorData(caller("staff"), now);
   const rows = data.pay!.rows.filter((r) => r.who === "March");
-  expect(rows.map((r) => [r.id, r.attend ?? false])).toEqual([
-    ["mine", true],
-    ["said", false],
+  expect(rows.map((r) => [r.id, r.why])).toEqual([
+    ["mine", "An admin is checking this"],
+    ["said", "No rate yet, ask an admin"],
   ]);
   expect(data.classes.map((c) => c.id)).toEqual(["class-1"]);
   expect(data.sessions.some((s) => s.id === "mine")).toBe(false);
+  // one of their own says it on the Schedule too
+  expect(data.sessions.find((s) => s.id === "asked")?.stand).toBe("checking");
 });
 
 beforeEach(() => {
@@ -156,12 +163,12 @@ describe("a Karman tutor", () => {
     ]);
   });
 
-  it("attendance that did not load is not asked for, and the rest of the portal opens", async () => {
+  it("attendance that did not load is not said to be missing, and the rest of the portal opens", async () => {
     world("class_attendance");
     const data = await loadTutorData(caller("staff"), now);
     expect(data.students).toHaveLength(1);
-    expect(data.sessions.every((s) => s.marked)).toBe(true);
-    // on the class's own page nobody can be marked over what was not read
+    expect(data.sessions.every((s) => !s.stand)).toBe(true);
+    // on the class's own page nobody is shown as missing over what was not read
     await expect(loadClassView("class-1", "tutor-1", now)).rejects.toBeTruthy();
   });
 });

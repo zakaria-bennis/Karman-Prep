@@ -1,11 +1,14 @@
 // Pay for workshops, by the rules of a class (./class-rules.ts; founder, 2027-01-01: "The usual hourly rate, like a
-// class"). A workshop is paid once its tutor says it was held (sayHeld, on their Pay page): who led it and its planned time are fixed at
-// that moment, so changing the workshop afterwards changes no pay. The pay is a sessions row of its own, made then or
-// by the hourly look, and from there it is paid as a Private session is. Server only.
+// class"). A workshop is paid once it was held, by Zoom's record of its room or an admin's word
+// (src/lib/attendance/rooms.ts): who led it and its planned time are fixed at that moment, so changing the workshop
+// afterwards changes no pay. The pay is a sessions row of its own, made then or by the hourly look, and from there
+// it is paid as a Private session is. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { roomStates } from "@/lib/attendance/room-read";
 import { readAll, readByIds } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
+import { standOf } from "@/lib/tutor-portal/stand";
 import { classMoney, classPayOf, NO_CLASS_PAY, type NoClassPay } from "./class-rules";
 import { classesFrom, type UnpaidClass } from "./classes";
 import { workshopName } from "./rules";
@@ -32,41 +35,9 @@ const HELD = "event_id, led_by_user_id, starts_at, ends_at";
 /** For the admin, where a workshop's reason is not a class's. */
 const NO_WORKSHOP_PAY: Partial<Record<NoClassPay, string>> = {
   before: "Held before workshop pay began",
-  unmarked: "Nobody said it was held",
   admin: "Led by an admin",
   not_ours: "Not led by a Karman tutor",
 };
-
-/** Says that a workshop was held, and makes its pay. Only whoever leads it, once it is over. Saying it again changes
- *  nothing. Answers null, or why not, in words for the person who pressed. Throws when it could not be saved. */
-export async function sayHeld(
-  userId: string,
-  eventId: string,
-  now = Date.now()
-): Promise<string | null> {
-  const d = db();
-  const { data, error } = await d
-    .from("live_events")
-    .select(EVENT)
-    .eq("id", eventId)
-    .eq("kind", "workshop")
-    .maybeSingle<Event>();
-  if (error) throw new Error(error.message);
-  if (data?.host_user_id !== userId) return "That workshop isn't yours.";
-  if (data.cancelled_at) return "That workshop was called off.";
-  if (Date.parse(data.ends_at) > now) return "That workshop isn't over yet.";
-  const { error: unsaved } = await d.from("workshop_held").insert({
-    event_id: data.id,
-    held_at: new Date(now).toISOString(),
-    held_by_user_id: userId,
-    led_by_user_id: userId,
-    starts_at: data.starts_at,
-    ends_at: data.ends_at,
-  });
-  if (unsaved && unsaved.code !== TAKEN) throw new Error(unsaved.message);
-  await payWorkshopsHour([data.id], now);
-  return null;
-}
 
 /** Each workshop with whether it is paid, whoever led it, its time and its rate. Throws when it cannot be read. */
 async function judged(events: readonly Event[], held: ReadonlyMap<string, Held>, now: number) {
@@ -107,7 +78,7 @@ const heldOf = async (ids: readonly string[]) =>
     ).map((h) => [h.event_id, h])
   );
 
-/** Who led each of these that was said to be held, by the workshop's id. Throws when it cannot be read. */
+/** Who led each of these that was found held, by the workshop's id. Throws when it cannot be read. */
 export const heldBy = async (ids: readonly string[]) =>
   new Map([...(await heldOf(ids))].map(([id, h]) => [id, h.led_by_user_id]));
 
@@ -126,7 +97,7 @@ const paidOf = async (ids: readonly string[]) =>
     ).map((s) => s.workshop_id)
   );
 
-/** The workshops said to be held that have no pay record: all, or one person's. */
+/** The workshops found held that have no pay record: all, or one person's. */
 async function heldUnpaid(of: { ids?: readonly string[]; ledBy?: string }, from: string) {
   const all = await readAll<Held>((a, b) => {
     let q = db().from("workshop_held").select(HELD).gte("starts_at", from);
@@ -221,8 +192,8 @@ export async function unpaidWorkshops(since: string, now = Date.now()): Promise<
   }));
 }
 
-/** The workshops this tutor led that are over and have no pay record yet, for their Pay page: one nobody said was held
- *  ("unmarked") is theirs to say. Never throws: a page that can't read them is shown without them. */
+/** The workshops this tutor led that are over and have no pay record yet, for their Pay page: one nobody
+ *  found held says where it stands. Never throws: a page that can't read them is shown without them. */
 export async function ledUnpaid(tutorId: string, now = Date.now()) {
   try {
     const from = await classesFrom();
@@ -246,10 +217,19 @@ export async function ledUnpaid(tutorId: string, now = Date.now()) {
     ]);
     const heard = await heldOf(led.map((e) => e.id));
     const events = [...said.events, ...led.filter((e) => !heard.has(e.id))];
-    return (await judged(events, said.held, now)).map(({ e, start, end, verdict }) => ({
+    const states = await roomStates(
+      db(),
+      events
+        .filter((e) => !said.held.has(e.id))
+        .map((e) => ({
+          ...{ id: e.id, kind: "workshop" as const, tutorId: e.host_user_id },
+          ...{ start: e.starts_at, end: e.ends_at },
+        }))
+    );
+    return (await judged(events, said.held, now)).map(({ e, start, end, marked, verdict }) => ({
       id: e.id,
       kind: "class" as const,
-      workshop: true,
+      stand: standOf({ end, held: marked }, states.get(e.id), now),
       sessionId: null,
       who: workshopName(e.title),
       start,

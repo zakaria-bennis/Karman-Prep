@@ -1,51 +1,29 @@
 // @vitest-environment jsdom
-// Taking a class's attendance: leaving with marks not saved asks first, only what was changed is sent as
-// changed, and Save stays in sight when it fails. Invented names only.
+// Who came to a class, as Zoom recorded it: each student's times, who missed it, and what an admin is checking, with
+// nothing to press. Invented names only.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const save = vi.hoisted(() => vi.fn());
 const day = vi.hoisted(() => vi.fn());
-vi.mock("./teach-actions", () => ({ actionSaveAttendance: save, actionClassDay: day }));
+vi.mock("./teach-actions", () => ({ actionClassDay: day }));
 import { AttendSheet } from "./AttendSheet";
-import { Said } from "./keptFocus";
 
-const member = (id: string, name: string) => ({
-  ...{ id, name, first: name.split(" ")[0] },
-  absent: 0,
+const at = (hour: number, minute = 0) => new Date(2026, 11, 28, hour, minute).toISOString();
+const came = (from: string, to: string, late = 0) => ({ from, to, late });
+const member = (name: string, over: object = {}) => ({
+  ...{ id: name, name, here: null, asking: false, came: null, absent: 0 },
+  ...over,
 });
-const OF = {
-  id: "k1",
-  start: new Date(2026, 11, 28, 16).toISOString(),
-  who: "Monday class",
-};
-const DAY = {
-  held: true,
-  members: [member("a", "Ana Test"), member("b", "Ben Test")],
-  marks: { a: false, b: true },
-};
-const show = async () => {
-  const onClose = vi.fn();
-  const onSaved = vi.fn();
-  render(
-    <>
-      <AttendSheet of={OF} readOnly={false} onClose={onClose} onSaved={onSaved} />
-      <Said />
-    </>
-  );
+const DAY = { stand: "held", waits: false, tutor: null, members: [] as object[] };
+const show = async (over: object) => {
+  day.mockResolvedValueOnce({ ok: true, value: { ...DAY, ...over } });
+  render(<AttendSheet of={{ id: "k1", start: at(16), who: "Monday class" }} onClose={() => {}} />);
   await waitFor(() => expect(screen.queryByText("Opening")).toBeNull());
-  return { onClose, onSaved };
 };
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-const reloadAsks = () => {
-  const e = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(e);
-  return e.defaultPrevented;
-};
+const rows = () => screen.getAllByRole("listitem").map((x) => x.textContent);
 
 beforeEach(() => {
-  save.mockReset().mockResolvedValue({ ok: true });
-  day.mockReset().mockResolvedValue({ ok: true, value: DAY });
+  day.mockReset();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener() {},
@@ -59,83 +37,52 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("says which class it is, and its day and hour", async () => {
-  await show();
+it("says when each was there, who missed it, and whom an admin is checking on", async () => {
+  await show({
+    tutor: came(at(15, 58), at(17)),
+    members: [
+      member("Ana Test", { here: true, came: came(at(16, 3), at(17), 3) }),
+      member("Ben Test", { here: false, absent: 4 }),
+      member("Cleo Test", { asking: true }),
+    ],
+  });
   expect(screen.getByRole("heading")).toHaveTextContent(/^Monday class, .+, 4:00 PM$/);
+  expect(screen.getByText(/^You were there 3:58 to 5:00 PM/)).toBeInTheDocument();
+  const [ana, ben, cleo] = rows();
+  expect(ana).toMatch(/Ana Test4:03 to 5:00 PM.*Here$/);
+  expect(ben).toMatch(/4 missed\. The guarantee allows \d+\.Missed$/);
+  expect(cleo).toMatch(/An admin is checkingNot sure$/);
+  // only its x
+  expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
 });
 
-it("closes at once when nothing was changed", async () => {
-  const { onClose } = await show();
-  expect(reloadAsks()).toBe(false);
-  press("Close");
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-it("asks before marks are lost, by the x, Escape, Back or a reload", async () => {
-  const { onClose } = await show();
-  press("Ben Test: here");
-  expect(reloadAsks()).toBe(true);
-  for (const leave of [
-    () => press("Close"),
-    () => fireEvent.keyDown(window, { key: "Escape" }),
-    () => window.history.back(),
-  ]) {
-    leave();
-    expect(await screen.findByText("Who missed it isn't saved yet.")).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-    press("Go back");
-    // and the marks are still there
-    expect(screen.getByRole("button", { name: "Ben Test: missed it" })).toBeInTheDocument();
-  }
-  press("Close");
-  press("Leave without saving");
-  expect(onClose).toHaveBeenCalledTimes(1);
-  expect(save).not.toHaveBeenCalled();
-});
-
-it("says whom they changed, so another page's marks stand", async () => {
-  const { onSaved } = await show();
-  press("Ben Test: here");
-  press("Save");
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith(["a", "b"]));
-  expect(save).toHaveBeenCalledWith({ sessionId: "k1", missed: ["a", "b"], changed: ["b"] });
-  // said out loud: the sheet only closes
-  expect(await screen.findByText("Attendance saved.")).toBeInTheDocument();
-});
-
-it("keeps Save in sight when it fails", async () => {
-  const real = Element.prototype.scrollIntoView;
-  const shown: Element[] = [];
-  Element.prototype.scrollIntoView = function () {
-    shown.push(this);
-  };
-  try {
-    save.mockRejectedValue(new Error("offline"));
-    await show();
-    press("Save");
-    expect(await screen.findByText("That didn't save. Try again.")).toBeInTheDocument();
-    expect(shown.at(-1)).toHaveTextContent("Save");
-  } finally {
-    Element.prototype.scrollIntoView = real;
-  }
-});
-
-it("with nobody in it, asks only whether it was held, and not again once it is said", async () => {
-  day.mockResolvedValue({ ok: true, value: { members: [], marks: {}, held: false } });
-  const { onSaved } = await show();
-  press("The class was held");
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith([]));
-  expect(save).toHaveBeenCalledWith({ sessionId: "k1", missed: [], changed: [], held: true });
+it("calls nobody missing while Zoom's record isn't in, or an admin is checking the class", async () => {
+  const members = [member("Ana Test")];
+  await show({ stand: "waiting", waits: true, members });
+  expect(screen.getByText("Zoom's record isn't in yet.")).toBeInTheDocument();
+  expect(rows()).toEqual([expect.stringMatching(/Ana TestNot yet$/)]);
   cleanup();
-  day.mockResolvedValue({ ok: true, value: { members: [], marks: {}, held: true } });
-  await show();
+  await show({ stand: "checking", members });
+  expect(screen.getByText("An admin is checking this.")).toBeInTheDocument();
+  expect(screen.queryByText("Missed")).toBeNull();
+});
+
+it("says when it wasn't held, when nobody was in it, and when it isn't over", async () => {
+  await show({ stand: "not_held", members: [member("Ana Test")] });
+  expect(screen.getByText("Not held.")).toBeInTheDocument();
+  expect(screen.queryByRole("list")).toBeNull();
+  cleanup();
+  await show({});
   expect(screen.getByText("Nobody was in this class. It was held.")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "The class was held" })).toBeNull();
+  cleanup();
+  await show({ stand: null, members: [member("Ana Test")] });
+  expect(screen.getByText("Who came shows here once the class is over.")).toBeInTheDocument();
 });
 
 it("says why it did not open, and tries again", async () => {
   day.mockResolvedValueOnce({ ok: false, error: "That didn't load. Try again." });
-  await show();
-  press("Try again");
-  expect(await screen.findByRole("button", { name: "Ben Test: here" })).toBeInTheDocument();
+  await show({});
+  // the refusal came first: the class is what Try again brings
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText(/Nobody was in this class/)).toBeInTheDocument();
 });

@@ -184,14 +184,6 @@
   line-height: 1.2;
 }
 
-/* a workshop they led: one press says it was held, and why it didn't save stands under the button */
-.held {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-  max-width: 260px;
-}
-
 .amount {
   font: 750 20px/1 var(--font-heading);
   font-variant-numeric: lining-nums tabular-nums;
@@ -227,14 +219,6 @@
     grid-row: 2;
     grid-column: 2;
     justify-self: start;
-  }
-
-  .held {
-    grid-row: 2;
-    grid-column: 2 / 4;
-    justify-items: start;
-    max-width: none;
-    margin-top: 4px;
   }
 
   .amount {

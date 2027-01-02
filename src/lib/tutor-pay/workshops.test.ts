@@ -1,4 +1,4 @@
-// A workshop that somebody said was held makes one pay record, and from there it is paid as a Private session is.
+// A workshop that was found held (attendance/rooms.ts) makes one pay record, and from there it is paid as a Private session is.
 // Invented rows, and a made-up Stripe.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase, type MemoryOptions } from "@/test/memory-supabase";
@@ -24,7 +24,7 @@ vi.mock("@/lib/integrations/stripe/connect", () => ({
 import { actionPayOut } from "@/app/tutor/_portal/payout-actions";
 import { payRows, type PaidSession } from "@/lib/tutor-portal/pay";
 import { loadTutorPay } from "./load";
-import { ledUnpaid, payWorkshops, payWorkshopsHour, sayHeld, unpaidWorkshops } from "./workshops";
+import { ledUnpaid, payWorkshops, payWorkshopsHour, unpaidWorkshops } from "./workshops";
 
 type Row = Record<string, unknown>;
 let tables: Record<string, Row[]>;
@@ -64,11 +64,24 @@ const has = (over: Record<string, Row[]> = {}, options: MemoryOptions = {}) => {
     school_members: [],
     tutor_pay_settings: [{ id: true, needs_approval: true, classes_from: "2027-01-01T12:00:00Z" }],
     payout_requests: [],
+    room_visits: [],
+    room_outcomes: [],
     ...over,
   };
   h.client = memorySupabase(tables, options).client;
 };
-const say = (by = "t1", id = "w1", now = NOW) => sayHeld(by, id, now);
+/** Found held, once, as it is planned at that moment, and paid as the hourly look does. */
+const say = async () => {
+  const [e] = tables.live_events;
+  if (!tables.workshop_held.length)
+    tables.workshop_held.push({
+      event_id: e.id,
+      led_by_user_id: e.host_user_id,
+      starts_at: e.starts_at,
+      ends_at: e.ends_at,
+    });
+  await payWorkshopsHour([e.id as string], NOW);
+};
 const records = () =>
   tables.sessions.map((s) => [s.workshop_id, s.tutor_id, s.tutor_hours, s.payout_amount]);
 const why = async () =>
@@ -80,10 +93,10 @@ beforeEach(() => {
 });
 
 describe("a workshop that was held", () => {
-  it("is paid once it is said, for its exact planned time at the usual rate", async () => {
+  it("is paid once it is found, for its exact planned time at the usual rate", async () => {
     expect(await payWorkshops(undefined, NOW)).toBe(0);
-    expect(await why()).toEqual([["w1", "Nobody said it was held"]]);
-    expect(await say()).toBeNull();
+    expect(await why()).toEqual([["w1", "Zoom hasn't shown it was held"]]);
+    await say();
     expect(records()).toEqual([["w1", "t1", 1.25, 50]]);
     expect(tables.sessions[0]).toMatchObject({
       status: "completed",
@@ -91,40 +104,23 @@ describe("a workshop that was held", () => {
       scheduled_start: "2027-02-07T23:00:00Z",
       scheduled_end: "2027-02-08T00:15:00Z",
     });
-    expect(tables.workshop_held[0]).toMatchObject({ held_by_user_id: "t1", led_by_user_id: "t1" });
     expect(await why()).toEqual([]);
   });
 
-  it("is paid once, however often and by however many it is said at the same moment", async () => {
-    const said = await Promise.all([say(), say(), say(), payWorkshops(undefined, NOW)]);
-    expect(said.slice(0, 3)).toEqual([null, null, null]);
-    await say();
+  it("is paid once, however often it is looked at, and at the same moment", async () => {
+    await Promise.all([say(), say(), say(), payWorkshops(undefined, NOW)]);
     await payWorkshopsHour(undefined, NOW);
-    expect(tables.workshop_held).toHaveLength(1);
     expect(records()).toHaveLength(1);
   });
 
-  it("is said only by whoever leads it and only once it is over and not called off", async () => {
-    expect(await say("t2")).toBe("That workshop isn't yours.");
-    expect(await say("t1", "w9")).toBe("That workshop isn't yours.");
-    expect(await say("t1", "w1", Date.parse("2027-02-08T00:14:00Z"))).toMatch(/isn't over yet/);
-    has({ live_events: [event({ cancelled_at: "2027-02-06T00:00:00Z" })] });
-    expect(await say()).toMatch(/called off/);
-    has({ live_events: [event({ kind: "office_hours" })] });
-    expect(await say()).toBe("That workshop isn't yours.");
+  it("with nobody to lead it says so, for the admin", async () => {
     has({ live_events: [event({ host_user_id: null })] });
-    expect(await say("a1")).toBe("That workshop isn't yours.");
     expect(await why()).toEqual([["w1", "Nobody was set to lead it"]]);
-    expect(tables.workshop_held).toEqual([]);
-    expect(tables.sessions).toEqual([]);
   });
 
-  it("is paid to whoever led it when it was said, and not to one put in afterwards", async () => {
-    // changed before it is said: the new one leads it
+  it("is paid to whoever led it when it was held, and not to one put in afterwards", async () => {
     tables.live_events[0].host_user_id = "t2";
-    expect(await say()).toBe("That workshop isn't yours.");
-    expect(await say("t2")).toBeNull();
-    expect(tables.workshop_held[0]).toMatchObject({ held_by_user_id: "t2", led_by_user_id: "t2" });
+    await say();
     // changed afterwards
     tables.live_events[0].host_user_id = "t1";
     await say();
@@ -135,7 +131,7 @@ describe("a workshop that was held", () => {
   it("is paid to whoever led it even when its pay could only be made after a change, and for the time it had", async () => {
     has({}, { refuses: (_, table) => table === "sessions" });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await say()).toBeNull();
+    await say();
     expect(tables.sessions).toEqual([]);
     expect(await why()).toEqual([["w1", "In pay within the hour"]]);
     h.client = memorySupabase(tables).client;
@@ -161,7 +157,7 @@ describe("a workshop that was held", () => {
     expect(tables.sessions[0].scheduled_start).toBe("2027-02-07T23:00:00Z");
   });
 
-  it("called off after it was said, before its pay was made, is not paid", async () => {
+  it("called off after it was held, before its pay was made, is not paid", async () => {
     has({
       live_events: [event({ cancelled_at: "2027-02-08T00:30:00Z" })],
       workshop_held: [
@@ -179,12 +175,12 @@ describe("a workshop that was held", () => {
 
   it("led by an admin pays nothing, and says so", async () => {
     has({ live_events: [event({ host_user_id: "a1" })] });
-    expect(await say("a1")).toBeNull();
+    await say();
     expect(tables.sessions).toEqual([]);
     expect(await why()).toEqual([["w1", "Led by an admin"]]);
   });
 
-  it("held before workshop pay began is never paid, said or not", async () => {
+  it("held before workshop pay began is never paid, found held or not", async () => {
     tables.tutor_pay_settings[0].classes_from = "2027-02-07T23:00:01Z";
     expect(await why()).toEqual([["w1", "Held before workshop pay began"]]);
     await say();
@@ -216,14 +212,19 @@ describe("a workshop that was held", () => {
   });
 });
 
-describe("the button on the tutor's Pay", () => {
+describe("a workshop not in pay, on the tutor's Pay", () => {
   const rows = async () => payRows(await ledUnpaid("t1", NOW), [], 40, true, NOW);
 
-  it("is on a workshop they lead that is over, and gone once it is said", async () => {
-    expect(await rows()).toMatchObject([
-      { id: "w1", who: "Workshop: Reading for structure", sayHeld: true, amount: null },
-    ]);
-    expect((await rows())[0].attend).toBeUndefined();
+  it("says where it stands until it is found held, and then its pay does", async () => {
+    const says = async (now: number) =>
+      payRows(await ledUnpaid("t1", now), [], 40, true, now).map((r) => [r.who, r.why]);
+    const who = "Workshop: Reading for structure";
+    expect(await says(NOW)).toEqual([[who, "Zoom's record isn't in yet"]]);
+    const row = { id: "o1", session_id: null, event_id: "w1", student_user_id: null, why: null };
+    tables.room_outcomes = [{ ...row, outcome: "unclear", settled_at: null }];
+    expect(await says(NOW + 5 * 3_600_000)).toEqual([[who, "An admin is checking this"]]);
+    Object.assign(tables.room_outcomes[0], { outcome: "not_held", settled_at: "x" });
+    expect(await says(NOW + 5 * 3_600_000)).toEqual([[who, "Not held"]]);
     await say();
     expect(await rows()).toEqual([]);
   });
@@ -242,14 +243,13 @@ describe("the button on the tutor's Pay", () => {
     }
   });
 
-  it("is not there for somebody on a school's staff: the site doesn't pay them", async () => {
+  it("says who to ask to somebody on a school's staff: the site doesn't pay them", async () => {
     tables.school_members = [{ user_id: "t1" }];
     const [row] = await rows();
     expect(row).toMatchObject({ why: "Ask an admin" });
-    expect(row.sayHeld).toBeUndefined();
   });
 
-  it("comes back to nobody when the workshop changes hands after it was said", async () => {
+  it("comes back to nobody when the workshop changes hands after it was held", async () => {
     await say();
     tables.live_events[0].host_user_id = "t2";
     expect(await ledUnpaid("t2", NOW)).toEqual([]);

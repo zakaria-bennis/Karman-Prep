@@ -44,7 +44,6 @@ function sessions(now: number, after: boolean): TutorSession[] {
     joinUrl: ZOOM,
     status: "scheduled",
     noteSent: sent,
-    marked: false,
   });
   return [
     // last week's: all sent but the two just held

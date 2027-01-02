@@ -94,7 +94,12 @@ describe("a tutor's pay, session by session", () => {
   it("says why a session is not in pay", () => {
     const why = (over: object) => payRows([taught(over)], [], 40, true, NOW)[0].why;
     const aClass = (classPay: Taught["classPay"]) => why({ kind: "class", classPay });
-    expect(aClass("unmarked")).toBe("Take attendance to be paid");
+    const stands = (stand: Taught["stand"]) => why({ kind: "class", classPay: "unmarked", stand });
+    expect(stands("waiting")).toBe("Zoom's record isn't in yet");
+    expect(stands("checking")).toBe("An admin is checking this");
+    expect(stands("not_held")).toBe("Not held");
+    expect(stands("unknown")).toBe("Not in pay yet");
+    expect(aClass("unmarked")).toBe("Not in pay yet");
     expect(aClass("no_rate")).toBe("No rate yet, ask an admin");
     expect(aClass("before")).toBe("Held before class pay began");
     expect(aClass("unread")).toBe("Not in pay yet");

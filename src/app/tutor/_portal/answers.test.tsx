@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 // The sweep's three answered questions (2026-12-09): Message opens that student's chat (StudentPage,
-// covered with Chat in ChatOpenWith.test.tsx), a class held with nobody in it can be said to be held,
-// and an affiliate tutor with no plan can start one from Code.
+// covered with Chat in ChatOpenWith.test.tsx), a class held with nobody in it says so, and an affiliate tutor with no plan can start one from Code.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
-const calls = vi.hoisted(() => ({ classView: vi.fn(), save: vi.fn(), day: vi.fn() }));
+const calls = vi.hoisted(() => ({ classView: vi.fn(), day: vi.fn() }));
 const tutor = vi.hoisted(() => ({
   readOnly: false,
   students: [] as unknown[],
@@ -23,7 +22,6 @@ vi.mock("../affiliate-actions", () => ({
   removeStudentAction: vi.fn(),
 }));
 vi.mock("./teach-actions", () => ({
-  actionSaveAttendance: calls.save,
   actionClassDay: calls.day,
 }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
@@ -40,64 +38,58 @@ import Code from "./Code";
 
 afterEach(cleanup);
 
-describe("Attendance for a class with nobody in it", () => {
-  it("is said to be held in one press, and then asks nothing more", async () => {
+describe("Attendance on a class's page", () => {
+  const day = (on: string, over: object = {}) => ({
+    id: on,
+    start: `2026-${on}T16:00:00Z`,
+    end: `2026-${on}T17:00:00Z`,
+    ...{ stand: "held", marks: {}, asking: [], ...over },
+  });
+  it("says what is known of each class, and has nothing to take", async () => {
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
       addEventListener() {},
       removeEventListener() {},
     }));
-    calls.day.mockResolvedValue({ ok: true, value: { members: [], marks: {}, held: false } });
-    calls.save.mockResolvedValue({ ok: true });
-    calls.classView.mockResolvedValue({
+    const maya = { id: "m", clerkId: "c", name: "Maya Test", first: "Maya", week: 0, slip: null };
+    const sessions = [
+      day("11-03", { marks: { m: true, gone: false } }),
+      day("11-10", { marks: { gone: true }, asking: ["m"] }),
+      day("11-17", { stand: "checking" }),
+      day("11-24", { stand: "not_held" }),
+    ];
+    const value = {
+      ...{ id: "c1", name: "Saturday class", teach: [], work: [], plan: [], spread: null },
+      members: [{ ...maya, needs: null, joinedAt: "2026-10-01T00:00:00Z" }],
+      sessions,
+    };
+    calls.classView.mockResolvedValue({ ok: true, value });
+    calls.day.mockResolvedValue({
       ok: true,
-      value: {
-        id: "c1",
-        name: "Saturday class",
-        members: [],
-        teach: [],
-        work: [],
-        plan: [],
-        spread: null,
-        sessions: [
-          {
-            id: "s1",
-            start: "2026-12-01T16:00:00Z",
-            end: "2026-12-01T17:00:00Z",
-            held: false,
-            marks: {},
-          },
-          {
-            id: "s0",
-            start: "2026-11-24T16:00:00Z",
-            end: "2026-11-24T17:00:00Z",
-            held: true,
-            marks: {},
-          },
-          {
-            id: "s9",
-            start: "2026-11-17T16:00:00Z",
-            end: "2026-11-17T17:00:00Z",
-            held: true,
-            marks: { gone: false },
-          },
-        ],
-      },
+      value: { stand: "not_held", waits: false, tutor: null, members: [] },
     });
     render(<ClassPage cohortId="c1" onGo={() => {}} />);
     const held = await screen.findByRole("region", { name: "Attendance" });
-    expect(within(held).getByText("Nobody was in it")).toBeInTheDocument();
     // whoever left the class since is counted, not forgotten
     expect(within(held).getByText("1 who left missed it")).toBeInTheDocument();
-    fireEvent.click(within(held).getByRole("button", { name: /take attendance/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "The class was held" }));
-    await waitFor(() =>
-      expect(calls.save).toHaveBeenCalledWith({
-        ...{ sessionId: "s1", missed: [], changed: [] },
-        held: true,
-      })
-    );
+    // not "Everyone came" while somebody is being asked about
+    expect(within(held).getByText("An admin is checking on Maya")).toBeInTheDocument();
+    expect(within(held).getByText("An admin is checking this")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /take/i })).toBeNull();
+    fireEvent.click(within(held).getByRole("button", { name: /: Not held$/ }));
+    expect(await screen.findByText("Not held.")).toBeInTheDocument();
     vi.unstubAllGlobals();
+  });
+
+  it("says a class held with nobody in it was", async () => {
+    const value = {
+      ...{ id: "c1", name: "Saturday class", teach: [], work: [], plan: [], spread: null },
+      ...{ members: [], sessions: [day("11-24")] },
+    };
+    calls.classView.mockResolvedValue({ ok: true, value });
+    render(<ClassPage cohortId="c1" onGo={() => {}} />);
+    const held = await screen.findByRole("region", { name: "Attendance" });
+    expect(within(held).getByText("Nobody was in it")).toBeInTheDocument();
   });
 });
 
