@@ -171,6 +171,8 @@ export function StudentFacts({
   const next = sat[0] ? `${sat[0]}T12:00:00` : null;
   const days = next ? daysFrom(next, now) : 0;
   const week = v.weeks.at(-1) ?? 0;
+  /** The one that counts as next has begun, and isn't over. */
+  const on = !!v.next && Date.parse(v.next.at) <= now;
   return (
     <section className={`${glass} ${s.facts}`} aria-label={`${v.first} at a glance`}>
       <Fact name="Predicted">
@@ -218,13 +220,23 @@ export function StudentFacts({
           <Weeks minutes={v.weeks} />
         </div>
       </Fact>
-      <Fact name={v.next || v.track === "code" || !v.last ? "Next session" : "Last session"}>
+      <Fact
+        name={
+          on
+            ? "This session"
+            : v.next || v.track === "code" || !v.last
+              ? "Next session"
+              : "Last session"
+        }
+      >
         <b className={s.big}>
-          {v.next
-            ? dayAt(v.next.at, now)
-            : v.last && v.track !== "code"
-              ? dayWord(v.last.at, now)
-              : "None yet"}
+          {on
+            ? "Now"
+            : v.next
+              ? dayAt(v.next.at, now)
+              : v.last && v.track !== "code"
+                ? dayWord(v.last.at, now)
+                : "None yet"}
         </b>
         {v.next || v.track === "code" ? (
           <div className={s.join}>
