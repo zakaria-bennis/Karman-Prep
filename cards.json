@@ -1,0 +1,146 @@
+[
+ {
+  "id": "wide-plans-laptop",
+  "title": "Pricing on a laptop: every button on one line",
+  "text": [
+   "The cohort's button sat far lower than the other two, so the three plans could not be compared in one look.",
+   "The three names, the three prices and the three buttons each stand on one line, and the cards are one height."
+  ],
+  "picture": "wide-plans-laptop.jpg"
+ },
+ {
+  "id": "wide-plans-ipad",
+  "title": "Pricing on an upright iPad: three plans on one screen",
+  "text": [
+   "The plans were stacked in one narrow column, so only the cohort was seen and half the screen was empty.",
+   "The cohort goes across the top and the two private packages stand side by side under it."
+  ],
+  "picture": "wide-plans-ipad.jpg"
+ },
+ {
+  "id": "wide-home-first",
+  "title": "Home: the first screen shows there is more",
+  "text": [
+   "The first screen ended on empty snow, and nothing said the page goes on.",
+   "The title of the next part, We're twelve for twelve, shows at the bottom edge."
+  ],
+  "picture": "wide-home-first.jpg"
+ },
+ {
+  "id": "wide-private-packages",
+  "title": "Private tutoring on an iPad: the two packages side by side",
+  "text": [
+   "The two packages were stacked, and the title above them was washed out by the top bar.",
+   "Both packages stand side by side with their buttons on one line, and the title is clear."
+  ],
+  "picture": "wide-private-packages.jpg"
+ },
+ {
+  "id": "wide-private-call",
+  "title": "Private tutoring on an iPad: the free call form",
+  "text": [
+   "The form filled the whole screen, and its button was as wide as the iPad.",
+   "The fields and the button are on the left and the calendar is on the right, as on a laptop."
+  ],
+  "picture": "wide-private-call.jpg"
+ },
+ {
+  "id": "wide-private-parent",
+  "title": "Private tutoring on an iPad: what the parent hears",
+  "text": [
+   "The phone sat alone under the words, and the title was washed out by the top bar.",
+   "The words and the phone stand side by side, and the next part already shows."
+  ],
+  "picture": "wide-private-parent.jpg"
+ },
+ {
+  "id": "wide-private-booking",
+  "title": "Private tutoring on an iPad: booking a session",
+  "text": [
+   "The calendar's card had an empty strip under Confirm, and the three notes ran down the page.",
+   "The card ends right under Confirm, and the three notes stand side by side."
+  ],
+  "picture": "wide-private-booking.jpg"
+ },
+ {
+  "id": "wide-large",
+  "title": "Home on a large screen: nothing is lost on the left",
+  "text": [
+   "The logo and the promise were pushed to the far left edge of a large screen, with the rest empty.",
+   "The page has a widest point and stands in the middle, with the next title at the bottom."
+  ],
+  "picture": "wide-large.jpg"
+ },
+ {
+  "id": "wide-faq",
+  "title": "Home: the questions are easy to read on a large screen",
+  "text": [
+   "The answer ran to more than 110 letters a line, which is hard to read.",
+   "The chat is narrower and in the middle, and its lines are short."
+  ],
+  "picture": "wide-faq.jpg"
+ },
+ {
+  "id": "wide-private-first",
+  "title": "Private tutoring: the first screen shows there is more",
+  "text": [
+   "The first screen ended with nothing under it.",
+   "The top of the parent's phone shows at the bottom edge, so the page invites a scroll."
+  ],
+  "picture": "wide-private-first.jpg"
+ },
+ {
+  "id": "wide-program-first",
+  "title": "SAT Program: the first screen shows there is more",
+  "text": [
+   "The first screen ended with nothing under it.",
+   "The title and the panels of the next part show at the bottom edge."
+  ],
+  "picture": "wide-program-first.jpg"
+ },
+ {
+  "id": "wide-test-first",
+  "title": "Free practice test: the first screen shows there is more",
+  "text": [
+   "The two tests filled the whole first screen, with nothing after them.",
+   "Both tests and both buttons are still there, and the next title shows."
+  ],
+  "picture": "wide-test-first.jpg"
+ },
+ {
+  "id": "wide-test-buttons",
+  "title": "Free practice test: each button on one line",
+  "text": [
+   "The words in both buttons broke onto a second line.",
+   "Both buttons keep their words on one line."
+  ],
+  "picture": "wide-test-buttons.jpg"
+ },
+ {
+  "id": "wide-bar",
+  "title": "The top bar no longer washes out titles",
+  "text": [
+   "The shadow under the top bar reached far down and greyed out the title of each part.",
+   "The shadow ends just under the bar, so the titles are clear. This is on every page of the website."
+  ],
+  "picture": "wide-bar.jpg"
+ },
+ {
+  "id": "wide-ways",
+  "title": "Home: more of the ten ways in one look",
+  "text": [
+   "The title was greyed out and only seven of the ten ways could be seen.",
+   "The title is clear and all ten show at once, the last three at the bottom edge."
+  ],
+  "picture": "wide-ways.jpg"
+ },
+ {
+  "id": "wide-foot",
+  "title": "The links at the foot are big enough for a finger",
+  "text": [
+   "The links stood too close together for a finger, so it was easy to press the wrong one.",
+   "Each link has the height Apple asks for under a finger. This is on every page of the website."
+  ],
+  "picture": "wide-foot.jpg"
+ }
+]
