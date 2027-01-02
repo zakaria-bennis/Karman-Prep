@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
-import { holdSheet } from "./hold";
+import { WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
 import ly from "./layers.module.css";
 
@@ -71,10 +71,18 @@ export const LATE = "karman-admin-late";
 
 export function Toast({ said }: { said: { ok: boolean; text: string } | null }) {
   const still = useStill();
-  const last = useRef(said);
+  // words that a window opened over are done: they stood on top of it
+  const [covered, setCovered] = useState<typeof said>(null);
+  const shown = said === covered ? null : said;
+  const last = useRef(shown);
   useEffect(() => {
-    last.current = said;
+    last.current = shown;
   });
+  useEffect(() => {
+    const opens = () => setCovered(last.current);
+    window.addEventListener(WINDOW_OPENS, opens);
+    return () => window.removeEventListener(WINDOW_OPENS, opens);
+  }, []);
   useEffect(
     () => () => {
       if (last.current) window.dispatchEvent(new CustomEvent(LATE, { detail: last.current }));
@@ -85,7 +93,7 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
   if (!root) return null;
   return createPortal(
     <AnimatePresence>
-      {said && (
+      {shown && (
         <motion.div
           className={ly.toast}
           role="status"
@@ -95,7 +103,7 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
           exit={{ opacity: 0, y: 8, transition: { duration: 0.15 } }}
           transition={still ? STILL : POP}
         >
-          {said.text}
+          {shown.text}
         </motion.div>
       )}
     </AnimatePresence>,

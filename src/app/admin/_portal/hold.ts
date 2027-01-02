@@ -1,3 +1,6 @@
+/** Said when a window opens over the page: a small message still on the screen goes, so it covers none of it. */
+export const WINDOW_OPENS = "karman-admin-window";
+
 /**
  * While a sheet is open, the keyboard and a screen reader stay in it. It stands inside the portal's root,
  * beside the page it covers, so what is beside it there goes out of reach; the scrim stays, a press on it
@@ -5,6 +8,7 @@
  * focus back to the button that opened it.
  */
 export function holdSheet(sheet: HTMLElement): () => void {
+  window.dispatchEvent(new Event(WINDOW_OPENS));
   const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const behind = [...(sheet.parentElement?.children ?? [])].filter(
     (el) => el !== sheet && !el.matches("[data-scrim], [role=status], [inert]")

@@ -3,9 +3,9 @@
 // browser's own grey box.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { DOUBLE_MS } from "../client";
+import { DOUBLE_MS, Sheet, Toast } from "../client";
 import { useSure } from "../sure";
 
 const said = vi.fn();
@@ -71,4 +71,22 @@ it("no admin page asks or tells in the browser's own box", () => {
     );
   });
   expect(native).toEqual([]);
+});
+
+it("a small message goes when a window opens, and the next one shows", async () => {
+  const page = (text: string, open: boolean) => (
+    <>
+      <Toast said={text === "Saved." ? SAVED : { ok: true, text }} />
+      <Sheet open={open} close={() => {}} title="Change this class">
+        <p>In the window</p>
+      </Sheet>
+    </>
+  );
+  const SAVED = { ok: true, text: "Saved." };
+  const { rerender } = render(page("Saved.", false));
+  expect(screen.getByText("Saved.")).toBeTruthy();
+  rerender(page("Saved.", true));
+  await waitFor(() => expect(screen.queryByText("Saved.")).toBeNull());
+  rerender(page("Moved.", false));
+  expect(screen.getByText("Moved.")).toBeTruthy();
 });

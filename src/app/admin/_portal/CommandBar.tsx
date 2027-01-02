@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { WINDOW_OPENS } from "./hold";
 import { ADMIN_MENU } from "./nav";
 import { AdminIcon } from "./icons";
 import { findEverything, type Found } from "./search-actions";
@@ -131,6 +132,7 @@ export default function CommandBar({
 
   useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event(WINDOW_OPENS));
     setQ("");
     setFound([]);
     setAt(0);
