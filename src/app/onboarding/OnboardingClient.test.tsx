@@ -102,6 +102,7 @@ beforeEach(() => {
   router.prefetch.mockClear();
   startCheck.mockReset().mockResolvedValue({ ok: true, value: { id: "r1", completedAt: null } });
   fetched.mockClear();
+  asParent.mockClear();
   vi.stubGlobal("fetch", fetched);
   // jsdom cannot change pages: where the flow tries to go is written down instead
   vi.stubGlobal("location", {
