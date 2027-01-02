@@ -86,7 +86,8 @@ type Checked =
   | {
       state: "open";
       tutorName: string;
-      student: AffiliateUser;
+      /** Null only when looking, for an account with no record yet. */
+      student: AffiliateUser | null;
       affiliateId: string;
       codeId: string;
       /** The other tutor's group the student is in now. */
@@ -96,7 +97,9 @@ type Checked =
 /** Whether this student could join with this code. It reads and changes nothing. */
 async function checkCode(
   deps: AffiliateDeps,
-  input: { studentClerkId: string; rawCode: string }
+  input: { studentClerkId: string; rawCode: string },
+  /** Only looking: an account with no record yet may be a student's. */
+  looking = false
 ): Promise<Checked> {
   const { store } = deps;
   const no = (result: Refused): Checked => ({ state: "refused", result });
@@ -104,8 +107,8 @@ async function checkCode(
   if (!code) return no({ ok: false, reason: "invalid_code" });
 
   const student = await store.userByClerkId(input.studentClerkId);
-  if (!student) return no({ ok: false, reason: "no_account" });
-  if (student.role !== "student") return no({ ok: false, reason: "not_student" });
+  if (!student && !looking) return no({ ok: false, reason: "no_account" });
+  if (student && student.role !== "student") return no({ ok: false, reason: "not_student" });
 
   const codeRow = await store.liveCodeByValue(code);
   if (!codeRow) return no({ ok: false, reason: "invalid_code" });
@@ -116,9 +119,9 @@ async function checkCode(
   if ((await accessFor(deps, affiliate)) !== "active")
     return no({ ok: false, reason: "tutor_inactive", tutorName });
 
-  const existing = await store.liveLinkForStudent(student.id);
+  const existing = student && (await store.liveLinkForStudent(student.id));
   if (existing?.affiliateId === affiliate.id) return { state: "already", tutorName };
-  if (await store.tutorRemovedStudentSince(student.id, codeRow))
+  if (student && (await store.tutorRemovedStudentSince(student.id, codeRow)))
     return no({ ok: false, reason: "removed_by_tutor", tutorName });
   // Check the cap before touching any existing link, so a student never
   // leaves one tutor for a group that turns out to be full.
@@ -170,8 +173,9 @@ export async function viewAffiliateCode(
   deps: AffiliateDeps,
   input: { studentClerkId: string; rawCode: string }
 ): Promise<{ state: "open" | "already"; tutorName: string } | null> {
-  const found = await readAffiliateCode(deps, input);
-  return found.state === "open" || found.state === "already" ? found : null;
+  const found = await checkCode(deps, input, true);
+  if (found.state === "refused" || (found.state === "open" && found.existing)) return null;
+  return { state: found.state, tutorName: found.tutorName };
 }
 
 /** Whether a code is this tutor's own: they opened the link they send to students. */
@@ -199,6 +203,7 @@ export async function redeemAffiliateCode(
   const { tutorName } = found;
   if (found.state === "already") return { ok: true, status: "already_joined", tutorName };
   const { student, affiliateId, codeId, existing } = found;
+  if (!student) return { ok: false, reason: "no_account" };
 
   if (existing && !input.switchTutor) {
     const currentTutorName = await currentTutorOf(store, existing);

@@ -10,4 +10,6 @@ import { z } from "zod";
 // account as "student" (no role is ever taken from the body). Admin is set out-of-band.
 export const syncUserBodySchema = z.object({
   role: z.enum(["student", "parent", "tutor"]).optional(),
+  /** "I'm the student" was just tapped: the intake is not done yet. */
+  begun: z.boolean().optional(),
 });

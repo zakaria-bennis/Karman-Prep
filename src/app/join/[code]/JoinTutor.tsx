@@ -21,7 +21,8 @@ export function JoinTutor({ tutorName, code }: { tutorName: string; code: string
             Join
           </button>
         </form>
-        <Link href="/dashboard/student" className={kit.quiet}>
+        {/* never fetched ahead: for a new account that is "who is this for?", and Join opened it from there */}
+        <Link href="/dashboard/student" prefetch={false} className={kit.quiet}>
           Not now
         </Link>
       </div>

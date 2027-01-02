@@ -5,7 +5,8 @@ import { FlowStage } from "@/components/quiz-flows/FlowStage";
 import { PlayViewer } from "@/app/dashboard/student/_portal/play/playViewer";
 import { ExamList } from "@/components/learn/exam/ExamList";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { fetchUserRole } from "@/lib/supabase/queries/admin";
+import { redirect } from "next/navigation";
 import { mayTest } from "@/lib/exams/access";
 import { actionExamList } from "../exam-actions";
 
@@ -15,10 +16,9 @@ export const metadata: Metadata = { title: "Full-length exams" };
 export default async function TestsPage() {
   // the list is read here, so the page arrives with it: no "loading" on the way in (founder,
   // 2026-11-28). The browser then sends the student's time zone and reads it again.
-  // a student who has just made their account from a parent's link lands here first: their row is
-  // made now, as a student's, so the exam opens for them
+  // a new account nobody has asked yet goes to the question first: a student or a parent?
   const { userId } = await safeAuth();
-  if (userId) await ensureUserRow(userId);
+  if (userId && !(await fetchUserRole(userId))) redirect("/portal");
   const [canTest, first] = await Promise.all([mayTest(), actionExamList({ timeZone: null })]);
   const asOf = new Date().getTime();
   return (

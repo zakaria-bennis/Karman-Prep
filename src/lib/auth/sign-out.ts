@@ -5,7 +5,7 @@
  *  Somebody at a shared computer presses it and walks away. So it holds: the page is covered while it lasts
  *  (SigningOut.tsx); without a connection it waits for one and says so; and the session is noted on the device, so
  *  whatever page opens next, with Back or in a new tab, shows nothing and ends it (whose.ts, ClerkAll.tsx). */
-import { LEAVING } from "./cleared";
+import { LEAVING, PRIVATE } from "./cleared";
 
 interface SignsOut {
   signOut: (afterSignOut: () => void) => Promise<unknown>;
@@ -14,6 +14,17 @@ interface SignsOut {
 
 /** Where everyone lands after signing out, unless a button goes somewhere of its own: the home page. */
 export const AFTER_SIGN_OUT = "/";
+/** A page just opened while the last person's sign-out was still under way finishes it. Somebody who came for a portal,
+ *  or for the sign-in page (the server sends the one still signed in on to theirs), is the next person: sign in comes
+ *  next, not the home page. Back and a reload are the last one's own. */
+export function afterTheirs(): string {
+  const { pathname, search } = window.location;
+  if (pathname.startsWith("/auth/")) return pathname + search;
+  const how = performance.getEntriesByType?.("navigation")[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  return how?.type === "navigate" && PRIVATE.test(pathname) ? "/auth/sign-in" : AFTER_SIGN_OUT;
+}
 /** How often a slow sign-out looks whether the next person is signed in already. */
 const LOOK_MS = 500;
 /** Asked again after this long without an answer. */
