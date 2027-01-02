@@ -373,9 +373,11 @@ textarea.words:read-only {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1a17' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 9.500l5.500 5.500 5.500-5.500'/%3E%3C/svg%3E");
 }
 
+/* the browser draws the open list, light or dark as the page is: both its colors are the page's own */
 .when option,
 .add option {
-  color: #14182b;
+  background-color: Canvas;
+  color: CanvasText;
 }
 
 /* adding a session (OwnSession.tsx) */
