@@ -29,26 +29,27 @@ const cap = (n: number) => Math.min(GUARANTEE.topScore, n);
 export function stepsFor(total: number, near: readonly string[], promise = false): Step[] {
   const band = promise ? (GUARANTEE.bands.find((b) => total <= b.upTo) ?? null) : null;
   const p20 = PRIVATE_PACKAGES.find((p) => p.id === "private-20");
-  const marks: Omit<Step, "colleges">[] = [{ key: "now", score: total, title: "Today" }];
+  const marks: Omit<Step, "colleges" | "title">[] = [{ key: "now", score: total }];
   if (band) {
     marks.push({
       key: "cohort",
       score: cap(total + band.cohort),
-      title: `+${band.cohort}`,
       promise: `Guaranteed on the ${MARCH_PROGRAM.planName}`,
     });
     marks.push({
       key: "private",
       score: cap(total + band.private),
-      title: `+${band.private}`,
       promise: `Guaranteed on ${p20?.name ?? "private tutoring"}`,
     });
-  } else marks.push({ key: "200", score: cap(total + 200), title: "+200" });
+  } else marks.push({ key: "200", score: cap(total + 200) });
   marks.push({
     key: "300",
     score: cap(total + 300),
-    title: "+300",
-    fact: `${TRACK_RECORD.gain300} of our students get here`,
+    // near the top the points left are fewer, and the figure is not about them
+    fact:
+      total + 300 <= GUARANTEE.topScore
+        ? `${TRACK_RECORD.gain300} of our students get here`
+        : undefined,
   });
   const steps: Step[] = [];
   let from = 0;
@@ -60,7 +61,9 @@ export function stepsFor(total: number, near: readonly string[], promise = false
         ? collegesBetween(total - 120, total + 20, near)
         : collegesBetween(from, mark.score + 20, near);
     from = mark.score + 20;
-    steps.push({ ...mark, colleges });
+    // what is really added: 1470 and 200 is not 1600
+    const title = mark.key === "now" ? "Today" : `+${mark.score - total}`;
+    steps.push({ ...mark, title, colleges });
   }
   return steps.filter((x) => x.key === "now" || x.colleges.length > 0);
 }

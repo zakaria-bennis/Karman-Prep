@@ -5,7 +5,6 @@
 // reference sheet in Math. The clock comes from the server's deadline, so a reload or another device
 // shows the same time left. Every answer and the time spent on each question are saved as the student
 // works (every few seconds) and when the module is submitted or runs out.
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { actionSetBookmark } from "@/app/learn/saved-question-actions";
 import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
@@ -14,11 +13,15 @@ import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { modeFor } from "@/lib/quiz/mode";
 import { clearAnswerTimes, keepAnswerTime, settleAnswers } from "@/lib/quiz/answer-times";
 import { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS, within } from "@/lib/quiz/hand-in";
-import { givenAfter, useClockWatch } from "@/lib/quiz/server-clock";
+import { givenAfter, useClockWatch, useSetBack } from "@/lib/quiz/server-clock";
+import { useComeBack } from "@/lib/quiz/use-come-back";
+import { useLeaveGuard } from "@/components/quiz-flows/use-leave-guard";
+import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
 import { clearMarks, keepMark, keptMarks, marksSaved } from "@/lib/quiz/kept-marks";
 import { clearWorkspaces } from "@/lib/quiz/workspace";
 import { examPathOf, type ExamPath } from "@/lib/quiz/signals";
-import type { ModuleView } from "@/lib/exams/service";
+import { EARLIER_KEPT } from "@/lib/exams/plan";
+import type { ExamAnswerInput, ModuleView } from "@/lib/exams/service";
 import { EXIT_NOTICE } from "./exit-notice";
 import { SubmitRefused } from "./send-submit";
 import s from "./exam.module.css";
@@ -32,9 +35,14 @@ type Entry = {
   path?: ExamPath;
   /** When this answer was given, on the server's clock: with two devices the later one is kept. */
   answeredAt: string | null;
+  /** What it replaced since the last save that arrived. */
+  earlier?: ExamAnswerInput["earlier"];
 };
 
 const SAVE_EVERY_MS = 15_000;
+/** An answer goes this long after it was given (or changed for the last time): a device that dies takes no
+ *  more than that along, and a student trying out two choices is saved once. */
+const ANSWER_GOES_AFTER_MS = 1_000;
 /** A save that has not answered by then counts as failed, so the next tick can save (a request that
  *  never settles once stopped every autosave for the module; data audit review, 2026-12-04). */
 const SAVE_GIVES_UP_MS = 8_000;
@@ -42,6 +50,8 @@ const SAVE_GIVES_UP_MS = 8_000;
 const EXIT_WAITS_MS = 3_000;
 /** The longest it is asked whether a module whose answer was lost is in. */
 const ASK_GIVES_UP_MS = 8_000;
+
+const at = (time: string | null | undefined) => (time ? Date.parse(time) : 0);
 
 export function ExamModule({
   sittingId,
@@ -53,6 +63,7 @@ export function ExamModule({
   onSubmit,
   onAsk,
   onClockMoved,
+  onLook,
 }: {
   sittingId: string;
   module: ModuleView;
@@ -73,8 +84,10 @@ export function ExamModule({
   onAsk(): Promise<boolean>;
   /** This device's clock was set: the server's is to be read again (a new `serverNow`). */
   onClockMoved(): Promise<void>;
+  /** Reads the exam again, for what another device answered (a new `module`). False when this module is no
+   *  longer the open one. */
+  onLook(): Promise<boolean>;
 }) {
-  const router = useRouter();
   const attemptKey = `${sittingId}:${module.key}`;
   // The question the student is on is kept for this tab, so a reload reopens there and not on
   // question 1 (walk, 2026-12-01). Read after the first drawing: the server draws question 1, and
@@ -104,6 +117,8 @@ export function ExamModule({
   const pinched = usePinched();
   const entries = useRef<Record<string, Entry>>({});
   const dirty = useRef(false);
+  /** When the answer that Karman has from this device was given, by question. */
+  const savedAt = useRef<Record<string, string | null>>({});
   // the save on its way, if any: one at a time, so a slow save never lands after a newer one
   const inFlight = useRef<Promise<boolean> | null>(null);
   const leaving = useRef(false);
@@ -120,7 +135,8 @@ export function ExamModule({
   const [exiting, setExiting] = useState(false);
 
   // how far this device's clock is ahead of the server's
-  const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const ahead = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const drift = ahead - useSetBack(serverNow);
   useClockWatch(serverNow, onClockMoved);
   // The module's start on this device's clock: the server's deadline, corrected for clock drift.
   const startedAtMs = useMemo(
@@ -133,7 +149,7 @@ export function ExamModule({
   const seededFor = useRef<string | null>(null);
 
   // What the server already holds (another device, a reload): seed the answers and the screen's memory.
-  useMemo(() => {
+  const answers = useMemo(() => {
     const again = seededFor.current === attemptKey;
     seededFor.current = attemptKey;
     // a bookmark set or taken off since the last save is this device's too
@@ -146,19 +162,23 @@ export function ExamModule({
       // takes the server's copy (reliability sweep, 2026-12-09)
       const touched = mine && (mine.answer !== null || mine.changes > 0 || mine.flagged);
       if (again && mine && (touched || q.id in marks)) {
+        // unless another device answered it later
+        if (at(saved?.answeredAt) > at(mine.answeredAt))
+          Object.assign(mine, { answer: saved.answer, answeredAt: saved.answeredAt });
         seeded[q.id] = mine;
         continue;
       }
       seeded[q.id] = {
         answer: saved?.answer ?? null,
-        seconds: saved?.seconds ?? 0,
+        seconds: Math.max(saved?.seconds ?? 0, (again && mine?.seconds) || 0),
         changes: saved?.changes ?? 0,
         flagged: saved?.flagged ?? false,
         answeredAt: saved?.answeredAt ?? null,
+        ...(again && mine?.path && { path: mine.path }),
       };
     }
     entries.current = seeded;
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return undefined;
     // the newer of this tab's answer and the server's, which another device may have changed since
     // (reliability A9)
     const server = Object.fromEntries(
@@ -176,6 +196,9 @@ export function ExamModule({
       seeded[id] = { ...e, answer: now.answer, answeredAt: now.at };
       dirty.current = true;
     }
+    return again
+      ? Object.fromEntries(Object.entries(seeded).map(([id, e]) => [id, e.answer]))
+      : undefined;
   }, [attemptKey, module.questions, module.saved]);
 
   // What this module already had bookmarked when it opened: the server's copy ("flagged"), then what this
@@ -204,8 +227,12 @@ export function ExamModule({
   const list = () =>
     Object.entries(entries.current).map(([questionId, e]) => ({ questionId, ...e }));
 
-  const leave = () => router.push("/learn/tests");
+  // every way out asks first: Exit, and the browser's Back, which is a swipe from the side on a phone or a tablet
+  const guard = useLeaveGuard(true, "/learn/tests");
+  const leave = guard.leave;
 
+  /** When an answer not saved yet was given; 0 for none. */
+  const pickedAt = useRef(0);
   /** One save of every answer; false when it failed, and the answers wait for the next one. */
   function save(): Promise<boolean> {
     if (inFlight.current) return inFlight.current;
@@ -214,6 +241,12 @@ export function ExamModule({
     const sent = onSave(answers).then(
       () => {
         marksSaved(attemptKey, answers);
+        for (const a of answers) {
+          savedAt.current[a.questionId] = a.answeredAt;
+          const e = entries.current[a.questionId];
+          const since = e?.earlier?.filter((x) => at(x.answeredAt) > at(a.answeredAt));
+          if (e) e.earlier = since?.length ? since : undefined;
+        }
         return true;
       },
       () => false
@@ -233,12 +266,18 @@ export function ExamModule({
   // Save as the student works; a failed save waits for the next tick, and a tick is skipped while
   // a save is still on its way. After a failed Exit, a save that goes through leaves.
   useEffect(() => {
+    let last = Date.now();
     const timer = setInterval(() => {
       if (!dirty.current || submitting || inFlight.current) return;
+      const now = Date.now();
+      const answered = pickedAt.current > 0 && now - pickedAt.current >= ANSWER_GOES_AFTER_MS;
+      if (!answered && now - last < SAVE_EVERY_MS) return;
+      last = now;
+      pickedAt.current = 0;
       void save().then((ok) => {
         if (ok && leaving.current) leave();
       });
-    }, SAVE_EVERY_MS);
+    }, 1_000);
     return () => clearInterval(timer);
     // save and leave read refs only
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,9 +307,16 @@ export function ExamModule({
       // a module being submitted takes its answers along
       if ((dirty.current || inFlight.current) && !sending.current) lastSend.current(list());
     },
-
     []
   );
+
+  // Two devices in one exam: what the other one answered is fetched as the student comes back to this one, and as
+  // "Check your work" opens, so no question is shown as empty that is not.
+  const look = useComeBack(async () => {
+    if (sending.current) return;
+    // handed in over there: a save is refused, and that says so to the student
+    if (!(await onLook().catch(() => true)) && !sending.current) void save();
+  });
 
   /** The last save, and one retry. */
   async function lastSave(): Promise<boolean> {
@@ -290,6 +336,7 @@ export function ExamModule({
       // the notice is new words, off until approved (exit-notice.ts); off, Exit leaves as before
       if (EXIT_NOTICE.on) {
         leaving.current = true;
+        guard.stay();
         setUnsaved(true);
         return;
       }
@@ -388,12 +435,18 @@ export function ExamModule({
           const e = entries.current[id];
           if (!e) return;
           if (e.answer !== answer) {
+            if (e.answeredAt && e.answeredAt !== savedAt.current[id])
+              e.earlier = [
+                ...(e.earlier ?? []),
+                { answer: e.answer, answeredAt: e.answeredAt },
+              ].slice(-EARLIER_KEPT);
             e.changes = Math.min(999, e.changes + 1);
             e.answeredAt = givenAfter(Date.now() - drift, e.answeredAt);
-            keepAnswerTime(attemptKey, id, e.answeredAt);
+            keepAnswerTime(attemptKey, id, e.answeredAt, answer);
           }
           e.answer = answer;
           dirty.current = true;
+          pickedAt.current = Date.now();
         }}
         onSignals={(signals) => {
           for (const item of signals.items) {
@@ -407,10 +460,21 @@ export function ExamModule({
             dirty.current = true;
           }
         }}
+        answers={answers}
+        onCheck={look}
         onFinish={(reason) => void finish(reason)}
         submitting={submitting}
-        exiting={exiting}
-        onExit={() => void exit()}
+        onExit={guard.ask}
+        asking={
+          guard.asking ? (
+            <LeaveDialog
+              title="Leave this module?"
+              onStay={guard.stay}
+              onLeave={() => void exit()}
+              leaving={exiting}
+            />
+          ) : null
+        }
       />
       {unsaved && (
         <div className={s.veil} data-pinched={pinched || undefined} role="alert">

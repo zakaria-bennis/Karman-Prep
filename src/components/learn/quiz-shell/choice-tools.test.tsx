@@ -84,7 +84,7 @@ describe("the cross-out icon of an answer", () => {
 
     fireEvent.click(icon(/^Cross out choice/));
     expect(crossed()).toBe(true);
-    expect(first()).toBeDisabled();
+    expect(first()).toHaveAttribute("aria-disabled", "true");
     expect(first()).toHaveAttribute("aria-checked", "false");
 
     fireEvent.click(icon(/^Restore choice/));

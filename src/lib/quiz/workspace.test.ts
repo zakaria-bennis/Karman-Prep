@@ -5,8 +5,10 @@ import {
   emptyWorkspace,
   keepIndex,
   keptIndex,
+  leaveSection,
   loadWorkspaces,
   saveWorkspaces,
+  sectionStart,
   workspaceReducer,
 } from "./workspace";
 
@@ -93,6 +95,19 @@ describe("session storage mirror", () => {
 });
 
 describe("section start", () => {
+  it("does not count the time away from a section that was left", () => {
+    const at = 1_000_000;
+    expect(sectionStart("att-3", at)).toBe(at);
+    leaveSection("att-3", at + 60_000);
+    // an hour later: the clock goes on from a minute, and the hour is taken off once
+    const back = at + 60_000 + 3_600_000;
+    expect(back - sectionStart("att-3", back)).toBe(60_000);
+    expect(back + 5_000 - sectionStart("att-3", back + 5_000)).toBe(65_000);
+    // a reload with nothing left behind counts on
+    clearWorkspaces("att-3");
+    leaveSection("att-3", back);
+    expect(sectionStart("att-3", back + 9)).toBe(back + 9);
+  });
   it("clearing a section also forgets its start time", () => {
     sessionStorage.setItem("karman-quiz-start:att-9", "123");
     clearWorkspaces("att-9");

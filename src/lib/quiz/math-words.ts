@@ -1,6 +1,8 @@
 // A line with math in it, in words, for a screen reader. An answer is one button, and a button's name leaves
 // typeset math out: every math answer was read as its letter alone (blind test, 2027-01-01).
 
+import { splitMathText } from "@/components/learn/math-segments";
+
 const SIGNS: Record<string, string> = {
   le: "is less than or equal to",
   leq: "is less than or equal to",
@@ -68,6 +70,18 @@ function piece(p: At): string {
   return one(p);
 }
 
+const NUMBER = /^\d[\d,]*(?:\.\d+)?|^\.\d+/;
+
+/** Where the bar that closes the one at `from` stands, in the same group; 0 when none does. */
+function barAfter(s: string, from: number): number {
+  for (let i = from + 1, deep = 0; i < s.length && deep >= 0; i++) {
+    if (s[i] === "{") deep++;
+    else if (s[i] === "}") deep--;
+    else if (s[i] === "|" && !deep) return i;
+  }
+  return 0;
+}
+
 const short = (words: string) => !/ /.test(words);
 
 function one(p: At): string {
@@ -78,7 +92,12 @@ function one(p: At): string {
     if (!name) {
       const sign = p.s[p.i + 1];
       p.i += 2;
-      return sign === "%" ? "percent" : sign === "$" ? "dollars" : /[{}]/.test(sign) ? sign : "";
+      if (sign === "$") {
+        const amount = NUMBER.exec(p.s.slice(p.i))?.[0].replace(/,$/, "");
+        p.i += amount?.length ?? 0;
+        return amount ? `${amount} dollars` : "dollars";
+      }
+      return sign === "%" ? "percent" : /[{}]/.test(sign) ? sign : "";
     }
     p.i += 1 + name.length;
     if (/^[dt]?frac$/.test(name)) {
@@ -95,6 +114,7 @@ function one(p: At): string {
         root = n === "3" ? "cube" : `${n}th`;
       }
       const of = piece(p);
+      if (!of) return `the ${root} root sign`;
       return `the ${root} root of ${of}${short(of) ? "" : ", end root"}`;
     }
     if (QUIET.test(name)) return "";
@@ -110,7 +130,14 @@ function one(p: At): string {
     p.i++;
     return `sub ${piece(p)}`;
   }
-  const number = /^\d[\d,]*(?:\.\d+)?|^\.\d+/.exec(p.s.slice(p.i))?.[0].replace(/,$/, "");
+  if (c === "|") {
+    const end = barAfter(p.s, p.i);
+    if (end) {
+      p.i++;
+      return `the absolute value of ${run(p, "|")}, end absolute value`;
+    }
+  }
+  const number = NUMBER.exec(p.s.slice(p.i))?.[0].replace(/,$/, "");
   if (number) {
     p.i += number.length;
     return number;
@@ -149,25 +176,32 @@ function run(p: At, end?: string): string {
   return out.filter(Boolean).join(" ").replace(/ ,/g, ",");
 }
 
-const MATH = /\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)|\$((?:\\.|[^$\\])+)\$/g;
-
 /** The line in words; null when it has no typeset math, and reads well as it stands. */
 export function mathInWords(text: string): string | null {
-  let any = false;
-  const words = text.replace(MATH, (_, block, round, inline) => {
-    any = true;
-    const math: string = block ?? round ?? inline;
+  // the split the page itself draws by, so "$145 and $3" stays money
+  const parts = splitMathText(text, false, false, false);
+  if (parts.every((part) => part.kind === "text")) return null;
+  const words = parts.map((part) => {
+    if (part.kind === "text") return part.value;
+    const math = part.latex;
     const plain = math
       .replace(/\{,\}/g, ",")
       // a system: its lines, one after another
       .replace(/\\(?:begin|end)\{[a-z*]+\}(?:\{[lcr|]+\})?/g, " ")
-      .replace(/\\\\/g, "\\text{ and }");
+      // where the lines stand and how far apart is for the eye alone
+      .replace(/\\[hv]?phantom\s*(?:\{[^{}]*\}|.)|\\(?:hspace|vspace)\*?\{[^{}]*\}/g, "")
+      .replace(/\\\\(?:\s*\[-?[\d.]+\s*(?:pt|em|ex|mm|cm|px)\])?/g, "\\text{ and }")
+      .replace(/\\[lr]?vert(?![a-zA-Z])/g, "|");
     return ` ${run({ s: plain, i: 0 })} `;
   });
-  if (!any) return null;
-  return words
-    .replace(/\\([$%])/g, "$1")
-    .replace(/\s+/g, " ")
-    .replace(/ ([,.;:?])/g, "$1")
-    .trim();
+  return (
+    words
+      .join("")
+      // two equations on two lines are two
+      .replace(/([^\s.,;:?!])[ \t]*\n\s*/g, "$1, ")
+      .replace(/\\([$%])/g, "$1")
+      .replace(/\s+/g, " ")
+      .replace(/ ([,.;:?])/g, "$1")
+      .trim()
+  );
 }

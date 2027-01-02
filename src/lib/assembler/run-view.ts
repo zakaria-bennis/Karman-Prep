@@ -12,7 +12,7 @@ import {
 import { CATALOG_SKILLS } from "@/data/curriculum/skill-catalog";
 import { subSkillTitle } from "@/lib/subskills/taxonomy";
 import type { QuizQuestionWithChoices, StudentQuizQuestion } from "@/types/quiz";
-import { hintsOpen } from "@/lib/hints/of-run";
+import { givesHints, hintsOpen } from "@/lib/hints/of-run";
 import type { RunRecord, RunResponse, RunResult, RunReview, RunView, SkillMove } from "./run-types";
 
 const skillLabel = new Map(CATALOG_SKILLS.map((s) => [s.id, s.label]));
@@ -82,6 +82,9 @@ export function isSectionDone(
 export function buildView(run: RunRecord, responses: readonly RunResponse[]): RunView {
   const snapshots = snapshotMap(run);
   const answered = new Set(responses.map((r) => r.questionId));
+  // the first hint goes along only where hints are offered
+  const offered = givesHints(run);
+  const withHint = (q: StudentQuizQuestion) => (offered ? q : { ...q, hint: null });
   let current: number | null = null;
   const sections = run.form.sections.map((section, index) => {
     const done = isSectionDone(run, index, answered);
@@ -97,7 +100,7 @@ export function buildView(run: RunRecord, responses: readonly RunResponse[]): Ru
     const questions: StudentQuizQuestion[] = visible
       ? ids.flatMap((id) => {
           const snap = snapshots.get(id);
-          return snap ? [toCatalogStudentQuestion(snap)] : [];
+          return snap ? [withHint(toCatalogStudentQuestion(snap))] : [];
         })
       : [];
     const topics: Record<string, string> = {};

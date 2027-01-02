@@ -97,7 +97,12 @@ export function DiagnosticFlow({
 }) {
   // one made ready ahead asks for its press here, unless it was pressed on the screen before, or this is a
   // reload; only this browser knows which, so nothing shows until it has said
-  const underway = !!saved && (!!saved.completedAt || saved.answered > 0);
+  // (an answer given on another device says so too: those of a section not yet handed in are `picked`)
+  const underway =
+    !!saved &&
+    (!!saved.completedAt ||
+      saved.answered > 0 ||
+      Object.values(saved.picked ?? {}).some((a) => !!a.answer));
   const [on, setOn] = useState<RunView | null | undefined>(underway || !saved ? saved : undefined);
   useLayoutEffect(() => {
     if (saved && !underway) setOn(wasBegun(saved.id) ? saved : null);

@@ -467,7 +467,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           const row: Row = {
             id: newId(),
             started_at: new Date().toISOString(),
-            answered_at: new Date().toISOString(),
+            ...(table === "exam_responses" ? {} : { answered_at: new Date().toISOString() }),
             completed_at: null,
             result: null,
             ...input,

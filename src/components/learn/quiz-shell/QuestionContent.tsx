@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { mathInWords } from "@/lib/quiz/math-words";
 import { hasTable } from "@/lib/figures/question-figure";
 import { gradedNote, type Typed } from "@/lib/quiz/answer-box";
 import type { QuizMode } from "@/lib/quiz/mode";
@@ -24,6 +25,8 @@ export type QuestionContentProps = {
   mode: QuizMode;
   ws: QuestionWorkspace | undefined;
   review: StudentQuizReview | undefined;
+  /** The answer is on its way: it cannot be changed. */
+  sent?: boolean;
   bookmarked: boolean;
   /** A wide layout: the bookmark is up in the bar, not in the question's header. */
   bookmarkInBar?: boolean;
@@ -62,7 +65,7 @@ export function QuestionContent(p: QuestionContentProps) {
   const graded = mode.grading !== "end" && !!review;
   const explained = useExplained();
   const staged = graded && !!explained?.guide.stages.length;
-  const locked = mode.grading === "locked" || graded;
+  const locked = mode.grading === "locked" || graded || !!p.sent;
   const choiceState = {
     // Once graded (or in review), the answer the server saved is the one shown.
     answer:
@@ -89,11 +92,16 @@ export function QuestionContent(p: QuestionContentProps) {
         <FigureSlot q={q} calculator={p.hasCalculator} />
       )}
       {q.subject === "math" ? (
-        <h2 data-ink-block="stem" className={shell.stem}>
+        // a heading's name leaves typeset math out: "In the figure, . Which" (blind test, 2027-01-01)
+        <h2
+          data-ink-block="stem"
+          className={shell.stem}
+          aria-label={mathInWords(q.question_text) ?? undefined}
+        >
           <MathStem text={q.question_text} calculator={p.hasCalculator} />
         </h2>
       ) : (
-        <div data-ink-block="stem" className={shell.stemRead}>
+        <div data-ink-block="stem" data-ink-part={p.stemPart} className={shell.stemRead}>
           <StemText text={q.question_text} part={p.stemPart ?? "all"} />
         </div>
       )}

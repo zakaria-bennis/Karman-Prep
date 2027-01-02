@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { pressUntil } from "./press";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -39,4 +40,35 @@ test("a crossed-out choice has the crossed-out name in a real browser", async ({
   await page.goto("/?set=instant&q=math");
   await page.getByRole("button", { name: "Cross out choice A" }).click();
   await expect(page.getByRole("radio").first()).toHaveAccessibleName(/crossed out$/);
+});
+
+test("X crosses out the letter pressed last, and brings it back", async ({ page }) => {
+  await page.goto("/?set=instant&q=math");
+  const second = page.getByRole("radio").nth(1);
+  await expect(second).toBeVisible();
+  await page.keyboard.press("b");
+  await expect(second).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("x");
+  await expect(second).toHaveAccessibleName(/crossed out$/);
+  await expect(second).toHaveAttribute("aria-checked", "false");
+  await page.keyboard.press("x");
+  await expect(second).not.toHaveAccessibleName(/crossed out$/);
+});
+
+test("the check page offers nothing to draw with", async ({ page }) => {
+  await page.goto("/?set=end&length=2");
+  await page.getByRole("button", { name: "Question 1 of 2" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  const submit = page.getByRole("button", { name: "Submit section" });
+  await pressUntil(page.getByRole("button", { name: "Review", exact: true }), submit);
+  for (const name of ["Highlight", "Pencil", "Bookmark"])
+    await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+});
+
+test("a practice's hidden clock stays hidden through a reload", async ({ page }) => {
+  await page.goto("/?set=instant&q=math");
+  await page.getByRole("button", { name: "Hide the clock" }).click();
+  await expect(page.getByRole("button", { name: "Show the clock" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Show the clock" })).toBeVisible();
 });

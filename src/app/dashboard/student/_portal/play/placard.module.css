@@ -150,7 +150,9 @@
 }
 
 .placard h2 {
+  /* clear of the X on the narrowest phones */
   margin: 0;
+  padding-inline: 28px;
   font: 750 36px/1.05 var(--font-heading);
   font-variant-numeric: lining-nums;
 }
@@ -299,6 +301,15 @@
   animation:
     pop 0.45s 0.4s cubic-bezier(0.3, 1.7, 0.5, 1) both,
     lose 2.4s 1.4s ease;
+}
+
+.hearts svg[data-still] path {
+  animation: none;
+}
+
+.hearts svg[data-lost] path {
+  fill: none;
+  opacity: 0.45;
 }
 
 @keyframes pop {
