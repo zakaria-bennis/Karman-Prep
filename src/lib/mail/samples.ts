@@ -503,6 +503,7 @@ const rows: Row[] = [
       student: "Maya",
       what: "a session with Theo",
       day: "Tuesday",
+      group: false,
       url: URL,
     }),
   ],

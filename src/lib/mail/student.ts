@@ -236,7 +236,7 @@ export const comeBack = (p: {
   picture: "river-day",
   title: "Pick up where you left off",
   body: [
-    `${p.first ? `${p.first}, life` : "Life"} gets busy. Your study plan already moved itself around the days you missed, so you aren't behind on anything.`,
+    `${p.first ? `${p.first}, life` : "Life"} gets busy. Your study plan already moved itself around the days you missed, so start from today.`,
     { panel: `Start small: ${p.small}. About ${p.minutes}.`, kind: "do" },
     { button: "Start", href: p.url },
   ],
@@ -322,7 +322,7 @@ export const missedSession = (p: {
   picture: "river-night",
   title: named(p.first, "we missed you"),
   body: [
-    `You had a session with ${p.tutor} on ${p.day}. If something came up, tell ${p.tutor} and find another time together.`,
+    `You had a session with ${p.tutor} on ${p.day}. The hour counts as used. If something came up, tell ${p.tutor}, and book your next one in Schedule.`,
     { button: `Message ${p.tutor}`, href: p.url },
   ],
 });
@@ -330,12 +330,12 @@ export const missedSession = (p: {
 /** A class they weren't in. */
 export const missedClass = (p: Parameters<typeof missedSession>[0]): Mail => ({
   subject: `You missed ${p.today ? "today's class" : `${p.day.split(",")[0]}'s class`}`,
-  peek: `Ask ${p.tutor} what you missed.`,
+  peek: "You can make one up at a live workshop.",
   picture: "river-night",
   title: named(p.first, "we missed you in class"),
   body: [
-    `Your class with ${p.tutor} was on ${p.day}. If something came up, tell ${p.tutor}, and ask what you missed.`,
-    { button: `Message ${p.tutor}`, href: p.url },
+    `Your class with ${p.tutor} was on ${p.day}. If something came up, tell ${p.tutor}. You can make up one missed class: join a live workshop from your Library, and it counts.`,
+    { button: "See the workshops", href: p.url },
   ],
 });
 
