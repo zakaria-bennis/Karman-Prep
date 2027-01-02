@@ -34,6 +34,9 @@ interface Message {
 /** Name, email and the message not sent yet, kept in this tab so a reload does not empty them. */
 const typedHere = keptForm<Record<ContactField, string> & { unsent: Message[] }>("karman-contact");
 
+/** Where the conversation stands on a drawn tablet (contact-wide.css). */
+const DRAWN = "(min-width: 720px) and (min-height: 600px)";
+
 /** In the order they are asked. */
 const FIELDS = ["name", "email", "message"] as const;
 
@@ -94,7 +97,9 @@ export default function ContactChat({ words }: { words: CopySection }) {
     // in the middle of the screen: the message's own bar stands over the bottom of it and would hide the field
     const el = document.getElementById(`ct-${first}`);
     el?.focus({ preventScroll: true });
-    if (first !== "message") el?.scrollIntoView?.({ block: "center", behavior: "instant" });
+    // on the drawn tablet the conversation has its own place, and the page around it stays where it is
+    const block = window.matchMedia?.(DRAWN).matches ? "nearest" : "center";
+    if (first !== "message") el?.scrollIntoView?.({ block, behavior: "instant" });
   };
 
   // the field grows with the message, up to the height contact.css allows. The conversation keeps to its latest

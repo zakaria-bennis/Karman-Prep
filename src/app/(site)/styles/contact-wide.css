@@ -1,0 +1,254 @@
+/* Contact on an iPad, a laptop and a large screen: the same conversation in the same room, on a tablet instead of a
+   phone, so there is room to write. The words, the bubbles and their order are contact.css's; a name and an email share
+   a line, and the message has three lines from the start. Loaded by the Contact page alone, after more-wide.css. */
+@media (min-width: 720px) and (min-height: 600px) {
+  .ks.tight .ct {
+    --tw: clamp(540px, 44vw, 720px);
+    --th: min(calc(100svh - 122px), 800px);
+    min-height: max(100svh, 620px);
+    padding-bottom: 24px;
+  }
+  /* the tablet: a thin even rim, no island and no side buttons */
+  .ks.tight .ct .iphone {
+    --pw: 402px;
+    --band: 3px;
+    --bez: 13px;
+    --r: 44px;
+    --pt: 1px;
+    width: var(--tw);
+    height: var(--th);
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .ks.tight .ct .iphone :is(.btns, .island) {
+    display: none;
+  }
+  .ks.tight .ct .iphone .home {
+    bottom: 20px;
+    width: 180px;
+    height: 5px;
+  }
+  .ks.tight .ct .txt-status {
+    inset: 0 0 auto;
+    height: 34px;
+    padding: 0 22px;
+    font-size: 15px;
+  }
+  .ks.tight .ct h1 {
+    /* the longer word fits the floor beside the tablet with a margin each side */
+    font-size: min(calc((100vw - var(--tw)) * 0.12 - 11px), 124px);
+  }
+
+  /* the conversation, a step larger */
+  .ks.tight .ct .ct-chat {
+    --pt: 1px;
+    font-size: 17px;
+  }
+  .ks.tight .ct-top {
+    padding-top: 22px;
+  }
+  .ks.tight .ct-top b {
+    font-size: 15px;
+  }
+  .ks.tight .ct-thread {
+    gap: 6px;
+    padding: 12px 24px 12px;
+  }
+  .ks.tight .ct-note {
+    max-width: none;
+    font-size: 14px;
+  }
+  .ks.tight .ct :is(.ct-him, .ct-me) {
+    max-width: 78%;
+    padding: 9px 16px 10px;
+    border-radius: 21px;
+  }
+  .ks.tight .ct .ct-ways {
+    width: min(100%, 430px);
+    max-width: 100%;
+    padding: 12px 14px 6px;
+  }
+  .ks.tight .ct .ct-ways .ct-call {
+    min-height: 48px;
+  }
+  .ks.tight .ct-ways li a {
+    min-height: 36px;
+  }
+  .ks.tight .ct-ways li :is(span, b) {
+    font-size: 15px;
+  }
+
+  /* the name and the email on one line */
+  .ks.tight .ct-thread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    justify-items: start;
+    column-gap: 10px;
+  }
+  .ks.tight .ct-thread > :not(.ct-detail, .ct-wrong) {
+    grid-column: 1 / -1;
+  }
+  .ks.tight .ct-note {
+    justify-self: center;
+  }
+  .ks.tight .ct .ct-detail {
+    align-self: start;
+    width: 100%;
+    max-width: none;
+    min-height: 56px;
+    padding: 8px 18px 9px;
+  }
+  .ks.tight .ct-detail span {
+    font-size: 13px;
+  }
+  .ks.tight .ct-detail input {
+    height: 24px;
+  }
+  /* what is wrong with either stands under its own bubble */
+  .ks.tight .ct-thread > .ct-detail:has(> #ct-name) {
+    grid-row: 5;
+    grid-column: 1;
+  }
+  .ks.tight .ct-thread > .ct-detail:has(> #ct-email) {
+    grid-row: 5;
+    grid-column: 2;
+  }
+  .ks.tight .ct-thread > .ct-wrong {
+    grid-row: 6;
+    grid-column: 1;
+    justify-self: end;
+    align-self: start;
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .ks.tight .ct-thread > #ct-email-msg {
+    grid-column: 2;
+  }
+  .ks.tight .ct-log > div > :last-child,
+  .ks.tight .ct-thread > :is(.ct-detail, .ct-wrong) {
+    scroll-margin-block: 16px;
+  }
+  .ks.tight .ct-log {
+    grid-row: 7;
+    justify-self: stretch;
+  }
+  .ks.tight .ct .ct-log > div > .ct-him.ct-tail {
+    max-width: 78%;
+  }
+  .ks.tight .ct-state {
+    font-size: 13px;
+  }
+  .ks.tight .ct .ct-again {
+    min-height: 44px;
+  }
+
+  /* the message: three lines from the start, and up to nine before it scrolls */
+  .ks.tight .ct-bar {
+    padding: 8px 20px 32px;
+  }
+  .ks.tight .ct-box {
+    min-height: 92px;
+    padding: 8px 8px 8px 20px;
+    border-radius: 26px;
+  }
+  .ks.tight .ct-box textarea {
+    align-self: stretch;
+    min-height: 76px;
+    max-height: min(216px, 26svh);
+    line-height: 1.4;
+  }
+  .ks.tight .ct-box button {
+    width: 44px;
+    height: 44px;
+  }
+  .ks.tight .ct-box button svg {
+    width: 23px;
+  }
+  .ks.tight .ct-bar .ct-wrong {
+    justify-self: end;
+    font-size: 14px;
+  }
+}
+/* a finger has the whole height of each address */
+@media (min-width: 720px) and (min-height: 600px) and (any-pointer: coarse) {
+  .ks.tight .ct-ways li a {
+    min-height: 44px;
+  }
+}
+/* a low laptop screen, or an iPad on its side: less air, so the call, the addresses and the message still show together */
+@media (min-width: 720px) and (min-height: 600px) and (max-height: 839.98px) {
+  .ks.tight .ct {
+    --th: calc(100svh - 104px);
+    padding: 84px 0 16px;
+  }
+  .ks.tight .ct-top {
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-top: 14px;
+  }
+  .ks.tight .ct-face {
+    width: 36px;
+    height: 36px;
+  }
+  .ks.tight .ct .ct-face svg {
+    width: 28px;
+  }
+  .ks.tight .ct-top b {
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ks.tight .ct-thread {
+    gap: 5px;
+    padding-block: 6px 8px;
+  }
+  .ks.tight .ct-note {
+    margin-bottom: 2px;
+  }
+  .ks.tight .ct :is(.ct-him, .ct-me) {
+    padding-block: 7px 8px;
+  }
+  .ks.tight .ct .ct-ways {
+    padding-block: 10px 2px;
+  }
+  .ks.tight .ct .ct-ways .ct-call {
+    min-height: 44px;
+  }
+  .ks.tight .ct-bar {
+    padding-block: 4px 28px;
+  }
+}
+@media (min-width: 720px) and (min-height: 600px) and (max-height: 839.98px) and (not (any-pointer: coarse)) {
+  .ks.tight .ct-ways li a {
+    min-height: 30px;
+  }
+}
+/* an upright iPad: the tablet takes the width, and the title stands under it on the floor, in one line */
+@media (min-width: 720px) and (min-height: 600px) and (max-aspect-ratio: 1/1) {
+  .ks.tight .ct {
+    --tw: min(680px, calc(100vw - 2 * var(--gutter)));
+    --th: min(calc(100svh - 270px), 800px);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 28px;
+  }
+  .ks.tight .ct .iphone {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .ks.tight .ct h1 {
+    display: block;
+    grid-row: 2;
+    grid-column: 1;
+    font-size: clamp(64px, 11vw, 104px);
+    white-space: nowrap;
+  }
+  .ks.tight .ct h1 span {
+    display: inline-block;
+    margin: 0;
+  }
+}

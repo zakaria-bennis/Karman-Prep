@@ -1,0 +1,50 @@
+/* The Research page read as a plain page, on an iPad, a laptop and a large screen. The words and the pictures are
+   gallery.css's: here a picture stands beside its study from the smallest iPad up, a study fits one screen, and a line of
+   it is no longer than a book's. The walked hall is not touched. Loaded by the Research page alone. */
+@media (min-width: 641px) {
+  .ks.tight .gl:not([data-walk]) {
+    width: min(1296px, 100% - 2 * var(--gutter));
+    padding-top: 112px;
+    padding-bottom: 24px;
+  }
+  .ks.tight .gl:not([data-walk]) .gl-open .gl-say {
+    padding-bottom: clamp(28px, 5svh, 56px);
+  }
+  .ks.tight .gl:not([data-walk]) li .gl-pin {
+    grid-template-columns: min(44%, 62svh, 620px) minmax(0, 1fr);
+    gap: clamp(28px, 4.6vw, 80px);
+    padding-block: clamp(18px, 2.8svh, 32px);
+  }
+  .ks.tight .gl:not([data-walk]) li .gl-say {
+    max-width: 640px;
+  }
+  .ks.tight .gl-week dd .gl-behind a {
+    min-height: 32px;
+  }
+}
+/* a finger has the whole height of each link */
+@media (min-width: 641px) and (any-pointer: coarse) {
+  .ks.tight .gl:not([data-walk]) .gl-src a {
+    padding-block: 12px;
+  }
+  .ks.tight .gl-week dd .gl-behind a {
+    min-height: 44px;
+  }
+}
+/* an iPad: two parts of the week beside each other, under the name of the day they belong to */
+@media (min-width: 641px) and (max-width: 900px) {
+  .ks.tight .gl:not([data-walk]) p {
+    font-size: 17px;
+  }
+  .ks.tight .gl:not([data-walk]) .gl-src {
+    font-size: 15px;
+  }
+  .ks.tight .gl-week dl > div,
+  .ks.tight .gl-week dl > div:has(dd:nth-of-type(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 40px;
+  }
+  .ks.tight .gl-week dt {
+    grid-column: 1 / -1;
+  }
+}
