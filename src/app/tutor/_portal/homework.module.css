@@ -422,8 +422,8 @@
   }
 }
 
-/* half a laptop's screen, and the smallest tablet upright: the same columns, closer together */
-@media (min-width: 700px) and (max-width: 799px) {
+/* half a laptop's screen, or a tablet upright: the same columns, closer together */
+@media (min-width: 700px) and (max-width: 899px) {
   .list.list {
     padding-inline: 16px;
   }
