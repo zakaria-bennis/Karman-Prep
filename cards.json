@@ -1,0 +1,75 @@
+[
+  {
+    "id": "wide-quiz-score-climb",
+    "title": "The score that climbs: the digits stand still",
+    "text": [
+      "When the score passed 1000, every digit jumped one place to the side, and the landing number lay over the line under it.",
+      "Each digit keeps its own place from the first moment, the numbers turn a little calmer, and the line under it comes in after the landing. The speed, the hard landing and the swell are as you chose them. Phone too. The film is slowed down three times."
+    ],
+    "picture": "wide-score-climb.jpg",
+    "film": "wide-score-climb.mp4"
+  },
+  {
+    "id": "wide-quiz-calculator-ipad",
+    "title": "The calculator on an upright iPad: the question stays in sight",
+    "text": [
+      "The calculator covered the whole question, so a student had to close it to read the numbers again.",
+      "The question stays above and the calculator opens below it. The calculator itself is not changed."
+    ],
+    "picture": "wide-calculator-ipad.jpg"
+  },
+  {
+    "id": "wide-quiz-missed-ipad",
+    "title": "A missed question on an iPad: room to read again",
+    "text": [
+      "With the explanation open, the text and the answers were squeezed into two thin strips, and the last answer was cut off.",
+      "The text and the answers share one wide pane, all four answers are in view, and the explanation stays beside them."
+    ],
+    "picture": "wide-missed-ipad.jpg"
+  },
+  {
+    "id": "wide-quiz-calculator-picture",
+    "title": "The calculator beside a question with a picture",
+    "text": [
+      "The picture shrank until its numbers could not be read, and the question had four words a line.",
+      "The picture stands large above the question, and its numbers can be read."
+    ],
+    "picture": "wide-calculator-picture.jpg"
+  },
+  {
+    "id": "wide-quiz-exam-welcome",
+    "title": "Before an exam: Continue is there at once",
+    "text": [
+      "On an iPad and a small laptop the button to go on was below the edge of the screen.",
+      "Continue stands under the plan, and the whole page fits."
+    ],
+    "picture": "wide-exam-welcome.jpg"
+  },
+  {
+    "id": "wide-quiz-right-green",
+    "title": "After a practice set: right answers are green",
+    "text": [
+      "With 7 of 10 right, all ten dots were red.",
+      "Right is green, wrong is red. The phone still shows them red: I ask you about it in the pull request."
+    ],
+    "picture": "wide-right-green.jpg"
+  },
+  {
+    "id": "wide-quiz-challenge-end",
+    "title": "The end of a challenge on an iPad: the results get the room",
+    "text": [
+      "The fox's card was wide and nearly empty, and the results were pressed into the narrow side.",
+      "The results have the wide side, as on your laptop."
+    ],
+    "picture": "wide-challenge-end.jpg"
+  },
+  {
+    "id": "wide-quiz-reference-laptop",
+    "title": "The reference sheet on a small laptop: all of it at once",
+    "text": [
+      "The last shapes and the three rules were cut off, and one had to scroll inside the sheet.",
+      "All ten shapes and the three rules are there in one look."
+    ],
+    "picture": "wide-reference-laptop.jpg"
+  }
+]
