@@ -11,6 +11,30 @@ function coveredFoot(region: HTMLElement, list: DOMRect): number {
   return over ? list.bottom - button.top : 0;
 }
 
+const GLIDE_MS = 180;
+const glides = new WeakMap<Element, number>();
+
+/** Ends a gentle move where it is: the finger or the wheel has the list now. */
+export function stopGlide(list: Element | null): void {
+  if (list) cancelAnimationFrame(glides.get(list) ?? 0);
+}
+
+/**
+ * Moves the list gently, a frame at a time. Not the browser's own smooth scroll: Safari on a phone
+ * ends that one at once when the new row takes the cursor, and the next row stayed under the keypad.
+ */
+function glide(list: HTMLElement, top: number): void {
+  const from = list.scrollTop;
+  let began: number | undefined;
+  const step = (now: number) => {
+    began ??= now;
+    const t = Math.min(1, (now - began) / GLIDE_MS);
+    list.scrollTop = from + (top - from) * (1 - (1 - t) ** 3);
+    if (t < 1) glides.set(list, requestAnimationFrame(step));
+  };
+  glides.set(list, requestAnimationFrame(step));
+}
+
 /**
  * Scrolls the list so `rowId`'s row is whole and the row after it (the empty one, after the last)
  * shows too, or as much of it as there is room for. Does nothing when both already show, or for
@@ -24,6 +48,7 @@ export function revealRow(region: HTMLElement, rowId: string | null, smooth = fa
   );
   const list = row?.closest<HTMLElement>(".kc-list-body");
   if (row === undefined || !list) return;
+  stopGlide(list);
   const view = list.getBoundingClientRect();
   const foot = view.bottom - coveredFoot(region, view);
   const own = row.getBoundingClientRect();
@@ -38,6 +63,6 @@ export function revealRow(region: HTMLElement, rowId: string | null, smooth = fa
   const by = Math.min(Math.max(0, end - foot), own.top - view.top);
   if (Math.abs(by) < 1) return;
   const top = list.scrollTop + by;
-  if (smooth) list.scrollTo?.({ top, behavior: "smooth" });
+  if (smooth) glide(list, top);
   else list.scrollTop = top;
 }

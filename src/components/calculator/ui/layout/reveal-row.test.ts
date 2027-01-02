@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it } from "vitest";
-import { revealRow } from "./reveal-row";
+import { afterEach, expect, it, vi } from "vitest";
+import { revealRow, stopGlide } from "./reveal-row";
 
 // jsdom lays nothing out, so each box gets its place by hand: a list from 0 to `height`, rows of
 // 56 px and the empty next row of 54, 8 px apart, moving with the list's scrollTop.
@@ -68,4 +68,30 @@ it("L-14 does nothing without a row, or for a row that is gone", () => {
   revealRow(region, null);
   revealRow(region, "gone");
   expect(body.scrollTop).toBe(0);
+});
+
+it("L-14 a gentle move ends with the next row in view, and a finger stops it where it is", () => {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+    if (id) frames[id - 1] = () => {};
+  });
+  const run = (now: number) => frames[frames.length - 1](now);
+  const { region, body } = makeList(3, 218);
+  revealRow(region, "r3", true);
+  run(0);
+  expect(body.scrollTop).toBe(0);
+  run(90);
+  expect(body.scrollTop).toBeGreaterThan(0);
+  expect(body.scrollTop).toBeLessThan(37);
+  run(180);
+  expect(body.scrollTop).toBe(37);
+
+  body.scrollTop = 0;
+  revealRow(region, "r3", true);
+  run(0);
+  stopGlide(body);
+  run(180);
+  expect(body.scrollTop).toBe(0);
+  vi.unstubAllGlobals();
 });

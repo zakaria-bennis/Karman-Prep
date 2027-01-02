@@ -24,7 +24,7 @@ import { ExpressionPanel } from "../list/ExpressionPanel";
 import { SettingsPopover } from "../settings/SettingsPopover";
 import { ListResizer, useListWidth } from "./ListResizer";
 import { phoneKeyHeight, phoneKeypadState, tabletKeyHeight, usePhoneKeypad } from "./phone-keypad";
-import { revealRow } from "./reveal-row";
+import { revealRow, stopGlide } from "./reveal-row";
 
 export interface CalculatorLayoutProps {
   layout: "desktop" | "stacked";
@@ -93,8 +93,10 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
     };
     const size = new ResizeObserver(() => reveal(false));
     const row = new ResizeObserver(() => reveal(true));
+    const stop = () => stopGlide(region.querySelector(".kc-list-body"));
     const press = (e: Event) => {
       pressed = true;
+      stop();
       pressedRow = (e.target as Element).closest<HTMLElement>("[data-row-id]")?.dataset.rowId;
     };
     // A second quick press stops a gentle scroll halfway, so a press on the row in hand ends it.
@@ -110,6 +112,7 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
     };
     size.observe(region);
     region.addEventListener("pointerdown", press, true);
+    region.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("pointerup", release);
     window.addEventListener("pointercancel", cancel);
     watchRow.current = (rowId) => {
@@ -120,9 +123,11 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
       if (taken) row.observe(taken);
     };
     return () => {
+      stop();
       size.disconnect();
       row.disconnect();
       region.removeEventListener("pointerdown", press, true);
+      region.removeEventListener("wheel", stop);
       window.removeEventListener("pointerup", release);
       window.removeEventListener("pointercancel", cancel);
     };
