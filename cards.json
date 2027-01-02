@@ -72,13 +72,13 @@
     "picture": "phone-quiz-plan.jpg"
   },
   {
-    "id": "phone-quiz-exams",
+    "id": "phone-quiz-exams-card",
     "title": "Exams: first visit",
     "text": [
       "On a small phone the card opened at its bottom, so you never saw its title.",
-      "It opens at the top, with the button always in reach."
+      "It opens at the top. Everything sits inside its box, and the button is always in reach."
     ],
-    "picture": "phone-quiz-exams.jpg"
+    "picture": "phone-quiz-exams-card.jpg"
   },
   {
     "id": "phone-quiz-daily",
