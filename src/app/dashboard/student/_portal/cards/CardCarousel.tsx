@@ -46,7 +46,9 @@ export function CardCarousel({
     const shades = items.map((li) => li.querySelector("i")!);
     const round = n >= GOES_ROUND;
     const cruise = round && !still ? 1 / SECONDS_A_CARD : 0;
-    let shape = oval(el.clientWidth, items[0].offsetWidth);
+    // a card out of sight has no width: when this starts a second time (less motion asked for), the first may be
+    const seen = items.find((li) => !li.hidden) ?? items[0];
+    let shape = oval(el.clientWidth, seen.offsetWidth);
     let pos = round ? shape.reach : (n - 1) / 2;
     let speed = cruise;
     let goal: number | null = null;

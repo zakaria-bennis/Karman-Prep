@@ -163,7 +163,10 @@ export default function ShellBehaviour() {
       ks.toggleAttribute("data-top", scrollY <= 8);
     };
     on("scroll", runScrolled);
-    runScrolled();
+    // with the next picture: asked for here, where the page's start has just changed its colors, the place of the
+    // scroll makes the browser work the whole page out on the spot (50 ms on a slow phone)
+    const first = requestAnimationFrame(runScrolled);
+    offs.push(() => cancelAnimationFrame(first));
 
     /* ---------- nothing animates off screen ----------
        Looping drawings cost the same whether or not anyone can see them, and on a phone that cost is felt

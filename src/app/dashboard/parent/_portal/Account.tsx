@@ -48,6 +48,8 @@ import { CodeForm, SeatLink } from "./LinkFirst";
 import { SendLink } from "./SendLink";
 import { AskStudent } from "./AskStudent";
 import { dateOf, timeOf } from "./bits";
+import { useOwnClock } from "@/components/portal/FirstDraw";
+import type { OwnClock } from "@/lib/dates/own-clock";
 import { useParent } from "./context";
 import { OwnBilling } from "@/app/dashboard/student/_portal/billing/OwnBilling";
 import styles from "./styles";
@@ -101,6 +103,7 @@ const money = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
 function Plan() {
+  const clock = useOwnClock();
   const { child, say, data, dark } = useParent();
   const [opening, start] = useTransition();
   if (!child) return null;
@@ -119,7 +122,7 @@ function Plan() {
           <li key={p.id}>
             <span>
               {p.label}
-              <small>{dateOf(p.at)}</small>
+              <small>{dateOf(p.at, clock)}</small>
             </span>
             <b>
               {money(p.cents)}
@@ -316,10 +319,11 @@ function Student({ id, name }: { id: string; name: string }) {
 }
 
 /** When a request was sent, on the reader's own clock: "Request sent December 31 at 12:20 AM". */
-const sentAt = (iso: string) =>
-  `Request sent ${new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })} at ${timeOf(iso)}`;
+const sentAt = (iso: string, clock: OwnClock) =>
+  `Request sent ${clock.at(iso).toLocaleDateString("en-US", { month: "long", day: "numeric" })} at ${timeOf(iso, clock)}`;
 
 function Students() {
+  const clock = useOwnClock();
   const { data, say, refresh } = useParent();
   const [busy, start] = useTransition();
   const waiting = data.invites.filter((i) => i.status === "waiting");
@@ -333,7 +337,7 @@ function Students() {
         <Student key={c.id} id={c.id} name={twins.get(c.id) ?? c.name} />
       ))}
       {data.waiting.map((w) => (
-        <Row key={w.id} name={w.studentFirstName} note={sentAt(w.sentAt)}>
+        <Row key={w.id} name={w.studentFirstName} note={sentAt(w.sentAt, clock)}>
           <button
             type="button"
             className={kit.quiet}
@@ -356,7 +360,7 @@ function Students() {
         <Row key={r.id} name={`${r.name ?? "Your student"} declined your request`} />
       ))}
       {waiting.map((i) => (
-        <Row key={i.id} name={i.label ?? "Your student"} note={sentAt(i.createdAt)}>
+        <Row key={i.id} name={i.label ?? "Your student"} note={sentAt(i.createdAt, clock)}>
           <button
             type="button"
             className={kit.quiet}

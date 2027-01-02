@@ -69,6 +69,16 @@ export default function SiteValley({
       ks.classList.toggle("still-motion", still());
       ks.dataset.light = ks.dataset.mode === "light" ? "day" : "night";
     };
+    const room = drive === "steps" || visit ? null : ks.querySelector<HTMLElement>(".ft-lake");
+    /* from here the drawn logo waits for word from the valley. (After nine seconds at the footer it came up by itself, and
+       went again when the lake was ready at last; 2026-12-31.) Read before anything is written: after it, this made
+       the browser work the whole page out on the spot. */
+    const flat = room?.querySelector(".k-logo");
+    const seen =
+      !!flat &&
+      ks.dataset.lake !== "up" &&
+      Number(getComputedStyle(flat).opacity) > 0 &&
+      flat.getBoundingClientRect().top < innerHeight;
     mark();
     let gone = false;
     // for the picture scripts and tests: the valley is drawn, or this device cannot draw it
@@ -87,18 +97,9 @@ export default function SiteValley({
     };
     let dispose: (() => void) | null = null;
     const steps = drive === "steps";
-    const room = steps || visit ? null : ks.querySelector<HTMLElement>(".ft-lake");
     const lake = (drawn: boolean) => {
       ks.dataset.lake = drawn ? "up" : "no";
     };
-    /* from here the drawn logo waits for word from the valley. (After nine seconds at the footer it came up by itself, and
-       went again when the lake was ready at last; 2026-12-31.) */
-    const flat = room?.querySelector(".k-logo");
-    const seen =
-      !!flat &&
-      ks.dataset.lake !== "up" &&
-      Number(getComputedStyle(flat).opacity) > 0 &&
-      flat.getBoundingClientRect().top < innerHeight;
     if (!room || seen) lake(false);
     else ks.dataset.lake = "wait";
     const there = () => {

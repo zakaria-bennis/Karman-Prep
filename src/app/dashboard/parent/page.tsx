@@ -4,8 +4,11 @@
 //   ?child=<id>   the student open (one of the parent's own; admins may open any for support)
 //   ?page=        home | progress | guarantee | chat | schedule | account | day (&day=YYYY-MM-DD)
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { FirstDraw } from "@/components/portal/FirstDraw";
 import { KeepZone } from "@/components/portal/useKeepZone";
 import { requireChild, requireParentContext } from "@/lib/parent/server";
+import { firstLayoutOf } from "@/lib/quiz/first-layout";
 import { loadParentView } from "@/lib/parent/view-server";
 import Portal from "./_portal/Portal";
 
@@ -30,7 +33,9 @@ export default async function ParentPortalPage({
   return (
     <>
       <KeepZone who={ctx.viewer.userId} kept={data.timeZone} />
-      <Portal data={data} asked={page ?? null} gone={gone} />
+      <FirstDraw phone={firstLayoutOf(await headers()) === "compact"} zone={data.timeZone}>
+        <Portal data={data} asked={page ?? null} gone={gone} />
+      </FirstDraw>
     </>
   );
 }

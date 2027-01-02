@@ -20,17 +20,30 @@ export function HeroFlight() {
   // the city is painted for the page's own light, and again if that is switched
   useEffect(() => {
     const root = document.documentElement;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    // one strip at a time, farthest first: all at once they held a slow phone for a third of a second, just as the page
+    // could be used. What stood before stays until its own new one is ready.
     const paint = () => {
+      clearTimeout(next);
       const night = root.getAttribute("data-kp-mode") !== "light";
-      setStrips({
-        ...Object.fromEntries(DEPTHS.map((d) => [d, paintCity(d, night)])),
-        stars: night ? paintStars() : "",
-      });
+      const waiting = [...DEPTHS];
+      const one = () => {
+        const d = waiting.shift();
+        if (!d) return;
+        const strip = paintCity(d, night);
+        setStrips((had) => ({ ...had, [d]: strip }));
+        next = setTimeout(one, 0);
+      };
+      setStrips((had) => ({ ...had, stars: night ? paintStars() : "" }));
+      next = setTimeout(one, 0);
     };
     paint();
     const watch = new MutationObserver(paint);
     watch.observe(root, { attributes: true, attributeFilter: ["data-kp-mode"] });
-    return () => watch.disconnect();
+    return () => {
+      clearTimeout(next);
+      watch.disconnect();
+    };
   }, []);
   const pinched = usePinched();
   return (

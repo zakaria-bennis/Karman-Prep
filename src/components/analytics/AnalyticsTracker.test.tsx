@@ -22,6 +22,7 @@ afterEach(() => {
 it("Essentials only drops what was waiting and takes the visit ids out of the browser", () => {
   const sent = vi.fn(async (..._: unknown[]) => new Response("{}"));
   vi.stubGlobal("fetch", sent);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   render(<AnalyticsTracker siteDefault={false} />);
   flush();
   expect([sent.mock.calls.length, ids()]).toEqual([0, []]);

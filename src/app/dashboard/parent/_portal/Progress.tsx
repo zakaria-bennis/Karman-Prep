@@ -20,6 +20,8 @@ import { signed } from "@/components/portal-kit/format";
 import { glass, kit } from "@/components/portal-kit/kit";
 import { keyOf } from "@/lib/dates/calendar-days";
 import { Empty, Piece, dayWord } from "./bits";
+import { useOwnClock } from "@/components/portal/FirstDraw";
+import type { OwnClock } from "@/lib/dates/own-clock";
 import { useChild, useParent } from "./context";
 import { SkillRing, StateMark } from "./figures";
 import { guaranteeState } from "./Guarantee";
@@ -30,8 +32,9 @@ import styles from "./styles";
 const PAGES = ["Score", "Skills", "Calendar"] as const;
 type PageName = (typeof PAGES)[number];
 
-/** A day key at noon, for words about it ("Yesterday", "Dec 14"). */
-const noon = (day: string) => `${day}T12:00:00`;
+/** A day key at the reader's noon, for words about it ("Yesterday", "Dec 14"). */
+const noon = (day: string, clock: OwnClock) =>
+  new Date(clock.moment(new Date(`${day}T12:00:00`))).toISOString();
 
 /** Before a second full exam there is no line to draw: how many are taken, with their scores. */
 function Waiting() {
@@ -74,6 +77,7 @@ function Skills() {
 
 /** What reached Platinum, newest first, with its day. */
 function Raised() {
+  const clock = useOwnClock();
   const child = useChild();
   return (
     <Piece title="Reached Platinum">
@@ -84,7 +88,7 @@ function Raised() {
           {child.raised.slice(0, 6).map((r) => (
             <li key={r.name}>
               <span>{r.name}</span>
-              <small>{dayWord(noon(r.day))}</small>
+              <small>{dayWord(noon(r.day, clock), undefined, clock)}</small>
             </li>
           ))}
         </ul>

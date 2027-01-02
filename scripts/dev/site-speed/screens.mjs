@@ -64,7 +64,8 @@ export const SCREENS = [
   parent("Home", "/dashboard/parent"),
   parent("Progress", "/dashboard/parent?page=progress"),
   parent("Guarantee", "/dashboard/parent?page=guarantee"),
-  parent("Schedule", "/dashboard/parent?page=schedule"),
+  // their child has classes; the other parent's has none, and their Schedule is Home
+  by("parent", "dev_seed_parent_maya")("Schedule", "/dashboard/parent?page=schedule"),
   parent("Chat", "/dashboard/parent?page=chat"),
   parent("Account", "/dashboard/parent?page=account"),
   tutor("Today", "/tutor"),
@@ -105,7 +106,8 @@ export const SCREENS = [
   admin("Analytics", "/admin/analytics"),
 ];
 
-/** The screens asked for, by area or by name (all of them for ""), with the addresses only this database knows. */
+/** The screens asked for, by area, by name or by both ("parent: Home"), all of them for "", with the addresses only
+ *  this database knows. */
 export function chosen(only = "", fill = "") {
   const list = only.split(",").filter(Boolean);
   const known = Object.fromEntries(
@@ -114,7 +116,8 @@ export function chosen(only = "", fill = "") {
       .filter(Boolean)
       .map((pair) => pair.split("="))
   );
-  return SCREENS.filter((s) => !list.length || list.includes(s.area) || list.includes(s.name))
+  const asked = (s) => [s.area, s.name, `${s.area}: ${s.name}`].some((n) => list.includes(n));
+  return SCREENS.filter((s) => !list.length || asked(s))
     .filter((s) => !s.needs || known[s.needs])
     .map((s) => ({ ...s, path: s.path.replace(/\{(\w+)\}/, (_, key) => known[key]) }));
 }

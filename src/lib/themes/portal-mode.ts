@@ -87,8 +87,16 @@ export function shellModeScript(look: "dark" | "light" | null = null): string {
  */
 export function savedModeScript(dark: boolean): string {
   const m = dark ? "dark" : "light";
-  return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)};if(new URLSearchParams(location.search).get("night")==="0")m="light";var d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
+  return `(()=>{try{var r=document.documentElement,m=${JSON.stringify(m)};if(new URLSearchParams(location.search).get("night")==="0")m="light";var d=m==="dark";r.setAttribute("data-kp-mode",m);if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}window.__kpStill&&window.__kpStill(m)}catch(e){}})();`;
 }
+
+/** The screens on today's place whose words come with the page. The tutor's are not: theirs still wait for the page's
+ *  code, and the picture, fetched before it, held them back half a second (add them once the server draws them). */
+const PLACE_PATHS = "^/(dashboard|learn|school|admin)(/|$)";
+/** Today's still picture is asked for with the page. Named only in the stylesheet, a phone found it last, after every
+ *  script, and drew it in strips over five seconds (phone speed, 2027-01-02). The student's own light is the account's,
+ *  which savedModeScript says a moment later where this browser keeps none. The sizes are places.css's. */
+const STILL_EARLY = `if(p&&new RegExp(${JSON.stringify(PLACE_PATHS)}).test(location.pathname)){window.__kpStill=function(m){window.__kpStill=null;var l=document.createElement("link");l.rel="preload";l.as="image";l.fetchPriority="high";l.href=p+(m==="dark"?"night":"day")+(matchMedia("(max-width: 700px) and (orientation: portrait)").matches?"-phone":"")+".webp";document.head.append(l)};if(k||!/^\\/dashboard\\/student/.test(location.pathname))window.__kpStill(m)}`;
 
 /**
  * Runs while the HTML is parsed, before the first paint, on every page (app/layout.tsx), after the
@@ -99,5 +107,5 @@ export function savedModeScript(dark: boolean): string {
  * screen it also says which place today is (lib/places/today.ts).
  */
 export function portalModeBootScript(): string {
-  return `(()=>{try{var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname),k=null,s=null;try{k=localStorage.getItem(app?${JSON.stringify(MODE_KEY)}:${JSON.stringify(SITE_KEY)});s=localStorage.getItem(${JSON.stringify(STILL_KEY)})}catch(e){}var r=document.documentElement;if(s==="still"||s==="off")r.setAttribute("data-kp-still","");if(app)try{var t=new Date(),v=${PLACE_OF};r.setAttribute(${JSON.stringify(PLACE_ATTR)},v);var n=${JSON.stringify(PLACE_NAMES)}[v];${JSON.stringify(STILLS)}.forEach(function(k){r.style.setProperty("--still-"+k,"url(/places/"+n+"/still-"+k+".webp)")})}catch(e){}var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}}catch(e){}})();`;
+  return `(()=>{try{var app=new RegExp(${JSON.stringify(APP_PATHS)}).test(location.pathname),k=null,s=null,p="";try{k=localStorage.getItem(app?${JSON.stringify(MODE_KEY)}:${JSON.stringify(SITE_KEY)});s=localStorage.getItem(${JSON.stringify(STILL_KEY)})}catch(e){}var r=document.documentElement;if(s==="still"||s==="off")r.setAttribute("data-kp-still","");if(app)try{var t=new Date(),v=${PLACE_OF};r.setAttribute(${JSON.stringify(PLACE_ATTR)},v);var n=${JSON.stringify(PLACE_NAMES)}[v];p="/places/"+n+"/still-";${JSON.stringify(STILLS)}.forEach(function(k){r.style.setProperty("--still-"+k,"url("+p+k+".webp)")})}catch(e){}var m=k==="dark"||k==="light"?k:app?"dark":null;if(!m)return;if(app)r.setAttribute("data-kp-mode",m);var d=m==="dark";if(r.classList.contains("dark")!==d){r.dataset.theme=d?"observatory":"ivory";r.classList.toggle("dark",d)}${STILL_EARLY}}catch(e){}})();`;
 }

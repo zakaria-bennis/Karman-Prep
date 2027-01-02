@@ -30,6 +30,7 @@ import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
 import { examPath, formOfShown } from "@/lib/exams/placement";
 import { about } from "@/lib/study-plan/summary";
 import { useStill } from "@/lib/painting/useStill";
+import { useOwnClock } from "@/components/portal/FirstDraw";
 import { useLockedWord } from "./lockedWord";
 
 /** A piece of work: tinted glass on the pane, the sort's picture, its name and how much, and a
@@ -331,9 +332,10 @@ export function ExamBanner({
   open: boolean;
 }) {
   const now = useClock();
+  const clock = useOwnClock();
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
-  const early = !running && due !== undefined && now < due.getTime();
+  const early = !running && due !== undefined && now < clock.moment(due);
   const holdAt = hold ? Date.parse(hold.at) : 0;
   const held = !running && !forced && now < holdAt && opens <= holdAt;
   const open = !early && !held && (forced || running || (now >= opens && now < closes));
@@ -355,7 +357,7 @@ export function ExamBanner({
       data-open={open || undefined}
       label="Full-length exam"
       scene={scene}
-      left={(due?.getTime() ?? opens) - now}
+      left={(due ? clock.moment(due) : opens) - now}
       before={
         character && (
           <span className={banner.fox} aria-hidden="true">

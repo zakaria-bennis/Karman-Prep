@@ -18,6 +18,7 @@
 //     with a sign, not a word; after a week it is closed.
 // What is mine: the names of the work, how much there is, and the class days and time.
 import { addDays, daysBetween } from "@/lib/dates/calendar-days";
+import { DEVICE_CLOCK, type OwnClock } from "@/lib/dates/own-clock";
 import type { RealHomework } from "@/lib/portal/homework";
 import { JOIN_EARLY_MINUTES } from "@/lib/student/calendar";
 import type { HomeworkOpens } from "@/lib/student/homework-model";
@@ -322,7 +323,7 @@ export const emptyWeek = (done: { dailyDone: boolean; challengeDone: boolean }):
 });
 
 /** "4:00 PM", on the student's own clock. */
-const clock = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const timeOf = (at: Date) => at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** A real student's week, Sunday to Saturday, from the work and classes the server read. */
 export function realWeek(
@@ -346,7 +347,9 @@ export function realWeek(
     end: string;
     saved: boolean | null;
     joinUrl: string | null;
-  }[] = []
+  }[] = [],
+  /** The clock the student's days and times are read by (useOwnClock). */
+  clock: OwnClock = DEVICE_CLOCK
 ): HomeworkDay[] {
   const sunday = addDays(today, week * 7 - today.getDay());
   return Array.from({ length: 7 }, (_, i) => {
@@ -356,10 +359,10 @@ export function realWeek(
     // London sent them in at the wrong hour (found 2027-01-01)
     // every one of the day: with the first alone, a second session had no way in from Home
     const classes = real.classes
-      .filter((c) => daysBetween(today, new Date(c.at)) === from)
+      .filter((c) => daysBetween(today, clock.at(c.at)) === from)
       .map(
         (c): Lesson => ({
-          class: clock(new Date(c.at)),
+          class: timeOf(clock.at(c.at)),
           classAt: c.at,
           classEnds: c.ends,
           classJoin: c.joinUrl ?? null,
@@ -367,10 +370,10 @@ export function realWeek(
         })
       );
     const workshops = signedUp
-      .filter((w) => w.saved && daysBetween(today, new Date(w.start)) === from)
+      .filter((w) => w.saved && daysBetween(today, clock.at(w.start)) === from)
       .map(
         (w): Lesson => ({
-          class: clock(new Date(w.start)),
+          class: timeOf(clock.at(w.start)),
           classAt: Date.parse(w.start),
           classEnds: Date.parse(w.end),
           classJoin: w.joinUrl,

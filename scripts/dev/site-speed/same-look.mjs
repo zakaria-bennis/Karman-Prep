@@ -34,7 +34,7 @@ const SIZES = { phone: [390, 844], tablet: [820, 1180], laptop: [1440, 900] };
 function styles() {
   const rows = [];
   for (const el of document.body.querySelectorAll("*")) {
-    if (el.closest("script, style, template, next-route-announcer")) continue;
+    if (el.closest("script, style, template, link, next-route-announcer")) continue;
     for (const part of [null, "::before", "::after"]) {
       const s = getComputedStyle(el, part);
       if (part && (s.content === "none" || s.content === "normal")) continue;
@@ -44,7 +44,7 @@ function styles() {
         own[p] = s
           .getPropertyValue(p)
           .replaceAll(location.origin, "")
-          .replace(/_r_\w+?_/g, "_");
+          .replace(/_r_\w+?_(?!\w*_)/gi, "_");
       own.box = [box.x, box.y + scrollY, box.width, box.height].map((n) => Math.round(n)).join();
       rows.push([`${el.tagName}.${el.getAttribute("class") ?? ""}${part ?? ""}`, own]);
     }

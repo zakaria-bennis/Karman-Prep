@@ -7,6 +7,7 @@ import { SceneBanner, Clock } from "@/app/dashboard/student/_portal/SceneBanner"
 import scene from "@/app/dashboard/student/_portal/sceneBanner.module.css";
 import { SCENES } from "@/app/dashboard/student/_portal/exam-scenes/scenes";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { useOwnClock } from "@/components/portal/FirstDraw";
 import { kit } from "@/components/portal-kit/kit";
 import { joinOpen } from "@/lib/parent/join-window";
 import type { SessionView } from "@/lib/parent/view";
@@ -19,6 +20,7 @@ export const SCENE_OF: Record<SessionView["kind"], string> = {
 
 export function NextBanner({ session }: { session: SessionView }) {
   const now = useClock();
+  const clock = useOwnClock();
   const left = Date.parse(session.startsAt) - now;
   const what = `${session.kind === "1:1" ? "Session" : "Class"}${session.with ? ` with ${session.with}` : ""}`;
   const join = session.joinUrl && joinOpen(session.startsAt, session.endsAt, new Date(now));
@@ -32,7 +34,9 @@ export function NextBanner({ session }: { session: SessionView }) {
         <>
           <p>{what}</p>
           <h2>
-            {left > 0 ? `${dayWord(session.startsAt, now)} ${timeOf(session.startsAt)}` : "Now"}
+            {left > 0
+              ? `${dayWord(session.startsAt, now, clock)} ${timeOf(session.startsAt, clock)}`
+              : "Now"}
           </h2>
         </>
       }

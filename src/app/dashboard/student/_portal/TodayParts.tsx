@@ -8,6 +8,7 @@ import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { isLocked } from "@/lib/portal/locks";
+import { useOwnClock } from "@/components/portal/FirstDraw";
 import { addDays } from "@/lib/dates/calendar-days";
 import { waitingLines } from "@/lib/portal/placement-pending";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
@@ -144,7 +145,7 @@ export function MoreEndless({
 
 /** "Opens Sunday", under the exam's name while its clock runs: the clock alone did not say what it counts to. */
 export function ExamOpens({ at, now }: { at: number; now: number }) {
-  const day = new Date(at);
+  const day = useOwnClock().at(at);
   return (
     <p className={styles.due}>
       <span>
@@ -168,7 +169,7 @@ export const ExamRuns = () => (
 /** "Due Saturday 4d 13h", under the exam's name: the time left runs to the end of that day, since an exam taken
  *  on the day it is due is on time. */
 export function ExamDue({ due, now }: { due: Date; now: number }) {
-  const t = cut(addDays(due, 1).getTime() - now);
+  const t = cut(useOwnClock().moment(addDays(due, 1)) - now);
   return (
     <p className={styles.due}>
       <span>

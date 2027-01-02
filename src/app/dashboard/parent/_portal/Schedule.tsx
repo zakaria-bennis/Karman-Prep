@@ -18,6 +18,7 @@ import { Meter, Pill, Stat, kit } from "@/components/portal-kit/kit";
 import type { FamilyMessage } from "@/lib/parent/messages-model";
 import type { SessionView } from "@/lib/parent/view";
 import { Empty, NextSession, Piece, dayWord, timeOf, useChildNow } from "./bits";
+import { useOwnClock } from "@/components/portal/FirstDraw";
 import { useChild, useParent } from "./context";
 import styles from "./styles";
 
@@ -139,6 +140,7 @@ const MOST = 12;
 
 export function Schedule() {
   const child = useChildNow();
+  const clock = useOwnClock();
   const { ask, still } = useParent();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
   const [shown, setShown] = useState(MOST);
@@ -196,9 +198,9 @@ export function Schedule() {
             {list.slice(0, shown).map((s) => (
               <li key={s.id}>
                 <span>
-                  {dayWord(s.startsAt)}
+                  {dayWord(s.startsAt, undefined, clock)}
                   <small>
-                    {timeOf(s.startsAt)}
+                    {timeOf(s.startsAt, clock)}
                     {s.with ? `, with ${s.with}` : ""}
                   </small>
                   {tab === "past" && <Came of={s} child={child.firstName} />}

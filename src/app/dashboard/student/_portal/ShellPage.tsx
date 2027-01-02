@@ -5,7 +5,14 @@
 // it again; it draws when something it shows changes (launch checklist, "Unnecessary React re-renders
 // removed", 2026-12-10; shellRenders.test.tsx). Every function Shell gives it is kept the same between
 // draws for that reason.
-import { Suspense, memo, startTransition, useState, type ComponentProps } from "react";
+import {
+  Suspense,
+  memo,
+  startTransition,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStill } from "@/lib/painting/useStill";
 import styles from "./shell.module.css";
@@ -30,6 +37,7 @@ import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
+import { useDrawable } from "@/components/portal/FirstDraw";
 import { useCameForClass } from "./play/quizUp";
 import { TabSkeleton } from "./TabSkeleton";
 import { TabWait } from "./LazyWait";
@@ -83,6 +91,11 @@ type Props = {
   dir: { current: number };
 };
 
+/** What stands while an open tab's code is on its way; `bare` is a tab that is already drawn. */
+function TabFrame({ page, bare, children }: { page: Page; bare: boolean; children: ReactNode }) {
+  return bare ? <>{children}</> : <Suspense fallback={<TabWait tab={page} />}>{children}</Suspense>;
+}
+
 export const ShellPage = memo(function ShellPage({
   page,
   setPage,
@@ -129,11 +142,25 @@ export const ShellPage = memo(function ShellPage({
   const real = usePortalData();
   const realOrStandIn = useStudent(student);
   const mounted = useMounted();
+  /* drawn by the server too: Today on every screen, the others where the browser says it is a phone (FirstDraw.tsx) */
+  const today = useDrawable(true);
+  const drawn = useDrawable();
   // the boxes of a first visit wait for the class they came for, and the page does not wait for the boxes
   const forClass = useCameForClass();
   /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
      would take its place again until its code has come. */
   const [arrived] = useState(mounted ? null : (skill?.name ?? null));
+  /* The tab the server drew. It has no waiting frame round it: when the browser takes the page over, React would show
+     that frame for a moment in place of the words already being read (phone speed, 2027-01-02). */
+  const stands =
+    page === "homework"
+      ? today
+      : page === "progress" || page === "mistakes"
+        ? drawn
+        : page !== "chat";
+  const [arrivedTab] = useState(!mounted && stands ? page : null);
+  // what stands here tells the owner's hours, which a device in another time zone must not show yet (FirstDraw.tsx)
+  const hours = page === "homework" ? today : (page === "progress" || page === "mistakes") && drawn;
   const railNow = useRailNow();
   const rail = railNow === true;
   const inSkill = page === "library" && skill !== null;
@@ -144,7 +171,7 @@ export const ShellPage = memo(function ShellPage({
   );
 
   return (
-    <main className={styles.main}>
+    <main className={styles.main} data-hours={hours || undefined}>
       <div className={styles.crumbs}>
         {page === "library" && (inSkill || section) && !study ? (
           <Heading
@@ -320,14 +347,14 @@ export const ShellPage = memo(function ShellPage({
       {/* the tabs that load on their own (lazyTabs.tsx) suspend here, never the whole portal; while
               their code loads, and until the browser has started the page, the tab's own panels stand
               where it will be (TabSkeleton), so nothing jumps when it arrives */}
-      <Suspense fallback={<TabWait tab={page} />}>
+      <TabFrame page={page} bare={arrivedTab === page}>
         {unread && <DidntLoad />}
         {!unread &&
-          !mounted &&
+          !(page === "homework" ? today : page === "chat" ? mounted : drawn) &&
           ["progress", "chat", "homework", "mistakes"].includes(page) &&
           (forClass || !welcome) && <TabSkeleton tab={page} />}
         {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {page === "progress" && mounted && !unread && (
+        {page === "progress" && drawn && !unread && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
               key={stat ?? "progress"}
@@ -356,7 +383,7 @@ export const ShellPage = memo(function ShellPage({
         {page === "chat" &&
           (menu.rail.includes("chat") || real?.refundedChat === "closed") &&
           mounted && <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />}
-        {page === "homework" && (forClass || (!welcome && !entering)) && mounted && (
+        {page === "homework" && (forClass || (!welcome && !entering)) && today && (
           <Homework
             // yesterday's ticks are not today's, nor is the last Challenge's, which has a day of its own
             key={`${real?.student.today} ${real?.today.shared}`}
@@ -381,7 +408,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-        {page === "mistakes" && mounted && !unread && (
+        {page === "mistakes" && drawn && !unread && (
           <MistakeLog
             key={student}
             rail={rail}
@@ -391,7 +418,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-      </Suspense>
+      </TabFrame>
     </main>
   );
 });
