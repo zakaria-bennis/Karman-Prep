@@ -6,6 +6,7 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "clerk_1" }) }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
   resolveEffectiveClerkId: async (id: string) => ({ clerkId: id }),

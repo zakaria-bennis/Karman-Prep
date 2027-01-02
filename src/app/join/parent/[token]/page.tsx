@@ -11,7 +11,6 @@ import { kit } from "@/components/portal-kit/kit";
 import frame from "@/components/portal-kit/joinFrame.module.css";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { viewInvite } from "@/lib/parent/invites";
 import { PARENT_LINK_TOKEN_PATTERN } from "@/lib/parent/parent-invite-model";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
@@ -42,18 +41,16 @@ export default async function JoinParentPage({
       `/auth/sign-in?redirect_url=${encodeURIComponent(valid ? page : "/dashboard/parent")}`
     );
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(realUserId);
-  // a new adult comes here straight from sign-up, before any page has made their account's record:
-  // without it the invite read "This link doesn't work" and could never be claimed
-  // (only for a well-formed link: a made-up address makes no record)
-  if (valid && !isImpersonating) await ensureUserRow(clerkId);
+  // a new adult comes here straight from sign-up, before they have a record: the button makes it, a parent's. Made
+  // here it was a student's, and one who left without pressing it stayed a student
   const { data: me } = await untypedAdmin()
     .from("users")
     .select("id, first_name, email")
     .eq("clerk_id", clerkId)
     .maybeSingle();
   const view =
-    valid && me
-      ? await viewInvite({ token }, me.id as string)
+    valid && (me || !isImpersonating)
+      ? await viewInvite({ token }, (me?.id as string | undefined) ?? "")
       : { outcome: "missing" as const, studentFirstName: null, used: false };
   const used = view.outcome === "closed" && view.used;
   const first = view.studentFirstName ?? "your student";
