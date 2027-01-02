@@ -211,6 +211,9 @@ export function addHomework(
   due: string
 ): string {
   const said = homeworkSentence(first, skills, due);
+  // in the place of a sentence that says there is none: both would stand there
+  const none = /(^|[\s.])(?:There(?:'s| is) )?no homework\b[^.!\n]*(?:[.!]|(?=\n|$))/i;
+  if (none.test(text)) return text.replace(none, (_, before: string) => `${before}${said}`);
   const steps = /(^|\n)Next Steps\n\n/;
   if (steps.test(text)) return text.replace(steps, (at) => `${at}${said}\n\n`);
   const end = text.lastIndexOf("\n\nBest regards,");
