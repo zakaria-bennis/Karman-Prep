@@ -544,6 +544,7 @@
     grid-template-rows: none;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
+    justify-items: start;
     gap: 2px 8px;
     min-height: 72px;
     padding: 12px;
@@ -564,10 +565,6 @@
   .task .gobtn {
     width: auto;
     padding-inline: 16px;
-  }
-
-  .taskWords {
-    justify-self: start;
   }
 
   .taskWords b {
@@ -594,13 +591,7 @@
   }
 
   .task:not([data-done]) .taskWords > span {
-    grid-row: 2;
     grid-column: 1 / -1;
-    justify-self: start;
-  }
-
-  .task:not([data-done]) .taskWords b {
-    justify-self: start;
   }
 
   .task:not([data-done]) .gobtn {
