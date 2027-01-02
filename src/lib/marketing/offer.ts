@@ -145,12 +145,14 @@ export const MARCH_PROGRAM = {
 const DAYS_TO_SAT = MARCH_PROGRAM.weeks * 7 - 2;
 const dayBefore = (day: string, n: number) =>
   new Date(Date.parse(`${day}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
+const MONTHS =
+  "January February March April May June July August September October November December".split(
+    " "
+  );
+/** "2027-03-01" in words: "March 1". Written out here because every website page does this as it starts, and the
+ *  browser's own date tool held a slow phone for 57 ms on its first use (2027-01-02). */
 const longDay = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  `${MONTHS[Number(day.slice(5, 7)) - 1]} ${Number(day.slice(8, 10))}`;
 
 /** The class that ends on an official SAT: "cohort-june-2027". */
 function classFor(satDate: string) {

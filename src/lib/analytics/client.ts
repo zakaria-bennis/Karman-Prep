@@ -140,8 +140,9 @@ function markEntrySent() {
 }
 
 function device(): "phone" | "tablet" | "desktop" {
-  const w = window.innerWidth;
-  return w < 640 ? "phone" : w < 1024 ? "tablet" : "desktop";
+  // asked this way, not by innerWidth: that made the browser lay out the whole page in the middle of its start
+  const wide = (px: number) => window.matchMedia(`(min-width: ${px}px)`).matches;
+  return wide(1024) ? "desktop" : wide(640) ? "tablet" : "phone";
 }
 
 /** Where a visit came from: the other site's host and the campaign tags, nothing more. */
