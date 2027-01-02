@@ -344,7 +344,8 @@ export default function SessionMode({
           </nav>
 
           <div className={s.work} data-tray={(wide && tools.state.pencilOn) || undefined}>
-            {wide ? <ToolTray tools={tools} /> : <ToolButtons tools={tools} place={null} />}
+            {wide && <ToolTray tools={tools} />}
+            {tools.layout === "compact" && <ToolButtons tools={tools} place={null} />}
             {flag && (
               <div className={s.flag}>
                 <p>
@@ -399,6 +400,8 @@ export default function SessionMode({
                   {(wide && tools.hint) ||
                     (all.length > 0 && `Mistake ${place + 1} of ${all.length}`)}
                 </p>
+                {/* a tablet upright, or half a laptop: beside their own tray, in reach while the question scrolls */}
+                {tools.layout === "medium" && <ToolButtons tools={tools} place={null} />}
                 <button type="button" className={kit.go} onClick={main.go}>
                   {main.name}
                 </button>

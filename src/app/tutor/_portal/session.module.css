@@ -397,12 +397,17 @@
   }
 }
 
-/* the tools stay in reach at the top while the page scrolls */
 .work > .toolbar.toolbar {
-  position: sticky;
-  top: max(8px, env(safe-area-inset-top));
-  z-index: 4;
   justify-self: end;
+}
+
+/* the bar is their glass */
+.bar .toolbar.toolbar {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* on a narrow screen the mistakes are a short list over the question */
@@ -413,7 +418,8 @@
 
   .steps {
     position: static;
-    max-height: 264px;
+    /* in a low window the list gives its room to the question */
+    max-height: clamp(150px, 22dvh, 264px);
     min-width: 0;
   }
 
@@ -425,6 +431,13 @@
   .foot {
     bottom: calc(var(--bar-h, 72px) + 12px);
   }
+}
+
+/* a phone: the portal's own sizes, and the tools stand over the question rather than on its words */
+@media (max-width: 699px) {
+  .steps {
+    max-height: 264px;
+  }
 
   .bar {
     flex-wrap: wrap;
@@ -432,13 +445,6 @@
 
   .bar > :last-child {
     flex: 1 1 auto;
-  }
-}
-
-/* a phone: the portal's own sizes, and the tools stand over the question rather than on its words */
-@media (max-width: 699px) {
-  .work > .toolbar.toolbar {
-    position: static;
   }
 
   .toolbar.toolbar.toolbar button {
