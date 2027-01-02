@@ -444,6 +444,11 @@
   justify-self: stretch;
 }
 
+/* twice, so that it wins over the board's own width on Progress in whatever order the files load */
+.pager.pager {
+  max-width: 100%;
+}
+
 .filter button,
 .pager button {
   position: relative;
