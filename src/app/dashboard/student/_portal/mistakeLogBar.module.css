@@ -241,10 +241,28 @@
   }
 }
 
+@media (max-width: 599px) {
+  .spans button {
+    flex: 1 0 auto;
+    min-width: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+
+  .menu h3 {
+    font-size: 13px;
+  }
+
+  /* from the bar down to the menu at the foot */
+  .bar:not([data-wide]) .menu {
+    max-height: max(180px, calc(var(--win-h, 100dvh) - 355px));
+  }
+}
+
 @media (max-width: 359px) {
   .spans button {
+    min-width: 0;
     padding: 0 5px;
-    font-size: 13px;
   }
 }
 

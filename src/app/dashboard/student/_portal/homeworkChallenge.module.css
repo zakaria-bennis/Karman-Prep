@@ -209,6 +209,61 @@
   }
 }
 
+/* on a phone its two lines are the name and one plain sentence. The narrowest have no room for the sentence beside
+   the button, so it runs under both */
+@media (max-width: 599px) {
+  .small {
+    min-height: 68px;
+    border-radius: 16px;
+  }
+
+  .small b {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .small p > small {
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 349px) {
+  .card p {
+    text-wrap: balance;
+  }
+
+  .small {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+
+  .small > svg {
+    display: none;
+  }
+
+  .small p {
+    display: contents;
+  }
+
+  .small b {
+    grid-row: 1;
+    grid-column: 1;
+    padding-left: 4px;
+  }
+
+  .small p > small {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-left: 4px;
+  }
+
+  .small button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
 /* on a phone the menu bar stays over the foot of the screen, so the card keeps above it: on a short
    screen (Safari with its toolbars) Take it on and Later were half under the bar. Turned on its side it is
    wider than 700 and shorter still, and the bar is there wherever the shell has it (shell.module.css) */

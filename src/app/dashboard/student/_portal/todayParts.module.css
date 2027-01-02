@@ -153,6 +153,17 @@
   grid-column: 2;
 }
 
+/* on a phone its name takes two even lines, and with no band under it the words stand in the card's middle */
+@media (max-width: 599px) {
+  .check > p > b {
+    text-wrap: balance;
+  }
+
+  .check > p:has(+ a) {
+    grid-row: 1 / 3;
+  }
+}
+
 /* ---- more to do once the day is done ---- */
 .more.more {
   display: flex;

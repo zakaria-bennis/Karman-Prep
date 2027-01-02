@@ -540,8 +540,18 @@
     font-size: 22px;
   }
 
+  /* "skills mastered" on two lines: on one it had to be smaller than a phone can be read at */
   .standing .ring p {
-    font-size: clamp(9.5px, 2.95vw, 11.5px);
+    width: 62px;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  /* drawn inside the ring, so it keeps the ring's size when Safari's text is larger: the same is said under it */
+  .ring > span {
+    font-size: 13px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   .standingWords {
@@ -573,8 +583,9 @@
   .key li > * > span:not([data-level]) {
     grid-area: 2 / 1 / auto / span 2;
     justify-self: center;
-    font-size: clamp(10.5px, 3.2vw, 14px);
-    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
   }
 
   .key li b {
@@ -646,6 +657,20 @@
   .domain .tally b {
     font-size: 13px;
     font-weight: 500;
+  }
+}
+
+/* a narrow phone: the six levels stand two beside two, where three beside three had no room for their names */
+@media (max-width: 374px) {
+  .key {
+    grid-template-columns: repeat(2, auto);
+    justify-content: space-evenly;
+    gap: 2px 8px;
+  }
+
+  .key li > * {
+    gap: 2px 6px;
+    min-height: 44px;
   }
 }
 
