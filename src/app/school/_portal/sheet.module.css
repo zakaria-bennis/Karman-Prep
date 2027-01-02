@@ -36,26 +36,10 @@
   --glass: rgb(18 20 40 / 0.9);
 }
 
-/* on a phone it comes up from the foot of the screen, with a handle to pull it down by */
-@media (max-width: 719px) {
-  .sheet {
-    border-radius: 24px 24px 0 0;
-  }
-
+/* on a phone it is the shared sheet (SheetPhone.tsx): only its words keep their own room */
+@media (max-width: 699px) {
   .sheet .top {
     padding: 18px 12px 6px 16px;
-    touch-action: none;
-  }
-
-  .top::before {
-    content: "";
-    position: absolute;
-    top: 8px;
-    left: calc(50% - 18px);
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--ink) 38%, transparent);
   }
 
   .sheet .body {
@@ -67,7 +51,7 @@
   }
 }
 
-@media (min-width: 720px) {
+@media (min-width: 700px) {
   .layer {
     align-items: center;
     padding: 24px;

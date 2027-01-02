@@ -29,6 +29,9 @@ const TZ = "America/Chicago";
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
 
+/** When, in as few words as say it, so it is never cut between the hour and its AM: "tomorrow 10 AM". */
+const soon = (iso: string, now: number) => when(iso, now).replace(":00", "").replace(/^To/, "to");
+
 export default async function PrivatePage() {
   await adminPage();
   const now = Date.now();
@@ -96,7 +99,11 @@ export default async function PrivatePage() {
                   <span className={phone.hours} style={{ display: "grid", gap: 6 }}>
                     <span>
                       {s.plan}, {s.tutor?.name}
-                      {s.next ? `, next ${when(s.next, now)}` : ""}
+                      {s.next && (
+                        <>
+                          , <span style={{ whiteSpace: "nowrap" }}>next {soon(s.next, now)}</span>
+                        </>
+                      )}
                     </span>
                     <Split
                       label={`${s.used} used and ${s.booked} booked of ${s.bought} hours`}

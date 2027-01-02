@@ -66,7 +66,7 @@
   --glass: rgb(20 22 40 / 0.86);
 }
 
-@media (min-width: 720px) {
+@media (min-width: 700px) {
   .sheet {
     left: 50%;
     right: auto;
@@ -77,35 +77,17 @@
   }
 }
 
-/* on a phone it stands on the foot of the screen, with a handle to pull it down by; its title stays, the rest scrolls */
-@media (max-width: 719px) {
-  .sheet {
-    left: 0;
-    right: 0;
-    bottom: 0;
+/* on a phone it is the shared sheet (SheetPhone.tsx); its title stays, the rest scrolls */
+@media (max-width: 699px) {
+  .sheet.sheet.sheet {
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0;
-    max-height: min(88dvh, 760px);
-    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 8px);
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
     overflow: hidden;
-    border-radius: 24px 24px 0 0;
   }
 
   .top {
-    position: relative;
     padding: 22px 12px 6px 16px;
-    touch-action: none;
-  }
-
-  .top::before {
-    content: "";
-    position: absolute;
-    top: 8px;
-    left: calc(50% - 18px);
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--ink) 38%, transparent);
   }
 
   .body {

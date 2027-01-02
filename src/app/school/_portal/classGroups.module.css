@@ -90,69 +90,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* on a phone each is one line of a list: the name, and its number at the end */
+/* on a phone two stand side by side, the number under the name */
 @media (max-width: 719px) {
-  .groups ul {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  .groups h3 {
-    margin-bottom: 4px;
-  }
-
-  .groups li + li {
-    border-top: 1px solid var(--track);
-  }
-
   .groups button {
-    min-height: 48px;
-    padding: 8px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+  .groups b {
+    font-size: 13px;
   }
 
-  /* several homeworks under the names are lines of the same list */
+  /* several homeworks under the names: each has the line */
   .does.does > .work:not(:only-child) {
-    justify-content: space-between;
-    width: 100%;
-    min-height: 48px;
-    padding: 8px 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    font-weight: 500;
-  }
-
-  .does:has(> .work + .work) {
-    gap: 0;
-  }
-
-  .does > .work + .work {
-    border-top: 1px solid var(--track);
-  }
-
-  .does > .work:not(:only-child)::after,
-  .groups button::after {
-    content: "";
-    flex: none;
-    width: 7px;
-    height: 7px;
-    margin: 0 4px 0 2px;
-    border: solid currentColor;
-    border-width: 1.8px 1.8px 0 0;
-    opacity: 0.75;
-    transform: rotate(45deg);
-  }
-
-  .groups button > span {
-    flex: 1;
-  }
-
-  .groups button:active {
-    background: var(--hover);
-    transform: none;
+    flex: 1 0 100%;
   }
 }
 

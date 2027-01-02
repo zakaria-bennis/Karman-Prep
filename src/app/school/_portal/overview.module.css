@@ -10,6 +10,26 @@
   gap: 24px;
 }
 
+/* on a phone the ring's number stands over its words, as a homework's does: a school of a thousand keeps clear of it */
+@media (max-width: 719px) {
+  .practiced > [role="img"] p {
+    gap: 0;
+    line-height: 1.25;
+  }
+
+  .practiced > [role="img"] b {
+    display: grid;
+    justify-items: center;
+    font-size: 40px;
+  }
+
+  .practiced > [role="img"] b small {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
+
 .practiced > header,
 .practiced > ul,
 .practiced > header ~ div:last-child {

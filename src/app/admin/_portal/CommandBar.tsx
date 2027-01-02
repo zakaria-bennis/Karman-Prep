@@ -6,7 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
-import { useBackShuts } from "./client";
+import { BackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
+import { usePhone } from "@/app/school/_portal/usePhone";
 import { WINDOW_OPENS } from "./hold";
 import { ADMIN_MENU } from "./nav";
 import { AdminIcon } from "./icons";
@@ -130,7 +131,7 @@ export default function CommandBar({
   const [pending, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const shut = useRef<HTMLButtonElement>(null);
-  useBackShuts(open, close);
+  const phone = usePhone();
 
   useEffect(() => {
     if (!open) return;
@@ -243,6 +244,7 @@ export default function CommandBar({
     <AnimatePresence>
       {open && (
         <>
+          {phone && <BackCloses onBack={close} />}
           <motion.div
             className={ly.scrim}
             onClick={close}

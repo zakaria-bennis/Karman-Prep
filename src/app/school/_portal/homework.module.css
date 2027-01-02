@@ -121,8 +121,22 @@
     grid-row: 1 / 4;
   }
 
+  /* the number stands over its words, so the ring keeps clear of them at any size of class */
+  .side > :first-child p {
+    gap: 0;
+    line-height: 1.2;
+  }
+
   .side > :first-child b {
-    font-size: 28px;
+    display: grid;
+    justify-items: center;
+    font-size: 26px;
+  }
+
+  .side > :first-child b small {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.2;
   }
 
   .due {
