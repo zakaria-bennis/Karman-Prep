@@ -49,6 +49,15 @@
   white-space: normal;
 }
 
+/* a laptop reads the word and does not see this box; a phone has the cross every sheet has */
+.body {
+  display: contents;
+}
+
+.close svg {
+  display: none;
+}
+
 .sheet :is(input, select, textarea) {
   max-width: 100%;
 }
@@ -65,6 +74,72 @@
     top: 12vh;
     width: min(560px, calc(100vw - 32px));
     translate: -50% 0;
+  }
+}
+
+/* on a phone it stands on the foot of the screen, with a handle to pull it down by; its title stays, the rest scrolls */
+@media (max-width: 719px) {
+  .sheet {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    max-height: min(88dvh, 760px);
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 8px);
+    overflow: hidden;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .top {
+    position: relative;
+    padding: 22px 12px 6px 16px;
+    touch-action: none;
+  }
+
+  .top::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+
+  .body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--pad);
+    padding: 8px 16px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sheet.sheet.sheet .close.close {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--lens);
+  }
+
+  .close span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .close svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
   }
 }
 

@@ -4,6 +4,7 @@
 // checked again on the server (actions.ts, plan-actions.ts, impersonation-actions.ts).
 import { useState } from "react";
 import { actionImpersonateUser } from "../../impersonation-actions";
+import { Seg } from "../../_portal/Seg";
 import { Toast, useAction } from "../../_portal/client";
 import { useDraft, useFormDraft } from "../../_portal/draft";
 import { useSure } from "../../_portal/sure";
@@ -102,7 +103,7 @@ export function PlanControls({
             );
           }}
         >
-          <div className={ui.seg} role="group" aria-label="Plan">
+          <Seg group label="Plan">
             {(["practice", "pro"] as const).map((p) => (
               <button
                 key={p}
@@ -113,7 +114,7 @@ export function PlanControls({
                 {p === "pro" ? "Pro" : "Pro from a school or tutor"}
               </button>
             ))}
-          </div>
+          </Seg>
           <label className={ui.field}>
             <span>Ends on (leave empty to keep it until you end it)</span>
             <input

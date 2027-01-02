@@ -266,11 +266,13 @@ export function Row({
   const inner = (
     <>
       {lead}
-      <span className={ui.rowMain}>
-        <b>{soft(title)}</b>
-        {detail && <small>{soft(detail)}</small>}
+      <span className={ui.rowSaid}>
+        <span className={ui.rowMain}>
+          <b>{soft(title)}</b>
+          {detail && <small>{soft(detail)}</small>}
+        </span>
+        {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
       </span>
-      {end !== undefined && <span className={ui.rowEnd}>{end}</span>}
     </>
   );
   return (

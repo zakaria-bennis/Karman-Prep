@@ -247,3 +247,40 @@
   font-size: 15px;
   font-weight: 700;
 }
+
+/* the counts are read at a phone's size too, and the last two words of More press as any button does */
+@media not ((min-width: 960px) and (hover: hover)) {
+  .navBadge {
+    top: calc(50% - 20px);
+    min-width: 18px;
+    height: 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .moreCount {
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .moreSearch {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .moreLinks.moreLinks > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 16px;
+  }
+
+  .moreLinks.moreLinks {
+    padding: 0;
+  }
+}

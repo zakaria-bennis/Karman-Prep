@@ -300,7 +300,7 @@ export function PlaceSeat({
     <span className={ui.actions} onClick={(e) => e.preventDefault()}>
       <select
         className={ui.select}
-        style={{ width: "auto", maxWidth: 260, minHeight: 36, padding: "4px 36px 4px 12px" }}
+        data-kind="small"
         value={to?.id ?? ""}
         onChange={(e) => setPick(e.target.value)}
         aria-label="Class"

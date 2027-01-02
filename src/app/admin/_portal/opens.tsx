@@ -129,11 +129,13 @@ export function OpenRow({
           onClick={() => set(is ? null : id)}
         >
           {lead}
-          <span className={op.words}>
-            <b>{soft(title)}</b>
-            {detail ? <small>{detail}</small> : null}
+          <span className={op.side}>
+            <span className={op.words}>
+              <b>{soft(title)}</b>
+              {detail ? <small>{detail}</small> : null}
+            </span>
+            {end ? <span className={op.end}>{end}</span> : null}
           </span>
-          {end ? <span className={op.end}>{end}</span> : null}
           <svg className={op.mark} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path className={op.chev} d="M6.500 9.500L12 15l5.500-5.500" />
             <path

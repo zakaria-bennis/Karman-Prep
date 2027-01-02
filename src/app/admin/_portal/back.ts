@@ -57,6 +57,9 @@ function drop() {
   window.removeEventListener("popstate", onBack, true);
 }
 
+/** Words are held here, so Back asks about them: a sheet does not take it for itself. */
+export const backAsks = () => ask !== null || over !== null;
+
 /** From now on Back asks. */
 export function guardBack(question: () => Promise<boolean>): void {
   clearTimeout(takingDown);

@@ -9,6 +9,7 @@ import { loadRevenueOrNull } from "@/lib/admin/money/load";
 import { buildRevenue } from "@/lib/admin/money/metrics";
 import { PERIODS, type PeriodId } from "@/lib/admin/money/types";
 import { WEEKS_BACK } from "@/lib/analytics/week";
+import { Seg } from "../_portal/Seg";
 import PageTabs from "../_portal/PageTabs";
 import {
   BarChart,
@@ -113,7 +114,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
         title="Revenue"
         wide
         action={
-          <nav className={ui.seg} aria-label="Period">
+          <Seg label="Period">
             {PERIODS.map((id) => (
               <Link
                 key={id}
@@ -124,7 +125,7 @@ async function Overview({ period, now }: { period: PeriodId; now: number }) {
                 {PERIOD_WORD[id]}
               </Link>
             ))}
-          </nav>
+          </Seg>
         }
       >
         <Figure

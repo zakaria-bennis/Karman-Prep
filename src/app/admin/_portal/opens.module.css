@@ -63,6 +63,11 @@
   outline-offset: -3px;
 }
 
+/* a laptop does not see it: on a phone the words and the pill share its room */
+.side {
+  display: contents;
+}
+
 .words {
   display: grid;
   flex: 1 1 auto;
@@ -320,19 +325,22 @@
     padding: 10px;
   }
 
-  /* the day, the words and the arrow in one row, the pill under the words */
-  .head[data-under] {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  /* the pill goes under the words when they would be squeezed beside it, and always where it is a long one */
+  .side {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px 10px;
+    min-width: 0;
   }
 
-  .head[data-under] > .end {
-    grid-area: 2 / 2 / auto / -1;
+  .side > .words {
+    flex: 1 1 min(176px, 100%);
   }
 
-  .head[data-under] > .mark {
-    grid-area: 1 / 3;
+  .head[data-under] .words {
+    flex-basis: 100%;
   }
 
   .body {

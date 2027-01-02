@@ -179,3 +179,18 @@
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
+
+/* who it is keeps the line, and the button takes the next one */
+@media (max-width: 699px) {
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .head h2 {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .head > button {
+    flex: 1 1 100%;
+  }
+}

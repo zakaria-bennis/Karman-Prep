@@ -14,6 +14,7 @@ import { callsWaiting } from "@/lib/admin/portal/waiting";
 import { readTriage } from "@/lib/admin/portal/needs-read";
 import { listFamilies } from "@/lib/parent/messages";
 import { supportNotes } from "@/lib/tutor-parent/server";
+import { Seg } from "../_portal/Seg";
 import { First } from "../_portal/First";
 import SearchBox from "../_portal/SearchBox";
 import { shownOf } from "../_portal/shown";
@@ -171,7 +172,7 @@ export default async function LeadsPage({
             : {show(calls)}. Messages: {show(needsYou)}.
           </p>
         )}
-        <nav className={ui.seg} aria-label="Leads">
+        <Seg label="Leads">
           {TABS.map(([k, label]) => (
             <Link
               key={k}
@@ -182,13 +183,13 @@ export default async function LeadsPage({
               {label}
             </Link>
           ))}
-        </nav>
+        </Seg>
       </Pane>
 
       {tab === "people" && (
         <Pane label="Pipeline">
           <SearchBox placeholder="Search by name or email" label="Search leads" />
-          <nav className={ui.seg} aria-label="Stage">
+          <Seg label="Stage">
             <Link href={at(null)} aria-current={!stageQ ? "page" : undefined} scroll={false}>
               {q ? "All" : "Open"}
             </Link>
@@ -202,7 +203,7 @@ export default async function LeadsPage({
                 {STAGE_LABEL[s]} <small>{show(foundIn[s])}</small>
               </Link>
             ))}
-          </nav>
+          </Seg>
           {!crm ? (
             <Empty title="The leads didn&rsquo;t load">Open this page again in a moment.</Empty>
           ) : shown.length === 0 ? (

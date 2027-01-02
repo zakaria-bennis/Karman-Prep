@@ -2,12 +2,12 @@
 
 // What a row on Today opens to: what he needs to know, and the buttons that settle it there. One main
 // button a row. Everything goes through settleNeed (today-actions.ts), which checks he is the admin.
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { kit } from "@/components/portal-kit/kit";
-import MathText from "@/components/learn/MathText";
 import type { Need } from "@/lib/admin/portal/needs-types";
 import { KEEP_PRO } from "@/lib/plans/keep-pro-words";
 import { op, useLeave } from "../_portal/opens";
@@ -33,6 +33,9 @@ import { LongText } from "../_portal/long";
 import { useDraft } from "../_portal/draft";
 import { useSure } from "../_portal/sure";
 import { placing } from "../cohorts/placing";
+
+/** Drawn math is heavy, and only a reported question has any: it comes when one is opened. */
+const MathText = dynamic(() => import("@/components/learn/MathText"));
 
 export default function NeedBody({ need, onGone }: { need: Need; onGone: Done }) {
   switch (need.kind) {

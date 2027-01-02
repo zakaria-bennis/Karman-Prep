@@ -1,0 +1,205 @@
+/*
+ * The admin's own pieces on a phone (admin.module.css takes each of these in by name; a laptop reads none of it).
+ * Words 13, 16 and 20, a control 44 tall, one line of words in a button. Each class is doubled so that it holds
+ * over the laptop's, whichever file comes first.
+ */
+@media (max-width: 699px) {
+  /* ---- a few choices: one line, as wide as what it stands over. More than fits slides, and the word cut at the
+     edge says so ---- */
+  .seg.seg {
+    position: relative;
+    flex-wrap: nowrap;
+    width: auto;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  /* beside a heading it takes the line under it, whole */
+  header:has(> .seg, > .link, > .actions) {
+    flex-wrap: wrap;
+  }
+
+  header > .seg.seg:has([aria-current], [aria-pressed]) {
+    flex: 1 1 100%;
+  }
+
+  /* only a step back and a step on: nothing is chosen in it */
+  header > .seg.seg:not(:has([aria-current], [aria-pressed])) {
+    flex: none;
+  }
+
+  .seg.seg > * {
+    flex: 1 0 auto;
+    justify-content: center;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .seg.seg small {
+    font-size: 13px;
+  }
+
+  /* ---- buttons: a small one is as tall as any other ---- */
+  .btn.btn.btn[data-kind="small"] {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  .btn.btn.btn[data-sure] {
+    padding-block: 6px;
+  }
+
+  /* the one that matters takes the line, the rest share the next one */
+  .actions.actions {
+    min-width: 0;
+  }
+
+  .actions.actions > :is(button, a)[data-kind] {
+    flex: 1 1 auto;
+  }
+
+  .actions.actions > [data-kind="main"] {
+    flex-basis: 100%;
+  }
+
+  .actions.actions > select {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  /* a field keeps the line, its button is as wide as its word */
+  .actions.actions:has(> input) > :is(button, a)[data-kind] {
+    flex: none;
+  }
+
+  /* the days of a week: four in a line, all as wide */
+  .actions.actions > button[aria-pressed]:nth-last-child(n + 5),
+  .actions.actions > button[aria-pressed]:nth-last-child(n + 5) ~ button[aria-pressed] {
+    flex: 0 0 calc(25% - 6px);
+    padding-inline: 0;
+  }
+
+  /* beside a heading they are as wide as their words, and go under it when there is more than one */
+  header > .actions.actions > :is(button, a)[data-kind] {
+    flex: none;
+  }
+
+  .who.who > [data-kind="main"] {
+    flex: 1 1 100%;
+  }
+
+  /* ---- rows: what stands at a row's end goes under the words when they would be squeezed beside it ---- */
+  .rowSaid.rowSaid {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    min-width: 0;
+  }
+
+  .rowSaid.rowSaid > span:first-child {
+    flex: 1 1 min(176px, 100%);
+  }
+
+  .rowEnd.rowEnd {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  /* a choice to make is as wide as the row */
+  .rowEnd.rowEnd:has(select) {
+    flex: 1 1 100%;
+  }
+
+  .rowEnd.rowEnd:has(select) > * {
+    flex: 1;
+  }
+
+  .select.select.select[data-kind="small"] {
+    flex: 1 1 0;
+    max-width: none;
+    min-height: 44px;
+  }
+
+  /* hours used, booked and left are read in one line, so nothing stands beside them */
+  .rowSaid.rowSaid > span:first-child:has(.hours) {
+    flex-basis: 100%;
+  }
+
+  .hours ul {
+    gap: 6px 12px;
+  }
+
+  .hours li {
+    gap: 6px;
+  }
+
+  /* a session's pay: what can be done to it on its own line, two buttons sharing it */
+  .pay > :global(span) {
+    flex: 1 1 100%;
+    padding-inline: 4px;
+  }
+
+  /* ---- fields: under 16 an iPhone zooms the page into them ---- */
+  .input.input.input {
+    font-size: 16px;
+  }
+
+  /* ---- words ---- */
+  .figNote.figNote,
+  span.note.note {
+    font-size: 13px;
+  }
+
+  p.note.note,
+  .link.link,
+  .error.error,
+  .sub.sub > summary {
+    font-size: 16px;
+  }
+
+  .actions.actions > small {
+    font-size: 13px;
+  }
+
+  .avatar:not(.who *) {
+    font-size: 13px;
+  }
+}
+
+/* on the widest, three of five filled the line to its edge and nothing said there were more */
+@media (min-width: 400px) and (max-width: 480px) {
+  .seg.seg > * {
+    padding-inline: 18px;
+  }
+}
+
+/* the narrowest phones */
+@media (max-width: 359px) {
+  .seg.seg > * {
+    padding-inline: 10px;
+  }
+
+  .hours ul {
+    gap: 6px 8px;
+  }
+
+  .hours li {
+    gap: 4px;
+  }
+
+  .hours li > i {
+    width: 10px;
+    height: 10px;
+  }
+
+  .hours li > b {
+    font-size: 13px;
+  }
+}

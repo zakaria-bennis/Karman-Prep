@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { yearOf } from "@/lib/admin/portal/year";
 import { WEEKS_BACK, loadWeeks, type StepRow, type Week } from "@/lib/analytics/week";
+import { Seg } from "../_portal/Seg";
 import {
   Chip,
   Empty,
@@ -117,7 +118,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
         title={`${date(week.from)} to ${date(week.to)}`}
         wide
         action={
-          <nav className={ui.seg} aria-label="Week">
+          <Seg label="Week">
             {back < WEEKS_BACK && (
               <Link href={link(back + 1)} scroll={false}>
                 Week before
@@ -128,7 +129,7 @@ export async function Growth({ now, back }: { now: number; back: number }) {
                 Week after
               </Link>
             )}
-          </nav>
+          </Seg>
         }
       >
         <Figures n={4}>

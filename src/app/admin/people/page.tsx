@@ -2,6 +2,7 @@
 // narrow by role; each row opens the person's page.
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Seg } from "@/app/admin/_portal/Seg";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { ROLES, listPeople, roleWord, type RoleFilter } from "@/lib/admin/portal/people";
@@ -59,7 +60,7 @@ export default async function PeoplePage({
     <div className={ui.stack}>
       <Pane title="Find people" more={["/admin/applications", "Applications to teach"]}>
         <SearchBox placeholder="Search by name or email" label="Search people" />
-        <nav className={ui.seg} aria-label="Who">
+        <Seg label="Who">
           {(["all", ...ROLES] as RoleFilter[]).map((r) => (
             <Link
               key={r}
@@ -71,7 +72,7 @@ export default async function PeoplePage({
               <small>{show(counts[r] ?? 0)}</small>
             </Link>
           ))}
-        </nav>
+        </Seg>
       </Pane>
       <Pane
         title={people.length === 1 ? "1 person" : `${people.length.toLocaleString("en-US")} people`}

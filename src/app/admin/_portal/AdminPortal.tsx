@@ -44,6 +44,7 @@ import {
 } from "./nav";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { AdminIcon } from "./icons";
+import { useBackShuts } from "./client";
 import CommandBar from "./CommandBar";
 import { LateWords } from "./late";
 import ui from "./admin.module.css";
@@ -168,6 +169,7 @@ export default function AdminPortal({
   }, [account]);
   /* a new page closes the phone's More */
   useEffect(() => setMore(false), [pathname]);
+  useBackShuts(more && !rail, () => setMore(false));
 
   const initial = (name ?? email ?? "A").slice(0, 1).toUpperCase();
   const label = (p: AdminPlace | "more") =>

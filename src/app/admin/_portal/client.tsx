@@ -2,13 +2,16 @@
 
 // Small interactive pieces every admin screen shares: a hook that runs a server action and says how it
 // went, a toast, a confirm-twice button, and a sheet.
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { POP, STILL } from "@/app/dashboard/student/_portal/shellMotion";
+import { useBackCloses } from "@/app/school/_portal/sheetBack";
+import { usePhone } from "@/app/school/_portal/usePhone";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
+import { backAsks } from "./back";
 import { WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
 import ly from "./layers.module.css";
@@ -177,8 +180,28 @@ export function Confirm({
   );
 }
 
-/** A sheet: rises from the bottom on a phone, a centered piece of glass on desktop. Escape closes, and it holds
- *  the keyboard while it is open. */
+/** Pulled down this far, or let go this fast (px a second), a phone's sheet closes: the school's own numbers. */
+const FAR = 110;
+const FAST = 600;
+const RISE = { duration: 0.32, ease: [0.16, 1, 0.3, 1] } as const;
+const FALL = { duration: 0.22, ease: [0.16, 1, 0.3, 1] } as const;
+
+/** On a phone, Back closes what is open over the page. Not while words typed on the page are held: Back asks about
+ *  those (back.ts). */
+export function useBackShuts(open: boolean, close: () => void) {
+  const phone = usePhone();
+  const closing = useRef(close);
+  useEffect(() => {
+    closing.current = close;
+  });
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(open && phone && !backAsks()), [open, phone]);
+  useBackCloses(on, closing);
+  return phone;
+}
+
+/** A sheet: rises from the bottom on a phone, where it can be pulled back down, and a centered piece of glass on
+ *  desktop. Escape closes, and it holds the keyboard while it is open. */
 export function Sheet({
   open,
   close,
@@ -194,6 +217,8 @@ export function Sheet({
   const root = useRoot();
   const sheet = useRef<HTMLDivElement>(null);
   const since = useRef(0);
+  const phone = useBackShuts(open, close);
+  const pull = useDragControls();
   useEffect(() => {
     if (!open || !root || !sheet.current) return;
     since.current = Date.now();
@@ -226,18 +251,52 @@ export function Sheet({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={still ? false : { opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20, transition: { duration: 0.14 } }}
-            transition={still ? STILL : POP}
+            {...(phone
+              ? {
+                  // it comes up whole from the foot of the screen, and goes back down there
+                  initial: still ? false : { y: window.innerHeight },
+                  animate: { y: 0 },
+                  exit: still ? undefined : { y: window.innerHeight, transition: FALL },
+                  transition: still ? STILL : RISE,
+                  drag: "y" as const,
+                  dragListener: false,
+                  dragControls: pull,
+                  dragConstraints: { top: 0, bottom: 0 },
+                  dragElastic: { top: 0, bottom: 1 },
+                  onDragEnd: (
+                    _: unknown,
+                    d: { offset: { y: number }; velocity: { y: number } }
+                  ) => {
+                    if (d.offset.y > FAR || d.velocity.y > FAST) close();
+                  },
+                }
+              : {
+                  initial: still ? false : { opacity: 0, y: 28 },
+                  animate: { opacity: 1, y: 0 },
+                  exit: { opacity: 0, y: 20, transition: { duration: 0.14 } },
+                  transition: still ? STILL : POP,
+                })}
           >
-            <div className={kit.panelHead}>
+            <div
+              className={`${kit.panelHead} ${ly.top}`}
+              onPointerDown={(e) => {
+                if (phone && !(e.target as HTMLElement).closest("button")) pull.start(e);
+              }}
+            >
               <h2>{title}</h2>
-              <button type="button" className={ui.btn} data-kind="small" onClick={close}>
-                Close
+              <button
+                type="button"
+                className={`${ui.btn} ${ly.close}`}
+                data-kind="small"
+                onClick={close}
+              >
+                <span>Close</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </div>
-            {children}
+            <div className={ly.body}>{children}</div>
           </motion.div>
         </>
       )}

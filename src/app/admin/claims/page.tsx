@@ -12,6 +12,7 @@ import { adminReports } from "@/lib/score-reports/store";
 import { loadGuaranteed } from "@/lib/admin/portal/claims";
 import { loadStartsToSet } from "@/lib/admin/portal/start-choices";
 import { StartSet } from "../people/[id]/StartSet";
+import { Seg } from "../_portal/Seg";
 import {
   Chip,
   Empty,
@@ -120,7 +121,7 @@ export default async function ClaimsPage({
             note="Scholarship"
           />
         </Figures>
-        <nav className={ui.seg} aria-label="Claims">
+        <Seg label="Claims">
           {TABS.map(([k, label]) => (
             <Link
               key={k}
@@ -131,7 +132,7 @@ export default async function ClaimsPage({
               {label}
             </Link>
           ))}
-        </nav>
+        </Seg>
       </Pane>
 
       {tab === "claims" && (

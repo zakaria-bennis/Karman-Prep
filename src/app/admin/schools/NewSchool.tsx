@@ -4,6 +4,7 @@
 // email (they get the school portal). The founder chooses and types the day each time: nothing is filled in.
 // From a request, the name and email are filled in.
 import { useId, useRef, useState } from "react";
+import { Seg } from "../_portal/Seg";
 import { DOUBLE_MS, Sheet, Toast, useAction } from "../_portal/client";
 import { useFormDraft } from "../_portal/draft";
 import ui from "../_portal/admin.module.css";
@@ -87,7 +88,7 @@ export function NewSchool({
           </label>
           <div className={ui.field}>
             <span id={terms}>What this school has</span>
-            <div className={ui.seg} role="group" aria-labelledby={terms}>
+            <Seg group labelledBy={terms}>
               <button
                 type="button"
                 aria-pressed={paid === true}
@@ -102,7 +103,7 @@ export function NewSchool({
               >
                 Free until
               </button>
-            </div>
+            </Seg>
             <input
               className={ui.input}
               type="date"
