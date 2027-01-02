@@ -29,7 +29,6 @@ import "./styles/company.css";
 import "./styles/gallery.css";
 import "./styles/way.css";
 import "./styles/about-who.css";
-import "./styles/teach.css";
 import "./styles/contact.css";
 import "./styles/contact-room.css";
 import "./styles/deal.css";

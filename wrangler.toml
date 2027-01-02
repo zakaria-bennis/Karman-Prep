@@ -125,6 +125,13 @@ binding = "AI"
 binding = "IMPORTS"
 bucket_name = "karmanprep-imports"
 
+# The files of people who apply to teach (src/lib/apply/bucket.ts): their lessons on video, score report and resume. They
+# stand in the same private storage as the import files, in a folder of their own (tutor-applications/), so there is
+# nothing to set up. To give them one of their own, make it (no public address), write its name here, and deploy.
+[[r2_buckets]]
+binding = "APPLICATIONS"
+bucket_name = "karmanprep-imports"
+
 # ── Rate limits (src/lib/security/rate-limit.ts) ──────────────
 # Per visitor per minute. FORM_LIMITER: the public forms (stay in touch, book a call, schools, reserve
 # a seat) and typed codes, keyed by the visitor's address or account. AI_LIMITER: calls that ask an AI

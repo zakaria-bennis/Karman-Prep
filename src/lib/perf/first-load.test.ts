@@ -139,7 +139,7 @@ it("the website's own code brings none of the site's words, nor what opens later
     "components/site/parts.tsx",
     "components/site/home/WayArt.tsx",
     "components/site/audience/SchoolCallForm.tsx",
-    "components/site/teach/ApplyForm.tsx",
+    "components/site/teach/Application.tsx",
     "app/(site)/error.tsx",
     "components/site/reserve/PayStage.tsx",
     "components/site/company/Gallery.tsx",

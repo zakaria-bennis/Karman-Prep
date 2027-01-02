@@ -1,0 +1,61 @@
+/* The private link (Later.tsx). */
+.times {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 480px);
+}
+.times button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 60px;
+  border-radius: 20px;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  text-shadow: none;
+  transition:
+    background-color 0.25s ease,
+    transform 0.3s cubic-bezier(0.3, 1.6, 0.45, 1);
+}
+.times button:active {
+  transform: scale(0.97);
+}
+.times button[aria-pressed="true"] {
+  color: #1c1a34;
+  background: #fff3e2;
+}
+.times b {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.times small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.when.when {
+  display: grid;
+  gap: 3px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.when b {
+  font-size: 25px;
+  font-weight: 700;
+}
+.card.card {
+  max-width: 34em;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+@media (max-width: 380px) {
+  .times {
+    grid-template-columns: 1fr 1fr;
+  }
+  .times button {
+    min-height: 50px;
+  }
+}

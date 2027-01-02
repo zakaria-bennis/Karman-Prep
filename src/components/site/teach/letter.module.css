@@ -1,0 +1,98 @@
+/* The letter that the application becomes (letter.ts). The envelope's body is the sheet's middle; the head and the foot
+   hang from its edges and fold over it. */
+.host {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.env {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  transform-origin: 0 0;
+}
+.panel {
+  position: absolute;
+  left: 0;
+  width: 100%;
+}
+.body {
+  top: 0;
+  height: 100%;
+}
+.foot {
+  top: 100%;
+  height: 92%;
+  transform-origin: 50% 0;
+}
+.head {
+  bottom: 100%;
+  height: 82%;
+  transform-origin: 50% 100%;
+}
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(170deg, #eadfd6, #dccfcb);
+}
+.back {
+  opacity: 0;
+}
+.foot .back {
+  background: linear-gradient(0deg, #e2d5cf, #cfc0c1);
+}
+.head .back {
+  background: linear-gradient(0deg, #c3b4ba, #e6d9d1 70%);
+}
+.body .back {
+  display: none;
+}
+/* the other side of it, seen when it turns over */
+.face {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  background: linear-gradient(170deg, #e6dbd3, #d8cbc8);
+}
+.stamp {
+  position: absolute;
+  right: 5%;
+  top: 8%;
+  width: 12.4%;
+  height: 23%;
+  background: #b4532f;
+}
+.text {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: calc(var(--h) * 2.74);
+  padding: 34px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: #2b2338;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.text[data-of="head"] {
+  top: 0;
+}
+.text[data-of="body"] {
+  top: calc(var(--h) * -0.82);
+}
+.text[data-of="foot"] {
+  top: calc(var(--h) * -1.82);
+}
+.sign {
+  margin-top: 6px;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 21px;
+  line-height: 1.2;
+}

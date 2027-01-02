@@ -96,7 +96,10 @@ const isPublicRoute = createRouteMatcher([
   "/sat-scores-for-colleges",
   "/faq",
   "/about",
-  "/teach", // apply to teach at Karman; its uploads are checked by the page's own actions
+  // apply to teach at Karman, the page behind its emails, and its uploads: each checks the application's own key
+  "/teach",
+  "/teach/next",
+  "/api/teach/part",
   "/contact",
   "/research",
   "/privacy",

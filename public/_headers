@@ -31,6 +31,11 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
   X-Content-Type-Options: nosniff
 
+# The lake of the tutor application (public/tutor-lake, src/app/dev/tutor-application)
+/tutor-lake/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  X-Content-Type-Options: nosniff
+
 # The scenes on the exam card (public/exam-scenes, src/app/dashboard/student/_portal/exam-scenes)
 /exam-scenes/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

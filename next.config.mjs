@@ -66,7 +66,13 @@ const CSP_REPORT_ONLY = [
 /** Pages whose address can carry a private link (a paid seat's, an invitation's, or a way back to one).
  *  A browser's report quotes the page's whole address, and goes to Sentry without passing the scrubbing
  *  in src/lib/observability/browser-errors-clean.ts, so these pages have the same policy and send no report. */
-const NO_CSP_REPORT = ["/reserve/:path*", "/join/:path*", "/auth/:path*", "/studio/join/:path*"];
+const NO_CSP_REPORT = [
+  "/reserve/:path*",
+  "/join/:path*",
+  "/auth/:path*",
+  "/studio/join/:path*",
+  "/teach/:path*",
+];
 
 /** @type {import('next').NextConfig} */
 // Security headers on every page and API response (the 2026-11-08 site audit). The
@@ -81,7 +87,7 @@ const SECURITY_HEADERS = [
     ? []
     : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // the microphone is for talking to the tutor (src/lib/voice), and both are for the video in an
+  // the microphone is for talking to the tutor (src/lib/voice), and both are for the videos in an
   // application to teach (/teach): our own pages only, and the browser asks each time
   {
     key: "Permissions-Policy",
@@ -290,13 +296,11 @@ const nextConfig = {
   },
 };
 
-// Conditionally activate the OpenNext dev tooling so local `next dev`
-// behaves identically to production. Only loaded in dev to avoid
-// affecting build performance.
-if (process.env.NODE_ENV === "development") {
-  await import("@opennextjs/cloudflare/init")
-    .then((m) => m.initOpenNextCloudflareForDev?.())
-    .catch(() => {});
+// `next dev` opens the Worker's own bindings (storage, limits) by itself when one is first asked for, and one of them, the
+// spoken tutor, needs a Cloudflare login. With DEV_LOCAL_BINDINGS=1 everything else works on a computer without one.
+if (process.env.NODE_ENV === "development" && process.env.DEV_LOCAL_BINDINGS === "1") {
+  const { initOpenNextCloudflareForDev } = await import("@opennextjs/cloudflare");
+  await initOpenNextCloudflareForDev({ remoteBindings: false });
 }
 
 // Wrap with Sentry to enable runtime error capture + source-map upload.

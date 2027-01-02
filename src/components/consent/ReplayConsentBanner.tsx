@@ -53,6 +53,7 @@ const NO_CARD = [
   // guided forms: the plan finder, reserving a seat and the questions after paying, booking a call,
   // choosing a private package, signing in or up, joining a class or a family, a tutor's first step
   "/onboarding",
+  "/teach", // applying to teach: a card would lie over the question while they record
   "/reserve",
   "/call",
   "/private-tutoring/start",

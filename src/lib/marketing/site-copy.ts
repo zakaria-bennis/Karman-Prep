@@ -14,7 +14,7 @@
 // shows today), 21 to 29 the SAT Program, 31 to 36 private tutoring, 51 to 56 the
 // guarantee, 58 the pricing page, 61 to 66 About, 71 the FAQ, 81 to 84 the
 // research (site-copy-research.ts), 101 to 104 and 140 to 141 Schools, 111 to 114 and 142 to 144 the
-// tutors' page, 145 the page after a tutor pays (site-copy-tutor-welcome.ts), 90 the photos' alt text. "## Site" holds the header, menu,
+// tutors' page, 145 the page after a tutor pays (site-copy-tutor-welcome.ts), Teach (teach-copy.ts), 90 the photos' alt text. "## Site" holds the header, menu,
 // footer and the loading and form messages ("form ...").
 //
 // House rules: no em dashes, nothing the offer doesn't promise, tutoring
@@ -503,23 +503,6 @@ headline: Put your students on Karman
 text: New tutors get ${TUTOR_TRIAL.days} days free, then ${$(TA.monthly)} a month for up to ${TA.maxStudents} students. Your students are on ${PRO.name} from the first day. ${PLAN_RENEWAL} If you stop, your students keep their accounts and move to the Free plan.
 button: Start as a tutor affiliate
 
-## 121 Teach: opening
-headline: Teach the SAT at Karman
-text: Teach students live and online, one-on-one or in classes of ${w(CLASS)}.
-button: Start your application
-button note: About ten minutes, with your video.
-card title: What you walk into
-rows: You know what to teach = Karman shows you what each student missed and why, before the session starts. | The questions are ready = Every question they got wrong, on the same screen they practice on. | Homework is one step = Set it at the end of the session, from what they still miss. | One student, start to finish = A student keeps the same tutor the whole way through.
-
-## 122 Teach: how applying works
-headline: How to apply
-steps: Tell us about you = Your background, your teaching and your resume. | Teach one question = Pick any SAT question and teach it to us on video, in two minutes or less. | We watch you teach = A person at Karman reads your application and watches your video. | We talk = If it looks like a fit, we email you to set up a call.
-
-## 123 Teach: the application
-heading: Your application
-prompts: Say your name and what you teach. | Pick one SAT question you like and read it out loud. | Teach it as if a student who got it wrong is on the call.
-done: A person at Karman reads it and watches your video. If it looks like a fit, we email you to set up a call.
-
 ## 131 Contact
 headline: Talk to Karman
 back: Back to the home page
@@ -557,7 +540,7 @@ research: The research = The studies behind how we teach.
 faq: FAQ = Quick answers, or ask a question of your own.
 contact: Contact = Ask a question, book a call or write to us.
 tutors: For tutors = Run your own students on Karman.
-teach: Teach at Karman = Apply with a two-minute video.
+teach: Teach at Karman = Apply online, with two short lessons on video.
 privacy: Privacy Policy = What we collect, and why.
 refunds: Refund Policy = What is refunded, plan by plan.
 cookies: Cookie Policy = What we keep in your browser.

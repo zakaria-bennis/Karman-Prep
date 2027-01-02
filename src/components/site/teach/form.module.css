@@ -1,0 +1,474 @@
+/* The tutor application (Application.tsx): one world, and the words and fields stand in it. The frame, its measures and
+   the progress bars are the onboarding's own (intake.css, StepFrame.tsx, Parts.tsx). */
+.world {
+  position: relative;
+  min-height: 100svh;
+  color: #fffaf0;
+  background: #161f33;
+  -webkit-tap-highlight-color: transparent;
+}
+.sky {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100lvh;
+  background: linear-gradient(#141c30, #1f2a45 52%, #2f3c58 60%, #1b2540 70%, #182036);
+}
+.sky canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+.sky canvas[data-up] {
+  opacity: 1;
+}
+/* there is no logo here, so the bars begin at the edge */
+.world.world :global(.ob-seg) {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: min(100% - 2 * var(--gutter), 580px);
+}
+.world[data-away] :global(.ob) {
+  pointer-events: none;
+}
+.world[data-away] :global(.ob) > * {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+  text-shadow: 0 1px 14px rgb(10 12 28 / 0.55);
+}
+:global(#ks) .step h1 {
+  margin: 0;
+  max-width: 17ch;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(34px, 9.4vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: inherit;
+  outline: 0;
+}
+.step > * {
+  animation: come 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.step > :nth-child(2) {
+  animation-delay: 0.09s;
+}
+.step > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.step > :nth-child(n + 4) {
+  animation-delay: 0.21s;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+:global(#ks) .step :global(.btn) {
+  justify-content: center;
+  text-align: center;
+  width: min(100%, 400px);
+  margin-top: 6px;
+  border: 0;
+  text-shadow: none;
+}
+.world p {
+  margin: 0;
+}
+.line {
+  max-width: 35em;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 10px;
+  width: min(100%, 440px);
+  margin-top: 4px;
+  text-align: left;
+  /* an open sheet lies over the button below */
+  position: relative;
+  z-index: 2;
+}
+.field {
+  grid-column: 1 / -1;
+  align-content: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.field[data-half] {
+  grid-column: span 1;
+}
+:global(#ks) .fields :global(.rs-pill),
+.upload {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: #fffaf0;
+  background: rgb(14 18 40 / 0.62);
+  box-shadow: none;
+  text-shadow: none;
+  transition: background-color 0.3s ease;
+}
+:global(#ks) .fields :global(.rs-pill:focus-within) {
+  background: rgb(14 18 40 / 0.8);
+}
+.world :global(.rs-pill) input:is(:focus, :focus-visible) {
+  outline: 0;
+  box-shadow: none;
+  border: 0;
+  background: none;
+}
+.adult {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 48px;
+  padding-left: 10px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adult input {
+  position: absolute;
+  opacity: 0;
+  width: 30px;
+  height: 30px;
+}
+.adult i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: rgb(14 18 40 / 0.62);
+}
+.adult svg,
+.mark svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.adult svg {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  transition: stroke-dashoffset 0.35s cubic-bezier(0.3, 1.2, 0.45, 1);
+}
+.adult input:checked + i svg {
+  stroke-dashoffset: 0;
+}
+.adult input:focus-visible + i,
+.upload:has(input:focus-visible) {
+  outline: 3px solid #fffaf0;
+  outline-offset: 3px;
+}
+.upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 82px;
+  padding: 11px 18px 11px 12px;
+  border-radius: 31px;
+  cursor: pointer;
+}
+.upload[data-over] {
+  background: rgb(14 18 40 / 0.85);
+}
+.upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 21px;
+  overflow: hidden;
+  background: rgb(255 250 240 / 0.13);
+}
+.mark svg {
+  width: 26px;
+  stroke-width: 2;
+}
+.upload[data-in] .mark svg {
+  stroke-width: 2.6;
+  animation: settle 0.5s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+}
+.mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: settle 0.5s cubic-bezier(0.3, 1.6, 0.45, 1) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+.spin {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgb(255 250 240 / 0.3);
+  border-top-color: #fffaf0;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.what {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.what b {
+  font-size: 17.5px;
+  font-weight: 700;
+}
+.what small {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.upload u,
+.quiet.quiet {
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration-color: rgb(255 250 240 / 0.5);
+  text-underline-offset: 4px;
+}
+.quiet.quiet {
+  min-height: 44px;
+  padding: 0 8px;
+  color: inherit;
+  background: none;
+  text-decoration-line: underline;
+  text-shadow: inherit;
+}
+.problem.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 440px;
+  color: #ffdde0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  text-shadow: 0 1px 10px rgb(10 12 28 / 0.9);
+}
+.problem svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.world em {
+  font-style: normal;
+  font-weight: 500;
+}
+/* the private link: its address with Copy beside it, and under it the ways to send it */
+.link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 440px);
+  min-height: 62px;
+  padding: 6px 6px 6px 24px;
+  border-radius: 999px;
+  background: rgb(14 18 40 / 0.62);
+  text-shadow: none;
+}
+.link span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 16.5px;
+  font-weight: 500;
+}
+.link button {
+  min-width: 92px;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: #1c1a34;
+  background: #fff3e2;
+  font-size: 16px;
+  font-weight: 700;
+}
+.link button:focus-visible {
+  outline: 3px solid #fffaf0;
+  outline-offset: 2px;
+}
+.note {
+  max-width: 24em;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.here.here {
+  font-weight: 700;
+}
+/* only where it is not a laptop already */
+@media (hover: hover) and (pointer: fine) and (min-width: 700px) {
+  .phoneOnly.phoneOnly {
+    display: none;
+  }
+}
+
+/* the last look: part by part, and the button at the end of it */
+:global(#ks) .review {
+  gap: 24px;
+}
+.review section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  width: min(100%, 600px);
+  text-align: left;
+}
+:global(#ks) .review h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-young-serif), Georgia, serif;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.review dl {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 9px;
+  margin: 4px 0 0;
+}
+.review dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 14px;
+  font-size: 16.5px;
+  line-height: 1.38;
+}
+.review dt {
+  font-weight: 500;
+}
+.review dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* sent: the words stand in the sky, over the tern's way out */
+.world[data-at="sent"] :global(.ob)::before {
+  flex: 0 0 11svh;
+  min-height: 60px;
+}
+.world[data-at="sent"] .step > * {
+  animation-duration: 1.4s;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.index.index {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  gap: 4px;
+  padding: 60px 24px;
+}
+.index a {
+  padding: 10px;
+  color: inherit;
+  font-size: 18px;
+}
+@media (min-width: 900px) {
+  :global(#ks) .step h1 {
+    font-size: clamp(40px, 4.2vw, 62px);
+    max-width: 20ch;
+  }
+  :global(#ks) form.step h1 {
+    max-width: none;
+    font-size: clamp(38px, 3.5vw, 48px);
+  }
+  .line {
+    font-size: 20px;
+  }
+}
+@media (max-height: 700px) {
+  .step {
+    gap: 11px;
+  }
+  :global(#ks) .step h1 {
+    font-size: clamp(28px, 8.2vw, 40px);
+  }
+  .line {
+    font-size: 16.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step > *,
+  .mark img,
+  .upload[data-in] .mark svg {
+    animation-name: fade;
+    animation-delay: 0s;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+a.home {
+  display: inline-flex;
+  text-decoration: none;
+}
+/* behind it all, should a phone show it while it scrolls */
+:global(html:has(#ks [data-at])),
+:global(html #ks:has([data-at])) {
+  background: #1f2740;
+}

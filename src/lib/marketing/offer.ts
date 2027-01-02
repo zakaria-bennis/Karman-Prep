@@ -318,6 +318,9 @@ export const PRO_DEFAULT_TERM: ProTerm = "quarter";
 export const PRO_TRIAL = { days: 3 } as const;
 /** The tutor plan's free start (founder, 2026-12-28): a new tutor's first 14 days, their students on Pro. */
 export const TUTOR_TRIAL = { days: 14 } as const;
+/** Applying to teach (founder, 2026-12-31): a thank-you for time given live, in dollars. He sends each one himself, once
+ *  to a person; nothing is given for the application. And the days until they hear from us. */
+export const TEACH_THANKS = { call: 20, exam: 75, hearDays: 7 } as const;
 /** One free trial per card (founder, 2026-12-28; billing/one-trial.ts). Said before the button wherever a
  *  plan with a trial is paid for, and in the terms. */
 export const ONE_TRIAL_RULE =
