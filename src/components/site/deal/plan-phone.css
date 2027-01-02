@@ -10,7 +10,6 @@
 @media (max-width: 640px) {
   :is(.ks, .kp-plans) .pz-plans.pz .pz-award-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 4px 12px;
   }
@@ -28,8 +27,11 @@
     display: none;
   }
   :is(.ks, .kp-plans) .pz-plans.pz .pz-award-sub {
-    display: block;
-    flex: 1 1 96px;
+    /* as tall as the button beside it, so the card keeps its height while its lettering is still on its way */
+    display: grid;
+    flex: 1 1 0;
+    align-content: center;
+    height: 44px;
     margin: 0;
     font-size: 13.5px;
     font-weight: 600;
@@ -54,8 +56,18 @@
     border-radius: 28px;
   }
 }
-/* three lengths side by side on the narrowest phones: each keeps air at its own edges */
+/* the narrowest phones: the scholarship's second line stands under its button, and three lengths side by side each keep
+   air at their own edges */
 @media (max-width: 360px) {
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  :is(.ks, .kp-plans) .pz-plans.pz .pz-award-sub {
+    flex: none;
+    height: auto;
+    white-space: nowrap;
+  }
   :is(.ks, .kp-plans) .pz-plans.pz .pz-term button {
     padding-inline: 2px;
     font-size: 14px;
