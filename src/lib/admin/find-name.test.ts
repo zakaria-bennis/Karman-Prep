@@ -29,3 +29,13 @@ it("takes nothing typed as a pattern or as a filter of its own", () => {
   expect(nameFilter('a"b')).not.toContain('a"b');
   expect(nameWords("  Ada   O\u2019Neil ")).toEqual(["ada", "oneil"]);
 });
+
+it("keeps a long search short enough to be asked, and still finds by it", () => {
+  const size = (q: string) =>
+    nameWords(q).reduce((n, w) => n + encodeURIComponent(nameFilter(w)).length, 0);
+  const school = "Crowded High School of Science Technology Engineering and Performing Arts";
+  for (const q of ["one two three four five six seven eight nine ten", school, "e".repeat(80)])
+    expect(size(q)).toBeLessThan(5100);
+  for (const w of nameWords(school)) expect(finds(w, school)).toBe(true);
+  expect(nameWords("maria del carmen")).toEqual(["maria", "del", "carmen"]);
+});

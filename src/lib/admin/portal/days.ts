@@ -15,6 +15,7 @@ import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { endOfCentralDay } from "@/lib/dates/test-day";
 import { adb, count, DAY, fullName, namesApart, rows } from "./db";
 import { leadWords } from "./today";
+import { calledIn } from "./apart";
 
 export const DAYS_BACK = 14;
 /** As many as one day lists; its figures, and the line under the list, say how many there were. */
@@ -190,6 +191,8 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
 
   const names = namesApart([...people.values(), ...[...joined.values()].flatMap((d) => d.rows)]);
   const called = (u: Person | undefined) => names.get(u?.id ?? "") ?? fullName(u);
+  const asked = [...leads.values()].flatMap((d) => d.rows);
+  const contact = calledIn(asked, (l) => ({ id: l.id, name: l.name || l.email, email: l.email }));
   const items: DayItem[] = [
     ...charges.map((c): DayItem => {
       const u = people.get(c.userId);
@@ -225,17 +228,15 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
           href: `/admin/people/${u.id}`,
         })
       ),
-    ...[...leads.values()]
-      .flatMap((d) => d.rows)
-      .map(
-        (l): DayItem => ({
-          at: l.updated_at,
-          kind: "lead",
-          title: l.name || l.email,
-          detail: leadWords(l.source),
-          href: `/admin/crm/l-${l.id}`,
-        })
-      ),
+    ...asked.map(
+      (l): DayItem => ({
+        at: l.updated_at,
+        kind: "lead",
+        title: contact(l),
+        detail: leadWords(l.source),
+        href: `/admin/crm/l-${l.id}`,
+      })
+    ),
     ...taught.map(
       (b): DayItem => ({
         at: b.scheduled_start,

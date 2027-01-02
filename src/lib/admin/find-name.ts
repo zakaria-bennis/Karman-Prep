@@ -14,9 +14,6 @@ export const foldName = (v: string) =>
     .replace(/[øłđıßæœ]/g, (c) => ALONE[c])
     .replace(/'/g, "");
 
-/** The words of a search, folded, ten at most. */
-export const nameWords = (q: string) => foldName(q).split(/\s+/).filter(Boolean).slice(0, 10);
-
 /** Each plain letter with the letters it stands for, for a search the database does. */
 const LIKE: Record<string, string> = {
   a: "aàáâãäåāăą",
@@ -46,6 +43,29 @@ export function namePattern(typed: string): string {
     .join(APOSTROPHE)
     .replace(/\[\^\]/g, ".")
     .replace(/\[\]\]/g, ".");
+}
+
+/** What one search may take of a request's address. Each letter stands there with all its accents, in three columns, and
+ *  an address past about 8,000 letters is refused, which once read as "People didn't load" for ever. */
+const ROOM = 5000;
+
+/** The words of a search, folded: as many as fit, which is more than it takes to find anyone. */
+export function nameWords(q: string): string[] {
+  const words: string[] = [];
+  let room = ROOM;
+  for (const typed of foldName(q).split(/\s+/).filter(Boolean)) {
+    let word = "";
+    for (const c of typed) {
+      const next = encodeURIComponent(nameFilter(word + c)).length;
+      if (next > room) break;
+      word += c;
+    }
+    if (!word) break;
+    words.push(word);
+    room -= encodeURIComponent(nameFilter(word)).length;
+    if (word !== typed) break;
+  }
+  return words;
 }
 
 /** One `or` filter: the word is in one of these columns. */

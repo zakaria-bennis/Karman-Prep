@@ -380,6 +380,17 @@ async function stillLearns(userId: string): Promise<string | null> {
   return said.length ? said.join(" ") : null;
 }
 
+/** The school someone still works for, open or closed: our own lists of tutors leave its staff out (school-staff.ts). */
+async function staffOf(userId: string): Promise<string | null> {
+  const { data } = await adb()
+    .from("school_members")
+    .select("school:schools!school_members_school_id_fkey (name)")
+    .eq("user_id", userId)
+    .limit(1);
+  const row = (data as Array<{ school: { name: string } | { name: string }[] | null }> | null)?.[0];
+  return [row?.school].flat()[0]?.name ?? null;
+}
+
 /** Changes a role. An admin cannot take away their own admin role here, and someone with a family keeps their role
  *  until it is unlinked: a link joins one parent and one student. */
 export async function setRole(input: unknown): Promise<PersonActionResult> {
@@ -433,7 +444,8 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
       );
     if (role === "tutor") later(() => welcomeTeam(userId));
     const name = nameOf(me, me.email ? String(me.email) : "This person");
-    return `Role changed. ${name} is ${A_ROLE[role]} now.`;
+    const at = role === "tutor" ? await staffOf(userId) : null;
+    return `Role changed. ${name} is ${A_ROLE[role]} now.${at ? ` They are still on the staff of ${at}, so they cannot be given Karman classes or students.` : ""}`;
   });
 }
 

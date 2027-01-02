@@ -219,6 +219,16 @@ describe("a tutor who stops being one", () => {
     expect(await grow()).toMatchObject({ ok: true });
   });
 
+  it("says when a new tutor is on a school's staff, for no list of our tutors has them", async () => {
+    tables.schools = [{ id: "s1", name: "Lakeside High", closed_at: null }];
+    tables.school_members = [{ user_id: MAYA, school_id: "s1", role: "admin" }];
+    expect(await setRole({ userId: MAYA, role: "tutor" })).toEqual({
+      ok: true,
+      message:
+        "Role changed. Maya Reed is a Karman tutor now. They are still on the staff of Lakeside High, so they cannot be given Karman classes or students.",
+    });
+  });
+
   it("does not say a student was taken out of a class they are no longer in", async () => {
     tables.cohort_members[0].user_id = MAYA;
     const out = () => takeOutOfClass({ userId: MAYA, cohortId: CLASS });
