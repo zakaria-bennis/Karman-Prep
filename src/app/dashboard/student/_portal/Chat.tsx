@@ -12,6 +12,7 @@ import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread }
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
+import { useChatKeyboard } from "./chatKeyboard";
 import { TabSkeleton } from "./TabSkeleton";
 import { useClerkWho } from "./play/useClerkWho";
 import { usePortalData } from "./portalData";
@@ -248,6 +249,9 @@ export default function Chat({
     };
   }, [starting]);
 
+  const root = useRef<HTMLDivElement>(null);
+  useChatKeyboard(root);
+
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
   if (signedIn && failed && !beside)
@@ -292,6 +296,7 @@ export default function Chat({
     );
   return (
     <div
+      ref={root}
       className={`${lib.library} ${styles.chat}`}
       data-alone={alone || undefined}
       data-open={onPhone ? "" : undefined}
