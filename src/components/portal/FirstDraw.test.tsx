@@ -48,4 +48,31 @@ describe("what the server draws of a page with the owner's times on it", () => {
     expect(wrong).not.toHaveBeenCalled();
     expect(box.textContent).toBe(new Date(AT).toLocaleTimeString("en-US", { hour: "numeric" }));
   });
+  it("hides its words on a device in another zone, until they are that device's own", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const waits = () => document.getElementById("kp-other-zone");
+    const visit = (kept: string) => {
+      const box = document.createElement("div");
+      box.innerHTML = server(true, kept);
+      new Function(box.querySelector("script")!.textContent!)();
+      return box;
+    };
+    visit(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(waits()).toBeNull();
+
+    const box = visit("Pacific/Kiritimati");
+    expect(waits()?.textContent).toBe("main{visibility:hidden}");
+    await act(async () => {
+      hydrateRoot(
+        box,
+        <FirstDraw phone zone="Pacific/Kiritimati">
+          <Page />
+        </FirstDraw>
+      );
+    });
+    expect(waits()).toBeNull();
+    expect(box.querySelector("p")?.textContent).toBe(
+      new Date(AT).toLocaleTimeString("en-US", { hour: "numeric" })
+    );
+  });
 });
