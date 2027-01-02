@@ -68,17 +68,14 @@ export const POST = withCronInstrumentation("cohort-setup-reminder", async (req:
     await resend.emails.send({
       from: FROM,
       to: adminEmail,
-      subject: `[Karman] ${pending.length} cohort${pending.length === 1 ? "" : "s"} still need${
-        pending.length === 1 ? "s" : ""
-      } Cal/Zoom setup`,
+      subject: `[Karman] ${pending.length} cohort${pending.length === 1 ? "" : "s"} not marked as set up`,
       html: `
         <div style="font-family: Inter, sans-serif; max-width: 720px; margin: auto; padding: 24px; color:#0f172a;">
-          <h2 style="margin:0 0 12px 0;">Cohorts awaiting Cal/Zoom setup</h2>
+          <h2 style="margin:0 0 12px 0;">Cohorts not marked as set up</h2>
           <p style="margin:0 0 16px 0; color:#334155;">
             ${pending.length} ${pending.length === 1 ? "cohort is" : "cohorts are"}
-            still waiting for you to wire up the Cal event-type + Zoom integration on Cal.com.
-            Configure each one, then click <strong>Mark setup complete</strong> on the cohort
-            detail page in Karman to dismiss the banner + stop these emails.
+            not marked as set up. Open each one in Admin, Classes, check its tutor and its class times,
+            then press <strong>Mark set up</strong> there. This email stops once none is left.
           </p>
           <table style="width:100%; border-collapse:collapse; font-size:13px;">
             <thead>
@@ -93,7 +90,7 @@ export const POST = withCronInstrumentation("cohort-setup-reminder", async (req:
             <tbody>${rows}</tbody>
           </table>
           <p style="margin-top:16px; color:#94a3b8; font-size:11px;">
-            You can also see this list at /admin/cohorts (look for the &ldquo;Needs setup&rdquo; badge).
+            Admin, Classes: ${(process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com").replace(/\/$/, "")}/admin/cohorts
           </p>
         </div>
       `,
