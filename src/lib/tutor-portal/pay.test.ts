@@ -65,7 +65,11 @@ describe("a tutor's pay, session by session", () => {
     const held = record({ pay_held_at: "2026-12-16", pay_held_for: "attendance" });
     const row = (status: string) =>
       payRows([taught({ sessionId: "s1", noteSent: true, status })], [held], 40, false, NOW)[0];
-    expect(row("scheduled")).toMatchObject({ step: "waiting", why: "Zoom's record isn't in yet" });
+    expect(row("scheduled")).toMatchObject({
+      ...{ step: "waiting", why: "Zoom's record isn't in yet" },
+      // no sum counts it
+      amount: null,
+    });
     expect(row("unclear")).toMatchObject({ step: "held", why: "An admin is checking this" });
     expect(row("not_held")).toMatchObject({ step: "held", why: "Not held" });
   });
