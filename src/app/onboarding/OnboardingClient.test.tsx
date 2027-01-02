@@ -234,12 +234,9 @@ describe("a new account asked who it is for", () => {
   it("is a student's from that answer on, so no other page asks again", async () => {
     asStudent.mockClear();
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
-    const mine = () => screen.queryByText("I'm the student");
-    await waitFor(() => expect(screen.getAllByRole("button").length).toBeGreaterThan(0));
-    if (!mine()) fireEvent.click(screen.getAllByRole("button").at(-1)!);
-    await waitFor(() => expect(mine()).not.toBeNull());
+    const mine = await screen.findByRole("radio", { name: /I'm the student/ });
     expect(asStudent).not.toHaveBeenCalled();
-    fireEvent.click(mine()!);
+    fireEvent.click(mine);
     await waitFor(() => expect(asStudent).toHaveBeenCalledOnce());
     expect(asParent).not.toHaveBeenCalled();
   });
