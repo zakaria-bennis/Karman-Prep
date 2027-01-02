@@ -36,6 +36,15 @@
     "picture": "reserve-keyboard.jpg"
   },
   {
+    "id": "phone-signup-who-is-reserving",
+    "title": "Reserving a seat: each answer on one line",
+    "text": [
+      "On a small phone, both answers broke onto two lines.",
+      "The two cards stand one under the other, each with its words on one line."
+    ],
+    "picture": "who-is-reserving.jpg"
+  },
+  {
     "id": "phone-signup-microsoft-one-line",
     "title": "Small phones: one line of words in each button",
     "text": [
