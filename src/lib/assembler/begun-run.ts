@@ -25,6 +25,13 @@ type Begun = {
   };
 };
 
+/** A time trial made ready on a wider plan than the student's now, and never begun: it is not theirs to begin. */
+export const beyondPlan = (run: Begun, access: { practiceSet: boolean }): boolean =>
+  run.kind === "time-trial" &&
+  !!run.form.waiting &&
+  run.form.play?.practiceSet === false &&
+  access.practiceSet;
+
 /** Whether this run may go on past the plan's last question. `answered`: how many of its answers are saved. */
 export function mayFinish(run: Begun, answered: number): boolean {
   if (run.kind === "daily-ten" || isMistakeSet(run)) return answered > 0;

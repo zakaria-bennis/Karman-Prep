@@ -687,3 +687,18 @@
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* a phone: the quiet way is the main button's own shape, and as tall */
+@media (max-width: 699.98px) {
+  .quiet,
+  .frame :global(.kp-link),
+  .frame :global(.kp-cta) {
+    min-height: 52px;
+    border-radius: 14px;
+  }
+
+  .acts > :first-child {
+    min-height: 52px;
+    border-radius: 14px;
+  }
+}

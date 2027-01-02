@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playNet } from "@/test/play-net";
 import type { RunView } from "@/lib/assembler/run-types";
 import { sectionStart } from "@/lib/quiz/workspace";
 
@@ -13,7 +14,6 @@ const resume = vi.hoisted(() => vi.fn());
 const submit = vi.hoisted(() => vi.fn());
 const answer = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: resume,
 }));
@@ -46,6 +46,9 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
         <p data-testid="seed">{p.shuffleSeed}</p>
         <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, null)}>
           clear the first
+        </button>
+        <button type="button" onClick={() => p.onSelectAnswer(p.questions[0].id, "A")}>
+          pick the first
         </button>
         <button type="button" aria-busy={p.submitting} onClick={() => p.onFinish()}>
           submit section
@@ -124,6 +127,7 @@ const full = (over: Partial<RunView> = {}): RunView => ({
 beforeEach(() => {
   vi.useFakeTimers();
   sessionStorage.clear();
+  localStorage.clear();
   resume.mockReset();
 });
 afterEach(() => {
@@ -210,11 +214,7 @@ it("a level check left part way opens on the first question with no answer, not 
 
 describe("a level check's section handed in", () => {
   /** What Karman answers, over the section's own address; saving each answer is never in its way. */
-  const net = vi.fn(async (url: string, init: RequestInit) =>
-    url === "/api/play/section"
-      ? new Response(JSON.stringify(await submit(JSON.parse(init.body as string))))
-      : new Response("{}")
-  );
+  const net = playNet({ section: submit });
   beforeEach(() => {
     submit.mockReset();
     vi.stubGlobal("fetch", net);
@@ -376,7 +376,29 @@ it("a question that only comes when Next asks for one starts at nothing", async 
   await act(async () => screen.getByText("next question").click());
   expect(screen.getByText("question screen invented-b")).toBeTruthy();
   await act(() => vi.advanceTimersByTimeAsync(8_000));
+  vi.stubGlobal("fetch", playNet({ answer }));
   answer.mockResolvedValue({ ok: false, error: "refused" });
   await act(async () => screen.getByText("answer it").click());
   expect(answer.mock.calls.at(-1)![0]).toMatchObject({ questionId: "invented-b", seconds: 8 });
+});
+
+it("the first part handed in on another device: said within seconds, and Continue opens the part that runs", async () => {
+  const at = (current: number) => {
+    const sections = full().sections.map((s, i) => ({ ...s, done: i < current }));
+    return full({ finishing: undefined, answered: current, current, sections });
+  };
+  vi.stubGlobal("fetch", playNet({}));
+  render(player(at(0)));
+  resume.mockResolvedValue({ ok: true, value: at(1) });
+  await act(() => vi.advanceTimersByTimeAsync(16_000));
+  // nothing was answered here since: nothing is asked
+  expect(resume).not.toHaveBeenCalled();
+  await act(async () => screen.getByText("pick the first").click());
+  await act(() => vi.advanceTimersByTimeAsync(16_000));
+  expect(screen.getByText("rw1 is done")).toBeTruthy();
+  expect(screen.getByText(/Answers given here after that do not count\./)).toBeTruthy();
+  await act(async () => screen.getByText("Continue").click());
+  // it said that the second part was done too, again and again (blind test, 2027-01-01)
+  expect(screen.queryByText("rw2 is done")).toBeNull();
+  expect(screen.getByText("question screen invented-rw2")).toBeTruthy();
 });

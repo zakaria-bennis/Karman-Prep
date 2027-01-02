@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { modeFor } from "@/lib/quiz/mode";
 import { emptyWorkspace } from "@/lib/quiz/workspace";
 import {
+  narrowColumnsFor,
   filtersFor,
   NavigatorGrid,
   QuestionPicker,
@@ -54,6 +55,21 @@ describe("navigator", () => {
     expect(buttons[1]).toHaveAttribute("aria-current", "true");
     fireEvent.click(buttons[0]);
     expect(onJump).toHaveBeenCalledWith(0);
+  });
+  it("counts a typed answer only once it reads as a number", () => {
+    const typed = { ...qs[0], answer_format: "numeric_entry" as const };
+    const mode = modeFor("timed", { baseSeconds: 60, hasTutor: false });
+    const answered = (answer: string) =>
+      squaresFor(
+        1,
+        [typed],
+        { [typed.id]: { ...emptyWorkspace(), answer } },
+        {},
+        { [typed.id]: true },
+        mode
+      )[0].answered;
+    for (const none of ["1.2.3", "1/0", "-", "7/", ""]) expect(answered(none), none).toBe(false);
+    for (const some of ["12", "-7/3", ".5"]) expect(answered(some), some).toBe(true);
   });
   it("shows right and wrong only in instant mode", () => {
     const ws = { [qs[0].id]: { ...emptyWorkspace(), answer: "A" } };
@@ -157,4 +173,12 @@ describe("the grid's colors (founder, 2026-12-18)", () => {
     // the bookmark's sign
     expect(saved.querySelectorAll("svg")).toHaveLength(1);
   });
+});
+
+it("keeps every square wide enough on the narrowest phones", () => {
+  // 288 pixels inside the sheet, 5 between two squares
+  for (let total = 1; total <= 54; total++) {
+    const cols = narrowColumnsFor(total);
+    expect((288 - (cols - 1) * 5) / cols).toBeGreaterThanOrEqual(27);
+  }
 });

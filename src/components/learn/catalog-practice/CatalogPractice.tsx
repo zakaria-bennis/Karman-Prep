@@ -29,6 +29,7 @@ import {
   actionReportProblem,
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
+import { LearnBar } from "@/components/learn/LearnBar";
 import { QuizShell } from "../quiz-shell/QuizShell";
 import { UpgradePrompt } from "@/components/quiz-flows/UpgradePrompt";
 import { isPlanLimit } from "@/lib/assembler/plan-limit";
@@ -223,98 +224,108 @@ export default function CatalogPractice({
     );
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-24 pt-6 text-ivory sm:px-8">
-      <header className="mb-8">
-        <p className="text-sm text-taupe">{skill.domainLabel}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{skill.label}</h1>
-      </header>
-      {errorBox}
-      <div aria-busy={pending}>
-        {!session ? (
-          <section className="rounded-2xl border border-bronze bg-surface p-6">
-            <h2 className="text-lg font-semibold">
-              {resumeSessionId
-                ? "Resume saved practice"
-                : assignmentId
-                  ? "Assigned practice"
-                  : "Practice this skill"}
-            </h2>
-            <p className="my-4 text-sm leading-relaxed text-taupe">
-              {resumeSessionId
-                ? "Your saved practice is kept in your account. Retry loading it below."
-                : "Work through up to ten reviewed questions. Your answers are saved as you go. You can leave and resume from this page."}
-            </p>
-            <button
-              type="button"
-              disabled={pending || previewTotal === 0}
-              onClick={resumeSessionId ? retryResume : start}
-              className={kit.go}
-            >
-              {pending ? "Loading…" : resumeSessionId ? "Retry loading practice" : "Start practice"}
-            </button>
-            {preview && (
-              <Suspense
-                fallback={
-                  <p role="status" className="mt-8 border-t border-bronze pt-6 text-sm text-taupe">
-                    Loading questions…
-                  </p>
-                }
-              >
-                <CatalogPoolLoader
-                  skillId={skill.id}
-                  preview={preview}
-                  onReload={() => router.refresh()}
-                  navigation={{ index: previewIndex, onChange: setPreviewIndex }}
-                  onLoaded={previewLoaded}
-                />
-              </Suspense>
-            )}
-          </section>
-        ) : session.completedAt ? (
-          <section className="space-y-6 rounded-2xl border border-bronze bg-surface p-6">
-            <div>
-              <h2 className="text-xl font-semibold">
-                {session.score === null ? "Practice closed" : "Practice complete"}
+    <>
+      <LearnBar />
+      <div className="mx-auto min-h-dvh w-full max-w-6xl px-4 pb-24 pt-6 text-ivory sm:px-8">
+        <header className="mb-8">
+          <p className="text-sm text-taupe">{skill.domainLabel}</p>
+          <h1 className="mt-1 text-2xl font-semibold">{skill.label}</h1>
+        </header>
+        {errorBox}
+        <div aria-busy={pending}>
+          {!session ? (
+            <section className="rounded-2xl border border-bronze bg-surface p-6">
+              <h2 className="text-lg font-semibold">
+                {resumeSessionId
+                  ? "Resume saved practice"
+                  : assignmentId
+                    ? "Assigned practice"
+                    : "Practice this skill"}
               </h2>
-              {session.score !== null && (
-                <p className="mt-3 text-3xl font-semibold">{session.score}%</p>
+              <p className="my-4 text-sm leading-relaxed text-taupe">
+                {resumeSessionId
+                  ? "Your saved practice is kept in your account. Retry loading it below."
+                  : "Work through up to ten reviewed questions. Your answers are saved as you go. You can leave and resume from this page."}
+              </p>
+              <button
+                type="button"
+                disabled={pending || previewTotal === 0}
+                onClick={resumeSessionId ? retryResume : start}
+                className={kit.go}
+              >
+                {pending
+                  ? "Loading…"
+                  : resumeSessionId
+                    ? "Retry loading practice"
+                    : "Start practice"}
+              </button>
+              {preview && (
+                <Suspense
+                  fallback={
+                    <p
+                      role="status"
+                      className="mt-8 border-t border-bronze pt-6 text-sm text-taupe"
+                    >
+                      Loading questions…
+                    </p>
+                  }
+                >
+                  <CatalogPoolLoader
+                    skillId={skill.id}
+                    preview={preview}
+                    onReload={() => router.refresh()}
+                    navigation={{ index: previewIndex, onChange: setPreviewIndex }}
+                    onLoaded={previewLoaded}
+                  />
+                </Suspense>
               )}
-              <p className="mt-2 text-sm text-taupe">
-                This practice only · {session.answered} of {session.total} questions answered
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-taupe">
-                This result records this session. It does not establish mastery or predict an SAT
-                score.
-              </p>
-            </div>
-            <ol className="space-y-4" aria-label="Saved answers">
-              {session.reviews.map((review) => (
-                <li key={review.questionId} className="rounded-xl border border-bronze p-4">
-                  <p className="font-semibold">
-                    Saved response · {review.isCorrect ? "Correct" : "Incorrect"}
-                  </p>
-                  <SavedFeedback review={review} />
-                </li>
-              ))}
-            </ol>
-            <Link
-              href={`/learn/${skill.subject}`}
-              className="inline-block min-h-11 rounded-xl border border-bronze px-4 py-3"
-            >
-              Choose another skill
-            </Link>
-          </section>
-        ) : (
-          <section className="space-y-4 rounded-2xl border border-bronze bg-surface p-6">
-            <h2 className="font-semibold">All {session.total} answers are saved</h2>
-            <p className="text-sm text-taupe">Finish this session to see your result.</p>
-            <button type="button" disabled={pending} onClick={next} className={kit.go}>
-              {pending ? "Loading…" : "See results"}
-            </button>
-          </section>
-        )}
+            </section>
+          ) : session.completedAt ? (
+            <section className="space-y-6 rounded-2xl border border-bronze bg-surface p-6">
+              <div>
+                <h2 className="text-xl font-semibold">
+                  {session.score === null ? "Practice closed" : "Practice complete"}
+                </h2>
+                {session.score !== null && (
+                  <p className="mt-3 text-3xl font-semibold">{session.score}%</p>
+                )}
+                <p className="mt-2 text-sm text-taupe">
+                  This practice only · {session.answered} of {session.total} questions answered
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-taupe">
+                  This result records this session. It does not establish mastery or predict an SAT
+                  score.
+                </p>
+              </div>
+              <ol className="space-y-4" aria-label="Saved answers">
+                {session.reviews.map((review) => (
+                  <li key={review.questionId} className="rounded-xl border border-bronze p-4">
+                    <p className="font-semibold">
+                      Saved response · {review.isCorrect ? "Correct" : "Incorrect"}
+                    </p>
+                    <SavedFeedback review={review} />
+                  </li>
+                ))}
+              </ol>
+              <Link
+                href={`/learn/${skill.subject}`}
+                className="inline-block min-h-11 rounded-xl border border-bronze px-4 py-3"
+              >
+                Choose another skill
+              </Link>
+            </section>
+          ) : (
+            <section className="space-y-4 rounded-2xl border border-bronze bg-surface p-6">
+              <h2 className="font-semibold">All {session.total} answers are saved</h2>
+              <p className="text-sm text-taupe">Finish this session to see your result.</p>
+              <button type="button" disabled={pending} onClick={next} className={kit.go}>
+                {pending ? "Loading…" : "See results"}
+              </button>
+            </section>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

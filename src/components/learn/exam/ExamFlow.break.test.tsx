@@ -28,7 +28,12 @@ vi.mock("./ExamModule", async () => {
   return {
     ExamModule: (p: { module: { key: string; deadline: string } }) => {
       useEffect(() => opened(p.module.key), [p.module.key]);
-      return <p>{`${p.module.key} until ${p.module.deadline}`}</p>;
+      return (
+        <div data-quiz-shell="">
+          <b data-question-number="">1</b>
+          <p>{`${p.module.key} until ${p.module.deadline}`}</p>
+        </div>
+      );
     },
   };
 });
@@ -127,4 +132,21 @@ it("the clock read during the break never takes the student back from Math", asy
   await act(async () => asked[1].answer(math("now")));
   await act(async () => asked[0].answer({ ...pause(600_000), sittingId: `s-${n}` } as SittingView));
   expect(screen.getByText("m1 until now")).toBeTruthy();
+});
+
+it("Math started on another device opens here too, though nobody touches this one", async () => {
+  show(pause(600_000));
+  await wait(30_000);
+  expect(asked.map((a) => a.body)).toEqual([{ form: 3, read: true }]);
+  await act(async () => asked[0].answer(math("now")));
+  expect(screen.getByText("m1 until now")).toBeTruthy();
+});
+
+it("the keyboard goes along from the break to the first question of Math", async () => {
+  // from the break to Math: the button pressed goes with its page
+  show(pause(600_000));
+  screen.getByRole("button").focus();
+  fireEvent.click(screen.getByRole("button"));
+  await act(async () => asked[0].answer(math("now")));
+  expect((document.activeElement as HTMLElement).dataset.questionNumber).toBe("");
 });

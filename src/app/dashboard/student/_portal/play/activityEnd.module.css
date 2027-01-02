@@ -353,6 +353,25 @@
   }
 }
 
+/* circles alone have no cross beside them: a missed one wears it at its corner, so it is not told by its
+   color only */
+.page[data-light] .discs > li:not([data-ok]) > .num::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 36%;
+  min-width: 14px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(45deg, transparent 44%, var(--c) 44% 56%, transparent 56%) 50% / 56% 56%
+      no-repeat,
+    linear-gradient(-45deg, transparent 44%, var(--c) 44% 56%, transparent 56%) 50% / 56% 56%
+      no-repeat,
+    var(--on-disc);
+}
+
 /* put right with a second chance: the quiz's own ring of the right color settles round it */
 .num[data-rescued]::before {
   content: "";
@@ -536,6 +555,25 @@
   background: #1fbf68;
 }
 
+/* a missed one says so without its color: a small cross under its bar */
+.plot > span:not([data-ok]) {
+  position: relative;
+}
+
+.plot > span:not([data-ok])::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background:
+    linear-gradient(45deg, transparent 42%, var(--ink) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--ink) 42% 58%, transparent 58%);
+  opacity: 0.8;
+}
+
 /* the middle of the line is the pace */
 .plot > i {
   position: absolute;
@@ -548,7 +586,7 @@
 
 .barsKey {
   display: block;
-  margin-top: 10px;
+  margin-top: 20px;
   font-size: 13px;
   opacity: 0.8;
 }

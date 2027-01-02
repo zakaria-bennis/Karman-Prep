@@ -16,12 +16,16 @@ const device = async (browser: Browser, width: number, height: number, touch: bo
   );
   return page;
 };
+const button = (page: Page, name: RegExp) => page.getByRole("button", { name });
+/** Opens the page and the quiz. In a tab that had it open, a reload goes straight back into it, over Start. */
 const start = async (page: Page) => {
   await page.goto(QUIZ);
-  await page.getByRole("button", { name: /^(Start|Keep going)$/ }).click();
-  await expect(page.getByRole("radio").first()).toBeVisible();
+  await expect(async () => {
+    if (!(await over(page).isVisible()))
+      await button(page, /^(Start|Keep going)$/).click({ timeout: 1000 });
+    await expect(page.getByRole("radio").first()).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 30_000 });
 };
-const button = (page: Page, name: RegExp) => page.getByRole("button", { name });
 const answer = async (page: Page) => {
   await page.getByRole("radio").first().click();
   await button(page, /^Submit$/).click();

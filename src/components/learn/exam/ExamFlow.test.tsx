@@ -11,8 +11,9 @@ const actions = vi.hoisted(() => ({
   actionExamState: vi.fn(),
 }));
 const submit = vi.hoisted(() => ({
-  run: (_timeUp?: boolean) => Promise.resolve() as Promise<unknown>,
+  run: (_timeUp?: boolean, _answers?: object[]) => Promise.resolve() as Promise<unknown>,
   ask: () => Promise.resolve(false),
+  save: (_answers?: object[]) => Promise.resolve(),
 }));
 const sendSubmit = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
@@ -74,10 +75,12 @@ vi.mock("./ExamModule", () => ({
     module: { key: string };
     notice: string | null;
     onAsk(): Promise<boolean>;
+    onSave(answers: object[]): Promise<void>;
     onSubmit(answers: object[], timeUp: boolean, signal: AbortSignal): Promise<unknown>;
   }) => {
     submit.ask = p.onAsk;
-    submit.run = (timeUp = false) => p.onSubmit([], timeUp, signal);
+    submit.save = (answers = []) => p.onSave(answers);
+    submit.run = (timeUp = false, answers = []) => p.onSubmit(answers, timeUp, signal);
     return (
       <>
         <p>{`module ${p.module.key} read at ${p.serverNow}`}</p>
@@ -319,4 +322,214 @@ it("goes straight to the result where less motion is asked for", async () => {
   still.on = false;
   expect(screen.getByText("ending")).toBeTruthy();
   expect(screen.queryByTestId("intro")).toBeNull();
+});
+
+describe("a module handed in on another device while it is open here", () => {
+  const late = { ok: false, error: "Time is up for this part.", kind: "late" };
+  const open = (deadline: string) =>
+    ({
+      ...moduleAt(OPENED),
+      module: { key: "rw1", title: "Section 1, Module 1", deadline, saved: {} },
+    }) as SittingView;
+
+  it("says so, and the next module waits for a press", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    actions.actionExamSave.mockResolvedValue(late);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(() => submit.save());
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You submitted Section 1, Module 1 on another page or device. The clock of the next module is running."
+    );
+    expect(screen.queryByText(/module rw2/)).toBeNull();
+    // minutes later: the clock is the server's of this moment, and not of when the words came
+    const PRESSED = "2026-12-12T15:29:00.000Z";
+    actions.actionExamState.mockResolvedValue({ ok: false, error: "No connection." });
+    fireEvent.click(screen.getByText("Continue"));
+    await settle();
+    expect(screen.getByText("No connection.")).toBeTruthy();
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(PRESSED, "rw2") });
+    fireEvent.click(screen.getByText("Continue"));
+    await settle();
+    expect(screen.getByText(`module rw2 read at ${PRESSED}`)).toBeTruthy();
+  });
+
+  // a slow line: this page's own last save arrives after its own hand-in, and is refused (blind test, 2027-01-01)
+  it("says it too when Submit is pressed with answers that came after that", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    const next = (ended: string) => ({
+      ok: true,
+      value: { ...moduleAt("2026-12-12T15:21:00.000Z", "rw2"), ended: { rw1: ended } },
+    });
+    const given = [
+      { questionId: "a", answer: "B", answeredAt: "2026-12-12T15:10:00.000Z" },
+      { questionId: "b", answer: "C", answeredAt: "2026-12-12T15:16:00.000Z" },
+      { questionId: "c", answer: "D", answeredAt: "2026-12-12T15:17:00.000Z" },
+    ];
+    sendSubmit.mockResolvedValue(next("2026-12-12T15:15:00.000Z"));
+    await act(async () => void (await submit.run(false, given)));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "You submitted Section 1, Module 1 on another page or device. 2 answers on this device came after that and do not count. The clock of the next module is running."
+    );
+    cleanup();
+    // its own hand-in, and one the clock made: nothing to say
+    for (const timeUp of [false, true]) {
+      show(open("2026-12-12T15:32:00.000Z"));
+      sendSubmit.mockResolvedValue(next(timeUp ? "2026-12-12T15:16:30.000Z" : LATER));
+      await act(async () => void (await submit.run(timeUp, given)));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByText(/^module rw2/)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  // one device on a bad line: Submit arrived, its reply did not, and the student answered on
+  it("names no other device when this page's own Submit got no reply", async () => {
+    const said =
+      "Section 1, Module 1 was already submitted. 1 answer on this device came after that and does not count. The clock of the next module is running.";
+    const next = {
+      ...moduleAt("2026-12-12T15:21:00.000Z", "rw2"),
+      ended: { rw1: "2026-12-12T15:15:00.000Z" },
+    };
+    const before = { questionId: "a", answer: "B", answeredAt: "2026-12-12T15:10:00.000Z" };
+    const after = { questionId: "b", answer: "C", answeredAt: "2026-12-12T15:16:00.000Z" };
+    const unheard = async () => {
+      n += 1; // a page opened anew
+      show(open("2026-12-12T15:32:00.000Z"));
+      sendSubmit.mockRejectedValueOnce(new Error("Failed to fetch"));
+      await act(async () => void (await submit.run(false, [before]).catch(() => undefined)));
+      expect(screen.queryByRole("alert")).toBeNull();
+      actions.actionExamState.mockResolvedValue({ ok: true, value: next });
+    };
+    // the next answer is refused
+    await unheard();
+    actions.actionExamSave.mockResolvedValue(late);
+    await act(async () => void (await submit.save([before, after])));
+    expect(screen.getByRole("alert").textContent).toBe(said);
+    cleanup();
+    // or Submit is pressed again
+    await unheard();
+    sendSubmit.mockResolvedValue({ ok: true, value: next });
+    await act(async () => void (await submit.run(false, [before, after])));
+    expect(screen.getByRole("alert").textContent).toBe(said);
+    cleanup();
+    // nothing answered since: nothing to say
+    await unheard();
+    await act(async () => void (await submit.save([before])));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/^module rw2/)).toBeTruthy();
+  });
+
+  // handed in with nothing in it, the exam is there no more: this page went on taking answers (2027-01-01)
+  describe("with nothing in it, so that the exam is gone", () => {
+    const missing = { ok: false, error: "This exam is not available", kind: "missing" };
+    const given = [
+      { questionId: "a", answer: "B", answeredAt: LATER },
+      { questionId: "b", answer: null, answeredAt: null },
+    ];
+    const SAID =
+      "You submitted Section 1, Module 1 on another page or device. 1 answer on this device came after that and does not count.";
+    beforeEach(() => {
+      show(open("2026-12-12T15:32:00.000Z"));
+      actions.actionExamState.mockResolvedValue({ ok: true, value: null });
+    });
+
+    it("says so at the first answer, and then opens the exams", async () => {
+      actions.actionExamSave.mockResolvedValue(missing);
+      await act(() => submit.save(given));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("Continue"));
+      await settle();
+      expect(replace).toHaveBeenCalledWith("/learn/tests");
+    });
+
+    it("says so while it is being put away", async () => {
+      actions.actionExamSave.mockResolvedValue(late);
+      await act(() => submit.save(given));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("says so when the module is submitted here", async () => {
+      sendSubmit.mockResolvedValue(missing);
+      await act(async () => void (await submit.run(false, given)));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("opens the exams when nothing was answered here either", async () => {
+      sendSubmit.mockResolvedValue(missing);
+      await act(async () => void (await submit.run()));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(replace).toHaveBeenCalledWith("/learn/tests");
+    });
+  });
+
+  it("never says so of the module this page sent in itself", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    let refuse = (_: unknown) => {};
+    actions.actionExamSave.mockReturnValue(new Promise((r) => (refuse = r)));
+    const saving = submit.save([{ questionId: "a" }]);
+    await act(() => submit.run());
+    actions.actionExamState.mockClear();
+    await act(async () => {
+      refuse(late);
+      await saving;
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+    expect(actions.actionExamState).not.toHaveBeenCalled();
+  });
+
+  it("says how many answers of this device came too late", async () => {
+    show(open("2026-12-12T15:32:00.000Z"));
+    const given = (questionId: string, time: string) => ({
+      questionId,
+      answeredAt: `2026-12-12T${time}.000Z`,
+    });
+    const first = [given("a", "15:02:00")];
+    actions.actionExamSave.mockResolvedValue({ ok: true, value: { saved: 1 } });
+    await act(() => submit.save(first));
+    actions.actionExamSave.mockResolvedValue(late);
+    const next = { ...moduleAt(LATER, "rw2"), ended: { rw1: "2026-12-12T15:10:00.000Z" } };
+    actions.actionExamState.mockResolvedValue({ ok: true, value: next });
+    // b was given in time and counts; c and d came after the hand-in
+    const all = [...first, given("b", "15:09:59"), given("c", "15:10:03"), given("d", "15:10:09")];
+    await act(() => submit.save(all));
+    expect(screen.getByRole("alert").textContent).toContain(
+      "2 answers on this device came after that and do not count."
+    );
+  });
+
+  it("one whose time ran out goes on by itself, as its clock said it would", async () => {
+    show(open("2026-12-12T15:19:00.000Z"));
+    actions.actionExamSave.mockResolvedValue(late);
+    actions.actionExamState.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });
+    await act(() => submit.save());
+    expect(screen.getByText(`module rw2 read at ${LATER}`)).toBeTruthy();
+  });
+});
+
+// the other device's last answers were heard after the result was made: the first score stood there for good
+it("reads the result again 5 and 25 seconds after the exam ended, and never for one that is only looked at", async () => {
+  vi.useFakeTimers();
+  still.on = true;
+  const done = { ...moduleAt(LATER), stage: "done" } as unknown as SittingView;
+  const page = show(moduleAt(OPENED));
+  sendSubmit.mockResolvedValue({ ok: true, value: done });
+  await act(async () => void (await submit.run()));
+  expect(screen.getByText("ending")).toBeTruthy();
+  actions.actionExamState.mockResolvedValue({ ok: true, value: done });
+  await act(async () => void (await vi.advanceTimersByTimeAsync(5_000)));
+  expect(actions.actionExamState).toHaveBeenCalledOnce();
+  await act(async () => void (await vi.advanceTimersByTimeAsync(25_000)));
+  expect(actions.actionExamState).toHaveBeenCalledTimes(2);
+  page.unmount();
+  n += 1;
+  show({ ...done, sittingId: `sitting-${n}` } as SittingView);
+  await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
+  expect(actions.actionExamState).toHaveBeenCalledTimes(2);
+  still.on = false;
+  vi.useRealTimers();
 });

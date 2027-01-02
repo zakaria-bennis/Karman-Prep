@@ -109,6 +109,7 @@ it("the arrow and Enter wait after a miss as the Next button does", () => {
 });
 
 it("a section that was not sent says so on Check your work, and Submit is busy while it goes", () => {
+  vi.useFakeTimers();
   const { props, again } = setup();
   fireEvent.click(screen.getByRole("button", { name: "Review" }));
   again({ submitting: true });
@@ -117,8 +118,9 @@ it("a section that was not sent says so on Check your work, and Submit is busy w
   fireEvent.click(submit);
   expect(props.onFinish).not.toHaveBeenCalled();
   again({ feedback: <QuizAlert text="It was not sent." /> });
-  expect(screen.getByText("Check your work")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Check your work" })).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toBe("It was not sent.");
+  act(() => void vi.advanceTimersByTime(1_000));
   fireEvent.click(submit);
   expect(props.onFinish).toHaveBeenCalledOnce();
 });
@@ -171,6 +173,10 @@ it("a section handed in carries the time of the question still open", () => {
   });
   act(() => void vi.advanceTimersByTime(20_000));
   fireEvent.click(screen.getByRole("button", { name: /^Review/ }));
+  // the check page is looked at: a press this moment was still meant for Review
+  fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
+  expect(props.onFinish).not.toHaveBeenCalled();
+  act(() => void vi.advanceTimersByTime(1_000));
   fireEvent.click(screen.getByRole("button", { name: /^Submit/ }));
   expect(props.onFinish).toHaveBeenCalledOnce();
   expect(said).toEqual(["signals", "finish"]);

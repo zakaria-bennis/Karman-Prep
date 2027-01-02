@@ -59,7 +59,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
   const plan = planSummary(rec.planId);
   const said = [
     weak.length
-      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where most of your points were lost.`
+      ? `Reinforce ${listed(weak.map((w) => w.name))} first. That is where you lost the most points.`
       : null,
     slow.length
       ? `Complete at least 50 questions in each of the following domains: ${listed(slow.map((d) => d.name))}.`
@@ -71,7 +71,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
       {slow.length > 0 && (
         <div className={`${s.block} ${s.rise}`}>
           <h2 className={s.label}>What to do next</h2>
-          <div className={e.card}>
+          <div className={e.card} data-part="card">
             <h3>Where the clock got you</h3>
             <p>The domains where the most questions ran too slow.</p>
             <ul className={e.slow}>
@@ -89,7 +89,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         </div>
       )}
 
-      <div className={`${e.talk} ${s.rise}`}>
+      <div className={`${e.talk} ${s.rise}`} data-part="talk">
         <div className={e.fox} aria-hidden="true">
           <Fox size={96} />
         </div>
@@ -124,7 +124,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
       <ExamReach total={result.total} promise={student.setsStart && !giver} />
 
       {student.free && !giver && (
-        <div className={`${e.offer} ${s.rise}`}>
+        <div className={`${e.offer} ${s.rise}`} data-part="offer">
           <i className={e.orbit} aria-hidden="true" />
           <div>
             <p className={s.label}>If you want us beside you</p>

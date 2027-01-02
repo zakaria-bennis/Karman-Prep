@@ -6,7 +6,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { moveBegins } from "@/lib/student/moving";
 import { useBackSteps } from "../backSteps";
-import { leaveStepBehind, useBackCloses } from "./backCloses";
+import { afterTheWayBack, leaveStepBehind, useBackCloses } from "./backCloses";
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
 const move = (go: () => void) =>
@@ -144,6 +144,18 @@ it("a step left behind does not pass for the quiz's own under what is opened in 
   render(<Quiz onBack={onBack} />);
   await back();
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+// Exit pressed without a connection asked for the page, and the browser put its own "no internet" page there
+it("asks for nothing while there is no connection, and asks once it is back", () => {
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const then = vi.fn();
+  afterTheWayBack(then);
+  expect(then).not.toHaveBeenCalled();
+  online.mockReturnValue(true);
+  window.dispatchEvent(new Event("online"));
+  expect(then).toHaveBeenCalledOnce();
+  online.mockRestore();
 });
 
 it("what lies over another closes alone, and the one under it still has its step", async () => {
