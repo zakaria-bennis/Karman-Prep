@@ -115,5 +115,14 @@
       "The name has the whole row, and the button is as wide as the card under it."
     ],
     "picture": "narrow.jpg"
+  },
+  {
+    "id": "phone-tutor-join-yellow",
+    "title": "Tutor: Join Meeting, white or yellow?",
+    "text": [
+      "Ten minutes before a session, Join Meeting is a white outline, as it is all day.",
+      "On the right it turns yellow for those ten minutes, as the start button in the tutor's Schedule already does. Then two buttons on the screen are yellow. Nothing is built yet."
+    ],
+    "picture": "join-yellow.jpg"
   }
 ]
