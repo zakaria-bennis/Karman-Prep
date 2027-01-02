@@ -465,6 +465,10 @@
   padding-block: 0;
 }
 
+.dayHead > .dayNav + div:not([style*="--n"]) > div {
+  padding-block: 0;
+}
+
 .dayHead {
   gap: 16px;
 }

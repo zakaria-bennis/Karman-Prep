@@ -498,10 +498,13 @@
   .openingPage {
     display: grid;
     gap: var(--pad);
-    /* the page's own foot is clear of the bar: the glass runs under it and never makes the page longer */
-    max-height: calc(var(--win-h, 100dvh) - 180px);
+  }
+
+  /* it runs on under the bar to the screen's foot, and never makes the page longer than the screen */
+  .main:has(> .openingPage) {
+    grid-auto-rows: max-content;
+    height: var(--win-h);
     overflow: clip;
-    overflow-clip-margin: 24px;
   }
 
   .openingPage > i {
