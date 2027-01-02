@@ -119,10 +119,24 @@
   }
 }
 
-@media (min-width: 960px) {
-  /* a group is as wide as the page and grows down, so a class of sixty keeps its names whole */
+/* the count of a group stands at the far right, in the words' size, as on a phone and on every other list */
+@media (min-width: 720px) {
+  .groups h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .groups h3 span {
+    margin-left: 0;
+    font-weight: inherit;
+  }
+
+  /* a group is as wide as the page and grows down, so a class of sixty keeps its names whole; each has the room
+     for a name and "1 of 2 exams" on one line */
   .groups ul {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   }
   .groups[data-by="skills"] ul {
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

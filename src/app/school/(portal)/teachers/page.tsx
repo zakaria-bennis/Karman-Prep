@@ -38,7 +38,7 @@ export default async function TeachersPage() {
         back={{ href: "/school/overview", label: "School" }}
         actions={<AddTeacher />}
       />
-      <div className={h.two} data-one={!waits || undefined}>
+      <div className={`${h.two} ${p.wide}`} data-one={!waits || undefined}>
         <Panel
           title="People"
           action={<span className={s.count}>{count(members.length)}</span>}

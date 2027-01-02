@@ -17,6 +17,13 @@
   }
 }
 
+/* on a wide page the cards stand in the middle, not at its left with a hole beside them */
+@media (min-width: 720px) {
+  .account.account {
+    margin-inline: auto;
+  }
+}
+
 .account .fill {
   margin-block: 10px 12px;
 }

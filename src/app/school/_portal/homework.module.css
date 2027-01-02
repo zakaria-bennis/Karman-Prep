@@ -50,17 +50,19 @@
   min-width: 0;
 }
 
-@media (min-width: 960px) and (hover: hover) {
+/* by the room there is, never by the device: an iPad on its side has two panes too */
+@media (min-width: 840px) {
   .two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .two[data-one] {
     grid-template-columns: minmax(0, 760px);
+    justify-content: center;
   }
 
   .one {
-    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-columns: clamp(272px, 24vw, 320px) minmax(0, 1fr);
   }
 
   .side.side {
@@ -69,7 +71,7 @@
 }
 
 /* a phone or a tablet: the ring beside the day and the class, the button under both */
-@media (max-width: 959px) {
+@media (max-width: 839px) {
   .side.side {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
@@ -103,6 +105,36 @@
 
   .side > button[data-tone] {
     justify-self: center;
+  }
+}
+
+/* a tablet held upright: every line starts beside the ring, and the button is as wide as its words */
+@media (min-width: 720px) and (max-width: 839px) {
+  .side.side {
+    gap: 4px 28px;
+    align-content: center;
+  }
+
+  .side > :first-child {
+    grid-row: 1 / span 6;
+  }
+
+  .side > :not(:first-child) {
+    grid-column: 2;
+  }
+
+  .side > :is(button, .tools),
+  .side > button[data-tone] {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .side > button {
+    margin-top: 8px;
+  }
+
+  .side > .tools {
+    margin-left: -12px;
   }
 }
 

@@ -10,20 +10,18 @@
   gap: 24px;
 }
 
-/* on a phone a school of hundreds, or of thousands, keeps clear of the ring and in one line */
-@media (max-width: 719px) {
-  .practiced > [role="img"] b[data-long] {
-    font-size: 36px;
-    white-space: nowrap;
-  }
+/* a school of hundreds, or of thousands, keeps clear of the ring and in one line */
+.practiced > [role="img"] b[data-long] {
+  font-size: 36px;
+  white-space: nowrap;
+}
 
-  .practiced > [role="img"] b[data-long] small {
-    font-size: 13px;
-  }
+.practiced > [role="img"] b[data-long] small {
+  font-size: 13px;
+}
 
-  .practiced > [role="img"] b[data-long="4"] {
-    font-size: 26px;
-  }
+.practiced > [role="img"] b[data-long="4"] {
+  font-size: 26px;
 }
 
 .practiced > header,
@@ -113,8 +111,10 @@
 }
 
 @media (min-width: 720px) {
+  /* neighbors end on the same line */
   .school {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
 
   .school .stack {
@@ -123,7 +123,7 @@
   }
 }
 
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .school {
     grid-template-columns: 340px minmax(0, 1fr) 320px;
   }
@@ -131,6 +131,7 @@
   .school .stack {
     grid-column: auto;
     grid-template-columns: minmax(0, 1fr);
+    align-content: stretch;
   }
 }
 
@@ -175,7 +176,11 @@
 }
 
 @media (min-width: 720px) {
+  /* as wide as what it says, in the middle of the page */
   .bill.bill {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     justify-items: start;

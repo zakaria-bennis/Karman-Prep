@@ -174,10 +174,124 @@
   opacity: 0.5;
 }
 
-/* on a phone and a tablet what waits is above the people, who may be many */
-@media not ((min-width: 960px) and (hover: hover)) {
+/* one under the other, what waits is above the people, who may be many */
+@media (max-width: 839px) {
   .waits {
     order: -1;
+  }
+}
+
+/* ---- the numbers in columns of their own, under headings that sort ---- */
+.columns,
+.number,
+.only {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  .columns {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    /* in line with the rows' own words and arrow */
+    padding: 0 44px 0 60px;
+    border-radius: var(--r-lens);
+    /* the names pass under it, and are not read through it */
+    background: rgb(19 23 41 / 0.84);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+
+  :global([data-kp-mode="light"]) .columns {
+    background: rgb(243 241 246 / 0.86);
+  }
+
+  .columns button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 88px;
+    min-height: 44px;
+    border-radius: var(--r-lens);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .columns button:first-child {
+    flex: 1 1 0;
+    justify-content: flex-start;
+  }
+
+  /* the arrow is there for the column that leads, and its place for the others */
+  .columns svg {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transform: rotate(180deg);
+  }
+
+  .columns [aria-pressed="true"] svg {
+    opacity: 1;
+  }
+
+  .columns [data-down] svg {
+    transform: none;
+  }
+
+  [data-columns] .number {
+    display: block;
+    flex: none;
+    width: 88px;
+    padding-right: 16px;
+    font-size: 16px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  [data-columns] .only {
+    display: inline;
+  }
+
+  /* said in the columns, and still read out with the name */
+  [data-columns] .told {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* an email stands whole, and its two buttons go under it where they do not fit beside it */
+  .hand:has(> .both) > :first-child {
+    flex: 1 1 max-content;
+    max-width: 100%;
+  }
+
+  .both {
+    margin-left: auto;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .columns button:hover svg {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1200px) {
+  .wide.wide {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .wide.wide[data-one] {
+    grid-template-columns: minmax(0, 860px);
   }
 }
 
