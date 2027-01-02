@@ -8,7 +8,38 @@
   --mine: #1f8bff;
   --theirs: #e9e9eb;
   --theirs-ink: #1d1a22;
+  /* what the screen leaves under the page's name: down to its foot on a computer, and elsewhere to the bottom bar
+     (16 and the name, 34; the page's gap, 20; then the bar, 76, the page's 12 over it, and under it 12 or the
+     phone's own edge) */
+  --tall: calc(var(--win-h, 100dvh) - 88px);
   grid-template-columns: minmax(0, 1fr);
+}
+
+@media not ((min-width: 960px) and (hover: hover)) {
+  .chat {
+    --tall: calc(
+      var(--win-h, 100dvh) - 54px - 88px - max(16px, env(safe-area-inset-top, 0px)) -
+        max(12px, env(safe-area-inset-bottom, 0px))
+    );
+  }
+
+  /* the keyboard is up (chatKeyboard.ts): the chat ends over it */
+  .chat[data-typing] {
+    --tall: calc(
+      var(--seen-h) / var(--text-k, 1) - 62px - max(16px, env(safe-area-inset-top, 0px))
+    );
+  }
+
+  .chat[data-typing] .hours {
+    display: none;
+  }
+}
+
+/* a tablet on its side, its keyboard up: the messages have the room of the chat's heading too */
+@media (max-height: 900px) and (hover: none) {
+  .chat[data-typing] .thread > header {
+    display: none;
+  }
 }
 
 :global([data-kp-mode="dark"]) .chat {
@@ -98,7 +129,7 @@
   border-radius: 9px;
   background: #2a2350;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-style: normal;
   font-weight: 600;
   line-height: 1.3;
@@ -189,7 +220,7 @@
 }
 
 .end small {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   opacity: 0.75;
 }
@@ -203,7 +234,7 @@
   border-radius: 10px;
   background: #e5484d;
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-style: normal;
   font-weight: 700;
 }
@@ -299,7 +330,7 @@
 .chat .note,
 .chat .stamp {
   margin: 8px 0 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   text-align: center;
   opacity: 0.75;
@@ -325,7 +356,7 @@
   align-items: center;
   gap: 6px;
   margin: 6px 0 0 44px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   opacity: 0.85;
 }
@@ -334,7 +365,7 @@
   padding: 1px 7px;
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
-  font-size: 11px;
+  font-size: 13px;
   font-style: normal;
 }
 
@@ -345,7 +376,7 @@
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -442,7 +473,7 @@
   border-radius: 11px;
   background: var(--theirs);
   color: var(--theirs-ink);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -557,7 +588,7 @@
 .chat .receipt,
 .chat .stopped {
   margin: 1px 4px 0;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   opacity: 0.75;
 }
@@ -884,6 +915,15 @@
   }
 }
 
+/* a tablet: the buttons beside the line are drawn as large as they are pressed */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .chat :is(.tool, .send) {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+}
+
 /* the photo button is a label around an unseen file input: its ring shows when the input has focus */
 .chat .tool:has(input:focus-visible) {
   outline: var(--ring-w) solid var(--ink);
@@ -899,12 +939,13 @@
   }
 }
 
-/* with room: the chats at the left, the open one at the right, both as tall as the screen leaves */
-@media (min-width: 960px) and (hover: hover) {
+/* with room (useRoom.ts, TWO_PANES): the chats at the left, the open one at the right, both as tall as the screen
+   leaves */
+@media (min-width: 960px), (min-width: 840px) and (min-height: 540px) {
   .chat {
-    grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(var(--win-h, 100dvh) - 88px);
-    min-height: 420px;
+    grid-template-columns: clamp(316px, 30%, 340px) minmax(0, 1fr);
+    height: var(--tall);
+    min-height: min(420px, var(--tall));
   }
 
   /* one line in place of the chats: as wide as a lone chat, and only as tall as its words */
@@ -914,22 +955,33 @@
     width: min(760px, 100%);
   }
 
+  /* the only chat stands in the middle */
   .chat[data-alone] {
-    grid-template-columns: minmax(0, 760px);
+    grid-template-columns: minmax(0, 880px);
+    justify-content: center;
+  }
+
+  /* the messages and the line they are written in are one column in the middle of a wide pane: an answer stood a
+     meter away from its question (2027-01-02) */
+  .flow {
+    padding-inline: max(14px, (100% - 840px) / 2);
+  }
+
+  .thread > footer {
+    padding-inline: max(12px, (100% - 844px) / 2);
   }
 }
 
-/* a phone, and a tablet on its side: the open chat has the screen between the title and the bottom bar. A wide touch
-   screen had neither this nor the computer's height, and the message box stood below the screen */
-@media (max-width: 959px), (hover: none) {
+/* less room: the open chat has the screen between the title and the bottom bar */
+@media (max-width: 839px), (max-width: 959px) and (max-height: 539px) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
-    height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));
+    height: var(--tall);
     min-height: 320px;
   }
 
-  .row {
-    max-width: 86%;
+  .chat[data-typing] .pane {
+    min-height: 0;
   }
 }
 
@@ -952,28 +1004,10 @@
   overflow-wrap: anywhere;
 }
 
-/* ---- a phone: nothing under 13, 44 to press, and the open chat down to the bottom bar ---- */
+/* ---- a phone: 44 to press ---- */
 @media (max-width: 699px) {
-  .chat .tag,
-  .chat .who,
-  .chat .note,
-  .chat .stamp,
-  .chat .quote,
-  .chat .receipt,
-  .who em,
-  .end small,
-  .end i,
-  .tally {
-    font-size: 13px;
-  }
-
-  /* 16 and the page's name (34), the page's gap (20), then over the bottom bar (76) the page's 12 */
-  .chat[data-open] .pane,
-  .chat[data-alone] .pane {
-    height: calc(
-      var(--win-h, 100dvh) - 54px - 88px - max(16px, env(safe-area-inset-top, 0px)) -
-        max(12px, env(safe-area-inset-bottom, 0px))
-    );
+  .row {
+    max-width: 86%;
   }
 
   .chat .hours,
@@ -1005,17 +1039,9 @@
     padding: 0 12px;
   }
 
-  /* the keyboard is up (chatKeyboard.ts): the chat ends over it, and the messages have the room of its own
-     heading, whose name stands in the page's way back */
-  .chat[data-typing][data-typing] .pane {
-    height: calc(
-      var(--seen-h) / var(--text-k, 1) - 62px - max(16px, env(safe-area-inset-top, 0px))
-    );
-    min-height: 0;
-  }
-
-  .chat[data-open][data-typing] .thread > header,
-  .chat[data-typing] .hours {
+  /* over the keyboard the messages have the room of the chat's own heading, whose name stands in the page's way
+     back */
+  .chat[data-open][data-typing] .thread > header {
     display: none;
   }
 }
