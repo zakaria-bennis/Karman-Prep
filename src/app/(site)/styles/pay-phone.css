@@ -32,6 +32,15 @@
   .ks.lit .rs-to-parent .btn {
     justify-content: center;
   }
+  .ks .rs-msg {
+    text-wrap: pretty;
+  }
+  /* parent or student: the card is as tall as its picture and its words, with no empty room under them */
+  .ks .rs-pick button {
+    min-height: 0;
+    padding-block: 18px;
+    line-height: 1.25;
+  }
   /* Back begins where the words above it begin; Change sits in its line without pushing the lines apart */
   .ks .rs-back {
     margin-left: -16px;
