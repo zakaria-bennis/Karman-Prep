@@ -13,7 +13,6 @@ import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { tutorGraceEndsAt, tutorPlanEndsAt } from "@/lib/tutor-affiliate/rules";
 import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
-import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
 import { classesMissed } from "@/lib/guarantee/make-up";
 import { attendanceOf } from "./attendance-of";
@@ -22,6 +21,7 @@ import { tourState } from "./tour-state";
 import { nameOnly } from "./name-only";
 import { ownLetters } from "./own-letters";
 import { ownSessions } from "./own-sessions";
+import { openFlags, proAsksOf } from "./roster-asks";
 import { personalZoomLinks } from "./zoom-links";
 import type { TutorCaller } from "./access";
 import { finishedSets } from "./finished-sets";
@@ -44,14 +44,7 @@ import { predictionsOf, type FinishedSitting } from "./predictions";
 import { firstNameOr, fullNameOr } from "./person-name";
 import { satDateOf, slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
-import type {
-  FlaggedQuestion,
-  ProAsk,
-  RosterStudent,
-  TutorClass,
-  TutorData,
-  TutorSession,
-} from "./types";
+import type { RosterStudent, TutorClass, TutorData, TutorSession } from "./types";
 
 const DAY = 86_400_000;
 const db = () => createAdminClient() as unknown as Db;
@@ -559,63 +552,6 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
     tour,
     now: new Date(nowMs).toISOString(),
   };
-}
-
-async function openFlags(roster: RosterStudent[]): Promise<FlaggedQuestion[]> {
-  if (roster.length === 0) return [];
-  const byClerk = new Map(roster.map((s) => [s.clerkId, s.id]));
-  // the newest hundred of each part hold the newest hundred of them all
-  const parts = await Promise.all(
-    chunks([...byClerk.keys()]).map((some) =>
-      rows<{
-        id: string;
-        question_id: string;
-        student_id: string;
-        flag_note: string | null;
-        created_at: string;
-      }>(
-        db()
-          .from("flagged_questions")
-          .select("id, question_id, student_id, flag_note, created_at")
-          .in("student_id", some)
-          .eq("resolved", false)
-          .neq("node_id", "problem-report")
-          .order("created_at", { ascending: false })
-          .limit(100)
-      )
-    )
-  );
-  const flags = parts
-    .flat()
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-    .slice(0, 100);
-  return flags.map((f) => ({
-    id: f.id,
-    questionId: f.question_id,
-    studentId: byClerk.get(f.student_id) ?? "",
-    note: f.flag_note,
-    at: f.created_at,
-  }));
-}
-
-/** Their students whose SAT date waits for a yes to keep Pro open. */
-async function proAsksOf(roster: RosterStudent[], nowMs: number): Promise<ProAsk[]> {
-  try {
-    const asks = await dateAsks(
-      roster.map((s) => s.clerkId),
-      new Date(nowMs)
-    );
-    return asks.map(({ userId, date, until, over, hours }) => ({
-      studentId: userId,
-      date,
-      until,
-      over,
-      hours,
-    }));
-  } catch (e) {
-    console.error("[tutor portal] the SAT dates waiting for a yes could not be read:", e);
-    return [];
-  }
 }
 
 /** An affiliate tutor: the students on their code, when they meet, the code and its seats. */
