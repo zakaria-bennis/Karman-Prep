@@ -322,3 +322,15 @@
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+/* A phone: every button is the one shape the quiz and the portal use, a rounded rectangle with full-height sides. */
+@media (max-width: 699.98px) {
+  .stage .go {
+    min-height: 48px;
+  }
+
+  .second {
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
