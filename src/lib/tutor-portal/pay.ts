@@ -172,15 +172,16 @@ function whyNone(t: Taught, now: number): string | undefined {
   return "No pay record, ask an admin";
 }
 
-/** Pay that waits for what Zoom shows: on its way to the admin like any other, until an admin has to look. */
+/** Pay that waits for what Zoom shows. Until then it counts in no sum, as a class's does not. */
 const heldBy = (
   r: PaidSession,
   t: Taught | undefined
-): { step: PayStep; why?: string } | undefined => {
+): Pick<PayRow, "step" | "why" | "amount"> | undefined => {
   if (r.pay_held_for !== "attendance") return undefined;
-  if (t?.status === "unclear") return { step: "held", why: STAND_WORDS.checking };
-  if (t && notTaught(t.status)) return { step: "held", why: STAND_WORDS.not_held };
-  return { step: "waiting", why: STAND_WORDS.waiting };
+  const amount = r.payout_amount === null ? null : Number(r.payout_amount);
+  if (t?.status === "unclear") return { step: "held", why: STAND_WORDS.checking, amount };
+  if (t && notTaught(t.status)) return { step: "held", why: STAND_WORDS.not_held, amount };
+  return { step: "waiting", why: STAND_WORDS.waiting, amount: null };
 };
 
 const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;
