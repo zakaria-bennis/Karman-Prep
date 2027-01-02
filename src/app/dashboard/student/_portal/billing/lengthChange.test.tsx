@@ -68,6 +68,20 @@ it("a canceled plan offered again names the day a waiting Cohort seat ends it", 
   reads({ ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn, keptUntil: day });
   render(<OwnBilling real dark={false} fallback={null} />);
   await screen.findByText(new RegExp(`It then ends on ${dayOf(day)}, when your Cohort opens`));
+  // with Stripe's sum, before the press: a first payment in the free days, and every payment until the seat
+  cleanup();
+  const kept = { ...VIEW, renewsOn: null, endsOn: VIEW.renewsOn, keptUntil: day, nextCents: 5988 };
+  reads({ ...kept, status: "trialing", nextIsLast: true });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(
+    new RegExp(`your first payment, \\$59\\.88, is on ${dayOf(VIEW.renewsOn!)}\\. It then ends on`)
+  );
+  cleanup();
+  reads({ ...kept, term: "month", nextCents: 9900 });
+  render(<OwnBilling real dark={false} fallback={null} />);
+  await screen.findByText(
+    new RegExp(`your next payment, \\$99, is on .* It's billed every month until ${dayOf(day)}`)
+  );
 });
 
 it("says that a monthly plan is billed again before a Cohort seat ends it", async () => {
@@ -77,7 +91,13 @@ it("says that a monthly plan is billed again before a Cohort seat ends it", asyn
   await screen.findByText(/It's billed every month until then, and the last payment covers only/);
   cleanup();
   // one short payment only
-  reads({ ...VIEW, term: "month", nextCents: 3714, cohortEndsOn: "2027-02-15T12:00:00Z" });
+  reads({
+    ...VIEW,
+    term: "month",
+    nextCents: 3714,
+    nextIsLast: true,
+    cohortEndsOn: "2027-02-15T12:00:00Z",
+  });
   render(<OwnBilling real dark={false} fallback={null} />);
   await screen.findByText(/The last payment before then covers only the days left/);
 });

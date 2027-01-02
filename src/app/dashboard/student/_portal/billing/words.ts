@@ -29,14 +29,17 @@ const MONTHS = [
   "December",
 ];
 
-/** "January 4, 2027": a moment in Karman's own zone, as the payment page and the emails say it (read in UTC, an
- *  evening purchase showed its next payment a day late); a bare date as it stands. */
+/** The reader's own zone in their browser, as the payment page says it (dates/reader-day.ts: two zones named two days
+ *  for one payment, 2027-01-02). Karman's own on the server. */
+const HERE = typeof window === "undefined" ? KARMAN_ZONE : undefined;
+
+/** "January 4, 2027": a moment on the reader's day; a bare date as it stands. */
 export const dayOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
-    timeZone: iso.length > 10 ? KARMAN_ZONE : "UTC",
+    timeZone: iso.length > 10 ? HERE : "UTC",
   });
 
 /** "$39", or "$39.50" when there are cents. */
@@ -110,15 +113,26 @@ export const WORDS = {
   endsWithCohort: (parent: boolean, renews: boolean, more: string | null = null) =>
     `${parent ? "The" : "Your"} Cohort opens that day and includes everything in it.${renews ? (more ? ` It's billed ${more} until then, and the last payment covers only the days left.` : " The last payment before then covers only the days left.") : ""}`,
   /** `once`: the 12 months in their free days, whose one payment is still to come. */
-  endsLine: (day: string, once = false) =>
-    `Changed your mind? Keep it and ${once ? "your one payment is taken" : "it renews"} on ${day}.`,
-  /** Beside it, with a Cohort seat waiting: the whole price stood there, and a part of it was taken (2027-01-01). */
-  keptUntil: (parent: boolean, day: string) =>
-    `It then ends on ${day}, when ${parent ? "the" : "your"} Cohort opens, and the last payment before then covers only the days left.`,
+  endsLine: (
+    day: string,
+    { once, free, sum }: { once?: boolean; free?: boolean; sum?: string } = {}
+  ) =>
+    once
+      ? `Changed your mind? Keep it and your one payment is taken on ${day}.`
+      : sum || free
+        ? `Changed your mind? Keep it and your ${free ? "first" : "next"} payment${sum ? `, ${sum},` : ""} is on ${day}.`
+        : `Changed your mind? Keep it and it renews on ${day}.`,
+  /** Beside it, with a Cohort seat waiting: the whole price stood there, and a part of it was taken (2027-01-01).
+   *  `more`: how often it is billed until then, when that payment is not the last. */
+  keptUntil: (parent: boolean, day: string, more: string | null = null) =>
+    `${more ? `It's billed ${more} until ${day}` : `It then ends on ${day}`}, when ${parent ? "the" : "your"} Cohort opens, and the last payment ${more ? "" : "before then "}covers only the days left.`,
   doneCancel: (day: string) => `Done. Your plan ends on ${day}.`,
   doneEnded: "Done. Your plan has ended.",
-  doneKeep: (day: string, once = false) =>
-    `Kept. ${once ? "Your one payment is" : "Your next payment is"} on ${day}.`,
+  doneKeep: (
+    day: string,
+    { once, free, sum }: { once?: boolean; free?: boolean; sum?: string } = {}
+  ) =>
+    `Kept. Your ${once ? "one" : free ? "first" : "next"} payment${sum ? `, ${sum},` : ""} is on ${day}.`,
 
   saveCard: "Save card",
   saveAndPay: (amount: string) => `Save and pay ${amount} now`,

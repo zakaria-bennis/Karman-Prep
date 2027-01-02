@@ -143,7 +143,11 @@ export default function PayOffer({
                   form="pay"
                   value={t.term}
                   checked={t.term === term}
-                  onChange={() => setTerm(t.term)}
+                  onChange={() => {
+                    setTerm(t.term);
+                    // kept in the address, so Back from the payment opens on it again
+                    window.history.replaceState(null, "", `?term=${t.term}`);
+                  }}
                 />
                 {t.term === term && (
                   <motion.span

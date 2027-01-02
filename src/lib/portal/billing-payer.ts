@@ -27,6 +27,10 @@ export interface Billing {
   viewer: { clerkId: string; email: string | null; parent: boolean };
 }
 
+/** Also said on a page left open while the student was disconnected on another device: the plan can still be on. */
+export const NOT_CONNECTED =
+  "That student isn't connected to you. If you pay for their plan, it's still on: open Account again to find it.";
+
 /** The plan's student and the signed-in account, or why not. `change`: refused while an admin
  *  previews or views as someone, as every change in the portals is. */
 export async function billingFor(
@@ -48,7 +52,7 @@ export async function billingFor(
       viewer: { clerkId: me.clerkId, email: me.email, parent: false },
     };
   }
-  const away = { ok: false as const, error: "That student isn't connected to you." };
+  const away = { ok: false as const, error: NOT_CONNECTED };
   if (me.role !== "parent") return away;
   const { data, error } = await portalDb()
     .from("parent_student_links")

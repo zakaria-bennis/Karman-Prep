@@ -207,13 +207,21 @@ export async function actionBillingDetails(
     const card = sub ? await cardOnFile(row, sub).catch(failed("card")) : null;
     const now = await standing(row, sub);
     // three rounds of testers read "covers only the days left" and no sum
-    const cents = sub && now.cohort_ends_at && !endsAt(now) ? await nextCents(sub.id) : null;
+    const kept = sub && (await keptUntil(now, sub));
+    const monthly = now.billing_term !== "year";
+    const cents =
+      sub && monthly && now.cohort_ends_at && !endsAt(now)
+        ? await nextCents(sub.id)
+        : sub && monthly && kept
+          ? await nextCents(sub.id, kept)
+          : null;
     const full = PRO_TERMS.find((t) => t.term === now.billing_term)?.price;
     return {
       ok: true,
       view: billingView(now, {
-        keptUntil: sub && (await keptUntil(now, sub)),
-        nextCents: cents && full && cents < full * 100 ? cents : null,
+        keptUntil: kept,
+        nextCents: cents,
+        nextIsLast: !!cents && !!full && cents < full * 100,
         card,
         receipts: receipts ?? [],
         trouble,

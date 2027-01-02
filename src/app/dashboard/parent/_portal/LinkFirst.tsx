@@ -156,7 +156,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       <p className={styles.lead}>{paid}</p>
       <p className={styles.lead}>
         {connected
-          ? `Send ${who} their link. They open it to put the seat on their account.${goesOn ? ` Until they do, ${here ? `their ${PRO_PLAN.name}` : `a ${PRO_PLAN.name} plan they have`} goes on and is billed as usual.` : ""}`
+          ? `Send ${who} their link. They open it to put the seat on their account.${goesOn ? ` Until they do, ${here ? `their ${PRO_PLAN.name}` : `a ${PRO_PLAN.name} plan they have`} goes on${here && child.billing.once ? "" : " and is billed as usual"}.` : ""}`
           : `Send ${who} their link. Once they have an account and connect you, this page fills in.`}
       </p>
       <button

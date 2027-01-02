@@ -66,11 +66,18 @@ type Said = { tone: "done" | "problem" | "note"; text: ReactNode } | null;
 
 /** "every month", for a plan whose next payment is a whole one although a Cohort seat ends it: more follow. */
 const billedOften = (view: BillingView) =>
-  view.payer && view.status !== "past_due" && view.term !== "year" && !view.nextCents
+  view.payer && view.status !== "past_due" && view.term !== "year" && !view.nextIsLast
     ? view.term === "month"
       ? "every month"
       : "every 3 months"
     : null;
+
+/** What the next payment of a plan that is kept is called, and its sum where a Cohort seat makes it less. */
+const keptAs = (view: BillingView) => ({
+  once: view.term === "year",
+  free: view.status === "trialing",
+  sum: view.nextCents ? money(view.nextCents) : undefined,
+});
 
 export function OwnBilling({
   child,
@@ -253,7 +260,7 @@ export function OwnBilling({
       setView(now);
       setSaid({
         tone: "done",
-        text: WORDS.doneKeep(renews ? dayOf(renews) : day, now.term === "year"),
+        text: WORDS.doneKeep(renews ? dayOf(renews) : day, keptAs(now)),
       });
     } finally {
       inFlight.current = false;
@@ -434,8 +441,9 @@ export function OwnBilling({
                   live ? (
                     <div className={own.keepBox}>
                       <p>
-                        {WORDS.endsLine(day, view.term === "year")}
-                        {view.keptUntil && ` ${WORDS.keptUntil(!!child, dayOf(view.keptUntil))}`}
+                        {WORDS.endsLine(day, keptAs(view))}
+                        {view.keptUntil &&
+                          ` ${WORDS.keptUntil(!!child, dayOf(view.keptUntil), view.nextCents ? billedOften(view) : null)}`}
                       </p>
                       {view.keptUntil && !view.stays && (
                         <p>{WORDS.gap(!!child, dayOf(view.keptUntil))}</p>

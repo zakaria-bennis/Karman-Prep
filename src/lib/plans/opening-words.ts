@@ -39,8 +39,8 @@ const yearBilled = (parents: boolean) =>
 
 /** A seat a parent paid for is on the student's account, and ends their plan, only once its link is opened (2027-01-01: said
  *  after paying only). */
-const linkFirst = (student: string) =>
-  ` All this counts once ${student} opens the seat's link. Until then the plan goes on and is billed as usual.`;
+const linkFirst = (student: string, paidOnce = false) =>
+  ` All this counts once ${student} opens the seat's link. Until then the plan goes on${paidOnce ? "" : " and is billed as usual"}.`;
 
 /** A Pro plan that goes on until the seat opens, said before the seat is paid. */
 export const staysUntilLine = (
@@ -49,7 +49,14 @@ export const staysUntilLine = (
   /** Said to a student whose parent pays for the plan: only they can cancel it. */
   parents = false
 ) =>
-  `${student ? `${student}'s` : parents ? "The" : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans" : "plan"}${parents ? " your parent pays for" : ""} ${names.length > 1 ? "stay on until the Cohort opens and end" : "stays on until the Cohort opens and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled(parents)} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}${student ? linkFirst(student) : ""}`;
+  `${student ? `${student}'s` : parents ? "The" : "Your"} ${names.join(" and ")} ${names.length > 1 ? "plans" : "plan"}${parents ? " your parent pays for" : ""} ${names.length > 1 ? "stay on until the Cohort opens and end" : "stays on until the Cohort opens and ends"} that day. ${names.every((n) => n === YEAR_UNPAID) ? `${yearBilled(parents)} ` : names.every((n) => n === YEAR_PRO) ? "" : `${billed(names.length > 1)} `}${kept}${
+    student
+      ? linkFirst(
+          student,
+          names.every((n) => n === YEAR_PRO)
+        )
+      : ""
+  }`;
 
 /** The same for a parent, when the student's plans cannot be named. */
 export const ifStaysUntilLine = (firstName: string | null) =>

@@ -292,7 +292,10 @@ function api({ m, p, b }: Call): Obj {
       if (id === "create_preview")
         return {
           object: "invoice",
-          amount_due: money.nextDue(need(b.subscription, "subscription")),
+          amount_due: money.nextDue({
+            ...need(b.subscription, "subscription"),
+            ...b.subscription_details,
+          }),
         };
       if (!id)
         return listed(

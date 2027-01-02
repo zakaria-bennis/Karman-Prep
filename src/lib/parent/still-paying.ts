@@ -8,6 +8,7 @@ import "server-only";
  */
 import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { PRO_TERMS, formatPrice } from "@/lib/marketing/offer";
+import { seatEndOf } from "./billing";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 
 export interface StillPaying {
@@ -58,14 +59,15 @@ export async function stillPaying(
   linkedClerkIds: string[],
   db: UntypedAdmin = untypedAdmin(),
   customers: (viewer: Viewer) => Promise<string[]> = customersOf,
-  next: (subscriptionId: string, price: number) => Promise<string> = nextPaymentOf
+  next: (subscriptionId: string, price: number) => Promise<string> = nextPaymentOf,
+  seatEnd: typeof seatEndOf = seatEndOf
 ): Promise<StillPaying[]> {
   const mine = await customers(viewer);
   if (!mine.length) return [];
   const { data, error } = await db
     .from("subscriptions")
     .select(
-      "id, user_id, plan_id, status, billing_term, stripe_subscription_id, current_period_end, cancel_at, cancel_at_period_end"
+      "id, user_id, plan_id, status, billing_term, stripe_subscription_id, current_period_end, cancel_at, cancel_at_period_end, created_at"
     )
     .in("stripe_customer_id", mine)
     .in("status", [...LIVE_SUBSCRIPTION_STATUSES]);
@@ -79,6 +81,7 @@ export async function stillPaying(
     current_period_end: string | null;
     cancel_at: string | null;
     cancel_at_period_end: boolean | null;
+    created_at: string | null;
   };
   const rows = ((data ?? []) as Row[]).filter(
     (r) => r.user_id !== viewer.clerkId && !linkedClerkIds.includes(r.user_id)
@@ -101,7 +104,10 @@ export async function stillPaying(
   return Promise.all(
     rows.map(async (r) => {
       // the 12 months are set to end from the start, and their one payment can still be ahead (the free days)
-      const last = r.cancel_at ?? (r.cancel_at_period_end ? r.current_period_end : null);
+      const last =
+        (await seatEnd(r.user_id, r)) ??
+        r.cancel_at ??
+        (r.cancel_at_period_end ? r.current_period_end : null);
       const ends =
         !!last && !(r.current_period_end && Date.parse(last) > Date.parse(r.current_period_end));
       const price = PRO_TERMS.find((t) => t.term === r.billing_term)?.price;

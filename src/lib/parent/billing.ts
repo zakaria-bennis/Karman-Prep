@@ -60,6 +60,8 @@ export interface BillingSource {
   proCustomer: string | null;
   /** The last day of a renewing plan that was canceled or never renews; null while it goes on. */
   endsAt: string | null;
+  /** The plan is 12 months, paid once. */
+  once: boolean;
 }
 
 type Viewer = { clerkId: string; email: string | null };
@@ -69,7 +71,23 @@ type SubRow = {
   cancel_at_period_end?: boolean | null;
   cancel_at?: string | null;
   current_period_end?: string | null;
+  billing_term?: string | null;
+  created_at?: string | null;
 };
+
+/** The day a waiting Cohort seat ends a 12-month plan begun before it: Stripe keeps the plan's own end, so its row does
+ *  not say (checkout/pro-until-cohort.ts). Null for every other plan. */
+export async function seatEndOf(
+  studentClerkId: string,
+  plan: Partial<SubRow>
+): Promise<string | null> {
+  if (plan.billing_term !== "year" || !plan.created_at) return null;
+  const { seatEndsYear } = await import("@/lib/checkout/pro-until-cohort");
+  const at = await seatEndsYear(studentClerkId, Date.parse(plan.created_at)).catch(() => null);
+  // canceled by the family for an earlier day: that day stands
+  const own = plan.cancel_at ?? (plan.cancel_at_period_end ? plan.current_period_end : null);
+  return at && !(own && Date.parse(own) < Date.parse(at)) ? at : null;
+}
 type SeatRow = {
   id?: string;
   status: string | null;
@@ -84,13 +102,16 @@ export async function billingSource(
   db: UntypedAdmin,
   studentClerkId: string,
   viewer: Viewer,
-  payerOf: (customerId: string, viewer: Viewer) => Promise<boolean> = isPayer
+  payerOf: (customerId: string, viewer: Viewer) => Promise<boolean> = isPayer,
+  seatEnd: typeof seatEndOf = seatEndOf
 ): Promise<BillingSource> {
   const [plans, reserved] = await Promise.all([
     // A family can hold more than one row (an ended plan and a new one): the newest with a customer.
     db
       .from("subscriptions")
-      .select("status, stripe_customer_id, cancel_at_period_end, cancel_at, current_period_end")
+      .select(
+        "status, stripe_customer_id, cancel_at_period_end, cancel_at, current_period_end, billing_term, created_at"
+      )
       .eq("user_id", studentClerkId)
       .order("created_at", { ascending: false }),
     db
@@ -110,7 +131,9 @@ export async function billingSource(
   const renewing = LIVE_SUBSCRIPTION_STATUSES.has(status ?? "");
   const endsAt = !renewing
     ? null
-    : (plan?.cancel_at ?? (plan?.cancel_at_period_end ? (plan.current_period_end ?? null) : null));
+    : ((await seatEnd(studentClerkId, plan!)) ??
+      plan?.cancel_at ??
+      (plan?.cancel_at_period_end ? (plan.current_period_end ?? null) : null));
   const planCustomer = pickStripeCustomer(rows);
   const placeholder = !!planCustomer && isPlaceholderCustomer(planCustomer);
   const paysPlan = !planCustomer
@@ -137,6 +160,7 @@ export async function billingSource(
     paysSeat: held.some((s) => s.status !== "cancelled" && paidBy(s, viewer.clerkId)),
     seatId: owed?.id ?? null,
     endsAt,
+    once: renewing && plan?.billing_term === "year",
     classWords: inClass ? classWords(inClass.program_id ?? null) : null,
   };
 

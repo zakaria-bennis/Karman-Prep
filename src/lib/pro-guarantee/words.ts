@@ -149,7 +149,7 @@ export const PRO_WORDS = {
   noStartButton: "Upload score report",
   /** Beside a Cohort seat that opens before the days this guarantee needs. */
   cohortFirst:
-    "Your Cohort opens before the Pro guarantee could be reached. The Cohort has its own guarantee, and it shows here once your Cohort opens.",
+    "Your Cohort opens before the Pro guarantee could be reached. The Cohort has its own guarantee.",
   claim: {
     title: "Your claim",
     reached: "You reached your target. Well done.",
