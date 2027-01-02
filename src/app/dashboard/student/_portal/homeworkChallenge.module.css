@@ -228,6 +228,10 @@
 }
 
 @media (max-width: 349px) {
+  .card p {
+    text-wrap: balance;
+  }
+
   .small {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

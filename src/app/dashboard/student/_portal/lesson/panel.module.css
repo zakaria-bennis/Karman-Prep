@@ -12,6 +12,13 @@
   min-height: 420px;
 }
 
+/* a phone, under the film: as tall as the button and the two rows that come, so what follows keeps its place */
+@media (max-width: 699px) {
+  .waiting[data-under] {
+    min-height: 184px;
+  }
+}
+
 .missing {
   padding: 12px;
   opacity: 0.8;
