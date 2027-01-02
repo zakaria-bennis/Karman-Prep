@@ -46,10 +46,26 @@
   .ks.lit .pv-hero .pg-say h1 {
     font-size: min(9.2vw, 34px);
   }
-  /* the calendar's card is as tall as the calendar with one session booked, so nothing under it moves when that
-     happens, and no taller: it ended in an empty stretch under Confirm */
+  /* the calendar's card keeps nearly its height while it loads and ends right under Confirm, with the same room there
+     as at its sides: it ended in an empty stretch */
   .ks .pv-cal {
-    min-height: 786px;
+    min-height: min(655px + 18vw, 730px);
+  }
+  /* the times come to rest on whole rows, and the next row fades out softly under them, as the site's other lists do.
+     Once a session is booked its line takes the place of one row, so the card never grows or shrinks */
+  .ks .pv-cal ul {
+    max-height: 190px;
+    padding-bottom: 22px;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: 2px;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  }
+  .ks .pv-cal p + ul {
+    max-height: 139px;
+  }
+  .ks .pv-cal ul > li {
+    scroll-snap-align: start;
   }
   .ks .pv-cal input {
     text-overflow: ellipsis;

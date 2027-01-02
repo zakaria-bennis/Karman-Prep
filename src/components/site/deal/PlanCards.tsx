@@ -15,8 +15,8 @@
 //   one), its two dates on two lines, and the scholarship badge (its room is kept when a cohort has none). Pressing
 //   the badge dims the page and opens a small placard about the scholarship; it closes on a click anywhere,
 //   its X, or Escape. Tapping the fox in it sets off a small celebration instead.
-// Words and numbers arrive as props from pricing-data.ts. Styles: plan-colors.css, plan-cards.css and plan-world.css;
-// on a phone also plan-phone.css, which comes with the cards wherever they stand.
+// Words and numbers arrive as props from pricing-data.ts. Styles: plan-colors.css, plan-cards.css and plan-world.css
+// (its last part is the phone's).
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Fox } from "@/components/portal/Fox";
 import { pickWithArrows } from "@/components/site/arrow-keys";
@@ -25,7 +25,6 @@ import { Confetti } from "@/components/site/private/FoxCheer";
 import { compareGenerosity, isPlanId } from "@/lib/plans/catalog";
 import { BilledNote } from "./BilledNote";
 import type { PriceAward, PricePlan, PriceProps } from "./pricing-data";
-import "./plan-phone.css";
 
 function Check() {
   return (

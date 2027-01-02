@@ -13,16 +13,6 @@
     );
   }
 
-  /* a tap answers at once, with the page's own sign of it and not the browser's gray box */
-  .ks :is(a, button, summary, label) {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  .ks :is(.sheet nav, .ft .col, .ft-legal) a:active,
-  .ks :is(.ft .motion, .ft-social a, .lk, .more, .fpt-link):active {
-    opacity: 0.6;
-  }
-
   /* the main button: as wide as the words above it, its own words in one line in the middle. Home and the pages that
      carry `sells` (Pricing, the Program, Private tutoring, the free practice test) */
   .ks.lit:is(.page-home.page-home, .sells.sells) main .btn:not(.ftc .btn, .pz-go),
@@ -54,21 +44,16 @@
     gap: 12px;
   }
 
-  /* the foot: every line is high enough for a finger. Each list stands right under the one before it, the icons share
-     their line with the motion button, and the water is a little shorter, so the whole is no taller than it was */
+  /* the foot: every line is high enough for a finger, and each pair of headings shares a line. The icons share theirs
+     with the motion button and the water is a little shorter, so little height is added. As much sky over the big
+     Karman as water under it */
   .ks .ft {
-    grid-template-rows: auto 25vw auto;
-    padding-top: 8px;
+    grid-template-rows: auto 30.5vw auto;
+    padding-top: 4px;
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
   .ks .ft-cols {
-    display: block;
-    columns: 2;
-    column-gap: 20px;
-  }
-  .ks .ft .col {
-    break-inside: avoid;
-    padding-bottom: 8px;
+    gap: 4px 20px;
   }
   .ks .ft .col .h {
     margin-bottom: 0;
@@ -83,7 +68,7 @@
   .ks .ft .ft-base {
     justify-content: space-between;
     gap: 0 12px;
-    padding: 9vw 0 0;
+    padding: 3vw 0 0;
   }
   .ks .ft .ft-social {
     gap: 0;
