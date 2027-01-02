@@ -146,6 +146,7 @@
   .ks .rs-pick button {
     grid-template-columns: 58px minmax(0, 150px);
     justify-content: center;
+    justify-items: start;
     align-items: center;
     gap: 10px;
     padding: 12px 10px;
