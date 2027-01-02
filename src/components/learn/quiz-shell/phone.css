@@ -165,8 +165,15 @@
 
 /* ---- a table too wide for the phone ---- */
 /* Squeezed to its narrowest, a long heading stood on ten lines and its row filled the screen before the first value.
-   It already slides, so a column may be as wide as its heading, up to about half the screen. */
-[data-layout="compact"] [data-swipe-line] + figure th[scope="col"]:not(:first-child) > span {
+   It already slides, so a column may be as wide as its heading, up to about half the screen. Only at the full size a
+   sliding table keeps: every smaller step is measured without this (figures/table-fit.ts), so a table that would fit
+   never stays sliding. */
+[data-layout="compact"]
+  [data-swipe-line]
+  + figure
+  table[style*="--table-pad: 16px"]
+  th[scope="col"]:not(:first-child)
+  > span {
   display: block;
   width: max-content;
   max-width: 10rem;
@@ -174,7 +181,7 @@
 }
 
 @media (max-width: 374px) {
-  [data-layout="compact"] [data-swipe-line] + figure :is(th, td) {
+  [data-layout="compact"] [data-swipe-line] + figure table[style*="--table-pad: 16px"] :is(th, td) {
     padding-inline: 12px;
   }
 }
