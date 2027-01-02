@@ -16,7 +16,8 @@ export default async function ParentDashboardLayout({ children }: { children: Re
 
   const role = await resolveEffectiveRole(userId);
   if (role !== "parent" && role !== "admin") {
-    redirect("/dashboard/student");
+    // a new account with no record is asked who it is for (/portal); it was made a student's here
+    redirect(role ? "/dashboard/student" : "/portal");
   }
 
   return (

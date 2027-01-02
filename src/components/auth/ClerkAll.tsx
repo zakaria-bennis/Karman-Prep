@@ -5,7 +5,7 @@
 // the parts of the page that no longer ask Clerk themselves. The look comes from the server, through the root
 // layout: read here, it would bring every theme Clerk sells to each signed-in page (9 KB as it travels).
 import { useEffect, type ReactNode } from "react";
-import { AFTER_SIGN_OUT, isLeaving, signOutFully, signedOutNow } from "@/lib/auth/sign-out";
+import { afterTheirs, isLeaving, signOutFully, signedOutNow } from "@/lib/auth/sign-out";
 import {
   useAuth,
   useClerk,
@@ -36,7 +36,7 @@ function TellWho() {
   const { sessionId: session, userId } = useAuth();
   useEffect(() => {
     if (!isLoaded || window.karmanLeaves) return;
-    if (isLeaving(session)) void signOutFully(clerk, AFTER_SIGN_OUT, () => {});
+    if (isLeaving(session)) void signOutFully(clerk, afterTheirs(), () => {});
     else signedOutNow(userId ?? null);
   }, [isLoaded, session, userId, clerk]);
   return null;
