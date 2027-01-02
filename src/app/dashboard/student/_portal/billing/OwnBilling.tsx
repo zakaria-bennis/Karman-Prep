@@ -68,6 +68,7 @@ export function OwnBilling({
   child,
   real,
   dark,
+  onRead,
   fallback,
   extra,
 }: {
@@ -75,6 +76,8 @@ export function OwnBilling({
   child?: string;
   real: boolean;
   dark: boolean;
+  /** It has come, or could not be read: what stands under it can be drawn where it will stay. */
+  onRead?: () => void;
   /** The plain Plan card: shown while the billing loads, and when there is none to show. */
   fallback: ReactNode;
   /** The way on that belongs to the sentence above the page (a class not running): on the Plan card, as on `fallback`. */
@@ -82,6 +85,12 @@ export function OwnBilling({
 }) {
   const still = useStill();
   const [view, setView] = useState<BillingView | null>(real ? null : STAND_IN);
+  // asked and answered, even with nothing to show or a failure
+  const [came, setCame] = useState(!real);
+  useEffect(() => {
+    if (came) onRead?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- said once, as it comes
+  }, [came]);
   const [step, setStep] = useState<"page" | "cancel" | "card">("page");
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [note, setNote] = useState("");
@@ -103,7 +112,8 @@ export function OwnBilling({
         if (r.ok) setView(r.view);
         else setSaid({ tone: "problem", text: r.error });
       })
-      .catch(() => live && setSaid({ tone: "problem", text: WORDS.trouble }));
+      .catch(() => live && setSaid({ tone: "problem", text: WORDS.trouble }))
+      .finally(() => live && setCame(true));
     return () => {
       live = false;
     };

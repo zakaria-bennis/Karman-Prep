@@ -523,7 +523,7 @@
   /* quiet's fills, one visible step apart: at rest, under the mouse, pressed. In light mode the white
      edge alone can vanish on pale glass, so quiet rests on a faint ink fill */
   --kit-quiet-rest: color-mix(in srgb, var(--kit-ink) 6%, transparent);
-  --kit-quiet-hover: color-mix(in srgb, var(--kit-ink) 10%, transparent);
+  --kit-quiet-hover: color-mix(in srgb, var(--kit-ink) 12%, transparent);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -557,7 +557,7 @@
   --kit-ink: var(--ink, #f6f1e8);
   --kit-edge: var(--lens-edge, rgb(255 255 255 / 0.32));
   --kit-quiet-rest: transparent;
-  --kit-quiet-hover: var(--hover, color-mix(in srgb, var(--kit-ink) 8%, transparent));
+  --kit-quiet-hover: color-mix(in srgb, var(--kit-ink) 10%, transparent);
 }
 
 .go.go {
@@ -571,7 +571,7 @@
   padding: 0 16px 0 18px;
   background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0)) var(--kit-go);
   box-shadow: 0 2px 20px -4px color-mix(in srgb, var(--kit-go) 70%, transparent);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -581,14 +581,7 @@
   stroke-width: 2.4;
 }
 
-/* on a phone: the three sizes of words (13, 16, 20), and on the narrowest ones the words get the room the sides
-   had, so a button stays on one line (founder, 2027-01-01) */
-@media (max-width: 699px) {
-  .go.go.start {
-    font-size: 16px;
-  }
-}
-
+/* on the narrowest phones the words get the room the sides had, so a button stays on one line (founder, 2027-01-01) */
 @media (max-width: 359px) {
   .go.go,
   .quiet.quiet,
@@ -613,6 +606,10 @@
 
 /* hover is for a mouse: on a touch screen it would stick after the tap */
 @media (hover: hover) and (pointer: fine) {
+  :is(.go, .quiet, .danger):hover {
+    transition-duration: 0.1s;
+  }
+
   .go:hover:not(:disabled, [aria-busy="true"]) {
     filter: brightness(1.08);
   }

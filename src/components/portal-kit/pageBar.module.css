@@ -12,7 +12,7 @@
   width: fit-content;
   max-width: 100%;
   height: 34px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--glass, var(--pane));
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -31,7 +31,7 @@
   height: 34px;
   padding: 0 14px 0 8px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 12px;
   background: none;
   color: inherit;
   font: inherit;
@@ -68,6 +68,8 @@
 @media (hover: hover) and (pointer: fine) {
   .bar .back:hover {
     color: var(--ink);
+    background: var(--over, color-mix(in srgb, var(--ink) 10%, transparent));
+    transition-duration: 0.1s;
   }
 }
 
@@ -133,14 +135,6 @@
   margin: 0;
   text-align: center;
   text-indent: 0;
-}
-
-/* a phone's corners are 10, 12, 16 and 24 (DESIGN.md 5) */
-@media (max-width: 699px) {
-  .bar,
-  .bar .back {
-    border-radius: 12px;
-  }
 }
 
 /* while the screen is not known both bars are drawn, and the screen's own width shows one (Heading.tsx) */

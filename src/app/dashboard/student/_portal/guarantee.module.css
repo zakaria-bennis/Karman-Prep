@@ -210,3 +210,26 @@ ul.rings {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ---- a phone ---- */
+@media (max-width: 699px) {
+  .send {
+    justify-self: stretch;
+  }
+
+  .note,
+  .foot {
+    font-size: 16px;
+  }
+
+  .terms {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .then output {
+    flex: none;
+  }
+}

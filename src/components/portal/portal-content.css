@@ -66,7 +66,6 @@
   min-height: 58px;
   padding: 9px 0;
   border-top: 1px solid var(--line);
-  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .kp-sec-h + .kp-row {
   border-top: 0;
@@ -98,8 +97,13 @@
   color: var(--late);
 }
 @media (hover: hover) and (pointer: fine) {
+  /* the tint reaches 12 past the words on both sides; nothing moves (DESIGN.md 16) */
   a.kp-row:hover {
-    transform: translateX(4px);
+    --over: color-mix(in srgb, var(--ink) 8%, transparent);
+    background: var(--over);
+    box-shadow:
+      -12px 0 0 var(--over),
+      12px 0 0 var(--over);
   }
 }
 .kp-more {
@@ -197,9 +201,6 @@
   transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @media (hover: hover) and (pointer: fine) {
-  .kp-cta:hover {
-    transform: translateY(-1px);
-  }
   .kp-cta:hover .kp-chev {
     transform: translateX(3px);
   }

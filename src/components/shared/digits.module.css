@@ -1,0 +1,59 @@
+/* A number that changes and holds still (Digits.tsx). Its longest value is laid under it, unseen, in the same font:
+   that is the room it has, so a wider number never pushes what stands beside it. */
+.digits {
+  display: inline-grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums lining-nums;
+  /* a colon or a comma closer to a 1 than to a 0 would move the rest */
+  font-kerning: none;
+  white-space: nowrap;
+}
+
+.digits > * {
+  grid-area: 1 / 1;
+}
+
+.digits[data-room]::after {
+  content: attr(data-room);
+  grid-area: 1 / 1;
+}
+
+.digits[data-room]::after,
+.room {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* a font without equal digits: each one in a box as wide as the widest of the ten, which are stacked in it, unseen */
+.box {
+  display: inline-grid;
+  justify-items: center;
+  font-style: inherit;
+}
+
+.box > span {
+  grid-area: 1 / 1;
+}
+
+.box::after {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  grid-area: 1 / 1;
+  height: 0;
+  overflow: hidden;
+  white-space: pre;
+  visibility: hidden;
+}
+
+.mark {
+  font-style: inherit;
+}
+
+.mark::after {
+  content: attr(data-mark);
+}
+
+.plain,
+.mark::after {
+  white-space: pre;
+}

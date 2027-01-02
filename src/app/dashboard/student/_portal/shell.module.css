@@ -24,6 +24,8 @@
   --rail-lens: rgb(29 26 34 / 0.1);
   --rail-edge: rgb(29 26 34 / 0.1);
   --hover: rgb(255 255 255 / 0.13);
+  /* what every shared piece shows under the mouse: a tenth of the ink, by day and by night (DESIGN.md 16) */
+  --over: color-mix(in srgb, var(--ink) 10%, transparent);
   --halo: rgb(255 250 240 / 0.85);
   --on-ink: #fffdf8;
   --veil: rgb(255 251 244 / 0.62);
@@ -75,8 +77,8 @@
 }
 
 .shell :focus-visible {
-  outline: 2px solid var(--focus-ink, var(--ink));
-  outline-offset: 2px;
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
 }
 
 /* a heading takes the focus so a screen reader says where it is; nothing to press, so no ring, which ran through the
@@ -719,11 +721,10 @@
   zoom: var(--text-k, 1);
 }
 
-/* a phone's corners are 10, 12, 16 and 24 (DESIGN.md 5) */
-@media (max-width: 699px) {
-  .title.title,
-  .forth.forth {
-    border-radius: 12px;
+/* an iPad: the page stands 24 in from its sides, where a phone has 12 (DESIGN.md 16) */
+@media (min-width: 700px) {
+  .main {
+    padding-inline: 24px;
   }
 }
 
@@ -733,7 +734,7 @@
   max-width: 100%;
   margin: 0;
   padding: 0 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -751,7 +752,7 @@
   justify-self: start;
   height: 34px;
   padding: 0 14px 0 8px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--glass);
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);
@@ -831,6 +832,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .shell .forth:hover {
+    background: linear-gradient(var(--over) 0 0), var(--glass);
+  }
+
   .forth:hover svg {
     transform: translateX(3px);
   }
@@ -909,7 +914,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .row:hover {
-    background: var(--hover);
+    background: var(--over);
   }
 }
 
@@ -1052,7 +1057,7 @@
   }
 
   .who small {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     opacity: 0.8;
   }
@@ -1161,14 +1166,14 @@
     opacity: 0;
   }
 
-  /* the page starts one gap to the right of the closed rail; the open rail lies over it, so nothing
-     on the page moves */
+  /* the page starts 24 to the right of the closed rail (12 + 72 + 24) and stops 24 from the window's edge; the
+     open rail lies over it, so nothing on the page moves. It grows to 1800 wide, which fills a 1920 screen (at
+     1680 that had a hole at its right); past that it stands in the middle of the window, the same room on
+     both sides */
   .main {
+    --side: calc((100% - 1800px) / 2);
     gap: 16px;
-    /* past this it stands in the middle; at 1680 a 1920 window had a hole at its right */
-    max-width: 1920px;
-    margin-inline: auto;
-    padding: 0 16px 16px calc(12px + 72px + 16px);
+    padding: 0 max(24px, min(var(--side), 100% - 108px - 1800px)) 16px max(108px, var(--side));
   }
 
   .shell[data-mode="dark"] .nav:not([data-open]) {
@@ -1330,7 +1335,7 @@
 
 @media (min-width: 960px) and (hover: hover) {
   .nav :is(.item, .who) {
-    font-size: 15px;
+    font-size: 16px;
   }
 }
 

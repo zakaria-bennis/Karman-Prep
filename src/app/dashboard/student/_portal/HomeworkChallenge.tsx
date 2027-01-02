@@ -28,6 +28,7 @@ import { CHALLENGE_MINUTES } from "@/lib/study-plan/minutes";
 import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
+import parts from "./todayParts.module.css";
 import { usePortalData, useStreak } from "./portalData";
 import { useScreenClear } from "./tour/tourStore";
 
@@ -241,7 +242,9 @@ export function ChallengeFlight({
             <span className={styles.shade} aria-hidden="true" />
             {/* the words stand in the sky at the top, and the choice at the foot, over the rooftops */}
             <h2 data-rise>Challenge question</h2>
-            <p data-rise>1 question per section to get the ball rolling</p>
+            <p data-rise style={{ textWrap: "balance" }}>
+              1 question per section to get the ball rolling
+            </p>
             <span className={styles.room} />
             <p className={styles.streak} data-rise>
               {streak > 0 ? (
@@ -299,7 +302,12 @@ export function ChallengeCard({
     };
   }, []);
   return (
-    <div ref={ref} className={`${styles.small} ${big ? `${BIG} ${styles.first}` : ""}`} data-in>
+    <div
+      ref={ref}
+      className={`${styles.small} ${parts.challenge} ${big ? `${BIG} ${styles.first}` : ""}`}
+      data-first={big || undefined}
+      data-in
+    >
       <Mark size={big ? 52 : 40} />
       <p>
         <b>Challenge {big && <small className={TIME}>{about(CHALLENGE_MINUTES)} min</small>}</b>

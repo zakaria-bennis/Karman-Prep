@@ -1,9 +1,18 @@
 /*
- * What every sheet is on a phone (SheetPhone.tsx). A portal's own sheet keeps its box, its glass and its look on
- * a laptop; on a phone it takes this class as well: it lies on the bottom edge, as wide as the screen, with
- * corners 24 above, clear of the home line, and its words scroll inside it while the page behind stays put.
+ * What every sheet is (SheetPhone.tsx). On a phone it lies on the bottom edge (.phone), as wide as the screen, with
+ * corners 24 above, clear of the home line, and its words scroll inside it while the page behind stays put. From 700
+ * up it is a window in the middle (.wide), never a strip across the foot of a laptop (DESIGN.md 16).
  * Doubled, so it wins whichever file the browser reads last.
  */
+/* the page behind stands still; a scroll bar that took room keeps it, so nothing shifts as a window opens */
+:global(html[data-sheet-open]) {
+  overflow: hidden;
+}
+
+:global(html[data-sheet-open="bar"]) {
+  scrollbar-gutter: stable;
+}
+
 .grip {
   display: none;
 }
@@ -50,11 +59,27 @@
     background: color-mix(in srgb, var(--ink, #888) 36%, transparent);
     translate: -50% 0;
   }
+}
 
-  /* nothing behind an open sheet scrolls */
-  :global(html[data-sheet-open]) {
-    overflow: hidden;
+/* `--sheet`: how wide it is, 280 to 560 by what it holds */
+@media (min-width: 700px) {
+  .wide.wide {
+    position: fixed;
+    inset: 0;
+    width: min(var(--sheet, 440px), calc(100vw - 48px));
+    height: fit-content;
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    padding: 24px;
+    overflow: auto;
+    border-radius: 24px;
+    overscroll-behavior: contain;
   }
+}
+
+.wide.wide:focus,
+.phone.phone:focus {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -46,9 +46,9 @@ export default function TutorMoon({
     if (!el || taken || n < 2) return;
     let timer: ReturnType<typeof setInterval> | undefined;
     const io = new IntersectionObserver(
-      ([e]) => {
+      (all) => {
         clearInterval(timer);
-        timer = e.isIntersecting
+        timer = all[all.length - 1].isIntersecting
           ? setInterval(() => {
               if (!document.hidden && !from.current && !still())
                 setAt(({ up }) => ({ up: (up + 1) % n, gone: up }));

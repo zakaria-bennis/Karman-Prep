@@ -502,3 +502,29 @@
     transition: none;
   }
 }
+/* A phone: the one button shape, and a first card that ends on the first screen */
+@media (max-width: 699.98px) {
+  .title {
+    font-size: 28px;
+  }
+  .hero {
+    gap: 16px;
+  }
+  .page .name {
+    font-size: 44px;
+  }
+  .act > :first-child {
+    border-radius: 14px;
+  }
+  .act > .until {
+    border-radius: 0;
+  }
+  .test button {
+    border-radius: 12px;
+  }
+}
+@media (max-width: 374px) {
+  .hero {
+    padding: 20px 12px 16px;
+  }
+}

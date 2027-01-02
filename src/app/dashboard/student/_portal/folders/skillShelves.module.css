@@ -298,3 +298,22 @@
   backface-visibility: hidden;
   will-change: transform;
 }
+
+/* a phone: the words are its three sizes, and Start is as tall as a finger needs */
+@media (max-width: 699px) {
+  .text b {
+    font-size: 13px;
+  }
+
+  .title b {
+    font-size: 16px;
+  }
+
+  .title small {
+    font-size: 13px;
+  }
+
+  .start.start {
+    min-height: 44px;
+  }
+}

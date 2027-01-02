@@ -5,6 +5,7 @@
 // student's light or dark from the page's own `data-kp-mode`, set before the first paint (portal-mode.ts);
 // no script of its own, which React would warn about when it draws this on the browser side.
 import { usePathname, useSearchParams } from "next/navigation";
+import { nameVars } from "@/components/portal-kit/LoadingWide";
 import { shapeOf } from "@/components/portal-kit/loadingShapes";
 import { portalFontVars } from "@/components/portal/fonts";
 import { LoadingLogo } from "@/components/shared/LoadingLogo";
@@ -20,7 +21,7 @@ export default function Loading() {
   const tab = q?.get("page") || "today";
   const hero = tab === "library" && !PLACE_KEYS.some((k) => q?.has(k));
   const at = usePathname() !== "/dashboard/student" ? "page" : hero ? "hero" : tab;
-  const { name } = shapeOf("student", at);
+  const shape = shapeOf("student", at);
   return (
     <div className={`kp-shell ${portalFontVars} ${shell.shell}`} data-mode="auto">
       <div className={`${lib.glass} ${l.menu}`} aria-hidden="true" />
@@ -28,8 +29,8 @@ export default function Loading() {
         <div className={shell.crumbs}>
           <span
             className={`${shell.title} ${l.title}`}
-            style={{ "--name": `${name}px` } as object}
-            data-none={name ? undefined : ""}
+            style={nameVars(shape)}
+            data-none={shape.name ? undefined : ""}
             aria-hidden="true"
             data-wait-fade
           />

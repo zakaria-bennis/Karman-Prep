@@ -24,9 +24,13 @@
 }
 
 /* the Library's own name is written on its picture */
-@media (max-width: 699px) {
-  .title[data-none] {
-    visibility: hidden;
+.title[data-none] {
+  visibility: hidden;
+}
+
+@media (min-width: 700px) {
+  .title {
+    width: var(--name-pad, 92px);
   }
 }
 
@@ -34,17 +38,29 @@
   .menu.menu {
     top: 12px;
     right: auto;
-    bottom: 12px;
+    bottom: auto;
     width: 72px;
-    height: auto;
+    /* its six places, 48 tall and 4 apart, with 12 round them */
+    height: 332px;
     max-width: none;
     margin: 0;
     border-radius: 28px;
   }
 
+  /* and the account's own piece of glass at the foot (shell.module.css: the closed rail is two) */
+  .menu.menu::after {
+    content: "";
+    position: absolute;
+    top: calc(100dvh - 96px);
+    left: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 28px;
+    background: inherit;
+    box-shadow: inherit;
+  }
+
   .title {
-    width: 190px;
-    height: 56px;
-    border-radius: 14px;
+    width: var(--name-desk, 92px);
   }
 }

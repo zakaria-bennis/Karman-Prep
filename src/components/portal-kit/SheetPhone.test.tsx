@@ -59,3 +59,41 @@ it("does none of it on a laptop", () => {
   pull(100, 500);
   expect(close).not.toHaveBeenCalled();
 });
+
+const Window = ({ onClose, name = "One" }: { onClose: () => void; name?: string }) => (
+  <div role="dialog" aria-label={name}>
+    <SheetPhone onClose={onClose} />
+    <button type="button">{name} first</button>
+    <button type="button">{name} last</button>
+  </div>
+);
+
+it("takes the keyboard in, keeps Tab inside and gives the focus back", () => {
+  // jsdom lays nothing out, so everything would count as hidden
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([1] as unknown as DOMRectList);
+  render(<button type="button">Open</button>);
+  const opener = screen.getByText("Open");
+  opener.focus();
+  const shown = render(<Window onClose={() => {}} />);
+  const box = screen.getByRole("dialog");
+  expect(document.activeElement).toBe(box);
+  fireEvent.keyDown(box, { key: "Tab" });
+  expect(document.activeElement).toBe(screen.getByText("One first"));
+  fireEvent.keyDown(box, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(screen.getByText("One last"));
+  fireEvent.keyDown(box, { key: "Tab" });
+  expect(document.activeElement).toBe(screen.getByText("One first"));
+  shown.unmount();
+  expect(document.activeElement).toBe(opener);
+  vi.restoreAllMocks();
+});
+
+it("closes only the window on top at Escape", () => {
+  const under = vi.fn();
+  const top = vi.fn();
+  render(<Window onClose={under} />);
+  render(<Window onClose={top} name="Two" />);
+  fireEvent.keyDown(screen.getByText("Two first"), { key: "Escape" });
+  expect(top).toHaveBeenCalledTimes(1);
+  expect(under).not.toHaveBeenCalled();
+});

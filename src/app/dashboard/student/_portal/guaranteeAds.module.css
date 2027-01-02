@@ -424,3 +424,10 @@
     transition: none;
   }
 }
+
+/* a phone: clear of the small arrow at the end of its row (settings.module.css) */
+@media (max-width: 699px) {
+  .chip {
+    right: 34px;
+  }
+}

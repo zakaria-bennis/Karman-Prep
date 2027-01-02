@@ -86,19 +86,46 @@ export function useEscapeStat(inStat: boolean, dir: { current: number }, close: 
 export function useAccountMenu(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
+    const mine = (at: EventTarget | null) => !!(at as Element | null)?.closest?.("[data-account]");
     const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      close();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        // the keyboard goes back to the button that opened it, not to the top of the page
+        if (mine(document.activeElement))
+          document.querySelector<HTMLElement>("button[data-account][aria-expanded]")?.focus();
+        return close();
+      }
+      if (!/^(Arrow(Up|Down)|Home|End)$/.test(e.key) || !mine(e.target)) return;
+      // the arrows go through the menu and round its ends, as in every menu of a computer
+      const items = [
+        ...document.querySelectorAll<HTMLElement>(
+          "[role='menu'][data-account] :is(a, button):not(:disabled)"
+        ),
+      ];
+      if (!items.length) return;
+      e.preventDefault();
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const last = items.length - 1;
+      const down = e.key === "ArrowDown";
+      const next =
+        e.key === "Home" || (down && at === last)
+          ? 0
+          : e.key === "End" || (e.key === "ArrowUp" && at <= 0)
+            ? last
+            : at + (down ? 1 : -1);
+      items[next].focus();
     };
-    const away = (e: PointerEvent) => {
-      if (!(e.target as Element).closest("[data-account]")) close();
+    // a press or the keyboard somewhere else: it was left
+    const away = (e: Event) => {
+      if (!mine(e.target)) close();
     };
     window.addEventListener("keydown", key, true);
     window.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
     return () => {
       window.removeEventListener("keydown", key, true);
       window.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
