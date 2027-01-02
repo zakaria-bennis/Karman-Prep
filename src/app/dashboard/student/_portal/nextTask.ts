@@ -6,7 +6,13 @@
 //   startAtHome  asks the home page for one; the portal turns to it (Shell.tsx), and it starts it
 import { useSyncExternalStore } from "react";
 import { isLocked } from "@/lib/portal/locks";
-import { about } from "@/lib/study-plan/summary";
+import {
+  CARDS_MINUTES,
+  CHALLENGE_MINUTES,
+  DAILY_MINUTES,
+  taskMinutes,
+} from "@/lib/study-plan/minutes";
+import { about, minutesOf as workMinutes } from "@/lib/study-plan/summary";
 import type { Work } from "./homeworkData";
 import { DAILY, keyOf, startOf } from "./homeworkStart";
 import { usePortalData } from "./portalData";
@@ -22,19 +28,17 @@ export const CHALLENGE = "challenge";
 export const dailyLocked = (data: Pick<PortalData, "planId" | "access" | "begun">) =>
   isLocked("questions", data.planId, data.access) && !data.begun?.daily;
 
-export type Task = { id: string; name: string; minutes: number };
+export type Task = { id: string; name: string; minutes: number; lesson?: true };
 
-/** About how long a piece takes. One that does not say how many questions it has, like a cohort post, is
- *  0; a task of the study plan is never less than a few minutes. */
-export const minutesOf = (w: Work) =>
-  w.sort === "cards"
-    ? 4
-    : w.sort === "trial"
-      ? 20
-      : (parseInt(w.much, 10) || 0) * 1.3 || (w.task ? 6 : 0);
-/** The Daily 10 is ten questions, the Challenge two hard ones. */
-export const DAILY_MINUTES = 13;
-export const CHALLENGE_MINUTES = 4;
+/** About how long a piece takes, as the plan, the emails and the Library say it (study-plan/minutes.ts): Today once
+ *  counted less for the same piece, and its total was short. One that does not say how many questions it has,
+ *  like a cohort post, is 0. */
+export const minutesOf = (w: Work) => {
+  if (w.task) return taskMinutes(w.task);
+  if (w.sort === "cards") return CARDS_MINUTES;
+  if (w.sort === "trial") return 20;
+  return parseInt(w.much, 10) ? workMinutes({ much: w.much, task: undefined }) : 0;
+};
 
 /** Free's questions are used up and this piece asks some. One half done that a wider plan began can be finished. */
 export const asksOut = (w: Work, out: boolean) =>
@@ -76,7 +80,13 @@ export function tasksLeft({
     .filter((w) => w.state === "todo" || w.state === "missing")
     .filter((w) => starts(w) && !held(w, out));
   const tasks = (list: readonly Work[]) =>
-    list.map((w) => ({ id: w.id, name: w.name, minutes: minutesOf(w) }));
+    list.map((w) => ({
+      id: w.id,
+      name: w.name,
+      minutes: minutesOf(w),
+      // its skill's set has the same name and another length
+      ...(w.task?.type === "lesson" ? { lesson: true as const } : {}),
+    }));
   return [
     ...tasks(pieces.filter((w) => w.className && !laterExam(w))),
     ...(challengeDone ? [] : [{ id: CHALLENGE, name: "Challenge", minutes: CHALLENGE_MINUTES }]),
@@ -93,6 +103,7 @@ export const stepTo = (task: Task | undefined, go: (id: string) => void): NextSt
     ? {
         name: task.name,
         ...(task.minutes ? { minutes: about(task.minutes) } : {}),
+        ...(task.lesson ? { lesson: true } : {}),
         go: () => go(task.id),
       }
     : null;

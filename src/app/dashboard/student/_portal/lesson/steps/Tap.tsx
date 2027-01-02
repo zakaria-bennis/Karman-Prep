@@ -7,10 +7,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useRef, useState } from "react";
 import type { TapStep } from "@/lib/lessons/steps";
 import { LessonText, Runs } from "../LessonText";
-import { cased, piecesOf, plainOf } from "../words";
-import { HOLD, SHAKE, feel, useLater, useSprings } from "./kit";
+import { cased, piecesOf, plainOf, type Word } from "../words";
+import { HOLD, SHAKE, feel, marksInWords, useLater, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
+
+const textOf = (words: Word[]) => words.map((w) => w.runs.map((r) => r.value).join("")).join(" ");
 
 export function Tap({ step, right, wrong }: StepProps<TapStep>) {
   const { still, slide, pop, shake } = useSprings();
@@ -55,6 +57,12 @@ export function Tap({ step, right, wrong }: StepProps<TapStep>) {
   return (
     <p
       ref={root}
+      role="group"
+      aria-label={
+        chunks
+          ? "Arrow keys go from piece to piece, Enter takes one"
+          : "Arrow keys go from word to word, Enter takes one"
+      }
       className={s.sentence}
       data-tap={chunks ? "pieces" : "words"}
       data-long={step.text.length > 150 || undefined}
@@ -73,7 +81,16 @@ export function Tap({ step, right, wrong }: StepProps<TapStep>) {
               role="button"
               tabIndex={done ? -1 : i === stop ? 0 : -1}
               data-piece={i}
-              aria-label={fixed ? plainOf(fix) : undefined}
+              aria-label={
+                fixed
+                  ? plainOf(fix)
+                  : !gone &&
+                      p.words.length < 3 &&
+                      p.words.every((w) => w.runs.every((r) => r.kind === "text")) &&
+                      /[,;:]$/.test(textOf(p.words))
+                    ? marksInWords(textOf(p.words))
+                    : undefined
+              }
               aria-disabled={done || undefined}
               className={s.piece}
               data-gone={gone || undefined}

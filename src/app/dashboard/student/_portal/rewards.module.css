@@ -483,7 +483,14 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
     align-items: center;
-    grid-column: 1 / -1;
+    /* between the cards and the pair: left to itself it fell between coins and characters, with a hole beside
+       the coins */
+    grid-area: 3 / 1 / auto / -1;
+  }
+
+  .rewards > .left,
+  .rewards > .cast {
+    grid-row: 4;
   }
 }
 
@@ -562,6 +569,8 @@
 
   /* five pages, one of them a long word: the names are a little smaller */
   .rewards .tabs button {
+    /* each as wide as its word: of five equal ones, "Characters" had no room at its sides */
+    flex: 1 1 auto;
     padding: 0 4px;
     font-size: 13px;
   }
@@ -591,5 +600,17 @@
 
   .rewards .price:active:not(:disabled) {
     transform: none;
+  }
+}
+
+/* the narrowest phones: "1 every 2 weeks" stopped at the card's very edge */
+@media (max-width: 359px) {
+  .pass .buy {
+    gap: 0 8px;
+  }
+
+  .rewards .pass .price {
+    padding: 0 10px;
+    gap: 5px;
   }
 }

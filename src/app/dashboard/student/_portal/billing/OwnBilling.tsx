@@ -321,7 +321,8 @@ export function OwnBilling({
       <Row name={WORDS.paidThrough} value={dayOf(view.paidThrough)} />
     ) : (
       <Row
-        name={WORDS.next}
+        name={view.status === "trialing" ? WORDS.first : WORDS.next}
+        note={view.status === "trialing" && !child ? WORDS.freeDays : undefined}
         value={
           view.renewsOn
             ? `${view.nextCents ? `${money(view.nextCents)} on ` : ""}${dayOf(view.renewsOn)}`
@@ -464,8 +465,16 @@ export function OwnBilling({
               real={real}
               onRefused={() => void notChanged()}
               onChanged={async (nextTerm) => {
-                // in the free days the plan itself has changed by now, not only what comes next
-                setView(await fresh({ ...view, nextTerm }));
+                // in the free days the plan itself has changed by now (next-term.ts), not only what comes next
+                const free = nextTerm && view.status === "trialing";
+                setView(
+                  await fresh(
+                    free
+                      ? { ...view, term: nextTerm, price: planPrice("pro", nextTerm) }
+                      : { ...view, nextTerm }
+                  )
+                );
+                if (free) return setSaid({ tone: "done", text: WORDS.doneLengthFree(day) });
                 setSaid({
                   tone: "done",
                   text: nextTerm ? WORDS.doneLength(day) : WORDS.doneLengthKept,

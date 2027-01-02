@@ -20,7 +20,11 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@clerk/nextjs", () => ({ useAuth: () => auth }));
 
+const post = vi.hoisted(() => vi.fn());
+vi.mock("./postStart", () => ({ postStart: post }));
+
 const { usePlay } = await import("./usePlay");
+const { dailyMix } = await import("./dailyMix");
 const { useQuizUp } = await import("./quizUp");
 type Play = ReturnType<typeof usePlay>["play"];
 
@@ -149,4 +153,21 @@ it("a quiz reopened as the page starts holds the screen, though React runs the s
   act(() => closeLayer());
   expect(seen.up).toBe(false);
   page.unmount();
+});
+
+it("left part way after a refresh, the Daily 10 the page read under it is not the one Start opens next", async () => {
+  post.mockResolvedValue({ ok: true });
+  start.mockReturnValue(Promise.resolve({ kind: "local", questions: [], title: "" }));
+  render(<Page />);
+  act(() => play({ kind: "daily" }));
+  // the page under it gets ready what Start will open, before the last answers are in
+  await dailyMix("user_a");
+  await dailyMix("user_a");
+  expect(post).toHaveBeenCalledTimes(1);
+  const { onClose } = layer.mock.lastCall![0] as {
+    onClose: (finished: boolean, at: { answered: number; total: number }) => void;
+  };
+  act(() => onClose(false, { answered: 4, total: 10 }));
+  await dailyMix("user_a");
+  expect(post).toHaveBeenCalledTimes(2);
 });

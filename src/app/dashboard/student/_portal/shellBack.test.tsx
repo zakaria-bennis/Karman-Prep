@@ -3,7 +3,7 @@
 // Back and forward in the student portal (founder, 2026-12-20): each tab the student moves to is a step
 // in the browser's history, so Back returns to the tab before instead of leaving for the website, and
 // an address naming a tab the student does not have opens their home tab.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { use, useSyncExternalStore, type ComponentType } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -162,11 +162,13 @@ afterAll(() => {
   window.matchMedia = realMatchMedia;
 });
 
+/* the real one takes a moment to hear of a step */
+const router = { hears: true };
 const push = window.history.pushState.bind(window.history);
 beforeAll(() => {
   window.history.pushState = (...a: Parameters<History["pushState"]>) => {
     push(...a);
-    window.dispatchEvent(new Event("kp-push"));
+    if (router.hears) window.dispatchEvent(new Event("kp-push"));
   };
 });
 
@@ -187,6 +189,7 @@ describe("Back in the student portal", () => {
   it("returns to the tab before, and leaves the portal only from the first", async () => {
     window.history.replaceState(null, "", "/dashboard/student?demo=0");
     const start = window.history.length;
+    const top = vi.spyOn(window, "scrollTo").mockClear();
     render(<Portal data={null} />);
     const home = current();
     expect(home).toBeTruthy();
@@ -205,8 +208,11 @@ describe("Back in the student portal", () => {
     await act(async () => void fireEvent.click(tab(b)));
     expect(current()).toBe(b);
     expect(window.history.length).toBe(start + 2);
+    // each opened at its top, though the page before had been scrolled; on Back the browser finds the old place
+    expect(top).toHaveBeenCalledTimes(2);
 
     await back();
+    expect(top).toHaveBeenCalledTimes(2);
     expect(current()).toBe(a);
     await back();
     expect(current()).toBe(home);
@@ -475,5 +481,18 @@ describe("Back in the student portal", () => {
       await click("Library");
       expect(region("hero")).not.toBeNull();
     });
+  });
+
+  it("follows a Back that came before the router had heard of the tab", async () => {
+    window.history.replaceState(null, "", "/dashboard/student?demo=0");
+    const page = render(<Portal data={null} />);
+    const home = current()!;
+    router.hears = false;
+    await act(async () => fireEvent.click(tab("Progress")));
+    await waitFor(() => expect(window.location.search).toContain("page=progress"));
+    await back();
+    router.hears = true;
+    await waitFor(() => expect(current()).toBe(home));
+    page.unmount();
   });
 });

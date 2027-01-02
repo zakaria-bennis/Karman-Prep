@@ -66,4 +66,6 @@ it("a set finished after more than a thousand others still ticks its homework of
     { nowMs: Date.parse("2026-12-22T12:00:00Z") }
   );
   expect(items.find((i) => i.key === "tutor:hw-1")?.state).toBe("done");
+  // and it says as many questions as the set asks
+  expect(items.find((i) => i.key === "tutor:hw-1")?.size).toEqual({ questions: 8 });
 });

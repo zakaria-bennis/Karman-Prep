@@ -59,7 +59,9 @@
   line-height: 1.2;
 }
 
-.glass {
+/* A card that is also something else (the day, a chat, the week) says its own room and corners, and those win whichever
+   file the browser loaded last: a quiz loads this one again. */
+:where(.glass) {
   padding: var(--pad);
   border-radius: var(--r-piece);
   background: var(--glass);
@@ -140,6 +142,13 @@
   border-radius: var(--r-lens);
   text-align: left;
   transition: background var(--t-ui, 0.2s) var(--out);
+}
+
+/* said here as the shell says it for every button (shell.module.css): the two rules weigh the same, and a quiz that
+   loads this file again swapped them */
+.key button {
+  margin: 0;
+  font: inherit;
 }
 
 .key button:focus-visible {
@@ -442,7 +451,7 @@
   height: 44px; /* a fingertip's height */
   padding: 0 14px;
   border-radius: var(--r-lens);
-  font-weight: 500;
+  /* no weight here: the shell's buttons take the page's, and a second one here won or lost by which file came last */
   white-space: nowrap;
 }
 

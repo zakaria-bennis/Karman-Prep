@@ -99,11 +99,11 @@ describe("a parent paying from the student's link", () => {
     expect(sent.spec).toMatchObject({ planId: "pro", term: "quarter" });
   });
 
-  it("says what paying adds for a student whose tutor or school gives them Pro", async () => {
+  it("says what paying adds for a student whose school gives them Pro", async () => {
     db.planIds = ["practice"];
     await startParentPay(token, "quarter", SITE);
     expect(stripe.create.mock.calls[0][0].notice).toMatch(
-      /^Owen already has Pro from their tutor or school\./
+      /^Owen already has Pro from their school\./
     );
   });
 

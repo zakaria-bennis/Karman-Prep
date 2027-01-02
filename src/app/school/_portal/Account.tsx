@@ -20,11 +20,11 @@ function School({ about, readOnly }: { about: About; readOnly: boolean }) {
   const [kept, setKept] = useState(about);
   const [done, setDone] = useState(false);
   const { run, pending, problem, clear } = useAct();
-  // a phone's menu lies over the end of the page, where this is written
+  // a phone's menu lies over the end of the page, where this is written (a problem comes into view by itself: Say)
   const said = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (done || problem) said.current?.scrollIntoView?.({ block: "nearest" });
-  }, [done, problem]);
+    if (done) said.current?.scrollIntoView?.({ block: "nearest" });
+  }, [done]);
   const same = (Object.keys(kept) as (keyof About)[]).every((k) => now[k].trim() === kept[k]);
   const save = (e: FormEvent) => {
     e.preventDefault();

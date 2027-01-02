@@ -111,7 +111,7 @@
 }
 
 .value small {
-  margin-left: 5px;
+  margin-left: 2px;
   font:
     500 13px/1 var(--font-hanken),
     system-ui,
@@ -163,6 +163,17 @@
   stroke-linejoin: round;
   /* the drawing is stretched to the room it has; the line keeps its own thickness */
   vector-effect: non-scaling-stroke;
+}
+
+.lastExam {
+  grid-column: 1 / 3;
+  grid-row: 4;
+  align-self: end;
+  padding: 0 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0.8;
 }
 
 .chev {
@@ -361,7 +372,8 @@
 
 .day[data-level="2"] {
   background: var(--p2);
-  color: #fffdf8;
+  /* white on this green was 2.6 to 1 */
+  color: #0d241c;
   font-weight: 600;
 }
 
@@ -467,6 +479,8 @@
 }
 
 .detail {
+  /* brought into view over a phone's bottom bar */
+  scroll-margin-bottom: 104px;
   display: grid;
   align-content: start;
   gap: 8px;
@@ -640,5 +654,47 @@
 
   .day {
     transition: none;
+  }
+}
+
+/* the narrowest phones: "1:10 per question" and "Questions answered" keep inside their pieces */
+@media (max-width: 359px) {
+  /* "September 2026", Today and both arrows share one line */
+  .calendar header {
+    gap: 0;
+  }
+
+  .calendar header h2 {
+    font-size: 16px;
+  }
+
+  .calendar header .month {
+    gap: 2px;
+    padding-right: 2px;
+  }
+
+  .calendar header .today {
+    padding: 0 9px;
+    margin-right: 0;
+  }
+
+  .calendar header button[aria-label] {
+    width: 36px;
+  }
+
+  .name {
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+
+  .value,
+  .stats[data-beside] .value {
+    font-size: 22px;
+  }
+
+  .value small,
+  .stats[data-beside] .value small {
+    margin-left: 0;
+    font-size: 11.5px;
   }
 }

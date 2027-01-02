@@ -67,6 +67,18 @@ export default function Settings({
     open: open ? [open] : [],
     show: ([key]) => setOpen(askedFolder(key, props.plan, cohort, guarantee)),
   });
+  // beside the list an open folder is no step of its own, but a refresh comes back to it, as a phone's does
+  useLayoutEffect(() => {
+    const kept: unknown = window.history.state?.kpFolder;
+    if (rail && !open && typeof kept === "string")
+      setOpen(askedFolder(kept, props.plan, cohort, guarantee));
+    // once, when the screen is known
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rail]);
+  useEffect(() => {
+    if (rail && open && window.history.state?.kpFolder !== open)
+      window.history.replaceState({ ...window.history.state, kpFolder: open }, "");
+  });
   useEffect(() => {
     if (!open || rail !== false) return;
     const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
@@ -76,15 +88,21 @@ export default function Settings({
 
   const Pane = shown ? PANES[shown] : null;
   // a choice that did not save is said, never left looking saved (beside the list, or on a phone's
-  // open folder, which has no list)
-  const unsavedSay = unsaved && <Say tone="problem">That didn&rsquo;t work. Try again.</Say>;
+  // open folder, which has no list). It stays in view: the choice can be a screen further down
+  const unsavedSay = unsaved && (
+    <div className={styles.unsaved}>
+      <Say tone="problem" rests>
+        That didn&rsquo;t save. Try again.
+      </Say>
+    </div>
+  );
   const list = (
     <div className={styles.side} {...panel(!open)}>
       <section className={`${lib.glass} ${styles.me}`} aria-label="You">
         <span aria-hidden="true">
           <Me />
         </span>
-        <b>{s.name || "Your name"}</b>
+        <b>{s.name || (real ? "No name yet" : "Your name")}</b>
         <small>{real ? PLAN_NAMES[real.planId] : PLANS[props.plan].name}</small>
       </section>
       {unsavedSay}

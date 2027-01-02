@@ -1,8 +1,8 @@
 "use client";
 
 // Glass: the tints of the quiz's frosted glass (founder, 2026-11-17), a row of small panes of the
-// real glass. One that is the student's is picked in a tap; one that is not shows its price and is
-// bought, and put on, in a tap. Names, colors and the price are in src/lib/portal/glass-tints.ts.
+// real glass. One that is the student's is picked in a tap; one that is not shows its price, asks at
+// the first tap and is bought, and put on, at the second (useSureTap.ts). Names, colors and the price are in src/lib/portal/glass-tints.ts.
 // Every swatch keeps its size and its three lines whatever its state, so nothing moves on a press.
 import { useState, type CSSProperties } from "react";
 import { Coin } from "@/components/portal/Coin";
@@ -19,11 +19,13 @@ import { heldWith, markBought } from "./glassStore";
 import styles from "./rewardsGlass.module.css";
 import { setSetting, useSettings } from "./settingsStore";
 import { say } from "./say";
+import { useSureTap } from "./useSureTap";
 
 export default function RewardsGlass({
   coins,
   onCoins,
   onUnsure,
+  onRefused,
   passes,
   real,
 }: {
@@ -31,6 +33,8 @@ export default function RewardsGlass({
   onCoins: (coins: number) => void;
   /** The answer to a purchase was lost: the page says so and reads the balance again. */
   onUnsure: () => void;
+  /** It was refused, as one bought in another tab is: what the account holds is read again. */
+  onRefused: () => void;
   /** The passes the account holds: a bought tint is among them. */
   passes: Readonly<Record<string, number>>;
   /** A signed-in student, whose coins are really spent. */
@@ -39,6 +43,7 @@ export default function RewardsGlass({
   const picked = useSettings().glass;
   const [buying, setBuying] = useState<TintId | null>(null);
   const held = heldWith(passes);
+  const sure = useSureTap<TintId>();
   const on = activeTint(picked, held);
 
   const put = (id: TintId) => {
@@ -63,6 +68,7 @@ export default function RewardsGlass({
         }
         onCoins(coins);
         if (r.unsure) return onUnsure();
+        onRefused();
         say(r.error);
       })
       .catch(() => {
@@ -75,6 +81,8 @@ export default function RewardsGlass({
   return (
     <div className={styles.glass}>
       <h3>Glass</h3>
+      {/* said, because nothing on this page changes when one is bought */}
+      <p className={styles.where}>Colors the glass in your quizzes</p>
       <ul className={styles.tints}>
         {TINTS.map((t) => {
           const mine = ownsTint(t.id, held);
@@ -89,10 +97,13 @@ export default function RewardsGlass({
                 aria-label={
                   mine
                     ? `${t.name} glass${isOn ? ", on" : ""}`
-                    : `Buy ${t.name} glass for ${TINT_PRICE} coins`
+                    : sure.asked === t.id
+                      ? `Press again to buy ${t.name} glass for ${TINT_PRICE} coins`
+                      : `Buy ${t.name} glass for ${TINT_PRICE} coins`
                 }
                 disabled={!mine && (coins < TINT_PRICE || buying !== null)}
-                onClick={() => press(t.id)}
+                onClick={() => (mine ? press(t.id) : sure.tap(t.id, () => press(t.id)))}
+                onBlur={sure.drop}
               >
                 <span
                   className={styles.pane}
@@ -117,6 +128,8 @@ export default function RewardsGlass({
                     "On"
                   ) : mine ? (
                     "Owned"
+                  ) : sure.asked === t.id ? (
+                    "Tap to buy"
                   ) : (
                     <>
                       <Coin size={14} />

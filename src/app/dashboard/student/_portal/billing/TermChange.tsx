@@ -79,7 +79,9 @@ export function TermChange({
               options={OPTIONS}
               onChange={(t) => t && setTerm(t)}
             />
-            <p className={own.small}>{WORDS.lengthWhen(day)}</p>
+            <p className={own.small}>
+              {view.status === "trialing" ? WORDS.lengthWhenFree(day) : WORDS.lengthWhen(day)}
+            </p>
             {bad && <Say tone="problem">{bad}</Say>}
             <div className={styles.pair}>
               <button

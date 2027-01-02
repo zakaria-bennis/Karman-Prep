@@ -12,7 +12,9 @@
   --accent: hsl(208 55% 42%);
 }
 
-.kp-shell {
+/* At zero weight (:where): a quiz opened from the portal brings this file a second time, last, and it then won over the
+   shell's own type size on every page until a reload. */
+:where(.kp-shell) {
   --bg: #06080d;
   --ink: #eef0f4;
   --mute: #a7afbd;
@@ -40,7 +42,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  .kp-shell {
+  :where(.kp-shell) {
     --bg: #f2efe8;
     --ink: #16181d;
     --mute: #5a5c63;

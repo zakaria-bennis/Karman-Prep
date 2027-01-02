@@ -1,3 +1,5 @@
+import { fresh } from "./fresh";
+
 /** How long before the one more try: long enough for a dropped connection to come back. */
 export const TWICE_MS = 250;
 
@@ -9,6 +11,6 @@ export async function twice<T>(read: () => Promise<T>, wait: number = TWICE_MS):
     return await read();
   } catch {
     await new Promise((done) => setTimeout(done, wait));
-    return read();
+    return fresh(read);
   }
 }

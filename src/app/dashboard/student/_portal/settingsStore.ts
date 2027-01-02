@@ -162,10 +162,17 @@ function send(retry: boolean) {
     .catch(lost);
 }
 
+/** The line is back: what could not be sent goes out now, and Settings stops saying that it did not work. */
+const online = () => {
+  if (failed && saver) send(true);
+};
+
 /** From now on each change to a choice is also saved with the account (null stops it). */
 export function saveSettingsWith(save: Saver | null) {
   if (!save) flushSettings();
   saver = save;
+  window.removeEventListener("online", online);
+  if (save) window.addEventListener("online", online);
 }
 
 const listen = (tell: () => void) => {

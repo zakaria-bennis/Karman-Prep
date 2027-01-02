@@ -12,11 +12,14 @@ import { openAccountWindow } from "@/lib/accountWindow";
 import { CONTACT } from "@/lib/marketing/offer";
 import { plainName } from "@/lib/marketing/lead-rules";
 import kit from "./kit.module.css";
+import { useTypedEarly } from "./useTypedEarly";
 
 type Name = { first: string; last: string };
 type Answer = ({ ok: true } & Name) | { ok: false; error: string };
 
 const UNSAVED = "That didn't save. Check the connection and try again.";
+/** As long as a name can be (settings-schemas.ts). */
+const LONGEST = 60;
 const PROVIDERS: Record<string, string> = {
   google: "Google",
   microsoft: "Microsoft",
@@ -61,6 +64,14 @@ export function NameFields({
         };
         if (next.first === kept.current.first && next.last === kept.current.last) return;
         if (!next.first) return setSaid({ tone: "problem", text: "Type your first name." });
+        // said, and not cut: the box used to stop taking letters without a word, in the middle of an emoji too
+        const long =
+          next.first.length > LONGEST ? "first" : next.last.length > LONGEST ? "last" : null;
+        if (long)
+          return setSaid({
+            tone: "problem",
+            text: `Your ${long} name is too long. Use up to ${LONGEST} letters.`,
+          });
         setSaid(null);
         setBusy(true);
         const r = await save(next).catch(() => null);
@@ -78,18 +89,30 @@ export function NameFields({
       left.current = false;
     }
   };
+  const firstBox = useRef<HTMLInputElement>(null);
+  const lastBox = useRef<HTMLInputElement>(null);
+  // typed, and perhaps left already, before the page's code arrived: taken now, and saved as if left now
+  const early =
+    (key: keyof Name, set: (v: string) => void, box: typeof firstBox) => (v: string) => {
+      set(v);
+      typed.current = { ...typed.current, [key]: v };
+      if (document.activeElement !== box.current) void send();
+    };
+  useTypedEarly(firstBox, early("first", setFirst, firstBox));
+  useTypedEarly(lastBox, early("last", setLast, lastBox));
   const field = (
     label: string,
     key: keyof Name,
     value: string,
     set: (v: string) => void,
-    auto: string
+    auto: string,
+    box: typeof firstBox
   ) => (
     <label className={settings.field}>
       <span>{label}</span>
       <input
+        ref={box}
         value={value}
-        maxLength={60}
         autoComplete={auto}
         readOnly={locked}
         onChange={(e) => {
@@ -105,8 +128,8 @@ export function NameFields({
   return (
     <>
       <div className={settings.twin}>
-        {field("First name", "first", first, setFirst, "given-name")}
-        {field("Last name", "last", last, setLast, "family-name")}
+        {field("First name", "first", first, setFirst, "given-name", firstBox)}
+        {field("Last name", "last", last, setLast, "family-name", lastBox)}
       </div>
       {said && <Say tone={said.tone}>{said.text}</Say>}
       {said?.again && (
@@ -157,6 +180,19 @@ function SignIn({ email, locked }: { email: string; locked: boolean }) {
 export function AskToDelete({ email }: { email: string }) {
   const [sure, setSure] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
+  // the keyboard goes along: to the words as they open, and back to the button that opened them
+  const words = useRef<HTMLParagraphElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    (sure ? words : opener).current?.focus();
+  }, [sure]);
+  const show = (on: boolean) => {
+    moved.current = true;
+    setSaid(null);
+    setSure(on);
+  };
   const copy = () =>
     navigator.clipboard.writeText(CONTACT.support).then(
       () => setSaid({ tone: "done", text: "Address copied." }),
@@ -164,7 +200,13 @@ export function AskToDelete({ email }: { email: string }) {
     );
   if (!sure)
     return (
-      <button type="button" className={settings.fold} onClick={() => setSure(true)}>
+      <button
+        ref={opener}
+        type="button"
+        className={settings.fold}
+        aria-expanded={false}
+        onClick={() => show(true)}
+      >
         <b data-danger>Delete my account</b>
         <Chevron />
       </button>
@@ -175,8 +217,18 @@ export function AskToDelete({ email }: { email: string }) {
     `Please delete my Karman account and all my work.\n\nAccount email: ${email}`
   )}`;
   return (
-    <div className={settings.sure}>
-      <p>
+    <div
+      className={settings.sure}
+      role="group"
+      aria-label="Delete my account"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        show(false);
+      }}
+    >
+      <p ref={words} tabIndex={-1}>
         Ask to delete opens your email app. You can also write to the address below from your
         account&rsquo;s email. We confirm by email before deleting your account. This can&rsquo;t be
         undone.
@@ -194,14 +246,7 @@ export function AskToDelete({ email }: { email: string }) {
         </Row>
         {said && <Say tone={said.tone}>{said.text}</Say>}
       </div>
-      <button
-        type="button"
-        className={kit.quiet}
-        onClick={() => {
-          setSaid(null);
-          setSure(false);
-        }}
-      >
+      <button type="button" className={kit.quiet} onClick={() => show(false)}>
         Keep my account
       </button>
       <a className={kit.danger} href={ask}>

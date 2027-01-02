@@ -4,7 +4,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import kit from "@/components/portal-kit/kit.module.css";
-import type { BillingView } from "@/lib/portal/billing-model";
+import { planPrice, type BillingView } from "@/lib/portal/billing-model";
+import { WORDS } from "./words";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
@@ -34,6 +35,10 @@ vi.mock("framer-motion", async () => {
     },
   };
 });
+
+vi.mock("@/lib/portal/term-actions", () => ({
+  actionChangeTerm: vi.fn(async () => ({ ok: true })),
+}));
 
 const { OwnBilling } = await import("./OwnBilling");
 const { actionCardSetup } = await import("@/lib/portal/billing-actions");
@@ -380,5 +385,27 @@ describe("own billing page", () => {
     await screen.findByText("January 4, 2027");
     expect(screen.queryByText("Change plan")).toBeNull();
     expect(screen.queryByText(/Practice/)).toBeNull();
+  });
+
+  it("says the day the payment page and the emails say: Karman's day, not UTC's", async () => {
+    // 8:30 in the evening of January 3 in Austin
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, renewsOn: "2027-01-04T02:30:00Z" } });
+    show();
+    expect(await screen.findByText("January 3, 2027")).toBeTruthy();
+    expect(screen.queryByText("January 4, 2027")).toBeNull();
+  });
+
+  it("in the free days: says nothing is paid yet, and a new length is the plan's at once", async () => {
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, status: "trialing" } });
+    show();
+    expect(await screen.findByText("First payment")).toBeTruthy();
+    expect(screen.getByText(WORDS.freeDays)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: WORDS.lengthChange }));
+    const month = planPrice("pro", "month")!;
+    fireEvent.click(screen.getByRole("radio", { name: month }));
+    fireEvent.click(screen.getByRole("button", { name: WORDS.lengthSave }));
+    expect(await screen.findByText(WORDS.doneLengthFree("January 4, 2027"))).toBeTruthy();
+    expect(screen.queryByText(/Changes to/)).toBeNull();
+    expect(screen.getByText(month)).toBeTruthy();
   });
 });

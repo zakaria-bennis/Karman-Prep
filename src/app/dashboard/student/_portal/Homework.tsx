@@ -16,12 +16,16 @@
 // Start opens the piece's activity over the page. Left before its end, the piece stays and says how far
 // they got (useBegun.ts); finished, its check is drawn and it slips away to Completed (`settle`).
 // On a phone the same pieces stack: banner, ring and bars side by side, then the day's work.
+import { catchFocus } from "./keepFocus";
+import { dropSecondTap } from "./secondTap";
+import { CHALLENGE_MINUTES, DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { FaceKind } from "./characters";
 import { setEquipped } from "./equipped";
-import { Chevron, ExamBanner, Item, wearing } from "./HomeworkBits";
+import { Chevron, ExamBanner, wearing } from "./HomeworkBits";
+import { WeekDays } from "./HomeworkWeek";
 import { HomeworkList } from "./HomeworkList";
 import { HomeworkReinforce } from "./HomeworkReinforce";
 import { Buddy, ClassButton, Ticker } from "./HomeworkBuddy";
@@ -31,28 +35,23 @@ import { useFreeDay } from "./flame/useFreeDay";
 import { DAILY, schoolWaits, startOf } from "./homeworkStart";
 import { firstAhead, weakestFromExam } from "./ahead";
 import { Tomorrow } from "./Tomorrow";
-import {
-  CHALLENGE,
-  CHALLENGE_MINUTES,
-  DAILY_MINUTES,
-  held,
-  minutesOf,
-  stepTo,
-  tasksLeft,
-  tookTask,
-  useAskedTask,
-} from "./nextTask";
+import { CHALLENGE, held, minutesOf, stepTo, tasksLeft, tookTask, useAskedTask } from "./nextTask";
 import { Numeral } from "@/components/portal-kit/Numeral";
 import { arrive, finish, useClock, useLate } from "./homeworkMotion";
 import { FromClass } from "./ClassMeetings";
 import { useScreenClear } from "./tour/tourStore";
 import {
-  CLASS,
   WEEK_NOW,
   WEEKS,
   dayName,
   emptyWeek,
+  lessonLines,
+  missedOf,
+  nextLesson,
+  notOpenYet,
   realWeek,
+  shortDate,
+  tally,
   planWeekOf,
   weekOf,
   type HomeworkDay,
@@ -64,10 +63,11 @@ import { Say } from "./settingsControls";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import { usePlay } from "./play/usePlay";
 import { ClassWaits, LevelCheckLeft, MoreEndless, NextWorkshop } from "./TodayParts";
+import { allDone, examNames, nothingDue, tookOne } from "./todayWords";
 import plan from "./todayParts.module.css";
 import { demoOf } from "./play/requestOf";
 import { useWarm } from "./play/warm";
-import { maybeExamName, PLACEMENT_FORM, shownNumber } from "@/lib/exams/placement";
+import { shownNumber } from "@/lib/exams/placement";
 import { isLocked } from "@/lib/portal/locks";
 import { MATCHING_WORDS } from "@/lib/portal/placement-pending";
 import { useBegun } from "./useBegun";
@@ -86,12 +86,6 @@ const FlashcardsPage = dynamic(() => import("./Flashcards").then((m) => m.Flashc
 });
 
 const DONE = { kind: "mixed", sort: "skill", state: "done" } as const;
-const short = (day: HomeworkDay) =>
-  day.date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const tally = (work: Work[]) => ({
-  all: work.length,
-  done: work.filter((w) => w.state === "done").length,
-});
 
 export default function Homework({
   examOpen,
@@ -119,11 +113,14 @@ export default function Homework({
   const failed = !!real?.failed;
   const homeName = data?.plan === "cohort" ? "Homework" : "Today";
   const matching = data?.placementPending ?? false;
+  const madeUp = planned ? planWeekOf : weekOf;
   const weekFor = (w: number) =>
-    real ? realWeek(w, real, today) : planned ? planWeekOf(w, today) : weekOf(w, today);
+    real ? realWeek(w, real, today, data?.workshops) : madeUp(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
-  const FIRST = -(weekNow - 1) * 7 - today.getDay();
+  /** The weeks gone by that can be stepped back to; none before week 1 has come. */
+  const gone = Math.max(0, weekNow - 1);
+  const FIRST = -gone * 7 - today.getDay();
   /** Work finished on this page: the account's copy follows. */
   const [dailyHere, setDailyHere] = useState(false);
   const dailyDone = dailyHere || (real?.dailyDone ?? false);
@@ -317,12 +314,13 @@ export default function Homework({
   useEffect(() => () => onTrail(null), [onTrail]);
   // answered after a reload brought it back (play/ResumePlay.tsx), not from this page's own Start
   useEffect(() => {
-    if (real?.challengeDone) setChallenge((c) => (c === "card" ? "done" : c));
-  }, [real?.challengeDone]);
+    if (real?.challengeDone && challenge === "card") setChallenge("done");
+  }, [real?.challengeDone, challenge]);
   const still = useStill();
   /** The day shown, in days from today. */
   const [at, setAt] = useState(0);
   const [whole, setWhole] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
   const week = Math.floor((at + today.getDay()) / 7);
   const days = mark(weekFor(week));
   const day = days[addDays(today, at).getDay()];
@@ -343,9 +341,14 @@ export default function Homework({
   const count = tally(mine);
   const all = count.all + things;
   const done = count.done + (things ? (dailyDone ? 1 : 0) + (challenge === "done" ? 1 : 0) : 0);
-  const left = all - done;
+  /** A day gone by: what the tutor never opened. Nobody missed it. */
+  const shut =
+    real && day.from < 0 ? mine.filter((w) => w.state !== "done" && notOpenYet(w)).length : 0;
+  const left = all - done - shut;
   // the day's work is done and it is late: Karman is ready for bed
   const sleepy = useLate(now) && day.from === 0 && all > 0 && left === 0;
+  /** Free's questions still to use; 0 on a plan that has no limit. */
+  const room = data?.access?.questionsLeft ?? 0;
   const leftToday =
     todaysWork.filter((w) => w.state !== "done" && !held(w, out)).length +
     (dailyLeft ? 1 : 0) +
@@ -359,13 +362,7 @@ export default function Homework({
       : addDays(today, ((6 - today.getDay() + 6) % 7) + 1)
     : undefined;
   // the next class from now, whatever day is being looked at
-  const next = [...weekFor(0), ...weekFor(1)].find(
-    (d) =>
-      d.class &&
-      (d.classAt
-        ? d.classAt + (d.session ?? CLASS.minutes) * 60_000
-        : new Date(d.date).setHours(20, 30, 0, 0)) > now
-  );
+  const next = nextLesson(Array.from({ length: 9 }, (_, w) => weekFor(w)).flat(), now);
   // what today asks for next is made ready while the student is still looking at the list
   useWarm(
     real
@@ -383,20 +380,28 @@ export default function Homework({
   };
   // stepping to another day or week, or switching between them, brings the pieces in from the side
   useEffect(() => {
-    if (from.current !== 0) arrive(body.current, from.current);
+    if (from.current === 0) return;
+    arrive(body.current, from.current);
+    // a day's name pressed in the week is gone with the week: the keyboard goes on from the day it opened
+    catchFocus(title.current);
   }, [at, whole]);
   // the words under the character: what is left, about how long it will take, and the class
   const daily = things
     ? (dailyLeft ? DAILY_MINUTES : 0) + (challenge === "done" ? 0 : CHALLENGE_MINUTES)
     : 0;
   // with no piece that says how long it takes, the line is left out: it once read "About NaN minutes"
-  const minutes = mine.filter((w) => w.state !== "done").reduce((n, w) => n + minutesOf(w), daily);
+  const minutes = mine
+    .filter((w) => w.state !== "done" && w.state !== "closed")
+    .reduce((n, w) => n + minutesOf(w), daily);
   /* the streak, in the page's top corner whatever day is shown: any one task keeps it */
   const run = useStreak();
   const kept = data
     ? data.today.kept
     : dailyDone || challenge === "done" || todaysWork.some((w) => w.state === "done");
   const streak = kept && !data ? run + 1 : run;
+  const classLine = lessonLines(day);
+  /** Missed this week and still open to do: Today says so, since only the day it was due showed it. */
+  const missed = day.from === 0 ? missedOf(weekFor(0), !!real) : 0;
   const lines =
     all === 0
       ? // nothing was ever set for this day: say so, without praise for work that never existed
@@ -404,34 +409,46 @@ export default function Homework({
         ? [UNREAD_WORDS]
         : matching
           ? [MATCHING_WORDS]
-          : ["Nothing due"]
+          : [...nothingDue(missed), ...classLine]
       : left === 0
-        ? [day.from < 0 ? "Nothing missed" : "All done", "Nice work"]
+        ? shut && !done
+          ? ["Not open yet"]
+          : day.from < 0
+            ? ["Nothing missed", "Nice work"]
+            : allDone(missed)
         : [
             // a teacher's work can wait on Today while it is due later: it is to do, not left today
-            `${left} ${day.from < 0 ? "missed" : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            // and a day gone by on a study plan passed what was left to the next: nothing of it was missed
+            // a taught student's count is their homework alone, and says so: the same list holds the Daily 10
+            `${left} ${planned ? "" : left === 1 ? "assignment " : "assignments "}${day.from < 0 ? (planned ? "carried over" : "missed") : day.from === 0 && !mine.some((w) => w.waits && w.state !== "done") ? "left today" : "to do"}`,
+            ...(day.from === 0 && room
+              ? [`${room} free ${room === 1 ? "question" : "questions"} left`]
+              : []),
+            // none left: what is listed is less, and why was said nowhere on the page
+            ...(day.from === 0 && out ? ["Your free questions are used"] : []),
             ...(minutes > 0 ? [`About ${Math.max(5, Math.round(minutes / 5) * 5)} minutes`] : []),
-            ...(day.class ? [`${day.session ? "Session" : "Class"} at ${day.class}`] : []),
+            ...(missed ? [`${missed} missed this week`] : []),
+            ...classLine,
           ];
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
   // a real week's exam is done once they finished one in it; a past week without one has no banner
-  const took = data?.student.exams.some(({ day: d, form }) => {
-    const ago = d - data.student.days;
-    return form !== PLACEMENT_FORM && ago >= days[0].from && ago <= days[6].from;
-  });
-  const exam = due !== null && (planned || !real || took || week >= 0) && (
+  const took = tookOne(data?.student, days[0].from, days[6].from);
+  // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
+  const none = !planned && data?.planId === "free" && data.student.exams.length > 0;
+  // one that is running comes before whatever the plan says: its clock does not wait
+  const runs = day.from === 0 ? (real?.examRuns ?? null) : null;
+  const shownExam = runs ?? real?.plan?.examForm;
+  const exam = (runs !== null ||
+    (due !== null && !none && (planned || !real || took || week >= 0))) && (
     <ExamBanner
+      running={runs !== null}
       opens={planned && !real?.examOpensOn ? 0 : examOpens}
       closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
-      name={
-        planned || real
-          ? [maybeExamName(real?.plan?.examForm), maybeExamName(real?.plan?.examForm, true)]
-          : [`Full-length exam ${weekNow + week}`, `Exam ${weekNow + week}`]
-      }
+      name={examNames(planned || real ? shownExam : weekNow + week, !planned && !real)}
       open={examOpen}
-      due={due}
-      number={planned || real ? shownNumber(real?.plan?.examForm ?? 1) : weekNow + week}
+      due={due ?? undefined}
+      number={planned || real ? shownNumber(shownExam ?? 1) : weekNow + week}
       hold={real?.examOpens}
       character={whole}
     />
@@ -525,7 +542,7 @@ export default function Homework({
           {!planned && <HomeworkReinforce />}
 
           {/* the next class: a button with a clock counting down to it; on a study plan, the workshop */}
-          {next && (!planned || !!real || next.session) ? (
+          {next && !(planned && next.workshop) && (!planned || !!real || next.session) ? (
             <ClassButton day={next} />
           ) : (
             planned && <NextWorkshop where="side" />
@@ -539,23 +556,25 @@ export default function Homework({
             type="button"
             className={styles.arrow}
             aria-label={whole ? "The week before" : "The day before"}
-            disabled={whole ? week <= -(weekNow - 1) : at <= FIRST}
+            disabled={whole ? week <= -gone : at <= FIRST}
             onClick={() => go(at - (whole ? 7 : 1))}
           >
             <Chevron back />
           </button>
-          <h2 aria-live="polite">
+          <h2 ref={title} aria-live="polite">
             {whole ? (
               <>
-                {short(days[0])} to {short(days[6])}{" "}
-                <small>
-                  Week {weekNow + week}
-                  {weeks !== null && ` of ${weeks}`}
-                </small>
+                {shortDate(days[0])} to {shortDate(days[6])}{" "}
+                {weekNow + week > 0 && (
+                  <small>
+                    Week {weekNow + week}
+                    {weeks !== null && ` of ${weeks}`}
+                  </small>
+                )}
               </>
             ) : (
               <>
-                {dayName(day)} <small>{short(day)}</small>
+                {dayName(day)} <small>{shortDate(day)}</small>
               </>
             )}
           </h2>
@@ -576,6 +595,7 @@ export default function Homework({
                 type="button"
                 aria-pressed={whole === w}
                 onClick={() => {
+                  dropSecondTap();
                   from.current = w ? 1 : -1;
                   setWhole(w);
                 }}
@@ -606,39 +626,15 @@ export default function Homework({
         {failed && <DidntLoad inline />}
         {whole ? (
           <div ref={body} className={styles.week}>
-            {days.map((d) => (
-              <div
-                key={d.from}
-                className={styles.col}
-                data-today={d.from === 0 || undefined}
-                data-in
-              >
-                {/* pressing a day's name goes to that day */}
-                <button
-                  type="button"
-                  className={styles.colHead}
-                  onClick={() => {
-                    from.current = -1;
-                    setAt(d.from);
-                    setWhole(false);
-                  }}
-                >
-                  <b>
-                    {d.from === 0
-                      ? "Today"
-                      : d.date.toLocaleDateString("en-US", { weekday: "short" })}
-                  </b>
-                  <span>{d.date.getDate()}</span>
-                </button>
-                <ul className={styles.list}>
-                  {d.work
-                    .filter((work) => !work.waits)
-                    .map((work) => (
-                      <Item key={work.id} work={work} small />
-                    ))}
-                </ul>
-              </div>
-            ))}
+            <WeekDays
+              days={days}
+              onDay={(at) => {
+                dropSecondTap();
+                from.current = -1;
+                setAt(at);
+                setWhole(false);
+              }}
+            />
           </div>
         ) : (
           <div ref={body} className={styles.dayBody}>
@@ -656,6 +652,7 @@ export default function Homework({
               day={day}
               planned={planned}
               behind={planned && !!check}
+              known={!failed && !matching}
               has={has}
               challenge={day.from === 0 && challenge === "card"}
               onChallenge={() => start(CHALLENGE)}

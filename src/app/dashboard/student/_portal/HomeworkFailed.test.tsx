@@ -4,7 +4,7 @@
 // "Nothing due" would have been. A day with truly nothing set still says "Nothing due". Invented
 // work only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 let data: unknown = null;
 vi.mock("server-only", () => ({}));
@@ -135,13 +135,15 @@ describe("Homework's time estimate", () => {
   it("leaves the time out when no piece says how many questions it has", () => {
     data = homework([{ ...piece, much: "" }], false);
     draw();
-    expect(screen.getByTestId("ticker").textContent).toBe("1 left today");
+    expect(screen.getByTestId("ticker").textContent).toBe("1 assignment left today");
   });
 
   it("counts only the pieces that say how many questions they have", () => {
     data = homework([piece, { ...piece, id: "w2", much: "" }], false);
     draw();
-    expect(screen.getByTestId("ticker").textContent).toBe("2 left today|About 10 minutes");
+    expect(screen.getByTestId("ticker").textContent).toBe(
+      "2 assignments left today|About 10 minutes"
+    );
   });
 });
 
@@ -159,5 +161,48 @@ describe("the week's exam", () => {
     ]);
     draw();
     expect(screen.getByText("Exam banner")).toBeTruthy();
+  });
+});
+
+describe("Free's questions", () => {
+  const free = (questionsLeft: number) => {
+    data = { ...homework([piece], false), access: { questionsLeft } };
+    draw();
+    return screen.getByTestId("ticker").textContent;
+  };
+  it("says on Today how many are left, and that they are used once none are", () => {
+    expect(free(43)).toContain("43 free questions left");
+    cleanup();
+    expect(free(1)).toContain("1 free question left");
+    cleanup();
+    expect(free(0)).toContain("Your free questions are used");
+  });
+});
+
+describe("a day with a class, or with work left behind", () => {
+  const late = { ...piece, id: "late", state: "missing" as const, from: -1, href: "/a" };
+  it("says on Today what was missed this week, in place of a bare Nothing due", () => {
+    data = homework([late], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("1 missed this week|Nothing due today");
+    cleanup();
+    // it was never open, so it was not missed
+    data = homework([{ ...late, href: null }], false);
+    draw();
+    expect(screen.getByTestId("ticker").textContent).toBe("Nothing due");
+    // nor does its own day say so
+    fireEvent.click(screen.getByRole("button", { name: "The day before" }));
+    expect(screen.getByTestId("ticker").textContent).toBe("Not open yet");
+  });
+  it("says Nothing due on an empty day only when the day did load", () => {
+    data = homework([], false);
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: "The day after" }));
+    expect(screen.getByText("Nothing due", { selector: "[class*=nothing]" })).toBeTruthy();
+    cleanup();
+    data = homework([], true);
+    draw();
+    fireEvent.click(screen.getByRole("button", { name: "The day after" }));
+    expect(screen.queryByText("Nothing due", { selector: "[class*=nothing]" })).toBeNull();
   });
 });

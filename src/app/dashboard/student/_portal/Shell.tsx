@@ -63,7 +63,7 @@ import { PLANS, menuOf, type Page, type Plan } from "./plans";
 import { DemoSwitches } from "./DemoSwitches";
 import { bringAhead } from "./bringAhead";
 import { useEntryAsk } from "./entryAsk";
-import { useQuizUp } from "./play/quizUp";
+import { useCameForClass, useQuizUp } from "./play/quizUp";
 import { schoolWaits } from "./homeworkStart";
 import { ShellOverlays } from "./ShellOverlays";
 import StartGuide from "./start/StartGuide";
@@ -73,13 +73,22 @@ import TrialBar from "./trial/TrialBar";
 import { PLAN_NAMES } from "@/lib/student/plan-gate";
 import { useChatPlan } from "./shellBits";
 import { preloadTabs } from "./lazyTabs";
-import { useAccountMenu, useEscapeStat, useMode, useRailNow } from "./useShellEffects";
+import {
+  useAccountMenu,
+  useEscapeStat,
+  useMode,
+  useRailNow,
+  useStepsTaken,
+} from "./useShellEffects";
 import { useGlassTint } from "./glassStore";
 import { setEquipped } from "./equipped";
 import { watchStrain } from "@/lib/flight/strain";
 import { useNewDay } from "./useNewDay";
 import { useSureMove } from "./useSureMove";
+import { MoreBack } from "./MoreBack";
+import { MARK } from "./play/backCloses";
 import type { FaceKind } from "./characters";
+import { useKeepFocus } from "./keepFocus";
 import type { StudentClaim } from "@/lib/parent/invites";
 
 import { useStill } from "@/lib/painting/useStill";
@@ -317,13 +326,19 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     for (const k of ["page", "folder", "said", "welcome", ...PLACE_KEYS])
       url.searchParams.delete(k);
     for (const [k, v] of new URLSearchParams(here)) url.searchParams.set(k, v);
-    window.history.pushState({ kpFrom: was.is }, "", url);
+    // opened from the phone's More, whose own step is under it: that step becomes the page's
+    const over = window.history.state?.[MARK] ? "replaceState" : "pushState";
+    window.history[over]({ kpFrom: was.is }, "", url);
+    // a page opens at its top, whatever was scrolled before it. After the step: Back still finds the place that was left
+    window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the place changes, and only then
   }, [here]);
   /* the flashcards or Word Line belong to the page it was opened on: a move to any other place closes it (founder,
      2026-11-23: Math opened the Reading and Writing time trial left open earlier, with no way out). It runs after the
      move is written in the history above */
   useEffect(followStudy, [here]);
+  const root = useRef<HTMLDivElement>(null);
+  useKeepFocus(root, `${here} ${trail?.name ?? ""}`);
   /* a number's own page in Progress is a step too, at the same address */
   useBackSteps({
     owner: "progress",
@@ -335,6 +350,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     },
   });
   const address = [asked, ...PLACE_KEYS.map((k) => q.get(k))].join(" ");
+  const steps = useStepsTaken();
   useEffect(() => {
     // read from the window: the router's copy of the address can be one step behind
     const { at, place, is } = said(new URL(window.location.href));
@@ -353,7 +369,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     });
     if (deeper) window.scrollTo({ top: 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follows the address only
-  }, [address]);
+  }, [address, steps]);
 
   const choosePlan = (next: Plan) => {
     // as go does: plan, bar and page change together once the plan's home has loaded
@@ -386,8 +402,13 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as the page opened
   }, [tours]);
   const quiz = useQuizUp();
+  const forClass = useCameForClass();
   /* a school teacher started a practice: its skill's page comes up (classPractice.ts) */
-  useFollowPractice(real?.inSchool === true && !viewingAs, welcome || entering, openSkill);
+  useFollowPractice(
+    real?.inSchool === true && !viewingAs,
+    (welcome || entering) && !forClass,
+    openSkill
+  );
   const pageArea = (
     <ShellPage
       page={page}
@@ -434,6 +455,7 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
   );
   return (
     <div
+      ref={root}
       className={`kp-shell ${portalFontVars} ${styles.shell}`}
       data-mode={dark ? "dark" : "light"}
       style={
@@ -458,6 +480,8 @@ function Shell({ viewingAs, claims }: { viewingAs: boolean; claims: StudentClaim
         who={who}
         planName={real ? PLAN_NAMES[real.planId] : PLANS[plan].name}
       />
+
+      {railNow === false && <MoreBack turned={turned} page={page} away={away} onTurn={setTurned} />}
 
       <AccountMenu
         open={menu && rail}
