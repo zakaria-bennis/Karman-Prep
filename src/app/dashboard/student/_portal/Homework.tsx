@@ -432,8 +432,7 @@ export default function Homework({
           ];
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
   const examLast = planned && !!due && now < due.getTime();
-  // a real week's exam is done once they finished one in it; a past week without one has no banner
-  // (the week now running is the guarantee's own, which starts with the first class: guarantee/exam-week.ts)
+  // a past week without one has no banner; the week now running is the guarantee's own (guarantee/exam-week.ts)
   const counted = week === 0 ? real?.examDone : null;
   const took = counted ?? tookOne(data?.student, days[0].from, days[6].from);
   // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
