@@ -25,7 +25,7 @@ export default async function PrivatePage() {
   // tomorrow from 6 pm Central
   const today = centralDay();
   return (
-    <SitePage kind="lit" next="private" className={litFonts}>
+    <SitePage kind="lit" next="private" className={`sells ${litFonts}`}>
       <PrivateSections
         today={today}
         sat={openPrograms(new Date())[0]?.satDate ?? MARCH_PROGRAM.satDate}

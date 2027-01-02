@@ -4,17 +4,6 @@
    of a small iPhone (375 by 667) holds the main button, some air, and the top of what follows.
    Phones only, and only these two pages: the "Every plan" slide-over keeps its own spacing. */
 @media (max-width: 640px) {
-  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
-  .ks.lit:has(:is(.pv-hero, .pg-hero.pz)) .hd::before {
-    inset: 0 0 -34px;
-    background: linear-gradient(
-      var(--wash, var(--mist)) calc(100% - 32px),
-      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
-      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
-      transparent
-    );
-  }
-
   /* ---------- Private tutoring ---------- */
   .ks .pg-hero.pv-hero {
     padding-top: 84px;
@@ -53,6 +42,40 @@
   .ks .pv-packs .pls {
     gap: 14px;
   }
+  /* on the narrowest phones the title gives a little, so the main button still stands whole on the first screen */
+  .ks.lit .pv-hero .pg-say h1 {
+    font-size: min(9.2vw, 34px);
+  }
+  /* the calendar's card keeps its height while it loads and ends right under Confirm, with the same room there
+     as at its sides: it ended in an empty stretch */
+  .ks .pv-cal {
+    min-height: clamp(721px, 455px + 71.4vw, 733px);
+  }
+  /* the times come to rest on whole rows, and the next row fades out softly under them, as the site's other lists do.
+     Once a session is booked its line takes the place of one row, so the card never grows or shrinks */
+  .ks .pv-cal ul {
+    max-height: 190px;
+    padding-bottom: 22px;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: 2px;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 22px), transparent);
+  }
+  .ks .pv-cal p + ul {
+    max-height: 139px;
+  }
+  .ks .pv-cal ul > li {
+    scroll-snap-align: start;
+  }
+  .ks .pv-cal input {
+    text-overflow: ellipsis;
+  }
+  .ks .sp-days span {
+    font-size: 13px;
+  }
+  .ks .sp-times[data-quarters] [data-named] {
+    grid-column: span 2;
+  }
 
   /* ---------- Pricing ---------- */
   .ks .pg-hero.pz {
@@ -82,13 +105,13 @@
     padding-block: 16px 20px;
   }
   .ks .pg-hero.pz .pz-award {
-    padding-block: 3px 4px;
+    padding-block: 2px 3px;
   }
   /* the cohort's promise stands in one line */
   .ks .pg-hero.pz .pz-promise {
     gap: 7px;
     padding: 6px 10px 7px 8px;
-    font-size: min(3.6vw, 14.5px);
+    font-size: clamp(13px, 3.6vw, 14.5px);
     letter-spacing: -0.015em;
   }
   /* three dates as long as "September 18" need the card's whole width: the words stand over them */

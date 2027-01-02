@@ -9,7 +9,7 @@ export const metadata = pageMeta(ROUTES.freeTest, FREE_TEST.title, FREE_TEST.des
 
 export default function FreePracticeTestPage() {
   return (
-    <SitePage kind="lit" next="freeTest" className={litFonts}>
+    <SitePage kind="lit" next="freeTest" className={`sells ${litFonts}`}>
       <FreeTestSections />
     </SitePage>
   );
