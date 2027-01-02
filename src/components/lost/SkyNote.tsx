@@ -46,6 +46,18 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.sky-row>*{transition:none}}
 `;
 
+/** Asked for with the page: named only in the styles above, they came seconds after the words on a slow phone. */
+const FONTS = ["young-serif-latin-400-normal", "hanken-grotesk-latin-wght-normal"].map((name) => (
+  <link
+    key={name}
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href={`/mail/${name}.woff2`}
+    crossOrigin="anonymous"
+  />
+));
+
 export function SkyNote({
   tone,
   title,
@@ -70,6 +82,7 @@ export function SkyNote({
       data-tone={tone === "site" ? "device" : tone}
       role={alert ? "alert" : undefined}
     >
+      {FONTS}
       <style>{CSS}</style>
       {tone === "site" && <KeptLight />}
       {/* plain links here, never next/link: the page's own code may be what failed */}
