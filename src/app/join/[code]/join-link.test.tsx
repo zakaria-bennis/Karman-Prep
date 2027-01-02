@@ -18,7 +18,11 @@ vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: m.user 
 vi.mock("@/lib/security/code-tries", () => ({
   tryCode: vi.fn(async (_: string, enter: () => Promise<unknown>) => enter()),
 }));
-vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
+vi.mock("@/lib/auth/ensure-user", () => ({
+  ensureUserRow: async (clerkId: string) =>
+    (await m.deps.store.userByClerkId(clerkId)) ??
+    m.deps.store.addUser({ clerkId, role: "student" }),
+}));
 vi.mock("@/lib/tutor-affiliate/server", () => ({
   get affiliateDeps() {
     return m.deps;
@@ -133,6 +137,25 @@ describe("opened from an account that is no student's (G97, G98)", () => {
     await expect(go()).rejects.toThrow("class=MATH7");
     m.user = null;
     await expect(go()).rejects.toThrow("redirect:/auth/sign-up");
+  });
+});
+
+describe("opened by a new account that has no record yet", () => {
+  const record = () => m.deps.store.userByClerkId("new_1");
+  beforeEach(() => void (m.user = "new_1"));
+
+  it("shows whose group it is and makes no one a student; Join does", async () => {
+    expect(await open()).toContain("Maya R. invited you");
+    expect(await record()).toBeNull();
+    await expect(press(CODE)).rejects.toThrow("redirect:/dashboard/student");
+    expect((await record())?.role).toBe("student");
+    expect(live()).toHaveLength(1);
+  });
+
+  it("keeps a class code on its way to Settings, which asks a new account who it is for otherwise", async () => {
+    const go = ClassLink({ searchParams: Promise.resolve({ code: "math7" }) });
+    await expect(go).rejects.toThrow("class=MATH7");
+    expect((await record())?.role).toBe("student");
   });
 });
 

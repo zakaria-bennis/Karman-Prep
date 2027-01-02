@@ -3,6 +3,7 @@
 // A parent or a tutor is told the link is for the student.
 import type { Metadata } from "next";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { toSettings } from "@/lib/portal/settings-redirects";
 import { ForStudent, notStudent } from "../ForStudent";
 
@@ -22,5 +23,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     return (
       <ForStudent who={other.who} what="It puts them in their class at school." backTo={back} />
     );
+  // A class code from a school is a student's, and waits in their Settings: a new account without a record would be
+  // asked who it is for, and lose the code on the way
+  if (userId && clean) await ensureUserRow(userId);
   return toSettings("people", { class: clean }, back);
 }

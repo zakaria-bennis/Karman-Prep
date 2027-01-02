@@ -9,7 +9,6 @@ import frame from "@/components/portal-kit/joinFrame.module.css";
 import { kit } from "@/components/portal-kit/kit";
 import { openingFor } from "@/lib/apply/open-account";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { openTutorAccountAction } from "./actions";
 
@@ -28,9 +27,7 @@ export default async function JoinTeachPage({
   const { error } = await searchParams;
   const { userId } = await safeAuth();
   if (!userId) redirect(`/auth/sign-up?redirect_url=${encodeURIComponent(PAGE)}`);
-  const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
-  // straight from sign-up, before any page has made their account's record
-  if (!isImpersonating) await ensureUserRow(clerkId);
+  const { clerkId } = await resolveEffectiveClerkId(userId);
   const state = await openingFor(clerkId).catch((e: unknown) => {
     console.error("[join/teach]", e instanceof Error ? e.message : e);
     return null;

@@ -21,13 +21,12 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-/** Whose group the code opens for this account. A brand-new account gets its student record first, so
- *  the code works on the way back from sign-up. */
+/** Whose group the code opens for this account. Looking makes a brand-new account no record: an adult who leaves the
+ *  page was a student from then on. Join makes it (actions.ts). */
 async function look(clerkId: string, rawCode: string) {
   const parsed = redeemCodeSchema.safeParse({ code: rawCode });
   if (!parsed.success) return null;
   try {
-    await ensureUserRow(clerkId);
     // too many codes: Settings opens with this one filled in, and says so when it is sent
     const read = await tryCode(clerkId, async () => {
       const found = await viewAffiliateCode(affiliateDeps, {
@@ -64,5 +63,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
   const found = userId ? await look(userId, clean) : null;
   if (found?.state === "already") redirect("/dashboard/student");
   if (found) return <JoinTutor tutorName={found.tutorName} code={clean} />;
+  // a code to put right is put right in a student's Settings: a new account needs its record to get there
+  if (userId) await ensureUserRow(userId);
   return toSettings("people", { code: clean }, "/join/" + encodeURIComponent(clean));
 }
