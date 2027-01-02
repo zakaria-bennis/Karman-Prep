@@ -72,6 +72,32 @@
   }
 }
 
+/* ---- the foot of a timed test ---- */
+/* "Question 24 of 27" on one line on the narrowest phones: its arrow alone says Back, as in practice, and the word
+   stays for a screen reader. */
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"]
+    [data-quiz-bar="bottom"]:has([aria-haspopup="dialog"])
+    > button:first-child
+    > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-haspopup="dialog"]) {
+    gap: 2px;
+    padding-inline: 4px 8px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"] [aria-haspopup="dialog"] {
+    gap: 4px;
+    padding-inline: 0;
+    white-space: nowrap;
+  }
+}
+
 /* ---- sheets ---- */
 /* The questions' list and the formulas come up over the question and the bar: solid glass, so nothing behind is
    read through them. */
@@ -135,4 +161,20 @@
 /* its pane is as wide as the question's, and starts just under the grip */
 [data-layout="compact"] aside[data-quiz-scroll]:has([data-explanation-panel]) {
   padding: 22px 0 12px;
+}
+
+/* ---- a table too wide for the phone ---- */
+/* Squeezed to its narrowest, a long heading stood on ten lines and its row filled the screen before the first value.
+   It already slides, so a column may be as wide as its heading, up to about half the screen. */
+[data-layout="compact"] [data-swipe-line] + figure th[scope="col"]:not(:first-child) > span {
+  display: block;
+  width: max-content;
+  max-width: 10rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 374px) {
+  [data-layout="compact"] [data-swipe-line] + figure :is(th, td) {
+    padding-inline: 12px;
+  }
 }
