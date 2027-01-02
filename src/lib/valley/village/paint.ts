@@ -4,7 +4,8 @@
  * fills most of the screen once the camera is in. The light on every place (how much sky it sees, whether the sun
  * reaches it, how much lamplight falls on it) was worked out beforehand (scripts/dev/village/bake.py).
  */
-import { COMMON, landFrag } from "../shader";
+import { BIRD_WING } from "../birds";
+import { COMMON, LEVEL, landFrag } from "../shader";
 import { STUFF, STUFF_HEAD } from "./stuff";
 
 const LAMPLIGHT = "vec3 lampC = mix(vec3(7.0, 3.7, 1.55), vec3(3.0, 1.75, .86), uDay);";
@@ -20,6 +21,7 @@ flat varying float vM;
 #ifdef WOODS
 attribute vec3 stand;
 attribute vec2 grow;
+uniform float uLake;
 #endif
 void main() {
   vU = uvw;
@@ -33,6 +35,10 @@ void main() {
   vL = turn * position * grow.x + stand;
   vN = turn * vN;
   vU.z += grow.y * 3.;
+#ifdef SLOPES
+  // the footer's lake stands over those at the foot of the slopes
+  if (uLake > .02 && stand.y < ${((LEVEL + 0.98535) * 40 - 0.5).toFixed(2)}) vL = stand;
+#endif
 #endif
   vec4 w = modelMatrix * vec4(vL, 1.);
   vP = w.xyz;
@@ -49,14 +55,17 @@ ${STUFF_HEAD}
 /** Houses, fences, trees and the outside of our cabin. */
 export const thingFrag = (steps: number) =>
   landFrag(steps, {
+    solid: true,
     head: THING_HEAD,
     normal: "vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;",
     snow: "float snow = (vM > 2.5 && vM < 3.5) || vM > 29.5 ? 1. : 0.;",
     sun: /* glsl */ `
   ${STUFF}
   body = t;
-  sun = max(dot(Ns, SUN), 0.) * vB.y * max(L.z, .55 * uDay) * mix(.45, 1., cloud);
-  open = vB.x * 1.12 + (snow > .5 ? 0. : .34);
+  // the lane lies on the land, so it has the land's own light
+  float lane = step(29.5, vM);
+  sun = max(dot(Ns, SUN), 0.) * mix(vB.y * max(L.z, .55 * uDay) * mix(.45, 1., cloud), falls * mix(.35, 1., cloud), lane);
+  open = mix(vB.x * 1.12 + (snow > .5 ? 0. : .34), O.r, lane);
   // frost and blown snow catch in the seams
   if (vM < 2.5) body = mix(body, white * .8, .55 * smoothstep(.55, .95, N.y + (b.b - .5) * .5) * smoothstep(.35, .8, vB.x));
 `,
@@ -187,13 +196,13 @@ void main() {
   // the desk lamp stands mirrored behind the pane
   vec3 el = metres(uCam), ln = N, lm = vec3(.40, 1.17, -4.92); lm -= 2. * dot(lm - vL, ln) * ln; vec3 vl = normalize(vL - el), tl = normalize(lm - el); vec3 off = vl - tl; float lamp = exp(-dot(off * vec3(1.15, .9, 1.15), off) * 900.);
   vec3 rl = R; float roomy = .5 + .5 * smoothstep(-.3, .4, rl.y);
-  vec3 refl = within ? mix(vec3(.62, .30, .11), vec3(.55, .42, .30), uDay) * roomy * uFire + vec3(1.7, 1.0, .42) * lamp * .7 * uFire : sky * 1.15;
+  vec3 refl = within ? mix(vec3(.62, .30, .11), vec3(.55, .42, .30), uDay) * roomy * uFire + vec3(1.7, 1.0, .42) * lamp * .7 * uFire : sky * mix(1.15, .85, uDay);
   // a soft slanting sheen, the sign everyone reads as glass
   float s = q.x * .9 + q.y * .62 + (n.r - .5) * .05 + fract(vU.z * .37) * .5; float band = smoothstep(.0, .05, fract(s * .8) - .30) * smoothstep(.0, .05, .50 - fract(s * .8)) + .6 * smoothstep(.0, .03, fract(s * .8) - .55) * smoothstep(.0, .03, .61 - fract(s * .8));
   // frost, thickest low in the corners, feathering inward
   float cor = min(e.x * 1.25 + .3 * e.y, 1.) * .55 + e.y * .55; cor = min(cor, (e.x + e.y) * .62); float low = mix(1.25, .62, smoothstep(.75, .0, q.y)); float fern = texture2D(uNoise, vec2(atan(e.y, e.x) * .55 + vU.z * .1, length(e) * .9)).r; float fr = smoothstep(.135, .0, cor * low - (n2.r - .5) * .045 - (fern - .5) * .11);
   float veil = (within ? .034 + .022 * n.g : .012) * (1. - .7 * uDay); vec3 frost = mix(mix(vec3(.62, .56, .80), vec3(.92, .96, 1.), uDay), vec3(1.0, .74, .46), within ? .30 * (1. - uDay) : .12);
-  float a = clamp(fres * 1.1 + band * (within ? .15 : .10) + veil + lamp * .5 * float(within), 0., .8); vec3 col = refl * a + band * .05 * mix(vec3(.95, .80, .85), vec3(1.), uDay);
+  float a = clamp(fres * 1.1 + band * (within ? .15 : .10) + veil + lamp * .5 * float(within), 0., .8); vec3 col = refl * a * (within ? 1. - .35 * uDay : 1.) + band * .05 * mix(vec3(.95, .80, .85), vec3(1.), uDay);
   float fa = fr * (.62 + .3 * n2.g); col = mix(col, frost * .92, fa); a = max(a, fa);
   float near = smoothstep(.006, .022, length(vP - uCam)); float dim = near * (1. - .62 * uDesk * (1. - uDay)); gl_FragColor = vec4(pow(max(col, 0.), vec3(.4545)) * dim, a * dim);
 }
@@ -201,10 +210,13 @@ void main() {
 
 /** Birds far off over the village. uBirds: seconds since they came into sight. */
 export const BIRD_VERT = /* glsl */ `
-attribute vec4 seed; uniform float uTime, uBirds; varying float vS;
-void main() { // each bird: a body and two wings that beat, glide, and beat again
-  float t = uTime + seed.w * 7.; float beat = sin(t * (8.6 + seed.w * 1.6)), rest = smoothstep(-.2, .5, sin(t * .9 + seed.w * 20.)); float side = abs(position.x); vec3 p = position;
-  float up = (beat * .62 * rest + .16 * (1. - rest)) * side; p.y += up - .10 * side * side; p.x *= 1. - .16 * abs(beat) * rest;
-  p = vec3(p.z, p.y, -p.x); // they fly along +x
-  p = p * (1. + .12 * seed.w) + seed.xyz + vec3(uBirds * (3.4 + .15 * seed.w), .35 * sin(t * .8), 0.); vS = side; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
+attribute vec4 seed; attribute float wing; uniform float uTime, uBirds; varying float vS;
+${BIRD_WING}
+void main() {
+  float own = uTime + seed.w * 40., size = .92 + .2 * seed.w;
+  vec3 p = flown(position, wing, 2.5 + .5 * seed.w, seed.w, uTime) * size; vS = wing;
+  // it leans into slow turns and climbs and sinks a little; all of them fly along +x, a little toward us
+  float turn = .28 + .2 * sin(own * .23), bank = .22 * cos(own * .23) + .1 * sin(own * .61), climb = .05 + .07 * sin(own * .52);
+  p.yz = mat2(cos(bank), sin(bank), -sin(bank), cos(bank)) * p.yz; p.xy = mat2(cos(climb), sin(climb), -sin(climb), cos(climb)) * p.xy; p.xz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * p.xz;
+  p += seed.xyz + vec3(uBirds * 3.5 + .5 * sin(own * .37), .35 * sin(own * .52 + 2.), 0.); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
 export const BIRD_FRAG = /* glsl */ `precision highp float; varying float vS; uniform float uDay; void main() { gl_FragColor = vec4(mix(vec3(.17, .10, .20), vec3(.16, .19, .27), uDay) + .05 * vS, 1.); }`;

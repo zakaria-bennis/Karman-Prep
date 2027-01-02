@@ -5,8 +5,6 @@
  * in the valley and engine.ts decides when it shows.
  */
 import {
-  BufferAttribute,
-  BufferGeometry,
   Color,
   DataTexture,
   DataUtils,
@@ -30,11 +28,15 @@ import {
   Vector4,
   WebGLRenderTarget,
   type IUniform,
+  type BufferGeometry,
   type Object3D,
+  type Texture,
   type WebGLRenderer,
 } from "three";
 import type { Heights } from "../land";
+import { Blink } from "./blink";
 import { LEVEL } from "../shader";
+import { breaths, iceMesh, pieceMesh } from "./mesh";
 import { WORD, makeWord, type Word } from "./letters";
 import { Rise } from "./rise";
 import {
@@ -83,6 +85,8 @@ export interface LakeMoment {
   dt: number;
   /** One picture that stands still: the word is up, and nothing moves. */
   still: boolean;
+  /** How far everything has come to rest, 0 to 1 (../calm.ts). */
+  calm: number;
   /** Where the foot of the word is on the page, in screens from the top of the screen. */
   foot: number;
   /** The camera is over the lake. */
@@ -112,104 +116,9 @@ interface Floe extends Piece {
   vx: number;
   vz: number;
   turn: number;
+  /** Its turn at rest. */
+  ht: number;
   spin: number;
-}
-
-/** Stops for breath every few milliseconds, so the page can answer while the ice is worked out. */
-function breaths() {
-  let from = performance.now();
-  return () => {
-    if (performance.now() - from < 7) return;
-    return new Promise<void>((go) =>
-      setTimeout(() => {
-        from = performance.now();
-        go();
-      })
-    );
-  };
-}
-
-/** The shelf's mesh: only the squares near the ice. */
-function iceMesh(ice: Ice, spot: Spot, cols: number, rows: number): BufferGeometry {
-  const pos: number[] = [];
-  const index: number[] = [];
-  const ids = new Int32Array((cols + 1) * (rows + 1)).fill(-1);
-  const x = (i: number) => spot.x - ICE.w / 2 + 0.05 + (i / cols) * (ICE.w - 0.1);
-  const z = (j: number) => spot.z + ICE.back - 0.05 - (j / rows) * (ICE.d - 0.1);
-  const point = (i: number, j: number) => {
-    const k = j * (cols + 1) + i;
-    if (ids[k] < 0) {
-      ids[k] = pos.length / 3;
-      pos.push(x(i), 0, z(j));
-    }
-    return ids[k];
-  };
-  /* well up the bank the land covers it */
-  const near = (i: number, j: number) => ice.at(x(i), z(j)) > -0.05;
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
-      if (!near(i, j) && !near(i + 1, j) && !near(i, j + 1) && !near(i + 1, j + 1)) continue;
-      const [a, b, c, d] = [point(i, j), point(i + 1, j), point(i, j + 1), point(i + 1, j + 1)];
-      index.push(a, b, d, a, d, c);
-    }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  g.setIndex(index);
-  return g;
-}
-
-/** How high every piece stands out of the water, and how far it goes on below it: they broke off one sheet, so they
- *  are all as thick, but for the crumbs. */
-const FREE = 0.02;
-const UNDER = 0.014;
-
-/** Every loose piece in one mesh: its ledge under the water, its sides and its top. `id` says which piece; `q` where
- *  on its own ice each point is, how far in from the edge, and what it is (0 a side, 1 the top, 2 the ledge). */
-function pieceMesh(pieces: Piece[]): BufferGeometry {
-  const pos: number[] = [];
-  const ids: number[] = [];
-  const q: number[] = [];
-  pieces.forEach((p, id) => {
-    const o = p.outline;
-    const high = FREE * Math.min(1, 0.35 + p.r * 11);
-    const reach = Math.min(...o.map(([x, y]) => Math.hypot(x, y)));
-    const point = (x: number, y: number, z: number, inside: number, what: number) => {
-      pos.push(x, y, z);
-      ids.push(id);
-      q.push(x + id * 1.7, z + id * 0.9, inside, what);
-    };
-    const n = o.length;
-    /* the outline runs one way round or the other: the top must face up */
-    const area = o.reduce((s, [x, y], i) => s + x * o[(i + 1) % n][1] - o[(i + 1) % n][0] * y, 0);
-    const ring = area > 0 ? [...o].reverse() : o;
-    ring.forEach(([ax, az], i) => {
-      const [bx, bz] = ring[(i + 1) % n];
-      /* the ledge: the sheet is wider below the water, where the waves have not worn it */
-      const far = 1 + 0.016 / Math.max(0.05, p.r) + 0.1;
-      point(0, 0, 0, 1, 2);
-      point(ax * far, 0, az * far, 0, 2);
-      point(bx * far, 0, bz * far, 0, 2);
-      /* a side */
-      for (const [x, y, z] of [
-        [ax, high, az],
-        [ax, -UNDER, az],
-        [bx, -UNDER, bz],
-        [ax, high, az],
-        [bx, -UNDER, bz],
-        [bx, high, bz],
-      ])
-        point(x, y, z, 0, 0);
-      /* the top */
-      point(0, high, 0, reach, 1);
-      point(ax, high, az, 0, 1);
-      point(bx, high, bz, 0, 1);
-    });
-  });
-  const g = new BufferGeometry();
-  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  g.setAttribute("id", new BufferAttribute(new Float32Array(ids), 1));
-  g.setAttribute("q", new BufferAttribute(new Float32Array(q), 4));
-  return g;
 }
 
 export class Lake {
@@ -218,6 +127,7 @@ export class Lake {
   readonly target: Vector3;
 
   private group = new Group();
+  private water: Mesh<PlaneGeometry, ShaderMaterial>;
   private hidden: Object3D[] = [];
   private mirror: WebGLRenderTarget;
   private below = new PerspectiveCamera();
@@ -233,7 +143,7 @@ export class Lake {
   private moved = 0;
   readonly rise = new Rise();
   private fit = 1;
-  private blinkIn = 2.4;
+  private blink = new Blink();
   private floes: Floe[];
   private floeAt: DataTexture;
 
@@ -244,6 +154,7 @@ export class Lake {
     private word: Word,
     private uniforms: Record<string, IUniform>,
     pieces: Piece[],
+    shelfMesh: BufferGeometry,
     private squares: number
   ) {
     const { small, scene } = v;
@@ -268,6 +179,7 @@ export class Lake {
         uWas: { value: null },
         uDrops: { value: this.drops },
         uDropped: { value: 0 },
+        uCalm: { value: 0 },
       },
       vertexShader: SCREEN_VERT,
       fragmentShader: waveFrag(squares),
@@ -285,6 +197,7 @@ export class Lake {
       vx: 0,
       vz: 0,
       turn: i * 2.4,
+      ht: i * 2.4,
       spin: 0,
     }));
     this.floeAt = new DataTexture(
@@ -302,7 +215,7 @@ export class Lake {
       uCount: { value: Math.max(1, pieces.length) },
     });
 
-    const steps = small ? 8 : 16;
+    const steps = small ? 6 : 8;
     const water = new Mesh(
       new PlaneGeometry(40, 80),
       new ShaderMaterial({
@@ -312,10 +225,11 @@ export class Lake {
         transparent: true,
       })
     );
+    this.water = water;
     water.rotation.x = -Math.PI / 2;
     water.position.set(0, LEVEL, spot.z - 34.6);
     const shelf = new Mesh(
-      small ? iceMesh(ice, spot, 230, 340) : iceMesh(ice, spot, 460, 680),
+      shelfMesh,
       new ShaderMaterial({
         uniforms,
         vertexShader: ICE_VERT,
@@ -354,7 +268,13 @@ export class Lake {
     const rest = breaths();
     const ice = await makeIce(v.heights, spot, n, rest);
     if (gone()) return null;
-    const pieces = breakOff(ice, v.heights, spot, v.small ? PIECES.small : PIECES.large);
+    const pieces = await breakOff(
+      ice,
+      v.heights,
+      spot,
+      v.small ? PIECES.small : PIECES.large,
+      rest
+    );
     const picture = new Uint16Array(n * n * 4);
     for (let i = 0; i < picture.length; i++) {
       picture[i] = DataUtils.toHalfFloat(ice.picture[i]);
@@ -372,13 +292,15 @@ export class Lake {
       },
       uProj: { value: new Matrix4() },
     };
-    const word = await makeWord(v.uniforms, v.small);
+    const shelf = await iceMesh(ice, spot, v.small ? [230, 340] : [460, 680], rest);
+    const word = await makeWord(v.uniforms, v.small, rest);
     if (gone()) {
+      shelf.dispose();
       word.dispose();
       iceAt.dispose();
       return null;
     }
-    const lake = new Lake(v, spot, ice, word, uniforms, pieces, v.small ? 320 : 560);
+    const lake = new Lake(v, spot, ice, word, uniforms, pieces, shelf, v.small ? 320 : 560);
     /* the shaders are built away from the page's own work where the browser can */
     word.letters.forEach(({ part }) => (part.visible = true));
     await v.renderer.compileAsync(lake.group, lake.below, v.scene);
@@ -387,11 +309,22 @@ export class Lake {
       return null;
     }
     lake.still();
+    word.letters.forEach(({ part }) => (part.visible = false));
     lake.group.visible = false;
     return lake;
   }
 
-  /** The reflection's size follows the canvas's. */
+  /** The word, which is drawn on the canvas by itself. */
+  get letters(): Object3D {
+    return this.word.group;
+  }
+
+  /** Every picture the lake is painted with that the graphics card has not seen. */
+  textures(): Texture[] {
+    return [this.uniforms.uIce.value, this.floeAt, ...this.word.textures];
+  }
+
+  /** The reflection's size follows the picture's over the lake. */
   size(width: number, height: number) {
     const k = this.v.small ? 0.5 : 0.75;
     this.mirror.setSize(Math.max(2, Math.round(width * k)), Math.max(2, Math.round(height * k)));
@@ -410,11 +343,20 @@ export class Lake {
     );
   }
 
+  /** Once the water is all there it is painted before the land. What lies under it is then never painted: the bed of the
+   *  lake, which nobody sees, was two thirds of the work of every picture (2027-01-01). */
+  private cover() {
+    const whole = this.v.uniforms.uLake.value === 1;
+    this.water.material.transparent = !whole;
+    this.water.renderOrder = whole ? -1 : 1.2;
+  }
+
   /** Draws the reflection and moves everything on. Called before the valley itself is drawn. */
   draw(camera: PerspectiveCamera, m: LakeMoment) {
     this.group.visible = true;
+    this.cover();
     this.place(camera);
-    this.letters(m);
+    this.raise(m);
     this.pointer(camera, m);
     this.drift(m);
     this.swell(m);
@@ -438,23 +380,38 @@ export class Lake {
     this.was = null;
   }
 
-  private letters({ time, dt, still, foot, there }: LakeMoment) {
+  /** The lake at rest: flat water, every piece of ice at its own place, and he looks straight ahead. */
+  private settle() {
+    if (this.stirred) this.still();
+    this.stirred = false;
+    this.touches = [];
+    this.count = this.owed = 0;
+    for (const q of this.floes)
+      Object.assign(q, { x: q.hx, z: q.hz, turn: q.ht, vx: 0, vz: 0, spin: 0 });
+    this.word.fox.rotation.set(0, 0, 0);
+    this.word.blink(false);
+    this.blink.rest();
+  }
+
+  private raise({ time, dt, still, calm, foot, there }: LakeMoment) {
     const { rise } = this;
-    if (still) rise.stand();
-    else rise.step(dt, foot, there);
+    if (still) {
+      rise.stand();
+      this.settle();
+    } else rise.step(dt, foot, there);
+    const alive = still ? 0 : 1 - calm;
     const unit = this.word.group.scale.x;
     this.v.uniforms.uWord.value.set(
       this.spot.x,
       this.spot.z - WORD_AT,
       (WORD.width / 2) * unit,
       /* once it is on, it breathes very slowly */
-      rise.light * (still ? 1 : 0.96 + 0.04 * Math.sin(time * 0.7))
+      rise.light * (1 - 0.04 * alive * (1 - Math.sin(time * 0.7)))
     );
     this.word.letters.forEach(({ part, middle }, i) => {
       const r = rise.letter(i);
       part.visible = r > 0;
-      part.position.y =
-        -205 * (1 - rise.height(r)) + (still ? 0 : 0.8 * Math.sin(time * 0.9 + i * 0.6));
+      part.position.y = -205 * (1 - rise.height(r)) + 0.8 * alive * Math.sin(time * 0.9 + i * 0.6);
       /* the water is troubled where a letter comes through it */
       if (dt && r > 0.02 && r < 0.9)
         this.drop(
@@ -466,9 +423,12 @@ export class Lake {
   }
 
   private count = 0;
+  /** Something has touched the water: until then there are no waves to work out. */
+  private stirred = false;
   /** Presses on the water, for the next step of the waves. */
   private drop(x: number, z: number, amount: number) {
     if (this.count >= TOUCHES) return;
+    this.stirred = true;
     this.drops[this.count++].set(
       (x - this.spot.x + WAVES.w / 2) / WAVES.w,
       (this.spot.z - WAVES.front - z) / WAVES.d,
@@ -486,17 +446,18 @@ export class Lake {
     return { x: camera.position.x + v.x * k, z: camera.position.z + v.z * k };
   }
 
-  private pointer(camera: PerspectiveCamera, { time, dt, pointer, view, there }: LakeMoment) {
+  private pointer(camera: PerspectiveCamera, { time, dt, calm, view, there, ...m }: LakeMoment) {
     if (!dt) return;
+    /* coming to rest, the water is left alone */
+    const pointer = calm ? null : m.pointer;
     const { fox } = this.word;
     /* he looks at the pointer; with nothing to look at, slowly about */
-    const at = pointer ?? { x: 0.7 * Math.sin(time * 0.35) - 0.3, y: -0.1 };
+    const about = { x: 0.7 * Math.sin(time * 0.35) - 0.3, y: -0.1 };
+    const at = calm ? { x: -0.35, y: -0.24 } : (pointer ?? about);
     const ease = 1 - Math.exp(-dt * 4);
     fox.rotation.y += (clamp((at.x + 0.35) * 0.31, -0.3, 0.3) - fox.rotation.y) * ease;
     fox.rotation.x += (clamp((-at.y - 0.24) * 0.25, -0.15, 0.15) - fox.rotation.x) * ease;
-    this.blinkIn -= dt;
-    this.word.blink(this.blinkIn < 0.13);
-    if (this.blinkIn < 0) this.blinkIn = 1.6 + Math.random() * 3.6;
+    this.word.blink(this.blink.step(dt, calm));
 
     /* rings run out from wherever the pointer goes, close enough together to make a wake */
     const { was } = this;
@@ -596,10 +557,12 @@ export class Lake {
     renderer.setClearColor(kept, alpha);
   }
 
-  private swell({ dt }: LakeMoment) {
+  private swell({ dt, calm }: LakeMoment) {
     const { renderer } = this.v;
     const { uniforms } = this.stepper;
-    this.owed = dt ? Math.min(6, this.owed + dt * WAVE_HZ) : 0;
+    if (!this.stirred && !this.touches.length) return;
+    /* a picture that was late does not make the next one late too */
+    this.owed = dt ? Math.min(4, this.owed + dt * WAVE_HZ) : 0;
     for (let first = true; this.owed >= 1; this.owed -= 1, first = false) {
       if (!first) this.count = 0;
       for (const t of this.touches) {
@@ -609,6 +572,7 @@ export class Lake {
       }
       this.touches = this.touches.filter((t) => t.age < 0.55);
       uniforms.uDropped.value = this.count;
+      uniforms.uCalm.value = calm;
       uniforms.uWas.value = this.waves[0].texture;
       renderer.setRenderTarget(this.waves[1]);
       renderer.render(this.screen, this.flat);
