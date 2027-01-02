@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
-import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
+import { dayAhead } from "@/lib/dates/calendar-days";
+import { dueForNext } from "@/lib/tutor-portal/assign-view";
 import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
 import { names } from "@/lib/tutor-portal/names";
 import { awayWords } from "@/lib/tutor-portal/rules";
@@ -204,15 +205,11 @@ export default function Assign({
   const known = student ? tutor.students.find((x) => x.id === student.id) : undefined;
   /** The class whose next session counts: the one opened, or the chosen student's own. */
   const theirs = cohortId ?? known?.cohortId ?? null;
-  const nextClass = useMemo(
-    () =>
-      theirs
-        ? (tutor.sessions.find(
-            (s) => s.kind === "class" && s.cohortId === theirs && Date.parse(s.start) > now
-          )?.start ?? null)
-        : null,
-    [tutor.sessions, theirs, now]
-  );
+  const nextClass = theirs
+    ? (tutor.sessions.find(
+        (x) => x.kind === "class" && x.cohortId === theirs && Date.parse(x.start) > now
+      )?.start ?? null)
+    : null;
 
   if (error)
     return (
@@ -278,11 +275,12 @@ export default function Assign({
     cohortId || demo?.view.group || (nextAt && nextAt === nextClass)
       ? "Next class"
       : "Next session";
-  // homework is never due the day it is given (lib/tutor-portal/tasks.ts): with the class today, that is tomorrow
-  const nextDue = nextAt && [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!;
-  const nextWord = nextAt && keyOf(new Date(nextAt)) !== nextDue ? "Tomorrow" : nextName;
+  const zones = (whole ? students : chosen).map((x) => x.zone);
+  const nextDue = nextAt && dueForNext(nextAt, zones, Date.now());
+  const nextWord = nextDue && nextDue.put ? "Tomorrow" : nextName;
   const due = when === "next" && !nextAt ? "three" : (when ?? (nextAt ? "next" : "three"));
-  const dueOn = due === "next" && nextDue ? nextDue : due === "week" ? dayAhead(7) : dayAhead(3);
+  const dueOn =
+    due === "next" && nextDue ? nextDue.day : due === "week" ? dayAhead(7) : dayAhead(3);
 
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did

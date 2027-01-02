@@ -36,6 +36,7 @@ export interface AssignPerson {
   clerk_id: string;
   first_name: string | null;
   last_name: string | null;
+  time_zone?: string | null;
 }
 
 /** The people of a class, or the people behind a list of Clerk ids. */
@@ -43,7 +44,7 @@ export async function assignPeople(
   by: { cohortId: string } | { clerkIds: readonly string[] }
 ): Promise<AssignPerson[]> {
   const d = db();
-  const columns = "id, clerk_id, first_name, last_name";
+  const columns = "id, clerk_id, first_name, last_name, time_zone";
   if ("clerkIds" in by) {
     if (by.clerkIds.length === 0) return [];
     return rows<AssignPerson>(
@@ -123,6 +124,7 @@ export async function loadAssignView(
       clerkId: p.clerk_id,
       name,
       first: p.first_name || name,
+      zone: p.time_zone ?? null,
       last: exams.last ? { total: exams.last.total, form: exams.lastForm } : null,
       lastAt: exams.last?.at ?? null,
       start: starts.get(p.clerk_id)?.start?.score ?? exams.first,
