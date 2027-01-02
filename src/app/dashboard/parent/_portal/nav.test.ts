@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ChildView } from "@/lib/parent/view";
 import { NO_STANDING } from "@/lib/pro-guarantee/rules";
 import { barOf, pageOf, railOf } from "./nav";
 
@@ -11,6 +12,8 @@ const child = (over: Partial<Parameters<typeof railOf>[0] & object> = {}) => ({
   tutor: null,
   notes: [],
   daily: false,
+  upcoming: [],
+  past: [],
   ...over,
 });
 
@@ -40,6 +43,13 @@ describe("the parent menu", () => {
         "chat",
         "account",
       ]);
+  });
+
+  it("shows Schedule to the parent of an outside tutor's student, after the last session too", () => {
+    const session = { kind: "1:1", own: true } as ChildView["past"][number];
+    expect(railOf(child({ daily: true, upcoming: [session] }))).toContain("schedule");
+    expect(railOf(child({ daily: true, past: [session] }))).toContain("schedule");
+    expect(railOf(child({ daily: true }))).not.toContain("schedule");
   });
 
   it("gives a Pro family Chat, where the answer to what they wrote is read", () => {

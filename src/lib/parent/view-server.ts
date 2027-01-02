@@ -39,6 +39,7 @@ import { hasDailyReport } from "./daily-report-build";
 import { claimsRefused, claimsWaiting } from "./invites";
 import { invitedName, sameLabel } from "./student-invite-model";
 import { connectedParents, listStudentInvites } from "./student-invites";
+import { ownSessionsFor } from "./own-sessions";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
 import {
@@ -249,7 +250,7 @@ async function loadChild(
     "billing",
     lost("billing")
   );
-  const [data, sessions, notes, thread, letters, writesTo, chat, parents, moves, ask, paused] =
+  const [data, sessions, notes, thread, letters, writesTo, chat, parents, moves, ask, paused, own] =
     await Promise.all([
       // no past question: the parent is shown a day's counts, never an answer
       loadPortalData(studentCtx, undefined, { sittings: "none" }),
@@ -283,6 +284,7 @@ async function loadChild(
       quiet(dateAskWithHours(child.clerkId, now), null, "how long Pro stays open"),
       // unread, the plan is not called Free: its card says it did not load
       quiet(cohortPaused(child.clerkId), false, "a paused Cohort", lost("billing")),
+      quiet(ownSessionsFor(db, child.id, now), [], "an outside tutor's sessions", lost("sessions")),
     ]);
   if (data.unread?.includes("progress")) failed.add("progress");
   if (data.unread?.includes("schedule")) failed.add("hours");
@@ -335,8 +337,13 @@ async function loadChild(
     recording: x.recording,
     came: x.came,
   });
-  const upcoming = sessions.upcoming.map(toView);
-  const past = sessions.past.map(toView);
+  const isOver = (s: SessionView) => s.endsAt < now.toISOString();
+  const upcoming = [...sessions.upcoming.map(toView), ...own.filter((s) => !isOver(s))].sort(
+    (a, b) => a.startsAt.localeCompare(b.startsAt)
+  );
+  const past = [...sessions.past.map(toView), ...own.filter(isOver)].sort((a, b) =>
+    b.startsAt.localeCompare(a.startsAt)
+  );
   const day = dayView(data, today);
   if (day.failed) failed.add("day");
 

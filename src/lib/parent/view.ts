@@ -42,6 +42,8 @@ export interface ChildLite {
 export interface SessionView {
   id: string;
   kind: "1:1" | "Class";
+  /** With an outside tutor, who sets, moves and cancels it: nothing about it is changed from here. */
+  own?: true;
   startsAt: string;
   endsAt: string;
   with: string | null;

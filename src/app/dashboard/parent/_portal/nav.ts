@@ -17,7 +17,7 @@ export const PAGES = Object.keys(LABEL) as Page[];
 
 type Facts = Pick<
   ChildView,
-  "guaranteed" | "promise" | "pro" | "private" | "tutor" | "notes" | "daily"
+  "guaranteed" | "promise" | "pro" | "private" | "tutor" | "notes" | "daily" | "upcoming" | "past"
 > | null;
 
 /** Whether this child is taught: a Cohort, a Private plan, or a tutor of their own. */
@@ -30,8 +30,9 @@ export function railOf(child: Facts): Page[] {
   const pages: Page[] = ["home", "progress"];
   // after a Cohort or Private plan too, while its claim is open or was sent
   if (child.guaranteed || child.promise || child.pro) pages.push("guarantee");
-  // sessions and classes: every taught plan
-  if (child.guaranteed || child.private) pages.push("schedule");
+  // sessions and classes: every taught plan, and the ones with an outside tutor
+  const has = child.upcoming.length > 0 || child.past.some((s) => s.own);
+  if (child.guaranteed || child.private || has) pages.push("schedule");
   // every paying family writes to the team here and reads the answer; a taught one also has the tutor's
   // notes and the student's chat with their tutor
   if (child.daily || isTaught(child)) pages.push("chat");

@@ -235,3 +235,15 @@ it("shows nothing to buy for a child whose school gives them Pro", () => {
   expect(screen.getAllByRole("link", { name: "Choose" })).toHaveLength(2);
   expect(screen.queryByRole("link", { name: "Buy" })).toBeNull();
 });
+
+it("shows the sessions with an outside tutor, with nothing to move, cancel or book", () => {
+  const own = { ...classOf(1), id: "own", kind: "1:1" as const, own: true as const, with: "Afton" };
+  const startsAt = new Date(Date.now() + 86_400_000).toISOString();
+  const next = { ...own, startsAt, endsAt: new Date(Date.now() + 90_000_000).toISOString() };
+  page("usual", { upcoming: [next], past: [own] }, <Schedule />);
+  expect(screen.getByText("1:1 session with Afton")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Past" }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  for (const name of ["Move", "Cancel", "Book"])
+    expect(screen.queryByRole("button", { name })).toBeNull();
+});
