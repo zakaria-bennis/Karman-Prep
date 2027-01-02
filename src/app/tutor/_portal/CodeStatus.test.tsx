@@ -674,7 +674,9 @@ it.each(["Send and set homework", "Open in my email", "Copy it"])(
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Add the sentence" }));
     expect(screen.queryByText(note)).toBeNull();
-    expect(words()).toContain(`${text}\n\nFor homework, Ken was assigned a practice set on`);
+    expect(words()).toMatch(
+      /^For homework, Ken was assigned a practice set on .* Enjoy the break!$/
+    );
     type(text);
     fireEvent.click(screen.getByRole("button", { name: A, pressed: true }));
     expect(screen.queryByText(note)).toBeNull();

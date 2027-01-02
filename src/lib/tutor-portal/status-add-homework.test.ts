@@ -6,7 +6,11 @@ const add = (text: string) => addHomework(text, "Ana", ["Percentages"], "2027-01
 const SAID = /For homework, Ana was assigned [^\n]*Percentages[^\n]*\./;
 
 it("takes the place of a sentence that says there is none, before the signature", () => {
-  for (const none of ["No homework this week.", "There is no homework this time.", "no homework!"]) {
+  for (const none of [
+    "No homework this week.",
+    "There is no homework this time.",
+    "no homework!",
+  ]) {
     const now = add(`Good work today. ${none} See you Monday.\n\nRosa`);
     expect(now).toMatch(SAID);
     expect(now).not.toMatch(/no homework/i);
