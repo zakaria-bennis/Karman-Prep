@@ -282,7 +282,7 @@ it("links a parent only after it was asked, with both names", async () => {
 it("takes a tutor away after it was asked, with no other tutor to give", async () => {
   const theo = { id: "t", name: "Theo Park" };
   render(<TutorControls userId="u" name="Maya Reed" current={theo} tutors={[]} />);
-  press("Take away");
-  await sayYes("Take Theo Park away from Maya Reed?", "Take the tutor away");
+  press("Remove");
+  await sayYes("Remove Theo Park as Maya Reed's tutor?", "Remove tutor");
   await waitFor(() => expect(m.away).toHaveBeenCalledWith({ userId: "u", tutorId: "t" }));
 });

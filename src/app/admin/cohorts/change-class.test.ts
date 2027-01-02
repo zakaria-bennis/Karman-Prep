@@ -253,7 +253,7 @@ describe("a tutor who stops being one", () => {
     expect(await grow()).toEqual({
       ok: false,
       error:
-        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Take the tutor away under Work, Class.",
+        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Remove the tutor under Work, Class.",
     });
     expect(tables.users[1].role).toBe("student");
     expect(await takeTutorAway({ userId: MAYA, tutorId: THEO })).toMatchObject({ ok: true });

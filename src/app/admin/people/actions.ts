@@ -375,7 +375,7 @@ async function stillLearns(userId: string): Promise<string | null> {
     open.length &&
       `They are still a student in ${new Intl.ListFormat("en-US").format(open)}. Take them out under Work, Class.`,
     tutor &&
-      `${nameOf(teacher.data, "A tutor")} is still their tutor. Take the tutor away under Work, Class.`,
+      `${nameOf(teacher.data, "A tutor")} is still their tutor. Remove the tutor under Work, Class.`,
   ].filter(Boolean);
   return said.length ? said.join(" ") : null;
 }
@@ -526,13 +526,13 @@ async function noneBooked(userId: string, tutorId: string, then: string) {
 
 const noTutorSchema = z.object({ userId: uuid, tutorId: uuid });
 
-/** Takes a student's one-to-one tutor away, with nobody in their place. */
+/** Removes a student's one-to-one tutor, with nobody in their place. */
 export async function takeTutorAway(input: unknown): Promise<PersonActionResult> {
   return run(
     noTutorSchema,
     input,
     async ({ userId, tutorId }: z.infer<typeof noTutorSchema>, admin) => {
-      await noneBooked(userId, tutorId, "take the tutor away");
+      await noneBooked(userId, tutorId, "remove the tutor");
       const { data, error } = await adb()
         .from("tutor_assignments")
         .update({ ended_at: new Date().toISOString() })
@@ -546,7 +546,7 @@ export async function takeTutorAway(input: unknown): Promise<PersonActionResult>
           admin,
           "tutor taken away",
           [userId, tutorId],
-          (student, teacher) => `Took the tutor ${teacher} away from ${student}`
+          (student, teacher) => `Removed ${teacher} as the tutor of ${student}`
         );
       return "They have no tutor now.";
     }
