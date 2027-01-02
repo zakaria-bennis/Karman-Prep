@@ -20,13 +20,14 @@ import {
 } from "@/lib/marketing/lead-rules";
 import { CALL_MINUTES, PRIVATE_PACKAGES, type LeadSource } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
+import { FORM_A_DAY, connectionRoomToday } from "@/lib/security/day-limit";
 import { actionIp, withinLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type LeadResult =
   | { ok: true }
   | { ok: false; fields: Partial<Record<string, string>> }
-  | { ok: false; error: "server" };
+  | { ok: false; error: "server" | "many" };
 
 const email = z
   .string()
@@ -36,7 +37,7 @@ const email = z
   .transform((v) => v.toLowerCase());
 /** A name, tidied before the length checks. */
 const personName = (message: string) =>
-  z.string().transform(savedName).pipe(z.string().min(1, { message }).max(60));
+  z.string().transform(savedName).pipe(z.string().min(1, { message }).max(80, { message }));
 /** A hidden field people never see; anything in it means a bot filled the form. */
 const trap = z.literal("").optional();
 
@@ -84,7 +85,10 @@ export async function submitLead(
     return { ok: false, fields };
   }
   // each request is saved and emailed to the founder: one visitor cannot send a stream of them
-  if (!(await withinLimit("form", await actionIp()))) return { ok: false, error: "server" };
+  const address = await actionIp();
+  if (!(await withinLimit("form", address))) return { ok: false, error: "server" };
+  if (!(await connectionRoomToday("call", address, FORM_A_DAY)))
+    return { ok: false, error: "many" };
   const data = parsed.data as Record<string, string | undefined>;
   const source: LeadSource = "private";
   const details = Object.fromEntries(
@@ -149,6 +153,29 @@ function callStart(slot: string): Date | null {
   return new Date(noon.getTime() + (hour - central) * 36e5);
 }
 
+/** When to call, in words that cannot be read as another hour: whose clock it is, and the caller's own beside it. */
+function callTimes(start: Date, zone = ""): string[] {
+  const at = (timeZone: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(start);
+  const central = at("America/Chicago");
+  const lines = [`Call at: ${central}, Central Time`];
+  try {
+    const theirs = at(zone);
+    if (zone && theirs !== central) lines.push(`On their clock: ${theirs} (${zone})`);
+  } catch {
+    // a zone this server does not know: the Central time stands alone
+  }
+  return lines;
+}
+
 /** A calendar invite for the free call, so opening the email puts it on the founder's calendar. */
 function callInvite(start: Date, data: Record<string, string | undefined>, to: string): string {
   const stamp = (d: Date) =>
@@ -196,14 +223,17 @@ async function notifyAdmin(
 ): Promise<boolean> {
   const to = process.env.ADMIN_NOTIFICATION_EMAIL;
   if (!to || !process.env.RESEND_API_KEY) return false;
+  const start = data.slot ? callStart(data.slot) : null;
   const lines = [
     only ? "NOT saved in the database: this email is the only record of this lead. Keep it." : "",
     `Email: ${data.email}`,
     `Source: ${source}`,
     data.name ? `Name: ${data.name}` : "",
-    ...Object.entries(details).map(([k, v]) => `${k}: ${v}`),
+    ...(start ? callTimes(start, data.zone) : []),
+    ...Object.entries(details)
+      .filter(([k]) => !start || (k !== "slot" && k !== "zone"))
+      .map(([k, v]) => `${k}: ${v}`),
   ].filter(Boolean);
-  const start = data.slot ? callStart(data.slot) : null;
   const { error } = await resend.emails.send({
     from: FROM,
     to,

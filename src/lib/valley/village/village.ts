@@ -21,6 +21,7 @@ import {
   type IUniform,
   type Object3D,
 } from "three";
+import { birdFaces, crowd } from "../birds";
 import { loadShapes, type Shape } from "./files";
 import {
   BIRD_FRAG,
@@ -36,6 +37,9 @@ import { DOOR, FILE_OF, METRE, ease, type Page } from "./way";
 
 type Uniforms = Record<string, IUniform>;
 
+/** So many trees of the slopes are drawn together. */
+const STRETCH = 125;
+
 function geometry(s: Shape, onto: BufferGeometry = new BufferGeometry()): BufferGeometry {
   onto.setAttribute("position", new BufferAttribute(s.position, 3));
   onto.setAttribute("normal", new BufferAttribute(s.normal, 3, true));
@@ -45,62 +49,47 @@ function geometry(s: Shape, onto: BufferGeometry = new BufferGeometry()): Buffer
   return onto;
 }
 
-/** One plain tree, standing in every place of the woods. */
-function woods(tree: Shape, places: Shape): InstancedBufferGeometry {
+/** One plain tree, standing in every place of the woods from number `from` up to `to`. */
+function woods(
+  tree: Shape,
+  places: Shape,
+  from = 0,
+  to = places.position.length / 3
+): InstancedBufferGeometry {
   const g = geometry(tree, new InstancedBufferGeometry()) as InstancedBufferGeometry;
-  const count = places.position.length / 3;
-  g.setAttribute("stand", new InstancedBufferAttribute(places.position, 3));
+  const count = to - from;
+  const stand = places.position.subarray(from * 3, to * 3);
+  g.setAttribute("stand", new InstancedBufferAttribute(stand, 3));
   const grow = Float32Array.from(
     { length: count * 2 },
-    (_, i) => places.uvw[(i >> 1) * 3 + (i & 1)]
+    (_, i) => places.uvw[(from + (i >> 1)) * 3 + (i & 1)]
   );
   g.setAttribute("grow", new InstancedBufferAttribute(grow, 2));
   g.instanceCount = count;
   return g;
 }
 
-/** Eleven birds in a loose V. Metres. */
+/** Eleven birds in a loose crowd (../birds.ts). Metres. */
 function flock(): BufferGeometry {
   const at: number[] = [];
+  const wing: number[] = [];
   const seed: number[] = [];
-  const wing = [
-    [0, 0, -0.09],
-    [0, 0, 0.13],
-    [0.36, 0.03, -0.12],
-    [0.36, 0.03, 0.05],
-    [0.86, 0, 0.1],
-  ];
-  const faces = [0, 1, 2, 1, 3, 2, 2, 3, 4];
-  const body = [
-    [-0.05, 0, -0.1],
-    [0.05, 0, -0.1],
-    [0, 0, 0.36],
-    [-0.04, 0, 0],
-    [0.04, 0, 0],
-    [0, 0.02, -0.4],
-  ];
-  for (let i = 0; i < 11; i++) {
-    const side = i % 2 ? 1 : -1;
-    const back = Math.ceil(i / 2);
-    const r = (i * 0.618) % 1;
-    const place = [
-      -1.75 * back - r * 0.8,
-      0.22 * side * back + r * 0.5,
-      side * 1.3 * back + r * 0.7,
-      r,
-    ];
-    const points = [
-      ...faces.map((f) => [-wing[f][0], wing[f][1], wing[f][2]]),
-      ...faces.map((f) => wing[f]),
-      ...body,
-    ];
-    for (const p of points) {
+  const bird = birdFaces();
+  /* the same crowd every time */
+  let luck = 11;
+  const random = () => (luck = (luck * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) random();
+  for (const [behind, beside, nearer] of crowd(11, random)) {
+    const place = [-2.9 * behind, 1.5 * beside, 2.6 * nearer, random()];
+    bird.at.forEach((p, i) => {
       at.push(...p);
+      wing.push(bird.wing[i]);
       seed.push(...place);
-    }
+    });
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(at, 3));
+  g.setAttribute("wing", new Float32BufferAttribute(wing, 1));
   g.setAttribute("seed", new Float32BufferAttribute(seed, 4));
   return g;
 }
@@ -110,6 +99,9 @@ export class Village {
   readonly group = new Group();
   private afar: Object3D[] = [];
   private birds: Mesh | null = null;
+  /** The trees on the slopes of the whole valley, a stretch at a time, and where along it each stretch lies. */
+  readonly slopes = new Group();
+  private stretches: { trees: Mesh; near: number; far: number }[] = [];
 
   private constructor(
     private uniforms: Uniforms,
@@ -118,6 +110,8 @@ export class Village {
     this.group.position.set(...DOOR);
     this.group.scale.setScalar(METRE);
     this.group.updateMatrixWorld(true);
+    this.slopes.position.copy(this.group.position);
+    this.slopes.scale.copy(this.group.scale);
   }
 
   private paint(vertexShader: string, fragmentShader: string, more: object = {}) {
@@ -149,23 +143,46 @@ export class Village {
 
   /** The village as it is seen from the pages above it. */
   static async load(uniforms: Uniforms, small: boolean, far: Promise<Shape[]>): Promise<Village> {
-    const [houses, tree, places] = await far;
+    const [houses, tree, places, onSlopes] = await far;
     const it = new Village(uniforms, small);
-    const steps = small ? 8 : 12;
+    const steps = small ? 5 : 6;
     it.afar.push(it.add(geometry(houses), it.paint(THING_VERT, thingFrag(steps)), -1));
     it.add(
       woods(tree, places),
       it.paint(THING_VERT, thingFrag(steps), { defines: { WOODS: 1 } }),
       -1
     );
+    it.plant(tree, onSlopes, steps);
     return it;
+  }
+
+  /** The trees on the slopes. They are in order along the valley, so each stretch of it is a run of them. */
+  private plant(tree: Shape, places: Shape, steps: number) {
+    const bark = this.paint(THING_VERT, thingFrag(steps), { defines: { WOODS: 1, SLOPES: 1 } });
+    const count = places.position.length / 3;
+    const along = (i: number) => DOOR[2] + places.position[i * 3 + 2] * METRE;
+    for (let from = 0; from < count; from += STRETCH) {
+      const to = Math.min(count, from + STRETCH);
+      const trees = new Mesh(woods(tree, places, from, to), bark);
+      trees.frustumCulled = false;
+      trees.renderOrder = -1;
+      this.slopes.add(trees);
+      this.stretches.push({ trees, near: along(from), far: along(to - 1) });
+    }
+    this.slopes.updateMatrixWorld(true);
+  }
+
+  /** The eye stands at `z`, along the valley: trees behind it, or lost in the air ahead, are not drawn. */
+  from(z: number, plain = false) {
+    const sight = plain ? 9 : this.small ? 15 : 22;
+    for (const s of this.stretches) s.trees.visible = s.far < z + 0.4 && s.near > z - sight;
   }
 
   /** Our cabin and all that stands near it, for a page that comes down to it. */
   async near(page: Page, gone: () => boolean): Promise<boolean> {
     const [outside, room, glass, around, ground] = await loadShapes(FILE_OF[page]);
     if (gone()) return false;
-    const steps = this.small ? 10 : 16;
+    const steps = this.small ? 6 : 8;
     const thing = this.paint(THING_VERT, thingFrag(steps));
     /* what is nearest is drawn first, so what it hides is never painted */
     this.add(geometry(room), this.paint(THING_VERT, ROOM_FRAG), -5);
@@ -187,7 +204,7 @@ export class Village {
     if (page !== "up") {
       this.birds = this.add(flock(), this.paint(BIRD_VERT, BIRD_FRAG), 2);
       this.birds.position.set(-15, 12.4, -88);
-      this.birds.scale.setScalar(1.7);
+      this.birds.scale.setScalar(1.35);
       this.birds.updateMatrixWorld(true);
       this.birds.visible = false;
     }

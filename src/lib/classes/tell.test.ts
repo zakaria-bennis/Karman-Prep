@@ -101,7 +101,7 @@ it("tries a refused email again, and only that one", async () => {
 it("says a day is called off, and nothing about one that is over", async () => {
   Object.assign(day, { status: "cancelled", called_off_at: "2027-03-02T17:59:30Z" });
   await tellClassDay("s1");
-  expect(t.sent.map((s) => s.subject)).toContain("No class on Thursday, March 4");
+  expect(t.sent.map((s) => s.subject)).toContain("Your class on Thursday, March 4 is called off");
   t.sent = [];
   vi.setSystemTime(new Date("2027-03-06T18:00:00Z"));
   await tellClassDay("s1");

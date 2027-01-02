@@ -9,13 +9,17 @@ import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from 
 import {
   links,
   nameOf,
+  pages,
   parentsOf,
   people,
-  rows,
+  rowsOf,
   type Due,
+  type DueLater,
+  type LateReader,
   type Person,
   type Reader,
   type Run,
+  typedNames,
 } from "./kit";
 
 const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
@@ -23,6 +27,12 @@ const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
   userId: p.id,
   to: p.email,
   mail,
+});
+const late = (p: Person, about: string, write: DueLater["write"]): DueLater => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  write,
 });
 
 type Given = {
@@ -36,26 +46,27 @@ const GIVEN = "id, tutor_user_id, student_user_id, started_at, ended_at";
 
 /** Private students given a tutor lately, with the tutor before. */
 async function given({ db, since }: Run) {
-  const now = await rows<Given>(
+  const now = await pages<Given>((from, to) =>
     db
       .from("tutor_assignments")
       .select(GIVEN)
       .gte("started_at", since)
       .is("ended_at", null)
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   if (!now.length) return { now, before: [] as Given[], who: new Map<string, Person>() };
-  const before = await rows<Given>(
-    db
-      .from("tutor_assignments")
-      .select(GIVEN)
-      .in(
-        "student_user_id",
-        now.map((g) => g.student_user_id)
-      )
-      .not("ended_at", "is", null)
-      .order("ended_at", { ascending: false })
-      .limit(1000)
+  const before = await rowsOf<Given>(
+    now.map((g) => g.student_user_id),
+    (part, from, to) =>
+      db
+        .from("tutor_assignments")
+        .select(GIVEN)
+        .in("student_user_id", part)
+        .not("ended_at", "is", null)
+        .order("ended_at", { ascending: false })
+        .order("id")
+        .range(from, to)
   );
   const who = await people(
     db,
@@ -101,7 +112,7 @@ export const parentTutor: Reader = async (run) => {
         p,
         `assigned:${g.id}`,
         tutorGiven({
-          student: nameOf(s),
+          student: nameOf(s, p.calls),
           tutor: nameOf(t, "their tutor"),
           was:
             was && was.tutor_user_id !== t.id
@@ -132,7 +143,7 @@ export const tutorLost: Reader = async (run) => {
       )
     );
   }
-  const left = await rows<{
+  const left = await pages<{
     user_id: string;
     left_at: string;
     cohort: {
@@ -141,14 +152,16 @@ export const tutorLost: Reader = async (run) => {
       tutor_user_id: string | null;
       archived_at: string | null;
     } | null;
-  }>(
+  }>((from, to) =>
     run.db
       .from("cohort_members")
       .select(
         "user_id, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (id, name, tutor_user_id, archived_at)"
       )
       .gte("left_at", run.since)
-      .limit(200)
+      .order("cohort_id")
+      .order("user_id")
+      .range(from, to)
   );
   // a class that closed empties itself, and its tutor heard that already (classes/tell-tutor.ts)
   const open = left.filter((l) => l.cohort?.tutor_user_id && !l.cohort.archived_at);
@@ -175,7 +188,7 @@ export const tutorLost: Reader = async (run) => {
  *  time that was not over. One already on Free loses nothing. */
 async function givenPro(db: Run["db"], tutors: readonly string[], students: readonly string[]) {
   const [plans, grants] = await Promise.all([
-    rows<{
+    rowsOf<{
       user_id: string;
       stripe_subscription_id: string;
       status: string;
@@ -183,21 +196,27 @@ async function givenPro(db: Run["db"], tutors: readonly string[], students: read
       created_at: string | null;
       trial_end: string | null;
       canceled_at: string | null;
-    }>(
+    }>(tutors, (part, from, to) =>
       db
         .from("subscriptions")
         .select(
           "user_id, stripe_subscription_id, status, current_period_end, created_at, trial_end, canceled_at"
         )
         .eq("plan_id", "tutor-affiliate")
-        .in("user_id", tutors)
+        .in("user_id", part)
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ user_id: string; source_ref: string; expires_at: string | null }>(
-      db
-        .from("plan_grants")
-        .select("user_id, source_ref, expires_at")
-        .eq("source", "school")
-        .in("user_id", students)
+    rowsOf<{ user_id: string; source_ref: string; expires_at: string | null }>(
+      students,
+      (part, from, to) =>
+        db
+          .from("plan_grants")
+          .select("user_id, source_ref, expires_at")
+          .eq("source", "school")
+          .in("user_id", part)
+          .order("id")
+          .range(from, to)
     ),
   ]);
   const paid = await Promise.all(
@@ -239,23 +258,24 @@ async function givenPro(db: Run["db"], tutors: readonly string[], students: read
 }
 
 /** A student whose tutor or school took them off, with nothing of their own to go on with. */
-export const seatEnds: Reader = async ({ db, since }) => {
+export const seatEnds: LateReader = async ({ db, since }) => {
   const [codes, seats] = await Promise.all([
-    rows<{
+    pages<{
       id: string;
       student_user_id: string;
       removed_at: string;
       group: { tutor_user_id: string } | null;
-    }>(
+    }>((from, to) =>
       db
         .from("tutor_affiliate_redemptions")
         .select("id, student_user_id, removed_at, group:tutor_affiliates (tutor_user_id)")
         .gte("removed_at", since)
         // one who left by themselves knows
         .neq("removed_by", "student")
-        .limit(300)
+        .order("id")
+        .range(from, to)
     ),
-    rows<{
+    pages<{
       id: string;
       student_user_id: string;
       removed_by_user_id: string | null;
@@ -263,14 +283,15 @@ export const seatEnds: Reader = async ({ db, since }) => {
       school_id: string;
       class: { archived_at: string | null } | null;
       school: { name: string } | null;
-    }>(
+    }>((from, to) =>
       db
         .from("school_seats")
         .select(
           "id, student_user_id, removed_by_user_id, removed_at, school_id, class:school_classes!school_seats_class_id_fkey (archived_at), school:schools (name)"
         )
         .gte("removed_at", since)
-        .limit(300)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   const who = await people(db, [
@@ -304,50 +325,88 @@ export const seatEnds: Reader = async ({ db, since }) => {
         pro: had.school(clerk(s.student_user_id), s.school_id, s.removed_at),
       })),
   ];
-  const out: Due[] = [];
-  for (const { about, student, by, school, closed, pro } of gone) {
-    // one with a plan of their own, or moved to another class, lost nothing
-    if (!student || !pro || (await getPlan(student.clerk_id)).planId !== "free") continue;
-    out.push(to(student, about, seatEnded({ by, school, closed, url: links.student() })));
-  }
-  return out;
+  return gone.flatMap(({ about, student, by, school, closed, pro }) =>
+    student && pro
+      ? [
+          late(student, about, async () =>
+            // one with a plan of their own, or moved to another class, lost nothing
+            (await getPlan(student.clerk_id)).planId === "free"
+              ? seatEnded({ by, school, closed, url: links.student() })
+              : null
+          ),
+        ]
+      : []
+  );
 };
 
 /** A parent whose request a student said no to: the link they sent, by the name they gave it, or the one that waited in
- *  the student's Settings. */
+ *  the student's Settings. Not once they are connected after all: "You can't see their practice" came with "Leo said
+ *  yes". The link's name goes as they connect (closeRequestsFor). */
 export const declined: Reader = async ({ db, since }) => {
   const [links_, asked] = await Promise.all([
-    rows<{ id: string; parent_user_id: string; student_label: string | null }>(
+    pages<{ id: string; parent_user_id: string; student_label: string }>((from, to) =>
       db
         .from("student_invites")
         .select("id, parent_user_id, student_label")
         .gte("declined_at", since)
-        .limit(300)
+        .not("student_label", "is", null)
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ id: string; student_user_id: string; claimed_by_user_id: string | null }>(
+    pages<{ id: string; student_user_id: string; claimed_by_user_id: string | null }>((from, to) =>
       db
         .from("parent_invites")
         .select("id, student_user_id, claimed_by_user_id")
         .gte("declined_at", since)
         .not("claimed_by_user_id", "is", null)
-        .limit(300)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   const who = await people(db, [
     ...links_.map((l) => l.parent_user_id),
     ...asked.flatMap((a) => [a.student_user_id, a.claimed_by_user_id!]),
   ]);
+  const typed = await typedNames(
+    db,
+    asked.map((a) => ({
+      parent_user_id: a.claimed_by_user_id!,
+      student_user_id: a.student_user_id,
+    })),
+    who
+  );
+  const pair = (parent: string | null, student: string) => `${parent} ${student}`;
+  const now = new Set(
+    (
+      await rowsOf<{ parent_user_id: string; student_user_id: string }>(
+        asked.map((a) => a.student_user_id),
+        (part, from, to) =>
+          db
+            .from("parent_student_links")
+            .select("parent_user_id, student_user_id")
+            .in("student_user_id", part)
+            .order("student_user_id")
+            .order("parent_user_id")
+            .range(from, to)
+      )
+    ).map((l) => pair(l.parent_user_id, l.student_user_id))
+  );
   const all = [
     ...links_.map((l) => ({
       about: `link:${l.id}`,
       parent: who.get(l.parent_user_id),
       student: l.student_label,
     })),
-    ...asked.map((a) => ({
-      about: `asked:${a.id}`,
-      parent: who.get(a.claimed_by_user_id!),
-      student: who.get(a.student_user_id)?.first_name ?? null,
-    })),
+    ...asked
+      .filter((a) => !now.has(pair(a.claimed_by_user_id, a.student_user_id)))
+      .map((a) => ({
+        about: `asked:${a.id}`,
+        parent: who.get(a.claimed_by_user_id!),
+        student:
+          who.get(a.student_user_id)?.first_name ??
+          typed.get(`${a.claimed_by_user_id} ${a.student_user_id}`) ??
+          null,
+      })),
   ];
   return all.flatMap(({ about, parent, student }) =>
     parent ? [to(parent, about, requestDeclined({ student, url: links.parentAccount() }))] : []
@@ -356,8 +415,13 @@ export const declined: Reader = async ({ db, since }) => {
 
 /** The tutor who can read what happened and end the pause (chat/pause.ts). With none, only Admin can. */
 export const paused: Reader = async ({ db, since }) => {
-  const now = await rows<{ user_id: string; paused_at: string }>(
-    db.from("chat_standing").select("user_id, paused_at").gte("paused_at", since).limit(200)
+  const now = await pages<{ user_id: string; paused_at: string }>((from, to) =>
+    db
+      .from("chat_standing")
+      .select("user_id, paused_at")
+      .gte("paused_at", since)
+      .order("user_id")
+      .range(from, to)
   );
   const out: Due[] = [];
   for (const p of now) {

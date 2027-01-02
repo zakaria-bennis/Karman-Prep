@@ -1,6 +1,6 @@
 import { Object3D, PerspectiveCamera, type WebGLRenderer } from "three";
-import { describe, expect, it } from "vitest";
-import { Warmer } from "./warm";
+import { describe, expect, it, vi } from "vitest";
+import { Warmer, oneByOne } from "./warm";
 
 /** A graphics card, with one program for every material, that is through with a picture when told so. */
 function card() {
@@ -96,4 +96,15 @@ describe("the first pictures of an exhibit", () => {
     await all;
     expect(warmer.busy).toBe(false);
   });
+});
+
+it("sends one thing at a time, with room in between", async () => {
+  vi.useFakeTimers();
+  const sent: number[] = [];
+  const turn = oneByOne();
+  const from = Date.now();
+  for (let i = 0; i < 3; i++) void turn().then(() => sent.push(Date.now() - from));
+  await vi.advanceTimersByTimeAsync(100);
+  expect(sent).toEqual([20, 40, 60]);
+  vi.useRealTimers();
 });

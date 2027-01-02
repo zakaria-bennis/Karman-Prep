@@ -31,6 +31,12 @@ interface Words {
 const BAR = 92;
 const FOOT = 84;
 
+/** Walked or read, said on the section and on the whole page's frame, whose bar and footer go by it. */
+function mark(el: HTMLElement, walk: boolean) {
+  el.toggleAttribute("data-walk", walk);
+  el.closest(".ks")?.toggleAttribute("data-walking", walk);
+}
+
 export default function Gallery({ words, names }: { words: Words; names: string[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const [walking, setWalking] = useState(false);
@@ -78,11 +84,11 @@ export default function Gallery({ words, names }: { words: Words; names: string[
         ? (study ?? stops.findLastIndex((s) => s.getBoundingClientRect().top < line))
         : steps.current.goal;
       if (walk) {
-        el.dataset.walk = "";
+        mark(el, true);
         steps.current.to(Math.min(Math.max(0, here), WORKS.length));
         scrollTo({ top: 0, behavior: "instant" });
       } else {
-        delete el.dataset.walk;
+        mark(el, false);
         if (here > 0) stops[here].scrollIntoView({ behavior: "instant" });
         else scrollTo({ top: 0, behavior: "instant" });
       }
@@ -95,7 +101,7 @@ export default function Gallery({ words, names }: { words: Words; names: string[
     const el = root();
     if (!el) return;
     /* a visit that came from another page without a full load did not run the boot script */
-    if (!("booted" in el.dataset) && walks()) el.dataset.walk = "";
+    if (!("booted" in el.dataset) && walks()) mark(el, true);
     const on = "walk" in el.dataset;
     setWalking(on);
     setOffer(!on);

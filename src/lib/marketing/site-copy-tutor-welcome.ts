@@ -16,6 +16,9 @@ student portal: Go to my portal = Stay in this student account
 team portal: Go to my portal = Stay in this team account
 confirming headline: Confirming your plan
 confirming text: This usually takes a few seconds. Your tutor portal opens by itself.
+failed headline: Your tutor plan didn't open
+failed text: The payment page didn't load. You haven't been charged. Try again in a minute, or email {billing}.
+failed button: Try again
 late headline: We don't see your plan yet
 late text: Stripe hasn't confirmed a tutor plan for {email}. If you already paid, don't pay again. Check once more, or write to us.
 late button: Check again
