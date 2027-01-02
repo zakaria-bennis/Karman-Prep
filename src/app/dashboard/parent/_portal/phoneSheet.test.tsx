@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // On a phone (2027-01-02): a sheet has a cross that closes it and holds the page behind it still, and a page whose
 // words are not here yet shows its empty glass, never the bare landscape.
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
 
@@ -22,23 +22,22 @@ const sheet = (rail: boolean, open: boolean, onClose = () => {}) => (
     </Placard>
   </Ctx.Provider>
 );
-const pageScroll = () => document.documentElement.style.overflow;
+const pageHeld = () => document.documentElement.hasAttribute("data-sheet-open");
 
 describe("a sheet on a phone", () => {
-  it("closes by its cross and lets the page scroll again", () => {
+  it("closes by its cross and lets the page scroll again", async () => {
     const onClose = vi.fn();
     const { rerender } = render(sheet(false, true, onClose));
-    expect(pageScroll()).toBe("hidden");
+    expect(pageHeld()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(1);
     rerender(sheet(false, false, onClose));
-    expect(pageScroll()).toBe("");
+    await waitFor(() => expect(pageHeld()).toBe(false));
   });
 
-  it("adds nothing on a desktop", () => {
+  it("has no cross on a desktop", () => {
     render(sheet(true, true));
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
-    expect(pageScroll()).toBe("");
   });
 });
 

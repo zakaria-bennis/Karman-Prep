@@ -34,6 +34,7 @@ import { KeptModeScript } from "@/components/portal-kit/KeptModeScript";
 import { OPEN, POP, SLIDE, SLIDE_OVER, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
 import { earlyLens, formsFor, type NavForm } from "@/components/portal-kit/navForms";
+import { afterTheWayBack } from "@/app/dashboard/student/_portal/play/backCloses";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import type { ParentView } from "@/lib/parent/view";
 import { Ctx, isBooking, OneChild, type Ask, type ParentPortal } from "./context";
@@ -140,15 +141,17 @@ export default function Portal({
     else window.history.pushState(null, "", url);
     firstPage.current = false;
   }, [page, child?.id]);
-  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays
+  // an open placard is a step of its own at the same address, so Back closes it and the page under it stays. On a
+  // phone the sheet takes that step itself (portal-kit/SheetPhone.tsx)
   const over = useRef(false);
   useEffect(() => {
     const open = asking !== null;
     if (open === over.current) return;
     over.current = open;
-    if (open) window.history.pushState({ placard: true }, "", window.location.href);
+    const phone = window.matchMedia("(max-width: 699px)").matches;
+    if (open && !phone) window.history.pushState({ placard: true }, "", window.location.href);
     // closed by its own button: its step goes too, unless another page took its place
-    else if (window.history.state?.placard) window.history.back();
+    else if (!open && window.history.state?.placard) window.history.back();
   }, [asking]);
   // Back or forward: the page the address names, if this child has it
   const firstChild = data.children[0]?.id;
@@ -210,8 +213,12 @@ export default function Portal({
     const t = window.setTimeout(() => setNote(null), 3600);
     return () => window.clearTimeout(t);
   }, [note]);
-  // after something sent or saved: the page stays as it is, never dimmed
-  const refresh = useCallback(() => quietly(() => router.refresh()), [router]);
+  // after something sent or saved: the page stays as it is, never dimmed. Once a closing sheet's step is taken back:
+  // the router drops what it reads when the browser moves meanwhile
+  const refresh = useCallback(
+    () => afterTheWayBack(() => quietly(() => router.refresh())),
+    [router]
+  );
   useFresh(data, child?.upcoming ?? NONE, refresh, page === "chat");
   // an old link to a child no longer connected: said once, and the address names the child shown
   useEffect(() => {

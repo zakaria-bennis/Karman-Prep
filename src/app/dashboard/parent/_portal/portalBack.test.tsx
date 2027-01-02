@@ -31,10 +31,12 @@ import Portal from "./Portal";
 import { sampleView } from "@/app/dev/parent/samples";
 
 const RAIL = "(min-width: 960px) and (hover: hover)";
+const PHONE = "(max-width: 699px)";
+let screenIs = RAIL;
 const realMatchMedia = window.matchMedia;
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({
-    matches: query === RAIL,
+    matches: query === screenIs,
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -113,18 +115,24 @@ describe("Back in the parent portal", () => {
     expect(window.location.search).toBe("?page=progress");
   });
 
-  it("closes what lies over the page, and the page under it stays", async () => {
+  it.each([
+    ["a desktop", RAIL],
+    ["a phone", PHONE],
+  ])("closes what lies over the page, and the page under it stays, on %s", async (_, its) => {
+    screenIs = its;
     window.history.replaceState(null, "", "/dashboard/parent?page=progress");
     window.history.pushState(null, "", "/dashboard/parent?page=schedule");
     render(<Portal data={sampleView("private", undefined)} asked="schedule" />);
     await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Move" })[0]));
     expect(screen.getByRole("dialog")).toBeTruthy();
-    await step(() => window.history.back());
+    // a phone's sheet keeps its own step to itself: nothing else on the page hears of it
+    await act(async () => window.history.back());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(current()).toBe("Schedule");
     expect(window.location.search).toBe("?page=schedule");
     await step(() => window.history.back());
     expect(window.location.search).toBe("?page=progress");
     cleanup();
+    screenIs = RAIL;
   });
 });

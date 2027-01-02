@@ -514,7 +514,7 @@
   }
 }
 
-/* an area with nothing in it yet: on a phone it is as tall as its sentence, and the sentence reads at 16 */
+/* an area with nothing in it yet: on a phone it is as tall as its sentence */
 .empty {
   display: grid;
 }
@@ -525,7 +525,6 @@
   }
 
   .empty p {
-    font-size: 16px;
     text-wrap: balance;
   }
 }

@@ -2,21 +2,17 @@
 
 // The glass that rises over the page for one thing: writing a message (Sheet.tsx), or booking, moving or
 // canceling a session (BookSheet.tsx). It closes the natural way, by a press outside it or Escape, the Tab
-// key stays inside it, and the focus goes back to the button that opened it. On a phone it stands on the screen's
-// foot, as the phone's own sheets do: it is pulled down by its handle or closed by its cross, and the page behind
-// it stays where it was.
-import { AnimatePresence, motion, useDragControls } from "framer-motion";
+// key stays inside it, and the focus goes back to the button that opened it. On a phone it is the sheet every portal
+// has (SheetPhone): on the screen's foot, pulled down, closed by Back, the page behind it still; its cross is here.
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
+import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
 import { OPEN, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useParent } from "./context";
 import styles from "./styles";
 
 // what Tab goes round
 const CONTROLS = "textarea, input, a[href], button:not(:disabled)";
-
-/** Pulled down this far, or let go this fast (px a second), the sheet closes; less, and it goes back up. */
-const PULLED = 96;
-const FLUNG = 500;
 
 export function Placard({
   open,
@@ -33,7 +29,6 @@ export function Placard({
   children: ReactNode;
 }) {
   const { still, rail } = useParent();
-  const pull = useDragControls();
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -69,17 +64,6 @@ export function Placard({
     };
   }, [open]);
 
-  // the page under a finger on the sheet does not scroll; a desktop keeps its scrollbar, so nothing shifts there
-  useEffect(() => {
-    if (!open || rail) return;
-    const page = document.documentElement;
-    const was = page.style.overflow;
-    page.style.overflow = "hidden";
-    return () => {
-      page.style.overflow = was;
-    };
-  }, [open, rail]);
-
   return (
     <AnimatePresence>
       {open && (
@@ -93,7 +77,7 @@ export function Placard({
         >
           <motion.div
             ref={box}
-            className={styles.sheet}
+            className={`${styles.sheet} ${sheetPhone}`}
             data-wide={wide || undefined}
             role="dialog"
             aria-modal="true"
@@ -103,17 +87,10 @@ export function Placard({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={still ? undefined : { y: 40, opacity: 0 }}
             transition={still ? STILL : OPEN}
-            drag={rail ? false : "y"}
-            dragControls={pull}
-            dragListener={false}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 1 }}
-            onDragEnd={(_, { offset, velocity }) => {
-              if (offset.y > PULLED || velocity.y > FLUNG) onClose();
-            }}
           >
+            <SheetPhone onClose={onClose} />
             {!rail && (
-              <div className={styles.grip} onPointerDown={(e) => pull.start(e)}>
+              <div className={styles.cross}>
                 <button type="button" aria-label="Close" onClick={onClose}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
