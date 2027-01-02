@@ -2,17 +2,6 @@
    section keeps its words, its art and its order: only empty space goes, and what is read together fits in one screen.
    Phones only, and only this page. */
 @media (max-width: 640px) {
-  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
-  .ks.lit:has(.pgm-open) .hd::before {
-    inset: 0 0 -34px;
-    background: linear-gradient(
-      var(--wash, var(--mist)) calc(100% - 32px),
-      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
-      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
-      transparent
-    );
-  }
-
   /* 1. the opening */
   .ks .pg-hero.pgm-open {
     padding-bottom: 20px;
@@ -55,7 +44,7 @@
     white-space: nowrap;
   }
   .ks.lit .pgm-open ~ #guarantee.pg-sect .pg-say h2 {
-    font-size: min(7.3vw, 30px);
+    font-size: min(7.05vw, 30px);
   }
 
   /* the points by starting score, in one screen with their links */

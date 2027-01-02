@@ -36,7 +36,13 @@ const words = {
 };
 
 // today is Friday 11 December 2026
-function Picker({ start = "2026-12-12" }: { start?: string }) {
+function Picker({
+  start = "2026-12-12",
+  timeLabel,
+}: {
+  start?: string;
+  timeLabel?: (d: Date, h: number) => string;
+}) {
   const days = useDays("2026-12-11");
   const [day, setDay] = useState(days.find((d) => dayKey(d) === start) ?? days[0]);
   const [hour, setHour] = useState<number | null>(null);
@@ -51,6 +57,7 @@ function Picker({ start = "2026-12-12" }: { start?: string }) {
       }}
       onHour={setHour}
       w={words}
+      timeLabel={timeLabel}
     />
   );
 }
@@ -270,5 +277,17 @@ describe("the call form", () => {
     wait(6);
     act(() => void fireEvent.submit(container.querySelector("form")!));
     expect(document.activeElement).toBe(within(days).getByRole("radio", { name: /December 12/ }));
+  });
+});
+
+describe("times past midnight", () => {
+  it("mark every place of a row in which a time carries its day, and no other row", () => {
+    at("09:00");
+    render(<Picker timeLabel={(_d, h) => (h >= 23 ? `Sun ${h}` : `${h}`)} />);
+    wait(0);
+    const times = [...group("Pick a time").children] as HTMLElement[];
+    const named = times.filter((el) => el.dataset.named);
+    expect(named).toHaveLength(4);
+    expect(named.every((el) => el.textContent?.startsWith("Sun "))).toBe(true);
   });
 });

@@ -4,17 +4,6 @@
    small iPhone, Safari's bars included; and the bottom edge of the screen always shows the start of what comes next.
    Phones only, and only this page: nothing here reaches a wider screen. */
 @media (max-width: 640px) {
-  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
-  .ks.lit.page-home .hd::before {
-    inset: 0 0 -34px;
-    background: linear-gradient(
-      var(--wash, var(--mist)) calc(100% - 32px),
-      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
-      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
-      transparent
-    );
-  }
-
   /* the opening stops a little short of the screen, so the next title shows under it */
   .ks.page-home .claim {
     min-height: calc(100svh - 136px);
