@@ -33,7 +33,6 @@ const myClass = {
   teacherName: "T",
   createdAt: "",
 };
-
 /** More classes the caller sees (a test sets them). */
 const more: (typeof myClass)[] = [];
 
