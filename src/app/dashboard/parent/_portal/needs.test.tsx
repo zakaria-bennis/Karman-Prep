@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // What a parent is told on the first look: the line for each thing that needs them, a class they already
 // said will be missed, a request still waiting, and a word before an old link is cancelled.
+import { STUDENT_INVITE_LIMITS } from "@/lib/parent/student-invite-model";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleView } from "@/app/dev/parent/samples";
@@ -174,7 +175,9 @@ describe("links to a student", () => {
     await act(async () => void fireEvent.click(send()));
   };
   it("asks who it is for, and says when a new one cancels the oldest", async () => {
-    show(<SendLink className="" />, { invites: [link(1), link(2), link(3)] });
+    show(<SendLink className="" />, {
+      invites: Array.from({ length: STUDENT_INVITE_LIMITS.open }, (_, n) => link(n)),
+    });
     await named("  ");
     expect(screen.getByText(/A new request cancels the oldest/)).toBeInTheDocument();
     expect(make).not.toHaveBeenCalled();

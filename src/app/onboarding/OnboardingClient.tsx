@@ -39,7 +39,7 @@ import { track } from "@/lib/analytics/client";
 import {
   FINDER,
   GO_NEXT,
-  KEEP,
+  READY,
   NOT_SURE,
   FINDER_PARENT,
   ONBOARDING_STEPS,
@@ -47,28 +47,32 @@ import {
   gapLine,
   goalStart,
   type Role,
+  type StepName,
 } from "./_steps/shared";
 import { ParentPicture, StudentPicture } from "@/components/site/reserve/RolePictures";
+import { forgetKept, forgetOnDevice, keep, readKept, leftBehind } from "./_steps/kept";
+import { codeWait } from "@/components/auth/use-account-flow";
 import { takeOver } from "@/lib/onboarding/from-page";
 import { keepKnown, readKnown } from "@/lib/onboarding/known";
+import { arrowKeys } from "./_steps/radio-keys";
 import { Guide } from "./_steps/Guide";
 import { Options, Progress } from "./_steps/Parts";
 import { ClassStep } from "./_steps/ClassStep";
 import { NO_CLASS, type Classes } from "@/lib/study-plan/classes";
 import { ScoreWheel } from "./_steps/ScoreWheel";
 import { StepFrame } from "./_steps/StepFrame";
+import { useBackKey } from "./_steps/use-back-key";
 import { AccountStep } from "./_steps/AccountStep";
 import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
 import { QuestionCard } from "./_steps/QuestionCard";
 import { ReadyStep } from "./_steps/ReadyStep";
 import { RecommendationStep, type CallSetup } from "./_steps/RecommendationStep";
 import { saveAnswersAction } from "./answers-action";
-import { startParentAccountAction } from "./parent-action";
+import { startParentAccountAction, startStudentAccountAction } from "./parent-action";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { daysUntil } from "@/lib/dates/test-day";
 
 const STEPS = ONBOARDING_STEPS;
-type StepName = (typeof STEPS)[number];
 /** The fox's own moments: no question, so no segment and Back steps over them. */
 const MOMENTS: StepName[] = ["hello", "gap"];
 const QUESTIONS = STEPS.filter((s) => !MOMENTS.includes(s) && s !== "plan");
@@ -98,8 +102,10 @@ export function monthsOf(dates: string[]): [string, string][] {
 
 export default function OnboardingClient({
   who = null,
+  parentAccount = false,
   satDates,
   signedIn,
+  me = null,
   saved = false,
   call,
   others,
@@ -112,19 +118,25 @@ export default function OnboardingClient({
   /** Whether an account is already signed in. Signed out, the plan is shown first and the account is
    *  asked for at the end. */
   signedIn: boolean;
+  /** That account's id: its answers are kept on this device under it (_steps/kept.ts). */
+  me?: string | null;
   /** Upcoming SAT dates (YYYY-MM-DD) from the sat_dates table. */
   satDates: string[];
-  /** Who this is, when we already know (a parent account, or a link that says so): the "student or
-   *  parent" question is then never asked. */
+  /** Who this is, when we already know (a parent account, or a link that says so): then never asked. */
   who?: Role | null;
+  /** A parent's account nothing hangs on yet: "I'm the student" makes it a student's again. */
+  parentAccount?: boolean;
   /** The line for a tutor and a school, under the welcome's two cards (OtherWays.tsx). */
   others?: ReactNode;
 }) {
-  useEffect(() => {
-    if (signedIn) track("signup");
-  }, [signedIn]);
+  useEffect(() => void (signedIn && track("signup")), [signedIn]);
 
   const [role, setRole] = useState<Role | null>(who);
+  /** The new account turning into a parent's, while it does; and whether it is one. */
+  const becoming = useRef<Promise<void> | null>(null);
+  const isParent = useRef(parentAccount);
+  /** The same, for what is kept: these answers have made the account a parent's. */
+  const [given, setGiven] = useState(parentAccount);
   // known from the server, or answered before in this browser: the question is skipped
   const [sure, setSure] = useState(who !== null);
   const W = role === "parent" ? FINDER_PARENT : FINDER;
@@ -170,8 +182,13 @@ export default function OnboardingClient({
   useEffect(() => {
     try {
       // /onboarding?fresh=1 starts over: the kept answers are dropped (used when reviewing the flow)
-      if (new URLSearchParams(window.location.search).has("fresh")) sessionStorage.removeItem(KEEP);
-      const k = JSON.parse(sessionStorage.getItem(KEEP) ?? "null");
+      if (new URLSearchParams(window.location.search).has("fresh")) {
+        forgetKept();
+        sessionStorage.removeItem(READY);
+      }
+      if (signedIn && who !== "parent" && sessionStorage.getItem(READY)) setMade(true);
+      const kept = readKept(me);
+      const k = leftBehind(kept, me, parentAccount || who === "parent") ? null : kept;
       // Who this is: the account says, when there is one. Before an account exists, what this browser
       // was told. (A signed-in account never takes it from the browser: on a shared family computer
       // that would turn a student's new account into a parent's.)
@@ -179,14 +196,18 @@ export default function OnboardingClient({
       // "I'm a parent" was tapped in this tab before the account existed: the account that was just
       // made becomes the parent account now
       if (signedIn && who !== "parent" && k?.role === "parent")
-        void startParentAccountAction()
+        becoming.current = startParentAccountAction()
           .catch(() => ({ error: RESERVE.errors.server }))
           .then((r) => {
             if ("error" in r) setBad(r.error);
+            else setGiven((isParent.current = true));
           });
       if (before) {
         setRole(before);
         setSure(true);
+        // told only to this browser, maybe by someone else who uses it: the welcome asks with its two cards, one
+        // tap as before, so the other one is always there to pick
+        if (!who) setChose(true);
       }
       if (k && typeof k.step === "number") {
         if (!before) setRole(k.role);
@@ -201,6 +222,8 @@ export default function OnboardingClient({
         setPrior(k.prior);
         setStep(Math.min(k.step, STEPS.length - 1));
         setTold(k.told ?? []);
+        // loaded again while a code was on its way (a look at the mail): straight back to it
+        if (!signedIn && codeWait.read().email) setAccount(sessionStorage.getItem(GO_NEXT));
       }
       const page = takeOver();
       if (page.score) {
@@ -214,18 +237,16 @@ export default function OnboardingClient({
       // a private window may refuse storage: the plan-finder still works, it just starts fresh
     }
     setReady(true);
-  }, [who, signedIn]);
+  }, [who, signedIn, me, parentAccount]);
   useEffect(() => {
     if (!ready) return;
     try {
-      sessionStorage.setItem(
-        KEEP,
-        JSON.stringify({
-          ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
-          classes,
-          told,
-        })
-      );
+      keep(me, {
+        ...{ step, role, satDate, score, noScore, goal, hours, study, miss, prior },
+        classes,
+        told,
+        parentOf: given ? me : null,
+      });
     } catch {
       // see above
     }
@@ -239,7 +260,23 @@ export default function OnboardingClient({
       goal: okScore(goal, 400) ? goal : undefined,
       hours: hours ?? undefined,
     });
-  }, [ready, step, role, satDate, score, noScore, goal, hours, study, miss, prior, told, classes]);
+  }, [
+    me,
+    ready,
+    step,
+    role,
+    satDate,
+    score,
+    noScore,
+    goal,
+    hours,
+    study,
+    miss,
+    prior,
+    told,
+    classes,
+    given,
+  ]);
 
   // each step is measured (never what was answered)
   useEffect(() => {
@@ -300,6 +337,7 @@ export default function OnboardingClient({
           Math.max(1, Math.round((daysUntil(satDate) ?? 0) / 7));
     return recommendPlan({
       weeksToTest,
+      cohortInTime: !call.cohortSat || call.cohortSat <= satDate,
       goalScore: Number(goal),
       baselineScore: noScore ? null : Number(score),
       hoursPerWeek: hours,
@@ -307,7 +345,7 @@ export default function OnboardingClient({
       pace: miss,
       priorPrep: prior,
     });
-  }, [satDate, goal, noScore, score, hours, study, miss, prior]);
+  }, [satDate, goal, noScore, score, hours, study, miss, prior, call.cohortSat]);
 
   const move = (to: number) => {
     track("form_step", {
@@ -327,34 +365,34 @@ export default function OnboardingClient({
     while (told.includes(STEPS[to])) to += 1;
     return to;
   };
-  const beParent = (to = step + 1) =>
+  const be = (who: Role, to: number) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(to);
+      await becoming.current;
+      if (who === "student" && !isParent.current) return move(to);
       // a request that never reached the server fails like a refused one, not with the error screen
-      const result = await startParentAccountAction().catch(() => ({
-        error: RESERVE.errors.server,
-      }));
+      const ask = who === "parent" ? startParentAccountAction : startStudentAccountAction;
+      const result = await ask().catch(() => ({ error: RESERVE.errors.server }));
       if ("error" in result) {
         // shown as the wait ends, not a moment before it: a tap in between was lost
         startTransition(() => {
           setBad(result.error);
           setPicking(false);
-          // they are not a parent here: neither card is chosen, and the student's can still be tapped
           setRole(null);
         });
         return;
       }
-      // a parent now: the same questions follow, asked about their student
+      setGiven((isParent.current = who === "parent"));
       move(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
-  const pick = (apply: () => void, parent = false) => {
+  const pick = (apply: () => void, who?: Role) => {
     if (picking || parentBusy) return;
     apply();
     setBad("");
     setPicking(true);
-    window.setTimeout(() => (parent ? beParent() : move(onward())), 200);
+    window.setTimeout(() => (who ? be(who, step + 1) : move(onward())), 200);
   };
   function next() {
     if (!answered[at]) return;
@@ -362,7 +400,7 @@ export default function OnboardingClient({
     // Continue answers with the score on the wheel, even after an earlier "not yet"
     if (at === "score" && noScore) setNoScore(false);
     if (at === "goal" && !okScore(goal, 400)) return;
-    if (at === "role" && role === "parent") return void beParent();
+    if (at === "role" && role) return void be(role, step + 1);
     // who they are is already known: the question after the opening is not asked
     if (at === "hello" && sure && role) return move(step + 2);
     if (step < STEPS.length - 1) move(onward());
@@ -374,6 +412,16 @@ export default function OnboardingClient({
     setTold([]);
     if (step > 0) move(Math.max(0, to));
   }
+
+  const closeAccount = () => {
+    setDir(-1);
+    setAccount(null);
+  };
+  useBackKey({
+    ready,
+    depth: landing || made ? 0 : step + (account ? 1 : 0),
+    onBack: account ? closeAccount : back,
+  });
 
   /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the account
    *  comes first. A student makes it on the next step of this flow; a parent on the sign-up page, and
@@ -389,7 +437,14 @@ export default function OnboardingClient({
       })
   );
   async function continueTo(href: string) {
-    if (signedIn && role !== "parent" && href === LEVEL_CHECK) return ahead.go();
+    if (signedIn && role !== "parent" && href === LEVEL_CHECK) {
+      try {
+        forgetOnDevice();
+      } catch {
+        // storage refused: nothing was kept
+      }
+      return ahead.go();
+    }
     if (!signedIn) {
       track("form_step", { form: "onboarding", step: "plan", kind: "choice", value: "sign_up" });
       // where they were going is kept, so the new account lands there with no second tap
@@ -414,16 +469,17 @@ export default function OnboardingClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: "student" }),
       }).catch(() => {});
-    try {
-      sessionStorage.removeItem(KEEP);
-    } catch {
-      // nothing kept, nothing to clear
-    }
-    // a renewing plan belongs to the student's account, so a parent goes to their portal to add the
-    // student first; a cohort seat or a tutoring call they can take from here
-    window.location.assign(
-      role === "parent" && href.startsWith("/checkout") ? "/dashboard/parent" : href
-    );
+    // to a payment page or the free call they may come back: the answers open again where they were
+    if (href === LEVEL_CHECK)
+      try {
+        forgetKept();
+      } catch {
+        // nothing kept, nothing to clear
+      }
+    // a plan goes on the student's account: checkout says so to a parent with no student connected yet, and keeps
+    // what they picked. It has to find a parent there, so the account becomes one first
+    await becoming.current;
+    window.location.assign(href);
   }
 
   // Back from making the account: go on to where the tap before sign-up was headed (never asked twice,
@@ -439,9 +495,14 @@ export default function OnboardingClient({
       } catch {
         // nothing kept
       }
-    // a parent stays here: their next step is sending the link, not taking the level check. So does
+    // a parent headed for the level check stays here: their next step is sending the link. So does
     // anyone with nowhere kept to go: the flow shows as it is, and one more tap goes on
-    if (role === "parent" || !next || !next.startsWith("/") || next.startsWith("//"))
+    if (
+      (role === "parent" && next === LEVEL_CHECK) ||
+      !next ||
+      !next.startsWith("/") ||
+      next.startsWith("//")
+    )
       return setLanding(false);
     resumed.current = true;
     if (next === LEVEL_CHECK) {
@@ -453,13 +514,26 @@ export default function OnboardingClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, signedIn, step]);
 
+  // The next question comes in where the old one was, and the answer that was pressed is gone with it: the keyboard
+  // and a screen reader go to the new question, not back to the top of the page.
+  const shown = account ? "" : made ? "made" : at;
+  const first = useRef(shown);
+  useEffect(() => {
+    if (!shown || first.current === shown) return;
+    first.current = shown;
+    const title = document.querySelector<HTMLElement>(".ob h1, .ob-moment .ob-say");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }, [shown]);
+
   const said: Record<StepName, string> = {
     hello: W.hello,
     role: W.role.say,
     month: W.month.say,
     score: W.score.say,
     goal: W.goal.say,
-    gap: gapLine(noScore || !score ? null : Number(score), Number(goal)),
+    gap: gapLine(noScore || !score ? null : Number(score), Number(goal), role === "parent"),
     math: W.math.say,
     english: W.english.say,
     time: W.time.say,
@@ -493,7 +567,11 @@ export default function OnboardingClient({
       suppressHydrationWarning
     >
       <span className="lb">
-        {at === "hello" ? W.helloButton : parentBusy ? W.role.parentBusy : W.next}
+        {at === "hello"
+          ? W.helloButton
+          : parentBusy && role === "parent"
+            ? W.role.parentBusy
+            : W.next}
       </span>
     </button>
   );
@@ -527,10 +605,7 @@ export default function OnboardingClient({
           onSigned={account === LEVEL_CHECK ? () => setMade(true) : undefined}
           forPlan={account !== LEVEL_CHECK}
           total={QUESTIONS.length}
-          onBack={() => {
-            setDir(-1);
-            setAccount(null);
-          }}
+          onBack={closeAccount}
         />
       ) : (
         <>
@@ -545,7 +620,12 @@ export default function OnboardingClient({
             {moment ? (
               <Guide say={said[at]} big>
                 {askWho ? (
-                  <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                  <div
+                    className="ob-roles"
+                    role="radiogroup"
+                    aria-label={W.role.headline}
+                    onKeyDown={arrowKeys}
+                  >
                     {(["student", "parent"] as const).map((r) => (
                       <button
                         type="button"
@@ -561,7 +641,7 @@ export default function OnboardingClient({
                           setPicking(true);
                           const to = STEPS.indexOf("month");
                           // the tap is the answer: the first question follows by itself
-                          window.setTimeout(() => (r === "parent" ? beParent(to) : move(to)), 200);
+                          window.setTimeout(() => be(r, to), 200);
                         }}
                       >
                         {r === "parent" ? <ParentPicture /> : <StudentPicture />}
@@ -578,14 +658,19 @@ export default function OnboardingClient({
                 {at === "role" && (
                   <>
                     <h1>{W.role.headline}</h1>
-                    <div className="ob-roles" role="radiogroup" aria-label={W.role.headline}>
+                    <div
+                      className="ob-roles"
+                      role="radiogroup"
+                      aria-label={W.role.headline}
+                      onKeyDown={arrowKeys}
+                    >
                       {(["student", "parent"] as const).map((r) => (
                         <button
                           type="button"
                           role="radio"
                           aria-checked={lit && role === r}
                           key={r}
-                          onClick={() => pick(() => setRole(r), r === "parent")}
+                          onClick={() => pick(() => setRole(r), r)}
                         >
                           {r === "parent" ? <ParentPicture /> : <StudentPicture />}
                           <b>{W.role[r][0]}</b>
@@ -700,6 +785,7 @@ export default function OnboardingClient({
                 {isLast && recommendation ? (
                   <RecommendationStep
                     recommendation={recommendation}
+                    satDate={satDate}
                     onContinue={continueTo}
                     submitting={submitting || ahead.busy}
                     parent={role === "parent"}

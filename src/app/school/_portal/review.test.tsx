@@ -95,6 +95,30 @@ it("a missed square leads the keyboard to the question it opens", () => {
   expect(document.activeElement).toBe(screen.getByRole("button", { name: /missed this/ }));
 });
 
+it("the question opened is brought into view, and not after the page has gone", () => {
+  vi.useFakeTimers();
+  const view = vi.fn();
+  Element.prototype.scrollIntoView = view;
+  try {
+    for (const [leaves, times] of [
+      [false, 1],
+      [true, 0],
+    ] as const) {
+      view.mockClear();
+      show([question("q1")]);
+      fireEvent.click(screen.getByRole("button", { name: "Done, 2" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Question 1, missed/ }));
+      if (leaves) cleanup();
+      vi.advanceTimersByTime(400);
+      expect(view).toHaveBeenCalledTimes(times);
+      cleanup();
+    }
+  } finally {
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    vi.useRealTimers();
+  }
+});
+
 it("sets each step of the reason apart, and a worked line on its own", () => {
   show([question("q1", { why: "1. Double $x$.\n2. Halve it.\n\nThe answer is B." })]);
   fireEvent.click(screen.getByRole("button", { name: /missed this/ }));

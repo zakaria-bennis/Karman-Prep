@@ -128,7 +128,22 @@
 
 /* clear of the site's bar when the form brings itself into view (SchoolCallForm.tsx) */
 .ks .au-call {
-  scroll-margin-top: 96px;
+  scroll-margin-top: 132px;
+}
+/* on a phone the card's title stands close to its top edge, where the fade still pales it */
+@media (max-width: 699px) {
+  .ks .au-call {
+    scroll-margin-top: 156px;
+  }
+}
+/* still waiting to rise into place (.rv, film.css), the card stands 26px lower than where it ends */
+.ks .rv:not(.on) .au-call {
+  scroll-margin-top: 158px;
+}
+@media (max-width: 699px) {
+  .ks .rv:not(.on) .au-call {
+    scroll-margin-top: 196px;
+  }
 }
 /* the fade under the bar still pales words down to here */
 .ks .au-call .au-step,
@@ -224,7 +239,7 @@
   cursor: pointer;
 }
 .ks .au-back:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
   border-radius: 8px;
 }

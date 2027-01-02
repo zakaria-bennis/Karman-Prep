@@ -125,7 +125,7 @@
 }
 .ks .gq-table thead button:focus-visible,
 .ks .gq-switch button:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: 3px;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -550,7 +550,7 @@
   translate: 0 3px;
 }
 .ks .gq-proof summary:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: -4px;
   border-radius: 32px;
 }

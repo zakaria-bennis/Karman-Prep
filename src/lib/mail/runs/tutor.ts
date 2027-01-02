@@ -1,3 +1,4 @@
+import { addDayKey } from "@/lib/dates/calendar-days";
 import { outcomesOf } from "@/lib/attendance/read";
 import { notTaught, shownStatus } from "@/lib/attendance/rules";
 import "server-only";
@@ -24,8 +25,11 @@ import {
   pages,
   people,
   rows,
+  rowsOf,
   today,
   type Due,
+  type DueLater,
+  type LateReader,
   type Person,
   type Reader,
   type Run,
@@ -37,16 +41,23 @@ const to = (p: Person, about: string, mail: Due["mail"]): Due => ({
   to: p.email,
   mail,
 });
+const late = (p: Person, about: string, write: DueLater["write"]): DueLater => ({
+  about,
+  userId: p.id,
+  to: p.email,
+  write,
+});
 const page = (student: Person | undefined) =>
   links.tutor(student ? `?student=${encodeURIComponent(student.clerk_id)}` : "");
 
 export const welcomeTutor: Reader = async ({ db, since }) => {
-  const made = await rows<{ id: string; tutor_user_id: string; seat_limit: number }>(
+  const made = await pages<{ id: string; tutor_user_id: string; seat_limit: number }>((from, to) =>
     db
       .from("tutor_affiliates")
       .select("id, tutor_user_id, seat_limit")
       .gte("created_at", since)
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   if (!made.length) return [];
   const [who, codes] = await Promise.all([
@@ -54,15 +65,16 @@ export const welcomeTutor: Reader = async ({ db, since }) => {
       db,
       made.map((m) => m.tutor_user_id)
     ),
-    rows<{ affiliate_id: string; code: string }>(
-      db
-        .from("tutor_affiliate_codes")
-        .select("affiliate_id, code")
-        .in(
-          "affiliate_id",
-          made.map((m) => m.id)
-        )
-        .is("retired_at", null)
+    rowsOf<{ affiliate_id: string; code: string }>(
+      made.map((m) => m.id),
+      (part, from, to) =>
+        db
+          .from("tutor_affiliate_codes")
+          .select("affiliate_id, code")
+          .in("affiliate_id", part)
+          .is("retired_at", null)
+          .order("id")
+          .range(from, to)
     ),
   ]);
   return made.flatMap((m) => {
@@ -87,26 +99,35 @@ export const welcomeTutor: Reader = async ({ db, since }) => {
 };
 
 export const studentJoined: Reader = async ({ db, since }) => {
-  const joined = await rows<{ id: string; affiliate_id: string; student_user_id: string }>(
-    db
-      .from("tutor_affiliate_redemptions")
-      .select("id, affiliate_id, student_user_id")
-      .gte("redeemed_at", since)
-      .is("removed_at", null)
-      .limit(300)
+  const joined = await pages<{ id: string; affiliate_id: string; student_user_id: string }>(
+    (from, to) =>
+      db
+        .from("tutor_affiliate_redemptions")
+        .select("id, affiliate_id, student_user_id")
+        .gte("redeemed_at", since)
+        .is("removed_at", null)
+        .order("id")
+        .range(from, to)
   );
   if (!joined.length) return [];
   const groups = [...new Set(joined.map((j) => j.affiliate_id))];
   const [tutors, live] = await Promise.all([
-    rows<{ id: string; tutor_user_id: string; seat_limit: number }>(
-      db.from("tutor_affiliates").select("id, tutor_user_id, seat_limit").in("id", groups)
+    rowsOf<{ id: string; tutor_user_id: string; seat_limit: number }>(groups, (part, from, to) =>
+      db
+        .from("tutor_affiliates")
+        .select("id, tutor_user_id, seat_limit")
+        .in("id", part)
+        .order("id")
+        .range(from, to)
     ),
-    rows<{ affiliate_id: string }>(
+    rowsOf<{ affiliate_id: string }>(groups, (part, from, to) =>
       db
         .from("tutor_affiliate_redemptions")
         .select("affiliate_id")
-        .in("affiliate_id", groups)
+        .in("affiliate_id", part)
         .is("removed_at", null)
+        .order("id")
+        .range(from, to)
     ),
   ]);
   const who = await people(db, [
@@ -128,14 +149,16 @@ export const studentJoined: Reader = async ({ db, since }) => {
   });
 };
 
-export const newStudent: Reader = async ({ db, since, now }) => {
-  const given = await rows<{ id: string; tutor_user_id: string; student_user_id: string }>(
-    db
-      .from("tutor_assignments")
-      .select("id, tutor_user_id, student_user_id")
-      .gte("started_at", since)
-      .is("ended_at", null)
-      .limit(200)
+export const newStudent: LateReader = async ({ db, since, now }) => {
+  const given = await pages<{ id: string; tutor_user_id: string; student_user_id: string }>(
+    (from, to) =>
+      db
+        .from("tutor_assignments")
+        .select("id, tutor_user_id, student_user_id")
+        .gte("started_at", since)
+        .is("ended_at", null)
+        .order("id")
+        .range(from, to)
   );
   if (!given.length) return [];
   const who = await people(
@@ -146,39 +169,35 @@ export const newStudent: Reader = async ({ db, since, now }) => {
     given.map((g) => g.student_user_id),
     db
   );
-  const out: Due[] = [];
-  for (const g of given) {
+  return given.flatMap((g) => {
     const p = who.get(g.tutor_user_id);
     const s = who.get(g.student_user_id);
-    if (!p || !s) continue;
-    const last = (scores.get(s.id) ?? []).at(-1);
-    const [sat] = await rows<{ test_date: string }>(
-      db
-        .from("student_test_dates")
-        .select("test_date")
-        .eq("user_id", s.id)
-        .is("removed_at", null)
-        .gte("test_date", today(now, s.time_zone))
-        .order("test_date")
-        .limit(1)
-    );
-    const teach = (await loadFindings(s.clerk_id, now.getTime()))?.teach ?? [];
-    out.push(
-      to(
-        p,
-        `assigned:${g.id}`,
-        say.newStudent({
+    if (!p || !s) return [];
+    return [
+      late(p, `assigned:${g.id}`, async () => {
+        const last = (scores.get(s.id) ?? []).at(-1);
+        const [sat] = await rows<{ test_date: string }>(
+          db
+            .from("student_test_dates")
+            .select("test_date")
+            .eq("user_id", s.id)
+            .is("removed_at", null)
+            .gte("test_date", today(now, s.time_zone))
+            .order("test_date")
+            .limit(1)
+        );
+        const teach = (await loadFindings(s.clerk_id, now.getTime()))?.teach ?? [];
+        return say.newStudent({
           student: nameOf(s, "A new student"),
           score: last ? predictedScore(last.low, last.high) : null,
           goal: s.goal_sat_score,
           sat: sat ? dayOf(sat.test_date) : null,
           weakest: teach.slice(0, 3).map((t) => t.name),
           url: page(s),
-        })
-      )
-    );
-  }
-  return out;
+        });
+      }),
+    ];
+  });
 };
 
 type Booking = {
@@ -195,23 +214,22 @@ async function news(
   run: Run,
   kind: "booked" | "moved" | "canceled",
   list: readonly { b: Booking; about: string; was?: string | null }[]
-): Promise<Due[]> {
+): Promise<DueLater[]> {
   const who = await people(
     run.db,
     list.flatMap(({ b }) => [b.student_id, b.tutor_id])
   );
-  const out: Due[] = [];
-  for (const { b, about, was } of list) {
+  return list.flatMap(({ b, about, was }) => {
     const p = who.get(b.tutor_id);
     const s = who.get(b.student_id);
-    if (!p?.email || !s) continue;
-    const teach =
-      kind === "canceled" ? [] : ((await loadFindings(s.clerk_id, run.now.getTime()))?.teach ?? []);
-    out.push(
-      to(
-        p,
-        about,
-        say.sessionNews({
+    if (!p?.email || !s) return [];
+    return [
+      late(p, about, async () => {
+        const teach =
+          kind === "canceled"
+            ? []
+            : ((await loadFindings(s.clerk_id, run.now.getTime()))?.teach ?? []);
+        return say.sessionNews({
           kind,
           student: nameOf(s, "A student"),
           session: sessionAt(new Date(b.scheduled_start), new Date(b.scheduled_end), p.time_zone),
@@ -223,15 +241,14 @@ async function news(
                 .join(", then ")
             : null,
           url: kind === "canceled" ? links.tutor("?page=schedule") : page(s),
-        })
-      )
-    );
-  }
-  return out;
+        });
+      }),
+    ];
+  });
 }
 
-export const booked: Reader = async (run) => {
-  const fresh = await rows<Booking>(
+export const booked: LateReader = async (run) => {
+  const fresh = await pages<Booking>((from, to) =>
     run.db
       .from("bookings")
       .select(BOOKING)
@@ -239,7 +256,8 @@ export const booked: Reader = async (run) => {
       .eq("status", "scheduled")
       .gte("created_at", run.since)
       .gt("scheduled_start", run.now.toISOString())
-      .limit(200)
+      .order("id")
+      .range(from, to)
   );
   return news(
     run,
@@ -250,22 +268,21 @@ export const booked: Reader = async (run) => {
 
 /** Moves and cancels by the student or the family; a tutor who did it themselves knows. */
 async function changes(run: Run, kind: "move" | "cancel") {
-  const made = await rows<{ id: string; booking_id: string; from_start: string | null }>(
-    run.db
-      .from("booking_changes")
-      .select("id, booking_id, from_start, created_at")
-      .eq("kind", kind)
-      .eq("by_tutor", false)
-      .gte("created_at", run.since)
-      .order("created_at")
-      .limit(300)
+  const made = await pages<{ id: string; booking_id: string; from_start: string | null }>(
+    (from, to) =>
+      run.db
+        .from("booking_changes")
+        .select("id, booking_id, from_start, created_at")
+        .eq("kind", kind)
+        .eq("by_tutor", false)
+        .gte("created_at", run.since)
+        .order("created_at")
+        .order("id")
+        .range(from, to)
   );
   if (!made.length) return [];
-  const all = await rows<Booking>(
-    run.db
-      .from("bookings")
-      .select(BOOKING)
-      .in("id", [...new Set(made.map((m) => m.booking_id))])
+  const all = await rowsOf<Booking>([...new Set(made.map((m) => m.booking_id))], (part, from, to) =>
+    run.db.from("bookings").select(BOOKING).in("id", part).order("id").range(from, to)
   );
   // a session moved twice is told once, with where it is now
   const last = new Map(made.map((m) => [m.booking_id, m]));
@@ -274,8 +291,9 @@ async function changes(run: Run, kind: "move" | "cancel") {
     return m ? [{ b, about: `change:${m.id}`, was: kind === "move" ? m.from_start : null }] : [];
   });
 }
-export const moved: Reader = async (run) => news(run, "moved", await changes(run, "move"));
-export const canceled: Reader = async (run) => news(run, "canceled", await changes(run, "cancel"));
+export const moved: LateReader = async (run) => news(run, "moved", await changes(run, "move"));
+export const canceled: LateReader = async (run) =>
+  news(run, "canceled", await changes(run, "cancel"));
 
 /** Sunday evening, the sessions and classes of the seven days ahead. */
 export const weekAhead: Reader = async ({ db, now }) => {
@@ -292,15 +310,17 @@ export const weekAhead: Reader = async ({ db, now }) => {
         .order("id")
         .range(from, to)
     ),
-    rows<{ tutor_id: string; scheduled_start: string; cohort: { name: string } | null }>(
-      db
-        .from("sessions")
-        .select("tutor_id, scheduled_start, cohort:cohorts (name)")
-        .not("cohort_id", "is", null)
-        .neq("status", "cancelled")
-        .gt("scheduled_start", now.toISOString())
-        .lt("scheduled_start", until)
-        .limit(2000)
+    pages<{ tutor_id: string; scheduled_start: string; cohort: { name: string } | null }>(
+      (from, to) =>
+        db
+          .from("sessions")
+          .select("tutor_id, scheduled_start, cohort:cohorts (name)")
+          .not("cohort_id", "is", null)
+          .neq("status", "cancelled")
+          .gt("scheduled_start", now.toISOString())
+          .lt("scheduled_start", until)
+          .order("id")
+          .range(from, to)
     ),
     unsent({ db, now, since: "" }, 0, 7 * DAY),
   ]);
@@ -312,15 +332,18 @@ export const weekAhead: Reader = async ({ db, now }) => {
   return tutors.flatMap((id) => {
     const p = who.get(id);
     if (!p || !isSunday(now, p.time_zone) || !between(now, p.time_zone, 17, 21)) return [];
+    // up to and with next Sunday where the tutor lives: a day only has its name here, so a second Monday would
+    // read as tomorrow
+    const last = addDayKey(today(now, p.time_zone), 7);
+    const mine = (s: { tutor_id: string; scheduled_start: string }) =>
+      s.tutor_id === id && today(new Date(s.scheduled_start), p.time_zone) <= last;
     const sessions = [
-      ...one
-        .filter((b) => b.tutor_id === id)
-        .map((b) => ({
-          at: b.scheduled_start,
-          student: nameOf(who.get(b.student_id), "A student"),
-        })),
+      ...one.filter(mine).map((b) => ({
+        at: b.scheduled_start,
+        student: nameOf(who.get(b.student_id), "A student"),
+      })),
       ...classes
-        .filter((c) => c.tutor_id === id)
+        .filter(mine)
         .map((c) => ({ at: c.scheduled_start, student: c.cohort?.name ?? "Class" })),
     ]
       .sort((a, b) => a.at.localeCompare(b.at))
@@ -332,6 +355,7 @@ export const weekAhead: Reader = async ({ db, now }) => {
           time: momentAt(new Date(at), p.time_zone).split(", ")[2],
         };
       });
+    if (!sessions.length) return [];
     const mail = say.weekAhead({
       first: p.first_name,
       sessions,
@@ -344,16 +368,19 @@ export const weekAhead: Reader = async ({ db, now }) => {
 
 /** Private sessions that ended between `from` and `until` ago with no status sent to the family. */
 const unsent = async ({ db, now }: Run, from: number, until: number) => {
-  const list = await rows<Unsent>(
+  const list = await pages<Unsent>((from, to) =>
     db
       .from("bookings")
       .select(`${BOOKING}, status_draft`)
       .is("cohort_id", null)
+      // a class's booking from before it was kept as a class: its status is not written here
+      .not("plan_tier", "in", "(small_group,group)")
       .eq("recap_email_sent", false)
       .not("status", "in", "(cancelled,no_show)")
       .gte("scheduled_end", ago(now, until))
       .lte("scheduled_end", ago(now, from))
-      .limit(1000)
+      .order("id")
+      .range(from, to)
   );
   const outcomes = await outcomesOf(
     db,

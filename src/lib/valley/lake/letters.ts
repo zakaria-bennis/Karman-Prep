@@ -230,19 +230,27 @@ export interface Word {
   blink(shut: boolean): void;
   /** The edge of light that hugs the letters. */
   edge: Mesh;
+  /** The pictures it is painted with. */
+  textures: Texture[];
   dispose(): void;
 }
 
 const rgb = (hex: string) =>
   new Vector3(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255));
 
-export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word> {
+export async function makeWord(
+  uniforms: Uniforms,
+  small: boolean,
+  /** Stops for breath when the page needs one. */
+  rest: () => Promise<void> | void
+): Promise<Word> {
   const [open, shut] = await Promise.all([
     face(false, small ? 480 : 960),
     face(true, small ? 480 : 960),
   ]);
   const group = new Group();
   const dark = shadow();
+  await rest();
   const own = {
     ...uniforms,
     uInk: { value: rgb(LOGO_TONES.dark.ink) },
@@ -251,7 +259,9 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
     uAt: { value: 0 },
     uSheet: { value: new Vector4(-AIR, -AIR, SHEET.w, SHEET.h) },
   };
-  const letters = OUTLINES.map(({ name, x, width, rings }) => {
+  const letters: Word["letters"] = [];
+  for (const { name, x, width, rings } of OUTLINES) {
+    await rest();
     const part = new Group();
     part.position.x = x;
     part.add(
@@ -266,8 +276,8 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
       )
     );
     group.add(part);
-    return { part, middle: x + width / 2 };
-  });
+    letters.push({ part, middle: x + width / 2 });
+  }
 
   const fox = new Group();
   const k = FOX_AT.scale * 0.975;
@@ -325,6 +335,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
   light.renderOrder = 3;
   group.add(light);
 
+  const textures = [open, shut, dark, own.uStrokes.value];
   return {
     group,
     letters,
@@ -333,6 +344,7 @@ export async function makeWord(uniforms: Uniforms, small: boolean): Promise<Word
       front.uFace.value = closed ? shut : open;
     },
     edge: light,
-    dispose: () => [open, shut, dark, own.uStrokes.value].forEach((t) => t.dispose()),
+    textures,
+    dispose: () => textures.forEach((t) => t.dispose()),
   };
 }

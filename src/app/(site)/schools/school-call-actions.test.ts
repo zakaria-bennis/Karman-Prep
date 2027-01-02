@@ -5,6 +5,11 @@ const db = vi.hoisted(() => ({
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
   fake: null as null | { ops: FakeOp[] },
 }));
+const day = vi.hoisted(() => ({ room: true }));
+vi.mock("@/lib/security/day-limit", () => ({
+  FORM_A_DAY: 300,
+  connectionRoomToday: async () => day.room,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
   const { fakeSupabase: make } = await import("@/test/fake-supabase");
@@ -55,6 +60,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("submitSchoolCall", () => {
+  it("keeps nothing and says so once the day's requests from a connection are used", async () => {
+    day.room = false;
+    expect(await submitSchoolCall(good)).toEqual({ ok: false, error: "many" });
+    day.room = true;
+    expect(on("marketing_leads", "upsert")).toHaveLength(0);
+  });
+
   it("stores the request under school_call with its answers, and adds a CRM contact", async () => {
     expect(await submitSchoolCall(good)).toEqual({ ok: true });
     expect(on("marketing_leads", "upsert")[0]).toMatchObject({

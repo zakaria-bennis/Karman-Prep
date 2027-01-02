@@ -38,8 +38,16 @@ it("no portal, quiz or exam code imports a face the website preloads", () => {
 
 it("the plan cards' own faces are never preloaded", () => {
   const source = readFileSync("src/components/plans/plan-fonts.ts", "utf8");
-  expect(source.match(/localFont\(\{/g)).toHaveLength(2);
-  expect(source.match(/preload: false/g)).toHaveLength(2);
+  expect(source.match(/localFont\(\{/g)).toHaveLength(1);
+  expect(source.match(/preload: false/g)).toHaveLength(1);
+});
+
+it("the headline face has one address, and only the website's frame asks for it early", () => {
+  const all = ["src/app", "src/components", "src/lib"].flatMap(filesIn);
+  const naming = (what: RegExp) => all.filter((f) => what.test(readFileSync(f, "utf8")));
+  // next/font would give it a second address, or ask for it ahead of every portal screen's first words
+  expect(naming(/localFont\(\{[^}]*young-serif/)).toEqual([]);
+  expect(naming(/askYoungSerif\(\);/)).toEqual(["src/components/site/SitePage.tsx"]);
 });
 
 it("fetching them ahead asks for both, and a failure is quiet", async () => {

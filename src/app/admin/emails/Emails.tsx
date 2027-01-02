@@ -42,7 +42,7 @@ export default function Emails({
       ...groups.filter((g) => g.to === r).flatMap((g) => g.emails),
       ...timed.filter((m) => m.to === r),
     ];
-    return `${all.filter((m) => !!on[m.id]).length} of ${all.length} on`;
+    return `${all.filter((m) => !!on[m.id] && !("held" in m && m.held)).length} of ${all.length} on`;
   };
   return (
     <div className={ui.stack}>
@@ -101,13 +101,19 @@ function Row({
       id={m.id}
       i={i}
       title={m.when}
-      detail={m.subject}
+      detail={m.held ? `${m.subject} · Waits for a postal address` : m.subject}
       beside={
         <span className={`${settings.settings} ${e.switch}`}>
           <Toggle on={on} onChange={turn} label={`${m.when}: ${m.subject}`} />
         </span>
       }
     >
+      {m.held && (
+        <Say>
+          This one advertises, and the law asks for a postal address in it. It doesn&apos;t go out,
+          on or off, until Karman&apos;s address is set.
+        </Say>
+      )}
       <Email id={m.id} />
     </OpenRow>
   );

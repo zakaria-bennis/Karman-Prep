@@ -188,3 +188,17 @@ it("covers every folder in which a file reads the signed-in account", async () =
   walk(path.join(process.cwd(), "src/app"));
   expect(offenders).toEqual([]);
 });
+
+it("Clerk's word of who was signed in is read once, so the next person is not signed out by it", async () => {
+  const { run } = await load(true);
+  const left = (r: Response) => r.headers.getSetCookie().filter((c) => c.includes("Max-Age=0"));
+  const url = "https://karmanprep.com/auth/sign-in";
+  const read = await run(url, { cookie: "__clerk_handshake=of-the-one-before; __session=x" });
+  expect(throughClerk(read)).toBe(true);
+  // kept for this address alone, or for the whole of karmanprep.com: gone either way
+  expect(left(read)).toEqual([
+    "__clerk_handshake=; Path=/; Max-Age=0",
+    "__clerk_handshake=; Path=/; Max-Age=0; Domain=karmanprep.com",
+  ]);
+  expect(left(await run(url, { cookie: "__session=x" }))).toEqual([]);
+});
