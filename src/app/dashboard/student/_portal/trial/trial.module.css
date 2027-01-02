@@ -115,7 +115,7 @@
   min-height: 44px;
   padding: 0 24px;
   border: 1px solid rgb(255 255 255 / 0.36);
-  border-radius: 22px;
+  border-radius: 12px;
   color: #fff;
   font-size: 16px;
   font-weight: 600;
@@ -149,6 +149,65 @@
     padding-bottom: 14px;
     border-radius: 0 0 22px 22px;
     background: linear-gradient(transparent, rgb(20 20 42 / 0.96) 46%);
+  }
+}
+
+/* a laptop or an iPad on its side is wide and low: the whole list stands beside the price and its button, and
+   nothing is left out of it */
+@media (min-width: 800px) and (max-height: 960px) {
+  .sheet:not(.note) {
+    width: min(780px, 100% - 48px);
+  }
+
+  .sheet .card.card :global(.pz-list li:nth-child(n + 5)) {
+    display: grid;
+  }
+
+  .sheet .card.card :global(.pz) {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sheet .card.card :global(.pz-card) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto);
+    align-content: center;
+    column-gap: 32px;
+  }
+
+  .sheet .card.card :global(.pz-card) > * {
+    grid-column: 1;
+  }
+
+  .sheet .card.card :global(.pz-card) > :global(.pz-list) {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: center;
+    margin: 0;
+  }
+
+  .sheet .card.card :global(.pz-go) {
+    justify-self: start;
+  }
+
+  /* it all fits, so nothing stands over a fade */
+  .sheet .later[type] {
+    position: static;
+    place-items: center;
+    width: auto;
+    min-height: 44px;
+    padding-bottom: 0;
+    background: none;
+  }
+}
+
+/* a tablet: as tall as a finger needs */
+@media (any-pointer: coarse) {
+  .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 

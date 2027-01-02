@@ -316,3 +316,11 @@
     font-size: 13px;
   }
 }
+
+/* a tablet or a computer: nothing under 13 */
+@media (min-width: 700px) {
+  .card small,
+  .card em {
+    font-size: 13px;
+  }
+}

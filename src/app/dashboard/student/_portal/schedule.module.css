@@ -152,7 +152,7 @@
   gap: 7px;
   height: 40px;
   padding: 0 16px 0 13px;
-  border-radius: 20px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--tint) 20%, transparent);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 15px;
@@ -190,7 +190,7 @@
 .schedule .danger {
   height: 40px;
   padding: 0 18px;
-  border-radius: 20px;
+  border-radius: 12px;
   background: #d83a4a;
   color: #fff;
   font-size: 15px;

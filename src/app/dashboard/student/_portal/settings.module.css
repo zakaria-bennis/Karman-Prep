@@ -894,7 +894,7 @@
   place-items: center;
   height: 44px;
   padding: 0 16px;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--tray);
   font-weight: 600;
 }
