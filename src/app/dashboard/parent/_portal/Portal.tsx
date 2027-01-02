@@ -53,7 +53,7 @@ import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
 import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
-import { Opening } from "./Opening";
+import { Opening, PageGlass } from "./Opening";
 
 const NONE: [] = [];
 
@@ -437,7 +437,9 @@ export default function Portal({
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
-          {!mounted ? null : !child && page !== "account" ? (
+          {!mounted ? (
+            <PageGlass page={page} child={child} />
+          ) : !child && page !== "account" ? (
             <div className={styles.page}>
               <LinkFirst />
             </div>
