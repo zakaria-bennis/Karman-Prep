@@ -1,7 +1,9 @@
 # The valley, more real
 
 Before and after pictures and films of the landscape behind the site. `before/` was taken from `main` plus
-the footer work in pull request 995. `after/` is this change. Each name is the same spot in both folders.
+the footer work in pull request 995. `after/` is the first version the founder said yes to, and **`after-2/` is the
+final one** (January 2, "Yes, this look"): warmer shade by day, no trees behind the phone's headings, birds clear of the
+words. It holds only what changed. Each name is the same spot in every folder.
 
 ## Start here
 
@@ -25,5 +27,5 @@ the footer work in pull request 995. `after/` is this change. Each name is the s
 
 ## How the numbers were taken
 
-This machine has no graphics chip, so every frame was drawn in software, the same way before and after. The
-times are good for comparing the two versions. They are not what a real phone or laptop will show.
+On a Mac, with `node scripts/dev/landscape-speed.mjs`: the old and the new valley on one page, taking turns. The times are
+in `NEXT.md`. A real iPhone has not been measured.
