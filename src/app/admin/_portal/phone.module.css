@@ -62,16 +62,16 @@
   }
 
   /* two that share a line are its two halves; when the words of one need more, each takes the line */
-  .actions.actions:has(
-      > [data-kind]:not([data-kind="main"]) ~ [data-kind]:not([data-kind="main"])
-    ):not(
-      :has(
-        > [data-kind]:not([data-kind="main"])
-          ~ [data-kind]:not([data-kind="main"])
-          ~ [data-kind]:not([data-kind="main"])
+  .actions.actions.actions:where(
+      :has(> [data-kind]:not([data-kind="main"]) ~ [data-kind]:not([data-kind="main"])):not(
+        :has(
+          > [data-kind]:not([data-kind="main"])
+            ~ [data-kind]:not([data-kind="main"])
+            ~ [data-kind]:not([data-kind="main"])
+        )
       )
     )
-    > :is(button, a)[data-kind] {
+    > [data-kind] {
     flex: 1 1 calc(50% - 4px);
     min-width: fit-content;
     padding-inline: 12px;
@@ -290,5 +290,12 @@
 
   .hours li > b {
     font-size: 13px;
+  }
+}
+
+/* where the two buttons under a class's name cannot be halves, each has its line, and the tag never shares one */
+@media (max-width: 374px) {
+  header > .actions.actions:has(> .state) > button[data-kind][data-kind] {
+    flex-basis: 100%;
   }
 }
