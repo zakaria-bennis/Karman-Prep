@@ -64,3 +64,25 @@
     display: none;
   }
 }
+
+/* the narrowest phones: each way to practice keeps its name on one line */
+@media (max-width: 359px) {
+  .summary {
+    padding-inline: 16px;
+  }
+
+  .both button {
+    gap: 8px;
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+
+  .both button b {
+    font-size: 13px;
+  }
+
+  .both button > span:first-child {
+    width: 40px;
+    height: 40px;
+  }
+}

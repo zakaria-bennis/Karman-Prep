@@ -65,8 +65,8 @@
   }
 }
 
-/* where the menu is a bar at the foot, the next class stands before these suggestions: under them, the bar lay over
-   "Join now" while the class was running (found 2027-01-01) */
+/* where the menu is a bar at the foot, the next class stands before these suggestions (a phone has them below the
+   day: todayParts.module.css), or the bar lay over "Join now" while the class was running (found 2027-01-01) */
 @media not ((min-width: 960px) and (hover: hover)) {
   .box {
     order: 1;
