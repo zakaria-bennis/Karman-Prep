@@ -23,10 +23,9 @@
     opacity: 0.6;
   }
 
-  /* the main button: as wide as the words above it, its own words in one line in the middle */
-  .ks.lit:is(.page-home, :has(:is(.pgm-open, .pv-hero, .pg-hero.pz, .fpt)))
-    main
-    .btn:not(.ftc .btn, .pz-go),
+  /* the main button: as wide as the words above it, its own words in one line in the middle. Home and the pages that
+     carry `sells` (Pricing, the Program, Private tutoring, the free practice test) */
+  .ks.lit:is(.page-home.page-home, .sells.sells) main .btn:not(.ftc .btn, .pz-go),
   .ks.lit .sheet .btn {
     justify-content: center;
     min-height: 52px;
@@ -34,9 +33,7 @@
     font-size: 18px;
     white-space: nowrap;
   }
-  .ks.lit:is(.page-home, :has(:is(.pgm-open, .pv-hero, .pg-hero.pz, .fpt)))
-    main
-    .btn:not(.ftc .btn, .pz-go) {
+  .ks.lit:is(.page-home.page-home, .sells.sells) main .btn:not(.ftc .btn, .pz-go) {
     width: 100%;
   }
 
@@ -44,8 +41,9 @@
     width: 100%;
   }
 
-  /* the light and dark button waits while the scholarship's card is open: it lay on the card's last words */
-  .ks:has(.pz-dim) .theme.theme.theme {
+  /* the light and dark button waits while the scholarship's card is open: it lay on the card's last words. The mark
+     is PlanCards.tsx's (a page-wide :has() is slow, page-wide-has.test.ts) */
+  .ks[data-award] .theme.theme.theme {
     visibility: hidden;
   }
 

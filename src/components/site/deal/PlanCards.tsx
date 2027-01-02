@@ -127,6 +127,12 @@ function AwardCard({ a, onClose }: { a: PriceAward; onClose: () => void }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
+  // while it is open the page says so, and a phone puts the light and dark button away (shell-phone.css)
+  useEffect(() => {
+    const page = x.current?.closest(".ks");
+    page?.setAttribute("data-award", "");
+    return () => page?.removeAttribute("data-award");
+  }, []);
   return (
     <div className="pz-dim" onClick={onClose}>
       <div className="pz-pop" role="dialog" aria-modal="true" aria-labelledby="pz-pop-h">
