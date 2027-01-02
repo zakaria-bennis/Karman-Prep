@@ -6,7 +6,7 @@
  * Domain and its scores instead.
  */
 import { AnimatePresence, motion } from "framer-motion";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import MathText from "@/components/learn/MathText";
 import { MathFractions } from "@/components/learn/math-fractions-context";
@@ -59,6 +59,8 @@ export function Review({
   const known = new Set(questions.map((q) => q.id));
   // whole, as in the lists: a classmate who did not get this homework may share the first name
   const nameOf = new Map(doers.map((d) => [d.seatId, d.name]));
+  const bringing = useRef(0);
+  useEffect(() => () => window.clearTimeout(bringing.current), []);
   const goTo = (id: string) => {
     // the square goes with its list: the keyboard goes on from the question it opened
     flushSync(() => {
@@ -68,7 +70,11 @@ export function Review({
     const question = box.current?.querySelector(`[data-q="${id}"]`);
     question?.querySelector("button")?.focus({ preventScroll: true });
     // once it is open, it is brought into view
-    window.setTimeout(() => question?.scrollIntoView({ block: "nearest" }), 320);
+    window.clearTimeout(bringing.current);
+    bringing.current = window.setTimeout(
+      () => question?.scrollIntoView?.({ block: "nearest" }),
+      320
+    );
   };
 
   return (

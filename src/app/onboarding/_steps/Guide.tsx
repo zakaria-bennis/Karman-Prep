@@ -40,7 +40,12 @@ export function Guide({
           <span style={{ display: "block", width: big ? 132 : 64, height: big ? 141 : 68 }} />
         )}
       </div>
-      <p className="ob-say" key={`${say}-line`} aria-live="polite">
+      {/* on a screen of his own, what the fox says is the page's heading */}
+      <p
+        className="ob-say"
+        key={`${say}-line`}
+        {...(big ? { role: "heading", "aria-level": 1 } : { "aria-live": "polite" as const })}
+      >
         {say}
       </p>
       {children}

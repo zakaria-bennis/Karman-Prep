@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { PRO_TRIAL } from "@/lib/marketing/offer";
 import PlanCards from "./PlanCards";
 import PricingPage from "./PricingPage";
 import { everyPlanData, pricingData } from "./pricing-data";
+import { toStudent } from "./to-student";
 
 // next/font is a build step; here a face is only its class and variable names
 vi.mock("next/font/local", () => ({
@@ -149,4 +151,35 @@ describe("the Every plan card", () => {
     expect(html).toContain('class="kp-plans');
     expect(html).toContain('data-plan="pro"');
   });
+});
+
+it("speaks to the student where the student reads the plans, and to the parent elsewhere", () => {
+  const mine = JSON.stringify(toStudent(everyPlanData(NOW)).tutor);
+  expect(mine).toContain("at your level");
+  expect(mine).not.toContain("your student");
+  expect(JSON.stringify(plans.tutor)).toContain("at your student's level");
+});
+
+it("names the free days on the Pro card, but not to whoever has a plan or is in the trial's own pop-up", () => {
+  const line = `Your first ${PRO_TRIAL.days} days are free.`;
+  const said = (more: object) =>
+    renderToStaticMarkup(<PlanCards {...plans} start={{ side: "self" }} {...more} />).includes(
+      line
+    );
+  expect(said({})).toBe(true);
+  expect(said({ only: "pro" })).toBe(false);
+  expect(said({ owned: "pro" })).toBe(false);
+});
+
+it("opens the cohort's card on the class for the SAT already picked, and on the first one otherwise", () => {
+  const cohorts = plans.tutor.find((p) => p.cohorts)!.cohorts!;
+  const last = cohorts.at(-1)!;
+  const goes = (satDate?: string) =>
+    /href="[^"]*\?sat=([^"]+)"/.exec(
+      renderToStaticMarkup(<PlanCards {...plans} satDate={satDate} />)
+    )![1];
+  expect(cohorts.length).toBeGreaterThan(1);
+  expect(goes(last.satDate)).toBe(last.id);
+  expect(goes("not-sure")).toBe(cohorts[0].id);
+  expect(goes()).toBe(cohorts[0].id);
 });

@@ -658,7 +658,7 @@
   }
 }
 /* a tablet: the three titles in a row over the laptop */
-@media (min-width: 621px) and (max-width: 960px) {
+@media (min-width: 641px) and (max-width: 960px) {
   .ks .pgm-pick {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -672,7 +672,7 @@
     max-width: none;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 640px) {
   .ks .pgm-open {
     min-height: 0;
   }
@@ -770,6 +770,16 @@
   }
 }
 /* the smallest phones: the three titles still fit side by side */
+/* the fox stands clear of "Registration closes in" */
+@media (max-width: 380px) {
+  .ks .pgm-peek {
+    right: 10px;
+    width: 72px;
+  }
+  .ks .pgm-peek svg {
+    width: 72px;
+  }
+}
 @media (max-width: 350px) {
   .ks .pgm-pick button {
     padding-inline: 9px;

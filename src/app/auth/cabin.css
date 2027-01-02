@@ -517,13 +517,27 @@
 /* Clerk's notices, in the page's own ink */
 .ks .cb :is(.cl-alert, .cl-alertText) {
   color: var(--words);
+  font-weight: 600;
+}
+/* on the frost of the pills under it: it lay bare over the painting */
+.ks .cb .cl-alert {
+  border: 0;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--pill-edge);
+  -webkit-backdrop-filter: var(--frost);
+  backdrop-filter: var(--frost);
+}
+/* in the middle, as everything else on the code's page */
+.ks .cb .cl-formResendCodeLink {
+  justify-self: center;
+  align-self: center;
 }
 .ks .cb .cl-formFieldInputShowPasswordButton {
   margin-right: 8px;
   color: var(--words);
   opacity: 0.85;
 }
-.ks .cb .cl-formFieldErrorText {
+.ks .cb :is(.cl-formFieldErrorText, .cl-otpCodeFieldErrorText) {
   margin-top: 6px;
   color: var(--alarm);
   font-weight: 600;
@@ -546,6 +560,7 @@
     .cl-formFieldInputShowPasswordButton,
     .cl-selectButton,
     .cb-back,
+    .cb-form a,
     .cb-foot a
   ):focus-visible {
   outline: var(--ring-w) solid var(--words);
@@ -557,7 +572,7 @@
   min-height: 232px;
 }
 /* it did not come (CabinStage.tsx, `late`) */
-.ks .cb .cb-late:not(:empty) {
+.ks .cb :is(.cb-late, .cb-in-line):not(:empty) {
   display: grid;
   align-self: start;
   align-content: start;
@@ -603,6 +618,20 @@
 .ks .cb .cb-others {
   margin-top: -14px;
 }
+/* what making an account agrees to: the smallest words on the page */
+.ks .cb .cb-agree {
+  margin: -10px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: var(--word-glow);
+}
+.ks .cb .cb-agree a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ks .cb ::selection {
   background: var(--words);
   color: rgb(var(--shade));
@@ -643,9 +672,24 @@
     gap: 10px;
   }
 }
+/* on a phone the page can be taller than the screen: the name goes up with it, or the greeting slides over it */
+@media (max-width: 759px), (max-height: 640px) {
+  .ks.lit.cb-page .hd {
+    position: absolute;
+  }
+}
 /* phones, and any screen higher than it is wide: the greeting is centered right under the header, the picture shows
    below it, and the ways in come after the picture, in reach of the thumb */
 @media (max-width: 759px), (orientation: portrait) {
+  /* it lies over the bright window here: on the fields' own glass */
+  .ks .cb :is(.cb-late, .cb-in-line):not(:empty) p {
+    padding: 14px 18px;
+    border-radius: 22px;
+    background: var(--pill);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow: inset 0 0 0 1px var(--pill-edge);
+  }
   .ks .cb {
     align-content: start;
     padding: 84px var(--gutter) max(26px, env(safe-area-inset-bottom));
@@ -670,6 +714,10 @@
   }
   .ks .cb-foot {
     margin-top: 8px;
+  }
+  /* the small print's links and the tutor's and school's are far enough apart for a thumb */
+  .ks .cb .cb-others {
+    margin-top: 6px;
   }
   .ks .cb[data-page]::before,
   .ks .cb::after {

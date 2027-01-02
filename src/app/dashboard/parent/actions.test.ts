@@ -268,6 +268,11 @@ describe("linkWithCodeAction", () => {
 
   it("refuses a code of the wrong shape without trying it", async () => {
     expect((await actions.linkWithCodeAction("hello")).ok).toBe(false);
+    // 8 letters and numbers that are in no code: not told that they are not 8 letters and numbers
+    expect(await actions.linkWithCodeAction("ABCD1234")).toMatchObject({
+      ok: false,
+      text: expect.stringContaining("didn't work"),
+    });
     expect(claimWithCode).not.toHaveBeenCalled();
   });
 

@@ -45,6 +45,8 @@ export type RecommendedPlanId = Extract<PlanId, "pro" | "cohort" | "private-10" 
 export interface RecommendationInput {
   /** Weeks until the student's planned SAT, or null when no date is picked yet. */
   weeksToTest: number | null;
+  /** False when no cohort still on sale ends by that SAT, whatever the weeks say. */
+  cohortInTime?: boolean;
   /** Goal SAT score (400-1600). */
   goalScore: number;
   /** Most recent SAT total, or null if they haven't taken it (treated as 1000). */
@@ -165,12 +167,15 @@ export function recommendPlan(input: RecommendationInput): Recommendation {
     );
 
   // 2. private tutoring, only when the cohort cannot get the student there
-  const tooSoon = weeks != null && weeks < MARCH_PROGRAM.weeks;
+  const short = weeks != null && weeks < MARCH_PROGRAM.weeks;
+  const tooSoon = short || (weeks != null && input.cohortInTime === false);
   const stuck =
     input.priorPrep === "didnt_move" && input.pace === "slower" && gap >= SELF_STUDY_GAP;
   const reason =
     tooSoon && gap >= SMALL_GAP
-      ? `Your SAT is ${weeks} weeks away, and the cohort takes ${MARCH_PROGRAM.weeks}.`
+      ? short
+        ? `Your SAT is ${weeks} weeks away, and the cohort takes ${MARCH_PROGRAM.weeks}.`
+        : `Your SAT is ${weeks} weeks away, too soon for a cohort.`
       : gap >= PRIVATE_GAP
         ? `${gap} points is more than the cohort guarantees.`
         : stuck

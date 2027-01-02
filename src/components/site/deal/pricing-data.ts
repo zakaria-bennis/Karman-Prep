@@ -55,6 +55,8 @@ export interface PriceCohort {
   /** The class in offer.ts, which Reserve opens on. */
   id: string;
   sat: string;
+  /** The same SAT as a date: "2027-08-28". */
+  satDate: string;
   starts: string;
   closes: string;
   /** The scholarship is offered for this cohort. */
@@ -66,6 +68,8 @@ export interface PricePlan {
   name: string;
   /** The guarantee, shown with a shield at the top of the card. */
   promise?: string;
+  /** The free days a new account starts with. */
+  trial?: string;
   price?: string;
   unit?: string;
   note?: string;
@@ -196,6 +200,7 @@ export function pricingData(now: Date): PriceProps {
   const cohorts = openPrograms(now).map((p) => ({
     id: p.id,
     sat: p.sat,
+    satDate: p.satDate,
     starts: satLabel(p.startDate),
     closes: satLabel(p.closeDay),
     award: p.id === SCHOLARSHIP_COHORT,
@@ -221,6 +226,7 @@ export function pricingData(now: Date): PriceProps {
         id: PRO.id,
         name: PRO.name,
         promise: s["pro line"],
+        trial: s["pro trial"],
         terms,
         defaultTerm,
         bullets: planBullets(PRO.id),
