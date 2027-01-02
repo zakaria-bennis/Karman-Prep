@@ -2,7 +2,7 @@
 // its id. The bank holds tens of thousands, so a page is read at a time and the filters are asked of the
 // database, never worked out in the browser over the rows that happened to come.
 import { STATUS_WORD } from "./reach";
-import { CLUSTER_BY_DOMAIN, SAT_DOMAINS } from "@/lib/question-bank/taxonomy";
+import { CLUSTER_BY_DOMAIN, SAT_DOMAINS } from "@/lib/question-bank/domains";
 
 /** Questions on one page. */
 export const PAGE_SIZE = 100;

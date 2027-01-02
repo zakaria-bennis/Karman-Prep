@@ -15,6 +15,7 @@
 import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/learn/MathText";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/domains";
 import { useSure } from "@/app/admin/_portal/sure";
 import { stemLine } from "@/lib/admin/math-line";
 import { WbPill, formatDateTime } from "@/components/admin/workbench";
@@ -213,7 +214,11 @@ function RejectedRow({ row, busy, expanded, onToggleExpanded, onRestore, onHardD
         <td data-label="Subject">
           <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
             {row.subject && <WbPill tone="neutral">{row.subject}</WbPill>}
-            {row.domain && <WbPill tone="neutral">{row.domain}</WbPill>}
+            {row.domain && (
+              <WbPill tone="neutral">
+                {CLUSTER_BY_DOMAIN[row.domain as SATDomain] ?? row.domain}
+              </WbPill>
+            )}
             {!row.subject && !row.domain && "—"}
           </span>
         </td>
