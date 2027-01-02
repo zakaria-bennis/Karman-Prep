@@ -91,7 +91,7 @@ export function ScoreNow({ child }: { child: ChildView }) {
         from={points[0].day}
         points={points.map((p) => ({ day: p.day, value: p.total }))}
         ticks={[low, high]}
-        goal={goal ? { value: goal, label: `Goal ${goal}` } : undefined}
+        goal={goal ? { value: goal, label: `Target ${goal}` } : undefined}
         label="Predicted score"
         say={(i) => `${said[i].total}.`}
         at={at}

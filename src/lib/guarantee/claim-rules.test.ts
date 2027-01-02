@@ -12,6 +12,7 @@ import {
   type FinalReport,
   type GuaranteeRead,
 } from "./claim-rules";
+import { alertsOf } from "@/app/dashboard/parent/_portal/Guarantee";
 import { CLAIM_WORDS, freeInstead, outcomesFor, todoFor, whyFor } from "./claim-words";
 
 const DAY = 86_400_000;
@@ -325,6 +326,17 @@ describe("a program that is over", () => {
     const one = { ...r, counts: { ...r.counts, exams: r.counts.exams.slice(1) } };
     expect(of(one)).toEqual(["met", "met", "missed", "met"]);
     expect(viewOf(one).behind.map((b) => todoFor(b, "cohort"))).toEqual([null]);
+  });
+});
+
+describe("a guarantee that ended with work still late", () => {
+  it("tells the parent of both and asks for neither", () => {
+    const req = (key: string, state: string) => ({ key, state, say: `${key}.` });
+    const p = { requirements: [req("tests", "missed"), req("practice", "warn")] };
+    const says = (q: object) =>
+      alertsOf(q as never, { plan: "cohort", name: "Maya" }).map((a) => a.say);
+    expect(says(p)).toEqual(["tests.", "practice."]);
+    expect(says({ requirements: [p.requirements[1]] })[0]).toContain("It still counts.");
   });
 });
 
