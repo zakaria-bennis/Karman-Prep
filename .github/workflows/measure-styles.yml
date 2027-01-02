@@ -12,15 +12,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: main, take: "" }
-          - { name: main-graph, take: "", graph: "yes" }
-          - { name: site, take: "phone-site-main" }
-          - { name: more, take: "phone-student-more" }
-          - { name: daily, take: "phone-student-daily" }
-          - { name: all, take: "phones-together" }
-          - { name: all-graph, take: "phones-together", graph: "yes" }
-          - { name: all-quiz, take: "phones-together phone-quiz" }
-          - { name: all-quiz-graph, take: "phones-together phone-quiz", graph: "yes" }
+          - { name: main2, take: "" }
+          - { name: repaired, take: "phones-together phone-site-main phone-student-daily" }
+          - { name: chief-1009, take: "new-parent-asked" }
+          - { name: chief-1009-1001, take: "new-parent-asked wave1-quiz" }
+          - { name: chief-all, take: "new-parent-asked wave1-quiz wave1-schools-admin" }
+          - { name: chief-and-mine, take: "new-parent-asked wave1-quiz wave1-schools-admin phones-together phone-site-main phone-student-daily" }
+          - { name: chief-and-mine-quiz, take: "new-parent-asked wave1-quiz wave1-schools-admin phones-together phone-site-main phone-student-daily phone-quiz" }
+          - { name: chief-and-mine-graph, take: "new-parent-asked wave1-quiz wave1-schools-admin phones-together phone-site-main phone-student-daily", graph: "yes" }
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
