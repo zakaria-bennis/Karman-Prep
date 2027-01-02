@@ -9,7 +9,11 @@ import { readFileSync } from "node:fs";
 const saveAnswers = vi.fn(async (_: unknown) => ({ ok: true }));
 vi.mock("./answers-action", () => ({ saveAnswersAction: (a: unknown) => saveAnswers(a) }));
 const asParent = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ ok: true })));
-vi.mock("./parent-action", () => ({ startParentAccountAction: asParent }));
+const asStudent = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ ok: true })));
+vi.mock("./parent-action", () => ({
+  startParentAccountAction: asParent,
+  startStudentAccountAction: asStudent,
+}));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/components/site/reserve/RolePictures", () => ({
   ParentPicture: () => null,
@@ -223,6 +227,21 @@ describe("back signed in, the account just made", () => {
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
     expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
     expect(went).toEqual([]);
+  });
+});
+
+describe("a new account asked who it is for", () => {
+  it("is a student's from that answer on, so no other page asks again", async () => {
+    asStudent.mockClear();
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    const mine = () => screen.queryByText("I'm the student");
+    await waitFor(() => expect(screen.getAllByRole("button").length).toBeGreaterThan(0));
+    if (!mine()) fireEvent.click(screen.getAllByRole("button").at(-1)!);
+    await waitFor(() => expect(mine()).not.toBeNull());
+    expect(asStudent).not.toHaveBeenCalled();
+    fireEvent.click(mine()!);
+    await waitFor(() => expect(asStudent).toHaveBeenCalledOnce());
+    expect(asParent).not.toHaveBeenCalled();
   });
 });
 
