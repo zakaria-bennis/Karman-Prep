@@ -19,11 +19,26 @@ it.each([
   ["$1,200 \\text{ miles}$", "1,200 miles"],
   ["\\(2\\pi r\\)", "2 pi r"],
   ["$\\left(3, -2\\right)$", "open parenthesis 3, minus 2 close parenthesis"],
+  // heard by a blind tester as "open bracket 4 p t close bracket", "bar x bar" and "phantom x" (2027-01-01)
+  [
+    "\\(70 \\ge 40 \\\\[4pt] 70 \\ge 65\\)",
+    "70 is greater than or equal to 40 and 70 is greater than or equal to 65",
+  ],
+  ["$-2|5x + 8|$", "minus 2 the absolute value of 5 x plus 8, end absolute value"],
+  [
+    "$\\left|x\\right| = \\lvert 3 \\rvert$",
+    "the absolute value of x, end absolute value equals the absolute value of 3, end absolute value",
+  ],
+  ["$\\sqrt{\\phantom{x}}$", "the square root sign"],
+  ["$y = 2$\n$x = 7$", "y equals 2, x equals 7"],
+  ["$\\$240 + 5$", "240 dollars plus 5"],
 ])("%s", (text, words) => expect(mathInWords(text)).toBe(words));
 
 it("leaves a line with no math as it is", () => {
   expect(mathInWords("The bird migrates in fall.")).toBeNull();
   expect(mathInWords("It costs $5 a day")).toBeNull();
+  // two prices are no formula between them: it was spelled out letter by letter
+  expect(mathInWords("She paid $145 for it. Each package cost $3, and each bar $2.")).toBeNull();
 });
 
 it("ends on anything, whole or broken", () => {

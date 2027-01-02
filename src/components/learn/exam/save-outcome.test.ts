@@ -10,7 +10,7 @@ describe("an exam autosave's answer (data audit, 2026-12-04)", () => {
       "late"
     );
     expect(saveOutcome({ ok: false, error: "This exam is not available", kind: "missing" })).toBe(
-      "refused"
+      "gone"
     );
   });
   it("a kept save is done", () => {

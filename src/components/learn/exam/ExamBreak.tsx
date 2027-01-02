@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Karman } from "@/components/portal/karman/Karman";
 import { Go } from "@/components/quiz-flows/FlowStage";
-import { useClockWatch } from "@/lib/quiz/server-clock";
+import { useClockWatch, useSetBack } from "@/lib/quiz/server-clock";
 import { clock } from "./format";
 import s from "./exam.module.css";
 
@@ -30,7 +30,8 @@ export function ExamBreak({
   onClockMoved(): Promise<void>;
   busy: boolean;
 }) {
-  const drift = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const ahead = useMemo(() => Date.now() - new Date(serverNow).getTime(), [serverNow]);
+  const drift = ahead - useSetBack(serverNow);
   useClockWatch(serverNow, onClockMoved);
   const end = new Date(endsAt).getTime() + drift;
   // from the two moments the server sent, so the first drawing is the same there and here

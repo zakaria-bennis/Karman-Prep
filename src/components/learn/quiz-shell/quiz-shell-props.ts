@@ -27,6 +27,13 @@ export type QuizShellProps = {
   /** How a question was answered (time worked, time away, changes of mind and so on), each time
    *  there is more to keep. The host saves it; nothing waits on it. */
   onSignals?(signals: NoteSignals): void;
+  /** The question whose answer was sent and is not heard of yet: it cannot be changed meanwhile. */
+  sentId?: string | null;
+  /** Each question's answer as the host has it, once it has read them again (the same exam answered on another
+   *  device): the screen takes over what differs. */
+  answers?: Readonly<Record<string, string | null>>;
+  /** "Check your work" opened. */
+  onCheck?(): void;
   /** "close": a typed answer that is right but not as the SAT takes it. It was not graded, and the box
    *  asks for it again (src/lib/quiz-session.ts, isCloseAnswer). */
   onSubmit?(questionId: string, answer: string): void | Promise<void | "close">;

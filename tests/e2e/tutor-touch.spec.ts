@@ -22,9 +22,21 @@ async function signInAsTutor(page: Page) {
   await expect(page).toHaveURL(/\/tutor/, { timeout: 75_000 });
 }
 
+/** The portal itself is on the page, not its loading frame, and hears a press. The welcome comes with it, in the
+ *  same piece of the page, so from then on it is there or it is not due. */
 async function settle(page: Page) {
-  await page.waitForLoadState("domcontentloaded");
-  await expect(page.locator('[class*="skeleton"]')).toHaveCount(0, { timeout: 60_000 });
+  await page.waitForFunction(
+    () => {
+      const menu = document.querySelector('nav[aria-label="Tutor portal"] button');
+      return (
+        !!menu &&
+        Object.keys(menu).some((key) => key.startsWith("__reactProps")) &&
+        !document.querySelector('[class*="skeleton"], main [data-wait-fade]')
+      );
+    },
+    undefined,
+    { timeout: 75_000 }
+  );
 }
 
 /** No sideways scroll. */
@@ -73,20 +85,37 @@ async function shortPresses(page: Page) {
           break;
         }
       }
-      if (scroller) {
-        const box = scroller.getBoundingClientRect();
-        scroller.scrollTo({
-          top: scroller.scrollTop + r0.top - box.top - scroller.clientHeight / 2 + r0.height / 2,
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const toMiddle = () => {
+        if (scroller) {
+          const [own, box] = [el.getBoundingClientRect(), scroller.getBoundingClientRect()];
+          scroller.scrollTo({
+            top:
+              scroller.scrollTop + own.top - box.top - scroller.clientHeight / 2 + own.height / 2,
+            behavior: "instant",
+          });
+        }
+        const mid = el.getBoundingClientRect();
+        window.scrollTo({
+          top: window.scrollY + mid.top - window.innerHeight / 2 + mid.height / 2,
           behavior: "instant",
         });
+      };
+      // the page can still grow under it: measured once it has stood still over two frames, and while a press
+      // point is off the screen it is scrolled to again. One that never can be is reported below
+      let r = r0;
+      for (let round = 0; round < 20; round++) {
+        toMiddle();
+        let still = 0;
+        for (let n = 0; n < 120 && still < 2; n++) {
+          const was = el.getBoundingClientRect();
+          await frame();
+          r = el.getBoundingClientRect();
+          still = was.top === r.top && was.height === r.height ? still + 1 : 0;
+        }
+        const middle = r.top + r.height / 2;
+        if (still === 2 && middle - 21 >= 0 && middle + 21 < window.innerHeight) break;
       }
-      const mid = el.getBoundingClientRect();
-      window.scrollTo({
-        top: window.scrollY + mid.top - window.innerHeight / 2 + mid.height / 2,
-        behavior: "instant",
-      });
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const r = el.getBoundingClientRect();
       if (r.top < 0 || r.bottom > window.innerHeight)
         return `${el.tagName} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}" could not be scrolled into view: rect top ${Math.round(r.top)}, bottom ${Math.round(r.bottom)}, viewport ${window.innerHeight}, scrollY ${Math.round(window.scrollY)}, scroller ${scroller ? scroller.tagName : "the page"}`;
       const x = Math.min(Math.max(r.left + r.width / 2, 1), window.innerWidth - 1);
@@ -198,8 +227,6 @@ test.describe("tutor portal on a phone", () => {
     // it for good (tutor_settings.tour_offered_at), so the pages after this open without it
     await settle(page);
     const welcome = page.getByRole("dialog", { name: /Welcome to Karman/ });
-    // it can open a moment after the page has settled; missed, it would cover every page after this one
-    await welcome.waitFor({ state: "visible", timeout: 8_000 }).catch(() => {});
     if (await welcome.isVisible()) {
       await checkPage(page, "welcome", problems);
       const saved = page.waitForResponse((r) => r.request().method() === "POST", {

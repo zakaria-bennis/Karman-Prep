@@ -4,7 +4,8 @@
 // whole start pages. The questions load behind it, so the student reads the goal, not a loading screen:
 //   trial    what it is on, its level of three, and the goal in three squares: how many questions, the time
 //            for that many at this level, and the accuracy that passes it
-//   endless  what it draws from, the three hearts, what a wrong answer costs, and the best run, if any
+//   endless  what it draws from, the three hearts, what a wrong answer costs, and the best run, if any; a run
+//            left open, the hearts it has left, and Keep going
 //   daily    the streak, and the ten; come back to half done, how many are in, and Keep going (gap G168)
 //   short    a skill set of fewer than eight, a Free plan's last questions: that it can't raise the level.
 //            Any other skill set opens straight onto its questions
@@ -52,7 +53,9 @@ const COPY = {
     title: "Endless mode",
     start: "Start endless",
     how: "Endless questions. Every wrong answer costs a heart, and the run ends when all three are gone.",
-    hearts: "Three hearts",
+    hearts: ["No hearts left", "One heart left", "Two hearts left", "Three hearts"],
+    on: "Keep going",
+    done: (n: number) => `${n} answered so far. Pick up where you left off.`,
     best: (n: number) => `Your best run is ${n}`,
   },
   daily: {
@@ -136,9 +139,15 @@ function useBest(what: PlacardOf): number {
   return best;
 }
 
-function Heart() {
+/** `still`: in a run left open it is as it is, and none of them shows how one is lost. */
+function Heart({ lost, still }: { lost: boolean; still: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      data-lost={lost || undefined}
+      data-still={still || undefined}
+    >
       <path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.900a4.600 4.600 0 0 1 8.500 2.400C20.500 15.500 12 20.500 12 20.500Z" />
     </svg>
   );
@@ -181,17 +190,28 @@ function Trial({ what, view }: { what: PlacardOf & { kind: "trial" }; view: RunV
   );
 }
 
-function Endless({ what }: { what: PlacardOf & { kind: "endless" } }) {
+const HEARTS = 3;
+
+function Endless({
+  what,
+  open,
+}: {
+  what: PlacardOf & { kind: "endless" };
+  /** The run they left open, if they did. */
+  open: RunView | null;
+}) {
   const best = useBest(what);
+  const missed = Object.values(open?.reviews ?? {}).filter((r) => !r.isCorrect).length;
+  const left = Math.max(0, HEARTS - missed);
   return (
     <>
       <p className={styles.sub}>{what.name}</p>
-      <div className={styles.hearts} role="img" aria-label={COPY.endless.hearts}>
-        <Heart />
-        <Heart />
-        <Heart />
+      <div className={styles.hearts} role="img" aria-label={COPY.endless.hearts[left]}>
+        {Array.from({ length: HEARTS }, (_, i) => (
+          <Heart key={i} lost={i >= left} still={!!open} />
+        ))}
       </div>
-      <p className={styles.how}>{COPY.endless.how}</p>
+      <p className={styles.how}>{open ? COPY.endless.done(open.answered) : COPY.endless.how}</p>
       {best > 0 && <p className={styles.best}>{COPY.endless.best(best)}</p>}
     </>
   );
@@ -305,6 +325,7 @@ export function PlacardOver({
     return () => window.removeEventListener("keydown", onKey);
   }, [shown, onClose]);
   const half = useHalfDone(placard, view);
+  const run = placard.kind === "endless" && view && view.answered > 0 ? view : null;
   if (gone && cleared) return null;
   const words = COPY[placard.kind];
   const waiting = pressed && shown;
@@ -336,7 +357,7 @@ export function PlacardOver({
             </button>
             <h2 id={title}>{words.title}</h2>
             {placard.kind === "trial" && <Trial what={placard} view={view} />}
-            {placard.kind === "endless" && <Endless what={placard} />}
+            {placard.kind === "endless" && <Endless what={placard} open={run} />}
             {placard.kind === "daily" && <Daily half={half} />}
             {placard.kind === "short" && (
               <>
@@ -353,7 +374,7 @@ export function PlacardOver({
               onClick={() => !pressed && onStart()}
             >
               {waiting && <span className={styles.ring} aria-hidden="true" />}
-              {waiting ? COPY.busy : half ? COPY.daily.on : words.start}
+              {waiting ? COPY.busy : half ? COPY.daily.on : run ? COPY.endless.on : words.start}
             </button>
             {waiting && slow && (
               <div className={styles.slow} role="status">

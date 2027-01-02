@@ -1,3 +1,4 @@
+import { forgetOnDevice } from "./kept-on-device";
 import { forgetOpenTimes } from "./open-times";
 import { addHighlight } from "./annotations/ranges";
 import { applyInkOp, invertInkOp } from "./ink/document";
@@ -158,13 +159,29 @@ export function saveWorkspaces(attemptKey: string, value: Record<string, Questio
 }
 
 const startKey = (attemptKey: string) => `karman-quiz-start:${attemptKey}`;
+const leftKey = (attemptKey: string) => `karman-quiz-left:${attemptKey}`;
 
-/** When this section first started on this device; recorded on first call. Survives a reload. */
+/** A clock that counts up is left: it stands still until the student is back (sectionStart). */
+export function leaveSection(attemptKey: string, now = Date.now()) {
+  try {
+    if (sessionStorage.getItem(startKey(attemptKey)))
+      sessionStorage.setItem(leftKey(attemptKey), String(now));
+  } catch {
+    /* Without storage the clock starts again when the screen opens. */
+  }
+}
+
+/** When this section first started on this device; recorded on first call. Survives a reload, and the time
+ *  away from a section that was left (leaveSection) is not counted. */
 export function sectionStart(attemptKey: string, now = Date.now()): number {
   try {
     const stored = Number(sessionStorage.getItem(startKey(attemptKey)));
-    if (stored > 0) return stored;
-    sessionStorage.setItem(startKey(attemptKey), String(now));
+    const left = Number(sessionStorage.getItem(leftKey(attemptKey)));
+    if (left > 0) sessionStorage.removeItem(leftKey(attemptKey));
+    const start = stored > 0 ? stored + (left > 0 ? Math.max(0, now - left) : 0) : now;
+    if (start === stored) return stored;
+    sessionStorage.setItem(startKey(attemptKey), String(start));
+    return start;
   } catch {
     /* Without storage the clock starts when the screen opens. */
   }
@@ -235,10 +252,12 @@ export function keepFeedback(attemptKey: string, questionId: string | null) {
 }
 
 export function clearWorkspaces(attemptKey: string) {
+  forgetOnDevice(attemptKey);
   try {
     sessionStorage.removeItem(feedbackKey(attemptKey));
     sessionStorage.removeItem(atKey(attemptKey));
     sessionStorage.removeItem(startKey(attemptKey));
+    sessionStorage.removeItem(leftKey(attemptKey));
     sessionStorage.removeItem(key(attemptKey));
     forgetOpenTimes(attemptKey);
   } catch {

@@ -195,7 +195,9 @@ export function LevelCheckReport({
                           <b>{skill.total - skill.right}</b> missed of {skill.total}
                         </span>
                       </span>
-                      <span className={e.press}>{W.press}</span>
+                      <span className={e.press} data-part="press">
+                        {W.press}
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -229,7 +231,7 @@ export function LevelCheckReport({
           ))}
         </div>
 
-        <div className={`${e.talk} ${s.rise}`}>
+        <div className={`${e.talk} ${s.rise}`} data-part="talk">
           <div className={e.fox} aria-hidden="true">
             <Fox size={96} />
           </div>
@@ -272,7 +274,7 @@ export function LevelCheckReport({
         )}
 
         {sells && (
-          <div className={`${e.offer} ${s.rise}`}>
+          <div className={`${e.offer} ${s.rise}`} data-part="offer">
             <i className={e.orbit} aria-hidden="true" />
             <div>
               <p className={s.label}>{W.offerLabel}</p>

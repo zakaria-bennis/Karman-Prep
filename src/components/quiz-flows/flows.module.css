@@ -318,3 +318,35 @@
     grid-column: 1 / -1;
   }
 }
+
+/* What to practice next. On a phone a long skill's name made the button three lines tall, so it stands over the
+   button; a screen reader still hears it in the button. */
+.nextSkill {
+  display: none;
+}
+@media (max-width: 699.98px) {
+  .nextSkill {
+    display: block;
+    flex: 1 0 100%;
+    margin: 0 0 -4px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+  /* the main button on its own line, the quiet ones an equal pair under it */
+  .actions.actions .nextSkill + * {
+    flex: 1 0 100%;
+  }
+  .actions.actions .nextSkill + * ~ * {
+    flex: 1 1 0;
+  }
+  .nextName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

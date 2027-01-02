@@ -1,16 +1,18 @@
 // Any stored question on the real quiz screen, for scripts/question-display/screen-check.mjs. The
 // questions come from a file outside the repository (QUIZ_BANK_FILE, read by server.mjs): the
 // repository is public and never holds a real question. window.showQuestion(i) draws the i-th one;
-// ?i=N opens on it.
+// ?i=N opens on it. ?answered=1 shows each as answered wrong, with its explanation open (the lines of
+// the file then hold correct_answer and the explanation's fields too).
 import { createRoot } from "react-dom/client";
 import "../../../src/app/globals.css";
+import "../../../src/app/math-lines.css";
 import { themeStyleSheet } from "../../../src/lib/themes/palettes";
 import { quizRoleStyleSheet } from "../../../src/lib/themes/quiz-roles";
 import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";
 import { QuizShell } from "../../../src/components/learn/quiz-shell/QuizShell";
 import { loadFigureEngine } from "../../../src/components/learn/figures/engine-loader";
 import { modeFor } from "../../../src/lib/quiz/mode";
-import { toStudentQuizQuestion } from "../../../src/lib/student-quiz-payload";
+import { toStudentQuizQuestion, toStudentQuizReview } from "../../../src/lib/student-quiz-payload";
 
 declare global {
   interface Window {
@@ -38,6 +40,9 @@ window.showQuestion = async (i) => {
   await loadFigureEngine();
   const raw = await (await fetch(`/bank-question/${i}`)).json();
   const q = toStudentQuizQuestion(raw);
+  const answered = params.get("answered") === "1";
+  const wrong =
+    raw.answer_format === "numeric_entry" ? "999" : raw.correct_answer === "A" ? "B" : "A";
   root.render(
     <ThemeProvider>
       <QuizShell
@@ -52,7 +57,7 @@ window.showQuestion = async (i) => {
         onFinish={nothing}
         onExit={nothing}
         onReportProblem={nothing}
-        reviews={{}}
+        reviews={answered ? { [q.id]: toStudentQuizReview(raw, false, wrong) } : {}}
         startedAtMs={Date.now()}
         noWorld
         hasCalculator={q.subject === "math"}
