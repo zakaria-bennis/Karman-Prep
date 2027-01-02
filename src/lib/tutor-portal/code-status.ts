@@ -81,7 +81,7 @@ export function codeStatusInput(
     zone: at.zone,
     covered: at.taught.filter((t) => NAMES.has(t)),
     reviewed: 0,
-    facts: statusFacts(v, now),
+    facts: statusFacts(v, now, at.start),
     homework: at.homework.filter((h) => NAMES.has(h)),
     due: dueFor(v.code?.next?.start ?? null, now, at.zone),
     next: v.code?.next ?? null,

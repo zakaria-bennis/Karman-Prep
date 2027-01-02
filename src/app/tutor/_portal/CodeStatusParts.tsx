@@ -71,9 +71,16 @@ function Amiss({ says, fix, onFix }: { says: string; fix: string; onFix: () => v
 
 /** The session's hours, when the tutor's own words give others or, with a time put in here, give none. Said at the
  *  first press; the second sends the words as they are. */
-export function useAstray(own: string | null, lasts: string | null, put: boolean) {
+export function useAstray(
+  own: string | null,
+  lasts: string | null,
+  put: boolean,
+  /** The words came without the time that was put in beside them: the hours in them may be the right ones. */
+  unsure: boolean
+) {
   const [warned, setWarned] = useState<string | null>(null);
-  const astray = own !== null && lasts && !own.includes(lasts) && (put || saysHours(own));
+  const astray =
+    own !== null && lasts && !own.includes(lasts) && (put || (!unsure && saysHours(own)));
   const of = `${lasts} ${own}`;
   return { hours: astray ? lasts : null, told: warned === of, tell: () => setWarned(of) };
 }
@@ -155,6 +162,20 @@ export function SessionTimes({
     </div>
   );
 }
+
+/** Where Karman sends it. */
+export const ParentsEmail = ({ value, onType }: { value: string; onType: (v: string) => void }) => (
+  <label className={st.to}>
+    Parents&apos; email
+    <input
+      type="email"
+      value={value}
+      autoComplete="off"
+      placeholder="name@gmail.com"
+      onChange={(e) => onType(e.target.value)}
+    />
+  </label>
+);
 
 /** False when the browser allows no copy. */
 export async function copyNow(text: string): Promise<boolean> {

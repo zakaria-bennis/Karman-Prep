@@ -293,6 +293,17 @@ describe("sending a status", () => {
     expect(screen.getByLabelText("Status")).toHaveValue("The words that went.");
   });
 
+  it("keeps what is ticked beside words that name no homework", async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "My own words." } });
+    await waitFor(() => expect(calls.keep).toHaveBeenCalled(), { timeout: 2500 });
+    const ticked = calls.keep.mock.lastCall![0].picks;
+    fireEvent.click(screen.getByRole("button", { name: /Linear functions/, pressed: true }));
+    await waitFor(() => expect(calls.keep.mock.lastCall![0].picks).not.toEqual(ticked), {
+      timeout: 2500,
+    });
+  });
+
   it("offers no Send once its session is found canceled", async () => {
     const error = "This session was canceled, so nothing was sent.";
     calls.send.mockResolvedValue({ ok: false, error, over: "off" });

@@ -9,7 +9,14 @@ import "server-only";
 import { askModel } from "./ai";
 import { skill72IdOfName } from "@/lib/bank/skills72";
 import { METHODS } from "./methods";
-import { draftStatus, skillTitle, wrapStatus, type Status, type StatusInput } from "./status";
+import {
+  draftStatus,
+  dueWords,
+  skillTitle,
+  wrapStatus,
+  type Status,
+  type StatusInput,
+} from "./status";
 import { holds } from "./status-check";
 import { withoutTimes } from "./transcript";
 
@@ -58,6 +65,10 @@ export function factLines(i: StatusInput, notes = true): string {
     f.done.length > 0 &&
       `Homework finished since the last session: ${f.done.map(skillTitle).join("; ")}`,
     f.open.length > 0 && `Homework still open: ${f.open.map(skillTitle).join("; ")}`,
+    ...(f.ahead ?? []).map(
+      (h) =>
+        `Homework set and not behind: ${skillTitle(h.name)}${h.due ? `, due ${dueWords(h.due)}` : ""}`
+    ),
     f.week &&
       `Past week in the portal: ${f.week.answered} questions, ${f.week.right} percent right`,
     ...f.improving.map(

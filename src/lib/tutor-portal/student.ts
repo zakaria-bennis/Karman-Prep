@@ -395,6 +395,7 @@ export async function loadStudentView(
             ? "late"
             : "open",
       doneAt,
+      setAt: h.created_at,
       mine: h.assigned_by_user_id === caller.userId || caller.role === "admin",
     };
   });

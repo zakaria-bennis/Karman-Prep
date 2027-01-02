@@ -171,7 +171,7 @@ const titles = (names: readonly string[]) => {
 };
 
 /** "Sunday, December 27", from a calendar day. */
-const dueWords = (day: string) => dayWords(`${day}T12:00:00Z`, "UTC");
+export const dueWords = (day: string) => dayWords(`${day}T12:00:00Z`, "UTC");
 
 /** The homework sentence of Next Steps: exactly the skills on the homework card. */
 export function homeworkSentence(
@@ -414,9 +414,19 @@ export const withHours = (text: string, hours: string | null): string =>
 export function addHours(text: string, hours: string): string {
   if (saysHours(text)) return withHours(text, hours);
   const said = `Session Duration\n\n${hours}\n\n`;
-  const at = text.search(/^(?:Session Summary|Next Steps)$/m);
-  return at < 0 ? said + text : text.slice(0, at) + said + text.slice(at);
+  const heading = text.search(/^(?:Session Summary|Next Steps)$/m);
+  // in words with no headings, under their greeting
+  const hello = /^\s*(?:Hi|Hello|Hey|Dear|Good (?:morning|afternoon|evening))\b[^\n]{0,60}\n\s*\n/i;
+  const at = heading < 0 ? (hello.exec(text)?.[0].length ?? 0) : heading;
+  return text.slice(0, at) + said + text.slice(at);
 }
+
+/** The words without our line of when it was. */
+export const withoutHours = (text: string): string =>
+  text.replace(
+    new RegExp(`(^|\\n)Session Duration\\n\\n${HOURS.source}\\n\\n`),
+    (_, before: string) => before
+  );
 
 /** The status gives no length, as its session was ended right after it began. */
 export const noLength = (text: string): boolean => /(^|\n)Session Duration\n\nFrom /.test(text);
@@ -454,6 +464,11 @@ function nextSteps(i: StatusInput): string {
   const out = [homeworkSentence(i.first, i.homework, i.due)];
   const open = i.facts.open.filter((o) => !i.homework.includes(o));
   if (open.length > 0) out.push(`The earlier homework on ${titles(open)} is still open.`);
+  const ahead = (i.facts.ahead ?? []).filter((o) => !i.homework.includes(o.name));
+  for (const due of new Set(ahead.map((o) => o.due))) {
+    const on = titles(ahead.filter((o) => o.due === due).map((o) => o.name));
+    out.push(`${i.first} also has homework on ${on}${due ? `, due ${dueWords(due)}` : ""}.`);
+  }
   if (i.former) return out.join(" ");
   const then = i.facts.weak.map((w) => w.skill).filter((s) => !i.covered.includes(s))[0];
   out.push(

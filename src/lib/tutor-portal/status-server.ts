@@ -282,7 +282,7 @@ export async function buildStatusDraft(
     planned:
       transcript && covered.length === 0 ? view.plan.map((p) => p.skill).slice(0, 3) : undefined,
     reviewed,
-    facts: statusFacts(view),
+    facts: statusFacts(view, Date.now(), booking.start),
     homework: picks.map((p) => p.skill),
     due,
     former: !teaches,

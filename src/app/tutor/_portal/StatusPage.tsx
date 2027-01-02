@@ -62,6 +62,8 @@ const NOT_THESE =
 const NO_PARENT = "No parent is connected yet. They will see it in their portal when they connect.";
 /** Skills offered as homework before "Show more". */
 const SHOW = 3;
+/** What is kept of it: the words, and what is ticked beside them. */
+const asKept = (text: string, picks: readonly string[]) => JSON.stringify([text, picks]);
 /** Edits on their way to being kept, by session: a draft opened again is read after them. */
 const onTheirWay = new Map<string, Promise<void>>();
 
@@ -160,7 +162,8 @@ export default function StatusPage({
           if (mine !== newest.current || gone.current || going.current) return "kept";
           if (!r.ok) return failed(r.error);
           const d = r.value;
-          keptWords.current = `${d.subject}\n${d.text}`;
+          const ticks = d.picks.map((p) => p.skill);
+          keptWords.current = asKept(d.text, homeworkIn(d.text) ?? ticks);
           if (how === "keep" || (fresh && words.current !== before)) {
             setDraft({ ...d, edited: true });
             return "kept";
@@ -169,7 +172,7 @@ export default function StatusPage({
             setUnsent(before.trim() && before.trim() !== d.text.trim() ? before : null);
           setDraft(d);
           setText(d.text);
-          setTicked(d.picks.map((p) => p.skill));
+          setTicked(ticks);
           if (d.changed) setSaid({ tone: "problem", text: `${d.changed} Check your words.` });
           if (d.alreadySent) setSent(d.sentTo ?? ["portal"]);
           setMissed(d.missed ?? []);
@@ -214,7 +217,7 @@ export default function StatusPage({
   // keep the tutor's edits a second after they stop typing
   useEffect(() => {
     waiting.current = null;
-    const words = `${subject}\n${text}`;
+    const words = asKept(text, picks);
     if (!draft || sent || readOnly || words === keptWords.current) return;
     const keep = () => {
       waiting.current = null;

@@ -96,6 +96,9 @@ export interface OwnDraft extends DraftMark {
   homework: readonly string[] | null;
   /** The next session there was as they were written. Undefined: from before it was kept with them. */
   next?: NextSession | null;
+  /** When the session was, as put right beside them (ISO). Null: as on the Schedule. Undefined: from before it was kept
+   *  with them, so the hours in the words may be other ones. */
+  at?: { start: string; minutes: number } | null;
 }
 /** The session after the one a status is about (ISO). */
 export interface NextSession {
@@ -274,6 +277,8 @@ export interface HomeworkRow {
   dueOn: string | null;
   state: "open" | "late" | "done";
   doneAt: string | null;
+  /** When it was set (ISO). */
+  setAt?: string;
   /** Set by this tutor's portal or the affiliate's, so the tutor may take it back. */
   mine: boolean;
 }
