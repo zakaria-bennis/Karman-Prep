@@ -120,7 +120,16 @@ it("says what ending a plan does", async () => {
 });
 
 it("says what an admin may do before it makes one", async () => {
-  render(<MoreControls userId="u" name="Maya Reed" role="student" student={false} retakes={0} />);
+  render(
+    <MoreControls
+      userId="u"
+      name="Maya Reed"
+      role="student"
+      student={false}
+      retakes={0}
+      school={null}
+    />
+  );
   fireEvent.change(screen.getByLabelText("Role"), { target: { value: "admin" } });
   press("Change role");
   await screen.findByText(/^They can see and change everything here/);
@@ -254,7 +263,9 @@ it.each([
 );
 
 it("gives a retake only after it was asked, with the name and how many wait", async () => {
-  render(<MoreControls userId="u" name="Maya Reed" role="student" student retakes={2} />);
+  render(
+    <MoreControls userId="u" name="Maya Reed" role="student" student retakes={2} school={null} />
+  );
   press("Give a diagnostic retake");
   await screen.findByText("2 are waiting already. You cannot take it back.");
   expect(m.retake).not.toHaveBeenCalled();
@@ -285,4 +296,23 @@ it("takes a tutor away after it was asked, with no other tutor to give", async (
   press("Remove");
   await sayYes("Remove Theo Park as Maya Reed's tutor?", "Remove tutor");
   await waitFor(() => expect(m.away).toHaveBeenCalledWith({ userId: "u", tutorId: "t" }));
+});
+
+it("says before a new tutor is made that a school's staff cannot be given our classes", async () => {
+  const at = { name: "Lakeside High", closed: false };
+  render(
+    <MoreControls
+      userId="u"
+      name="Maya Reed"
+      role="parent"
+      student={false}
+      retakes={0}
+      school={at}
+    />
+  );
+  fireEvent.change(screen.getByLabelText("Role"), { target: { value: "tutor" } });
+  fireEvent.click(screen.getByRole("button", { name: "Change role" }));
+  expect(await screen.findByRole("dialog")).toHaveTextContent(
+    "They are on the staff of Lakeside High and keep the school portal. They cannot be given Karman classes or students."
+  );
 });

@@ -56,8 +56,9 @@ describe("rejected questions", () => {
 
   it("asks in the portal's own sheet before one is deleted for good", async () => {
     a.actionHardDeleteRejectedQuestion.mockResolvedValue({ deleted: true });
-    render(<RejectedClient rows={[{ ...row, domain: "advanced_math" }]} />);
+    render(<RejectedClient rows={[{ ...row, subject: "math", domain: "advanced_math" }]} />);
     expect(screen.getByText("Advanced Math")).toBeInTheDocument();
+    expect(screen.getByText("Math")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /delete/i }));
     await sayYes("Delete this question for good?", "Delete it");
     expect(await screen.findByText("Deleted for good.")).toBeInTheDocument();

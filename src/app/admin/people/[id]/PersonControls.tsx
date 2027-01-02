@@ -496,6 +496,17 @@ const MAKES: Record<string, { a: string; say: string }> = {
   },
 };
 
+/** A school's staff keep its portal whatever they are made, and our own classes and students never go to them. */
+function atSchool({ name, closed }: { name: string; closed: boolean }, next: string) {
+  const none = "cannot be given Karman classes or students";
+  if (closed)
+    return (
+      next === "tutor" &&
+      `They are still on the staff of ${name}, which is closed, so they ${none}.`
+    );
+  return `They are on the staff of ${name} and keep the school portal.${next === "tutor" ? ` They ${none}.` : ""}`;
+}
+
 /** The rare ones, kept in the page's More fold: a diagnostic retake and the person's role. */
 export function MoreControls({
   userId,
@@ -503,12 +514,15 @@ export function MoreControls({
   role,
   student,
   retakes,
+  school,
 }: {
   userId: string;
   name: string;
   role: string;
   student: boolean;
   retakes: number;
+  /** The school whose staff they are on, open or closed. */
+  school: { name: string; closed: boolean } | null;
 }) {
   const { run, pending, said } = useAction();
   const { sure, sheet } = useSure();
@@ -556,7 +570,8 @@ export function MoreControls({
           data-kind="small"
           disabled={pending || next === role}
           onClick={async () => {
-            const { a, say } = MAKES[next];
+            const { a } = MAKES[next];
+            const say = (next !== "admin" && school && atSchool(school, next)) || MAKES[next].say;
             if (await sure({ title: `Make ${name} ${a}?`, say, yes: `Make them ${a}` }))
               run(() => setRole({ userId, role: next }));
           }}

@@ -41,6 +41,10 @@ describe("finding a student", () => {
     for (const asked of ["cam", "echeverria", "solorz", "fernanda cam", "", " "])
       expect(isNamed(name, asked)).toBe(true);
   });
+  it("finds a letter that is no accent, and a name without its apostrophe", () => {
+    expect(isNamed("S\u00f8ren Rossi", "soren")).toBe(true);
+    expect(isNamed("Liam O\u2019Neil", "oneil")).toBe(true);
+  });
   it("does not take letters from inside a name", () => {
     expect(isNamed(name, "nanda")).toBe(false);
     expect(isNamed(name, "camila diaz")).toBe(false);

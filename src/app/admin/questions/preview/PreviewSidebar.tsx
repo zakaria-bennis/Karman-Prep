@@ -18,6 +18,7 @@
 import { useMemo } from "react";
 import { AlertTriangle, ImageIcon, Loader2, CheckCheck, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SUBJECT_LABEL } from "@/lib/question-bank/domains";
 import MathText from "@/components/learn/MathText";
 import { hasOrphanCropsOnPage } from "@/lib/source-lineage/helpers";
 import { SaidHere, type Said } from "./PreviewActionBar";
@@ -208,7 +209,7 @@ function SidebarRow({
               {q.question_text ? <MathText text={q.question_text} /> : "(no question text)"}
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-[color:var(--mute)]">
-              <Badge tone="slate">{q.subject}</Badge>
+              <Badge tone="slate">{SUBJECT_LABEL[q.subject ?? ""] ?? q.subject}</Badge>
               <Badge tone="slate">L{q.difficulty_level ?? "—"}</Badge>
               {q.image_url && (
                 <span
