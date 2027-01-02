@@ -1,0 +1,43 @@
+# A throwaway: weighs the pages of several joined versions side by side. Deleted with its branch.
+name: Measure styles
+on:
+  push:
+    branches: [claude/measure-styles]
+permissions:
+  contents: read
+jobs:
+  weigh:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: main, take: "" }
+          - { name: main-graph, take: "", graph: "yes" }
+          - { name: site, take: "phone-site-main" }
+          - { name: more, take: "phone-student-more" }
+          - { name: daily, take: "phone-student-daily" }
+          - { name: all, take: "phones-together" }
+          - { name: all-graph, take: "phones-together", graph: "yes" }
+          - { name: all-quiz, take: "phones-together phone-quiz" }
+          - { name: all-quiz-graph, take: "phones-together phone-quiz", graph: "yes" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - name: Join
+        run: |
+          git config user.name measure; git config user.email measure@example.invalid
+          for b in ${{ matrix.take }}; do git merge --no-edit -q origin/claude/$b; done
+          if [ "${{ matrix.graph }}" = yes ]; then sed -i '0,/^  experimental: {/s//  experimental: {\n    cssChunking: "graph",/' next.config.mjs; grep -n cssChunking next.config.mjs; fi
+      - run: npm install --no-audit --no-fund
+      - run: npx next build --experimental-build-mode compile
+      - name: Weigh
+        run: |
+          node scripts/build/check-page-weight.mjs .next || true
+          cp scripts/build/page-weight.json kept.json
+          node scripts/build/check-page-weight.mjs .next --write
+          cp scripts/build/page-weight.json "weight-${{ matrix.name }}.json"
+      - uses: actions/upload-artifact@v4
+        with: { name: "weight-${{ matrix.name }}", path: "weight-${{ matrix.name }}.json" }
