@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { watchRoom } from "./watch-room";
 
 /**
  * An equation on its own line (equation-line.css). One too long for its column is set smaller
@@ -10,10 +11,11 @@ import { useLayoutEffect, useRef } from "react";
  */
 const MIN_PX = 11;
 
-/** The size (px) an equation is set at: `natural` and `size` are its width and size as designed. */
-export function fittedSize(natural: number, room: number, size: number): number {
+/** The size (px) an equation is set at: `natural` and `size` are its width and size as designed. Inside what Text
+ *  size enlarges as a whole (`zoom`), the smallest size is smaller too: it is what is seen that counts. */
+export function fittedSize(natural: number, room: number, size: number, zoom = 1): number {
   if (!(natural > room) || !(room > 0)) return size;
-  return Math.max(MIN_PX, Math.floor(((size * room) / natural) * 10) / 10);
+  return Math.max(MIN_PX / zoom, Math.floor(((size * room) / natural) * 10) / 10);
 }
 
 /** The width (px) of the drawn math, whatever its box: from its first piece to its last. */
@@ -47,17 +49,10 @@ export function EquationLine({ html, className }: { html: string; className: str
     };
     fit();
     void document.fonts?.ready.then(fit); // the math font changes its width when it arrives
-    if (typeof ResizeObserver === "undefined") return () => void (gone = true);
-    let width = column.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (column.clientWidth === width) return;
-      width = column.clientWidth;
-      fit();
-    });
-    observer.observe(column);
+    const stop = watchRoom(column, el.parentElement!, fit);
     return () => {
       gone = true;
-      observer.disconnect();
+      stop();
     };
   }, [html]);
   return <span ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} />;

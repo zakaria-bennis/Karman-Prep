@@ -57,10 +57,12 @@ export async function finishRun(
     return { run, won: false };
   });
   const { result, completedAt } = done.run;
-  if (done.won && run.kind === "diagnostic" && result?.predicted && completedAt)
+  // handed in with no answer at all, it says nothing of the student: no score is kept and the homework stays open
+  const worked = responses.some((r) => r.studentAnswer.trim());
+  if (done.won && worked && run.kind === "diagnostic" && result?.predicted && completedAt)
     await recordDiagnosticResult(run.studentId, result.predicted, completedAt);
   if (done.won && reachedGold(result?.play)) rememberSoon(run.studentId);
-  if (done.won) await completeHomeworkOf(done.run);
+  if (done.won && worked) await completeHomeworkOf(done.run);
   return done;
 }
 

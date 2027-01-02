@@ -40,8 +40,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  height: 36px;
+  /* a label, not the question's words: it grows a little with Text size, and its number stays inside */
+  --tile: min(var(--quiz-text-scale, 1), 1.25);
+  min-width: calc(36px * var(--tile));
+  height: calc(36px * var(--tile));
+  padding: 0 4px;
+  font-size: calc(1rem * var(--tile));
   border-radius: 6px;
   background: var(--quiz-text);
   color: var(--quiz-bg);
@@ -107,6 +111,7 @@
 .choice {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   gap: 14px;
@@ -134,17 +139,17 @@
   background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
   box-shadow: inset 0 0 0 1px var(--quiz-pick);
 }
-.choice:disabled {
+.choice:is(:disabled, [aria-disabled="true"]) {
   cursor: default;
 }
 /* Under a mouse an answer lifts a little: lighter glass, a firmer edge, a soft shadow. */
 @media (hover: hover) and (pointer: fine) {
-  .choice:not(:disabled):hover {
+  .choice:not(:disabled, [aria-disabled="true"]):hover {
     border-color: var(--quiz-text-muted);
     background: color-mix(in srgb, var(--quiz-text) 9%, var(--quiz-lens));
     box-shadow: 0 8px 20px -14px rgb(0 0 0 / 0.6);
   }
-  .choice:not(:disabled):hover .badge {
+  .choice:not(:disabled, [aria-disabled="true"]):hover .badge {
     border-color: var(--quiz-text);
   }
 }
@@ -187,13 +192,25 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  /* grows with Text size, half as much again at most, and stays level with the answer's first line */
+  --letter: min(var(--quiz-text-scale, 1), 1.5);
+  width: calc(30px * var(--letter));
+  height: calc(30px * var(--letter));
+  margin-top: calc(12.5px * (var(--quiz-text-scale, 1) - 1) - 15px * (var(--letter) - 1));
   overflow: hidden;
   border: 1.5px solid var(--quiz-text-muted);
   border-radius: 50%;
   font-weight: 750;
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--letter));
+}
+/* the narrowest phones keep that width for the answer's words */
+@media (max-width: 374px) {
+  .badge {
+    --letter: min(var(--quiz-text-scale, 1), 1.1);
+  }
+}
+.choice[data-tall] .badge {
+  margin-top: 0;
 }
 .choice[data-tall] {
   align-items: center;
@@ -251,6 +268,8 @@
   position: relative;
   z-index: 0;
   flex: 1;
+  /* never wider than its answer: a long formula is fitted to it (use-fitted-math.ts) */
+  min-width: 0;
   padding-top: 3px;
   font-size: calc(1.04rem * var(--quiz-text-scale, 1));
   line-height: 1.5;
@@ -313,6 +332,7 @@
   background: color-mix(in srgb, var(--quiz-pick) 16%, var(--quiz-lens));
   box-shadow: inset 0 0 0 1px var(--quiz-pick);
 }
+.numeric.correct,
 .tableChoice.correct {
   border-color: var(--quiz-correct);
   background: color-mix(in srgb, var(--quiz-correct) 30%, var(--quiz-lens));
@@ -320,6 +340,7 @@
     inset 0 0 0 1px var(--quiz-correct),
     0 0 22px -6px var(--quiz-correct);
 }
+.numeric.wrong,
 .tableChoice.wrong {
   border-color: color-mix(in srgb, var(--quiz-wrong) 80%, transparent);
   background: color-mix(in srgb, var(--quiz-wrong) 12%, var(--quiz-lens));
@@ -347,6 +368,8 @@
 /* A typed answer: one rounded box. Its name sits inside until the box is used, then rises to
    the top right; what may be typed is said inside the box until typing starts. */
 .numeric {
+  /* brought above the keys with its ring (NumericEntry.tsx) */
+  scroll-margin-bottom: 8px;
   position: relative;
   margin-top: 8px;
   border: 1.5px solid var(--quiz-line);
@@ -356,7 +379,8 @@
     border-color 80ms ease,
     box-shadow 80ms ease;
 }
-.numeric:focus-within {
+/* (graded, it is green or red, also while the cursor is still in it) */
+.numeric:focus-within:not(.correct, .wrong) {
   border-color: var(--quiz-accent);
   box-shadow: inset 0 0 0 1px var(--quiz-accent);
 }
@@ -382,16 +406,18 @@
   transform: none;
 }
 .numericInput {
+  scroll-margin-bottom: 8px;
   display: block;
   width: 100%;
-  height: 54px; /* a fifth shorter (founder, 2026-11-19) */
+  /* 54px, a fifth shorter (founder, 2026-11-19), and taller with Text size */
+  height: calc(18px + 36px * var(--quiz-text-scale, 1));
   padding: 18px 18px 0;
   border: 0;
   border-radius: inherit;
   background: transparent;
   color: var(--quiz-text);
   font: inherit;
-  font-size: 1.5rem;
+  font-size: calc(1.5rem * var(--quiz-text-scale, 1));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -408,7 +434,7 @@
   box-shadow: none;
 }
 /* the site's gold focus ring goes round the whole box, words and all */
-.numeric:has(.numericInput:focus-visible) {
+.numeric:not(.correct, .wrong):has(.numericInput:focus-visible) {
   box-shadow:
     inset 0 0 0 1px var(--quiz-accent),
     0 0 0 2px rgb(var(--k-night)),
@@ -420,7 +446,7 @@
   margin: 0;
   padding: 2px 18px 12px;
   color: var(--quiz-text);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--quiz-text-scale, 1));
   font-weight: 500;
   line-height: 1.4;
   text-wrap: pretty;
@@ -447,7 +473,7 @@
 /* A fraction is shown as one, over the typed text: the top over the bottom, a bar between. */
 .numeric[data-fraction] .numericInput {
   /* a stacked fraction is taller than a line: the box grows so it sits under "Your answer" */
-  height: 82px;
+  height: calc(18px + 64px * var(--quiz-text-scale, 1));
   color: transparent;
   caret-color: transparent;
 }
@@ -459,7 +485,7 @@
   align-items: center;
   gap: 6px;
   color: var(--quiz-text);
-  font-size: 1.15rem;
+  font-size: calc(1.15rem * var(--quiz-text-scale, 1));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -541,6 +567,31 @@
 .key[data-wide] {
   grid-column: span 2;
 }
+/* A phone on its side is as low as four rows of keys: two rows of seven leave the question and the answer box in
+   sight. */
+@media (max-height: 560px) {
+  .keys {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    width: min(100%, 720px);
+  }
+  .keys > :nth-child(n) {
+    margin-block: 0;
+  }
+  .keys > :nth-child(-n + 7) {
+    margin-top: 6px;
+  }
+  .keys > :nth-child(n + 8) {
+    margin-bottom: 6px;
+  }
+  .key {
+    height: 44px;
+    border-radius: 12px;
+  }
+  .key[data-wide] {
+    grid-column: span 1;
+  }
+}
 .key:active {
   transform: scale(0.9);
   border-color: var(--quiz-pick);
@@ -554,8 +605,8 @@
    and height at most. A table keeps its own width, centred. The wide screen's left pane sets
    these limits larger (quiz-shell.module.css). */
 .figure {
-  --figure-max-w: 36rem;
-  --figure-max-h: min(28rem, 55vh);
+  --figure-max-w: calc(36rem * var(--quiz-text-scale, 1));
+  --figure-max-h: min(calc(28rem * var(--quiz-text-scale, 1)), 55vh);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -611,6 +662,7 @@
   margin-top: 28px;
   padding-top: 18px;
   border-top: 1px solid var(--quiz-line);
+  font-size: calc(1rem * var(--quiz-text-scale, 1));
   line-height: 1.6;
 }
 /* The title with an action at its right (the second chance); on a narrow page the action drops

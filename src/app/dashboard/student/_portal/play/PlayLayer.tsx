@@ -13,7 +13,7 @@ import gsap from "gsap";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
 import { speedEnd, speedStart } from "@/lib/analytics/speed";
-import { SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
+import { isOnline, SLOW_WAIT_MS, useBrowserOnline } from "@/lib/connection/online";
 import { prefersStill } from "@/lib/painting/motion";
 import type { RunView } from "@/lib/assembler/run-types";
 import { HARDEST_MESSAGE, isFewQuestions } from "@/lib/assembler/plan-limit";
@@ -39,7 +39,7 @@ import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { endActions } from "./end-actions";
 import { endFromRun } from "./end-from-run";
 import { localEnd } from "./local-end";
-import { holdFocus } from "./hold-focus";
+import { useScreenTaken } from "./useScreenTaken";
 import type { EndActions, EndView } from "./end-view";
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
@@ -51,7 +51,6 @@ import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver, type PlacardOf } from "./Placard";
 import {
   askRun,
-  beginOnServer,
   countsAsDone,
   reopenOf,
   shortSet,
@@ -67,6 +66,7 @@ import type { PlayRequest } from "./usePlay";
 import { useLimitOffer } from "./useLimitOffer";
 import styles from "./play.module.css";
 import { useFreshPage } from "../useFreshPage";
+import { useBeginTrial } from "./begin-trial";
 
 export function PlayLayer({
   request: asked,
@@ -137,19 +137,7 @@ export function PlayLayer({
   // the first question of a reopened activity is simply there: nothing settles in
   const still = useRef(!!resume);
 
-  // the portal's menu steps away while a quiz has the screen
-  useEffect(() => {
-    const doc = document.documentElement;
-    doc.setAttribute("data-quiz-up", "");
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const release = holdFocus(root.current);
-    return () => {
-      doc.removeAttribute("data-quiz-up");
-      document.body.style.overflow = overflow;
-      release();
-    };
-  }, []);
+  useScreenTaken(root);
 
   // open the activity (again after Try again)
   // the Daily 10 opens once Clerk has loaded (its read is kept under the signed-in id) or the wait
@@ -215,7 +203,9 @@ export function PlayLayer({
         const few = kept ? null : shortSet(request, r);
         setShort(few);
         if (few) setBegun(false);
-        else if (!placardOf(request) || (r.kind === "run" && underway(r.view))) setBegun(true);
+        // reopened, it has no placard: Start was pressed before the reload, whether or not Karman heard of it
+        else if (kept || !placardOf(request) || (r.kind === "run" && underway(r.view)))
+          setBegun(true);
         setPhase({ at: "playing", opened: r });
         // a skill set's second chances, once its first question is on screen (a GET, so the first
         // answer never waits behind it: actions run one at a time)
@@ -266,16 +256,7 @@ export function PlayLayer({
     return () => void tl.kill();
   }, [from, opening]);
 
-  // a time trial's clock starts with its placard's Start: here at once, and on the server beside it
-  useLayoutEffect(() => {
-    if (!begun || phase.at !== "playing" || phase.opened.kind !== "run") return;
-    const { opened } = phase;
-    if (!waitingTrial(opened)) return;
-    const { waiting: _, ...trial } = opened.view.trial!;
-    const startedAt = new Date(Date.now() + opened.offset).toISOString();
-    setPhase({ at: "playing", opened: { ...opened, view: { ...opened.view, trial, startedAt } } });
-    void beginOnServer(opened.view.id);
-  }, [begun, phase]);
+  useBeginTrial(begun, phase, request, setPhase);
 
   // the first question settles into place when it arrives: readable from its first frame (it rose
   // from nothing over 0.55 s, so a question that had arrived still could not be read; sub-second
@@ -364,7 +345,7 @@ export function PlayLayer({
       setPhase({ at: "playing", opened });
       void finishStrategy(opened, end, asked);
     };
-    setPhase({ at: "error", text: NOT_SENT, again });
+    setPhase({ at: "error", text: NOT_SENT, again, net: !isOnline() });
   };
 
   const end = phase.at === "ending" || phase.at === "ended" ? phase.end : null;
@@ -415,6 +396,9 @@ export function PlayLayer({
   };
   useLimitOffer(phase, portal, upgrade);
 
+  /** When the ending's next step was pressed. */
+  const wentOn = useRef(-1_000);
+
   /** The skill to work on after this one, in its section. */
   const nextSkill = (r: PlayRequest) => {
     const here = r.kind === "set" ? skill72(r.skillId) : undefined;
@@ -441,7 +425,8 @@ export function PlayLayer({
   const online = useBrowserOnline();
   const offlineFail = phase.at === "error" && !!phase.net;
   useEffect(() => {
-    if (online && offlineFail) setAttempt((n) => n + 1);
+    if (online && offlineFail) (phase.again ?? askAgain)();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online, offlineFail]);
   let body: ReactNode = null;
   // under its placard the quiz is not drawn yet, so its clocks and its record of the first question begin
@@ -463,6 +448,8 @@ export function PlayLayer({
     };
     body = (
       <RunPlay
+        // a round that turns out to be running since earlier on another device is drawn anew, with its clock
+        key={`${opened.view.id} ${opened.view.startedAt}`}
         view={opened.view}
         seed={opened.seed}
         clockOffset={opened.offset}
@@ -481,6 +468,7 @@ export function PlayLayer({
           });
         }}
         onExit={close}
+        onLate={freshPage}
         onError={(text, limit) => {
           if (request.kind === "trial" || request.kind === "review") failed.current = opened;
           error(text, limit);
@@ -611,7 +599,7 @@ export function PlayLayer({
         <div className={`${styles.wait} ${styles.said}`} role="alert">
           <p>{phase.text}</p>
           <div className={styles.row}>
-            {phase.done || phase.net ? null : phase.limit ? (
+            {phase.done || (phase.net && !phase.again) ? null : phase.limit ? (
               giverOf(portal) ? null : portal && sellsPro(portal) ? (
                 <button type="button" className={styles.go} onClick={() => upgrade(phase.text)}>
                   {portal.hadPlan ? PRO_WORDS.barGo : TRIAL_WORDS.go}
@@ -656,6 +644,10 @@ export function PlayLayer({
               ...step,
               go: () => {
                 // this one closes first, so its row is checked off as the next one opens
+                // (pressed twice, the second press closed the one just opened)
+                const now = performance.now();
+                if (now - wentOn.current < 1_000) return;
+                wentOn.current = now;
                 leaveStepBehind();
                 close();
                 step.go();

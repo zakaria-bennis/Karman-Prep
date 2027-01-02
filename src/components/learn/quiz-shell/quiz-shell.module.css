@@ -322,7 +322,7 @@
   font-weight: 700;
 }
 @media (hover: hover) and (pointer: fine) {
-  .barButton.exit:not(:disabled):hover {
+  .barButton.exit:not(:disabled, [aria-disabled="true"]):hover {
     background: color-mix(in srgb, var(--quiz-wrong) 30%, var(--quiz-exit));
   }
 }
@@ -416,6 +416,10 @@
   min-height: 60px;
   gap: 4px;
 }
+/* the words give way on a narrow phone, never the arrows */
+.compact .bottomBar svg {
+  flex: none;
+}
 
 /* A springy press on every button: it squeezes on press and overshoots a touch on release.
    CSS transitions pick up from wherever they are, so a quick second tap is never queued. */
@@ -430,8 +434,8 @@
     border-color 80ms ease;
   -webkit-tap-highlight-color: transparent;
 }
-.barButton:not(:disabled):active,
-.tool:not(:disabled):active,
+.barButton:not(:disabled, [aria-disabled="true"]):active,
+.tool:not(:disabled, [aria-disabled="true"]):active,
 .counter:active {
   transform: scale(0.93);
   transition-duration: 90ms;
@@ -443,8 +447,8 @@
   .counter {
     transition-property: background-color, color, border-color;
   }
-  .barButton:not(:disabled):active,
-  .tool:not(:disabled):active,
+  .barButton:not(:disabled, [aria-disabled="true"]):active,
+  .tool:not(:disabled, [aria-disabled="true"]):active,
   .primary:not(:disabled, [aria-disabled="true"]):active,
   .counter:active {
     transform: none;
@@ -504,12 +508,12 @@
   background: transparent;
   border-color: transparent;
 }
-.barButton:disabled {
+.barButton:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.4;
   cursor: default;
 }
 @media (hover: hover) and (pointer: fine) {
-  .barButton:not(:disabled):hover {
+  .barButton:not(:disabled, [aria-disabled="true"]):hover {
     background: color-mix(in srgb, var(--quiz-text) 7%, transparent);
   }
 }
@@ -602,12 +606,12 @@
   color: var(--quiz-accent);
   border-color: var(--quiz-accent);
 }
-.tool:disabled {
+.tool:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
 }
 @media (hover: hover) and (pointer: fine) {
-  .tool:not(:disabled):hover {
+  .tool:not(:disabled, [aria-disabled="true"]):hover {
     border-color: var(--quiz-text-muted);
   }
 }
@@ -695,6 +699,10 @@
   to {
     transform: rotate(1turn);
   }
+}
+/* a moment after the grade: it looks ready, and a press meant for Submit does nothing */
+.primary[data-just] {
+  opacity: 1;
 }
 /* After a miss Next waits three seconds: the button is there, dimmed, and fills from the left (a
    clock, so it runs at an even pace). */

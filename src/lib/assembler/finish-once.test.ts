@@ -296,6 +296,24 @@ describe(
       const view = await submitAll(viewOf(await actionStartDiagnostic()), (i) => i % 5 === 0);
       expect(written(view)).toMatchSnapshot();
     });
+
+    it("the diagnostic handed in with no answer at all: no score is kept of it", async () => {
+      const { actionStartDiagnostic, actionSubmitRunSection } =
+        await import("@/app/learn/quiz-run-actions");
+      let view = viewOf(await actionStartDiagnostic());
+      for (const { key } of view.sections)
+        if (!view.completedAt)
+          view = ok<RunView>(
+            await actionSubmitRunSection({
+              runId: view.id,
+              sectionKey: key,
+              answers: {},
+              seconds: 5,
+            })
+          );
+      expect(view.completedAt).toBeTruthy();
+      expect(db.tables.diagnostic_results ?? []).toEqual([]);
+    });
   }
 );
 

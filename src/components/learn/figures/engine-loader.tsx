@@ -37,12 +37,64 @@ const listeners = new Set<() => void>();
 
 /** Loads the engine chunk once; every caller shares the one request. */
 export function loadFigureEngine(): Promise<FigureEngine> {
-  pending ??= import("./engine-views").then((loaded) => {
-    engine = loaded;
-    for (const listener of listeners) listener();
-    return loaded;
-  });
+  pending ??= import("./engine-views").then(
+    (loaded) => {
+      engine = loaded;
+      for (const listener of listeners) listener();
+      return loaded;
+    },
+    (error: unknown) => {
+      // asked for again, not failed for good
+      pending = null;
+      throw error;
+    }
+  );
   return pending;
+}
+
+const AGAIN_MS = 3_000;
+
+/** The engine, however long the connection is away: a question whose drawing cannot load yet shows its
+ *  placeholder, and the quiz goes on. Once it was thrown, and a student offline was put out of the exam
+ *  (wave 1, 2027-01-01). */
+async function engineAtLast(): Promise<FigureEngine> {
+  for (;;) {
+    try {
+      return await loadFigureEngine();
+    } catch {
+      await new Promise((again) => setTimeout(again, AGAIN_MS));
+    }
+  }
+}
+
+type Drawn = Partial<
+  Record<
+    | "image_url"
+    | "figure_spec"
+    | "figure_table_data"
+    | "figure_chart_data"
+    | "figure_geometry_data",
+    unknown
+  >
+> & { answer_choices?: readonly { choice_figure_spec?: unknown; choice_table_data?: unknown }[] };
+
+/** A question with a graph, a chart or a table, in its text or in its choices. */
+const drawnByEngine = (q: Drawn): boolean =>
+  !!(q.figure_spec || q.figure_table_data || q.figure_chart_data || q.figure_geometry_data) ||
+  !!q.answer_choices?.some((c) => c.choice_figure_spec || c.choice_table_data);
+
+/** Loads what the questions draw with, and their pictures, as the quiz opens: a connection that goes later
+ *  takes no drawing along. */
+export function useFiguresAhead(questions: readonly (Drawn | undefined)[], loading = false) {
+  useEffect(() => {
+    if (loading) return;
+    // a practice gone on with holds only the questions it has shown, each in its place
+    for (const q of questions) {
+      if (!q) continue;
+      if (!engine && drawnByEngine(q)) void loadFigureEngine().catch(() => undefined);
+      if (typeof q.image_url === "string" && q.image_url) new Image().src = q.image_url;
+    }
+  }, [questions, loading]);
 }
 
 function subscribe(listener: () => void) {
@@ -90,7 +142,7 @@ export function lazyView<P extends object>(
         typeof ready
       >;
     }
-    return loadFigureEngine().then((loaded) => ({ default: pick(loaded) }));
+    return engineAtLast().then((loaded) => ({ default: pick(loaded) }));
   }) as unknown as ComponentType<P>;
   function LazyFigureView(props: P) {
     return (

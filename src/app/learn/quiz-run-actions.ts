@@ -3,7 +3,6 @@
 import { z } from "zod";
 import {
   answerQuestion,
-  answerSchema,
   openDailyTen,
   resumeRun,
   sectionSchema,
@@ -12,6 +11,7 @@ import {
   submitSection,
 } from "@/lib/assembler/runs";
 import { PlanLimitError } from "@/lib/assembler/plan-gate";
+import { sentAnswerSchema, type SentAnswer } from "@/lib/quiz/sent-answer";
 import { LeftEmptyError } from "@/lib/assembler/whole-hand-in";
 import { hintSchema, takeHint } from "@/lib/assembler/run-hints";
 import type { RunView } from "@/lib/assembler/run-types";
@@ -20,6 +20,7 @@ import { saveSignals } from "@/lib/assembler/signals-store";
 import { PaceError } from "@/lib/assembler/pace-guard";
 import { PRACTICE_ENDED, PRACTICE_OVER } from "@/lib/play/nothing-to-review";
 import { starting, studentId } from "@/lib/play/server/student-id";
+import { usedUpIn } from "@/lib/play/server/used-up";
 
 export type RunActionResult<T> =
   | { ok: true; value: T }
@@ -112,15 +113,23 @@ export async function actionResumeRun(input: { runId: string }) {
   return wrap(async () => {
     const id = z.object({ runId: z.string().uuid() }).parse(input).runId;
     // the server's clock beside the run, so a reopened time trial counts down from its real start
-    return { ...(await resumeRun(await studentId(), id)), serverNow: new Date().toISOString() };
+    const student = await studentId();
+    const view = await resumeRun(student, id);
+    const usedUp = await usedUpIn(student, view);
+    return { ...view, ...(usedUp && { usedUp }), serverNow: new Date().toISOString() };
   });
 }
 
-export async function actionAnswerRunQuestion(input: z.input<typeof answerSchema>) {
+export async function actionAnswerRunQuestion(input: SentAnswer) {
   return wrap(async () => {
     // faster than a person can read and answer: the next answer waits out the minute
     const { id, allowed } = await starting("answer");
-    return answerQuestion(id, answerSchema.parse(input), allowed);
+    const { limited, ...answer } = sentAnswerSchema.parse(input);
+    const graded = await answerQuestion(id, answer, allowed);
+    return {
+      ...graded,
+      usedUp: limited && "view" in graded ? await usedUpIn(id, graded.view) : undefined,
+    };
   });
 }
 

@@ -31,12 +31,22 @@ export function WholeChoice({
     const el = holder.current;
     const words = el?.querySelector("[data-words]");
     if (!el || !words) return;
-    const measure = () =>
+    const measure = () => {
+      // the explanation is enlarged as a whole by Text size: measured on the screen, placed inside it
+      const scale = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
       setLit(
         pieces.flatMap(({ id, tone, words: quote }) =>
-          linesOf(el, rangesIn(words, quote, marks) ?? []).map((box) => ({ ...box, id, tone }))
+          linesOf(el, rangesIn(words, quote, marks) ?? []).map((box) => ({
+            left: box.left / scale,
+            top: box.top / scale,
+            width: box.width / scale,
+            height: box.height / scale,
+            id,
+            tone,
+          }))
         )
       );
+    };
     measure();
     // the row is not shown on a computer, and has no size until it is
     let here = true;

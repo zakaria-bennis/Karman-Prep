@@ -128,6 +128,9 @@ it("says plainly that a fraction cannot stand over zero", () => {
   // said as it is typed, before Submit
   expect(keys("1/0").note).toBe("A fraction cannot have 0 on the bottom.");
   expect(keys("99").note).toBeNull();
+  // what no more typing mends is said at once
+  for (const never of ["1.2.3", "1/2/3", "3-4", "--2"])
+    expect(standingNote(never), never).toBe("Enter only a number, a fraction or a decimal.");
   // still being typed: 1/.5 is on its way
   for (const begun of ["1/", "1/.", "1/-"])
     expect(unreadyNote(begun), begun).toBe("This is not a number yet. Finish it, then submit.");

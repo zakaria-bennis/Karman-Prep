@@ -10,6 +10,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { TimedAnswer } from "@/lib/quiz/answer-times";
 import { TRIAL_GRACE_MS } from "@/lib/student/time-trial";
+import { getOwnedRun } from "./run-store";
 import type { RunRecord, RunResponse, RunView } from "./run-types";
 import { buildView } from "./run-view";
 
@@ -34,25 +35,33 @@ export const picksSchema = z
   .strict();
 
 /** Keeps answers of a section under way. False when there is none to keep them for: not this
- *  student's run, submitted, set aside, not started, or its time is up. */
+ *  student's run, submitted, set aside, or its time is up. "early": a time trial whose Start was not heard yet
+ *  (begin-trial.ts tells it again), so they can be kept in a moment. */
 export async function savePicks(
   studentId: string,
   input: z.infer<typeof picksSchema>
-): Promise<boolean> {
+): Promise<boolean | "early"> {
   // one row a question, the last one sent: two for one key would fail the whole write
   const last = new Map(input.answers.map((a) => [a.questionId, a]));
-  const { data, error } = await db().rpc("save_run_picks", {
-    p_student: studentId,
-    p_run: input.runId,
-    p_rows: [...last.values()].map((a) => ({
-      question_id: a.questionId,
-      answer: a.answer?.trim() || null,
-      answered_at: a.at,
-    })),
-    p_grace_seconds: TRIAL_GRACE_MS / 1000,
-  });
-  if (error) throw new Error("Answers could not be kept");
-  return data === true;
+  const save = async () => {
+    const { data, error } = await db().rpc("save_run_picks", {
+      p_student: studentId,
+      p_run: input.runId,
+      p_rows: [...last.values()].map((a) => ({
+        question_id: a.questionId,
+        answer: a.answer?.trim() || null,
+        answered_at: a.at,
+      })),
+      p_grace_seconds: TRIAL_GRACE_MS / 1000,
+    });
+    if (error) throw new Error("Answers could not be kept");
+    return data === true;
+  };
+  if (await save()) return true;
+  const run = await getOwnedRun(input.runId, studentId);
+  if (!run || run.completedAt || run.scope?.startsWith("abandoned:")) return false;
+  // its Start may have come in between the two
+  return run.form.waiting ? "early" : save();
 }
 
 export type Picks = Record<string, TimedAnswer>;

@@ -20,7 +20,9 @@
   --hue-2: var(--part-2, #9b5cff);
   --hue-3: var(--part-3, #00a7b5);
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  /* the rows of the talk and the next step are made by them: with neither, the pane is as tall as the question */
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
   gap: 12px;
   height: 100%;
   color: var(--ink);
@@ -107,7 +109,7 @@
   gap: 8px;
   animation: shown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.body [data-short],
+.body [data-short]:not([data-loose]),
 .body .kept,
 .body .kept span[style*="pre-wrap"] {
   white-space: nowrap !important;
@@ -125,6 +127,13 @@
   max-width: 60ch;
   line-height: 1.4;
   text-wrap: pretty;
+}
+/* set in pixels throughout, so Text size grows it whole */
+.body > * {
+  zoom: var(--quiz-text-scale, 1);
+}
+.body > section {
+  container: explained / inline-size;
 }
 @keyframes shown {
   from {
@@ -145,9 +154,11 @@
 .hint[data-said] {
   opacity: 0;
 }
+/* at the largest text a phone has no room for both: the letters go under the title */
 .row {
   display: flex;
   min-height: 34px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -309,6 +320,18 @@
   font-size: 15px;
   line-height: 1.4;
 }
+/* too narrow for two columns (large text, or the calculator open beside it): the reason has the whole width, under
+   its line of work, as on a phone */
+@container explained (max-width: 400px) {
+  .parts[data-math],
+  .parts[data-math] li,
+  .parts[data-math] .part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parts[data-math] .part {
+    gap: 6px;
+  }
+}
 /* a step with no line of work: its words have the whole width */
 .parts[data-math] .part[data-words] > * {
   grid-column: 1 / -1;
@@ -319,6 +342,13 @@
 .math {
   font-size: 18px;
   line-height: 1.3;
+}
+/* never wider than its column: with large text on a phone "= 25" was cut to "= 2". The math breaks at its
+   signs, or is set smaller (use-fitted-math.ts) */
+.math,
+.found > span > :last-child {
+  min-width: 0;
+  max-width: 100%;
 }
 /* under its words when it has no column of its own, never on the same line: "by 8." then "50(8) = 400" read
    as 8.50 */
@@ -354,11 +384,13 @@
   cursor: pointer;
 }
 .tray[data-tray="letters"] {
+  max-width: 100%;
+  grid-auto-columns: minmax(0, 40px);
   padding: 3px;
   border-radius: 12px;
 }
 .tray[data-tray="letters"] button {
-  min-width: 40px;
+  min-width: 0;
   min-height: 34px;
   padding: 0;
   font-size: 15px;

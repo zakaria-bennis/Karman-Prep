@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({ rows: [] as unknown[] }));
 vi.mock("./store", () => ({
   readResponses: async () => m.rows,
   writeResponses: async () => undefined,
+  writeMarks: async () => undefined,
   skill72Tags: async () => new Map(),
 }));
 vi.mock("@/lib/assembler/run-view", () => ({ gradeAgainst: (a: string) => a === "right" }));

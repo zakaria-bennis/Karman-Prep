@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { asStudent, clearStudent, LOCAL_CI, rest, seedStudent } from "./support/own-student";
 
 // The placement exam taken from its start page to its score, the way a student takes it: every module
 // answered question by question (one left blank), each module submitted from its "Check your work"
@@ -13,11 +14,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.describe.configure({ retries: 0 });
 
-const DB = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 /** An invented student of this test's own (none of the shared seed accounts). */
 const STUDENT = "e2e_exam_takes_student";
-const SUBSCRIPTION = "sub_e2e_exam_takes";
 const FORM = 99;
 /** Every press and every typed answer gives up after this, so a stuck step fails in seconds with its
  *  name instead of running out the clock (a press waits forever by default). */
@@ -28,86 +26,6 @@ const MODULES = [
   "Section 2, Module 1: Math",
   "Section 2, Module 2: Math",
 ];
-
-async function rest(path: string, init: RequestInit) {
-  const res = await fetch(`${DB}/rest/v1/${path}`, {
-    ...init,
-    headers: {
-      apikey: KEY!,
-      Authorization: `Bearer ${KEY}`,
-      "Content-Type": "application/json",
-      ...init.headers,
-    },
-  });
-  if (!res.ok) throw new Error(`${init.method} ${path}: ${res.status} ${await res.text()}`);
-  return res;
-}
-
-const LOCAL_CI = (() => {
-  if (!process.env.CI || !DB || !KEY) return false;
-  try {
-    return ["localhost", "127.0.0.1"].includes(new URL(DB).hostname);
-  } catch {
-    return false;
-  }
-})();
-
-/** The student, shaped like the seed's own Pro student (scripts/seed-dev.mjs), welcomed already. */
-async function seed() {
-  const aMonthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const [user] = (await (
-    await rest("users?on_conflict=clerk_id", {
-      method: "POST",
-      headers: { Prefer: "return=representation,resolution=merge-duplicates" },
-      body: JSON.stringify({
-        clerk_id: STUDENT,
-        email: "e2e-exam-takes@karman.local",
-        first_name: "Exam",
-        last_name: "Taker",
-        role: "student",
-        onboarding_completed_at: aMonthAgo,
-        goal_sat_score: 1450,
-      }),
-    })
-  ).json()) as { id: string }[];
-  await rest("subscriptions?on_conflict=stripe_subscription_id", {
-    method: "POST",
-    headers: { Prefer: "return=minimal,resolution=merge-duplicates" },
-    body: JSON.stringify({
-      user_id: STUDENT,
-      stripe_subscription_id: SUBSCRIPTION,
-      stripe_customer_id: "cus_e2e_exam_takes",
-      status: "active",
-      plan_id: "pro",
-      billing_term: "month",
-      current_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString(),
-      created_at: aMonthAgo,
-    }),
-  });
-  await rest("student_settings?on_conflict=user_id", {
-    method: "POST",
-    headers: { Prefer: "return=minimal,resolution=merge-duplicates" },
-    body: JSON.stringify({ user_id: user.id, welcomed_at: aMonthAgo }),
-  });
-}
-
-async function clear() {
-  // a sitting's answers go with it (on delete cascade)
-  await rest(`exam_sittings?student_id=eq.${STUDENT}`, { method: "DELETE" });
-  await rest(`subscriptions?stripe_subscription_id=eq.${SUBSCRIPTION}`, { method: "DELETE" });
-  // its settings go with it. A row the app wrote for the student on its own (the exam's coins, say)
-  // can hold the account in place; on CI's throwaway database it is then simply left.
-  await rest(`users?clerk_id=eq.${STUDENT}`, { method: "DELETE" }).catch(() => undefined);
-}
-
-async function asStudent(page: Page) {
-  await page.route(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/, (route) =>
-    route.continue({ headers: { ...route.request().headers(), "x-dev-as": STUDENT } })
-  );
-  await page.addLocatorHandler(page.getByRole("dialog", { name: /Help us debug/i }), (d) =>
-    d.getByRole("button", { name: "Decline" }).click()
-  );
-}
 
 /** Whether the page still runs script: a frozen page (its main thread stuck) never answers. */
 async function answering(page: Page): Promise<string> {
@@ -146,6 +64,9 @@ async function takeModule(page: Page, title: string, size: number, blank: number
       // only one answer area is left, so an answer never lands on the question that is leaving
       await expect(choices.or(typed)).toHaveCount(1, { timeout: 30_000 });
       await expect(choices.or(typed)).toBeVisible({ timeout: 30_000 });
+      // looked at, as a person does: Next in the first 0.4 s of a question is a double tap, and is dropped on
+      // purpose so that none is skipped unseen (PrimaryAction.tsx)
+      await page.waitForTimeout(500);
       if (n !== blank) {
         if (await choices.isVisible())
           await press(page, choices.getByRole("radio").first(), `question ${n + 1}'s first answer`);
@@ -171,17 +92,17 @@ async function takeModule(page: Page, title: string, size: number, blank: number
 test.describe("the placement exam, start to score", () => {
   test.beforeAll(async () => {
     test.skip(!LOCAL_CI, "writes rows: CI's throwaway local database only");
-    await seed();
+    await seedStudent(STUDENT);
   });
   test.afterAll(async () => {
-    if (LOCAL_CI) await clear();
+    if (LOCAL_CI) await clearStudent(STUDENT);
   });
 
   test("every module is answered and submitted, the break ends early, the score shows", async ({
     page,
   }) => {
     test.setTimeout(300_000);
-    await asStudent(page);
+    await asStudent(page, STUDENT);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/learn/exam/${FORM}`);
     // the start page lists the four modules (a form that cannot be read sends the student away)

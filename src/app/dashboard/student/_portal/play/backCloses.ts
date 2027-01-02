@@ -4,6 +4,7 @@
 // One quiz is up at a time (quizUp.ts); the offer, a mistake's preview and the phone's second menu do the same, and can
 // lie over one. They share the one step, so what is known here is known once for the page.
 import { useEffect, useRef } from "react";
+import { isOnline } from "@/lib/connection/online";
 import { onTheWayOut } from "@/lib/student/moving";
 
 export const MARK = "kpPlay";
@@ -63,6 +64,9 @@ const WAIT_MS = 1200;
 export function afterTheWayBack(then: () => void) {
   const since = Date.now();
   const look = () => {
+    // a page asked for without a connection is the browser's own "no internet" page, and the site is gone: Exit
+    // pressed offline did that (blind test, 2027-01-01). The numbers come once the connection is back.
+    if (!isOnline()) return window.addEventListener("online", look, { once: true });
     const still = stack.length === 0 && goingBack === undefined && !leaving;
     if (still || Date.now() - since >= WAIT_MS) then();
     else setTimeout(look, 30);
