@@ -99,6 +99,11 @@
   .ks .cf-when .sp-times[data-quarters] {
     max-height: none;
   }
+  .ks.lit .cf-end .btn {
+    gap: 8px;
+    padding-inline: 14px;
+    white-space: nowrap;
+  }
   .ks .cf-when .sp-times[data-quarters] button {
     font-size: 14px;
     letter-spacing: -0.01em;
