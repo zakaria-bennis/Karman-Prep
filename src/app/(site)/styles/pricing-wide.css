@@ -4,7 +4,7 @@
 
 @media (min-width: 641px) {
   /* no last word alone on a line */
-  .ks .pz-plans :is(.pz-promise, .pz-price small) {
+  .ks .pz-plans :is(.pz-promise, .pz-price small, .pz-list li) {
     text-wrap: balance;
   }
 }
@@ -35,7 +35,7 @@
     display: contents;
   }
   .ks .pg-in > .pz-plans[data-side="tutor"] .pz-award {
-    grid-area: 1 / 2;
+    grid-area: 1 / 2 / span 2;
     justify-self: start;
   }
   .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > * {
@@ -43,7 +43,9 @@
     margin-block: 0;
   }
   .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > .pz-promise {
-    grid-area: 2 / 2;
+    grid-area: 1 / 2 / span 2;
+    align-self: end;
+    margin-top: 58px;
   }
   .ks .pg-in > .pz-plans[data-side="tutor"] .pz-card:has(.pz-award-row) > :is(.pz-go, .pz-yours) {
     grid-row: 4;
