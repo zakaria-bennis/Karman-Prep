@@ -72,6 +72,15 @@
     "picture": "phone-rewards-gallery.jpg"
   },
   {
+    "id": "phone-class-zoom",
+    "title": "School classes on Zoom, smallest phones",
+    "text": [
+      "The class and its time were squeezed beside the Join button.",
+      "The name has the whole line, and Join on Zoom is a full button under it."
+    ],
+    "picture": "phone-class-zoom.jpg"
+  },
+  {
     "id": "phone-trial",
     "title": "The free trial",
     "text": [
