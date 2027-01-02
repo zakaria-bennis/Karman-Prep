@@ -235,7 +235,7 @@
   /* "Ready" and the month's name beside it stand on one line */
   .ready > h2,
   .payouts > h2 {
-    min-height: 32px;
+    padding-top: 2px;
   }
 }
 

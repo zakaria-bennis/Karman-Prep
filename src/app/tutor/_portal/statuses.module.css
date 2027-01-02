@@ -348,7 +348,7 @@ textarea.words:read-only {
 
 @media (min-width: 1024px) {
   .write textarea.words {
-    --rest: 272px;
+    --rest: 396px;
   }
 }
 
@@ -568,6 +568,7 @@ textarea.words:read-only {
 
 @media (min-width: 1024px) and (hover: none) {
   .write textarea.words {
-    --rest: 372px;
+    --rest: 482px;
+    min-height: 240px;
   }
 }
