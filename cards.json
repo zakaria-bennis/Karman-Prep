@@ -1,5 +1,14 @@
 [
  {
+  "id": "phone-parent-plan",
+  "title": "Your plan, while it loads",
+  "text": [
+   "For a moment one version of the plan showed, then another took its place while you were reading.",
+   "Empty glass holds the place, and the right plan fills it in without anything moving."
+  ],
+  "picture": "phone-parent-plan.jpg"
+ },
+ {
   "id": "phone-parent-loading",
   "title": "Opening the portal on a slow phone",
   "text": [
