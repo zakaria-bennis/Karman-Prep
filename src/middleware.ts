@@ -222,10 +222,26 @@ async function openPageSignedOut(auth: ClerkMiddlewareAuth, request: NextRequest
 const AUTHORIZED_PARTIES =
   process.env.NODE_ENV === "production" ? ["https://karmanprep.com"] : undefined;
 
-const realMiddleware = clerkMiddleware(karmanAuth, {
+const withClerk = clerkMiddleware(karmanAuth, {
   ...KARMAN_AUTH_ROUTES,
   authorizedParties: AUTHORIZED_PARTIES,
 });
+
+/** Clerk's word of who is signed in, carried back from its own address in a cookie and meant to be read once. Clerk
+ *  never takes it away: it was read again on every page after, and the next person at a shared computer, signed in
+ *  with the right password, was signed out again by what it said of the one before. So it goes once it was read. */
+const READ_ONCE = ["__clerk_handshake", "__clerk_handshake_nonce"];
+
+async function realMiddleware(request: NextRequest, event: NextFetchEvent) {
+  const answer = await withClerk(request, event);
+  for (const name of READ_ONCE)
+    if (request.cookies.has(name)) {
+      const gone = `${name}=; Path=/; Max-Age=0`;
+      answer?.headers.append("set-cookie", gone);
+      answer?.headers.append("set-cookie", `${gone}; Domain=${request.nextUrl.hostname}`);
+    }
+  return answer;
+}
 
 /** After launch: one address (www goes to karmanprep.com), the retired coming-soon page goes home,
  *  marketing pages skip Clerk, and so does an address the app surely does not have, so a signed-out
