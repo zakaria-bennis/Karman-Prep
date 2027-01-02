@@ -2,7 +2,8 @@
    2026-12-30: "add a little bit of space between the main CTA and what came after it, but keep what came after it visible
    so you know to scroll"). Every word, price and picture stays, in its order: only empty space goes. The first screen
    of a small iPhone (375 by 667) holds the main button, some air, and the top of what follows.
-   Phones only, and only these two pages: the "Every plan" slide-over keeps its own spacing. */
+   Phones only, and only these two pages: the "Every plan" slide-over keeps its own spacing. Their two page.tsx load this sheet, so no
+   other page carries it. */
 @media (max-width: 640px) {
   /* ---------- Private tutoring ---------- */
   .ks .pg-hero.pv-hero {
@@ -69,12 +70,6 @@
   }
   .ks .pv-cal input {
     text-overflow: ellipsis;
-  }
-  .ks .sp-days span {
-    font-size: 13px;
-  }
-  .ks .sp-times[data-quarters] [data-named] {
-    grid-column: span 2;
   }
 
   /* ---------- Pricing ---------- */
