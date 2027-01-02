@@ -208,6 +208,7 @@
 /* a laptop's page enlarged: the pieces are as wide as what stands under them */
 @media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
   .portal .progressPage .pieces.pieces {
+    width: 100%;
     max-width: none;
   }
 }
