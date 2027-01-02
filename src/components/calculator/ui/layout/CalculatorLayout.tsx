@@ -2,7 +2,7 @@
 // layouts, with the settings popover after them. L-1 and L-2 differ only in CSS
 // grid areas keyed on data-kc-layout, so a layout switch never remounts a MathField (AR-26).
 // rootRef lands on section.kc-app, where the shell installs its keyboard handling. A ResizeObserver
-// on the list region keeps the focused or active row in view (L-14), and focus
+// on the list region and on the row in hand keeps that row and the next one in view (L-14), and focus
 // entering the list closes the settings popover. A mousedown in the keypad region
 // while a row has focus is cancelled, so focus and caret stay in the row (K-12). On a phone the
 // open keypad keeps the graph in view, and upright the graph grows while the keypad is a bar
@@ -75,13 +75,59 @@ export function CalculatorLayout(props: CalculatorLayoutProps): JSX.Element {
   const latestRevealRowId = useRef(props.revealRowId);
   latestRevealRowId.current = props.revealRowId;
 
+  const still = useRef(props.reducedMotion);
+  still.current = props.reducedMotion;
+  // A list that changes size (the keypad, the window) is followed at once. A row taken in hand, or
+  // one that grows as it is filled, moves the list gently, and never while it is being pressed: a
+  // line sliding away under the pointer would select its math.
+  const watchRow = useRef<(rowId: string | null) => void>(() => {});
   useEffect(() => {
     const region = listRegion.current;
     if (region === null) return;
-    const observer = new ResizeObserver(() => revealRow(region, latestRevealRowId.current));
-    observer.observe(region);
-    return () => observer.disconnect();
+    let pressed = false;
+    let waiting = false;
+    let pressedRow: string | undefined;
+    const reveal = (smooth: boolean) => {
+      if (pressed) waiting = true;
+      else revealRow(region, latestRevealRowId.current, smooth && !still.current);
+    };
+    const size = new ResizeObserver(() => reveal(false));
+    const row = new ResizeObserver(() => reveal(true));
+    const press = (e: Event) => {
+      pressed = true;
+      pressedRow = (e.target as Element).closest<HTMLElement>("[data-row-id]")?.dataset.rowId;
+    };
+    // A second quick press stops a gentle scroll halfway, so a press on the row in hand ends it.
+    const release = () => {
+      pressed = false;
+      if (waiting || (pressedRow && pressedRow === latestRevealRowId.current)) reveal(true);
+      waiting = false;
+    };
+    // The finger went on to scroll the list: it goes where the finger puts it.
+    const cancel = () => {
+      pressed = false;
+      waiting = false;
+    };
+    size.observe(region);
+    region.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", cancel);
+    watchRow.current = (rowId) => {
+      row.disconnect();
+      const taken = [...region.querySelectorAll<HTMLElement>("[data-row-id]")].find(
+        (el) => el.dataset.rowId === rowId
+      );
+      if (taken) row.observe(taken);
+    };
+    return () => {
+      size.disconnect();
+      row.disconnect();
+      region.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", cancel);
+    };
   }, []);
+  useEffect(() => watchRow.current(props.revealRowId), [props.revealRowId]);
 
   // K-12: the keys prevent mousedown (K-10); the region extends that to its other controls, such
   // as Show keypad. A touch tap's compatibility mousedown takes the same path.

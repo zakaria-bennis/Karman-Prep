@@ -575,7 +575,7 @@
 .kc-ghost-row {
   position: relative;
   height: 54px;
-  margin: var(--kc-row-gap) var(--kc-row-side) 0;
+  margin: var(--kc-row-gap) var(--kc-row-side); /* the gap below keeps it off the open keypad */
   border-top: 1px solid var(--kc-row-rule);
   border-right: 1px solid transparent; /* as a row's, so the rule stops short of the panel edge */
   border-radius: var(--kc-row-radius);
