@@ -6,7 +6,7 @@
 // The practice students live in this file and in the page's memory only: nothing is read from or
 // written to the server, and they are gone when the tour ends. One time: tutor_settings keeps when
 // the welcome was answered and when the tour was finished (settings-actions.ts actionTour).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { PortalIcon, type PortalIconName } from "@/components/portal/icons";
 import { formOfShown } from "@/lib/exams/placement";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -15,6 +15,7 @@ import Assign from "./Assign";
 import { Confetti, Initials } from "./AssignParts";
 import { Head } from "./Bits";
 import a from "./assign.module.css";
+import { land } from "./keptFocus";
 import type { TourPlace } from "./useTour";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -130,6 +131,28 @@ export function Guide({
   /** Leave the tour for now; Account still offers it. */
   onEnd?: () => void;
 }) {
+  const id = useId();
+  const name = useRef<HTMLHeadingElement>(null);
+  // what it was opened with is gone, so the keyboard comes to the card, which is read out. From step to step it
+  // stays on the practice class, and the card is only heard
+  useEffect(() => land(name.current), []);
+  const out = onEnd ?? button?.go;
+  const leave = useRef(out);
+  useEffect(() => {
+    leave.current = out;
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // a box or a menu that is open is closed first, and a search is cleared
+      const typed = e.target instanceof HTMLInputElement && e.target.value !== "";
+      if (typed || document.querySelector("[role='dialog'], [role='menu']")) return;
+      leave.current?.();
+    };
+    // before the box hears it, and is gone
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, []);
   return (
     <aside className={`${t.glass} ${s.guide}`} aria-label="Tour" aria-live="polite">
       <div className={s.dots} aria-hidden="true">
@@ -137,8 +160,10 @@ export function Guide({
           <i key={i} data-on={i < step || undefined} />
         ))}
       </div>
-      <h2>{title}</h2>
-      <p>{line}</p>
+      <h2 ref={name} aria-describedby={id}>
+        {title}
+      </h2>
+      <p id={id}>{line}</p>
       {button && (
         <button type="button" className={kit.go} onClick={button.go}>
           {button.name}

@@ -307,3 +307,17 @@ it("Escape closes the account menu and goes back to its button", () => {
   expect(mine).toHaveAttribute("aria-expanded", "false");
   expect(mine).toHaveFocus();
 });
+
+it("Show me around puts the keyboard on the tour's card, and Escape ends the tour", async () => {
+  await new Promise<void>(afterTheWayBack);
+  render(<TutorPortal data={{ ...data, tour: "new" }} />);
+  await act(async () => screen.getByRole("button", { name: "Show me around" }).click());
+  const card = () => screen.queryByRole("complementary", { name: "Tour" });
+  const name = screen.getByRole("heading", { name: "Pick a student" });
+  expect(card()).toContainElement(name);
+  expect(name).toHaveFocus();
+  expect(name).toHaveAccessibleDescription("Press Leo Martinez.");
+  await act(async () => void fireEvent.keyDown(name, { key: "Escape" }));
+  expect(card()).toBeNull();
+  expect(screen.getByRole("button", { name: "Open it" })).toBeInTheDocument();
+});
