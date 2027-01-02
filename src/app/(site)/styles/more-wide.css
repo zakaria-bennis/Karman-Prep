@@ -205,6 +205,25 @@
   }
 }
 
+/* the smallest iPad is shorter: a little less between the parts, as on a low laptop screen */
+@media (min-width: 641px) and (max-width: 800px) {
+  .ks.tight .pv-alone.pv-alone {
+    padding-top: 86px;
+  }
+  .ks.tight .pv-alone .pg-in {
+    gap: 14px;
+  }
+  .ks.tight .pv-alone .cf-fields {
+    gap: 8px;
+  }
+  .ks.tight .pv-alone .cf-when {
+    padding-bottom: 4px;
+  }
+  .ks.tight .pv-alone form.cf {
+    row-gap: 10px;
+  }
+}
+
 /* ---------- college scores, on an upright iPad: inside the score's own card the number stands left, and the slider
    and what it means right of it, so the list begins higher ---------- */
 @media (min-width: 641px) and (max-width: 900px) {

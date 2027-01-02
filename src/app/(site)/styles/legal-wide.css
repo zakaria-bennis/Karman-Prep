@@ -82,10 +82,10 @@
   }
   .ks .lg-side {
     position: sticky;
-    top: 120px;
+    top: 148px;
     display: grid;
     gap: 8px;
-    max-height: calc(100svh - 136px);
+    max-height: calc(100svh - 172px);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
