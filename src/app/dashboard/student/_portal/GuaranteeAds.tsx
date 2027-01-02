@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { fraunces } from "@/components/plans/plan-fonts";
 import { everyPlanData } from "@/components/site/deal/pricing-data";
+import { toStudent } from "@/components/site/deal/to-student";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
 import { savedTestDate } from "@/lib/dates/test-day";
 import {
@@ -139,7 +140,7 @@ export function GuaranteeAd({ start, satDates }: { start: Start; satDates: reado
   const [sel, setSel] = useState<Key>("pro");
   const program = PROGRAMS.find((p) => p.key === sel) ?? PROGRAMS[0]!;
   const plan = useMemo(() => {
-    const all = everyPlanData(new Date());
+    const all = toStudent(everyPlanData(new Date()));
     return [...all.self, ...all.tutor].find((p) => p.id === program.id);
   }, [program.id]);
   const day = savedTestDate(s.testDate) ?? satDates[0] ?? null;

@@ -6,15 +6,19 @@ import { LABEL_MAX } from "@/lib/parent/student-invite-model";
 import { EveryPlan } from "@/components/plans/EveryPlan";
 import { Sheet } from "@/components/plans/Sheet";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
+import { toStudent } from "@/components/site/deal/to-student";
 import CallForm, { type CallMe, type CallWords } from "@/components/site/private/CallForm";
 import { planSummary, type Recommendation } from "@/lib/onboarding/recommend-plan";
 import { LEVEL_CHECK } from "@/components/level-check/ahead";
 import { FINDER, FINDER_PARENT } from "./shared";
+import { useBackCloses } from "./use-back-key";
 
 /** What the pop-ups need, read on the server: every plan and the one the account already has (for
  *  "See every plan"), and the free-call form's words, today, and the account's name. */
 export interface CallSetup {
   plans: PriceProps;
+  /** The SAT that the next cohort on sale ends on, YYYY-MM-DD. */
+  cohortSat?: string;
   owned: string | null;
   title: string;
   w: CallWords;
@@ -32,7 +36,10 @@ export function RecommendationStep({
   parent = false,
   signedIn = false,
   call,
+  satDate,
 }: {
+  /** The SAT they picked ("2027-08-28"): every plan's card opens on the class that ends on it. */
+  satDate?: string;
   /** "Or book a free call first" and "See every plan" open over this page, on its landscape, instead
    *  of leaving for another page in another land (founder, 2026-11-29). */
   call: CallSetup;
@@ -51,6 +58,7 @@ export function RecommendationStep({
   const { state, send } = useSendStudentLink(W.message);
   const sending = parent && signedIn;
   const [who, setWho] = useState("");
+  const name = useRef<HTMLInputElement>(null);
   const [sheet, setSheet] = useState<"plans" | "call" | null>(null);
   // the private plan whose call is booked, sent along with the request
   const [callFor, setCallFor] = useState("");
@@ -60,9 +68,15 @@ export function RecommendationStep({
     setSheet(null);
     opener.current?.focus();
   };
+  useBackCloses(sheet !== null, shut);
   /** Every plan goes on its own way: checkout, or a seat. */
   const go = (_id: string, href: string) => void onContinue(href);
   const isPrivate = recommendation.planId.startsWith("private");
+  const invite = () => {
+    // with no name the answer says what is missing, and the cursor is already there
+    if (!who.trim()) name.current?.focus();
+    void send(who);
+  };
   return (
     <div className="ob-plan">
       <h1>{W.title}</h1>
@@ -76,20 +90,28 @@ export function RecommendationStep({
         <label className="ob-sent ob-who">
           {W.who}
           <input
+            ref={name}
             className="ob-link"
             value={who}
             readOnly={state.kind === "ready"}
             autoComplete="off"
             maxLength={LABEL_MAX}
             onChange={(e) => setWho(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || state.kind === "busy") return;
+              e.preventDefault();
+              invite();
+            }}
           />
         </label>
       ) : null}
       <button
         type="button"
         className="btn"
-        disabled={sending && !who.trim()}
-        onClick={() => void (sending ? send(who) : onContinue(LEVEL_CHECK))}
+        onClick={() => {
+          if (!sending) return void onContinue(LEVEL_CHECK);
+          invite();
+        }}
         data-busy={submitting || state.kind === "busy" || undefined}
         suppressHydrationWarning
       >
@@ -154,9 +176,10 @@ export function RecommendationStep({
         )}
       </div>
       <EveryPlan
-        plans={call.plans}
+        plans={parent ? call.plans : toStudent(call.plans)}
         owned={call.owned}
         best={recommendation.planId}
+        satDate={satDate}
         open={sheet === "plans"}
         onClose={() => sheet === "plans" && shut()}
         onPick={go}

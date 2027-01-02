@@ -9,7 +9,10 @@
  * server action works without code, and the server sends it with an empty `action`, so it cannot be told apart by
  * looking; held back, React would take it as already answered and the button would do nothing.
  * It travels with the page, in the head (app/layout.tsx).
+ *
+ * With JavaScript switched off nothing can hold the form back, and a plain form would put the name, the email and the
+ * phone number in the page's address. `method="dialog"` is the one that sends nothing anywhere.
  */
-export const NEEDS_CODE = { "data-needs-code": "" } as const;
+export const NEEDS_CODE = { "data-needs-code": "", method: "dialog" } as const;
 
 export const EARLY_FORMS_BOOT = `addEventListener("submit",function(e){var f=e.target;if(f&&f.hasAttribute&&f.hasAttribute("data-needs-code"))e.preventDefault()},true);`;

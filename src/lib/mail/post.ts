@@ -6,12 +6,14 @@ import "server-only";
 import { stopLink } from "@/lib/email-stop/link";
 import { appUrl } from "@/lib/reserve/notify";
 import { untypedAdmin } from "@/lib/school/db";
+import { heldBack } from "./kinds";
 import type { Mail } from "./mail";
 import { sendOnce } from "./again";
 import { isStopped, stoppedBy } from "./stops";
 import { SWITCHED, isMailId, type MailId } from "./switches";
 
-/** The emails that are on, and since when: nothing from before then is written about. A failed read throws. */
+/** The emails that are on, and since when; one that advertises is off while there is no postal address (kinds.ts).
+ *  Nothing from before then is written about. A failed read throws. */
 export async function mailsOn(): Promise<Map<MailId, Date>> {
   const { data, error } = await untypedAdmin()
     .from("mail_switches")
@@ -20,7 +22,7 @@ export async function mailsOn(): Promise<Map<MailId, Date>> {
   if (error) throw new Error(`mail switches: ${error.message}`);
   return new Map(
     ((data ?? []) as { mail: string; changed_at: string }[]).flatMap((r) =>
-      isMailId(r.mail) ? [[r.mail, new Date(r.changed_at)] as const] : []
+      isMailId(r.mail) && !heldBack(r.mail) ? [[r.mail, new Date(r.changed_at)] as const] : []
     )
   );
 }
@@ -37,6 +39,10 @@ export interface Post {
   replyTo?: string;
 }
 
+/** What it goes once for. */
+export const keyOf = (p: Pick<Post, "id" | "about" | "userId" | "to">) =>
+  `${p.id}:${p.about}:${p.userId ?? p.to?.toLowerCase()}`;
+
 /** Sends one whose switch the caller has read. True when it went out now. One the provider refuses keeps its key
  *  and waits to be tried again (again.ts); throws when the log refuses, or when it cannot wait either. */
 export async function post(p: Post): Promise<boolean> {
@@ -45,14 +51,13 @@ export async function post(p: Post): Promise<boolean> {
   if (canStop) {
     if (isStopped(await stoppedBy(p.userId!), p.id)) return false;
   }
-  const key = `${p.id}:${p.about}:${p.userId ?? p.to.toLowerCase()}`;
   const stop =
     canStop && process.env.CRON_SECRET
       ? stopLink(appUrl(), "updates", p.userId!, process.env.CRON_SECRET)
       : undefined;
   return sendOnce({
     id: p.id,
-    key,
+    key: keyOf(p),
     userId: p.userId,
     to: p.to,
     mail: p.mail,
@@ -76,7 +81,7 @@ export async function markSaid(p: Pick<Post, "id" | "about"> & { userId: string 
     .from("mail_log")
     .upsert(
       {
-        key: `${p.id}:${p.about}:${p.userId}`,
+        key: keyOf({ ...p, to: null }),
         mail: p.id,
         user_id: p.userId,
         status: "failed",

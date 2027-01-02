@@ -7,6 +7,7 @@
 // (sendWaitingAlerts). alertOnce never throws: a failed alert must not fail a payment. Server only.
 // ============================================================
 
+import { withAddress } from "@/lib/mail/kinds";
 import { createAdminClient } from "@/lib/supabase/server";
 import { captured } from "@/lib/mail/capture";
 import { FROM, resend } from "@/lib/integrations/resend/client";
@@ -167,8 +168,10 @@ async function sendUntilSent(
     ) {
       // with no address set up there is no one to email: the record on Today is the alert
       if (to && process.env.RESEND_API_KEY) {
+        const text = lines.join("\n");
+        const buyers = source !== SOURCE;
         const sent = await resend.emails.send(
-          { from: FROM, to, subject, text: lines.join("\n") },
+          { from: FROM, to, subject, text: buyers ? withAddress(text) : text },
           { idempotencyKey: `${source}:${key}` }
         );
         const failed = (sent as { error?: { message?: string } | null })?.error;
