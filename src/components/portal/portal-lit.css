@@ -11,7 +11,7 @@
  *   - rounded shapes, never hard-edged, blurred or ragged boxes: a soft band of mist behind the
  *     content and cream cards on it, lifted by a soft shadow;
  *   - Nunito for headings and big numbers, Hanken Grotesk for everything else (the logo is KarmanLogo);
- *   - springy movement that settles when pressed.
+ *   - a press that settles.
  */
 
 :root:not([data-kp-look="painted"]) .kp-shell {
@@ -36,7 +36,6 @@
   --l2: hsl(225 62% 70%);
   --l3: hsl(225 60% 48%);
   --l4: hsl(225 62% 30%);
-  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
   --lift: 0 24px 46px -30px rgb(29 26 34 / 0.7), 0 0 0 1px rgb(29 26 34 / 0.06);
   color-scheme: light;
@@ -85,32 +84,26 @@
 }
 
 :root:not([data-kp-look="painted"]) .kp-shell .kp-banner {
-  border-radius: 22px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 14%, var(--card));
 }
 
+/* ---------- The portals' own sizes on every screen (DESIGN.md 15 and 16): words 13, 16 and 20, a card's corner 16,
+   the main button 52 tall with a corner of 14 ---------- */
 /* ---------- Cards: cream, rounded, lifted ---------- */
 :root:not([data-kp-look="painted"]) .kp-shell .kp-card {
   border: 0;
-  border-radius: 22px;
+  border-radius: 16px;
   background: var(--card);
   box-shadow: var(--lift);
-  transition:
-    transform 0.6s var(--spring),
-    box-shadow 0.4s var(--out);
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-card[data-tone="late"] {
   box-shadow:
     var(--lift),
     inset 0 0 0 2px color-mix(in srgb, var(--late) 45%, transparent);
 }
-@media (hover: hover) and (pointer: fine) {
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-card:has(a:hover) {
-    transform: translateY(-2px);
-  }
-}
 :root:not([data-kp-look="painted"]) .kp-shell .kp-sec-h > :first-child {
-  font: 750 24px/30px var(--font-heading);
+  font: 750 20px/1.25 var(--font-heading);
   letter-spacing: -0.01em;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-title {
@@ -119,37 +112,40 @@
   letter-spacing: -0.015em;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-row {
-  border-radius: 14px;
+  border-radius: 12px;
+}
+:root:not([data-kp-look="painted"]) .kp-shell .kp-row b {
+  font-size: 16px;
+}
+:root:not([data-kp-look="painted"])
+  .kp-shell
+  :is(.kp-sec-h small, .kp-row small, .kp-row > span:last-child, .kp-legend, .kp-ring > b small) {
+  font-size: 13px;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-legend i {
   border-radius: 5px;
 }
 
-/* ---------- The one main action: a pill of ink colour that settles when pressed ---------- */
+/* ---------- The one main action, as the kit's (kit.module.css): it settles when pressed, and under the mouse it
+   brightens and never moves ---------- */
 :root:not([data-kp-look="painted"]) .kp-shell .kp-cta {
   background: var(--go);
   color: var(--on-go);
-  border-radius: 999px;
-  min-height: 54px;
-  padding: 0 26px;
-  box-shadow:
-    0 14px 28px -14px color-mix(in srgb, var(--go) 80%, #000),
-    0 0 0 0 color-mix(in srgb, var(--go) 40%, transparent);
+  box-shadow: none;
+  font-size: 16px;
+  white-space: nowrap;
   transition:
-    transform 0.5s var(--spring),
-    box-shadow 0.5s var(--out);
+    transform var(--t-press) var(--out),
+    filter 0.1s;
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-cta:active {
   transform: scale(0.96);
-  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--go) 80%, #000);
-  transition-duration: 0.08s;
+  box-shadow: none;
 }
 @media (hover: hover) and (pointer: fine) {
   :root:not([data-kp-look="painted"]) .kp-shell .kp-cta:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      0 18px 32px -14px color-mix(in srgb, var(--go) 80%, #000),
-      0 0 0 6px color-mix(in srgb, var(--go) 16%, transparent);
+    transform: none;
+    filter: brightness(1.08);
   }
 }
 :root:not([data-kp-look="painted"]) .kp-shell .kp-who {
@@ -158,9 +154,16 @@
 }
 
 :root:not([data-kp-look="painted"]) .kp-shell :focus-visible {
-  outline: 3px solid var(--focus-ink, var(--ink));
-  outline-offset: 4px;
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
   /* no corner of its own: the ring follows the focused control's shape (a round button stays round) */
+}
+/* on a phone it stays as it was approved there (founder, 2027-01-01) */
+@media (max-width: 699px) {
+  :root:not([data-kp-look="painted"]) .kp-shell :focus-visible {
+    outline-width: 3px;
+    outline-offset: 4px;
+  }
 }
 /* A tint behind the words, which keep their own color: in the dark, --ink is cream too, and cream
    words on a cream block could not be read while they were being highlighted. */
@@ -170,44 +173,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-cta) {
-    transition: none;
-  }
-}
-
-/* ---------- On a phone: the portals' own sizes (DESIGN.md 15) ----------
-   Words 13, 16 and 20, a card's corner 16, and the main button as everywhere else: 52 tall with a corner of 14, no
-   colored shadow under it. */
-@media (max-width: 699px) {
-  :root:not([data-kp-look="painted"]) .kp-shell :is(.kp-card, .kp-banner) {
-    border-radius: 16px;
-  }
-
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-sec-h > :first-child {
-    font-size: 20px;
-    line-height: 1.25;
-  }
-
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-row b {
-    font-size: 16px;
-  }
-
-  :root:not([data-kp-look="painted"])
-    .kp-shell
-    :is(.kp-sec-h small, .kp-row small, .kp-row > span:last-child, .kp-legend, .kp-ring > b small) {
-    font-size: 13px;
-  }
-
-  :root:not([data-kp-look="painted"]) .kp-shell .kp-row {
-    border-radius: 12px;
-  }
-
   :root:not([data-kp-look="painted"]) .kp-shell .kp-cta {
-    min-height: 52px;
-    padding: 0 20px;
-    border-radius: 14px;
-    box-shadow: none;
-    font-size: 16px;
-    white-space: nowrap;
+    transition: none;
   }
 }

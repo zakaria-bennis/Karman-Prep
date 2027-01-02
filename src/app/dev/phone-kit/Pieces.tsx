@@ -11,7 +11,7 @@ import { kit, kitRoot, glass } from "@/components/portal-kit/kit";
 import { Actions, IconButton, Row } from "@/components/portal-kit/pieces";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { Seg } from "@/components/portal-kit/Seg";
-import { SheetPhone, sheetPhone } from "@/components/portal-kit/SheetPhone";
+import { SheetPhone, sheetPhone, sheetWide } from "@/components/portal-kit/SheetPhone";
 import toast from "@/components/portal-kit/toast.module.css";
 import s from "./pieces.module.css";
 
@@ -27,13 +27,29 @@ const FILTERS = [
   { id: "ended", name: "Ended", count: 27 },
 ] as const;
 
+/** A phone's sheet comes up from the foot; from 700 up a window settles in the middle. */
+const FOOT = {
+  initial: { y: "100%" },
+  animate: { y: 0 },
+  exit: { y: "100%" },
+  transition: { type: "spring", duration: 0.4, bounce: 0 },
+} as const;
+const MIDDLE = {
+  initial: { opacity: 0, scale: 0.97 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: 0.98 },
+  transition: { type: "spring", duration: 0.25, bounce: 0 },
+} as const;
+
 export default function Pieces({ opened, busy }: { opened: boolean; busy: boolean }) {
   const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("week");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("waiting");
   const [sheet, setSheet] = useState(opened);
+  const [wide, setWide] = useState(false);
   const at = busy || undefined;
   // the portal's own light or dark, which the head script sets only on a portal's address
   useEffect(() => {
+    setWide(window.matchMedia("(min-width: 700px)").matches);
     const kept = localStorage.getItem("karman-portal-mode");
     document.documentElement.setAttribute("data-kp-mode", kept === "light" ? "light" : "dark");
   }, []);
@@ -102,14 +118,11 @@ export default function Pieces({ opened, busy }: { opened: boolean; busy: boolea
               exit={{ opacity: 0 }}
             />
             <motion.div
-              className={`${kitRoot} ${s.sheet} ${sheetPhone}`}
+              className={`${kitRoot} ${s.sheet} ${sheetPhone} ${sheetWide}`}
               role="dialog"
               aria-modal="true"
               aria-labelledby="sheet-name"
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", duration: 0.4, bounce: 0 }}
+              {...(wide ? MIDDLE : FOOT)}
             >
               <SheetPhone onClose={() => setSheet(false)} />
               <header>

@@ -97,9 +97,10 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .icon.icon:hover,
-  .row.row:hover {
-    background: var(--hover);
+  .icon.icon:hover:not(:disabled),
+  .row.row:hover:not(:disabled) {
+    background: var(--over, color-mix(in srgb, var(--ink) 10%, transparent));
+    transition-duration: 0.1s;
   }
 
   .row:hover .chevron {

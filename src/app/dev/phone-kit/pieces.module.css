@@ -37,8 +37,6 @@
 .sheet {
   position: fixed;
   z-index: 5;
-  inset: 24px 24px 24px auto;
-  width: 420px;
   padding: 16px;
   overflow: auto;
   background: #fffaf2;

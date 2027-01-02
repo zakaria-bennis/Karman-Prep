@@ -78,6 +78,13 @@
   outline-offset: -3px;
 }
 
+/* under the mouse, a choice that is not the chosen one shows it can be pressed */
+@media (hover: hover) and (pointer: fine) {
+  .seg.seg button:hover:not([aria-checked="true"], :disabled) {
+    background: var(--over, color-mix(in srgb, var(--ink) 10%, transparent));
+  }
+}
+
 .seg.seg button:active:not([aria-checked="true"], :disabled) {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
 }

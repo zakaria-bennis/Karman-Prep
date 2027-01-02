@@ -1,20 +1,24 @@
 "use client";
 
-// Gives a portal's sheet what a phone expects of one: a grabber, a swipe down that closes it, the phone's Back that
-// closes it, and a page behind that does not scroll. Each portal has its own sheet, with its own look on a laptop;
-// this is the part they share. Two lines:
+// Gives a portal's sheet what every sheet needs. On a phone: a grabber, a swipe down that closes it and the phone's
+// Back that closes it. On every screen: the page behind stands still, the keyboard starts inside it and stays inside,
+// Escape closes the one on top, and the focus goes back to what opened it (useWindowKeys.ts). Two lines:
 //
-//   <motion.div ref={box} className={`${t.sheet} ${sheetPhone}`} role="dialog" ...>
+//   <motion.div className={`${sheetWide} ${sheetPhone}`} role="dialog" aria-modal="true" ...>
 //     <SheetPhone onClose={onClose} />        first inside the sheet, drawn only while it is open
 //
-// On a laptop it does nothing and shows nothing.
+// `sheetPhone`: it lies on a phone's bottom edge. `sheetWide`: from 700 up it is a window in the middle (DESIGN.md 16);
+// a sheet that keeps its own look on a laptop leaves that class out.
 import { useEffect, useRef, useState } from "react";
 import { BackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { shouldClose, swipeStarts } from "./sheetSwipe";
+import { useWindowKeys } from "./useWindowKeys";
 import s from "./sheetPhone.module.css";
 
 /** The class a sheet's box takes beside its own. */
 export const sheetPhone = s.phone;
+/** And from 700 up: a window in the middle. */
+export const sheetWide = s.wide;
 
 const PHONE = "(max-width: 699px)";
 /** Sheets open now: the page is let go when the last one closes. */
@@ -23,6 +27,7 @@ let open = 0;
 export function SheetPhone({ onClose }: { onClose: () => void }) {
   const grip = useRef<HTMLSpanElement>(null);
   const close = useRef(onClose);
+  useWindowKeys(grip, () => close.current());
   // drawn only once a sheet is open, in the browser; nothing it draws depends on this
   const [phone] = useState(
     () => typeof window !== "undefined" && !!window.matchMedia?.(PHONE).matches
@@ -34,7 +39,9 @@ export function SheetPhone({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const root = document.documentElement;
     open += 1;
-    root.setAttribute("data-sheet-open", "");
+    // "bar": a scroll bar that takes room (a mouse's) keeps it while it is away, so nothing shifts
+    if (open === 1)
+      root.setAttribute("data-sheet-open", window.innerWidth > root.clientWidth ? "bar" : "");
     return () => {
       open -= 1;
       if (open === 0) root.removeAttribute("data-sheet-open");

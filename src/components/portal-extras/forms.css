@@ -32,8 +32,8 @@
 .kp-select:focus-visible,
 .kp-textbtn:focus-visible,
 .kp-copy:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--ring-w) solid var(--focus-ink, var(--ink));
+  outline-offset: var(--ring-gap);
 }
 .kp-select option {
   color: #111;
