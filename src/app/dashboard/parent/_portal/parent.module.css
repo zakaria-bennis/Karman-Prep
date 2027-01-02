@@ -474,6 +474,11 @@
     font-size: 16px;
   }
 
+  /* an address in a sentence takes a whole fingertip, without moving the line */
+  .small a {
+    padding-block: 12px;
+  }
+
   /* who is opening is the name lit at the top; the page's glass stands where the words will */
   .opening {
     position: absolute;
@@ -508,7 +513,7 @@
 
 /* an area with nothing in it yet: on a phone it is as tall as its sentence, and the sentence reads at 16 */
 .empty {
-  display: contents;
+  display: grid;
 }
 
 @media (max-width: 699px) {
