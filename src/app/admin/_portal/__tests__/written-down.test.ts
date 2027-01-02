@@ -452,7 +452,7 @@ it("Today lists what was settled and what changed for a person, and not what was
   tables.admin_activity = (op) =>
     op.action === "select"
       ? {
-          data: ["role changed", "pay approved", "contact tag", "settled", "plan given"].map(
+          data: ["role changed", "pay approved", "contact tag", "settled", "retake given"].map(
             (action) => ({
               at: "2026-12-31T18:00:00Z",
               admin_id: TIA,
@@ -468,7 +468,7 @@ it("Today lists what was settled and what changed for a person, and not what was
     ["role changed", false],
     ["pay approved", true],
     ["settled", true],
-    ["plan given", false],
+    ["retake given", false],
   ]);
   // and which admin it was
   tables.users = () => ({ data: [tia] });

@@ -30,7 +30,7 @@ export function alertKind(type: string, subject: string, lines: readonly string[
 
 /** A lead's source in plain words. */
 export function leadWords(source: string): string {
-  if (source === "private") return "Asked for a call about Private";
+  if (source === "private") return "Asked for a free call";
   if (source === "school_call") return "A school asked for a call";
   if (source.startsWith("cohort-")) return "Applied for a cohort";
   if (source === "newsletter") return "Joined the newsletter";

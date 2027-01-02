@@ -55,18 +55,19 @@ export const CSV_HEADERS = [
  *  quotes inside quoted fields (`""` → `"`), CRLF line endings,
  *  blank lines, and trailing whitespace per cell. */
 export const parseCsv = (text: string): Record<string, string>[] =>
-  csvLines(text).map((l) => l.cells);
+  csvRows(text).map((l) => l.cells);
 
-/** The same, each with the line of the file it begins on. */
-export function csvLines(text: string): { cells: Record<string, string>; line: number }[] {
+/** The same, each with its row as a spreadsheet counts them: the headings are row 1, an empty row counts, and a
+ *  question whose text has several lines is one row. */
+export function csvRows(text: string): { cells: Record<string, string>; row: number }[] {
   const rows: string[][] = [];
-  const lines: number[] = [];
-  let line = 1;
-  let began = 1;
+  const at: number[] = [];
+  let count = 0;
   const keep = (r: string[]) => {
+    count++;
     if (r.some((v) => v.trim() !== "")) {
       rows.push(r);
-      lines.push(began);
+      at.push(count);
     }
   };
   let row: string[] = [];
@@ -74,7 +75,6 @@ export function csvLines(text: string): { cells: Record<string, string>; line: n
   let inQuotes = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (c === "\n" || (c === "\r" && text[i + 1] !== "\n")) line++;
     if (inQuotes) {
       if (c === '"' && text[i + 1] === '"') {
         field += '"';
@@ -87,15 +87,11 @@ export function csvLines(text: string): { cells: Record<string, string>; line: n
         row.push(field);
         field = "";
       } else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") {
-          i++;
-          line++;
-        }
+        if (c === "\r" && text[i + 1] === "\n") i++;
         row.push(field);
         field = "";
         keep(row);
         row = [];
-        began = line;
       } else field += c;
     }
   }
@@ -110,7 +106,7 @@ export function csvLines(text: string): { cells: Record<string, string>; line: n
     headers.forEach((h, i) => {
       obj[h] = (r[i] ?? "").trim();
     });
-    return { cells: obj, line: lines[n + 1] };
+    return { cells: obj, row: at[n + 1] };
   });
 }
 

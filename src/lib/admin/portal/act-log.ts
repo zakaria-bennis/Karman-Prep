@@ -31,10 +31,20 @@ async function personOf(who: Who): Promise<{ id: string | null; name: string }> 
     .eq(typeof who === "string" ? "id" : "clerk_id", typeof who === "string" ? who : who.clerk)
     .maybeSingle();
   const u = data as Row | null;
-  return {
-    id: u ? String(u.id) : typeof who === "string" ? who : null,
-    name: u ? fullName(u) : "someone",
-  };
+  if (!u) return { id: typeof who === "string" ? who : null, name: "someone" };
+  const name = fullName(u);
+  // a name that somebody else has too says which of them by the email
+  const same =
+    u.email && u.email !== name
+      ? await adb()
+          .from("users")
+          .select("id")
+          .eq("first_name", u.first_name ?? "")
+          .eq("last_name", u.last_name ?? "")
+          .neq("id", u.id)
+          .limit(1)
+      : null;
+  return { id: String(u.id), name: same?.data?.length ? `${name}, ${u.email}` : name };
 }
 
 /** One line about one or two people (users.id, or the sign-in id), named in the order they are given. */

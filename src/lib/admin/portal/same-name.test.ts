@@ -7,6 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => m.client }));
 import { calledIn, ofReport } from "./apart";
 import { loadGuaranteed } from "./claims";
 import { loadClass } from "./classes";
+import { logAbout } from "./act-log";
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const CLASS = id(9);
@@ -30,6 +31,7 @@ beforeEach(() => {
     "score_reports",
   ];
   m.client = memorySupabase({
+    admin_activity: [],
     ...Object.fromEntries(none.map((t) => [t, []])),
     users,
     cohorts: [{ id: CLASS, name: "Cohort", status: "forming", created_at: "2026-12-01T00:00:00Z" }],
@@ -66,4 +68,12 @@ it("in a list of rows, where one person may have two", () => {
   expect(rows.map(calledIn(rows, ofReport))).toEqual(["Liam", "Liam", "Ava", "On the report"]);
   rows.push(row("c", "Liam"));
   expect(rows.map(calledIn(rows, ofReport))[0]).toBe("Liam, a@example.com");
+});
+
+it("names one of two people of one name by the email in the admin's log, and nobody else", async () => {
+  for (const n of [1, 3]) await logAbout({ userId: id(8) }, "retake given", id(n), (who) => who);
+  const { data } = await (m.client as ReturnType<typeof memorySupabase>["client"])
+    .from("admin_activity")
+    .select("words");
+  expect((data as { words: string }[]).map((l) => l.words)).toEqual([SAID[0], SAID[2]]);
 });

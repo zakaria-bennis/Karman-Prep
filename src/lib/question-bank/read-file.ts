@@ -1,10 +1,10 @@
 /*
  * A file or a paste of questions, read for the import: what the import would refuse is said here, with its row, before
  * anything is called accepted. A row is counted as he finds it: in a list of questions the second one is row 2, in a
- * CSV it is the line of the file. Throws the words to show. Pure.
+ * CSV it is the row as a spreadsheet counts them. Throws the words to show. Pure.
  */
 import type { z } from "zod";
-import { csvLines, toBulkRows } from "./csv-parser";
+import { csvRows, toBulkRows } from "./csv-parser";
 import type { BulkImportRow } from "./bulk-import";
 
 const CHOICES = ["choice_a", "choice_b", "choice_c", "choice_d"] as const;
@@ -41,8 +41,8 @@ function fromJson(text: string): BulkImportRow[] {
 }
 
 function fromCsv(text: string): BulkImportRow[] {
-  const lines = csvLines(text);
-  return toBulkRows(lines.map((l) => l.cells)).map((row, i) => ({ ...row, row: lines[i].line }));
+  const rows = csvRows(text);
+  return toBulkRows(rows.map((l) => l.cells)).map((row, i) => ({ ...row, row: rows[i].row }));
 }
 
 export function readQuestions(

@@ -156,7 +156,10 @@ describe("the class days' windows", () => {
       fireEvent.change(screen.getByLabelText("How many classes"), { target: { value: none } });
       expect(screen.getByText("Still needs the number of classes.")).toBeTruthy();
     }
+    fireEvent.change(screen.getByLabelText("How many classes"), { target: { value: "500" } });
+    expect(screen.getByText("At most 18 classes at a time.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("How many classes"), { target: { value: "4" } });
+    expect(screen.queryByText(/At most/)).toBeNull();
     press("Add them");
     expect((await screen.findByRole("alert")).textContent).toBe("That time has passed.");
   });

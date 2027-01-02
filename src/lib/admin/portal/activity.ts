@@ -68,6 +68,7 @@ const LISTED: ReadonlySet<string> = new Set([
   "tutor taken away",
   "family linked",
   "family unlinked",
+  "retake given",
 ] satisfies OnlyKept[]);
 const KEPT: ReadonlySet<string> = new Set(ONLY_KEPT);
 

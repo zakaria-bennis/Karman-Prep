@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { logAbout } from "@/lib/admin/portal/act-log";
-import { classNames } from "@/lib/admin/portal/class-fit";
+import { classNames, dayWords } from "@/lib/admin/portal/class-fit";
 import { notProven, provenEmail } from "@/lib/auth/proven-email";
 import { adb, namesApart } from "@/lib/admin/portal/db";
 import { owesPay } from "@/lib/admin/portal/pay-owed";
@@ -131,19 +131,12 @@ export async function takeOutOfClass(input: unknown): Promise<PersonActionResult
         .is("left_at", null)
         .select("user_id");
       if (error) throw new Error(error.message);
-      if (data?.length) {
-        const { data: c } = await db
-          .from("cohorts")
-          .select("name")
-          .eq("id", cohortId)
-          .maybeSingle();
-        await logAbout(
-          admin,
-          "taken out of class",
-          userId,
-          (name) => `Took ${name} out of ${c?.name ?? "a class"}`
-        );
-      }
+      const { data: c } = await db.from("cohorts").select("name").eq("id", cohortId).maybeSingle();
+      const from = c?.name ?? "that class";
+      // moved or taken out since this page was opened, perhaps into another class: nobody was taken out now
+      if (!data?.length)
+        throw new Refused(`They are not in ${from} any more. Reload to see where they are.`);
+      await logAbout(admin, "taken out of class", userId, (name) => `Took ${name} out of ${from}`);
       return "Taken out of the class.";
     }
   );
@@ -267,7 +260,7 @@ const roleSchema = z.object({
  *  that its tutor is gone. */
 async function stillTeaches(userId: string): Promise<string | null> {
   const db = adb();
-  const [classes, given] = await Promise.all([
+  const [classes, given, workshops] = await Promise.all([
     db
       .from("cohorts")
       .select("name")
@@ -280,8 +273,16 @@ async function stillTeaches(userId: string): Promise<string | null> {
       .select("student_user_id")
       .eq("tutor_user_id", userId)
       .is("ended_at", null),
+    db
+      .from("live_events")
+      .select("starts_at")
+      .eq("kind", "workshop")
+      .eq("host_user_id", userId)
+      .is("cancelled_at", null)
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at"),
   ]);
-  const failed = classes.error ?? given.error;
+  const failed = classes.error ?? given.error ?? workshops.error;
   if (failed) throw new Error(failed.message);
   const open = ((classes.data ?? []) as Array<{ name: string }>).map((c) => c.name);
   const ids = ((given.data ?? []) as Array<{ student_user_id: string }>).map(
@@ -297,45 +298,80 @@ async function stillTeaches(userId: string): Promise<string | null> {
     names = [...namesApart((students.data ?? []) as Array<{ id: string }>).values()];
   }
   const all = new Intl.ListFormat("en-US");
+  const shows = ((workshops.data ?? []) as Array<{ starts_at: string }>).map((w) =>
+    dayWords(w.starts_at)
+  );
   const said = [
     open.length &&
       `They still teach ${all.format(open)}. In Classes, open each and press Change: give it to another tutor, or close it.`,
     ids.length &&
       `They are still the tutor of ${all.format(names.length ? names : ["a student"])}. Give each another tutor on their own page.`,
+    shows.length &&
+      `They still teach ${shows.length === 1 ? "the workshop of" : "workshops:"} ${shows.join("; ")}. In Workshops, pick someone else to teach, or call it off.`,
   ].filter(Boolean);
   return said.length ? said.join(" ") : null;
 }
 
-/** The class a student still sits in and the tutor they still have, by name, with the way on; null for neither. A
- *  finished class holds nobody. */
+/** The class a student still sits in, Karman's or their school's, and the tutor they still have, by name, with the way
+ *  on; null for none. A finished class, and one of a school that is closed, holds nobody. */
 async function stillLearns(userId: string): Promise<string | null> {
   const db = adb();
-  const [seats, given] = await Promise.all([
+  const [seats, given, atSchool] = await Promise.all([
     db.from("cohort_members").select("cohort_id").eq("user_id", userId).is("left_at", null),
     db
       .from("tutor_assignments")
       .select("tutor_user_id")
       .eq("student_user_id", userId)
       .is("ended_at", null),
+    db
+      .from("school_seats")
+      .select("class_id, school_id")
+      .eq("student_user_id", userId)
+      .is("removed_at", null),
   ]);
-  const unread = seats.error ?? given.error;
+  const unread = seats.error ?? given.error ?? atSchool.error;
   if (unread) throw new Error(unread.message);
   const sits = ((seats.data ?? []) as Array<{ cohort_id: string }>).map((m) => m.cohort_id);
   const tutor = ((given.data ?? []) as Array<{ tutor_user_id: string }>)[0]?.tutor_user_id;
+  const places = (atSchool.data ?? []) as Array<{ class_id: string; school_id: string }>;
   const none = Promise.resolve({ data: null, error: null });
-  const [classes, teacher] = await Promise.all([
+  const [classes, teacher, rooms, schools] = await Promise.all([
     sits.length
       ? db.from("cohorts").select("name, status, sat_date, ended_at, archived_at").in("id", sits)
       : none,
     tutor ? db.from("users").select("first_name, last_name").eq("id", tutor).maybeSingle() : none,
+    places.length
+      ? db
+          .from("school_classes")
+          .select("name, school_id, archived_at")
+          .in("id", [...new Set(places.map((p) => p.class_id))])
+      : none,
+    places.length
+      ? db
+          .from("schools")
+          .select("id, name, closed_at")
+          .in("id", [...new Set(places.map((p) => p.school_id))])
+      : none,
   ]);
-  const failed = classes.error ?? teacher.error;
+  const failed = classes.error ?? teacher.error ?? rooms.error ?? schools.error;
   if (failed) throw new Error(failed.message);
   type Sat = { name: string } & Parameters<typeof cohortEnded>[0];
   const open = ((classes.data ?? []) as Sat[])
     .filter((c) => !cohortEnded(c, centralDay()))
     .map((c) => c.name);
+  const runs = new Map(
+    ((schools.data ?? []) as Array<{ id: string; name: string; closed_at: string | null }>)
+      .filter((s) => !s.closed_at)
+      .map((s) => [s.id, s.name])
+  );
+  const taught = (
+    (rooms.data ?? []) as Array<{ name: string; school_id: string; archived_at: string | null }>
+  )
+    .filter((c) => !c.archived_at && runs.has(c.school_id))
+    .map((c) => `${c.name} at ${runs.get(c.school_id)}`);
   const said = [
+    taught.length &&
+      `They are still a student in ${new Intl.ListFormat("en-US").format(taught)}. Ask the school to take them out first.`,
     open.length &&
       `They are still a student in ${new Intl.ListFormat("en-US").format(open)}. Take them out under Work, Class.`,
     tutor &&

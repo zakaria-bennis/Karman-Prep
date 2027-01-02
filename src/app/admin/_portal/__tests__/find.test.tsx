@@ -74,7 +74,7 @@ it("finds a lead once, not one who is listed as a person, and an applicant", asy
       kind: "lead",
       id: "l2",
       title: "Dana Reed",
-      detail: "Asked for a call about Private, dana@example.com",
+      detail: "Asked for a free call, dana@example.com",
       href: "/admin/crm/l-l2",
     },
   ]);
