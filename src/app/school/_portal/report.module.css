@@ -192,21 +192,9 @@
   font-weight: inherit;
 }
 
-/* a heading is pressed to sort by it; on a phone it is the words alone */
+/* a heading sorts from a tablet up (below); on a phone and on paper it is its words, as a browser does not
+   repeat a button at the top of the next sheet */
 .sort {
-  position: relative;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  white-space: inherit;
-  pointer-events: none;
-}
-
-.sort svg,
-.printed {
   display: none;
 }
 
@@ -313,10 +301,22 @@
   }
 
   .sort {
+    position: relative;
+    display: inline-block;
     min-width: 44px;
     min-height: 44px;
-    pointer-events: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    white-space: inherit;
     cursor: pointer;
+  }
+
+  .printed {
+    display: none;
   }
 
   .sort:focus-visible {
@@ -418,14 +418,6 @@
   }
 
   /* the headings are on every sheet, and no row or square is cut between two; a class of 35 is two sheets */
-  .sort {
-    display: none;
-  }
-
-  .printed {
-    display: inline;
-  }
-
   .table thead th {
     padding-bottom: 6px;
   }

@@ -163,7 +163,9 @@ it("the edge of a field is 3 to 1 on the glass it stands on", () => {
 it("the report's headings stay in view on a wide screen, and are words on paper", () => {
   const css = sheet("report");
   expect(rule(css, ".table thead th[data-number]")).toContain("position: sticky");
-  expect(rule(css, ".printed")).toContain("display: inline");
+  // the words are hidden on a wide screen alone; the button is there and nowhere else
+  expect(css.indexOf("min-width: 720px")).toBeLessThan(css.indexOf(".printed"));
+  expect(rule(css, ".sort")).toContain("display: none");
 });
 
 it("the class board's question grows with the screen, on top of the teacher's own text size", () => {

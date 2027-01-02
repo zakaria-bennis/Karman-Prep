@@ -69,7 +69,7 @@ export function ReportTable({
                       <path d="M6.500 9.500L12 15l5.500-5.500" />
                     </svg>
                   </button>
-                  {/* a browser does not repeat a button at the top of the next sheet of paper */}
+                  {/* on a phone and on paper, its words alone */}
                   <span className={r.printed}>{c.label}</span>
                 </th>
               );
