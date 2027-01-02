@@ -176,6 +176,7 @@ export const APP_ROUTES: readonly string[] = [
   "/dev/level-check",
   "/dev/onboarding",
   "/dev/parent",
+  "/dev/phone-kit",
   "/dev/registration",
   "/dev/scenes",
   "/dev/shell",
