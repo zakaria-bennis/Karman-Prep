@@ -63,6 +63,7 @@ const stripe = vi.hoisted(() => ({
   subscriptions: { retrieve: vi.fn(), cancel: vi.fn(async () => ({})) },
   invoices: { list: vi.fn(async () => ({ data: [{}, {}] })) },
   paymentIntents: { retrieve: vi.fn() },
+  refunds: { list: vi.fn(async () => ({ data: [] as unknown[] })) },
   checkout: { sessions: { list: vi.fn(async () => ({ data: [{ id: "cs_deposit" }] })) } },
   invoicePayments: { list: vi.fn() },
   subscriptionSchedules: {
@@ -378,6 +379,20 @@ describe("a refund", () => {
     await onRefund(charge(9500, 9500));
     expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1");
     expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
+  });
+
+  it("the scholarship gives a Cohort's money back, and its student keeps the Cohort", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "cohort", term: "installments" },
+    });
+    const refund = { amount: 9500, status: "succeeded", metadata: { kind: "cohort_scholarship" } };
+    stripe.refunds.list.mockResolvedValueOnce({ data: [refund] });
+    await onRefund(charge(9500, 9500));
+    expect(db.writes).toEqual([]);
+    expect(told.refund).not.toHaveBeenCalled();
+    expect(alerts.sent[0].lines[1]).toBe(
+      "It is the scholarship, so the Cohort stays on the account."
+    );
   });
 
   it("a plan let go of its schedule: what it left behind is canceled too", async () => {

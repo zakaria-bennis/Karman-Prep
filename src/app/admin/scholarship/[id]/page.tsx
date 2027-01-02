@@ -6,6 +6,7 @@ import { z } from "zod";
 import { fullName } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { COHORT_SCHOLARSHIP } from "@/lib/marketing/offer";
+import { refundsAre } from "@/lib/scholarship/payout";
 import { centsToDollars, computePayoutSplit } from "@/lib/scholarship/payout-split";
 import {
   cohortClaims,
@@ -129,6 +130,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
             refund={centsToDollars(claim.refund_amount_cents ?? split.refundCents)}
             bonus={centsToDollars(claim.bonus_amount_cents ?? split.bonusCents)}
             refundId={claim.stripe_refund_id}
+            refunds={refundsAre()}
             transfer={
               claim.bonus_paid_on
                 ? {

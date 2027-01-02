@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type Stripe from "stripe";
 import { centsToDollars, computePayoutSplit } from "./payout-split";
 import {
   PayoutBlockedError,
-  assertStripeTestMode,
   isStripeTestKey,
+  refundsAre,
   runScholarshipRefund,
   type RefundClaim,
   type RefundProgress,
@@ -67,104 +67,118 @@ describe("computePayoutSplit", () => {
   });
 });
 
-describe("test-mode guard", () => {
-  it("accepts only test keys", () => {
+describe("whether a refund can be made here", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("always with a test key, and with a live one only once it is turned on", () => {
     expect(isStripeTestKey("sk_test_abc")).toBe(true);
     expect(isStripeTestKey("rk_test_abc")).toBe(true);
     expect(isStripeTestKey("sk_live_abc")).toBe(false);
     expect(isStripeTestKey(undefined)).toBe(false);
-    expect(() => assertStripeTestMode("sk_live_abc")).toThrow(PayoutBlockedError);
+    vi.stubEnv("SCHOLARSHIP_REAL_REFUNDS", "");
+    expect(refundsAre("sk_test_abc")).toBe("test");
+    expect(refundsAre("sk_live_abc")).toBe("off");
+    vi.stubEnv("SCHOLARSHIP_REAL_REFUNDS", "yes");
+    expect(refundsAre("sk_live_abc")).toBe("off");
+    vi.stubEnv("SCHOLARSHIP_REAL_REFUNDS", "on");
+    expect(refundsAre("sk_live_abc")).toBe("real");
   });
 });
 
 // ------------------------------------------------------------
-// A small in-memory Stripe for the refund.
+// A small in-memory Stripe: the payments, and the refunds of each.
 // ------------------------------------------------------------
 
-function fakeStripe(opts: { livemode?: boolean; owner?: string } = {}) {
-  const refunds: Stripe.Refund[] = [];
-  const calls = { refundCreates: 0, searches: 0 };
-  const pi = {
-    id: "pi_cohort1",
-    livemode: opts.livemode ?? false,
-    status: "succeeded",
-    amount_received: 99500,
-    currency: "usd",
-    metadata: opts.owner ? { user_id: opts.owner } : {},
-  };
+type Made = {
+  id: string;
+  payment_intent: string;
+  amount: number;
+  status: string;
+  metadata: object;
+};
+
+function fakeStripe(
+  paid: Record<string, number> = { pi_cohort1: 99500 },
+  opts: { live?: boolean; metadata?: Record<string, string>; failOn?: string } = {}
+) {
+  const refunds: Made[] = [];
+  const keys: (string | undefined)[] = [];
+  const at = { failOn: opts.failOn };
   const stripe: StripeLike = {
     paymentIntents: {
-      async retrieve() {
-        const refunded = refunds.reduce((s, r) => s + r.amount, 0);
+      async retrieve(id) {
+        const back = refunds
+          .filter((r) => r.payment_intent === id)
+          .reduce((n, r) => n + r.amount, 0);
         return {
-          ...pi,
-          latest_charge: { amount_refunded: refunded },
+          id,
+          livemode: opts.live ?? false,
+          status: "succeeded",
+          amount_received: paid[id],
+          metadata: opts.metadata ?? {},
+          latest_charge: { amount_refunded: back },
         } as unknown as Stripe.PaymentIntent;
-      },
-      async search() {
-        calls.searches += 1;
-        return { data: [pi as unknown as Stripe.PaymentIntent] };
       },
     },
     refunds: {
-      async list() {
-        return { data: refunds };
+      async list(params) {
+        const data = refunds.filter((r) => r.payment_intent === params.payment_intent);
+        return { data: data as unknown as Stripe.Refund[] };
       },
-      async create(params) {
-        calls.refundCreates += 1;
+      async create(params, options) {
+        if (at.failOn === params.payment_intent) throw new Error("no answer");
+        keys.push(options?.idempotencyKey);
         const r = {
           id: `re_${refunds.length + 1}`,
-          amount: params.amount,
+          payment_intent: String(params.payment_intent),
+          amount: params.amount!,
           status: "succeeded",
-          metadata: params.metadata,
+          metadata: params.metadata as object,
         };
-        refunds.push(r as unknown as Stripe.Refund);
+        refunds.push(r);
         return r as unknown as Stripe.Refund;
       },
     },
   };
-  return { stripe, calls };
+  return { stripe, refunds, keys, at };
 }
 
-const baseClaim: RefundClaim = {
+const claim: RefundClaim = {
   id: "11111111-1111-4111-8111-111111111111",
-  cohortId: "22222222-2222-4222-8222-222222222222",
   userId: "33333333-3333-4333-8333-333333333333",
   clerkId: "user_abc",
   stripePaymentIntentId: null,
-  stripeRefundId: null,
-  refundAmountCents: null,
 };
 
 describe("runScholarshipRefund", () => {
   const saved: RefundProgress[] = [];
-  const save = async (p: RefundProgress) => {
-    saved.push(p);
+  const args = {
+    claim,
+    shareCents: 150000,
+    cohortPriceCents: 99500,
+    save: async (p: RefundProgress) => void saved.push(p),
   };
-  let previousKey: string | undefined;
+  const inFull = { ...args, findPayments: async () => ["pi_cohort1"] };
+  const IN_PARTS = { pi_deposit: 9500, pi_1: 30000, pi_2: 30000, pi_3: 30000 };
+  const inParts = { ...args, findPayments: async () => Object.keys(IN_PARTS) };
 
   beforeEach(() => {
     saved.length = 0;
-    previousKey = process.env.STRIPE_SECRET_KEY;
-    process.env.STRIPE_SECRET_KEY = "sk_test_unit";
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_unit");
+    vi.stubEnv("SCHOLARSHIP_REAL_REFUNDS", "");
   });
-  afterEach(() => {
-    process.env.STRIPE_SECRET_KEY = previousKey;
-  });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("refunds $995 and leaves a $505 bonus for the bank transfer", async () => {
-    const { stripe, calls } = fakeStripe();
-    const split = await runScholarshipRefund({
-      stripe,
-      claim: baseClaim,
-      shareCents: 150000,
-      cohortPriceCents: 99500,
-      save,
+    const { stripe, refunds } = fakeStripe();
+    expect(await runScholarshipRefund({ ...inFull, stripe })).toEqual({
+      refundCents: 99500,
+      bonusCents: 50500,
     });
-    expect(split).toEqual({ refundCents: 99500, bonusCents: 50500 });
-    expect(calls).toMatchObject({ searches: 1, refundCreates: 1 });
+    expect(refunds).toHaveLength(1);
     expect(Object.assign({}, ...saved)).toMatchObject({
       stripePaymentIntentId: "pi_cohort1",
+      stripeLivemode: false,
       stripeRefundId: "re_1",
       refundAmountCents: 99500,
     });
@@ -172,36 +186,77 @@ describe("runScholarshipRefund", () => {
 
   it("refunds $750 and leaves no bonus for a two-way tie", async () => {
     const { stripe } = fakeStripe();
-    const split = await runScholarshipRefund({
-      stripe,
-      claim: baseClaim,
-      shareCents: 75000,
-      cohortPriceCents: 99500,
-      save,
+    expect(await runScholarshipRefund({ ...inFull, stripe, shareCents: 75000 })).toEqual({
+      refundCents: 75000,
+      bonusCents: 0,
     });
-    expect(split).toEqual({ refundCents: 75000, bonusCents: 0 });
   });
 
-  it("finds its own earlier refund instead of refunding twice", async () => {
-    const { stripe, calls } = fakeStripe();
-    const args = { stripe, claim: baseClaim, shareCents: 150000, cohortPriceCents: 99500, save };
-    await runScholarshipRefund(args);
-    const again = await runScholarshipRefund(args);
+  it("gives back every payment of a family that paid a deposit and the rest after it", async () => {
+    const { stripe, refunds } = fakeStripe(IN_PARTS);
+    expect(await runScholarshipRefund({ ...inParts, stripe })).toEqual({
+      refundCents: 99500,
+      bonusCents: 50500,
+    });
+    expect(refunds.map((r) => [r.payment_intent, r.amount])).toEqual(Object.entries(IN_PARTS));
+    expect(saved.at(-1)).toMatchObject({ stripeRefundId: "re_1", refundAmountCents: 99500 });
+  });
+
+  it("stopped halfway, sends only what is missing when it is tried again", async () => {
+    const fake = fakeStripe(IN_PARTS, { failOn: "pi_2" });
+    await expect(runScholarshipRefund({ ...inParts, stripe: fake.stripe })).rejects.toThrow();
+    expect(saved.at(-1)).toMatchObject({ refundAmountCents: 39500 });
+    fake.at.failOn = undefined;
+    const again = await runScholarshipRefund({ ...inParts, stripe: fake.stripe });
     expect(again).toEqual({ refundCents: 99500, bonusCents: 50500 });
-    expect(calls.refundCreates).toBe(1);
+    expect(fake.refunds.map((r) => r.amount)).toEqual([9500, 30000, 30000, 30000]);
+    // and once all is sent, nothing more
+    expect(await runScholarshipRefund({ ...inParts, stripe: fake.stripe })).toEqual(again);
+    expect(fake.refunds).toHaveLength(4);
+    expect(new Set(fake.keys).size).toBe(4);
   });
 
-  it("refuses live payments, payments of another student, and live keys", async () => {
-    const args = { claim: baseClaim, shareCents: 150000, cohortPriceCents: 99500, save };
-    await expect(
-      runScholarshipRefund({ ...args, stripe: fakeStripe({ livemode: true }).stripe })
-    ).rejects.toThrow(PayoutBlockedError);
-    await expect(
-      runScholarshipRefund({ ...args, stripe: fakeStripe({ owner: "someone-else" }).stripe })
-    ).rejects.toThrow("different student");
-    process.env.STRIPE_SECRET_KEY = "sk_live_nope";
-    await expect(runScholarshipRefund({ ...args, stripe: fakeStripe().stripe })).rejects.toThrow(
-      "test mode only"
+  it("never sends back again what was refunded for another reason", async () => {
+    const { stripe, refunds } = fakeStripe();
+    const other = { id: "re_0", payment_intent: "pi_cohort1", amount: 20000, metadata: {} };
+    refunds.push({ ...other, status: "succeeded" });
+    expect(await runScholarshipRefund({ ...inFull, stripe })).toEqual({
+      refundCents: 79500,
+      bonusCents: 70500,
+    });
+  });
+
+  it("takes the payment the admin pasted when none is found, and asks for it when there is none", async () => {
+    const none = { ...args, findPayments: async () => [] };
+    await expect(runScholarshipRefund({ ...none, stripe: fakeStripe().stripe })).rejects.toThrow(
+      "Paste the payment id"
     );
+    const { stripe, refunds } = fakeStripe();
+    await runScholarshipRefund({ ...none, stripe, paymentIntentOverride: "pi_cohort1" });
+    expect(refunds).toHaveLength(1);
+  });
+
+  it("refuses another student's payment", async () => {
+    for (const metadata of [{ user_id: "someone-else" }, { userId: "user_other" }] as Record<
+      string,
+      string
+    >[]) {
+      const { stripe, refunds } = fakeStripe(undefined, { metadata });
+      await expect(runScholarshipRefund({ ...inFull, stripe })).rejects.toThrow(
+        "different student"
+      );
+      expect(refunds).toHaveLength(0);
+    }
+  });
+
+  it("moves no real money while it is switched off, and can once it is on", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_unit");
+    const { stripe, refunds } = fakeStripe(undefined, { live: true });
+    await expect(runScholarshipRefund({ ...inFull, stripe })).rejects.toThrow(PayoutBlockedError);
+    expect(refunds).toHaveLength(0);
+    vi.stubEnv("SCHOLARSHIP_REAL_REFUNDS", "on");
+    await runScholarshipRefund({ ...inFull, stripe });
+    expect(refunds).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ stripeLivemode: true });
   });
 });

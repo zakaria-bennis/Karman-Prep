@@ -36,6 +36,8 @@ interface Props {
   refund: string;
   bonus: string;
   refundId: string | null;
+  /** What a refund made here moves (payout.ts): test money, real money, or nothing while it is switched off. */
+  refunds: "test" | "real" | "off";
   transfer: { paidOn: string; reference: string } | null;
   paidAt: string | null;
 }
@@ -153,35 +155,42 @@ export default function Decision(p: Props) {
       ) : p.status === "approved" && !refunded ? (
         <>
           <p>
-            Approved for {p.share}. First {p.refund} goes back to their card in Stripe (test mode
-            only). Whatever is left you send by bank transfer.
+            Approved for {p.share}. First {p.refund} goes back to the way they paid, through Stripe
+            {p.refunds === "test" && " (test mode, no real money)"}. Whatever is left you send by
+            bank transfer.
           </p>
           {p.payoutError && <Say tone="problem">Last time: {p.payoutError}</Say>}
-          <label className={ui.field}>
-            <span>Stripe payment id, only if it is not found by itself</span>
-            <input
-              className={ui.input}
-              value={paymentId}
-              placeholder="pi_"
-              autoComplete="off"
-              onChange={(e) => setPaymentId(e.target.value.trim())}
-            />
-          </label>
+          {p.refunds === "off" ? (
+            <p>The refund is switched off for now, so nothing can be sent from here yet.</p>
+          ) : (
+            <label className={ui.field}>
+              <span>Stripe payment id, only if it is not found by itself</span>
+              <input
+                className={ui.input}
+                value={paymentId}
+                placeholder="pi_"
+                autoComplete="off"
+                onChange={(e) => setPaymentId(e.target.value.trim())}
+              />
+            </label>
+          )}
           <div className={op.buttons}>
-            <button
-              type="button"
-              className={kit.go}
-              aria-busy={busy === "refund" || undefined}
-              onClick={() =>
-                go(
-                  "refund",
-                  () => actionPayScholarship({ claimId, paymentIntentId: paymentId }),
-                  "Refunded in Stripe test mode."
-                )
-              }
-            >
-              Refund {p.refund}
-            </button>
+            {p.refunds !== "off" && (
+              <button
+                type="button"
+                className={kit.go}
+                aria-busy={busy === "refund" || undefined}
+                onClick={() =>
+                  go(
+                    "refund",
+                    () => actionPayScholarship({ claimId, paymentIntentId: paymentId }),
+                    p.refunds === "test" ? "Refunded in Stripe test mode." : "Refunded."
+                  )
+                }
+              >
+                Refund {p.refund}
+              </button>
+            )}
             {canUndo && (
               <>
                 <button

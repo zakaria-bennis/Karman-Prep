@@ -28,6 +28,7 @@ import {
   saleText,
   type Buyer,
 } from "./alert-text";
+import { scholarshipPart } from "@/lib/scholarship/payout";
 import { alertOnce, buyerOf } from "./alerts";
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
 import { bankFailureRule, installmentRule, refundRule, type PaidFor } from "./rules";
@@ -441,6 +442,14 @@ export async function payerFor(bought: Bought, charge: Stripe.Charge): Promise<B
     : buyerOf(buyerId ?? userId, phone);
 }
 
+/** How much of a Cohort payment's refund is the scholarship. That money goes back after the class, and its student
+ *  keeps the Cohort. */
+async function scholarshipIn(charge: Stripe.Charge, planId: string): Promise<number> {
+  if (planId !== MARCH_PROGRAM.planId || charge.amount_refunded < charge.amount) return 0;
+  const { data } = await stripe.refunds.list({ charge: charge.id, limit: 100 });
+  return scholarshipPart(data);
+}
+
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
  *  founder is told either way. */
 export async function onRefund(charge: Stripe.Charge, before = 0) {
@@ -450,7 +459,12 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
   if (!bought) return;
   const { paidFor, what, planId, userId, subscriptionId, checkoutSession } = bought;
   if (paidFor === "hours") return onHoursRefund(charge, piId, userId, before);
-  const action = refundRule({ paidFor, amount: charge.amount, refunded: charge.amount_refunded });
+  const prize = await scholarshipIn(charge, planId);
+  const action = refundRule({
+    paidFor,
+    amount: charge.amount,
+    refunded: charge.amount_refunded - prize,
+  });
   if (action === "end-subscription" && subscriptionId) await endSubscription(subscriptionId);
   const gaveNothing =
     (action === "remove-grant" || action === "remove-grant-and-stop-installments") &&
@@ -468,6 +482,7 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+      ...(prize ? { effect: "It is the scholarship, so the Cohort stays on the account." } : {}),
       ...(gaveNothing
         ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
         : {}),
