@@ -19,3 +19,6 @@ export function reachOf(q: {
     return NO_STUDENT;
   return q.pool === "practice" ? "Live for practice" : "Held for exams";
 }
+
+/** How an import left a question. Here, and not with the lists: those carry every skill's name along. */
+export const STATUS_WORD = { ok: "Accepted", needs_review: "Needs review" } as const;

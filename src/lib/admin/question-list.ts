@@ -1,6 +1,7 @@
 // Which questions an admin list shows, kept in the page's address: the filters, the page, or one question by
 // its id. The bank holds tens of thousands, so a page is read at a time and the filters are asked of the
 // database, never worked out in the browser over the rows that happened to come.
+import { STATUS_WORD } from "./reach";
 import { CLUSTER_BY_DOMAIN, SAT_DOMAINS } from "@/lib/question-bank/taxonomy";
 
 /** Questions on one page. */
@@ -39,7 +40,7 @@ export const DOMAINS = [
   { value: NONE, label: "No domain" },
 ];
 
-export const STATUS_WORD = { ok: "Accepted", needs_review: "Needs review" } as const;
+export { STATUS_WORD };
 
 /** What became of a question, in a word or two. Out of the bank comes before anything else. A generated one goes by
  *  what the founder said of it in Review: it is in the bank from the moment it is made, so its status says nothing. */

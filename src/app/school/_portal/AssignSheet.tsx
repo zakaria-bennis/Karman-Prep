@@ -137,7 +137,10 @@ export default function AssignSheet({
       ? "Full-length practice test"
       : kind === "skill_practice"
         ? `Practice: ${names.get(skill ?? "")?.name ?? "pick a skill"}`
-        : `Area quiz: ${kit.domains.find((d) => d.id === domain)?.label ?? "pick an area"}`;
+        : domain
+          ? // the students' own name for it: this is the piece as they see it
+            `Domain quiz: ${kit.domains.find((d) => d.id === domain)?.label}`
+          : "Area quiz: pick an area";
   const math =
     kind === "skill_practice"
       ? names.get(skill ?? "")?.math

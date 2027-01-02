@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { kit } from "@/components/portal-kit/kit";
 import { DOUBLE_MS } from "./client";
-import { op } from "./opens";
+import op from "./opens.module.css";
 
 export const HOLD_MS = 7000;
 

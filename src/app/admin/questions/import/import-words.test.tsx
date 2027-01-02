@@ -32,10 +32,16 @@ beforeEach(() => {
 afterEach(cleanup);
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 const box = () => screen.getByLabelText<HTMLTextAreaElement>("CSV or JSON");
+// the rule is fetched with the first file, so the answer comes a moment after the press
+const parse = async () => {
+  const before = document.body.textContent;
+  press("Parse pasted CSV");
+  await waitFor(() => expect(document.body.textContent).not.toBe(before));
+};
 const paste = (rows: object[]) => {
   press("Paste CSV");
   fireEvent.change(box(), { target: { value: JSON.stringify(rows) } });
-  press("Parse pasted CSV");
+  return parse();
 };
 const result = (over: object) => ({
   inserted: 0,
@@ -50,7 +56,7 @@ it("says before, and in the result, that no student gets them until they are pub
   render(<BankImportClient />);
   expect(document.body).toHaveTextContent("no student gets them until they are published");
   expect(document.body).not.toHaveTextContent(/no lesson, so/);
-  paste([ROW]);
+  await paste([ROW]);
   expect(screen.getByText("Preview: 1 question")).toBeTruthy();
   expect(screen.getByText("1 question, none flagged")).toBeTruthy();
   m.import.mockResolvedValue(result({ inserted: 1, skipped_duplicates: 1 }));
@@ -67,15 +73,15 @@ it("says before, and in the result, that no student gets them until they are pub
 
 it("does not call a file imported when nothing came in", async () => {
   render(<BankImportClient />);
-  paste([ROW, ROW]);
+  await paste([ROW, ROW]);
   m.import.mockResolvedValue(result({ skipped_duplicates: 2 }));
   press("Import 2 questions");
   expect(await screen.findByRole("status")).toHaveTextContent("Nothing was imported");
 });
 
-it("names the row and the field that the import would refuse, before anything is called accepted", () => {
+it("names the row and the field that the import would refuse, before anything is called accepted", async () => {
   render(<BankImportClient />);
-  paste([ROW, { ...ROW, difficulty: undefined }]);
+  await paste([ROW, { ...ROW, difficulty: undefined }]);
   expect(screen.getByText("Row 2: difficulty is missing or not right.")).toBeTruthy();
   expect(screen.queryByText(/^Preview/)).toBeNull();
 });
@@ -87,31 +93,31 @@ it.each([
     "Row 2: choice_b is empty. A question with answers A to D needs all four.",
   ],
   [[{ ...ROW, correct_answer: "F" }], 'Row 1: the correct answer "F" is not A, B, C or D.'],
-])("names an answer that is missing or none of the four, and its row", (rows, said) => {
+])("names an answer that is missing or none of the four, and its row", async (rows, said) => {
   render(<BankImportClient />);
-  paste(rows);
+  await paste(rows);
   expect(screen.getByRole("alert")).toHaveTextContent(said);
   expect(screen.queryByText(/^Preview/)).toBeNull();
 });
 
-it("takes a level written as a number, and says broken JSON in plain words", () => {
+it("takes a level written as a number, and says broken JSON in plain words", async () => {
   render(<BankImportClient />);
-  paste([{ ...ROW, difficulty: 2 }]);
+  await paste([{ ...ROW, difficulty: 2 }]);
   expect(screen.getByText("Preview: 1 question")).toBeTruthy();
   fireEvent.change(box(), { target: { value: '[{"question_text": "What' } });
-  press("Parse pasted CSV");
+  await parse();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "This JSON is not whole. A quote, a comma or a bracket is missing or in the wrong place."
   );
 });
 
-it("calls a CSV's row by its line in the file, over blank lines and a question of two lines", () => {
+it("calls a CSV's row by its line in the file, over blank lines and a question of two lines", async () => {
   render(<BankImportClient />);
   press("Paste CSV");
   const head = "question_text,choice_a,choice_b,choice_c,choice_d,correct_answer,domain";
   const value = [head, "", '"Two', 'lines",1,2,3,4,A,algebra', "Next,1,,3,4,A,algebra"].join("\n");
   fireEvent.change(box(), { target: { value } });
-  press("Parse pasted CSV");
+  await parse();
   expect(screen.getByRole("alert")).toHaveTextContent("Row 5: choice_b is empty.");
 });
 

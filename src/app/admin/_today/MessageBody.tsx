@@ -8,7 +8,7 @@ import { useDraft } from "../_portal/draft";
 import { Held, useHeld } from "../_portal/held";
 import { saveLate } from "../_portal/late";
 import { LongText } from "../_portal/long";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import ui from "../_portal/admin.module.css";
 import { markHandled, sendReply } from "../messages/actions";
 import { keepOut, letThrough } from "../moderation/actions";

@@ -15,10 +15,9 @@
 import { useRef, useState } from "react";
 import { Upload, Download, Check, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { STATUS_WORD } from "@/lib/admin/question-list";
+import { STATUS_WORD } from "@/lib/admin/reach";
 import type { Subject } from "@/data/curriculum";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
-import { bulkImportRowSchema } from "@/app/admin/schemas";
 import { CSV_HEADERS as SHARED_CSV_HEADERS } from "@/lib/question-bank/csv-parser";
 import { readQuestions } from "@/lib/question-bank/read-file";
 
@@ -102,6 +101,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
     setResult(null);
     const text = await file.text();
     try {
+      const { bulkImportRowSchema } = await import("@/app/admin/schemas");
       setPreview(readQuestions(text, file.name.endsWith(".json"), bulkImportRowSchema, false));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");

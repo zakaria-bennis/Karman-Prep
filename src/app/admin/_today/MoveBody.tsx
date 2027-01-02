@@ -3,7 +3,7 @@
 // A tutor asks to move a session (src/lib/bookings/move-asks.ts): moved to the time they suggest, or left
 // where it is.
 import { kit } from "@/components/portal-kit/kit";
-import { op } from "../_portal/opens";
+import op from "../_portal/opens.module.css";
 import { useSure } from "../_portal/sure";
 import { Facts } from "./Facts";
 import { Problem, useSettle, type Done, type Of } from "./settle";

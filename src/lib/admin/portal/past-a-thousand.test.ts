@@ -93,7 +93,12 @@ describe("Schools", () => {
       school_id: i < 1969 ? "big" : "small",
       removed_at: null,
     }));
-    m.tables.school_classes = many(1100, (i) => ({ id: pad(i), school_id: "big" }));
+    m.tables.school_classes = many(1110, (i) => ({
+      id: pad(i),
+      school_id: "big",
+      // ten of them closed: they are not among the school's classes
+      archived_at: i < 1100 ? null : ago(0),
+    }));
   });
   it("counts every seat and class, and the last school's own", async () => {
     const c = (await schoolCounts())!;

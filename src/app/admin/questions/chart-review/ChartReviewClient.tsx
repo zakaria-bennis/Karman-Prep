@@ -25,7 +25,7 @@ import ui from "@/app/admin/_portal/admin.module.css";
 import { DOUBLE_MS, Sheet, useAsk } from "@/app/admin/_portal/client";
 import { holdSheet } from "@/app/admin/_portal/hold";
 import { leaving, useAskBeforeLeaving } from "@/app/admin/_portal/unsaved";
-import { op } from "@/app/admin/_portal/opens";
+import op from "@/app/admin/_portal/opens.module.css";
 import { kit } from "@/components/portal-kit/kit";
 import { WbPill } from "@/components/admin/workbench";
 import ChartFigure from "@/components/learn/ChartFigure";

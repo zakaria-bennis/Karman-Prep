@@ -10,7 +10,6 @@ import MathText from "@/components/learn/MathText";
 import { Empty, kit } from "@/components/portal-kit/kit";
 import { stemLine } from "@/lib/admin/math-line";
 import type { RejectedReview } from "@/lib/admin/portal/bank";
-import { listHref } from "@/lib/admin/question-list";
 import { OpenList, OpenRow, op, useLeave, usePress } from "../../_portal/opens";
 import { ui } from "../../_portal/ui";
 import t from "../bank.module.css";
@@ -89,10 +88,7 @@ function Body({ r, onGone }: { r: Rejected; onGone: () => void }) {
         >
           Bring it back
         </button>
-        <Link
-          className={kit.quiet}
-          href={listHref("/admin/questions/preview", { id: r.questionId })}
-        >
+        <Link className={kit.quiet} href={`/admin/questions/preview?id=${r.questionId}`}>
           Open its page
         </Link>
       </div>

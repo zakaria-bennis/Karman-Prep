@@ -29,7 +29,7 @@ import { useSure } from "@/app/admin/_portal/sure";
 import ui from "@/app/admin/_portal/admin.module.css";
 import { DOUBLE_MS, Sheet, longEnough, useAsk } from "@/app/admin/_portal/client";
 import ly from "@/app/admin/_portal/layers.module.css";
-import { op } from "@/app/admin/_portal/opens";
+import op from "@/app/admin/_portal/opens.module.css";
 import { kit } from "@/components/portal-kit/kit";
 import { acceptImported, rejectImported } from "./actions";
 import { SAT_DOMAINS, CLUSTER_BY_DOMAIN } from "@/lib/question-bank/taxonomy";

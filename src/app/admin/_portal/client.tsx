@@ -12,7 +12,7 @@ import { usePhone } from "@/app/school/_portal/usePhone";
 import { useStill } from "@/lib/painting/useStill";
 import { kit } from "@/components/portal-kit/kit";
 import { backAsks } from "./back";
-import { WINDOW_OPENS, holdSheet } from "./hold";
+import { DOUBLE_MS, WINDOW_OPENS, holdSheet } from "./hold";
 import ui from "./admin.module.css";
 import ly from "./layers.module.css";
 
@@ -114,9 +114,7 @@ export function Toast({ said }: { said: { ok: boolean; text: string } | null }) 
   );
 }
 
-/** The second half of a double press is never an answer: it lands on a question, or an Undo, that took the
- *  button's place under the finger and was not read yet. */
-export const DOUBLE_MS = 600;
+export { DOUBLE_MS };
 
 /** A question that opens in a window or a panel of its own, where a button beside it cannot ask by itself: `sure` runs
  *  the answer, unless it is the second half of the press that opened the question. All three stay the same between
@@ -195,8 +193,10 @@ export function useBackShuts(open: boolean, close: () => void) {
     closing.current = close;
   });
   const [on, setOn] = useState(false);
-  useEffect(() => setOn(open && phone && !backAsks()), [open, phone]);
-  useBackCloses(on, closing);
+  useEffect(() => {
+    if (phone) setOn(open && !backAsks());
+  }, [open, phone]);
+  useBackCloses(on && open && phone, closing);
   return phone;
 }
 

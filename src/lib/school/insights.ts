@@ -17,9 +17,12 @@ import { DOMAINS72, target72, type Domain72Levels } from "./skills72";
 
 export const DAY = 86_400_000;
 
-/** The one of the skills an answer counts toward, or null when the bridge files it nowhere. */
+/** The one of the skills an answer counts toward: its question's own, as the students' pages count it
+ *  (skills/own-levels.ts ownersOf), else where the bridge files the older id. Null when that is nowhere. */
 export function skillOfAnswer(a: PracticeAnswer): string | null {
-  return (a.subSkillId && filed(a.subSkillId)) || filed(a.skillId);
+  return (
+    (a.skill72 && filed(a.skill72)) || (a.subSkillId && filed(a.subSkillId)) || filed(a.skillId)
+  );
 }
 
 // a class's answers repeat a few hundred ids thousands of times: each is looked up once
