@@ -614,3 +614,42 @@
     gap: 5px;
   }
 }
+
+/* ---- a phone: every button as wide as its page and with the corners of every other, and no third
+   column of small words ---- */
+@media (max-width: 699px) {
+  .rewards .price,
+  .rewards .pass .price {
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .short {
+    justify-items: stretch;
+  }
+
+  .pair {
+    align-self: start;
+    width: 100%;
+  }
+
+  .pair > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  /* it stands last on the page, so what it grows by moves nothing */
+  .under {
+    justify-items: stretch;
+    width: 100%;
+    min-height: 112px;
+  }
+
+  .earned,
+  .records dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+}

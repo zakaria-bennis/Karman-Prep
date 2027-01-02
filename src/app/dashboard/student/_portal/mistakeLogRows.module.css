@@ -1,5 +1,6 @@
 /* The Mistake Log's rows and the preview of a question (MistakeLogRows.tsx). */
-.day h3 {
+/* .day twice: this wins over the page's own headings (.mistakes h3) in whatever order the files load */
+.day.day h3 {
   padding: 10px 6px 0;
   font-size: 14px;
 }
@@ -92,7 +93,7 @@
 }
 
 @container (min-width: 700px) {
-  .day h3 {
+  .day.day h3 {
     padding: 14px 10px 4px;
     font-size: 15px;
   }
@@ -137,6 +138,40 @@
   .item .preview {
     padding: 0 16px;
     font-size: 15px;
+  }
+}
+
+/* a phone: a question is two lines, its skill, then where and when. The skill says which domain it is of */
+@media (max-width: 599px) {
+  .day.day h3 {
+    padding: 12px 4px 2px;
+    font-size: 13px;
+  }
+
+  .item {
+    padding: 0 4px;
+  }
+
+  .open {
+    align-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 8px 0;
+  }
+
+  .item[data-q] .name small {
+    display: none;
+  }
+
+  .name small,
+  .when,
+  .when small {
+    font-size: 13px;
+  }
+
+  .item .preview {
+    padding: 0 12px;
+    font-size: 13px;
   }
 }
 

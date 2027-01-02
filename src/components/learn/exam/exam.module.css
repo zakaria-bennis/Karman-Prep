@@ -419,3 +419,76 @@ a.step:focus-visible {
   --tw-ring-offset-shadow: 0 0 #0000;
   --tw-ring-shadow: 0 0 #0000;
 }
+/* A phone: the quiet buttons are the main button's own shape and height */
+@media (max-width: 699.98px) {
+  .pane .quiet,
+  .sheet .quiet {
+    justify-content: center;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+}
+
+/* ---- a phone: the exam's and the level check's last screen (ending.module.css) ----
+   Nothing wider than the screen, one shape for every button, and no empty room between the parts. These stand here
+   and not in ending.module.css: a few lines more in that sheet, and the build cut the site's shared styles another
+   way for 46 pages (2027-01-02, scripts/build/check-page-weight.mjs). */
+@media (max-width: 699.98px) {
+  .pane[aria-labelledby="score"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px;
+  }
+  .pane[aria-labelledby="score"] > div:first-child {
+    gap: 20px;
+  }
+  .pane[aria-labelledby="score"] [data-part="press"] {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+  .pane[aria-labelledby="score"] span[data-sev] {
+    white-space: nowrap;
+  }
+  .pane[aria-labelledby="score"] :is([data-part="card"], [data-part="offer"]) {
+    padding: 16px;
+  }
+  .pane[aria-labelledby="score"] [data-part="card"] > ul {
+    gap: 8px;
+  }
+  .pane[aria-labelledby="score"] [data-part="card"] > ul > li {
+    padding-inline: 14px;
+  }
+  /* the fox stands beside nothing here: a smaller one, close to what he says */
+  .pane[aria-labelledby="score"] [data-part="talk"] {
+    gap: 8px;
+    padding: 16px;
+  }
+  .pane[aria-labelledby="score"] [data-part="talk"] > [aria-hidden] {
+    width: 72px;
+    height: 72px;
+  }
+  .pane[aria-labelledby="score"] [data-part="talk"] > [aria-hidden] svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+@media (max-width: 374px) {
+  .pane[aria-labelledby="score"] {
+    padding: 16px 12px;
+  }
+  /* the skill's name has the whole row; how many were missed and the button share the one under it */
+  .pane[aria-labelledby="score"] .step:has(> [data-part="press"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .pane[aria-labelledby="score"] .step:has(> [data-part="press"]) > span:has(> .stepName) {
+    display: contents;
+  }
+  .pane[aria-labelledby="score"] .step:has(> [data-part="press"]) .stepName {
+    grid-column: 1 / -1;
+  }
+  .pane[aria-labelledby="score"] .step:has(> [data-part="press"]) .stepName + span {
+    align-self: center;
+  }
+}

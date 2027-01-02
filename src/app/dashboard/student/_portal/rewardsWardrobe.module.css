@@ -303,3 +303,40 @@
     transform: none;
   }
 }
+
+/* ---- a phone: 44 to press on all of it, and nothing kept empty for things not won yet ---- */
+@media (max-width: 699px) {
+  .slots button,
+  .faces button,
+  .wardrobe .on button {
+    height: 44px;
+  }
+
+  .slots button {
+    font-size: 15px;
+  }
+
+  .on {
+    min-height: 44px;
+  }
+
+  .wardrobe .on button {
+    border-radius: 12px;
+  }
+
+  .wardrobe:has(.bare) .on {
+    display: none;
+  }
+
+  .wardrobe:has(.bare) .figure {
+    zoom: 0.8;
+  }
+
+  .wardrobe .thing {
+    border-radius: 12px;
+  }
+
+  .rack {
+    height: max(160px, calc(var(--win-h, 100dvh) - 612px));
+  }
+}

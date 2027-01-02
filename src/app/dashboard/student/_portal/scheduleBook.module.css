@@ -514,3 +514,46 @@
     text-align: center;
   }
 }
+
+@media (max-width: 699px) {
+  .week span {
+    font-size: 13px;
+  }
+
+  .day em {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .book .times button {
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .book .note {
+    height: 48px;
+    margin-top: 0;
+    border-radius: 12px;
+  }
+
+  .booked,
+  .shut {
+    border-radius: 12px;
+  }
+
+  .none > button {
+    width: 100%;
+  }
+}
+
+/* seven squares across the narrowest phones leave 35 for "10 AM" */
+@media (max-width: 379px) {
+  .day em {
+    font-size: 11px;
+  }
+
+  .book .times button {
+    font-size: 15px;
+  }
+}

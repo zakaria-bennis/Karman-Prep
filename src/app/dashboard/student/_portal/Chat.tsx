@@ -12,6 +12,7 @@ import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread }
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
+import { useChatKeyboard } from "./chatKeyboard";
 import { TabSkeleton } from "./TabSkeleton";
 import { useClerkWho } from "./play/useClerkWho";
 import { usePortalData } from "./portalData";
@@ -165,6 +166,8 @@ export default function Chat({
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  useChatKeyboard(root);
   // the chats are this account's, so they wait to know who is signed in; a browser that never loads the
   // sign-in script (an ad blocker) is still signed in by its cookie, and stops waiting (useClerkWho.ts)
   const { ready: known, who } = useClerkWho();
@@ -292,6 +295,7 @@ export default function Chat({
     );
   return (
     <div
+      ref={root}
       className={`${lib.library} ${styles.chat}`}
       data-alone={alone || undefined}
       data-open={onPhone ? "" : undefined}

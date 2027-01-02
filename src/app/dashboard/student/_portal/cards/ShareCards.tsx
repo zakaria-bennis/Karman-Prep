@@ -4,6 +4,8 @@
 // share menu, or is saved where there is none. Only cards they hold can be in it, and it says nothing else of them.
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { show } from "@/lib/flight/hold";
+import { SheetPull } from "../SheetPull";
 import { LEVELS, type Skill } from "../skills72";
 import { CARD_FILES, cardId, cardPicture } from "./card";
 import { CardPic } from "./CardPic";
@@ -54,11 +56,18 @@ async function paint(
   sheet: HTMLCanvasElement,
   chosen: Skill[],
   all: Skill[],
-  font: string
+  font: string,
+  /** Closed, or other cards picked since: the rest is not drawn. */
+  gone: () => boolean
 ): Promise<Blob | null> {
   const cards: (HTMLCanvasElement | HTMLImageElement)[] = [];
   // one at a time: they share the one canvas
-  for (const skill of chosen) cards.push(await drawn(engine, sheet, skill));
+  for (const skill of chosen) {
+    // a breath between two cards, so a press or a pull is answered while they are drawn
+    await new Promise((next) => setTimeout(next, 16));
+    if (gone()) return null;
+    cards.push(await drawn(engine, sheet, skill));
+  }
   const c = document.createElement("canvas");
   c.width = WIDTH;
   c.height = HEIGHT;
@@ -138,7 +147,10 @@ export function ShareCards({
     engine.current = { sheet, made };
     const el = box.current;
     if (el && !el.open) el.showModal();
+    // the ring behind holds still: the device draws the picture, and not both
+    const shown = show({}, "front");
     return () => {
+      shown();
       made.then(
         (m) => m.dispose(),
         () => {}
@@ -158,7 +170,8 @@ export function ShareCards({
       now?.sheet ?? document.createElement("canvas"),
       cards,
       all.current,
-      font
+      font,
+      () => gone
     )
       .then((blob) => {
         if (gone) return;
@@ -218,6 +231,7 @@ export function ShareCards({
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
       onKeyDown={(e) => e.stopPropagation()}
     >
+      <SheetPull onClose={() => box.current?.close()} />
       <div className={styles.box}>
         <button
           type="button"
@@ -229,7 +243,11 @@ export function ShareCards({
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <div className={styles.picture} data-busy={(!picture && !failed) || undefined}>
+        <div
+          className={styles.picture}
+          data-busy={(!picture && !failed) || undefined}
+          data-making={(!ready && !failed) || undefined}
+        >
           {picture && (
             // eslint-disable-next-line @next/next/no-img-element -- made here, in the browser
             <img
@@ -237,6 +255,7 @@ export function ShareCards({
               alt={`My skill cards: ${chosen.join(", ")}. ${tallyOf(skills)}. karmanprep.com`}
             />
           )}
+          <p role="status">{!ready && !failed && "Making your picture"}</p>
         </div>
         <div className={styles.pick}>
           <h2>Share your cards</h2>
@@ -264,14 +283,16 @@ export function ShareCards({
               );
             })}
           </ul>
-          <button
-            type="button"
-            className={`${kit.go} ${kit.start}`}
-            disabled={!ready}
-            onClick={send}
-          >
-            Share
-          </button>
+          <div className={styles.send}>
+            <button
+              type="button"
+              className={`${kit.go} ${kit.start}`}
+              disabled={!ready}
+              onClick={send}
+            >
+              Share
+            </button>
+          </div>
         </div>
       </div>
     </dialog>

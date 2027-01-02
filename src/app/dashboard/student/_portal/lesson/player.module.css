@@ -462,7 +462,7 @@
 
   .scroll {
     gap: 8px;
-    padding: 28px 18px 8px;
+    padding: 20px 18px 8px;
   }
 
   .scroll[data-try] {
@@ -470,11 +470,11 @@
   }
 
   .say {
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .ask {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .scroll > .piece {
@@ -550,8 +550,8 @@
 }
 
 /* a short screen has none to keep empty for what has not been said yet: the answers were cut in half over a blank
-   strip (found 2027-01-01) */
-@media (max-height: 620px) {
+   strip (found 2027-01-01). A phone in Safari is one of them: 664 tall, or 740 on the largest */
+@media (max-height: 620px), (max-width: 640px) and (max-height: 760px) {
   .said:empty {
     min-height: 0;
   }
@@ -559,6 +559,13 @@
   .foot:has(> .said:empty) {
     min-height: 0;
     row-gap: 0;
+  }
+
+  /* what is done in the middle keeps its place as those words come: the room they will take is left free above them,
+     and given up where the step needs it */
+  .card:has(.said:empty) .scroll:not([data-try])::after {
+    content: "";
+    flex: 0 1 74px;
   }
 }
 
