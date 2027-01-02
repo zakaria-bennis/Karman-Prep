@@ -448,7 +448,7 @@
 /* ten figures: five and five, as in the quiz, not two left over */
 @media (min-width: 940px) {
   .sheet {
-    width: 880px;
+    width: 860px;
   }
   .sheet ul {
     grid-template-columns: repeat(5, minmax(0, 1fr));

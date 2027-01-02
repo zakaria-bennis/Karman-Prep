@@ -120,3 +120,26 @@ test.describe("instant grading", () => {
     expect(errors).toEqual([]);
   });
 });
+
+// A tablet held upright has the height for both (founder, 2027-01-02: the calculator must not cover the question)
+test("on an upright iPad the calculator stands under the question, and both keep what they hold", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/?set=instant&q=math&calc=1");
+  await page.getByRole("radio").nth(1).click();
+  await page.getByRole("button", { name: "Toggle Karman calculator" }).click();
+  const calc = page.locator("[data-calculator-window]");
+  await expect(calc).toBeVisible();
+  const last = page.locator("[data-quiz-frame]:not([data-exiting]) [role=radio]").last();
+  await expect
+    .poll(async () => {
+      const [a, c] = [await last.boundingBox(), await calc.boundingBox()];
+      return !!a && !!c && a.y + a.height <= c.y;
+    })
+    .toBe(true);
+  // turned, it stays open, and the picked answer is still picked
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(calc).toBeVisible();
+  await expect(page.getByRole("radio").nth(1)).toHaveAttribute("aria-checked", "true");
+});

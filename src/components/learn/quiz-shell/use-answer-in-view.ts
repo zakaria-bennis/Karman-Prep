@@ -1,26 +1,28 @@
 "use client";
-// Graded beside a narrow question, the two panes become one, the passage above the question (use-panes.ts). The
-// page comes down to the answers then, so what was right is on screen without a scroll; a question that fits stays
-// where it is.
+// Graded, a question gives some of its width to the explanation: its lines wrap, and on a narrow screen its two panes
+// become one, the passage above the question (use-panes.ts). The page comes down to the answers then, so what was
+// right is on screen without a scroll; a question that fits stays where it is.
 import { useEffect, useRef, type RefObject } from "react";
 
 export function useAnswerInView(
   area: RefObject<HTMLElement | null>,
   questionKey: string,
-  joined: boolean,
+  graded: boolean,
   reduced: boolean
 ) {
-  const before = useRef({ questionKey, joined });
+  const before = useRef({ questionKey, graded });
   useEffect(() => {
     const was = before.current;
-    before.current = { questionKey, joined };
-    if (!joined || was.joined || was.questionKey !== questionKey) return;
+    before.current = { questionKey, graded };
+    if (!graded || was.graded || was.questionKey !== questionKey) return;
     let frame = 0;
     let width = 0;
     let still = 0;
     // the question draws in to the left first (quiz-shell.module.css, .frame): its lines are set when it stands still
     const settle = () => {
-      const scroll = area.current?.querySelector("[data-quiz-page='one']")?.parentElement;
+      const scroll = area.current?.querySelector(
+        "[data-quiz-page='one'], [data-quiz-page='right']"
+      )?.parentElement;
       if (!scroll) return;
       still = scroll.clientWidth === width ? still + 1 : 0;
       width = scroll.clientWidth;
@@ -37,5 +39,5 @@ export function useAnswerInView(
     };
     frame = requestAnimationFrame(settle);
     return () => cancelAnimationFrame(frame);
-  }, [area, questionKey, joined, reduced]);
+  }, [area, questionKey, graded, reduced]);
 }

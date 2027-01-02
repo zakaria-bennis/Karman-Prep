@@ -71,6 +71,29 @@
 [data-calculator-under] [data-quiz-page="one"] [data-ink-figure] {
   --figure-max-h: 18dvh;
 }
+/* a graph draws itself for the width it is given: told the small one, its numbers stay readable, where a large drawing
+   only scaled down had numbers of six pixels */
+:is(
+    [data-calculator-under],
+    [data-calc]:has([data-calculator-window][data-mode="docked"]),
+    [data-layout="wide"]
+  )
+  [data-quiz-page="one"]
+  [data-ink-figure] {
+  --figure-max-w: calc(var(--figure-max-h) * 1.45);
+}
+/* its note keeps the question's width, so a last word does not fall on a line of its own */
+:is(
+    [data-calculator-under],
+    [data-calc]:has([data-calculator-window][data-mode="docked"]),
+    [data-layout="wide"]
+  )
+  [data-quiz-page="one"]
+  [data-ink-figure]
+  figcaption {
+  margin-inline: -56px;
+  text-wrap: balance;
+}
 
 /* ---- answers that are tables or graphs ---- */
 /* Two by two, the lower pair was under the fold on a laptop and a tablet on its side. A page with the room sets all four
@@ -94,7 +117,7 @@
   padding: 24px;
 }
 [data-dialog-place]:is([data-dialog-place="facts"], [data-dialog-place="keys"]) > [role="dialog"] {
-  width: min(880px, 100%);
+  width: min(860px, 100%);
   max-height: 100%;
   margin-bottom: 0;
   padding: 22px 24px 24px;
@@ -145,7 +168,9 @@
 /* ---- the number keys on a tablet held upright ---- */
 /* A phone gives up the question's number and the bookmark to fit the keys; a tablet this tall has the room. */
 @media (min-height: 900px) {
-  [data-quiz-shell][data-layout="medium"]:has([data-answer-keys]) [data-quiz-column] > :first-child {
+  [data-quiz-shell][data-layout="medium"]:has([data-answer-keys])
+    [data-quiz-column]
+    > :first-child {
     max-height: none;
     margin-bottom: 18px;
     padding-bottom: 10px;

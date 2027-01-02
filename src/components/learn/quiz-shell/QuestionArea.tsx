@@ -108,7 +108,7 @@ export function QuestionArea({
   // and a tablet held upright show one pane, the passage above the question (founder, 2026-12-03).
   const split2 = !!passage && twoPanes;
   useLeadDrop(area, split2, [questionKey, split, !!aside]);
-  useAnswerInView(area, questionKey, !split2 && layout === "wide" && !!aside, reduced);
+  useAnswerInView(area, questionKey, layout === "wide" && !!aside, reduced);
 
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>
