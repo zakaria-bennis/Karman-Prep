@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { saveModePreference, saveThemePreference } from "@/app/appearance/actions";
 import { useWho } from "@/lib/auth/who";
 import { MotionConfigContext } from "framer-motion";
@@ -27,14 +36,34 @@ interface ThemeCtx {
   saving: boolean;
   notice: string;
 }
-const Ctx = createContext<ThemeCtx>({
+const PLAIN: ThemeCtx = {
   theme: "observatory",
   palette: SITE_THEMES[0],
   setTheme: () => {},
   toggleMode: () => {},
   saving: false,
   notice: "",
-});
+};
+/** The theme, for whoever asks (useTheme). The context hands down this one box and never another: it stands above
+ *  every page, and a context that changes while a page's code is still arriving makes React take the page the server
+ *  drew off the screen until the code is in, a second or more on a slow phone (phone speed, 2027-01-02). */
+class ThemeBox {
+  now = PLAIN;
+  private readers = new Set<() => void>();
+  tell(next: ThemeCtx) {
+    this.now = next;
+    this.readers.forEach((read) => read());
+  }
+  listen = (read: () => void) => {
+    this.readers.add(read);
+    return () => {
+      this.readers.delete(read);
+    };
+  };
+}
+const Ctx = createContext(new ThemeBox());
+// the server has no layout effects, and says so for each one it meets
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const storageKey = (id?: string) => `karman-theme:${id ?? "visitor"}`;
 const modeKey = (dark: boolean, id?: string) =>
   `karman-theme:last-${dark ? "dark" : "light"}:${id ?? "visitor"}`;
@@ -199,12 +228,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const remembered = findTheme(readStorage(modeKey(nextDark, user?.id)));
     setTheme(remembered?.dark === nextDark ? remembered.id : nextDark ? "observatory" : "ivory");
   };
+  const [box] = useState(() => new ThemeBox());
+  useBeforePaint(() => {
+    box.tell({ theme: palette.id, palette, setTheme, toggleMode, saving, notice });
+  });
   return (
-    <Ctx.Provider value={{ theme: palette.id, palette, setTheme, toggleMode, saving, notice }}>
+    <Ctx.Provider value={box}>
       <MotionConfigContext.Provider value={MOTION}>{children}</MotionConfigContext.Provider>
     </Ctx.Provider>
   );
 }
 export function useTheme(): ThemeCtx {
-  return useContext(Ctx);
+  const box = useContext(Ctx);
+  return useSyncExternalStore(
+    box.listen,
+    () => box.now,
+    () => PLAIN
+  );
 }

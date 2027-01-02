@@ -3,7 +3,7 @@
 // server has switched on. The answers are sent after the page has begun (speed round, 2026-12-27: the
 // layout used to wait for them before the loading frame could show). Until they are in, a quiz is guarded
 // and those parts are off, as when they cannot be read.
-import { useEffect, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { actionSawVerdicts } from "@/app/learn/question-ask-actions";
 import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
@@ -25,7 +25,9 @@ export function QuizTold({ told, children }: { told: Promise<Told>; children: Re
     let on = true;
     told.then(
       (t) => {
-        if (on) setNow(t);
+        // never urgent: an urgent change above a page whose code is still arriving makes React take the page the
+        // server drew off the screen, for a second or more on a slow phone (phone speed, 2027-01-02)
+        if (on) startTransition(() => setNow(t));
       },
       () => undefined
     );
