@@ -17,9 +17,9 @@
   font-size: 16px;
 }
 
-/* with room (the desktop rail): the folders at the left and the open one beside them. Set by the
-   screen itself, so the server's page is already laid out this way (first-paint.spec.ts) */
-@media (min-width: 960px) and (hover: hover) {
+/* with room (useRoom.ts, TWO_PANES): the folders at the left and the open one beside them. Set by the screen itself,
+   so the server's page is already laid out this way (first-paint.spec.ts) */
+@media (min-width: 960px), (min-width: 840px) and (min-height: 540px) {
   /* named twice to outweigh .library's own grid on the same box, as .settings[data-rail] did */
   .settings.settings {
     /* the folders are as wide whichever one is open: on Guarantee they drew in and back out */
@@ -32,11 +32,9 @@
     gap: 20px;
   }
 
-  /* the folders stay while a long folder is read */
-  .settings .sets {
-    position: sticky;
-    top: 16px;
-    align-self: start;
+  /* a wide iPad draws both, as a computer does (library.module.css hides the one a phone is not on) */
+  .settings.settings [data-panel][data-panel] {
+    display: grid;
   }
 
   /* a pane that asks for the rest of the screen (data-wide: the Guarantee advertisement's report) */
@@ -53,6 +51,22 @@
   .settings .folders button[data-here]::before,
   .settings .folders button[data-here] + button::before {
     display: none;
+  }
+}
+
+/* with a mouse a row needs no thumb's height: all the folders and Sign out stand on a laptop's screen */
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .settings .side {
+    --row: 48px;
+  }
+}
+
+/* the folders stay while a long folder is read, where the screen is tall enough for all of them */
+@media (min-width: 960px) and (min-height: 800px) and (hover: hover),
+  (min-width: 840px) and (min-height: 1000px) {
+  .settings .side {
+    position: sticky;
+    top: 16px;
   }
 }
 
@@ -882,7 +896,7 @@
   place-items: center;
   height: 44px;
   padding: 0 16px;
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--tray);
   font-weight: 600;
 }
@@ -959,11 +973,89 @@
 
   .settings .seg button {
     position: relative;
+    height: 44px;
   }
 
   .settings .seg button::after {
     content: "";
     position: absolute;
     inset: min(0px, calc(50% - 22px));
+  }
+}
+
+/* ---- a phone: a row that opens a folder says so, and every button is one line, 44 tall ---- */
+@media (max-width: 699px) {
+  .settings .folders button {
+    grid-template-columns: 24px minmax(0, 1fr) 8px;
+  }
+
+  .settings .folders button::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-top: 2px solid var(--soft);
+    border-right: 2px solid var(--soft);
+    border-radius: 1px;
+    rotate: 45deg;
+  }
+
+  .settings .seg button {
+    height: 44px;
+  }
+
+  .file b {
+    flex: none;
+    border-radius: 12px;
+  }
+
+  /* as wide as the screen leaves, however wide the phone draws a date's own field */
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin {
+    grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+  }
+
+  .field input {
+    min-width: 0;
+  }
+
+  .file span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* side by side while both fit whole; otherwise one under the other */
+  .sure {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sure > :is(p, .wide) {
+    flex: 1 0 100%;
+  }
+
+  .settings :is(.sure, .pair) :is(button, a) {
+    flex: 1 1 auto;
+    max-width: 100%;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .onward {
+    justify-self: stretch;
+  }
+
+  .scoreNote {
+    font-size: 16px;
+  }
+}
+
+/* a phone has no keyboard for its shortcuts: on its side too */
+@media (max-width: 639px), (max-height: 480px) and (pointer: coarse) {
+  .forKeys.forKeys {
+    display: none;
   }
 }

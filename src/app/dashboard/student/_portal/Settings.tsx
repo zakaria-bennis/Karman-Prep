@@ -2,7 +2,7 @@
 
 // Settings, inside the Account page (founder, 2026-11-18). Organized for a phone first: the student,
 // then the folders in three sets; a folder opens as a page of its own (the title names it and the
-// back pill leaves it). With room (the desktop rail) the folders stay at the left and the open one
+// back pill leaves it). With room (useRoom.ts: a computer, a wide iPad) the folders stay at the left and the open one
 // is beside them. What is inside each folder: SettingsPanes.tsx and the files it lists. Scholarship
 // shows for Cohort students, and after the Cohort for a student who bought it (visibility only); Calendar sync for the taught plans, whose sessions the feed carries.
 import { motion } from "framer-motion";
@@ -23,11 +23,12 @@ import { useBackSteps } from "./backSteps";
 import { NAMES, askedFolder, hasCohort, hasGuarantee, setsFor } from "./settingsFolders";
 import styles from "./settings.module.css";
 import { useStill } from "@/lib/painting/useStill";
+import { TWO_PANES, useRoom } from "./useRoom";
 
 const IN = { type: "spring", stiffness: 460, damping: 36, mass: 1 } as const;
 
 export default function Settings({
-  rail,
+  rail: computer,
   folder,
   onTrail,
   ...props
@@ -38,6 +39,9 @@ export default function Settings({
   folder?: string | null;
   onTrail: (trail: Trail | null) => void;
 }) {
+  const room = useRoom(TWO_PANES);
+  /** The folders and the open one side by side; null until the screen is known. */
+  const rail = computer === null ? null : computer || room === true;
   const s = useSettings();
   const unsaved = useSettingsFailed();
   const real = usePortalData();

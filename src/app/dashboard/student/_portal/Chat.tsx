@@ -3,8 +3,8 @@
 // Chat (founder, 2026-11-16; his answers are in the project's notes; the messages are kept in
 // chatStore.ts). A Cohort student has Announcements, the class chat, their tutor, and any classmate
 // they write to. A Private student has their tutor only, so there is no list.
-// With room, the chats are listed at the left and the open one is at the right. On a phone the list
-// has the page, and a chat opened from it takes the page, with the way back in the title row.
+// With room (useRoom.ts), the chats are listed at the left and the open one is at the right, on a wide iPad as on a
+// computer. On a phone the list has the page, and a chat opened from it takes the page, with the way back in the title row.
 import gsap from "gsap";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChatThread, { ClosedLine, Face, Here, TutorTag, gist } from "./ChatThread";
@@ -12,8 +12,10 @@ import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread }
 import { connectLive } from "./chatLive";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
+import { useChatKeyboard } from "./chatKeyboard";
 import { TabSkeleton } from "./TabSkeleton";
 import { useClerkWho } from "./play/useClerkWho";
+import { TWO_PANES, useRoom } from "./useRoom";
 import { usePortalData } from "./portalData";
 import styles from "./chat.module.css";
 import { Karman } from "@/components/portal/karman/Karman";
@@ -130,7 +132,7 @@ function Row({
 }
 
 export default function Chat({
-  rail,
+  rail: computer,
   alone,
   onTrail,
   openWith = null,
@@ -155,6 +157,8 @@ export default function Chat({
   /** A chat that is not one of these, open in their place: a parent's. `close` shows these again. */
   beside?: { name: string; pane: ReactNode; close: () => void } | null;
 }) {
+  const room = useRoom(TWO_PANES);
+  const rail = computer || room === true;
   const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const portal = usePortalData();
@@ -165,6 +169,8 @@ export default function Chat({
   // the first read failed: said with a way to read again (attempt), never "No chats yet"
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  useChatKeyboard(root);
   // the chats are this account's, so they wait to know who is signed in; a browser that never loads the
   // sign-in script (an ad blocker) is still signed in by its cookie, and stops waiting (useClerkWho.ts)
   const { ready: known, who } = useClerkWho();
@@ -292,6 +298,7 @@ export default function Chat({
     );
   return (
     <div
+      ref={root}
       className={`${lib.library} ${styles.chat}`}
       data-alone={alone || undefined}
       data-open={onPhone ? "" : undefined}

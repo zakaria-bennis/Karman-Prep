@@ -136,7 +136,7 @@
 
 .card .months button small {
   color: var(--soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -276,4 +276,31 @@
   color: var(--soft);
   font-size: 15px;
   font-weight: 600;
+}
+
+/* ---- a phone: words at the portal's own sizes, and the quiet way out as easy to press ---- */
+@media (max-width: 560px) {
+  .line {
+    font-size: 16px;
+  }
+
+  .card .months button b,
+  .when legend {
+    font-size: 16px;
+  }
+
+  .card .months button small {
+    font-size: 13px;
+  }
+
+  .card .go {
+    height: 52px;
+    border-radius: 12px;
+  }
+
+  .card .later {
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
 }

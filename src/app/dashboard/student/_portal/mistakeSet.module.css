@@ -94,3 +94,38 @@
     min-height: 210px;
   }
 }
+
+/* a phone: the set is one short card, so the list under it shows more than two rows */
+@media (max-width: 599px) {
+  .set {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .set h2 {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  .set p {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-wrap: balance;
+  }
+
+  .set small {
+    font-size: 13px;
+  }
+
+  .set[data-none] {
+    min-height: 120px;
+  }
+
+  .fan {
+    --w: 62px;
+  }
+
+  .fan > span + span {
+    margin-left: -49px;
+  }
+}

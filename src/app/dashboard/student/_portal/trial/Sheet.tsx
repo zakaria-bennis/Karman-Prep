@@ -6,6 +6,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStill } from "@/lib/painting/useStill";
+import { SheetPull } from "../SheetPull";
 import styles from "./trial.module.css";
 
 const UP = { type: "spring", stiffness: 420, damping: 38, mass: 1 } as const;
@@ -91,6 +92,7 @@ export function Sheet({
             transition={still ? STILL : UP}
             onClick={(e) => e.stopPropagation()}
           >
+            <SheetPull onClose={onClose} />
             {children}
           </motion.section>
         </motion.div>

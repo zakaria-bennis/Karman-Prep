@@ -252,14 +252,6 @@ export function StudentPicture() {
           stroke="#c98f70"
         />
       </g>
-      {/* two small glints by the diploma */}
-      <path
-        d="M216 52l1.600 4 4 1.600-4 1.600-1.600 4-1.600-4-4-1.600 4-1.600ZM150 8l1.200 3 3 1.200-3 1.200-1.200 3-1.200-3-3-1.200 3-1.200Z"
-        fill="#fffaf3"
-        stroke={LINE}
-        strokeWidth="0.700"
-        className="rs-pic-glint"
-      />
     </Painted>
   );
 }

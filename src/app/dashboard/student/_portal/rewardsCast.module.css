@@ -27,7 +27,7 @@
 
 /* the page to itself on a tablet or a phone on its side: two rows, where four left small faces in huge squares and
    half of them under the menu bar */
-@media (min-width: 700px) and (not ((min-width: 960px) and (hover: hover))) {
+@media (min-width: 700px) and (max-width: 959px) {
   .grid {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }

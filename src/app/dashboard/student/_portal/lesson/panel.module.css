@@ -12,6 +12,13 @@
   min-height: 420px;
 }
 
+/* a phone, under the film: as tall as the button and the two rows that come, so what follows keeps its place */
+@media (max-width: 699px) {
+  .waiting[data-under] {
+    min-height: 184px;
+  }
+}
+
 .missing {
   padding: 12px;
   opacity: 0.8;
@@ -299,5 +306,26 @@
 @media (max-width: 520px) {
   .inside {
     padding-left: 12px;
+  }
+}
+
+/* a phone: the picture leaves room for what it is about, and the steps stand close enough to be one list */
+@media (max-width: 699px) {
+  .top {
+    gap: 12px;
+  }
+
+  .figure:has(> svg) {
+    width: min(100%, 232px);
+  }
+
+  .parts button {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+
+  .tick {
+    width: 40px;
+    height: 40px;
   }
 }

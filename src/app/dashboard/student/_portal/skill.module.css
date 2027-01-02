@@ -305,3 +305,46 @@
     transition: none;
   }
 }
+
+/* ---- a phone: its three sizes of words, what the last set and the coins say on one line each, and the other ways
+   spaced as the lesson's rows are ---- */
+@media (max-width: 699px) {
+  .level {
+    gap: 16px;
+    padding: 20px var(--pad) var(--pad);
+  }
+
+  .stand > p {
+    font-size: 16px;
+  }
+
+  .trail small {
+    font-size: 13px;
+  }
+
+  .facts {
+    padding: 12px 16px;
+  }
+
+  .last,
+  .coins {
+    gap: 4px;
+  }
+
+  .last b,
+  .coins b {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .more {
+    gap: 0;
+    padding-block: 8px;
+  }
+
+  .page .row {
+    gap: 12px;
+    min-height: 64px;
+    padding: 8px 12px;
+  }
+}

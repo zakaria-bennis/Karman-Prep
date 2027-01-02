@@ -213,15 +213,16 @@
 }
 
 /* with room: the things take most of the width, and both panes are as tall as the screen leaves */
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) and (hover: hover), (min-width: 960px) and (orientation: landscape) {
   .wardrobe {
+    --tall: calc(var(--win-h, 100dvh) - 88px);
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     align-items: stretch;
   }
 
   .things,
   .fitting {
-    height: calc(var(--win-h, 100dvh) - 88px);
+    height: var(--tall);
     min-height: 420px;
   }
 
@@ -231,9 +232,19 @@
   }
 }
 
-/* a phone, and a tablet on its side: the character on top, small, and the things under it in a pane that scrolls
+/* an iPad's bottom bar has its own room (chat.module.css, --tall) */
+@media (min-width: 960px) and (hover: none) and (orientation: landscape) {
+  .wardrobe {
+    --tall: calc(
+      var(--win-h, 100dvh) - 54px - 88px - max(16px, env(safe-area-inset-top, 0px)) -
+        max(12px, env(safe-area-inset-bottom, 0px))
+    );
+  }
+}
+
+/* a phone, and a tablet held upright: the character on top, small, and the things under it in a pane that scrolls
    inside */
-@media (max-width: 959px), (hover: none) {
+@media (max-width: 959px), (hover: none) and (orientation: portrait) {
   .fitting {
     order: -1;
     gap: 8px;
@@ -275,6 +286,18 @@
   }
 }
 
+/* upright, the character has the room to be seen */
+@media (min-width: 700px) and (max-width: 959px),
+  (min-width: 960px) and (hover: none) and (orientation: portrait) {
+  .figure {
+    zoom: 1;
+  }
+
+  .rack {
+    height: max(150px, calc(var(--win-h, 100dvh) - 680px));
+  }
+}
+
 /* a finger gets a 44 tall press area round the smaller buttons (34 to 40 tall); one already 44 tall
    does not grow. The five places get theirs from the Library's filter rule (library.module.css). */
 @media (pointer: coarse) {
@@ -301,5 +324,42 @@
 
   .wardrobe .thing:active {
     transform: none;
+  }
+}
+
+/* ---- a phone: 44 to press on all of it, and nothing kept empty for things not won yet ---- */
+@media (max-width: 699px) {
+  .slots button,
+  .faces button,
+  .wardrobe .on button {
+    height: 44px;
+  }
+
+  .slots button {
+    font-size: 15px;
+  }
+
+  .on {
+    min-height: 44px;
+  }
+
+  .wardrobe .on button {
+    border-radius: 12px;
+  }
+
+  .wardrobe:has(.bare) .on {
+    display: none;
+  }
+
+  .wardrobe:has(.bare) .figure {
+    zoom: 0.8;
+  }
+
+  .wardrobe .thing {
+    border-radius: 12px;
+  }
+
+  .rack {
+    height: max(160px, calc(var(--win-h, 100dvh) - 612px));
   }
 }

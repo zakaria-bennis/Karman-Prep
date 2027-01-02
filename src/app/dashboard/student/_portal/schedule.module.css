@@ -152,7 +152,7 @@
   gap: 7px;
   height: 40px;
   padding: 0 16px 0 13px;
-  border-radius: 20px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--tint) 20%, transparent);
   box-shadow: inset 0 0 0 1px var(--lens-edge);
   font-size: 15px;
@@ -190,7 +190,7 @@
 .schedule .danger {
   height: 40px;
   padding: 0 18px;
-  border-radius: 20px;
+  border-radius: 12px;
   background: #d83a4a;
   color: #fff;
   font-size: 15px;
@@ -216,7 +216,7 @@
   overflow: hidden;
 }
 
-.sync[data-float] {
+.sync[data-calendar-offer="floats"] {
   position: fixed;
   z-index: 7;
   top: max(16px, env(safe-area-inset-top));
@@ -227,7 +227,7 @@
   background: color-mix(in srgb, var(--glass) 55%, var(--paper, #fbf6ee));
 }
 
-:global([data-kp-mode="dark"]) .sync[data-float] {
+:global([data-kp-mode="dark"]) .sync[data-calendar-offer="floats"] {
   --paper: #171a2a;
 }
 
@@ -446,6 +446,12 @@
   color: #fffdf8;
 }
 
+/* as wide as its longest count, "in 59m 59s": a digit fewer never moves the buttons beside it */
+.join small[data-ticks] {
+  min-width: 10ch;
+  text-align: left;
+}
+
 .join small {
   font-size: 13px;
   font-weight: 700;
@@ -542,19 +548,89 @@
   grid-area: list;
 }
 
+/* the page is one column of parts on a phone, and two beside each other on a tablet: these two hold the parts only
+   where each is a column of its own */
+.aside,
+.main {
+  display: contents;
+}
+
 @media (min-width: 960px) {
   .schedule.schedule {
-    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    grid-template-columns: clamp(300px, 30%, 400px) minmax(0, 1fr);
+    grid-template-areas: "aside main";
+  }
+
+  .schedule.schedule:has(> .sync) {
     grid-template-areas:
-      "left pane"
-      "next pane"
-      "list pane";
-    grid-template-rows: auto auto 1fr;
+      "sync sync"
+      "aside main";
+  }
+
+  /* the hours and the next session, and beside them booking with the sessions under it */
+  .aside,
+  .main {
+    display: grid;
+    grid-area: aside;
+    gap: var(--pad);
+    align-content: start;
+    min-width: 0;
+  }
+
+  .main {
+    grid-area: main;
+  }
+
+  .schedule .aside > *,
+  .schedule .main > * {
+    grid-area: auto;
   }
 
   .pane {
     padding: 22px;
   }
+}
+
+/* a large screen: the sessions are a column of their own, and the booking is no wider than it needs */
+@media (min-width: 1600px) {
+  .main {
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 24%, 440px);
+    align-items: start;
+  }
+}
+
+/* under the calendar offer, while it is there; on a wider screen the offer stands beside the page */
+@media (min-width: 1600px) and (max-width: 2200px) {
+  :global(.kp-shell:has(> [data-calendar-offer="floats"])) .list {
+    margin-top: 176px;
+  }
+}
+
+/* the offer at the top of a tablet's page is one line, and not three bars across it */
+@media (min-width: 700px) {
+  .sync[data-calendar-offer="first"] {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+  }
+
+  .sync.sync[data-calendar-offer="first"] button {
+    width: auto;
+  }
+}
+
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .sync.sync button[data-quiet],
+  .schedule .move,
+  .schedule .cancel,
+  .schedule .danger {
+    height: 44px;
+  }
+}
+
+/* the small window beside a day of the calendar lies over the sessions under it */
+.pane:has([data-told]) {
+  position: relative;
+  z-index: 2;
 }
 
 /* a tablet: the hours and the next session side by side, booking under them */
@@ -602,9 +678,9 @@
   }
 }
 
-/* on a phone Join has the card's whole width, and Move and Cancel share the row under it, so
+/* on a phone, and in a narrow column beside the booking, Join has the card's whole width, and Move and Cancel share the row under it, so
    Cancel never drops to a row of its own */
-@media (max-width: 520px) {
+@media (max-width: 520px), (min-width: 960px) and (max-width: 1299px) {
   .schedule .acts .join {
     flex: 1 1 100%;
     justify-content: center;
@@ -614,5 +690,60 @@
   .schedule .acts .cancel {
     flex: 1 1 0;
     justify-content: center;
+  }
+}
+
+/* ---- a phone: one line and 44 to press on every button, corners as everywhere ---- */
+@media (max-width: 699px) {
+  .sync {
+    padding-bottom: 6px;
+  }
+
+  .sync.sync button {
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .sync.sync button[data-quiet] {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .schedule .quiet {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  /* under a row of the list: Move and Cancel share its width */
+  .schedule .changes :is(.move, .cancel),
+  .schedule .ask :is(.danger, .quiet) {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .schedule .ask .quiet {
+    box-shadow: inset 0 0 0 1px var(--lens-edge);
+    color: inherit;
+  }
+
+  .ask p,
+  .changes small {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Join is open, or opens within minutes: its card is the first thing on the page */
+  .schedule.schedule:has(.join:not(:disabled)) {
+    grid-template-areas: "next" "sync" "left" "pane" "list";
+  }
+
+  .schedule.schedule:not(:has(> .sync)):has(.join:not(:disabled)) {
+    grid-template-areas: "next" "left" "pane" "list";
   }
 }

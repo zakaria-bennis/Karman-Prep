@@ -209,8 +209,8 @@
 
 @media (max-width: 599px) {
   .streak {
-    --big: 0.8;
-    min-height: 160px;
+    --big: 0.7;
+    min-height: 132px;
     padding: 12px 18px 14px;
   }
 }

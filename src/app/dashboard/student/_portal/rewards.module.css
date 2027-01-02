@@ -143,7 +143,7 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-@media (min-width: 960px) and (hover: hover) {
+@media (min-width: 960px) {
   .rewards {
     --purse-gap: 16px;
   }
@@ -465,15 +465,15 @@
 
 /* with room: coins at the left, the box and the passes in the middle, the characters at the right,
    all the same height */
-@media (min-width: 1200px) and (hover: hover) {
+@media (min-width: 1200px) {
   .rewards {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, 1.1fr);
     align-items: stretch;
   }
 }
 
-/* a narrower desktop: the box and the passes on top, coins and characters side by side under them */
-@media (min-width: 960px) and (max-width: 1199px) and (hover: hover) {
+/* a narrower desktop, and an iPad: the box and the passes on top, coins and characters side by side under them */
+@media (min-width: 960px) and (max-width: 1199px) {
   .rewards {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
@@ -488,9 +488,45 @@
     grid-area: 3 / 1 / auto / -1;
   }
 
+  /* the box at the left, and beside it the passes with the glass under them: the glass stood under the box, with a
+     hole beside it */
+  .middle > :first-child > * {
+    grid-row: 1 / span 2;
+  }
+
+  .middle > :last-child > * {
+    grid-column: 2;
+  }
+
   .rewards > .left,
   .rewards > .cast {
     grid-row: 4;
+  }
+}
+
+/* a wide iPad draws every piece, as a computer does (useRoom.ts; library.module.css hides all but the one a phone is
+   on, and only on a computer hides the names of the pages) */
+@media (min-width: 960px) and (hover: none) {
+  .rewards.rewards .tabs {
+    display: none;
+  }
+
+  .rewards.rewards [data-panel][data-panel] {
+    display: contents;
+  }
+
+  .rewards.rewards .passes[data-panel][data-panel] {
+    display: grid;
+  }
+
+  .rewards.rewards > :is(.left, .middle, .cast)[data-panel][data-panel] {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1199px) and (hover: none) {
+  .rewards.rewards > .middle[data-panel][data-panel] {
+    display: grid;
   }
 }
 
@@ -612,5 +648,44 @@
   .rewards .pass .price {
     padding: 0 10px;
     gap: 5px;
+  }
+}
+
+/* ---- a phone: every button as wide as its page and with the corners of every other, and no third
+   column of small words ---- */
+@media (max-width: 699px) {
+  .rewards .price,
+  .rewards .pass .price {
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .short {
+    justify-items: stretch;
+  }
+
+  .pair {
+    align-self: start;
+    width: 100%;
+  }
+
+  .pair > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  /* it stands last on the page, so what it grows by moves nothing */
+  .under {
+    justify-items: stretch;
+    width: 100%;
+    min-height: 112px;
+  }
+
+  .earned,
+  .records dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
   }
 }

@@ -446,9 +446,39 @@
   }
 }
 
-@media (min-width: 1280px) {
+/* eight to a row, as most domains have: seven left one card alone under them, and on a large screen the row stopped
+   short of the line over it */
+@media (min-width: 1100px) {
+  .set {
+    max-width: 1800px;
+    margin-inline: auto;
+  }
+
   .set ul {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+/* a tablet: 44 to press on each choice, as on a phone */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .sections button {
+    min-width: 44px;
+  }
+
+  .switch button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  .under h3 button {
+    position: relative;
+  }
+
+  .under h3 button::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px)) 0;
   }
 }
 
@@ -504,5 +534,80 @@
   .switch i,
   .set li button {
     transition: none;
+  }
+}
+
+/* ---- a phone: 44 to press on each choice, and Start as wide as the two arrows leave it ---- */
+@media (max-width: 699px) {
+  .sections button {
+    min-width: 44px;
+  }
+
+  .switch button::after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+
+  .row {
+    width: 100%;
+  }
+
+  .row > :not(.arrow) {
+    flex: 1;
+  }
+
+  .due,
+  .set li b,
+  .set li small {
+    font-size: 14px;
+  }
+}
+
+/* the narrowest phones: nothing wider than the screen; Share beside the way back and 3D or 2D beside the subjects, so the
+   ring has the line they took; and two cards across, so a long skill's name is not four lines under its card */
+@media (max-width: 359px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .top {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+  }
+
+  .top > :first-child {
+    grid-column: 1 / 3;
+    justify-self: start;
+  }
+
+  .tools {
+    display: contents;
+  }
+
+  .share.share {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .switch {
+    grid-row: 2;
+    grid-column: 2 / 4;
+    justify-self: end;
+  }
+
+  .sections {
+    grid-column: 1;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sections button {
+    flex: none;
+  }
+
+  .set ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
