@@ -399,8 +399,8 @@ export default function SessionMode({
                 <p className={s.where} role="status">
                   {(wide && tools.hint) ||
                     (all.length > 0 &&
-                      // off a phone the number keeps the room of the longest one, so nothing beside it moves
-                      `Mistake ${String(place + 1).padStart(tools.layout === "compact" ? 1 : String(all.length).length, "\u2007")} of ${all.length}`)}
+                      // off a phone it keeps the room of the longest number after it, so its words never slide
+                      `Mistake ${place + 1} of ${all.length}${tools.layout === "compact" ? "" : "\u2007".repeat(String(all.length).length - String(place + 1).length)}`)}
                 </p>
                 {/* a tablet upright, or half a laptop: beside their own tray, in reach while the question scrolls */}
                 {tools.layout === "medium" && <ToolButtons tools={tools} place={null} />}
