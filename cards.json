@@ -1,0 +1,110 @@
+[
+  {
+    "id": "phone-tutors-button",
+    "title": "For tutors: the button",
+    "text": [
+      "The yellow button was narrower than the page, and on the smallest phones its words broke over two lines.",
+      "It runs the full width, with its words on one line on every phone."
+    ],
+    "picture": "phone-tutors-button.jpg"
+  },
+  {
+    "id": "phone-tutors-tour",
+    "title": "For tutors: the tour",
+    "text": [
+      "Each picture of the tutor portal was taller than the phone, with a hole between the words and the picture.",
+      "The words sit right above the picture, and you see both at once."
+    ],
+    "picture": "phone-tutors-tour.jpg"
+  },
+  {
+    "id": "phone-schools-map",
+    "title": "Schools: the states",
+    "text": [
+      "The list of states ran down the page one under another.",
+      "The states stand in two columns, so the list is half as long."
+    ],
+    "picture": "phone-schools-map.jpg"
+  },
+  {
+    "id": "phone-guarantee-table",
+    "title": "The guarantee: your points",
+    "text": [
+      "The three plans were squeezed into narrow columns, and one plan's name broke over four lines.",
+      "You press your plan, each on one line, and see only the points for that plan."
+    ],
+    "picture": "phone-guarantee-table.jpg"
+  },
+  {
+    "id": "phone-faq-topics",
+    "title": "FAQ: the topics",
+    "text": [
+      "On the smallest phones two of the topic buttons broke over two lines, and the questions started low.",
+      "Every topic stays on one line, and the questions start higher."
+    ],
+    "picture": "phone-faq-topics.jpg"
+  },
+  {
+    "id": "phone-about",
+    "title": "About",
+    "text": [
+      "The yellow button was narrower than the page, and large gaps made the page longer than it needed to be.",
+      "The button runs the full width, and the page is closer together with the same words."
+    ],
+    "picture": "phone-about.jpg"
+  },
+  {
+    "id": "phone-colleges",
+    "title": "College SAT scores",
+    "text": [
+      "When you pressed a college, its link broke over two lines and its numbers slid out of line.",
+      "The link stays on one line under the name, and the numbers stay level with it."
+    ],
+    "picture": "phone-colleges.jpg"
+  },
+  {
+    "id": "phone-contact",
+    "title": "Contact",
+    "text": [
+      "The smallest words were too small to read with ease, and the picture of the letters came late on a slow phone.",
+      "The small words are larger, and the picture comes sooner."
+    ],
+    "picture": "phone-contact.jpg"
+  },
+  {
+    "id": "phone-legal",
+    "title": "Terms, privacy, refunds and cookies",
+    "text": [
+      "A large empty top and wide gaps made these pages very long.",
+      "The list of contents starts higher, and the whole page is shorter."
+    ],
+    "picture": "phone-legal.jpg"
+  },
+  {
+    "id": "phone-lost",
+    "title": "The page for a wrong address",
+    "text": [
+      "The one button was narrow, off to the left.",
+      "The button runs the full width, easy to reach with a thumb."
+    ],
+    "picture": "phone-lost.jpg"
+  },
+  {
+    "id": "phone-welcome",
+    "title": "A new tutor's first page",
+    "text": [
+      "Each button carried two layers of words, a title and an explanation.",
+      "Each button says one thing, and the explanation stands under it."
+    ],
+    "picture": "phone-welcome.jpg"
+  },
+  {
+    "id": "phone-call",
+    "title": "Book a free call",
+    "text": [
+      "The page began low, under an empty band, and the days of the week were tiny.",
+      "It starts higher, and the days are large enough to read."
+    ],
+    "picture": "phone-call.jpg"
+  }
+]
