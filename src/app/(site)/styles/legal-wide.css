@@ -51,7 +51,7 @@
     padding: 36px 32px;
   }
   .ks.tight .legal :is(p, li) {
-    max-width: 72ch;
+    max-width: 62ch;
   }
   /* in the empty middle of the bar, where it covers no line of the text */
   .ks .lg-up {
@@ -110,7 +110,7 @@
     font-size: clamp(17px, 1.25vw, 18px);
   }
   .ks.tight .legal :is(p, li) {
-    max-width: 70ch;
+    max-width: 62ch;
   }
   .ks .lg-side {
     position: sticky;

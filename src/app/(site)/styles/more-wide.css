@@ -341,3 +341,49 @@
     min-height: 44px;
   }
 }
+
+/* ---------- small print and short lists: a line stops where a reader's eye would lose it, and none ends in one word ---------- */
+@media (min-width: 641px) {
+  .ks.tight .gq-instead {
+    max-width: 38em;
+    text-wrap: pretty;
+  }
+  .ks.tight .spc-from {
+    max-width: 40em;
+    margin-inline: auto;
+    justify-self: center;
+    text-wrap: balance;
+  }
+  .ks.tight .pg-small {
+    max-width: 36em;
+    text-wrap: pretty;
+  }
+  .ks.tight :is(.ab-rules li, .pg-note) {
+    text-wrap: balance;
+  }
+}
+@media (min-width: 641px) and (max-width: 800px) {
+  .ks.tight .gq-give {
+    grid-template-columns: 64px minmax(0, 1fr);
+    padding-inline: 16px 10px;
+  }
+}
+/* about, on an upright iPad: the three parts of how we teach stand side by side, as on a laptop */
+@media (min-width: 641px) and (max-width: 900px) {
+  .ks.tight #how .ways > li {
+    grid-column: span 4;
+    padding-inline: 14px;
+  }
+}
+@media (min-width: 700px) and (max-width: 800px) {
+  .ks.tight .sp-check {
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ks.tight .spa {
+    padding: 22px 18px;
+  }
+  .ks.tight .spa .btn.btn {
+    padding-inline: 16px;
+  }
+}
