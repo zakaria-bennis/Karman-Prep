@@ -2,7 +2,7 @@
 // Session mode for a student who has missed nothing yet: the skills picked for the lesson are still named. It says
 // it is loading while the student is read, and asks before a session with time left is ended.
 // Invented names only.
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const h = vi.hoisted(() => ({
@@ -69,9 +69,10 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { unmarkDone } from "./doneToday";
-import SessionMode from "./SessionMode";
+import SessionLater, { fetchSession } from "./SessionLater";
 import Today from "./Today";
 
+beforeAll(async () => void (await fetchSession()));
 beforeEach(() => {
   h.plan = [];
   h.loading = false;
@@ -92,20 +93,20 @@ it("names what was picked for the lesson, and not what is covered", () => {
     { skill: "Circle equations", why: "", covered: false },
     { skill: "Percentages", why: "", covered: true },
   ];
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
   expect(screen.getByText(/Next lesson: Circle equations\./)).toBeInTheDocument();
   expect(screen.queryByText(/Percentages/)).toBeNull();
   expect(screen.queryByText("Nothing to go through yet")).toBeNull();
 });
 
 it("says there is nothing yet when nothing was picked", () => {
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
   expect(screen.getByText("Nothing to go through yet")).toBeInTheDocument();
 });
 
 it("says it is loading while the student is read", () => {
   h.loading = true;
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
   expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
 });
 
@@ -125,7 +126,7 @@ const booked = (id: string, who: string, from: number, to: number) => ({
 it("asks before a session with time left is ended, and Today goes on to the next", async () => {
   h.sessions = [booked("b1", "Ana Test", -50, 9.5), booked("b2", "Ben Test", 60, 120)];
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   press("End session");
   expect(go).not.toHaveBeenCalled();
@@ -159,7 +160,7 @@ it("stays in a session whose end did not save, and says so", async () => {
   h.sessions = [booked("b1", "Ana Test", -5, 55)];
   h.end.mockRejectedValue(new Error("offline"));
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
   expect(await screen.findByText("That didn't save. Check the connection.")).toBeInTheDocument();
@@ -170,7 +171,7 @@ it("stays in a session whose end did not save, and says so", async () => {
 it("ends one whose hour is over at once", () => {
   h.sessions = [booked("b1", "Ana Test", -70, -10)];
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   expect(go).toHaveBeenCalledOnce();
 });
@@ -178,7 +179,7 @@ it("ends one whose hour is over at once", () => {
 it("only leaves a session that has not begun: nothing is ended, and no status opens", () => {
   h.sessions = [booked("b1", "Ana Test", 7 * 24 * 60, 7 * 24 * 60 + 60)];
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   expect(screen.queryByRole("button", { name: "End session" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -189,7 +190,7 @@ it("only leaves a session that has not begun: nothing is ended, and no status op
 it("ends one begun some minutes before its time, once it is asked", async () => {
   h.sessions = [booked("b1", "Ana Test", 9, 69)];
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   expect(screen.getByRole("dialog")).toHaveTextContent("It hasn't started yet.");
   fireEvent.click(screen.getAllByRole("button", { name: "End session" }).at(-1)!);
@@ -201,7 +202,7 @@ it("says when an ended session ended, offers to open it again, and ends nothing"
   const end = new Date(Date.now() - 20 * 60_000);
   h.sessions = [{ ...s, end: end.toISOString() }];
   const go = vi.fn();
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={go} />);
   const at = end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   expect(document.body.textContent!.replace(/\s/g, " ")).toContain(
     `This session ended at ${at.replace(/\s/g, " ")}. Start on Zoom opens it again.`
@@ -213,14 +214,14 @@ it("says when an ended session ended, offers to open it again, and ends nothing"
   cleanup();
   // ended here, and the time it was booked for has gone too
   h.sessions = [booked("b9", "Ana Test", -70, -10)];
-  render(<SessionMode clerkId="c1" bookingId="b9" onGo={go} />);
+  render(<SessionLater clerkId="c1" bookingId="b9" onGo={go} />);
   fireEvent.click(screen.getByRole("button", { name: "End session" }));
   expect(screen.getByText("This session has ended.")).toBeInTheDocument();
 });
 
 it("says which day a session to come is on", () => {
   h.sessions = [booked("b1", "Ana Test", 2 * 24 * 60, 2 * 24 * 60 + 60)];
-  render(<SessionMode clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
+  render(<SessionLater clerkId="c1" bookingId="b1" onGo={vi.fn()} />);
   const day = new Date(Date.now() + 48 * 3_600_000).toLocaleDateString("en-US", {
     weekday: "long",
   });

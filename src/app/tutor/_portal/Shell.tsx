@@ -54,7 +54,7 @@ import { Face, TutorProvider } from "./tutorData";
 import Today from "./Today";
 import Students from "./Students";
 import StudentPage from "./StudentPage";
-import SessionMode from "./SessionMode";
+import SessionLater, { useSessionAhead } from "./SessionLater";
 import ClassPage from "./ClassPage";
 import Schedule from "./Schedule";
 import Homework from "./Homework";
@@ -275,11 +275,12 @@ function Shell({ data }: { data: TutorData }) {
     };
   }, [account]);
 
+  useSessionAhead();
   const chooseDark = setDark;
 
   const body =
     session && student ? (
-      <SessionMode clerkId={student} bookingId={session} onGo={go} />
+      <SessionLater clerkId={student} bookingId={session} onGo={go} />
     ) : student ? (
       <StudentPage clerkId={student} onGo={go} statuses={q.get("view") === "statuses"} />
     ) : klass ? (

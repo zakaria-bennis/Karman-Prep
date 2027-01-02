@@ -10,6 +10,7 @@
 // which says so, until Start on Zoom opens it again.
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
+// SessionLater.tsx reads the student and fetches this file, with the quiz's parts, after the portal's first screen.
 import { useEffect, useMemo, useState } from "react";
 import { fromReal, isWhole, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
@@ -17,7 +18,6 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { begun } from "@/lib/attendance/rules";
 import { toTeach } from "@/lib/tutor-portal/brief";
 import { mistakesOf } from "@/lib/tutor-portal/steps";
@@ -27,7 +27,6 @@ import { Chev, Empty, Head, Sheet } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
 import { actionEndSession } from "./ended-actions";
 import type { Go } from "./go";
-import { PlanOff, planOff } from "./PlanOff";
 import { StartZoom } from "./StartZoom";
 import { TeachQuestion } from "./TeachQuestion";
 import { ToolTray, ToolButtons, useTeachTools } from "./TeachTools";
@@ -35,56 +34,11 @@ import { WhereFrom } from "./WhereFrom";
 import { DOOR_MS, clock, dayAt, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import { useQuietRefresh } from "./useQuietRefresh";
-import { useStudentView } from "./useStudentView";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
 import { glide } from "@/lib/painting/motion";
 
 type Question = Asked & { skill: string; domain: string };
-
-export default function SessionMode({
-  clerkId,
-  bookingId,
-  onGo,
-}: {
-  clerkId: string;
-  bookingId: string;
-  onGo: Go;
-}) {
-  const data = useTutor();
-  const [got, again] = useStudentView(clerkId, true);
-  const real = bookingId !== "review";
-  const title = real ? "Session" : "Mistakes";
-  const back = {
-    label: got.state === "ready" ? got.view.first : "Student",
-    go: () => onGo({ student: clerkId }),
-  };
-  if (got.state === "loading")
-    return (
-      <div className={t.page}>
-        <Head title={title} back={back} />
-        <LoadingLogo />
-      </div>
-    );
-  if (got.state === "error")
-    return (
-      <div className={t.page}>
-        <Head title={title} back={back} />
-        <section className={`${glass} ${s.pane}`}>
-          {planOff(data) ? (
-            <PlanOff onGo={onGo} />
-          ) : (
-            <Empty title="This session didn't open" line={got.error}>
-              <button type="button" className={kit.go} onClick={again}>
-                Try again
-              </button>
-            </Empty>
-          )}
-        </section>
-      </div>
-    );
-  return <Teach view={got.view} bookingId={real ? bookingId : null} back={back} onGo={onGo} />;
-}
 
 function Tick() {
   return (
@@ -126,7 +80,7 @@ function useBegun(start: string | undefined): boolean {
   return on;
 }
 
-function Teach({
+export default function SessionMode({
   view,
   bookingId,
   back,
