@@ -1,0 +1,92 @@
+[
+ {
+  "id": "phone-parent-loading",
+  "title": "Opening the portal on a slow phone",
+  "text": [
+   "After the first second the page disappeared, and for about four seconds there was only the landscape and the menu.",
+   "The page's own glass stays in place until its words arrive."
+  ],
+  "picture": "phone-parent-loading.jpg"
+ },
+ {
+  "id": "phone-parent-opening",
+  "title": "Choosing another child",
+  "text": [
+   "Pressing a child's name emptied the whole screen until their page came.",
+   "The page's own glass is there at once, and the words fill it in."
+  ],
+  "picture": "phone-parent-opening.jpg"
+ },
+ {
+  "id": "phone-parent-sheet",
+  "title": "Canceling a session",
+  "text": [
+   "Two small buttons sat in a corner, the title broke inside the time, and the menu showed through.",
+   "The sheet stands at the foot of the screen with two equal buttons. A cross, a pull down or Back closes it."
+  ],
+  "picture": "phone-parent-sheet.jpg"
+ },
+ {
+  "id": "phone-parent-book",
+  "title": "Booking a session",
+  "text": [
+   "Nothing showed how to close this sheet.",
+   "It has a handle to pull down and a cross to press, like every other sheet now."
+  ],
+  "picture": "phone-parent-book.jpg"
+ },
+ {
+  "id": "phone-parent-chat",
+  "title": "Messages",
+  "text": [
+   "A strip of the screen was empty under the chat, and the buttons stopped halfway.",
+   "The chat takes all the room down to the menu, and the buttons run from edge to edge."
+  ],
+  "picture": "phone-parent-chat.jpg"
+ },
+ {
+  "id": "phone-parent-guarantee",
+  "title": "The guarantee",
+  "text": [
+   "What was missed was in the smallest words, and there was no way back.",
+   "It reads at the normal size, and the way back to Progress is at the top."
+  ],
+  "picture": "phone-parent-guarantee.jpg"
+ },
+ {
+  "id": "phone-parent-day",
+  "title": "One day",
+  "text": [
+   "The day took two big lines and squeezed its arrows.",
+   "The day is on one line, and the arrows are full size."
+  ],
+  "picture": "phone-parent-day.jpg"
+ },
+ {
+  "id": "phone-parent-disconnect",
+  "title": "Disconnecting a child",
+  "text": [
+   "The warning was in the smallest words, with two uneven buttons in a corner.",
+   "The warning reads at the normal size over two equal buttons."
+  ],
+  "picture": "phone-parent-disconnect.jpg"
+ },
+ {
+  "id": "phone-parent-no-score",
+  "title": "A child who has not started",
+  "text": [
+   "Two large empty boxes pushed the homework off the screen.",
+   "The boxes are as tall as their words, so the whole page is in sight at once."
+  ],
+  "picture": "phone-parent-no-score.jpg"
+ },
+ {
+  "id": "phone-parent-first",
+  "title": "Connecting a child",
+  "text": [
+   "The second button was half as wide as the first.",
+   "Both buttons have the same width."
+  ],
+  "picture": "phone-parent-first.jpg"
+ }
+]
