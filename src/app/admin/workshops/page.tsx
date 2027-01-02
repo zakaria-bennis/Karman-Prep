@@ -4,13 +4,23 @@ import type { Metadata } from "next";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadWorkshops } from "@/lib/admin/portal/workshops";
+import { heldBy } from "@/lib/tutor-pay/workshops";
 import Workshops from "./Workshops";
 
 export const metadata: Metadata = { title: "Workshops | Karman admin" };
 export const dynamic = "force-dynamic";
 
-export default async function WorkshopsPage() {
+export default async function WorkshopsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ open?: string | string[] }>;
+}) {
   await adminPage();
   const data = await loadWorkshops();
-  return data ? <Workshops {...data} /> : <DidntLoad />;
+  if (!data) return <DidntLoad />;
+  const held = await heldBy(data.past.flatMap((e) => e.id ?? []));
+  const { open } = await searchParams;
+  return (
+    <Workshops {...data} held={[...held.keys()]} open={typeof open === "string" ? open : null} />
+  );
 }

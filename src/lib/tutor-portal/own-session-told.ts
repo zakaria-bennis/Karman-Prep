@@ -4,13 +4,14 @@
 // did not get one. Server only.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fullName, loadBookingPeople } from "@/lib/bookings/emails";
+import { loadBookingPeople } from "@/lib/bookings/emails";
 import { ownMoved } from "@/lib/mail/own-session";
 import { sendMail } from "@/lib/mail/send";
 import { momentAt, sessionAt } from "@/lib/mail/session-at";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { appUrl } from "@/lib/reserve/notify";
 import { createAdminClient } from "@/lib/supabase/server";
+import { firstNameOr, fullNameOr } from "./person-name";
 import { movedKey } from "./own-session-words";
 
 export interface Told {
@@ -22,6 +23,28 @@ export interface Told {
 /** Moves a tutor's families are emailed about in a day: far more than a full week moved, and a stop on
  *  someone filling an inbox. */
 const TOLD_A_DAY = 80;
+
+/** The people who hear of a change, and where: the student, and every parents' address once, the one the tutor saved
+ *  too. Null when they can't be read. */
+export async function familyOf(tutorUserId: string, studentUserId: string) {
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const [people, saved] = await Promise.all([
+    loadBookingPeople({ student_id: studentUserId, tutor_id: tutorUserId }),
+    db
+      .from("tutor_affiliate_redemptions")
+      .select("parent_email")
+      .eq("student_user_id", studentUserId)
+      .is("removed_at", null)
+      .maybeSingle(),
+  ]);
+  if (!people || saved.error) return null;
+  const own = (saved.data as { parent_email: string | null } | null)?.parent_email;
+  const student = people.student.email;
+  const parents = [
+    ...new Set([...people.parentEmails, own ?? ""].map((e) => e.trim().toLowerCase())),
+  ].filter((e) => e && e !== student?.toLowerCase());
+  return { people, student, parents };
+}
 
 export async function tellMoved(m: {
   tutor: { userId: string; zone: string; email: string | null };
@@ -38,26 +61,14 @@ export async function tellMoved(m: {
   const press = crypto.randomUUID();
   try {
     const db = createAdminClient() as unknown as SupabaseClient;
-    const [people, saved] = await Promise.all([
-      loadBookingPeople({ student_id: m.studentUserId, tutor_id: m.tutor.userId }),
-      db
-        .from("tutor_affiliate_redemptions")
-        .select("parent_email")
-        .eq("student_user_id", m.studentUserId)
-        .is("removed_at", null)
-        .maybeSingle(),
-    ]);
-    if (!people || saved.error) return none;
+    const family = await familyOf(m.tutor.userId, m.studentUserId);
+    if (!family) return none;
     if (!(await takeAsk(`own-moved:${m.tutor.userId}`, TOLD_A_DAY)).ok) return none;
-    const own = (saved.data as { parent_email: string | null } | null)?.parent_email;
-    const student = people.student.email;
-    const parents = [
-      ...new Set([...people.parentEmails, own ?? ""].map((e) => e.trim().toLowerCase())),
-    ].filter((e) => e && e !== student?.toLowerCase());
+    const { people, student, parents } = family;
     const start = new Date(m.to);
     const words = {
-      student: people.student.first_name || fullName(people.student),
-      tutor: fullName(people.tutor),
+      student: firstNameOr(people.student, "Your student"),
+      tutor: fullNameOr(people.tutor, "Your tutor"),
       later: m.sessionIds.length - 1,
       joinUrl: m.joinUrl,
       // these students have no Schedule: Today names the session

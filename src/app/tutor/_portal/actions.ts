@@ -13,22 +13,20 @@ import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
   assignable,
   leadsClass,
-  mayTeach,
   teachable,
   tutorCaller,
   type TutorCaller,
 } from "@/lib/tutor-portal/access";
 import { assignPeople, loadAssignView } from "@/lib/tutor-portal/assign";
 import { ASSIGN_MAX, type AssignView } from "@/lib/tutor-portal/assign-view";
+import { whyNot } from "@/lib/tutor-portal/code-student";
 import { giveHomework } from "@/lib/tutor-portal/give";
 import { leftWords, PLAN_ENDED, type Given } from "@/lib/tutor-portal/give-words";
 import { examName } from "@/lib/exams/placement";
 import { MIXED, type MistakeCount } from "@/lib/play/mistake-homework";
 import { countMistakesOf } from "@/lib/play/server/mistake-homework";
 import { dayIn } from "@/lib/tutor-portal/paged";
-import { loadStudentView } from "@/lib/tutor-portal/student";
 import { loadClassView, type ClassView } from "@/lib/tutor-portal/class";
-import type { StudentView } from "@/lib/tutor-portal/types";
 
 export type Done<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -48,16 +46,6 @@ const uuid = z.string().uuid();
 
 // ---------------------------------------------------------------------------------------------
 // Reading one student or one class
-
-export async function actionStudentView(input: { clerkId: string }): Promise<Done<StudentView>> {
-  const parsed = z.object({ clerkId: clerkIdSchema }).safeParse(input);
-  if (!parsed.success) return { ok: false, error: "That student wasn't found." };
-  const caller = await tutorCaller();
-  if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
-  if (!(await mayTeach(caller, parsed.data.clerkId))) return { ok: false, error: NOT_YOURS };
-  const view = await loadStudentView(caller, parsed.data.clerkId);
-  return view ? { ok: true, value: view } : { ok: false, error: "That student wasn't found." };
-}
 
 export async function actionClassView(input: { cohortId: string }): Promise<Done<ClassView>> {
   const parsed = z.object({ cohortId: uuid }).safeParse(input);
@@ -87,12 +75,20 @@ export async function actionAssignView(
       return { ok: false, error: "This class isn't one of yours." };
     return {
       ok: true,
-      value: await loadAssignView(await assignPeople({ cohortId: parsed.data.cohortId }), true),
+      value: await loadAssignView(
+        caller,
+        await assignPeople({ cohortId: parsed.data.cohortId }),
+        true
+      ),
     };
   }
   const mine = await teachable(caller, parsed.data.clerkIds);
-  if (mine.length === 0) return { ok: false, error: NOT_YOURS };
-  return { ok: true, value: await loadAssignView(await assignPeople({ clerkIds: mine }), false) };
+  if (mine.length === 0)
+    return { ok: false, error: (await whyNot(caller, parsed.data.clerkIds[0])) ?? NOT_YOURS };
+  return {
+    ok: true,
+    value: await loadAssignView(caller, await assignPeople({ clerkIds: mine }), false),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -123,9 +119,11 @@ function workProblem(caller: TutorCaller, { skillIds, dueOn }: Work): string | n
   return skillIds.some((id) => !skill72(id)) ? "One of those skills wasn't found." : null;
 }
 
-/** One student: all of it, or nothing and the reason. The value is how many pieces they were given, 0 when
- *  they have it all already. */
-export async function actionAssign(input: z.infer<typeof assignSchema>): Promise<Done<number>> {
+/** One student: all of it, or nothing and the reason. What they have already is not given again: the value is how
+ *  many pieces they were given, 0 when they have it all, and `had` the ones left out (give-words.ts Left). */
+export async function actionAssign(
+  input: z.infer<typeof assignSchema>
+): Promise<Done<number> & { had?: string[] }> {
   const parsed = assignSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: NOTHING };
   const caller = await writer();
@@ -133,7 +131,8 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   const { studentClerkId, send, ...work } = parsed.data;
   const problem = workProblem(caller, work);
   if (problem) return { ok: false, error: problem };
-  if (!(await mayTeach(caller, studentClerkId))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, studentClerkId);
+  if (no) return { ok: false, error: no };
   // an affiliate tutor whose plan has lapsed keeps the roster but cannot assign
   if (caller.kind === "affiliate") {
     const rights = await resolveAffiliateManagement(affiliateDeps, {
@@ -160,9 +159,8 @@ export async function actionAssign(input: z.infer<typeof assignSchema>): Promise
   const first = (student.first_name as string | null) || "This student";
   const left = done.left.find((l) => l.why !== "has");
   if (left) return { ok: false, error: `${leftWords(left.why, [first], work)}.` };
-  if (!done.given) return { ok: true, value: 0 };
-  const pieces = [work.examForm, work.mistakes].filter((x) => x !== undefined).length;
-  return { ok: true, value: work.skillIds.length + pieces };
+  const had = done.left.flatMap((l) => l.piece ?? []);
+  return { ok: true, value: Object.keys(done.got).length, ...(had.length && { had }) };
 }
 
 const manySchema = workSchema.and(
@@ -226,7 +224,13 @@ export async function actionAssignClass(
   const people = await assignPeople({ cohortId });
   if (people.length === 0) return { ok: false, error: "Nobody is in this class yet." };
   const to = people.map((p) => ({ id: p.id, clerkId: p.clerk_id }));
-  const done = await giveHomework({ by: caller.userId, to, work, send, together: true });
+  const done = await giveHomework({
+    by: caller.userId,
+    to,
+    work,
+    send,
+    together: true,
+  });
   if (!done) return { ok: false, error: NOT_SAVED };
   const { examForm } = work;
   const examOnly = !work.skillIds.length && work.mistakes === undefined;
@@ -276,7 +280,8 @@ export async function actionCancelHomework(input: { id: string }): Promise<Done>
   if (!row?.student) return { ok: false, error: "That homework wasn't found." };
   if (caller.role !== "admin" && row.assigned_by_user_id !== caller.userId)
     return { ok: false, error: "Only the tutor who set it can take it back." };
-  if (!(await mayTeach(caller, row.student.clerk_id))) return { ok: false, error: NOT_YOURS };
+  const no = await whyNot(caller, row.student.clerk_id);
+  if (no) return { ok: false, error: no };
   const { error } = await db()
     .from("tutor_homework")
     .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
@@ -301,8 +306,8 @@ export async function actionAnswerFlag(input: { flagId: string }): Promise<Done>
     .eq("id", parsed.data.flagId)
     .maybeSingle();
   const studentClerk = (data as { student_id: string } | null)?.student_id;
-  if (!studentClerk || !(await mayTeach(caller, studentClerk)))
-    return { ok: false, error: NOT_YOURS };
+  const no = studentClerk ? await whyNot(caller, studentClerk) : NOT_YOURS;
+  if (no) return { ok: false, error: no };
   const { error } = await db()
     .from("flagged_questions")
     .update({ resolved: true, resolved_by: caller.clerkId, resolved_at: new Date().toISOString() })

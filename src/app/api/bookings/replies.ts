@@ -20,7 +20,7 @@ export const SAY = {
   notYours: "That student isn't connected to you.",
   busy: "Another change is going through. Please wait a few seconds.",
   broke: "Something went wrong. Please try again.",
-  askKarman: "Ask Karman to move this session, from your Schedule.",
+  askAdmin: "Ask an admin to move this session, from your Schedule.",
   tutorOnly: "Message your tutor to change this session.",
   reported: "That session was held and its status has gone out, so it can't be changed.",
   noCalendar: "This session cannot be changed here. Message your tutor.",

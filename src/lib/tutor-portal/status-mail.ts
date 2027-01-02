@@ -3,11 +3,13 @@ import "server-only";
  * A status's emails: one copy for each parent's address. One that did not go is kept in status_email_log ("missed"), so
  * the tutor sees which, and can send that one again. A missed one is claimed ("again") before it is sent: two presses,
  * or two tabs, never send it twice. One claimed and never answered for counts as missed again after a while.
+ * When it can't be told whether any went, the words are kept there too ("unsure"): they may be what the parents have.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import type { TutorCaller } from "./access";
 import { sendFromLinkedMail } from "./links";
+import { mailOnce, OTHER_WORDS, UNSURE } from "./mail-once";
 import type { Status } from "./status";
 
 export type MailWay = "email" | "linked";
@@ -29,14 +31,17 @@ export function inboxesOf(parents: readonly { id: string; email: string | null }
   return all;
 }
 
-/** Names this email to the sender: asked twice for the same one, it sends it once. */
-async function onceKey(bookingId: string, to: Inbox, status: Status): Promise<string> {
-  const words = new TextEncoder().encode(`${to.email}\n${status.subject}\n${status.text}`);
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", words));
+/** Names a session's email to one parent for the sender: it sends one, and refuses other words under its name. */
+async function onceKey(bookingId: string, to: Inbox): Promise<string> {
+  const address = new TextEncoder().encode(to.email.trim().toLowerCase());
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", address));
   return `status/${bookingId}/${[...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-export type Went = { ok: true; id: string | null } | { ok: false; error: string };
+/** `other`: the parent has this status already, in the words of an earlier press. `lost`: it may have gone. */
+export type Went =
+  | { ok: true; id: string | null; other?: boolean }
+  | { ok: false; error: string; lost?: boolean };
 
 export async function mailStatus(
   db: SupabaseClient,
@@ -57,13 +62,16 @@ export async function mailStatus(
     const went =
       !!provider &&
       (await sendFromLinkedMail(caller.userId, provider, { to: to.email, ...status }).catch(
-        () => false
+        () => null
       ));
-    return went ? { ok: true, id: null } : { ok: false, error: "linked send failed" };
+    return went
+      ? { ok: true, id: null }
+      : { ok: false, error: "linked send failed", lost: went === null };
   }
   if (!EMAIL_ON) return { ok: false, error: "email is off" };
-  const res = await resend.emails
-    .send(
+  const once = { idempotencyKey: await onceKey(bookingId, to) };
+  const res = await mailOnce(() =>
+    resend.emails.send(
       {
         from: `${caller.name} via Karman <${FROM}>`,
         to: [to.email],
@@ -71,18 +79,135 @@ export async function mailStatus(
         text: status.text,
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
-      { idempotencyKey: await onceKey(bookingId, to, status) }
+      once
     )
-    .catch((e: unknown) => ({ data: null, error: { message: String(e) } }));
-  return res.data?.id
-    ? { ok: true, id: res.data.id }
-    : { ok: false, error: res.error?.message?.slice(0, 300) ?? "send failed" };
+  );
+  if (res.data?.id) return { ok: true, id: res.data.id };
+  if (res.error?.name === OTHER_WORDS) return { ok: true, id: null, other: true };
+  return { ok: false, error: res.error?.message?.slice(0, 300) ?? "send failed", lost: res.lost };
+}
+
+interface About {
+  bookingId: string;
+  tutorId: string;
+  studentId: string;
+}
+/** How long the sender knows an email by its name: after that, the same name is a new email. */
+const KNOWN_MS = 24 * 60 * 60_000;
+
+/** Earlier presses of this status that may have gone: how, and the words if all of them had the same. */
+type Earlier = { words: Status | null; way: MailWay };
+
+async function earlierOf(db: SupabaseClient, bookingId: string): Promise<Earlier | null> {
+  const { data } = await db
+    .from("status_email_log")
+    .select("channels_used, error_message")
+    .eq("booking_id", bookingId)
+    .eq("status", "unsure")
+    .gt("sent_at", new Date(Date.now() - KNOWN_MS).toISOString())
+    .order("sent_at", { ascending: false });
+  const rows = (data ?? []) as { channels_used: MailWay[]; error_message: string }[];
+  if (!rows.length) return null;
+  const karmans = rows.filter((r) => r.channels_used[0] === "email");
+  const words = new Set(karmans.map((r) => r.error_message));
+  return {
+    words: words.size === 1 ? (JSON.parse([...words][0]) as Status) : null,
+    way: karmans.length ? "email" : "linked",
+  };
+}
+
+/** Nothing can tell a tutor's own mailbox that a second one is the same. */
+const LOOK_FIRST =
+  "We couldn't tell if it was sent. Look in your own Sent mail before you press Send again.";
+/** After a press that was refused. */
+const EARLIER_ONE: Record<MailWay, string> = {
+  email:
+    "We couldn't tell if your earlier one did. Press Send again today: the parents get it only once.",
+  linked:
+    "We couldn't tell if your earlier one did. Look in your own Sent mail before you press Send again.",
+};
+
+/** A status to every parent, each their own copy. `none`: it reached nobody, and why; `unsure`: or this press may have,
+ *  so nothing that went with it is taken back. `words`: the ones the parents have by email. Null: an
+ *  earlier press's, and it can't be told which. */
+export async function mailEveryone(
+  db: SupabaseClient,
+  caller: TutorCaller,
+  about: About,
+  inboxes: readonly Inbox[],
+  status: Status,
+  asked: readonly MailWay[]
+): Promise<{
+  mailed: MailWay[];
+  missed: string[];
+  id: string | null;
+  error: string | null;
+  words: Status | null;
+  none?: { error: string; unsure: boolean };
+}> {
+  const out = { mailed: [] as MailWay[], missed: [] as string[], id: null as string | null };
+  let error: string | null = null;
+  if (!inboxes.length || !asked.length) return { ...out, error, words: status };
+  const earlier = await earlierOf(db, about.bookingId);
+  // one that may have gone from Karman is asked for there again: another way would be a second letter
+  const ways: readonly MailWay[] = EMAIL_ON && earlier?.way === "email" ? ["email"] : asked;
+  const lost: { to: Inbox; way: MailWay }[] = [];
+  /** In the words on the screen now. */
+  let now = false;
+  let left = [...inboxes];
+  for (const way of ways) {
+    const refused: Inbox[] = [];
+    for (const to of left) {
+      const went = await mailStatus(db, caller, about.bookingId, to, status, way);
+      if (went.ok) {
+        out.id ??= went.id;
+        now ||= !went.other;
+        if (!out.mailed.includes(way)) out.mailed.push(way);
+        continue;
+      }
+      error = went.error;
+      if (went.lost) lost.push({ to, way });
+      else refused.push(to);
+    }
+    left = refused;
+  }
+  if (out.mailed.length) {
+    // it went to one parent, so it stays sent: the others are kept, each to be sent again by itself
+    await keepMissed(db, about, left, ways[ways.length - 1], error);
+    for (const { to, way } of lost) await keepMissed(db, about, [to], way, error);
+    const missed = [...left, ...lost.map((x) => x.to)].map((x) => x.email);
+    return { ...out, missed, error, words: now ? status : (earlier?.words ?? null) };
+  }
+  const { error: unkept } = await db.from("status_email_log").insert({
+    booking_id: about.bookingId,
+    tutor_user_id: about.tutorId,
+    student_user_id: about.studentId,
+    recipient_emails: inboxes.map((x) => x.email),
+    channels_used: lost.length ? [lost[0].way] : [],
+    status: lost.length ? "unsure" : "failed",
+    error_message: lost.length
+      ? JSON.stringify({ subject: status.subject, text: status.text })
+      : error,
+    sent_at: new Date().toISOString(),
+  });
+  if (unkept) console.error("[status] an email that did not go was not kept:", unkept.message);
+  const unsure = (way: MailWay) => (way === "linked" ? LOOK_FIRST : UNSURE);
+  const none = lost.length
+    ? { error: unsure(lost[0].way), unsure: true }
+    : earlier
+      ? { error: `This press didn't go out. ${EARLIER_ONE[earlier.way]}`, unsure: false }
+      : {
+          error:
+            "The email to the parents didn't go out, so nothing was sent. Press Send to try again.",
+          unsure: false,
+        };
+  return { ...out, error, words: status, none };
 }
 
 /** The status went to one parent and not to these: kept, so each can be sent again. */
 export async function keepMissed(
   db: SupabaseClient,
-  about: { bookingId: string; tutorId: string; studentId: string },
+  about: About,
   missed: readonly Inbox[],
   way: MailWay,
   why: string | null
@@ -103,6 +228,9 @@ export async function keepMissed(
   );
   if (error) console.error("[status] an email that did not go was not kept:", error.message);
 }
+
+const UNSURE_ONE =
+  "We couldn't tell if that email went. Press it again today: they get it only once.";
 
 interface Missed {
   id: string;
@@ -194,5 +322,6 @@ export async function mailMissed(
     )
     .eq("id", one.row.id);
   if (error) console.error("[status] an email sent again was not noted:", error.message);
-  return went.ok ? { ok: true } : again;
+  if (went.ok) return { ok: true };
+  return went.lost && one.way === "email" ? { ok: false, error: UNSURE_ONE } : again;
 }

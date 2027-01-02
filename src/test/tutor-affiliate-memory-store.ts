@@ -1,10 +1,12 @@
 import { AFFILIATE_SEAT_LIMIT } from "@/lib/tutor-affiliate/rules";
 // In-memory affiliate dependencies for unit tests. The store mirrors the
-// database invariants from 20261108043000_tutor_affiliate.sql: one live
-// code per tutor, one live link per student, and the per-tutor seat cap.
+// database invariants from 20261108043000_tutor_affiliate.sql and
+// 20270101093000_tutor_code_join.sql: one live code per tutor, one live
+// link per student, the per-tutor seat cap, and joining in one step.
 // Billing and grants stand in for the pricing session's src/lib/plans/.
 
 import {
+  CodeRetiredError,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -24,9 +26,20 @@ export interface MemoryAffiliateStore extends AffiliateStore {
   addUser(input: Partial<AffiliateUser> & { clerkId: string; role: string }): AffiliateUser;
   addAffiliate(input: Partial<AffiliateRecord> & { tutorUserId: string }): AffiliateRecord;
   addCode(affiliateId: string, code: string): AffiliateCode;
-  failNextInsertWith(error: Error): void;
+  failNextJoinWith(error: Error): void;
+  /** Practice grants currently held, by redemption id. */
+  activeGrants: Map<string, { studentUserId: string; tutorUserId: string }>;
   links: AffiliateLink[];
   users: AffiliateUser[];
+  sessions: MemorySession[];
+}
+
+/** A tutor's own session with a student (tutor_own_sessions). */
+export interface MemorySession {
+  tutorUserId: string;
+  studentUserId: string;
+  startsAt: string;
+  canceledAt: string | null;
 }
 
 export function createMemoryAffiliateStore(): MemoryAffiliateStore {
@@ -34,13 +47,17 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
   const affiliates: AffiliateRecord[] = [];
   const codes: AffiliateCode[] = [];
   const links: AffiliateLink[] = [];
-  let nextInsertError: Error | null = null;
+  const sessions: MemorySession[] = [];
+  const activeGrants: MemoryAffiliateStore["activeGrants"] = new Map();
+  let nextJoinError: Error | null = null;
   let seq = 0;
   const id = (prefix: string) => `${prefix}-${++seq}`;
 
   return {
     users,
     links,
+    sessions,
+    activeGrants,
     addUser(input) {
       const user: AffiliateUser = {
         id: input.id ?? id("user"),
@@ -73,8 +90,8 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
       codes.push(row);
       return row;
     },
-    failNextInsertWith(error) {
-      nextInsertError = error;
+    failNextJoinWith(error) {
+      nextJoinError = error;
     },
 
     async userByClerkId(clerkId) {
@@ -135,38 +152,58 @@ export function createMemoryAffiliateStore(): MemoryAffiliateStore {
       const mine = links.filter((l) => l.studentUserId === studentUserId);
       return mine.length ? mine[mine.length - 1] : null;
     },
-    async tutorRemovedStudentFromCode(studentUserId, codeId) {
+    async tutorRemovedStudentSince(studentUserId, code) {
       return links.some(
         (l) =>
           l.studentUserId === studentUserId &&
-          l.codeId === codeId &&
-          (l.removedBy === "tutor" || l.removedBy === "admin")
+          l.affiliateId === code.affiliateId &&
+          (l.removedBy === "tutor" || l.removedBy === "admin") &&
+          l.removedAt! > code.createdAt
       );
     },
-    async insertLink(input) {
-      if (nextInsertError) {
-        const error = nextInsertError;
-        nextInsertError = null;
+    async join({ codeId, studentUserId, leavesLinkId, at }) {
+      if (nextJoinError) {
+        const error = nextJoinError;
+        nextJoinError = null;
         throw error;
       }
-      if (links.some((l) => l.studentUserId === input.studentUserId && l.removedAt === null)) {
-        throw new StudentAlreadyLinkedError();
+      // everything is checked before anything changes: the database does all of it or none
+      const code = codes.find((c) => c.id === codeId && c.retiredAt === null);
+      const affiliate = affiliates.find((a) => a.id === code?.affiliateId);
+      if (!code || !affiliate) throw new CodeRetiredError();
+      const live = links.filter((l) => l.removedAt === null);
+      if (live.filter((l) => l.affiliateId === affiliate.id).length >= affiliate.seatLimit)
+        throw new SeatLimitReachedError();
+      const old = live.find((l) => l.studentUserId === studentUserId);
+      if (old && old.id !== leavesLinkId) throw new StudentAlreadyLinkedError();
+      if (old) {
+        old.removedAt = at;
+        old.removedBy = "student";
+        activeGrants.delete(old.id);
       }
-      const affiliate = affiliates.find((a) => a.id === input.affiliateId);
-      const live = links.filter((l) => l.affiliateId === input.affiliateId && l.removedAt === null);
-      if (!affiliate || live.length >= affiliate.seatLimit) throw new SeatLimitReachedError();
       const link: AffiliateLink = {
         id: id("link"),
-        affiliateId: input.affiliateId,
-        codeId: input.codeId,
-        studentUserId: input.studentUserId,
-        redeemedAt: input.at,
+        affiliateId: affiliate.id,
+        codeId,
+        studentUserId,
+        redeemedAt: at,
         removedAt: null,
         removedBy: null,
         studentNoticeSeenAt: null,
       };
       links.push(link);
+      activeGrants.set(link.id, { studentUserId, tutorUserId: affiliate.tutorUserId });
       return link;
+    },
+    async cancelSessionsAhead(tutorUserId, studentUserId, at) {
+      for (const x of sessions)
+        if (
+          x.tutorUserId === tutorUserId &&
+          x.studentUserId === studentUserId &&
+          x.startsAt > at &&
+          x.canceledAt === null
+        )
+          x.canceledAt = at;
     },
     async endLink(linkId, removedBy, at) {
       const link = links.find((l) => l.id === linkId);
@@ -186,14 +223,13 @@ export interface MemoryAffiliateDeps extends AffiliateDeps {
   store: MemoryAffiliateStore;
   /** Set (or clear with null) a tutor's tutor-affiliate subscription status. */
   setSubscription(tutorUserId: string, status: string | null): void;
-  /** Practice grants currently held, by redemption id. */
-  activeGrants: Map<string, { studentUserId: string; tutorUserId: string }>;
+  activeGrants: MemoryAffiliateStore["activeGrants"];
 }
 
 export function createMemoryAffiliateDeps(): MemoryAffiliateDeps {
   const store = createMemoryAffiliateStore();
   const subscriptions = new Map<string, TutorSubscription>();
-  const activeGrants = new Map<string, { studentUserId: string; tutorUserId: string }>();
+  const { activeGrants } = store;
 
   const billing: AffiliateBilling = {
     async subscriptionFor(tutorUserId) {
@@ -201,12 +237,6 @@ export function createMemoryAffiliateDeps(): MemoryAffiliateDeps {
     },
   };
   const grants: AffiliateGrants = {
-    async grant(input) {
-      activeGrants.set(input.redemptionId, {
-        studentUserId: input.studentUserId,
-        tutorUserId: input.tutorUserId,
-      });
-    },
     async revoke(input) {
       activeGrants.delete(input.redemptionId);
     },

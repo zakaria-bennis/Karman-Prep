@@ -14,6 +14,13 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("./run-store", () => ({
   getOwnedRun: async () => m.run,
+  getRunToAnswer: async () => ({
+    run: m.run,
+    responses: [...m.saved],
+    levels: new Map(),
+    pace: [0, 0, 0],
+    seen: new Map(),
+  }),
   loadResponses: async () => [...m.saved],
   insertResponses: async (_id: string, rows: typeof m.saved) => void m.saved.push(...rows),
   insertResponsesReturning: async (_id: string, rows: typeof m.saved) => (
@@ -21,6 +28,7 @@ vi.mock("./run-store", () => ({
     rows
   ),
   updateRun: async () => undefined,
+  answeredInRuns: async () => new Map(),
   tokensForRun: async () => 0,
 }));
 vi.mock("@/lib/levels/server", () => ({
@@ -41,6 +49,7 @@ import { catalogQuestionPayloadHash } from "@/lib/question-bank/catalog-question
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { gradeAgainst } from "./run-view";
 import { answerQuestion } from "./runs";
+import type { RunView } from "./run-types";
 
 const RUN = "00000000-0000-4000-8000-0000000000f1";
 const ID = (n: number) => `ffffffff-0000-4000-8000-00000000000${n}`;
@@ -50,6 +59,7 @@ const snapshots = [ID(1), ID(2)].map((id) => {
     answer_format: "numeric_entry",
     correct_answer: "14/19",
     numeric_tolerance: 0,
+    question_text: `Invented question ${id}`,
   } as unknown as QuizQuestionWithChoices;
   const evidence = approvedCatalogEvidence(`stable-${id}`);
   evidence.approved_tags.question_payload_sha256 = catalogQuestionPayloadHash(question);
@@ -109,4 +119,13 @@ describe("an answer that is right but too short", () => {
       ["0.74", ".737", "0.737", ".7368", "14/19"].map((a) => gradeAgainst(a, snapshots[0]))
     ).toEqual([false, true, true, true, true]);
   });
+});
+
+it("an answer that was saved a moment ago still gives the next question, in a set that picks as it goes", async () => {
+  const form = m.run!.form as Record<string, unknown>;
+  const adaptive = { size: 2, skillId: "x", startDifficulty: 3, maxDifficulty: 7 };
+  m.run = { ...m.run, form: { ...form, adaptive }, sequence: [ID(1)] };
+  m.saved = [{ questionId: ID(1), isCorrect: true, studentAnswer: ".7368" }];
+  const said = (await answer(".7368")) as { view: RunView };
+  expect(said.view.sections[0].questions.map((q) => q.id)).toEqual([ID(1), ID(2)]);
 });

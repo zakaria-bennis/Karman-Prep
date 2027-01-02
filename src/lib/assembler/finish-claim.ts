@@ -21,6 +21,7 @@
  * never uses; the run store hides it (run-store.ts, toRecord). The finish is worked out in
  * finish-run.ts.
  */
+import type { SavedCard } from "./run-cards";
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -198,11 +199,13 @@ export async function completeFinish(
   studentId: string,
   token: string,
   completedAt: string,
-  result: RunResult
+  result: RunResult,
+  /** The run's questions as they are kept from now on, when that is fewer (run-cards.ts keptCards). */
+  snapshots?: readonly SavedCard[]
 ): Promise<boolean> {
   const { data, error } = await db()
     .from("quiz_runs")
-    .update({ completed_at: completedAt, result })
+    .update({ completed_at: completedAt, result, ...(snapshots ? { snapshots } : {}) })
     .eq("id", runId)
     .eq("student_id", studentId)
     .is("completed_at", null)

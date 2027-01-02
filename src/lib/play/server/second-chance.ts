@@ -17,7 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getOwnedRun, loadResponses } from "@/lib/assembler/run-store";
 import type { RunRecord, RunResponse, RunResult, RunView } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { drawRun } from "@/lib/assembler/run-draw";
 import { coinsFor, withMultiplier } from "@/lib/coins/earn";
 import { currentSkillId } from "@/lib/skills/ids72";
 import { challengeDayKey } from "@/lib/daily-challenge/selection";
@@ -70,9 +70,9 @@ export async function spendSecondChance(
   // read again: the form holds `rescued` now, and the set may have finished meanwhile
   const now = (await getOwnedRun(run.id, clerkId)) ?? run;
   // a set not finished yet: the miss is put right, and the finish counts it (play-runs.ts)
-  if (!finishedSet(now)) return buildView(now, responses);
+  if (!finishedSet(now)) return drawRun(now, responses);
   const saved = await applyRescue(now, responses, questionId);
-  return buildView(saved ? { ...now, result: saved } : now, responses);
+  return drawRun(saved ? { ...now, result: saved } : now, responses);
 }
 
 /** Finishes every recent paid Second chance whose finished set's result does not have it yet (the

@@ -57,7 +57,7 @@ import { owesCoins, payUnpaidRunCoins } from "@/lib/play/server/unpaid-coins";
 import { generatedAdminView, type GeneratedAdminView } from "@/lib/generator/admin";
 import { orNone, quiet, rows as rowsOf, unreadOf } from "./safe-reads";
 import { finishedRuns, startStudentRows, type StudentRows } from "./student-rows";
-import { loadSchedule } from "./schedule";
+import { loadSchedule, outsideOf } from "./schedule";
 import { levelCheckScores, scoredExams } from "./predicted";
 import { between, buildStudent } from "./progress";
 import {
@@ -354,10 +354,11 @@ export async function loadPortalData(
   ctx: StudentContext,
   /** Reads already started for this student (the page starts them early); started here if not. */
   started?: PortalReads,
-  /** The past sittings, by far the largest read: in `student`, waited for; or `later`, not waited for and
-   *  following as `sittingsLater` (data.ts), which only the student's own portal page asks for; or not
-   *  read at all, for the emails, which name no past question. */
-  { sittings: want = "now" }: { sittings?: "now" | "later" | "none" } = {}
+  /** The past sittings, by far the largest read: in `student`, waited for; or the same without the
+   *  questions' words (`light`); or `later`, not waited for and following as `sittingsLater` (data.ts),
+   *  which only the student's own portal page asks for; or not read at all, for the emails, which name no
+   *  past question. */
+  { sittings: want = "now" }: { sittings?: "now" | "light" | "later" | "none" } = {}
 ): Promise<PortalData> {
   const db = createAdminClient() as unknown as SupabaseClient;
   const early =
@@ -376,7 +377,7 @@ export async function loadPortalData(
       ? held
       : startAccountReads(db, ctx.clerkId, { userId: ctx.userId, plan: ctx.plan }, rows, nowMs);
   const settingsRead = studentSettings(ctx.clerkId);
-  if (want === "now") early.sittings();
+  if (want === "now" || want === "light") early.sittings(want === "light");
   // what needs more of the context starts now, alongside the reads above
   // a placed student whose plan has no live sessions: their class's sessions only
   const ofClass = () => loadCalendar(ctx, nowMs).catch(() => null);
@@ -391,13 +392,10 @@ export async function loadPortalData(
           (await rows.examsEnded) ? fresh(() => homeworkReads(db, ctx, nowMs)) : read
         )
       : null;
-  // the sessions an outside tutor set with them; a Cohort or Private student's are on the calendar
-  const ownSessionsRead =
-    plan === "practice"
-      ? rows.account
-          .then((account) => ownSessionsOfStudent(ctx.userId, account.tutor_own_sessions))
-          .catch(() => [])
-      : Promise.resolve([]);
+  // the sessions an outside tutor set with them, whatever their own plan
+  const ownSessionsRead = rows.account
+    .then((account) => ownSessionsOfStudent(ctx.userId, account.tutor_own_sessions))
+    .catch(() => []);
   const scheduleRead =
     plan === "private"
       ? orNone(
@@ -554,10 +552,10 @@ export async function loadPortalData(
     byAccount.planAnswers ?? (ctx.ownPlan ? planAnswers(db, ctx.clerkId, rows, nowMs) : undefined);
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
-      want === "now" ? early.sittings() : null,
+      want === "now" || want === "light" ? early.sittings(want === "light") : null,
       // a Practice-menu student with a teacher or tutor (school seat, tutor code) has homework too
       (ctx.ownPlan || (plan === "practice" && !ctx.hasTutor)) &&
-      (ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
+      (plan !== "practice" || ownSessions.length === 0 || hasStudyPlan(ctx.plan.id)) &&
       (forPlan || !ctx.taughtUnread)
         ? // a tutor's code has no study plan
           forPlan
@@ -682,7 +680,7 @@ export async function loadPortalData(
     streak: student.streak?.current ?? 0,
     bestStreak: student.streak?.longest ?? 0,
     freeDay: kept && !settings?.prefs?.[FREE_DAY_SHOWN] ? freeDayOf(kept, ownDay.day) : null,
-    schedule,
+    schedule: schedule && { ...schedule, outside: outsideOf(ownSessions) },
     rewards,
     challenges: countsOf(allRuns, runAnswers, rewards.multiplier.held),
     generatedAdmin,

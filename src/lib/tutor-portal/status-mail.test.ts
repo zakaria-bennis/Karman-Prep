@@ -1,6 +1,6 @@
 // A status's email that did not reach one parent: it alone is sent again, in the words that went out, and once.
 // In-memory database, made-up people.
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
 vi.mock("server-only", () => ({}));
@@ -11,7 +11,8 @@ vi.mock("@/lib/integrations/resend/client", () => ({
   resend: { emails: { send } },
 }));
 vi.mock("./links", () => ({ sendFromLinkedMail: vi.fn() }));
-import { mailMissed, missedEmails } from "./status-mail";
+import { sendFromLinkedMail } from "./links";
+import { mailEveryone, mailMissed, missedEmails } from "./status-mail";
 
 const caller = { userId: "tutor", name: "Dana Reyes", email: "dana@example.com" } as never;
 const parents = [
@@ -83,7 +84,10 @@ it("is refused for a parent who has it, for a stranger, and for one no longer co
 });
 
 it("waits again when it fails again", async () => {
-  send.mockResolvedValueOnce({ data: null, error: { message: "rate limited" } });
+  send.mockResolvedValueOnce({
+    data: null,
+    error: { name: "rate_limit_exceeded", message: "rate limited" },
+  });
   expect((await again()).ok).toBe(false);
   expect(tables.status_email_log[0]).toMatchObject({
     status: "missed",
@@ -127,4 +131,34 @@ it("does not take a failed read for none", async () => {
   expect(await missedEmails(down, "b1", parents)).toBeNull();
   expect((await mailMissed(down, caller, "b1", parents, "sam@example.com")).ok).toBe(false);
   expect(send).not.toHaveBeenCalled();
+});
+
+describe("after a press whose answer was lost", () => {
+  const no = (name: string) => ({ data: null, error: { name, message: name } });
+  const about = { bookingId: "b9", tutorId: "tutor", studentId: "s" };
+  const press = (text: string, way: "email" | "linked" = "email") =>
+    mailEveryone(db(), caller, about, parents.slice(0, 1), { subject: "S", text }, [way]);
+  const lose = async (text: string, ago = 0) => {
+    send.mockResolvedValue(no("application_error"));
+    expect((await press(text)).none?.unsure).toBe(true);
+    const at = new Date(Date.now() - ago).toISOString();
+    Object.assign(tables.status_email_log.at(-1)!, { sent_at: at });
+  };
+  beforeEach(() => {
+    vi.mocked(sendFromLinkedMail).mockReset().mockResolvedValue(true);
+    tables.tutor_settings = [{ tutor_user_id: "tutor", mail_provider: "google" }];
+  });
+
+  it("goes from Karman again for a day, and then the way the tutor asks", async () => {
+    await lose("One", 23 * 3_600_000);
+    send.mockResolvedValue(no("validation_error"));
+    expect((await press("One", "linked")).none).toEqual({
+      error: expect.stringMatching(/^This press didn't go out\. We couldn't tell/),
+      unsure: false,
+    });
+    expect(sendFromLinkedMail).not.toHaveBeenCalled();
+    tables.status_email_log.at(-2)!.sent_at = new Date(Date.now() - 25 * 3_600_000).toISOString();
+    expect((await press("One")).none).toMatchObject({ unsure: false });
+    expect((await press("One", "linked")).mailed).toEqual(["linked"]);
+  });
 });

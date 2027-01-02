@@ -26,7 +26,7 @@ import type { StatusFacts } from "./status-facts";
 export interface StatusInput {
   first: string;
   tutorName: string;
-  /** The session (ISO). */
+  /** The session (ISO). Its end is when the tutor ended it, if that was clearly before the one it was booked for. */
   start: string;
   end: string;
   /** The family's time zone (IANA). */
@@ -48,6 +48,8 @@ export interface StatusInput {
   due: string | null;
   /** The next session (ISO), if booked. */
   next: { start: string; end: string } | null;
+  /** The student is another tutor's now: no next session with this one is promised. */
+  former?: boolean;
 }
 
 export interface Status {
@@ -89,11 +91,21 @@ export function timeRange(start: string, end: string, zone: string, named = fals
   return `${from}–${clock(b)} ${b.ampm}${named ? ` ${a.zoneName}` : ""}`;
 }
 
+/** Ended before it could be held: by mistake, or because nobody came. No length is told of it. */
+export const barely = (start: string, end: string): boolean =>
+  Date.parse(end) - Date.parse(start) < 10 * 60_000;
+
+/** "From 7 PM", for a session ended right after it began, or before. */
+function fromWords(start: string, zone: string, named = false): string {
+  const a = parts(start, zone);
+  return `From ${clock(a)} ${a.ampm}${named ? ` ${a.zoneName}` : ""}`;
+}
+
 /** "1 hour", "90 minutes", "2 hours". */
 export function lengthWords(start: string, end: string): string {
   const min = Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
   if (min % 60 === 0) return `${min / 60} ${min === 60 ? "hour" : "hours"}`;
-  return `${min} minutes`;
+  return `${min} ${min === 1 ? "minute" : "minutes"}`;
 }
 
 /** "Saturday, December 5" */
@@ -149,10 +161,11 @@ export function skillTitle(name: string): string {
       .replace(/-([a-z])/g, (_, c: string) => `-${c.toUpperCase()}`);
   return tail ? `${cap(head)} (${cap(tail)})` : cap(head);
 }
-/** Skills named in a row. Two whose own names hold an "and" are kept apart by a comma. */
+/** Skills named in a row. Two whose own names hold an "and" are kept apart by a comma, unless a bracket closes the
+ *  first. */
 const titles = (names: readonly string[]) => {
   const all = names.map(skillTitle);
-  return all.length === 2 && all.some((n) => n.includes(" and "))
+  return all.length === 2 && all.some((n, i) => n.includes(" and ") && (i > 0 || !n.endsWith(")")))
     ? `${all[0]}, and ${all[1]}`
     : list(all);
 };
@@ -180,9 +193,32 @@ export function withHomework(
   text: string,
   first: string,
   skills: readonly string[],
-  due: string | null = null
+  due: string | null = null,
+  next: StatusInput["next"] = null
 ): string {
-  return text.replace(HOMEWORK, () => homeworkSentence(first, skills, due));
+  if (!HOMEWORK.test(text)) return text;
+  return withReview(
+    text.replace(HOMEWORK, () => homeworkSentence(first, skills, due)),
+    skills.length > 0 && dueBy(due, next)
+  );
+}
+
+/** The status with its homework sentence, in a paragraph of its own, when the tutor has taken it out. */
+export function addHomework(
+  text: string,
+  first: string,
+  skills: readonly string[],
+  due: string
+): string {
+  const said = homeworkSentence(first, skills, due);
+  // in the place of a sentence that says there is none: both would stand there
+  const none = /(^|[\s.])(?:There(?:'s| is) )?no homework\b[^.!\n]*(?:[.!]|(?=\n|$))/i;
+  if (none.test(text)) return text.replace(none, (_, before: string) => `${before}${said}`);
+  const steps = /(^|\n)Next Steps\n\n/;
+  if (steps.test(text)) return text.replace(steps, (at) => `${at}${said}\n\n`);
+  const end = text.lastIndexOf("\n\nBest regards,");
+  const body = end < 0 ? text.trimEnd() : text.slice(0, end);
+  return `${body}\n\n${said}${end < 0 ? "" : text.slice(end)}`.trimStart();
 }
 
 const SECTION = new Map(SKILLS72.map((s) => [s.name, s.section]));
@@ -239,18 +275,27 @@ function taught(i: StatusInput, section: "Math" | "Reading and Writing"): string
 
 /** The homework a written status names: what it said was set, whoever chose it. Null: it has no such sentence. */
 export function homeworkIn(text: string): string[] | null {
-  const said = HOMEWORK.exec(text)?.[0];
+  const said = HOMEWORK.exec(text)?.[0].toLowerCase();
   if (!said) return null;
-  return SKILLS72.map((k) => ({ name: k.name, at: said.indexOf(skillTitle(k.name)) }))
-    .filter((k) => k.at >= 0)
-    .sort((a, b) => a.at - b.at || b.name.length - a.name.length)
-    .filter((k, n, all) => all.findIndex((x) => x.at === k.at) === n)
-    .map((k) => k.name);
+  const named = SKILLS72.flatMap(({ name }) => {
+    const title = skillTitle(name).toLowerCase();
+    const at = said.search(
+      new RegExp(`(?<![\\w-])${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`)
+    );
+    return at < 0 ? [] : [{ name, at, end: at + title.length }];
+  });
+  return (
+    named
+      // one skill's name can hold another's
+      .filter((k) => !named.some((x) => x !== k && x.at <= k.at && x.end >= k.end))
+      .sort((a, b) => a.at - b.at)
+      .map((k) => k.name)
+  );
 }
 
-/** ", due Friday, January 8", as we write it, or "due Jan 8" as a tutor types it. */
+/** ", due Friday, January 8", as we write it, or "due Jan 8" or "by January 8th" as a tutor types it. */
 const DUE =
-  /,? due (?:on )?(?:[A-Z][a-z]+, )?([A-Z][a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:, \d{4})?(?=\.$)/;
+  /,? (?:due|by)(?: on| by)? (?:[A-Z][a-z]+day,? )?((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*)\.? (\d{1,2})(?:st|nd|rd|th)?\b(?:, \d{4})?/;
 
 /** The day the status says its homework is due, "2027-01-08": the one nearest to today. Null when it names none. */
 export function dueIn(text: string, today: string): string | null {
@@ -265,10 +310,105 @@ export function dueIn(text: string, today: string): string | null {
   return days.length ? new Date(days[0]).toISOString().slice(0, 10) : null;
 }
 
-/** The status with only the day its homework is due changed. */
-export function withDue(text: string, due: string): string {
-  return text.replace(HOMEWORK, (said) => said.replace(DUE, () => `, due ${dueWords(due)}`));
+/** The status with the day its homework is due changed, and no homework to go over in a session before that. `moved`:
+ *  what to tell the tutor, or null when the words gave no such day. */
+export function withDue(
+  text: string,
+  due: string,
+  next: StatusInput["next"],
+  zone: string,
+  was: RegExp = DUE
+): { text: string; moved: string | null } {
+  const now = text.replace(HOMEWORK, (said) => said.replace(was, () => `, due ${dueWords(due)}`));
+  if (now === text) return { text, moved: null };
+  return {
+    text: dueBy(due, next, zone) ? now : withReview(now, false),
+    moved: `The homework is now due ${dueWords(due)}.`,
+  };
 }
+
+/** What a status sets: the homework its own sentence names and the day it gives, else what is ticked, by the day
+ *  offered, so that the parents read what the portal has. `none`: its sentence names no skill of ours, so none is set.
+ *  `stop`: why it can't go like this. */
+export function homeworkOf(
+  text: string,
+  ticked: readonly string[],
+  due: string,
+  today: string
+): { skills: readonly string[]; due: string; none: boolean; stop: string | null } {
+  const skills = homeworkIn(text) ?? ticked;
+  const said = HOMEWORK.exec(text)?.[0] ?? "";
+  const day = dueIn(text, today);
+  const stop =
+    skills.length > MOST_HOMEWORK
+      ? `A status can set ${MOST_HOMEWORK} skills at most, and this one names ${skills.length}.`
+      : skills.length > 0 && !day && /\bdue\b|\bby (?:[A-Z]|\d)/.test(said)
+        ? `We couldn't read the day the homework is due. Write it like this: due ${dueWords(due)}.`
+        : null;
+  const none = !!said && skills.length === 0 && !said.includes("keep up with the study plan");
+  return { skills, due: day ?? due, none, stop };
+}
+/** Skills a status sets at most. */
+export const MOST_HOMEWORK = 3;
+export const NONE_NAMED =
+  "The homework sentence names no skill we know, so Send sets no homework. Tick a skill to set it.";
+
+/** The homework is there to go over in the next session. */
+const dueBy = (due: string | null, next: StatusInput["next"], zone?: string) =>
+  !due || !next || due <= new Date(next.start).toLocaleDateString("en-CA", { timeZone: zone });
+
+/** "go over any missed questions from the homework" only when there is some by then. */
+const withReview = (text: string, ready: boolean): string =>
+  text.replace(
+    /(In our next session, we will go over any missed questions)(?: from the homework)?(?=\.| and continue with )/,
+    (_, go: string) => `${go}${ready ? " from the homework" : ""}`
+  );
+
+type Zoned = Pick<StatusInput, "zone" | "zoneNamed">;
+
+/** "The next session is scheduled for Friday, January 8, from 7 to 8 PM." */
+export const nextSentence = (next: NonNullable<StatusInput["next"]>, i: Zoned) =>
+  `The next session is scheduled for ${whenWords(next, i)}.`;
+
+/** "Friday, January 8, from 7 to 8 PM" */
+export const whenWords = (at: { start: string; end: string }, i: Zoned) =>
+  `${dayWords(at.start, i.zone)}, from ${timeRange(at.start, at.end, i.zone, i.zoneNamed).replace("–", " to ")}`;
+
+/** That sentence whole, as only we write it, whichever session it names. */
+export const NEXT =
+  /The next session is scheduled for ([A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}), from [\d:]+(?: [AP]M)? to [\d:]+ [AP]M(?: (?:GMT[+-][\d:]+|[A-Z]{2,5}))?\.(?=\s|$)/;
+
+/** The status with this sentence of ours (`was`) telling of the session there is now, or gone with none. */
+export function withNext(text: string, was: string, next: StatusInput["next"], i: Zoned): string {
+  const at = was ? text.indexOf(was) : -1;
+  if (at < 0) return text;
+  const [before, after] = [text.slice(0, at), text.slice(at + was.length)];
+  if (next) return before + nextSentence(next, i) + after;
+  return before.endsWith(" ")
+    ? before.slice(0, -1) + after
+    : before + after.replace(/^(?: |\n+)/, "");
+}
+
+/** When the session was, and how long. */
+const duration = (i: Pick<StatusInput, "start" | "end"> & Zoned): string =>
+  barely(i.start, i.end)
+    ? fromWords(i.start, i.zone, i.zoneNamed)
+    : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`;
+
+/** The status with its line of when the session was, if it has one, telling this time. */
+export const withTime = (text: string, i: Parameters<typeof duration>[0]): string =>
+  text.replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${duration(i)}`);
+
+/** The status gives no length, as its session was ended right after it began. */
+export const noLength = (text: string): boolean => /^Session Duration\n\nFrom /.test(text);
+
+/** A draft nobody has edited, with what may have changed since as it stands now: when the session ended, and its Next
+ *  Steps (the homework, its day, the next session). */
+export const asItStands = (text: string, i: StatusInput): string =>
+  withTime(text, i).replace(
+    /(^|\n)Next Steps\n\n[\s\S]*?(?=\n\nBest regards,)/,
+    (_, before: string) => `${before}Next Steps\n\n${nextSteps(i)}`
+  );
 
 /** What is improving, what is left, and what it is for. */
 function outlook(i: StatusInput): string {
@@ -295,22 +435,20 @@ function nextSteps(i: StatusInput): string {
   const out = [homeworkSentence(i.first, i.homework, i.due)];
   const open = i.facts.open.filter((o) => !i.homework.includes(o));
   if (open.length > 0) out.push(`The earlier homework on ${titles(open)} is still open.`);
+  if (i.former) return out.join(" ");
   const then = i.facts.weak.map((w) => w.skill).filter((s) => !i.covered.includes(s))[0];
   out.push(
     `In our next session, we will go over any missed questions from the homework${then ? ` and continue with ${skillTitle(then)}` : ""}.`
   );
-  if (i.next)
-    out.push(
-      `The next session is scheduled for ${dayWords(i.next.start, i.zone)}, from ${timeRange(i.next.start, i.next.end, i.zone, i.zoneNamed)}.`
-    );
-  return out.join(" ");
+  if (i.next) out.push(nextSentence(i.next, i));
+  return withReview(out.join(" "), i.homework.length > 0 && dueBy(i.due, i.next, i.zone));
 }
 
 /** The parts of a status that frame the summary, so that a rewritten one keeps them word for word. */
 export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
-    `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`,
+    duration(i),
     // with nothing known there is no summary, and no heading over nothing
     summary && `Session Summary\n\n${summary}`,
     "Next Steps",

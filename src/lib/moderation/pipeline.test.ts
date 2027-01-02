@@ -405,6 +405,17 @@ describe("moderateMessage — a tutor or admin sending", () => {
     expect(r.decision).toBe("approved");
   });
 
+  it("tells a tutor whose message was stopped to write to support, and a student to ask their tutor", async () => {
+    const stopped = async (staff: ModerationInput["staff"]) => {
+      const r = await moderateMessage(baseInput({ content: "call me at 512 555 0100", staff }));
+      return r.decision === "rejected" ? r.rejection_message : r.decision;
+    };
+    expect(await stopped(true)).toMatch(/was not sent.*write to support@karmanprep\.com\.$/);
+    expect(await stopped(Promise.resolve(true))).not.toMatch(/your tutor/);
+    expect(await stopped(false)).toMatch(/contact your tutor\.$/);
+    expect(await stopped(undefined)).toMatch(/contact your tutor\.$/);
+  });
+
   it("lets a tutor share a link, with staff known only later", async () => {
     callOpenAIModerationMock.mockResolvedValue(clean);
     callKarmanClassifierMock.mockResolvedValue({

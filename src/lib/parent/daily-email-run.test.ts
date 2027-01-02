@@ -1,37 +1,45 @@
 import { describe, expect, it, vi } from "vitest";
-import { runDailyParentEmails, type DailyEmailDeps, type DailyEmailLink } from "./daily-email-run";
+import {
+  AT_ONCE,
+  LIMIT_MS,
+  runDailyParentEmails,
+  type DailyEmailDeps,
+  type DueFamily,
+} from "./daily-email-run";
 import {
   dailyEmailMode,
   dailyEmailTimeLabel,
   effectiveDailyEmailTime,
-  isDailyEmailTick,
-  isDueNow,
   isTimeZone,
 } from "./daily-email-schedule";
 
-// 2026-11-13 02:00 UTC is 8 PM on Nov 12 in Chicago.
-const AT_8_CT = new Date("2026-11-13T02:00:00Z");
-
-function link(id: string, zone: string | null = "America/Chicago"): DailyEmailLink {
-  return {
-    parentUserId: `parent-${id}`,
-    parentEmail: `${id}@example.invalid`,
-    parentFirstName: "Fixture",
-    parentTimeZone: zone,
-    student: { id: `student-${id}`, clerkId: `clerk-${id}`, firstName: "Kid", name: "Kid One" },
-  };
-}
-
+// 8 PM on Nov 12 in Chicago
+const NOW = new Date("2026-11-13T02:00:00Z");
+const ON = { DAILY_PARENT_EMAIL: "on" };
 type D = DailyEmailDeps;
+type Row = { family: DueFamily; status?: string; tries: number };
 
-function fakeDeps(over: Partial<D> = {}) {
+/** Families whose hour has come, in a log that notes them as public.parent_reports_due does. */
+function evening(count: number, over: Partial<D> = {}) {
+  const rows: Row[] = Array.from({ length: count }, (_, n) => ({
+    tries: 0,
+    family: {
+      day: "2026-11-12",
+      parentUserId: `parent-${n}`,
+      parentEmail: `${n}@example.invalid`,
+      parentFirstName: "Fixture",
+      parentTimeZone: "America/Chicago",
+      student: { id: `student-${n}`, clerkId: `clerk-${n}`, firstName: "Kid", name: "Kid One" },
+    },
+  }));
+  const free = () => rows.filter((r) => !r.status || (r.status === "failed" && r.tries < 3));
   const deps = {
-    loadLinks: vi.fn<D["loadLinks"]>(async () => [
-      link("a"),
-      link("b"),
-      link("c", "America/New_York"),
-    ]),
-    loadTimes: vi.fn<D["loadTimes"]>(async () => new Map([["parent-b", null]])),
+    takeDue: vi.fn<D["takeDue"]>(async (_, most) => {
+      const waiting = free().length;
+      const taken = free().slice(0, most);
+      for (const r of taken) Object.assign(r, { status: "sending", tries: r.tries + 1 });
+      return { waiting, families: taken.map((r) => r.family) };
+    }),
     hasDailyReport: vi.fn<D["hasDailyReport"]>(async () => true),
     isStudyDay: vi.fn<D["isStudyDay"]>(async () => true),
     build: vi.fn<D["build"]>(async (l) => ({
@@ -41,12 +49,17 @@ function fakeDeps(over: Partial<D> = {}) {
       headers: {},
       day: "2026-11-12",
     })),
-    claim: vi.fn<D["claim"]>(async () => true),
     send: vi.fn<D["send"]>(async () => {}),
-    markSent: vi.fn<D["markSent"]>(async () => {}),
+    mark: vi.fn<D["mark"]>(async (family, status) => {
+      rows.find((r) => r.family.parentUserId === family.parentUserId)!.status = status;
+    }),
     log: vi.fn<D["log"]>(),
   };
-  return { ...deps, ...over } as typeof deps;
+  return {
+    deps: Object.assign(deps, over) as typeof deps,
+    rows,
+    sentTo: () => deps.send.mock.calls.map(([e]) => e.to),
+  };
 }
 
 describe("daily email schedule", () => {
@@ -57,20 +70,6 @@ describe("daily email schedule", () => {
     expect(effectiveDailyEmailTime("03:15")).toBe("20:00");
     expect(dailyEmailTimeLabel("17:00")).toBe("5:00 PM");
     expect(dailyEmailTimeLabel("22:00")).toBe("10:00 PM");
-  });
-
-  it("runs on the first tick of each half hour only", () => {
-    expect(isDailyEmailTick(new Date("2026-11-13T01:30:40Z"))).toBe(true);
-    expect(isDailyEmailTick(new Date("2026-11-13T01:00:00Z"))).toBe(true);
-    expect(isDailyEmailTick(new Date("2026-11-13T01:32:00Z"))).toBe(false);
-    expect(isDailyEmailTick(new Date("2026-11-13T01:14:00Z"))).toBe(false);
-  });
-
-  it("is due in the parent's own zone", () => {
-    expect(isDueNow("20:00", AT_8_CT, "America/Chicago")).toBe(true);
-    expect(isDueNow("20:00", AT_8_CT, "America/New_York")).toBe(false);
-    expect(isDueNow("21:00", AT_8_CT, "America/New_York")).toBe(true);
-    expect(isDueNow(null, AT_8_CT, "America/Chicago")).toBe(false);
   });
 
   it("refuses a made-up zone", () => {
@@ -90,69 +89,83 @@ describe("daily email schedule", () => {
 });
 
 describe("daily email run", () => {
-  it("is a dry run by default: builds and counts, never claims or sends", async () => {
-    const deps = fakeDeps();
-    const result = await runDailyParentEmails(deps, AT_8_CT, {});
-    // a is due (default 8 PM Chicago); b is off; c is 9 PM in New York, already past.
-    expect(result).toEqual({
+  it("is a dry run by default: counts who waits, reads no report and takes nobody", async () => {
+    const { deps } = evening(3);
+    expect(await runDailyParentEmails(deps, NOW, {})).toEqual({
       mode: "dry-run",
-      ran: true,
-      due: 1,
-      eligible: 1,
-      built: 1,
+      waiting: 3,
       sent: 0,
-      alreadySent: 0,
+      skipped: 0,
       failed: 0,
     });
-    expect(deps.build).toHaveBeenCalledTimes(1);
-    expect(deps.claim).not.toHaveBeenCalled();
-    expect(deps.send).not.toHaveBeenCalled();
-    expect(deps.markSent).not.toHaveBeenCalled();
-  });
-
-  it("does nothing between half-hour ticks", async () => {
-    const deps = fakeDeps();
-    const result = await runDailyParentEmails(deps, new Date("2026-11-13T01:40:00Z"), {
-      DAILY_PARENT_EMAIL: "on",
-    });
-    expect(result.ran).toBe(false);
-    expect(deps.loadLinks).not.toHaveBeenCalled();
-  });
-
-  it("skips plans without the daily report", async () => {
-    const deps = fakeDeps({ hasDailyReport: vi.fn(async () => false) });
-    const result = await runDailyParentEmails(deps, AT_8_CT, { DAILY_PARENT_EMAIL: "on" });
-    expect(result).toMatchObject({ due: 1, eligible: 0, built: 0, sent: 0 });
+    expect(deps.takeDue).toHaveBeenCalledExactlyOnceWith(NOW, 0);
+    expect(deps.build).not.toHaveBeenCalled();
     expect(deps.send).not.toHaveBeenCalled();
   });
 
-  it("sends nothing on a day off in the child's own plan", async () => {
-    const deps = fakeDeps({ isStudyDay: vi.fn(async () => false) });
-    const result = await runDailyParentEmails(deps, AT_8_CT, { DAILY_PARENT_EMAIL: "on" });
-    expect(result).toMatchObject({ due: 1, built: 0, sent: 0 });
-    expect(deps.claim).not.toHaveBeenCalled();
+  it("writes to each family once, a run after another, until nobody waits", async () => {
+    const { deps, sentTo } = evening(230);
+    let runs = 0;
+    while ((await runDailyParentEmails(deps, NOW, ON)).waiting) runs++;
+    expect(runs).toBe(3);
+    expect(sentTo()).toHaveLength(230);
+    expect(new Set(sentTo()).size).toBe(230);
   });
 
-  it("with the flag on, sends once and never twice the same day", async () => {
-    const deps = fakeDeps();
-    const on = { DAILY_PARENT_EMAIL: "on" };
-    expect(await runDailyParentEmails(deps, AT_8_CT, on)).toMatchObject({
-      mode: "send",
-      sent: 1,
+  it("is never more than a few at once", async () => {
+    let open = 0;
+    let most = 0;
+    const { deps } = evening(30, {
+      build: async () => {
+        most = Math.max(most, ++open);
+        await new Promise((done) => setTimeout(done, 1));
+        open--;
+        return { to: "a", subject: "s", html: "h", headers: {}, day: "2026-11-12" };
+      },
     });
-    expect(deps.send).toHaveBeenCalledTimes(1);
-    expect(deps.markSent).toHaveBeenCalledWith(expect.anything(), "2026-11-12", true);
-    deps.claim.mockResolvedValue(false);
-    expect(await runDailyParentEmails(deps, AT_8_CT, on)).toMatchObject({
-      sent: 0,
-      alreadySent: 1,
+    await runDailyParentEmails(deps, NOW, ON);
+    expect(most).toBe(AT_ONCE);
+  });
+
+  it("stops when its time is up and leaves the rest to the next run", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const slow = async () => void vi.setSystemTime(Date.now() + LIMIT_MS / 20);
+      const { deps, rows } = evening(200, { send: vi.fn(slow) });
+      const { sent } = await runDailyParentEmails(deps, NOW, ON);
+      expect(sent).toBeLessThan(40);
+      // nobody was taken without being written to
+      expect(rows.filter((r) => r.status === "sending")).toEqual([]);
+      expect(rows.filter((r) => !r.status)).toHaveLength(200 - sent);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("passes over a plan without the report and a day off, and says so once", async () => {
+    const { deps, rows } = evening(2, {
+      hasDailyReport: async (l) => l.parentUserId !== "parent-0",
+      isStudyDay: async () => false,
     });
-    expect(deps.send).toHaveBeenCalledTimes(1);
+    expect(await runDailyParentEmails(deps, NOW, ON)).toMatchObject({ sent: 0, skipped: 2 });
+    expect(rows.map((r) => r.status)).toEqual(["skipped", "skipped"]);
+    expect(deps.build).not.toHaveBeenCalled();
+  });
+
+  it("one that fails does not hold up the others, and is tried again under the same key", async () => {
+    const { deps, rows } = evening(3);
+    deps.send.mockRejectedValueOnce(new Error("busy"));
+    expect(await runDailyParentEmails(deps, NOW, ON)).toMatchObject({ sent: 3, failed: 1 });
+    expect(rows.map((r) => r.status)).toEqual(["sent", "sent", "sent"]);
+    const keys = deps.send.mock.calls.map(([, key]) => key);
+    expect(keys[0]).toBe("parent-daily/2026-11-12/parent-0/student-0");
+    expect(keys.filter((k) => k === keys[0])).toHaveLength(2);
   });
 
   it("logs counts only, never an address", async () => {
-    const deps = fakeDeps();
-    await runDailyParentEmails(deps, AT_8_CT, {});
+    const { deps } = evening(2);
+    await runDailyParentEmails(deps, NOW, ON);
+    expect(deps.log).toHaveBeenCalled();
     expect(JSON.stringify(deps.log.mock.calls)).not.toContain("@example.invalid");
   });
 });

@@ -5,7 +5,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
-import { leadsClass, mayTeach, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
+import { leadsClass, tutorWriter, userIdOf } from "@/lib/tutor-portal/access";
+import { whyNot } from "@/lib/tutor-portal/code-student";
 import { PLAN_KEEP } from "@/lib/tutor-portal/brief";
 import type { Done } from "./actions";
 
@@ -34,8 +35,8 @@ export async function actionSavePlan(input: z.infer<typeof planSchema>): Promise
   const now = new Date().toISOString();
   const d = db();
   if (studentClerkId) {
-    if (!(await mayTeach(caller, studentClerkId)))
-      return { ok: false, error: "This student isn't one of yours." };
+    const no = await whyNot(caller, studentClerkId);
+    if (no) return { ok: false, error: no };
     const studentUserId = await userIdOf(studentClerkId);
     if (!studentUserId) return { ok: false, error: "That student wasn't found." };
     const { data: kept } = await d

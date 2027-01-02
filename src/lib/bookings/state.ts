@@ -23,6 +23,7 @@ import {
   type Pack,
   type SessionState,
 } from "./rules";
+import { withEnds } from "@/lib/attendance/ended";
 import { outcomesOf } from "@/lib/attendance/read";
 import { shownStatus } from "@/lib/attendance/rules";
 
@@ -34,6 +35,8 @@ const SESSIONS_BACK_DAYS = 400;
 
 export interface BookingRecord {
   id: string;
+  /** Who holds it: after a change of tutor, not always the student's tutor of today. */
+  tutor_id: string;
   status: string;
   scheduled_start: string;
   scheduled_end: string;
@@ -44,6 +47,8 @@ export interface BookingRecord {
   /** What the family asked to work on, and their line to the tutor. */
   work_on?: string[] | null;
   note?: string | null;
+  /** Its tutor ended it before its time (attendance/ended.ts): it is over, and its hour counts as it was booked. */
+  ended?: boolean;
 }
 
 export interface LedgerSession {
@@ -104,14 +109,15 @@ const rows = <T>(
 export const sessionFrom = (b: BookingRecord, now: number): LedgerSession => {
   const start = Date.parse(b.scheduled_start);
   const minutes = Math.round((Date.parse(b.scheduled_end) - start) / 60_000);
+  const state = stateOfBooking(
+    { status: b.status, start, minutes, creditForfeited: b.credit_forfeited === true },
+    now
+  );
   return {
     id: b.id,
     start,
     minutes,
-    state: stateOfBooking(
-      { status: b.status, start, minutes, creditForfeited: b.credit_forfeited === true },
-      now
-    ),
+    state: b.ended && state === "booked" ? "done" : state,
     moved: (b.reschedule_count ?? 0) >= 1,
   };
 };
@@ -153,7 +159,7 @@ export async function loadStudentBookings(
     db
       .from("bookings")
       .select(
-        "id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
+        "id, tutor_id, status, scheduled_start, scheduled_end, zoom_join_url, reschedule_count, credit_forfeited, created_at, work_on, note"
       )
       .eq("student_id", who.studentUuid)
       .eq("plan_tier", "private")
@@ -185,9 +191,13 @@ export async function loadStudentBookings(
 
   // a session Zoom doesn't show as held uses no hour
   const over = booked.filter((b) => Date.parse(b.scheduled_end) <= now).map((b) => b.id);
-  const outcomes = await outcomesOf(db, over, strict);
-  const bookings = booked.map((b) => ({
+  const [outcomes, shown] = await Promise.all([
+    outcomesOf(db, over, strict),
+    withEnds(db, booked, now),
+  ]);
+  const bookings = booked.map((b, i) => ({
     ...b,
+    ...(shown[i].scheduled_end !== b.scheduled_end && { ended: true }),
     status: shownStatus(b.status, outcomes.get(b.id)),
   }));
 

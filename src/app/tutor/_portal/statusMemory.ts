@@ -1,12 +1,25 @@
 // What the tutor last did to a status on this page. The student's page is read once, so leaving Statuses and coming
 // back would show the words as they were then; and a save may still be on its way. Kept while the page is open.
-import type { DraftMark, OwnDraft, OwnSent, StudentView } from "@/lib/tutor-portal/types";
+import { startOf, type SessionTime } from "@/lib/tutor-portal/code-status";
+import { asOpened, byClock } from "@/lib/tutor-portal/status-due";
+import type {
+  DraftMark,
+  NextSession,
+  OwnDraft,
+  OwnSent,
+  StudentView,
+} from "@/lib/tutor-portal/types";
+import { zoneHere } from "./useFits";
 
 type Held = NonNullable<StudentView["code"]>["held"][number];
 
 interface Kept {
   text: string | null;
-  homework: string[] | null;
+  homework: readonly string[] | null;
+  /** The next session they were written for. */
+  next?: NextSession | null;
+  /** About no session: names this letter to the server until it has gone. */
+  letter?: string;
   /** Its last save went through. */
   saved: boolean;
   /** Every save of another page this one has seen: only one not among them is newer. */
@@ -15,8 +28,42 @@ interface Kept {
   went?: OwnSent;
   /** Typed here, when another page had sent or copied other words. */
   unsent?: string;
+  /** Homework was set from here as it went. */
+  set?: boolean;
+  /** When the session was, as put right here. */
+  at?: SessionTime;
   /** When it was opened again as never sent. */
   reopened?: number;
+}
+
+/** Something said under the words. `of`: the words it was said of, and it stays while they do. */
+export type Told = { tone: "done" | "problem"; text: string; of?: string };
+
+/** When a session was, from the fields that say so; null while they don't. */
+export function lasted(at: SessionTime) {
+  const start = startOf(at);
+  if (!start) return null;
+  return { start, end: new Date(Date.parse(start) + at.minutes * 60_000).toISOString() };
+}
+
+/** Words written before, beside the next session there is now, and what to tell the tutor when it is another one. */
+export function upToDate(
+  words: string,
+  was: NextSession | null | undefined,
+  next: NextSession | null,
+  /** The clock the status goes by, and when its session was. */
+  zone: string,
+  at: SessionTime
+): { text: string; told: Told | null } {
+  const here = zoneHere();
+  // kept from before statuses were told in the family's time
+  const session = lasted(at);
+  const mine = byClock(words, { session, next: was === undefined ? next : was }, here, zone);
+  const { text, changed } = asOpened(mine, was, next, { zone, tutorZone: here });
+  return {
+    text,
+    told: changed ? { tone: "problem", text: `${changed} Check your words.`, of: text } : null,
+  };
 }
 
 const memory = new Map<string, Kept>();
@@ -34,6 +81,25 @@ export function remember(key: string, change: Partial<Kept>) {
 }
 export const remembered = (key: string) => memory.get(key);
 
+/** The parents' address as typed on this page, by student. It is saved only as a status is sent, so it is kept here
+ *  until then, and only over the saved one it was typed over. In the tab, so a reload does not lose it. */
+const ADDRESS = "karman-tutor-parents-email:";
+export function rememberEmail(clerkId: string, typed: string, over: string) {
+  try {
+    window.sessionStorage.setItem(ADDRESS + clerkId, JSON.stringify({ typed, over }));
+  } catch {
+    // storage is off: it is kept as long as the status is open
+  }
+}
+export function emailFor(clerkId: string, saved: string): string {
+  try {
+    const kept = JSON.parse(window.sessionStorage.getItem(ADDRESS + clerkId) ?? "null");
+    return kept?.over === saved ? String(kept.typed) : saved;
+  } catch {
+    return saved;
+  }
+}
+
 /** The session as it stands: as it was read, unless this page knows better. */
 export function asLeft(h: Held): Held {
   const m = memory.get(h.id);
@@ -47,6 +113,11 @@ export function asLeft(h: Held): Held {
   const draft: OwnDraft | null =
     m.text === null && m.homework === null
       ? null
-      : { text: m.text, homework: m.homework, ...(m.seen.at(-1) ?? { by: me, n: 0 }) };
+      : {
+          text: m.text,
+          homework: m.homework,
+          next: m.next,
+          ...(m.seen.at(-1) ?? { by: me, n: 0 }),
+        };
   return { ...h, draft, went };
 }

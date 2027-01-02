@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
 const t = vi.hoisted(() => ({
-  db: null as unknown as { client: unknown },
+  db: null as unknown as { client: unknown; stats: { requests: number }; reset: () => void },
   sent: [] as { to: string; subject: string }[],
   refuse: "",
 }));
@@ -18,7 +18,7 @@ vi.mock("@/lib/mail/send", () => ({
   },
 }));
 
-import { tellClassDay, tellPlaced } from "./tell";
+import { tellAllClassNews, tellClassDay, tellPlaced } from "./tell";
 
 const CLASS = "00000000-0000-4000-8000-0000000000c1";
 const person = (id: string, role: string) => ({
@@ -29,7 +29,9 @@ const person = (id: string, role: string) => ({
   first_name: id,
   time_zone: null,
 });
-let day: Record<string, unknown>;
+type Row = Record<string, unknown>;
+let day: Row;
+let tables: Record<string, Row[]>;
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date("2027-03-02T18:00:00Z"), toFake: ["Date"] });
@@ -46,7 +48,7 @@ beforeEach(() => {
     moved_at: "2027-03-02T17:59:00Z",
     called_off_at: null,
   };
-  t.db = memorySupabase({
+  tables = {
     users: [
       ...["maya", "paused", "late"].map((id) => person(id, "student")),
       person("ana", "parent"),
@@ -75,7 +77,8 @@ beforeEach(() => {
     cohorts: [{ id: CLASS, name: "Cohort 1200 to 1400", tutor_user_id: "theo" }],
     sessions: [day],
     webhook_events: [],
-  } as never) as never;
+  };
+  t.db = memorySupabase(tables);
 });
 
 const to = () => t.sent.map((s) => s.to.split("@")[0]).sort();
@@ -118,4 +121,31 @@ it("tells a placed student and their parents once, with the next class day", asy
   // one who is not in it is told nothing
   await tellPlaced(CLASS, "ana");
   expect(t.sent).toHaveLength(2);
+});
+
+it("the hourly look reaches everyone placed in the last day, however many, and asks little for it", async () => {
+  tables.sessions.length = 0;
+  for (let i = 0; i < 300; i++) {
+    const cohort_id = `class-${i % 20}`;
+    if (i < 20) tables.cohorts.push({ id: cohort_id, name: cohort_id, tutor_user_id: "theo" });
+    tables.users.push(person(`s${i}`, "student"));
+    tables.cohort_members.push({
+      cohort_id,
+      user_id: `s${i}`,
+      joined_at: "2027-03-02T12:00:00Z",
+      left_at: null,
+    });
+  }
+  // told when they were placed: all but the last
+  await tellAllClassNews();
+  expect(new Set(to()).size).toBe(301);
+  t.sent = [];
+  tables.webhook_events.splice(
+    tables.webhook_events.findIndex((e) => String(e.external_event_id).endsWith(":s299")),
+    1
+  );
+  t.db.reset();
+  await tellAllClassNews();
+  expect(to()).toEqual(["s299"]);
+  expect(t.db.stats.requests).toBeLessThan(20 * 12);
 });

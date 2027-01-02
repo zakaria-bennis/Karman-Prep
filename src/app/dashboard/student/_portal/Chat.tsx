@@ -10,6 +10,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import ChatThread, { ClosedLine, Face, Here, TutorTag, gist } from "./ChatThread";
 import { classFaces, chat, meet, personOf, useChat, type Presence, type Thread } from "./chatStore";
 import { connectLive } from "./chatLive";
+import { keepOpen, lastOpen, openKey } from "./chatOpen";
+import { unsent } from "./chatUnsent";
 import DidntLoad from "./DidntLoad";
 import { useBackSteps } from "./backSteps";
 import { TabSkeleton } from "./TabSkeleton";
@@ -104,20 +106,24 @@ function Row({
             {thread.kind === "tutor" && (
               <>
                 <TutorTag />
-                {!thread.closed && <Here presence={presence} dot />}
+                {!thread.closed && <Here presence={thread.presence ?? presence} dot />}
               </>
             )}
           </b>
           <span>
             {thread.typing
               ? "Writing"
-              : last
-                ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
-                : thread.closed
-                  ? "Closed"
-                  : thread.notLoaded
-                    ? "Didn't load"
-                    : "Say hello"}
+              : last?.state === "blocked"
+                ? "Not sent"
+                : last
+                  ? `${last.from === "me" ? "You: " : ""}${gist(last)}`
+                  : thread.closed
+                    ? "Closed"
+                    : thread.notLoaded
+                      ? "Didn't load"
+                      : thread.kind === "news" && !thread.canPost
+                        ? "Nothing yet"
+                        : "Say hello"}
           </span>
         </span>
         <span className={styles.end}>
@@ -131,10 +137,13 @@ function Row({
 
 export default function Chat({
   rail,
-  alone,
+  alone: one,
   onTrail,
   openWith = null,
+  begins = true,
+  onChoose,
   peer = "Classmate",
+  names,
   noteOn,
   above = null,
   beside = null,
@@ -146,8 +155,14 @@ export default function Chat({
   /** Open on the private chat with this person (clerk id, and the name to show if the chat is new),
    *  begun if there is none yet: the tutor portal's Message on a student's page. */
   openWith?: { id: string; name: string } | null;
+  /** False when a chat was asked for and isn't there: none is open then, rather than another. */
+  begins?: boolean;
+  /** Another chat was chosen from the list than the one asked for. */
+  onChoose?: () => void;
   /** Who the other person in a private chat is: a tutor's are their students. */
   peer?: "Classmate" | "Student";
+  /** People called otherwise than the chat names them, by clerk id: two of a tutor's students with one short name. */
+  names?: ReadonlyMap<string, string>;
   /** What to say over the private chat with this person (clerk id). */
   noteOn?: (clerkId: string) => ReactNode;
   /** Over the list: the tutor portal's parents. */
@@ -155,7 +170,16 @@ export default function Chat({
   /** A chat that is not one of these, open in their place: a parent's. `close` shows these again. */
   beside?: { name: string; pane: ReactNode; close: () => void } | null;
 }) {
-  const { threads, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
+  const { threads: all, presence, paused, warning, tutorReviews, inQuiz, live, peers } = useChat();
+  const threads = names?.size
+    ? all.map((t) => {
+        const name = t.peerId && names.get(t.peerId);
+        return name ? { ...t, name } : t;
+      })
+    : all;
+  // a Private student may have a class as well, with its chat and its tutor: then there is a list
+  const twoTutors = threads.filter((t) => t.kind === "tutor").length > 1;
+  const alone = one && !twoTutors && !threads.some((t) => t.kind === "class");
   // signed in, with a class chat: the messages are the real ones. Otherwise the stand-ins stay.
   const portal = usePortalData();
   const signedIn = portal !== null;
@@ -170,7 +194,7 @@ export default function Chat({
   const { ready: known, who } = useClerkWho();
   useEffect(() => {
     if (!known) return;
-    chat.account(who ?? null);
+    chat.account(who);
     let stop: (() => void) | null = null;
     let gone = false;
     setFailed(false);
@@ -191,7 +215,20 @@ export default function Chat({
       stop?.();
     };
   }, [known, who, attempt]);
+  // what didn't send is kept through a reload, for this account only (the server's word of who it is comes first:
+  // it is there without the sign-in script)
+  const account = portal?.viewer ?? who;
+  useEffect(() => {
+    if (!known) return;
+    unsent.account(account);
+    unsent.keep();
+  }, [known, account, all]);
+  /** The chat that is open, by openKey: its place in the list may become another person's. */
   const [openId, setOpenId] = useState<string | null>(null);
+  const openPerson = (id: string) => {
+    chat.open(id);
+    setOpenId(id);
+  };
   const [starting, setStarting] = useState(false);
   // asked to open one person's chat: once the live chats are in, so an existing chat is found
   // rather than a second begun
@@ -202,20 +239,41 @@ export default function Chat({
     if (!wanted || !tried) return;
     // a chat begun here takes the roster's name, not the raw id, when Chat has not met the person
     if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
-    setOpenId(chat.open(wanted));
+    openPerson(wanted);
   }, [wanted, wantedName, tried]);
-  // with room a chat is always open: the one chosen, or the class chat to begin with
+  // with room the chat that was open last is open again, after a reload or another page
+  const [last] = useState(lastOpen);
+  const back = rail && !alone && !openId && !wanted && !beside ? last : null;
+  const again = back && threads.some((t) => openKey(t) === back) ? back : undefined;
+  // one begun and not yet written in is not in the list
+  const fresh = back && !again && tried && peers.includes(back) ? back : null;
+  useEffect(() => {
+    if (again) setOpenId(again);
+    else if (fresh) openPerson(fresh);
+  }, [again, fresh]);
+  // where none has been open, the class chat to begin with
   // (a tutor of several classes has several, and one with only Private students none: then the first chat)
+  // never in the place of one that was: an answer meant for one person would go to the whole class
+  const [chosen, setChosen] = useState(last !== null);
+  if (!chosen && (wanted || beside || !begins)) setChosen(true);
   const first = threads.find((t) => t.kind === "class") ?? threads[0];
   // (one that is no longer there counts as none: a page drawn before the real chats came had opened a sample one)
-  const there = threads.find((t) => t.id === openId);
-  const begin = rail && !alone && !there && !wanted ? first : undefined;
+  const there = threads.find((t) => openKey(t) === openId);
+  const begin = rail && !alone && !there && !chosen ? first : undefined;
   // kept: another chat that comes to the top of the list does not take its place
-  const beginId = begin?.id;
+  const beginId = begin && openKey(begin);
   useEffect(() => {
     if (beginId) setOpenId(beginId);
   }, [beginId]);
-  const shown = beside ? undefined : alone ? threads[0] : (there ?? begin);
+  // the one asked for is opened at once when it is here already
+  const soon = wanted && !tried && rail ? threads.find((t) => t.peerId === wanted) : undefined;
+  const shown = beside ? undefined : alone ? threads[0] : (soon ?? there ?? begin);
+  const shownKey = shown && live && !alone ? openKey(shown) : null;
+  useEffect(() => {
+    if (!shownKey) return;
+    keepOpen(shownKey);
+    setChosen(true);
+  }, [shownKey]);
   const onPhone = !rail && !alone && (beside ?? shown);
   useBackSteps({
     owner: "chat",
@@ -234,12 +292,22 @@ export default function Chat({
   }, [trail, leave, onTrail]);
 
   // "New chat" is left by pressing anywhere outside it, or Escape: there is no button to close it
-  const fresh = useRef<HTMLDivElement>(null);
+  const freshBox = useRef<HTMLDivElement>(null);
+  // the names open under the button, which stands at the end of the list: with many chats, out of sight
+  useEffect(() => {
+    if (!starting) return;
+    freshBox.current?.scrollIntoView?.({ block: "start" });
+    freshBox.current?.querySelector<HTMLElement>("li button")?.focus({ preventScroll: true });
+  }, [starting]);
   useEffect(() => {
     if (!starting) return;
     const away = (e: PointerEvent) =>
-      !fresh.current?.contains(e.target as Node) && setStarting(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setStarting(false);
+      !freshBox.current?.contains(e.target as Node) && setStarting(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setStarting(false);
+      freshBox.current?.querySelector("button")?.focus();
+    };
     window.addEventListener("pointerdown", away);
     window.addEventListener("keydown", key);
     return () => {
@@ -248,6 +316,24 @@ export default function Chat({
     };
   }, [starting]);
 
+  /** They have a class, and its chat is not there: never made yet, or they have no seat yet. */
+  const noClassChat =
+    live &&
+    tried &&
+    (portal?.plan === "cohort" || portal?.inClass) &&
+    !threads.some((t) => t.kind === "class");
+  // a chat opened from the list takes the focus with it: to its box, or on a touch screen, where that would bring
+  // the keyboard up, to the chat itself
+  const pane = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const [presses, setPresses] = useState(0);
+  useEffect(() => {
+    if (!pressed.current) return;
+    pressed.current = false;
+    const open = pane.current?.querySelector("section");
+    const keyboard = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+    ((keyboard && open?.querySelector("textarea")) || open)?.focus({ preventScroll: true });
+  }, [presses, beside?.name]);
   const strangers = peers.filter((id) => !threads.some((t) => t.with === id));
 
   if (signedIn && failed && !beside)
@@ -297,7 +383,11 @@ export default function Chat({
       data-open={onPhone ? "" : undefined}
     >
       {!alone && !onPhone && (
-        <section className={`${lib.glass} ${styles.list}`} aria-label="Chats">
+        <section
+          className={`${lib.glass} ${styles.list}`}
+          aria-label="Chats"
+          onClickCapture={() => (pressed.current = true)}
+        >
           {above}
           <ul>
             {threads.map((t) => (
@@ -307,16 +397,20 @@ export default function Chat({
                 open={rail && shown?.id === t.id}
                 presence={presence}
                 onOpen={() => {
-                  setOpenId(t.id);
+                  setOpenId(openKey(t));
+                  setChosen(true);
+                  onChoose?.();
+                  setPresses((n) => n + 1);
                   setStarting(false);
                   leave?.();
                 }}
               />
             ))}
           </ul>
+          {noClassChat && <p className={styles.hours}>Your class chat isn&rsquo;t ready yet.</p>}
           {/* a classmate not yet written to */}
           {strangers.length > 0 && !paused && (
-            <div ref={fresh} className={styles.fresh}>
+            <div ref={freshBox} className={styles.fresh}>
               <button
                 type="button"
                 className={`${kit.quiet} ${styles.start}`}
@@ -338,13 +432,16 @@ export default function Chat({
                         type="button"
                         className={styles.item}
                         onClick={() => {
-                          setOpenId(chat.open(id));
+                          openPerson(id);
+                          setChosen(true);
+                          onChoose?.();
+                          setPresses((n) => n + 1);
                           setStarting(false);
                         }}
                       >
                         <Face who={id} size={32} />
                         <span className={styles.words}>
-                          <b>{personOf(id)?.name ?? id}</b>
+                          <b>{names?.get(id) ?? personOf(id)?.name ?? id}</b>
                         </span>
                       </button>
                     </li>
@@ -369,11 +466,26 @@ export default function Chat({
           </div>
         </div>
       )}
-      {beside && <div className={`${lib.glass} ${styles.pane}`}>{beside.pane}</div>}
-      {shown && (
+      {beside && (
+        <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
+          {beside.pane}
+        </div>
+      )}
+      {rail && !alone && !beside && !shown && (
         <div className={`${lib.glass} ${styles.pane}`}>
+          {wanted && !tried ? (
+            <p className={styles.none} role="status">
+              Loading
+            </p>
+          ) : (
+            <p className={styles.none}>Choose a chat</p>
+          )}
+        </div>
+      )}
+      {shown && (
+        <div ref={pane} className={`${lib.glass} ${styles.pane}`}>
           <ChatThread
-            key={shown.id}
+            key={openKey(shown)}
             thread={shown}
             presence={presence}
             paused={paused}
@@ -382,6 +494,7 @@ export default function Chat({
             ready={!live || tried}
             peer={peer}
             matching={alone}
+            twoTutors={twoTutors}
             note={shown.kind === "dm" && shown.peerId ? noteOn?.(shown.peerId) : null}
           />
         </div>

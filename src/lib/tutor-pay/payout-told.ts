@@ -22,7 +22,7 @@ const inBalance = (p: PayoutTold) =>
 const NOT_TWICE = "The tutor can't ask for it again, so nothing is paid twice.";
 
 /** Stripe refused to send it on, or the bank sent it back. */
-export const tellPayoutFailed = (p: PayoutTold): Promise<void> =>
+export const tellPayoutFailed = (p: PayoutTold): Promise<boolean> =>
   alertOnce(`payout-failed:${p.requestId}`, "payout-failed", {
     subject: `A tutor payout of $${p.net.toFixed(2)} didn't reach the bank`,
     lines: [
@@ -34,7 +34,7 @@ export const tellPayoutFailed = (p: PayoutTold): Promise<void> =>
   });
 
 /** Stripe gave no clear answer, so the money may be on its way to the bank already. */
-export const tellPayoutUnclear = (p: PayoutTold): Promise<void> =>
+export const tellPayoutUnclear = (p: PayoutTold): Promise<boolean> =>
   alertOnce(`payout-unclear:${p.requestId}`, "payout-unclear", {
     subject: `CHECK STRIPE: a tutor payout of $${p.net.toFixed(2)} may or may not have gone to the bank`,
     lines: [

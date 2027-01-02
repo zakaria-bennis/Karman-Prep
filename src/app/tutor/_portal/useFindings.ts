@@ -5,6 +5,8 @@
 import { useEffect, useState } from "react";
 import type { FindingsReply } from "@/app/api/tutor/findings/route";
 
+/** The most students one read takes (the route). */
+export const FINDINGS_MAX = 12;
 const FRESH_MS = 3 * 60_000;
 const kept = new Map<string, { at: number; value: FindingsReply["students"][string] }>();
 const keptClasses = new Map<string, { at: number; value: FindingsReply["classes"][string] }>();

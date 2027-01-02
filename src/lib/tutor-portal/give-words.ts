@@ -3,9 +3,9 @@
 import { examName } from "@/lib/exams/placement";
 import { mistakeSkill } from "@/lib/play/mistake-homework";
 import { skill72 } from "@/lib/skills/ids72";
-import { names } from "./findings";
+import { names } from "./names";
 
-/** `roster`: not this tutor's student now. `has`: they have this very work open for that day. `none`: no
+/** `roster`: not this tutor's student now. `has`: they have this very work open, for that day or another. `none`: no
  *  mistakes to fix, for a mistake set. `karman`: a Karman tutor set them an exam they have not taken yet, and
  *  an outside tutor's does not take its place. The rest are about the exam (src/lib/exams/tutor-pick.ts). */
 export type Why = "roster" | "has" | "none" | "missing" | "taken" | "plan" | "karman";
@@ -17,7 +17,7 @@ export type Got = Record<string, string[]>;
 export type Given = { given: number; got: Got; left: Left[] };
 
 /** An outside tutor whose plan has lapsed keeps the students and cannot assign. */
-export const PLAN_ENDED = "Your tutor plan isn't active, so homework can't be set.";
+export const PLAN_ENDED = "Your Tutor affiliate plan isn't active, so homework can't be set.";
 
 type Work = { examForm?: number; mistakes?: string };
 
@@ -96,4 +96,23 @@ export function leftLines(
       one.piece
     )
   );
+}
+
+/** After a status: that its homework is set (`set`), and what the student had already, which was not given again. */
+export function setWords(
+  first: string,
+  skillIds: readonly string[],
+  done: { value: number; had?: readonly string[] },
+  set: string
+): string {
+  const had = done.value ? (done.had ?? []) : skillIds;
+  const has = had.length
+    ? [
+        `${first} already has ${names(
+          had.map((id) => skill72(id)?.name ?? id),
+          had.length
+        )}.`,
+      ]
+    : [];
+  return [...(done.value ? [set] : []), ...has].join(" ");
 }

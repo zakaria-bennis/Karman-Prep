@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   writer: vi.fn(),
   rights: vi.fn(),
   last: null as { body?: string; parent_email?: string } | null,
+  session: null as { studentId: string | null; start: string } | null,
   insert: vi.fn(),
   update: vi.fn(),
   mail: vi.fn(),
@@ -18,6 +19,15 @@ const m = vi.hoisted(() => ({
   emailed: vi.fn(),
   reopen: vi.fn(),
   untold: vi.fn(async () => true),
+  assign: vi.fn(),
+  takeBack: vi.fn(async () => {}),
+  given: vi.fn(async (): Promise<string[]> => []),
+}));
+vi.mock("./actions", () => ({ actionAssign: m.assign }));
+vi.mock("@/lib/tutor-portal/give", async (real) => ({
+  ...(await real<object>()),
+  takeBackPress: m.takeBack,
+  givenByPress: m.given,
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({
   EMAIL_ON: true,
@@ -32,6 +42,11 @@ vi.mock("@/lib/tutor-portal/own-status-kept", () => ({
   ownStatusEmailed: m.emailed,
   reopenOwnStatus: m.reopen,
   untold: m.untold,
+  noteId: () => "note-1",
+}));
+vi.mock("@/lib/tutor-portal/own-sessions", () => ({
+  ownSessionById: async () => m.session,
+  ownSessions: async () => [],
 }));
 vi.mock("@/lib/tutor-portal/access", () => ({
   tutorWriter: m.writer,
@@ -41,15 +56,15 @@ vi.mock("@/lib/tutor-affiliate/server", () => ({ affiliateDeps: {} }));
 vi.mock("@/lib/tutor-affiliate/service", () => ({ resolveAffiliateManagement: m.rights }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
-    from: () => {
+    from: (table: string) => {
       const q = {
         select: () => q,
         eq: () => q,
         order: () => q,
         not: () => q,
         limit: () => q,
-        maybeSingle: async () => ({ data: m.last }),
-        insert: m.insert,
+        maybeSingle: async () => ({ data: table === "users" ? { first_name: "Leo" } : m.last }),
+        upsert: m.insert,
         update: (row: unknown) => (m.update(row), q),
         is: () => Object.assign(Promise.resolve({ error: null }), { maybeSingle: q.maybeSingle }),
         delete: () => (m.cleared(), q),
@@ -76,12 +91,14 @@ const send = (text = "Leo worked on circles.") =>
 beforeEach(() => {
   vi.clearAllMocks();
   m.last = null;
+  m.session = { studentId: "u-leo", start: "2026-12-06T02:00:00Z" };
   m.writer.mockResolvedValue({
     kind: "affiliate",
     clerkId: "c-priya",
     userId: "u-priya",
     name: "Priya Shah",
     email: "priya@example.com",
+    zone: "America/Chicago",
   });
   m.take.mockResolvedValue({ ok: true, left: 1, giveBack: m.giveBack });
   m.mail.mockResolvedValue({ data: { id: "msg-1" }, error: null });
@@ -91,6 +108,7 @@ beforeEach(() => {
   m.reopen.mockResolvedValue(true);
   m.marked.mockResolvedValue(true);
   m.emailed.mockResolvedValue(false);
+  m.assign.mockResolvedValue({ ok: true, value: 1 });
 });
 
 describe("keeping the changes to a status not sent yet", () => {
@@ -108,7 +126,7 @@ describe("keeping the changes to a status not sent yet", () => {
   it("keeps them on their session, and nothing once all are taken back", async () => {
     expect((await change()).ok).toBe(true);
     const who = { tutorUserId: "u-priya", studentUserId: "u-leo" };
-    const words = { text: "Leo did well.", homework: null };
+    const words = { text: "Leo did well.", homework: null, next: null };
     expect(m.draft).toHaveBeenCalledWith(who, SESSION, words, MARK, null);
     m.draft.mockResolvedValue("failed");
     expect((await change()).ok).toBe(false);
@@ -126,7 +144,7 @@ describe("keeping the changes to a status not sent yet", () => {
   it("keeps the words whatever is named: no skill of ours, or more than a status can set", async () => {
     const all = SKILLS72.slice(0, 5).map((k) => k.name);
     expect((await change({ homework: ["Anything", ...all] })).ok).toBe(true);
-    expect(m.draft.mock.calls[0][2]).toEqual({ text: "Leo did well.", homework: all });
+    expect(m.draft.mock.calls[0][2]).toMatchObject({ text: "Leo did well.", homework: all });
   });
 
   it("refuses a student off the code and an admin only looking", async () => {
@@ -142,11 +160,13 @@ describe("keeping the changes to a status not sent yet", () => {
 describe("keeping a status", () => {
   it("keeps the words, as this tutor's", async () => {
     expect(await send()).toEqual({ ok: true, value: undefined });
-    expect(m.insert).toHaveBeenCalledWith({
-      student_user_id: "u-leo",
-      tutor_user_id: "u-priya",
-      body: "Leo worked on circles.",
-    });
+    expect(m.insert).toHaveBeenCalledWith(
+      {
+        ...{ id: "note-1", student_user_id: "u-leo", tutor_user_id: "u-priya" },
+        ...{ body: "Leo worked on circles.", created_at: expect.any(String) },
+      },
+      { onConflict: "id" }
+    );
   });
 
   it("marks the session it was about, and clears the lesson", async () => {
@@ -248,7 +268,12 @@ it("takes back only the note when the words were about no session", async () => 
 describe("sending a status", () => {
   it("goes once for its session, whatever two pages press at once", async () => {
     await mail();
-    expect(m.mail.mock.calls[0][1]).toEqual({ idempotencyKey: `own-status:${SESSION}` });
+    await mail({ text: "Other words." });
+    const [one, two] = m.mail.mock.calls.map((c) => c[1].idempotencyKey);
+    expect(one).toMatch(/^own-status:/);
+    expect(two).toBe(one);
+    m.marked.mockClear();
+    await mail();
     m.mail.mockResolvedValueOnce({ data: null, error: { name: "invalid_idempotent_request" } });
     expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
     m.mail.mockResolvedValueOnce({ data: null, error: { name: "concurrent_idempotent_requests" } });
@@ -267,6 +292,24 @@ describe("sending a status", () => {
     expect(m.marked).toHaveBeenCalledTimes(2);
   });
 
+  it("goes once from two pages when it is about no session, and other words are another one", async () => {
+    await mail({ sessionId: undefined });
+    await mail({ sessionId: undefined });
+    await mail({ sessionId: undefined, text: "Leo worked on lines." });
+    const [a, b, c] = m.mail.mock.calls.map((call) => call[1]?.idempotencyKey);
+    expect(a).toMatch(/^own-status:/);
+    expect(b).toBe(a);
+    expect(c).not.toBe(a);
+  });
+
+  it("asks about the session of this very student", async () => {
+    await mail();
+    expect(m.emailed).toHaveBeenCalledWith(
+      { tutorUserId: "u-priya", studentUserId: "u-leo" },
+      SESSION
+    );
+  });
+
   it("never sends one twice", async () => {
     m.emailed.mockResolvedValue(true);
     expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
@@ -277,7 +320,6 @@ describe("sending a status", () => {
     actionSendCodeStatus({
       studentClerkId: "c-leo",
       email: "Parent@Example.com ",
-      subject: "Leo Status (12/5)",
       text: "Leo worked on circles.",
       sessionId: SESSION,
       ...more,
@@ -306,20 +348,34 @@ describe("sending a status", () => {
     expect(m.marked).toHaveBeenCalledWith("u-priya", SESSION, "Leo worked on circles.", "karman");
   });
 
+  it("writes its subject here: the student, and the day of the session or the one picked", async () => {
+    const subjects = () => m.mail.mock.calls.map(([x]) => x.subject);
+    const page = { subject: "Other words", start: "2026-12-07T18:00:00Z", zone: "America/Chicago" };
+    await mail(page);
+    await mail({ ...page, sessionId: undefined });
+    // a session that is another student's gives no day
+    m.session = { studentId: "u-mia", start: "2026-12-20T18:00:00Z" };
+    await mail(page);
+    expect(subjects()).toEqual(["Leo Status (12/5)", "Leo Status (12/7)", "Leo Status (12/7)"]);
+  });
+
   it("says so when it didn't go, keeps nothing, and gives the try back", async () => {
-    m.mail.mockResolvedValue({ data: null, error: { message: "no" } });
+    m.mail.mockResolvedValue({ data: null, error: { name: "validation_error", message: "no" } });
     expect((await mail()).ok).toBe(false);
     expect(m.insert).not.toHaveBeenCalled();
     expect(m.marked).not.toHaveBeenCalled();
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 
-  it("counts a changed address (the last one saved, joined again or not), and not a first one or the same one", async () => {
-    const counted = () => m.take.mock.calls.filter(([k]) => k === "status-address:c-priya").length;
+  it("counts a student's first address and a changed one, each to its own limit, and not the same one", async () => {
+    const count = (key: string) => m.take.mock.calls.filter(([k]) => k === key).length;
+    const counted = () => count("status-address:c-priya");
     expect((await mail()).ok).toBe(true);
+    expect(count("status-new-address:c-priya")).toBe(1);
     m.last = { parent_email: "parent@example.com" };
     expect((await mail()).ok).toBe(true);
     expect(counted()).toBe(0);
+    expect(count("status-new-address:c-priya")).toBe(1);
     m.last = { parent_email: "other@example.com" };
     expect((await mail()).ok).toBe(true);
     expect(counted()).toBe(1);
@@ -336,6 +392,25 @@ describe("sending a status", () => {
     expect(m.giveBack).toHaveBeenCalledOnce();
   });
 
+  it("lets ten new families through on a first evening, and stops before every status of a day is one", async () => {
+    const used = new Map<string, number>();
+    m.take.mockImplementation(async (key: string, most: number) => {
+      const n = (used.get(key) ?? 0) + 1;
+      used.set(key, n);
+      return n > most
+        ? { ok: false, why: "limit" }
+        : { ok: true, left: most - n, giveBack: m.giveBack };
+    });
+    const sent = async (n: number) => {
+      let ok = 0;
+      for (let i = 0; i < n; i++) if ((await mail({ email: `p${i}@example.com` })).ok) ok++;
+      return ok;
+    };
+    expect(await sent(10)).toBe(10);
+    expect(await sent(30)).toBe(5);
+    expect((await mail()).ok).toBe(false);
+  });
+
   it("sends nothing to a bad address, past the day's limit, or for another tutor's student", async () => {
     expect((await mail({ email: "not an address" })).ok).toBe(false);
     m.take.mockResolvedValue({ ok: false, why: "limit" });
@@ -343,5 +418,86 @@ describe("sending a status", () => {
     m.rights.mockResolvedValue({ allowed: false, capabilities: new Set() });
     expect((await mail()).ok).toBe(false);
     expect(m.mail).not.toHaveBeenCalled();
+  });
+});
+
+describe("the homework an email names", () => {
+  const homework = { skillIds: [SKILLS72[0].id], dueOn: "2027-01-11" };
+  const mail = () =>
+    actionSendCodeStatus({
+      ...{ studentClerkId: "c-leo", text: "Leo worked on circles.", sessionId: SESSION },
+      ...{ email: "parent@example.com", homework },
+    });
+
+  it("is set with it", async () => {
+    expect(await mail()).toEqual({ ok: true, value: { value: 1 } });
+    expect(m.assign).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ studentClerkId: "c-leo", ...homework })
+    );
+    expect(m.takeBack).not.toHaveBeenCalled();
+  });
+
+  it("is not set when the email is refused before it goes", async () => {
+    m.emailed.mockResolvedValue(true);
+    expect((await mail()).ok).toBe(false);
+    m.emailed.mockResolvedValue(false);
+    m.take.mockResolvedValue({ ok: false });
+    expect((await mail()).ok).toBe(false);
+    expect(m.assign).not.toHaveBeenCalled();
+  });
+
+  it("is taken back when the email did not go", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
+    expect((await mail()).ok).toBe(false);
+    expect(m.takeBack).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: "u-leo", send: SESSION }),
+      []
+    );
+  });
+
+  it("stays when another page's email went meanwhile", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "rate_limit_exceeded", message: "" } });
+    m.emailed.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    expect((await mail()).ok).toBe(false);
+    expect(m.takeBack).not.toHaveBeenCalled();
+  });
+
+  it("stays when it can't be told whether the email went, and the tutor is told so", async () => {
+    const lost = { data: null, error: { name: "application_error", message: "" } };
+    m.mail.mockResolvedValue(lost);
+    const unsure = {
+      ok: false,
+      error: expect.stringMatching(/^We couldn't tell if it was sent\./),
+    };
+    expect(await mail()).toEqual(unsure);
+    // asked once more under the same name, and refused: that says nothing of the first
+    m.mail.mockResolvedValueOnce(lost);
+    m.mail.mockResolvedValueOnce({ data: null, error: { name: "rate_limit_exceeded" } });
+    expect(await mail()).toEqual(unsure);
+    expect(new Set(m.mail.mock.calls.map((c) => c[1].idempotencyKey)).size).toBe(1);
+    expect(m.takeBack).not.toHaveBeenCalled();
+    expect(m.marked).not.toHaveBeenCalled();
+  });
+
+  it("has gone when the second answer says so", async () => {
+    m.mail.mockRejectedValueOnce(new Error("socket hang up"));
+    expect(await mail()).toEqual({ ok: true, value: { value: 1 } });
+    expect(m.marked).toHaveBeenCalledOnce();
+  });
+
+  it("stays when other words of this status went out", async () => {
+    m.mail.mockResolvedValue({ data: null, error: { name: "invalid_idempotent_request" } });
+    expect(await mail()).toEqual({ ok: false, error: "This status has already been sent." });
+    expect(m.takeBack).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when it was not set, and says so", async () => {
+    m.assign.mockResolvedValue({ ok: false, error: "The homework wasn't saved. Try again." });
+    expect(await mail()).toEqual({
+      ok: false,
+      error: "The homework wasn't saved. Try again. Nothing was sent.",
+    });
+    expect(m.mail).not.toHaveBeenCalled();
+    expect(m.giveBack).toHaveBeenCalledOnce();
   });
 });

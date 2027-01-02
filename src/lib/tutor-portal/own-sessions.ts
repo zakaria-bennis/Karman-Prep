@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { zoomGap, type ZoomGap } from "./no-transcript";
 import { zoomOpenTo } from "./links";
+import { firstNameOr } from "./person-name";
 import { personalZoomLinks } from "./zoom-links";
 import { keepTranscript, zoomMeeting, zoomTranscript } from "./zoom";
 import { inWindow } from "./zoom-parts";
@@ -114,23 +115,26 @@ async function sentByHand(d: SupabaseClient, tutorUserId: string, first: string)
   );
 }
 
-/** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. */
+/** Marks a session begun and not yet reported on as missed, or (`undo`) as held after all. "sent": its status went
+ *  out, so it can't be missed. */
 export async function markOwnNoShow(
   tutorUserId: string,
   id: string,
   undo: boolean
-): Promise<boolean> {
+): Promise<"saved" | "sent" | "failed"> {
   const now = new Date().toISOString();
-  const { data, error } = await db()
+  const mark = db()
     .from("tutor_own_sessions")
     .update({ no_show_at: undo ? null : now })
     .eq("id", id)
     .eq("tutor_user_id", tutorUserId)
     .is("canceled_at", null)
-    .is("status_sent_at", null)
-    .lte("starts_at", now)
-    .select("id");
-  return !error && (data ?? []).length > 0;
+    .lte("starts_at", now);
+  // the mark can always be taken back
+  const { data, error } = await (undo ? mark : mark.is("status_sent_at", null)).select("id");
+  if (error) return "failed";
+  if (data?.length) return "saved";
+  return (await ownSessionById(tutorUserId, id).catch(() => null))?.sent ? "sent" : "failed";
 }
 
 /** A tutor's sessions with these students, the earliest first: thirteen weeks back, and every one ahead: one
@@ -163,7 +167,7 @@ export async function ownSessions(
     ),
     missedSessions(d, tutorUserId, first),
     sentByHand(d, tutorUserId, first),
-    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+    personalZoomLinks(d, [tutorUserId]),
   ]);
   const link = links.get(tutorUserId) ?? null;
   return rows.map((r) => ofRow(r, link, missed.has(r.id), byHand.get(r.id)));
@@ -176,32 +180,45 @@ export type OwnSessionRow = Pick<
 >;
 export const OWN_SESSION_COLUMNS = "id, tutor_user_id, starts_at, minutes, join_url";
 
-/** Those of the tutor whose code the student is on, for their own calendar. */
+export interface StudentOwnSession {
+  id: string;
+  start: string;
+  end: string;
+  join: string | null;
+  /** The tutor's first name, when it is saved. */
+  tutor: string | null;
+}
+
+/** Those of the tutor whose code the student is on, for their own calendar. Throws when that can't be read. */
 export async function ownSessionsOfStudent(
   studentUserId: string,
   rows: readonly OwnSessionRow[]
-): Promise<{ id: string; start: string; end: string; join: string | null; tutorId: string }[]> {
+): Promise<StudentOwnSession[]> {
   if (rows.length === 0) return [];
   const d = db();
   // a student who left the code no longer has that tutor's sessions
-  const { data: on } = await d
+  const { data: on, error } = await d
     .from("tutor_affiliate_redemptions")
     .select("tutor_affiliates(tutor_user_id)")
     .eq("student_user_id", studentUserId)
     .is("removed_at", null)
     .maybeSingle();
+  if (error) throw error;
   const tutorId = (on as { tutor_affiliates: { tutor_user_id: string } | null } | null)
     ?.tutor_affiliates?.tutor_user_id;
   if (!tutorId) return [];
-  const link = (await personalZoomLinks(d, [tutorId]).catch(() => new Map())).get(tutorId) ?? null;
+  const [links, { data: tutor }] = await Promise.all([
+    personalZoomLinks(d, [tutorId]),
+    d.from("users").select("first_name, last_name").eq("id", tutorId).maybeSingle(),
+  ]);
   return rows
     .filter((r) => r.tutor_user_id === tutorId)
     .map((r) => ({
       id: r.id,
       start: r.starts_at,
       end: endOf(r),
-      join: r.join_url ?? link,
-      tutorId,
+      join: r.join_url ?? links.get(tutorId) ?? null,
+      tutor: firstNameOr(tutor, "") || null,
     }));
 }
 
@@ -227,10 +244,11 @@ export async function ownSessionClash(
 export async function addOwnSessions(
   tutor: { userId: string; name: string; zone: string },
   studentUserId: string,
-  first: { start: string; minutes: number },
+  /** `picked`: the time as the tutor picked it (own-session-days.ts). */
+  first: { start: string; minutes: number; picked?: string },
   weeks: number
 ): Promise<number | { clash: Clash } | null> {
-  const starts = weekly(first.start, weeks, tutor.zone);
+  const starts = weekly(first.start, weeks, tutor.zone, first.picked);
   const d = db();
   const { data, error } = await d.rpc("add_own_sessions", {
     p_tutor: tutor.userId,
@@ -265,9 +283,31 @@ export async function ownSessionById(tutorUserId: string, id: string): Promise<O
       .eq("tutor_user_id", tutorUserId)
       .is("canceled_at", null)
       .maybeSingle(),
-    personalZoomLinks(d, [tutorUserId]).catch(() => new Map<string, string>()),
+    personalZoomLinks(d, [tutorUserId]),
   ]);
   return data ? ofRow(data as Row, links.get(tutorUserId) ?? null) : null;
+}
+
+/** The tutor put right when a session was, in its status to the parents: the Schedule says the same. Not once its status
+ *  was emailed. False when it could not be saved. */
+export async function correctOwnTime(
+  tutorUserId: string,
+  id: string,
+  was: { start: string; minutes: number }
+): Promise<boolean> {
+  const session = await ownSessionById(tutorUserId, id).catch(() => null);
+  if (!session) return false;
+  const minute = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
+  if (minute(session.start) === minute(was.start) && session.minutes === was.minutes) return true;
+  const { data, error } = await db()
+    .from("tutor_own_sessions")
+    .update({ starts_at: was.start, minutes: was.minutes })
+    .eq("id", id)
+    .eq("tutor_user_id", tutorUserId)
+    .is("canceled_at", null)
+    .or("status_sent_how.is.null,status_sent_how.neq.karman")
+    .select("id");
+  return !error && !!data?.length;
 }
 
 /** The session's transcript: the one kept, else fetched from the tutor's Zoom now and kept. */

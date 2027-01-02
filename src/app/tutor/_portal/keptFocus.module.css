@@ -1,0 +1,13 @@
+/* On the portal itself (Shell.tsx), beside keptFocus.tsx. */
+
+/* a heading the keyboard is put on is no control: no ring, over the portals' own (portal-lit.css) */
+.kept :is(h1, h2, h3):focus {
+  outline: none !important;
+}
+
+/* a phone, or a small window: what the keyboard comes to stops above the bar, with room for its ring */
+@media not ((min-width: 960px) and (hover: hover)) {
+  :global(html):has(.kept) {
+    scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px + 12px);
+  }
+}

@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   send: vi.fn(),
   linked: [] as string[],
   zone: null as string | null,
+  named: true,
   ok: true,
 }));
 vi.mock("server-only", () => ({}));
@@ -16,10 +17,13 @@ vi.mock("@/lib/mail/send", () => ({ sendMail: h.send }));
 vi.mock("@/lib/question-ask/limit", () => ({ takeAsk: async () => ({ ok: h.ok }) }));
 vi.mock("@/lib/reserve/notify", () => ({ appUrl: () => "https://karmanprep.com" }));
 vi.mock("@/lib/bookings/emails", () => ({
-  fullName: (u: { first_name: string }) => u.first_name,
   loadBookingPeople: async () => ({
-    student: { first_name: "Leo", email: "leo@example.invalid", time_zone: "America/New_York" },
-    tutor: { first_name: "Priya" },
+    student: {
+      first_name: h.named ? "Leo" : null,
+      email: "leo@example.invalid",
+      time_zone: "America/New_York",
+    },
+    tutor: { first_name: h.named ? "Priya" : null, email: "priya@example.invalid" },
     parentEmails: h.linked,
     parentZones: { "Dana@example.invalid": h.zone },
   }),
@@ -49,6 +53,7 @@ beforeEach(() => {
   h.send.mockResolvedValue(true);
   h.linked = [];
   h.zone = null;
+  h.named = true;
   h.ok = true;
   saved("dana@example.invalid");
 });
@@ -65,6 +70,15 @@ describe("telling the family about a move", () => {
     expect(h.send.mock.calls[1][1].subject).toBe(
       "Leo's session has a new time: Tuesday, January 5"
     );
+  });
+
+  it("calls people with no name on file their student and their tutor", async () => {
+    h.named = false;
+    await tell();
+    expect(h.send.mock.calls.map((c) => c[1].subject)).toEqual([
+      "New time: Tuesday, January 5 with Your tutor",
+      "Your student's session has a new time: Tuesday, January 5",
+    ]);
   });
 
   it("says each one's own time, and names the zone only when theirs is not known", async () => {

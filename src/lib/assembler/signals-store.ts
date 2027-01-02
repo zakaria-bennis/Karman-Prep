@@ -29,7 +29,9 @@ export async function saveSignals(studentId: string, input: unknown): Promise<nu
   if (!run) throw new Error("Run not found");
   // only questions that are in this run
   const inRun = new Set(
-    (run.snapshots as { student?: { id?: string } }[]).map((s) => s?.student?.id).filter(Boolean)
+    (run.snapshots as { q?: string; student?: { id?: string } }[])
+      .map((s) => s?.q ?? s?.student?.id)
+      .filter(Boolean)
   );
   const rows = items
     .filter((item) => inRun.has(item.questionId))

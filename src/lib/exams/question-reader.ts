@@ -1,4 +1,5 @@
-import { loadExamQuestions, type ExamQuestion } from "./questions";
+import { keptExamQuestions } from "./kept-questions";
+import type { ExamQuestion } from "./questions";
 
 export type ReadQuestions = (ids: readonly string[]) => Promise<Map<string, ExamQuestion>>;
 
@@ -9,7 +10,7 @@ export function questionReader(): ReadQuestions {
   return async (ids) => {
     const missing = ids.filter((id) => !reads.has(id));
     if (missing.length) {
-      const read = loadExamQuestions(missing);
+      const read = keptExamQuestions(missing);
       for (const id of missing) reads.set(id, read);
       // one that failed is asked for again the next time
       read.catch(() => missing.forEach((id) => reads.delete(id)));

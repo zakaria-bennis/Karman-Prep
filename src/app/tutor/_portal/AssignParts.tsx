@@ -6,10 +6,34 @@
 // being assigned").
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { examLevel, examName, LEVEL_NAME, shownNumber } from "@/lib/exams/placement";
-import { initials } from "@/lib/tutor-portal/assign-view";
-import { Sheet } from "./Bits";
+import { initials, type AssignGroup } from "@/lib/tutor-portal/assign-view";
+import { Sheet, byArrow } from "./Bits";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
+
+/** A class's numbers: its latest exam, or how many they are. */
+export const classFacts = ({ lastForm, average, finished }: AssignGroup, of: number) =>
+  lastForm !== null
+    ? ([
+        [average ?? "None", `${examName(lastForm, true)} average`],
+        [`${finished} of ${of}`, `finished ${examName(lastForm, true)}`],
+      ] as const)
+    : ([
+        [average ?? "None", "Exams taken"],
+        [of, "Students"],
+      ] as const);
+
+/** Numbers in a row, each over what it is. */
+export const Facts = ({ of }: { of: readonly (readonly [string | number, string])[] }) => (
+  <div className={a.facts}>
+    {of.map(([value, name]) => (
+      <div key={name} className={a.fact}>
+        <b>{value}</b>
+        <span>{name}</span>
+      </div>
+    ))}
+  </div>
+);
 
 /**
  * Two letters in a circle, centered by their ink and not by their box (founder, 2026-12-19: "letters
@@ -125,9 +149,12 @@ export function ExamPicker({
   useEffect(() => {
     if (open) setPick(value);
   }, [open, value]);
+  const isOff = (form: number) => taken.includes(form) || locked.includes(form);
+  /** The one Tab stop: the one picked, or the first that can be. */
+  const stop = pick !== null && !isOff(pick) ? pick : forms.find((form) => !isOff(form));
   return (
     <Sheet open={open} title="Exam" onClose={onClose}>
-      <div className={a.exams} role="radiogroup" aria-label="Exam">
+      <div className={a.exams} role="radiogroup" aria-label="Exam" onKeyDown={byArrow}>
         {forms.map((form) => {
           const off = taken.includes(form) ? "Taken" : locked.includes(form) ? "Not on plan" : null;
           const level = examLevel(form);
@@ -137,6 +164,8 @@ export function ExamPicker({
               type="button"
               role="radio"
               aria-checked={pick === form}
+              tabIndex={form === stop ? 0 : -1}
+              data-start={form === stop || undefined}
               aria-label={`${examName(form, true)}, ${off ?? (level ? LEVEL_NAME[level] : "")}`}
               disabled={off !== null}
               className={a.exam}
@@ -219,12 +248,15 @@ export function Stamped({
   onMore: () => void;
 }) {
   const id = useId();
+  const box = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     more.current?.focus({ preventScroll: true });
+    // Assign is pressed at the foot of a long page, and this takes its place at the top
+    box.current?.scrollIntoView?.({ block: "nearest" });
   }, []);
   return (
-    <div className={a.stamped} role="status" aria-labelledby={id}>
+    <div ref={box} className={a.stamped} role="status" aria-labelledby={id}>
       <Confetti />
       <span className={a.stamp} aria-hidden="true">
         <svg viewBox="0 0 24 24" width="48" height="48">

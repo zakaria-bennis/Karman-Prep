@@ -21,7 +21,7 @@ vi.mock("./move", () => ({ carryOutMove: h.move }));
 vi.mock("./state", () => ({ takeLock: async () => ({ until: "x" }), dropLock: async () => {} }));
 
 import { CalAdapterError } from "@/lib/integrations/cal";
-import { asksOf, askToMove, keepWhereItIs, moveAsAsked } from "./move-asks";
+import { asksOf, askToMove, keepWhereItIs, moveAsAsked, takeBackAsk } from "./move-asks";
 
 const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const from = at(3);
@@ -67,6 +67,29 @@ describe("asking to move a session", () => {
     expect((await mine()).get("b1")).toEqual({ to, kept: false });
     h.booking!.scheduled_start = at(9);
     expect((await mine()).size).toBe(0);
+  });
+});
+
+describe("taking an ask back", () => {
+  it("leaves nothing for the founder to move, and the tutor can ask again", async () => {
+    await ask();
+    const [id] = await idOf();
+    expect(await takeBackAsk("b1", "someone else", to)).toBe("already");
+    expect(await takeBackAsk("b1", "t1", to)).toBe("back");
+    // pressed again in another window
+    expect(await takeBackAsk("b1", "t1", to)).toBe("already");
+    expect((await mine()).size).toBe(0);
+    expect((await moveAsAsked(id, to, "admin")).ok).toBe(false);
+    expect(h.move).not.toHaveBeenCalled();
+    expect(await ask()).toBe(true);
+  });
+
+  it("is too late once he has answered", async () => {
+    await ask();
+    const [id] = await idOf();
+    await keepWhereItIs(id);
+    expect(await takeBackAsk("b1", "t1", to)).toBe("answered");
+    expect((await mine()).get("b1")).toEqual({ to, kept: true });
   });
 });
 

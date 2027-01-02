@@ -17,6 +17,8 @@ export interface Line {
   items: HomeworkItem[];
   /** They have no homework now. */
   none: boolean;
+  /** Why none is set for one who has none: they are away, paused or finished. */
+  off?: string;
   /** What is chosen for them is still being read, or could not be. */
   wait?: "reading" | "unread";
 }
@@ -43,11 +45,16 @@ const Down = () => (
   </svg>
 );
 
+/** The names over the columns are only seen, so each row says its own. */
 const Cells = ({ of }: { of: HomeworkItem }) => (
   <>
-    <span className={s.due}>{day(of.dueOn)}</span>
+    <span className={s.due}>
+      <span className="sr-only">Due </span>
+      {day(of.dueOn)}
+    </span>
     <span className={s.score} data-none={!of.score || undefined}>
-      {of.score ?? "–"}
+      <span className="sr-only">{of.score ? "Score " : "No score"}</span>
+      {of.score ?? <span aria-hidden="true">–</span>}
     </span>
     <span className={s.state} data-state={of.state}>
       {STATE[of.state]}
@@ -56,7 +63,7 @@ const Cells = ({ of }: { of: HomeworkItem }) => (
 );
 
 function Row({
-  line: { student, items, none, wait },
+  line: { student, items, none, off, wait },
   onStudent,
   onChoose,
 }: {
@@ -80,11 +87,13 @@ function Row({
           <span>
             {first
               ? first.title
-              : wait === "reading"
-                ? "Choosing"
-                : wait === "unread"
-                  ? "Couldn't be chosen"
-                  : "No work or session to choose from yet"}
+              : off
+                ? off
+                : wait === "reading"
+                  ? "Choosing"
+                  : wait === "unread"
+                    ? "Couldn't be chosen"
+                    : "No homework yet"}
           </span>
           {rest.length > 0 && (
             <button
@@ -103,8 +112,14 @@ function Row({
           <Cells of={first} />
         ) : (
           !wait &&
+          !off &&
           onChoose && (
-            <button type="button" className={s.choose} onClick={() => onChoose(student.id)}>
+            <button
+              type="button"
+              className={s.choose}
+              aria-label={`Choose homework for ${student.name}`}
+              onClick={() => onChoose(student.id)}
+            >
               Choose
             </button>
           )

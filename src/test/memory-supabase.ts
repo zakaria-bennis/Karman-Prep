@@ -5,6 +5,11 @@
 // each request waits that long, at most `slots` at a time (a Cloudflare Worker opens six connections
 // at once), so a flow's time shows how many rounds it waits for. No network.
 
+import { EMBEDS, OWNER, type Join } from "./memory-joins";
+import { compare, passing } from "./memory-filters";
+import { chatRpcs } from "./chat-rpcs";
+import { runRpcs } from "./run-rpcs";
+
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 
@@ -34,179 +39,10 @@ export type MemoryOptions = {
   rpc?: Record<string, (args: Record<string, unknown>) => unknown>;
   /** Asked before each select: true, and it answers with a network's error. */
   fails?: (table: string, columns: string) => boolean;
-};
-
-/** One embed in a select ("answer_choices(*)", "quiz_runs!inner(student_id)"): how it joins. */
-type Join = { table: string; many: boolean; local: string; remote: string };
-/** What is kept under an account's own id, by the column that holds it. */
-const OF_USER: Record<string, string> = {
-  session_reminder_stops: "user_id",
-  diagnostic_results: "user_id",
-  lesson_progress: "user_id",
-  study_plan_days: "user_id",
-  cohort_members: "user_id",
-  student_notes: "student_user_id",
-  tutor_own_sessions: "student_user_id",
-  tutor_assignments: "student_user_id",
-  tutor_homework: "student_user_id",
-  school_seats: "student_user_id",
-  parent_student_links: "student_user_id",
-};
-const oneOf = (table: string, local: string): Join => ({ table, many: false, local, remote: "id" });
-const EMBEDS: Record<string, Join> = {
-  ...Object.fromEntries(
-    Object.entries(OF_USER).map(([table, remote]) => [
-      `users.${table}`,
-      { table, many: true, local: "id", remote },
-    ])
-  ),
-  "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
-  "users.student_settings": {
-    table: "student_settings",
-    many: false,
-    local: "id",
-    remote: "user_id",
-  },
-  "cohort_members.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "tutor_homework.users": { table: "users", many: false, local: "student_user_id", remote: "id" },
-  "tutor_assignments.users": oneOf("users", "student_user_id"),
-  "parent_student_links.users": oneOf("users", "parent_user_id"),
-  "bookings.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
-  "bookings.sessions": { table: "sessions", many: false, local: "session_id", remote: "id" },
-  "sessions.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
-  "class_attendance.sessions": oneOf("sessions", "session_id"),
-  "sessions.users": { table: "users", many: false, local: "tutor_id", remote: "id" },
-  "calendar_feed_tokens.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "chat_channels.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
-  "cohort_members.cohorts": { table: "cohorts", many: false, local: "cohort_id", remote: "id" },
-  "users.study_plans": { table: "study_plans", many: false, local: "id", remote: "user_id" },
-  "school_assignments.school_classes": oneOf("school_classes", "class_id"),
-  "school_seats.school_classes": oneOf("school_classes", "class_id"),
-  "school_seats.schools": oneOf("schools", "school_id"),
-  "school_classes.users": oneOf("users", "teacher_user_id"),
-  "school_classes.schools": oneOf("schools", "school_id"),
-  "tutor_affiliate_redemptions.tutor_affiliates": oneOf("tutor_affiliates", "affiliate_id"),
-  "guarantee_claims.score_reports": oneOf("score_reports", "final_report_id"),
-  "pro_guarantees.pro_guarantee_claims": {
-    table: "pro_guarantee_claims",
-    many: true,
-    local: "id",
-    remote: "guarantee_id",
-  },
-  "quiz_questions.answer_choices": {
-    table: "answer_choices",
-    many: true,
-    local: "id",
-    remote: "question_id",
-  },
-  "quiz_run_responses.quiz_runs": {
-    table: "quiz_runs",
-    many: false,
-    local: "run_id",
-    remote: "id",
-  },
-  "catalog_practice_responses.quiz_questions": {
-    table: "quiz_questions",
-    many: false,
-    local: "question_id",
-    remote: "id",
-  },
-  "quiz_run_responses.quiz_questions": {
-    table: "quiz_questions",
-    many: false,
-    local: "question_id",
-    remote: "id",
-  },
-  "exam_sittings.exam_responses": {
-    table: "exam_responses",
-    many: true,
-    local: "id",
-    remote: "sitting_id",
-  },
-  "exam_responses.exam_sittings": {
-    table: "exam_sittings",
-    many: false,
-    local: "sitting_id",
-    remote: "id",
-  },
-  "catalog_practice_responses.catalog_practice_sessions": {
-    table: "catalog_practice_sessions",
-    many: false,
-    local: "session_id",
-    remote: "id",
-  },
-  "question_responses.quiz_attempts": {
-    table: "quiz_attempts",
-    many: false,
-    local: "attempt_id",
-    remote: "id",
-  },
-  "integrity_results.integrity_dismissals": {
-    table: "integrity_dismissals",
-    many: true,
-    local: "student_id",
-    remote: "student_id",
-  },
-  "quiz_questions.question_skills72": {
-    table: "question_skills72",
-    many: false,
-    local: "id",
-    remote: "question_id",
-  },
-  "daily_challenge_answers.quiz_questions": {
-    table: "quiz_questions",
-    many: false,
-    local: "question_id",
-    remote: "id",
-  },
-  "exam_responses.quiz_questions": {
-    table: "quiz_questions",
-    many: false,
-    local: "question_id",
-    remote: "id",
-  },
-  "quiz_runs.quiz_run_responses": {
-    table: "quiz_run_responses",
-    many: true,
-    local: "id",
-    remote: "run_id",
-  },
-  "quiz_runs.quiz_run_picks": {
-    table: "quiz_run_picks",
-    many: true,
-    local: "id",
-    remote: "run_id",
-  },
-  "catalog_practice_sessions.catalog_practice_responses": {
-    table: "catalog_practice_responses",
-    many: true,
-    local: "id",
-    remote: "session_id",
-  },
-  "question_remix_tries.question_remixes": {
-    table: "question_remixes",
-    many: false,
-    local: "remix_id",
-    remote: "id",
-  },
-  "student_settings.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "lesson_progress.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "study_plan_days.users": { table: "users", many: false, local: "user_id", remote: "id" },
-  "integrity_dismissals.users": {
-    table: "users",
-    many: false,
-    local: "dismissed_by",
-    remote: "id",
-  },
-};
-
-/** Answers know their student: the database copies it from the quiz or exam each answer is in (migration
- *  20261223170000), so a test's rows need not say it. */
-const OWNER: Record<string, string> = {
-  quiz_run_responses: "quiz_runs",
-  exam_responses: "exam_sittings",
-  catalog_practice_responses: "catalog_practice_sessions",
-  question_responses: "quiz_attempts",
+  /** Asked before each write, and told what it writes: true, and it is refused. */
+  refuses?: (action: string, table: string, payload: unknown) => boolean;
+  /** A list of more ids than this is refused, as the Data API refuses an address over 8 KB (about 200). */
+  maxIds?: number;
 };
 
 /** An embed in a select, "alias:table!key!inner(columns)"; null for a plain column. */
@@ -227,7 +63,13 @@ const UNIQUE: Record<string, string[]> = {
   mail_log: ["key"],
   quiz_runs: ["student_id", "run_key"],
   session_transcripts: ["zoom_meeting_uuid"],
+  workshop_held: ["event_id"],
+  sessions: ["workshop_id"],
+  job_runs: ["name"],
+  room_outcomes: ["session_id", "event_id", "student_user_id"],
 };
+/** Whose unique keys take two missing values for the same (unique nulls not distinct). */
+const NULLS_SAME = new Set(["room_visits", "room_outcomes"]);
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
 function column(row: Row, item: string): [string, unknown] {
@@ -267,49 +109,6 @@ function valueAt(row: Row, path: string): unknown {
   return value === undefined ? null : value;
 }
 
-function compare(a: unknown, b: unknown): number {
-  if (a === b) return 0;
-  if (a === null || a === undefined) return 1;
-  if (b === null || b === undefined) return -1;
-  return (a as number | string) < (b as number | string) ? -1 : 1;
-}
-
-/** What a filter asks of a value. */
-function passing(op: string, value: unknown): (v: unknown) => boolean {
-  const some = (test: (v: unknown) => boolean) => (v: unknown) => v != null && test(v);
-  switch (op) {
-    case "eq":
-      return (v) => v === value;
-    case "neq":
-      return (v) => v !== value;
-    case "in":
-      return (v) => (value as unknown[]).includes(v);
-    case "contains":
-      return some((v) => (value as unknown[]).every((x) => (v as unknown[]).includes(x)));
-    case "gte":
-      return some((v) => compare(v, value) >= 0);
-    case "gt":
-      return some((v) => compare(v, value) > 0);
-    case "lte":
-      return some((v) => compare(v, value) <= 0);
-    case "lt":
-      return some((v) => compare(v, value) < 0);
-    case "is":
-      return (v) => (v ?? null) === value;
-    case "like": {
-      const pattern = new RegExp(
-        `^${String(value)
-          .split("%")
-          .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-          .join(".*")}$`
-      );
-      return (v) => pattern.test(String(v ?? ""));
-    }
-    default:
-      throw new Error(`memory supabase: no filter ${op}`);
-  }
-}
-
 export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
   const stats: MemoryStats = { requests: 0, bytes: 0, sent: 0, byTable: {}, trace: [], writes: [] };
   let zero = performance.now();
@@ -342,7 +141,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       const embed = embedIn(item);
       if (item === "*") Object.assign(out, row);
       else if (embed) {
-        const join = joinOf(table, embed.table);
+        const join = EMBEDS[`${table}.${embed.name}`] ?? joinOf(table, embed.table);
         const match = narrow(
           embed.table,
           rows(join.table).filter((r) => r[join.remote] === row[join.local])
@@ -385,6 +184,7 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     let limit: number | null = null;
     let range: [number, number] | null = null;
     let single: "one" | "maybe" | null = null;
+    let tooLong = false;
 
     /** The embed a filter's column is in ("quiz_runs.student_id"), or "" for the row itself. */
     const embedOf = (column: string) => {
@@ -465,7 +265,13 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         for (const input of list) {
           const existing = keys
             ? // as in Postgres, a missing value is never the same as another
-              all.find((r) => keys.every((k) => input[k] != null && r[k] === input[k]))
+              all.find((r) =>
+                keys.every((k) =>
+                  NULLS_SAME.has(table)
+                    ? (r[k] ?? null) === (input[k] ?? null)
+                    : input[k] != null && r[k] === input[k]
+                )
+              )
             : action === "insert" && input.id
               ? all.find((r) => r.id === input.id)
               : undefined;
@@ -497,11 +303,12 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       let found = all.filter((r) => own.every((f) => f.passes((c) => read(r, c))) && inner(r));
       if (action === "update") {
         for (const r of found) Object.assign(r, payload);
-        return { data: returning ? found.map(shape) : null, error: null };
+        const changed = found.map(shape);
+        return { data: !returning ? null : single ? (changed[0] ?? null) : changed, error: null };
       }
       if (action === "delete") {
         tables[table] = all.filter((r) => !found.includes(r));
-        return { data: null, error: null };
+        return { data: returning ? found.map(shape) : null, error: null };
       }
       found = sorted(found, orders, read);
       const total = found.length;
@@ -557,7 +364,11 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
       },
       eq: (c: string, v: unknown) => keep(c, cond(c, "eq", v)),
       neq: (c: string, v: unknown) => keep(c, cond(c, "neq", v)),
-      in: (c: string, v: unknown[]) => keep(c, cond(c, "in", v)),
+      in: (c: string, v: unknown[]) => {
+        if (v.length > (options.maxIds ?? Infinity)) tooLong = true;
+        return keep(c, cond(c, "in", v));
+      },
+      ilike: (c: string, v: unknown) => keep(c, cond(c, "ilike", v)),
       gte: (c: string, v: unknown) => keep(c, cond(c, "gte", v)),
       gt: (c: string, v: unknown) => keep(c, cond(c, "gt", v)),
       lte: (c: string, v: unknown) => keep(c, cond(c, "lte", v)),
@@ -576,6 +387,10 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
           }
           const dot = part.indexOf(".");
           const rest = part.slice(dot + 1);
+          if (rest.startsWith("not.")) {
+            const other = one(`${part.slice(0, dot)}.${rest.slice(4)}`);
+            return (at) => !other(at);
+          }
           const op = rest.slice(0, rest.indexOf("."));
           const said = rest.slice(op.length + 1);
           const words: Record<string, unknown> = { null: null, true: true, false: false };
@@ -622,9 +437,16 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
             stats.byTable[table] = (stats.byTable[table] ?? 0) + 1;
             const down = action === "select" && options.fails?.(table, columns);
             if (action !== "select") stats.writes.push({ to: `${action} ${table}`, what: payload });
-            const result = down
-              ? { data: null, error: { message: "TypeError: fetch failed" }, count: null }
-              : run();
+            const refused =
+              down || (action !== "select" && options.refuses?.(action, table, payload));
+            const result =
+              refused || tooLong
+                ? {
+                    data: null,
+                    error: { message: tooLong ? "URI too long" : "TypeError: fetch failed" },
+                    count: null,
+                  }
+                : run();
             if (payload !== null) stats.sent += JSON.stringify(payload).length;
             const size = JSON.stringify(result.data ?? null).length;
             stats.bytes += size;
@@ -646,15 +468,19 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
     return chain;
   }
 
+  const ownRpcs = { ...runRpcs(tables), ...chatRpcs(tables) };
+
   async function rpc(
     name: string,
     args: Record<string, unknown> = {}
   ): Promise<{ data: unknown; error: { message: string; code?: string } | null }> {
+    // sent when it is awaited, as a table's read is: not before one asked for in the same moment
+    await Promise.resolve();
     await turn();
     try {
       stats.requests++;
       stats.byTable[`rpc:${name}`] = (stats.byTable[`rpc:${name}`] ?? 0) + 1;
-      const handler = options.rpc?.[name];
+      const handler = options.rpc?.[name] ?? ownRpcs[name];
       let result: { data: unknown; error: { message: string; code?: string } | null };
       try {
         result = handler

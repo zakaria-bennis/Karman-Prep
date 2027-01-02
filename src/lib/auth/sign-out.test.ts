@@ -36,6 +36,28 @@ describe("signOutFully", () => {
     expect(assign).toHaveBeenCalledWith("/");
   });
 
+  it("leaves nobody's chat words in the tab, also when the page keeps them once more", async () => {
+    const kept = Object.create({
+      removeItem(this: Record<string, string>, key: string) {
+        delete this[key];
+      },
+    }) as Record<string, string>;
+    vi.stubGlobal("sessionStorage", kept);
+    let goes = () => {};
+    vi.stubGlobal("window", {
+      location: { assign },
+      addEventListener: (_: string, run: () => void) => (goes = run),
+    });
+    const words = () =>
+      Object.assign(kept, { "kp-chat-unsent": "x", "kp:chat-open:user_a": "y", other: "z" });
+    words();
+    await signOutFully({ signOut: async (after) => after() });
+    expect(Object.keys(kept)).toEqual(["other"]);
+    words();
+    goes();
+    expect(Object.keys(kept)).toEqual(["other"]);
+  });
+
   it("goes nowhere when Clerk fails and the page has its own answer to that", async () => {
     const failed = vi.fn();
     const clerk = { signOut: vi.fn(async () => Promise.reject(new Error("offline"))) };

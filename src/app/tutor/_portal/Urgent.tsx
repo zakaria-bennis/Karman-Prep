@@ -12,6 +12,7 @@ import type { Task } from "@/lib/tutor-portal/tasks";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { SHOWN, linesOf, someOf, type Kind } from "@/lib/tutor-portal/urgent";
 import { Chev } from "./Bits";
+import { toNewRows } from "./keptFocus";
 import { TaskIcon } from "./TaskIcon";
 import { Face, ago, dayIn } from "./tutorData";
 import s from "./today.module.css";
@@ -20,7 +21,13 @@ import s from "./today.module.css";
 function wordsOf(task: Task, now: number): { name: string; line?: string } {
   switch (task.kind) {
     case "attend":
+    case "owed":
       return { name: "Attendance", line: `${task.session.who}, ${dayIn(task.session.start, now)}` };
+    case "workshop":
+      return {
+        name: "Say your workshop was held",
+        line: `${task.session.who}, ${dayIn(task.session.start, now)}`,
+      };
     case "status":
       return {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
@@ -70,6 +77,8 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
 
 const DO: Record<Task["kind"], string> = {
   attend: "Take",
+  owed: "Take",
+  workshop: "Open",
   status: "Review",
   paused: "Open",
   warned: "Got it",
@@ -102,9 +111,11 @@ function Row({
 }) {
   const { name, line } = wordsOf(task, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
+  // a workshop is as a class
+  const look = task.kind === "owed" || task.kind === "workshop" ? "attend" : task.kind;
   return (
     <li data-in>
-      <div ref={hold} className={s.task} data-task={task.kind}>
+      <div ref={hold} className={s.task} data-task={look}>
         <TaskIcon
           kind={
             task.kind === "setup"
@@ -113,7 +124,9 @@ function Row({
                 ? task.of.service === "zoom"
                   ? "zoom"
                   : "calendar"
-                : task.kind
+                : task.kind === "owed" || task.kind === "workshop"
+                  ? "attend"
+                  : task.kind
           }
         />
         <span>
@@ -135,7 +148,8 @@ function Row({
             type="button"
             className={first ? kit.go : kit.quiet}
             disabled={busy}
-            aria-label={`${word}: ${name}`}
+            // several classes, or one student's two sessions, are told apart by their line
+            aria-label={`${word}: ${name}${["attend", "owed", "workshop", "status"].includes(task.kind) ? `, ${line}` : ""}`}
             data-now={["pro", "warned"].includes(task.kind) || undefined}
             onClick={onDo}
           >
@@ -147,18 +161,24 @@ function Row({
   );
 }
 
-const person = (x: RosterStudent) => ({ id: x.clerkId, name: x.first });
+const person = (x: Pick<RosterStudent, "clerkId" | "first">) => ({ id: x.clerkId, name: x.first });
 const who = (x: Task): { id: string; name: string } =>
   x.kind === "parent"
     ? { id: x.family.parentId, name: x.family.parent }
     : "student" in x
       ? person(x.student)
-      : "session" in x
+      : x.kind === "status"
         ? { id: x.session.studentId ?? x.session.who, name: x.session.who.split(" ")[0] }
         : { id: "", name: "" };
 
 /** A line that stands for many. */
-function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
+function groupWords(kind: Kind, tasks: Task[], now: number): { name: string; line: string } {
+  if (kind === "owed") {
+    const days = tasks.flatMap((x) =>
+      x.kind === "owed" ? { id: x.id, name: dayIn(x.session.start, now) } : []
+    );
+    return { name: `Attendance for ${tasks.length} classes`, line: someOf(days) };
+  }
   const people = someOf(tasks.map(who));
   switch (kind) {
     case "status":
@@ -172,6 +192,7 @@ function groupWords(kind: Kind, tasks: Task[]): { name: string; line: string } {
   }
 }
 const GROUP_DO: Record<Kind, string> = {
+  owed: "Open",
   status: "Review",
   parent: "Open",
   chat: "Open",
@@ -222,14 +243,14 @@ export function Urgent({
           ? tasks.map((task, i) => row(task, bright && i === 0))
           : shown.map((l, i) => {
               if (l.task) return row(l.task, bright && i === 0);
-              const { name, line } = groupWords(l.group, l.tasks);
-              const here = l.group === "flag";
+              const { name, line } = groupWords(l.group, l.tasks, doing.now);
+              const here = l.group === "flag" || l.group === "owed";
               const on = here && open === l.group;
               const word = on ? "Close" : GROUP_DO[l.group];
               return (
                 <li key={l.id} data-in>
-                  <div className={s.task} data-task={l.group}>
-                    <TaskIcon kind={l.group} />
+                  <div className={s.task} data-task={l.group === "owed" ? "attend" : l.group}>
+                    <TaskIcon kind={l.group === "owed" ? "attend" : l.group} />
                     <span>
                       <b>{name}</b>
                       <small>{line}</small>
@@ -262,7 +283,8 @@ export function Urgent({
           type="button"
           className={s.showAll}
           aria-expanded={all}
-          onClick={() => {
+          onClick={(e) => {
+            if (!all) toNewRows(e);
             setAll(!all);
             setOpen(null);
           }}
@@ -310,8 +332,10 @@ export function Slipping({
                 <span>
                   <b>{st.name}</b>
                   <small>
-                    {SLIP_WORDS[st.slip!]}. Last practice{" "}
-                    {st.lastActive ? ago(st.lastActive, now).toLowerCase() : "not yet"}
+                    {SLIP_WORDS[st.slip!]}.{" "}
+                    {st.lastActive
+                      ? `Last practice ${ago(st.lastActive, now).toLowerCase()}`
+                      : "No practice yet"}
                   </small>
                 </span>
                 <Chev />

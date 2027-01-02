@@ -5,16 +5,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { fetchTutorScope } from "@/lib/supabase/queries/tutor";
 import { eventOf } from "@/lib/tutor-calendar/plan";
 import { calendarStore } from "@/lib/tutor-calendar/store";
+import { allPages } from "@/lib/tutor-portal/paged";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import type { FeedEvent } from "./ics";
 
 const DAY = 86_400_000;
 const PAST_DAYS = 14;
 const FUTURE_DAYS = 400;
-const MOST = 1000;
 /** A read is written down at most this often: some apps ask every few minutes. */
 const NOTE_MS = 15 * 60_000;
 
@@ -62,30 +63,28 @@ async function staff(owner: TutorOwner, now: Date): Promise<Shown[]> {
     scheduled_end: string;
     zoom_join_url: string | null;
   };
-  const read = async <T>(ask: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
-    const { data, error } = await ask;
-    // a list that could not be read is never an empty calendar
-    if (error) throw error;
-    return (data ?? []) as T[];
-  };
+  // a list that could not be read to its end is never an emptier calendar
+  const read = <T>(page: Parameters<typeof allPages>[0]) => allPages<T>(page, { strict: true });
   const cohorts = new Map(scope.cohorts.map((c) => [c.id, c.name]));
   const [bookings, classes, personal] = await Promise.all([
     read<Row & { student: { first_name: string | null } | { first_name: string | null }[] | null }>(
-      db
-        .from("bookings")
-        .select(
-          "id, scheduled_start, scheduled_end, zoom_join_url, student:users!bookings_student_id_fkey ( first_name )"
-        )
-        .eq("tutor_id", owner.id)
-        .is("cohort_id", null)
-        .in("status", ["scheduled", "completed"])
-        .gte("scheduled_start", from)
-        .lte("scheduled_start", to)
-        .order("scheduled_start")
-        .limit(MOST)
+      (a, b) =>
+        db
+          .from("bookings")
+          .select(
+            "id, scheduled_start, scheduled_end, zoom_join_url, student:users!bookings_student_id_fkey ( first_name )"
+          )
+          .eq("tutor_id", owner.id)
+          .is("cohort_id", null)
+          .in("status", ["scheduled", "completed"])
+          .gte("scheduled_start", from)
+          .lte("scheduled_start", to)
+          .order("scheduled_start")
+          .order("id")
+          .range(a, b)
     ),
     cohorts.size
-      ? read<Row & { cohort_id: string }>(
+      ? read<Row & { cohort_id: string }>((a, b) =>
           db
             .from("sessions")
             .select("id, cohort_id, scheduled_start, scheduled_end, zoom_join_url")
@@ -94,7 +93,8 @@ async function staff(owner: TutorOwner, now: Date): Promise<Shown[]> {
             .gte("scheduled_start", from)
             .lte("scheduled_start", to)
             .order("scheduled_start")
-            .limit(MOST)
+            .order("id")
+            .range(a, b)
         )
       : [],
     personalZoomLinks(db, [owner.id]),
@@ -104,7 +104,7 @@ async function staff(owner: TutorOwner, now: Date): Promise<Shown[]> {
     title,
     start: r.scheduled_start,
     end: r.scheduled_end,
-    link: r.zoom_join_url ?? personal.get(owner.id) ?? null,
+    link: withoutRegistrant(r.zoom_join_url) ?? personal.get(owner.id) ?? null,
   });
   return [
     ...bookings.map((b) => {

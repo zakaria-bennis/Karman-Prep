@@ -28,6 +28,11 @@ describe("the lines on Today", () => {
     expect(lines.every((l) => l.task)).toBe(true);
   });
 
+  it("puts older classes without attendance on one line", () => {
+    const lines = linesOf([...of("attend", 1), ...of("owed", 3), ...of("status", 1)]);
+    expect(lines.map((l) => l.id)).toEqual(["attend 0", "all owed", "status 0"]);
+  });
+
   it("loses none", () => {
     const tasks = [...of("chat", 5), ...of("flag", 2), ...of("status", 9), ...of("paused", 2)];
     const ids = linesOf(tasks).flatMap((l) => (l.task ? [l.task.id] : l.tasks.map((x) => x.id)));

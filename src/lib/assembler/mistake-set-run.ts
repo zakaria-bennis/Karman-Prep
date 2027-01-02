@@ -5,14 +5,14 @@
  * and its ending shows them with the rest.
  */
 import type { RunRecord, RunResponse } from "./run-types";
-import { snapshotMap } from "./run-view";
+import { cardMap } from "./run-view";
 
 /** The answers saved for a run, and the questions a mistake set was handed in without, in the set's order. */
 export function withBlanks(run: RunRecord, saved: readonly RunResponse[]): RunResponse[] {
   const has = new Set(saved.map((r) => r.questionId));
   const blank = new Set((run.form.blank ?? []).filter((id) => !has.has(id)));
   if (!blank.size) return [...saved];
-  const snapshots = snapshotMap(run);
+  const snapshots = cardMap(run);
   const left = run.form.sections.flatMap((section) =>
     section.questionIds.flatMap((questionId, ordinal): RunResponse[] => {
       const snap = blank.has(questionId) && snapshots.get(questionId);

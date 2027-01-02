@@ -52,7 +52,8 @@
 // review).
 // ============================================================
 
-import { UNCHECKED } from "./unchecked";
+import { CONTACT } from "@/lib/marketing/offer";
+import { INTEGRITY_REJECTION_MESSAGE, UNCHECKED } from "./unchecked";
 import { scanForBlocked } from "./blocklist";
 import { callKarmanClassifier, type KarmanClassifierResult } from "./karman-classifier";
 import { DANGER_STOPPED, soundsInDanger } from "./danger";
@@ -63,14 +64,12 @@ import { type ModerationInput, type ModerationOutcome } from "./types";
  *  (explicit profanity, slurs, sexual terms, self-harm signals, PII). */
 const KEYWORD_REJECTION_MESSAGE =
   "This message breaches Karman's terms of use and was not sent. If you believe this is an error, please contact your tutor.";
+/** The same, to a tutor or an admin, who has no tutor to ask. */
+const KEYWORD_REJECTION_STAFF = `This message breaches Karman's terms of use and was not sent. If you believe this is an error, please write to ${CONTACT.support}.`;
 
 /** Layer 2 high-severity hold — message is queued for human review. */
 const AI_HIGH_REJECTION_MESSAGE =
   "This message breaches Karman's terms of use and is being reviewed by our team. You'll be notified once review is complete.";
-
-/** Layer 2.5 judged the message to be passing answers about, not working a question out. */
-const INTEGRITY_REJECTION_MESSAGE =
-  "This message was not sent. Chat is for working questions out together, not for passing answers.";
 
 /** Layer 2 errored out — fail-closed. The student should try again
  *  in a few seconds; transient OpenAI hiccups are short-lived. */
@@ -110,7 +109,8 @@ async function decide(input: ModerationInput): Promise<ModerationOutcome> {
         decision: "rejected",
         layer: "keyword",
         reason: `Blocked: ${hit.matched}`,
-        rejection_message: KEYWORD_REJECTION_MESSAGE,
+        rejection_message:
+          (await input.staff) === true ? KEYWORD_REJECTION_STAFF : KEYWORD_REJECTION_MESSAGE,
       };
     }
   }

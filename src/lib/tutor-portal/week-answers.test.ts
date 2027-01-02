@@ -69,3 +69,35 @@ it("counts each student's own answers of the last seven days, none that ran out 
     ["clerk-24", 1, "2026-12-15T11:00:00Z"],
   ]);
 });
+
+it("counts answers and finished practice as work, never a practice only opened", async () => {
+  const done = {
+    ...run("done", "clerk-2", "2026-12-15T10:00:00Z"),
+    completed_at: "2026-12-15T10:30:00Z",
+  };
+  db.client = memorySupabase({
+    exam_sittings: [],
+    quiz_runs: [
+      run("opened", "clerk-1", "2026-12-16T17:00:00Z"),
+      // worked on before this week's answers begin
+      run("old", "clerk-1", "2026-12-06T10:00:00Z"),
+      run("new", "clerk-3", "2026-12-16T17:00:00Z"),
+      done,
+    ],
+    quiz_run_responses: [],
+    tutor_homework: [],
+    flagged_questions: [],
+  }).client;
+  const roster = await glance(
+    [1, 2, 3].map((n) => ({ ...person(n), created_at: "2026-12-01T10:00:00Z" })),
+    () => ({ track: "code", cohortId: null }),
+    NOW,
+    new Map(),
+    new Map()
+  );
+  expect(roster.map((s) => [s.lastActive, s.slip])).toEqual([
+    ["2026-12-06T10:00:00Z", "quiet"],
+    ["2026-12-15T10:30:00Z", null],
+    [null, "quiet"],
+  ]);
+});

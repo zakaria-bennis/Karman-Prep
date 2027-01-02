@@ -193,11 +193,11 @@ describe("the affiliate actions", () => {
 
   it("repeat a sentence written for the tutor, and no other error's words", async () => {
     aff.regenerate.mockRejectedValueOnce(
-      new AffiliateRefusal("You don't have the tutor plan yet.")
+      new AffiliateRefusal("You don't have the Tutor affiliate plan yet.")
     );
     expect(await regenerateCodeAction()).toEqual({
       ok: false,
-      error: "You don't have the tutor plan yet.",
+      error: "You don't have the Tutor affiliate plan yet.",
     });
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     aff.regenerate.mockRejectedValueOnce(new Error('relation "affiliate_codes" does not exist'));

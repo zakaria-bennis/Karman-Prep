@@ -16,6 +16,8 @@ const tutor = vi.hoisted(() => ({
   chatMarks: [] as unknown[],
   setup: null,
 }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
+vi.mock("../affiliate-actions", () => ({}));
 vi.mock("./connection-actions", () => ({
   actionCheckConnections: vi.fn(async () => ({ ok: false })),
   actionAppleLink: vi.fn(),
@@ -117,6 +119,35 @@ describe("the class page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(calls.classView).toHaveBeenCalledTimes(2);
   });
+
+  it("goes on to the first class Show all brings, as the button goes", async () => {
+    const ana = { id: "u1", clerkId: "c1", name: "Ana Test", first: "Ana", week: 0, needs: null };
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    calls.classView.mockReset().mockResolvedValue({
+      ok: true,
+      value: {
+        id: "c-1",
+        name: "Saturday class",
+        members: [{ ...ana, joinedAt: day(90), slip: null }],
+        // oldest first, a week apart
+        sessions: [6, 5, 4, 3, 2, 1].map((w) => ({
+          id: `k${w}`,
+          start: day(w * 7),
+          end: day(w * 7),
+          marks: {},
+        })),
+        teach: [],
+        work: [],
+        plan: [],
+        spread: null,
+      },
+    });
+    render(<ClassPage cohortId="c-1" onGo={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show all 6" }));
+    const rows = screen.getAllByRole("button", { name: /: take attendance$/ });
+    expect(rows).toHaveLength(6);
+    expect(rows[4]).toHaveFocus();
+  });
 });
 
 describe("Today for a brand-new tutor", () => {
@@ -158,4 +189,21 @@ describe("a student's chats on Today", () => {
     await waitFor(() => expect(screen.queryByText("Maya was warned in chat")).toBeNull());
     expect(calls.seeWarning).toHaveBeenLastCalledWith({ clerkId: "c1", at: "a" });
   });
+});
+
+it("Today has a line for a workshop that waits for the tutor's word, which opens Pay", async () => {
+  const row = {
+    ...{ id: "w1", bookingId: null, who: "Workshop: Essays", hours: 1, amount: null },
+    ...{ start: new Date(2026, 11, 3, 16).toISOString(), step: "none", missed: false },
+  };
+  Object.assign(tutor, { pay: { rate: 50, payouts: null, rows: [{ ...row, sayHeld: true }] } });
+  const go = vi.fn();
+  render(<Today onGo={go} />);
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: "Open: Say your workshop was held, Workshop: Essays, Dec 3",
+    })
+  );
+  expect(go).toHaveBeenCalledWith({ page: "pay" });
+  Object.assign(tutor, { pay: null });
 });

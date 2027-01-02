@@ -4,12 +4,13 @@ import type { OwnWritten, StatusAsk } from "@/lib/tutor-portal/status-asks";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
 import type { Done } from "./actions";
 
-/** A little longer than the server ever takes, so a dead connection ends and can be tried again. */
-const MOST_MS = 150_000;
+/** A little longer than the server ever takes, so a dead connection ends and can be tried again: a draft has its
+ *  own limit there (ai.ts, DRAFT_MS), and Zoom's or Fireflies' transcript can take longer. */
+const MOST_MS = { draft: 75_000, own: 75_000, transcript: 150_000 };
 
 async function post<T>(ask: StatusAsk): Promise<Done<T>> {
   const stop = new AbortController();
-  const late = setTimeout(() => stop.abort(), MOST_MS);
+  const late = setTimeout(() => stop.abort(), MOST_MS[ask.ask]);
   try {
     const res = await fetch("/api/tutor/status", {
       method: "POST",

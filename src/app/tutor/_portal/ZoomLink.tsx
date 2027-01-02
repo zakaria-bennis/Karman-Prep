@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
+import { NOT_A_MEETING, zoomMeetingIn } from "@/lib/tutor-portal/zoom-link";
 import { actionSaveZoomLink, actionTutorLinks } from "./settings-actions";
 import { useTutor } from "./tutorData";
 import s from "./connections.module.css";
@@ -32,15 +33,18 @@ export function ZoomLink() {
 
   const next = link.trim();
   const save = async () => {
+    const meeting = zoomMeetingIn(next);
+    if (next && !meeting) return setSaid({ tone: "problem", text: NOT_A_MEETING });
     setBusy(true);
     setSaid(null);
-    const r = await actionSaveZoomLink({ link: next || null }).catch(() => ({
+    const r = await actionSaveZoomLink({ link: meeting }).catch(() => ({
       ok: false as const,
       error: "That didn't save. Try again.",
     }));
     setBusy(false);
     if (!r.ok) return setSaid({ tone: "problem", text: r.error });
-    setKept(next);
+    setKept(meeting ?? "");
+    setLink(meeting ?? "");
     const who = kind === "staff" ? "Students and parents join" : "Your students join";
     setSaid({ tone: "done", text: next ? `Saved. ${who} here.` : "Removed." });
   };
@@ -59,6 +63,14 @@ export function ZoomLink() {
           <input
             value={link}
             onChange={(e) => (setLink(e.target.value), setSaid(null))}
+            // a whole invitation is many lines, which a field runs together: its link is taken out first
+            onPaste={(e) => {
+              const found = zoomMeetingIn(e.clipboardData.getData("text"));
+              if (!found || readOnly || kept === null) return;
+              e.preventDefault();
+              setLink(found);
+              setSaid(null);
+            }}
             placeholder="https://us02web.zoom.us/j/..."
             inputMode="url"
             autoCapitalize="none"
@@ -74,6 +86,7 @@ export function ZoomLink() {
           <button
             type="submit"
             className={kit.quiet}
+            aria-label="Save your meeting link"
             disabled={readOnly || busy || kept === null || next === kept}
           >
             Save

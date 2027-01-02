@@ -15,7 +15,7 @@ vi.mock("@/lib/supabase/queries/admin", () => ({
 }));
 
 import { openRecordingAction } from "./actions";
-import { removeRecordings } from "./erase";
+import { copiesOf, removeRecordings } from "./erase";
 import { recordingsHour } from "./hour";
 import { recordingViews, troubles } from "./read";
 
@@ -282,6 +282,18 @@ describe("a private session's recording", () => {
   });
 });
 
+it("every copy of a student with more sessions than one read gives back is found, for a list of students too", async () => {
+  const ours = Array.from({ length: 300 }, (_, i) => `p${i}`);
+  t.bookings = Array.from({ length: 1100 }, (_, i) => ({ ...t.bookings[0], id: `b${i}` }));
+  t.bookings.push(...ours.map((id) => ({ ...t.bookings[0], id: `of-${id}`, student_id: id })));
+  t.session_recordings = t.bookings.map((b) => ({ id: `r-${b.id}`, booking_id: b.id, parts: [8] }));
+  h.client = memorySupabase(t, { maxIds: 200 }).client;
+  expect(await copiesOf(h.client as never, ["s1", ...ours])).toHaveLength(1400);
+  await removeRecordings(h.client as never, "s1");
+  const left = t.session_recordings.filter((r) => (r.parts as unknown[]).length);
+  expect(left.map((r) => r.booking_id)).toEqual(ours.map((id) => `of-${id}`));
+});
+
 it("a class's video is never copied, and leaves Zoom once its transcript is here", async () => {
   t.bookings.length = 0;
   t.session_transcripts = [
@@ -301,6 +313,28 @@ it("a class's video is never copied, and leaves Zoom once its transcript is here
   expect(zoom.deleted).toEqual([
     "https://api.zoom.us/v2/meetings/u1%3D%3D/recordings?action=delete",
   ]);
+});
+
+it("a day with more classes than one read can name, or more sessions than it gives back, is all noted", async () => {
+  const n = 1100;
+  t.bookings = Array.from({ length: n }, (_, i) => ({ ...t.bookings[0], id: `b${i}` }));
+  t.session_transcripts = Array.from({ length: 300 }, (_, i) => ({
+    id: `x${i}`,
+    booking_id: null,
+    session_id: `k${i}`,
+    cohort_id: "co",
+    source: "zoom",
+    created_at: at(90),
+  }));
+  t.zoom_recordings_kept = t.session_transcripts.map((x) => ({
+    recording_uuid: `u-${x.id}`,
+    transcript_id: x.id,
+  }));
+  h.client = memorySupabase(t, { maxIds: 200 }).client;
+  // no time left to copy anything: only what there is to do is written down
+  await recordingsHour(0, LATER);
+  expect(t.session_recordings.filter((r) => r.booking_id)).toHaveLength(n);
+  expect(t.session_recordings.filter((r) => r.session_id)).toHaveLength(300);
 });
 
 it("with the switch off, nothing is asked of Zoom or written", async () => {

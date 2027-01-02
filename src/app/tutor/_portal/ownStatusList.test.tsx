@@ -5,7 +5,6 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const again = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./CodeStatus", () => ({ CodeStatus: () => <p>The form</p> }));
 vi.mock("./Missed", () => ({
   Missed: ({ onSaved }: { onSaved: () => void }) => <button onClick={onSaved}>Came</button>,

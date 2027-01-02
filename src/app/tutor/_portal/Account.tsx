@@ -13,6 +13,7 @@ import { Group, Pick, Row, Say } from "@/app/dashboard/student/_portal/settingsC
 import { useSignOut } from "@/app/dashboard/student/_portal/useSignOut";
 import kit from "@/components/portal-kit/kit.module.css";
 import { You } from "@/components/portal-kit/You";
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { AccountLinks } from "./AccountLinks";
 import { actionAccount, type AccountState } from "./actions";
 import { Chev, Head } from "./Bits";
@@ -26,6 +27,7 @@ import {
 } from "./payment-actions";
 import { returnNotice } from "./returnNotice";
 import { Face, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 import s from "./account.module.css";
 import t from "./tutor.module.css";
 
@@ -42,6 +44,7 @@ export default function Account({
   onTour?: () => void;
 }) {
   const data = useTutor();
+  const refresh = useQuietRefresh();
   const { signOut, leaving } = useSignOut();
   const [acct, setAcct] = useState<AccountState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -69,22 +72,30 @@ export default function Account({
     // back from Stripe's setup: its own answer is read first, so a finished one never says "Finish setup"
     const fromStripe = new URLSearchParams(window.location.search).get("payouts") === "back";
     const asked = fromStripe
-      ? actionRefreshAccountStatus().then(actionAccount, actionAccount)
+      ? actionRefreshAccountStatus()
+          .then(
+            () => refresh(),
+            () => {}
+          )
+          .then(actionAccount)
       : actionAccount();
     asked.then(
       (r) => (r.ok ? setAcct(r.value) : setFailed(true)),
       () => setFailed(true)
     );
-  }, []);
+  }, [refresh]);
   useEffect(() => {
     if (staff) load();
   }, [staff, load]);
 
-  const open = async (key: string, job: () => Promise<{ url: string }>) => {
+  const open = async (key: string, job: () => Promise<{ url: string | null }>) => {
     setBusy(key);
     setError(null);
     try {
-      window.location.assign((await job()).url);
+      const { url } = await job();
+      if (url) return window.location.assign(url);
+      setError({ at: "pay", text: "Ask an admin about your payouts." });
+      setBusy(null);
     } catch {
       setError({ at: "pay", text: "Stripe didn't open. Try again in a moment." });
       setBusy(null);
@@ -97,7 +108,8 @@ export default function Account({
       () => true,
       () => false
     );
-    if (!saved) setError({ at: "cal", text: "That didn't save. Try again." });
+    if (saved) refresh();
+    else setError({ at: "cal", text: "That didn't save. Try again." });
     const r = await actionAccount().catch(() => null);
     if (r?.ok) setAcct(r.value);
     setBusy(null);
@@ -122,7 +134,7 @@ export default function Account({
               <Face name={data.name} size={48} />
             </span>
             <b>{data.name}</b>
-            <small>{staff ? "Karman tutor" : "Tutor plan"}</small>
+            <small>{staff ? "Karman tutor" : TUTOR_AFFILIATE_PLAN.name}</small>
           </section>
           <Group>
             <Row name={dark ? "Dark" : "Light"}>

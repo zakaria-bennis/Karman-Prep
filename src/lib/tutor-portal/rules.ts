@@ -2,10 +2,19 @@
 //   slipOf       who is slipping
 //   buildBrief   what a tutor reads before a session, built from the student's own work
 //   noteDue      how long is left to send a finished session's status
+//   statusLeft   the same, when that status is still asked for
+import { notTaught } from "@/lib/attendance/rules";
+import { savedTestDate } from "@/lib/dates/test-day";
+import { realSatDate } from "@/lib/dates/upcoming-sat-dates";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
-import type { Slip, Track } from "./types";
+import type { Slip, Track, TutorSession } from "./types";
 
 const DAY = 86_400_000;
+
+/** The saved SAT date while it is still ahead or today, as the student's own page reads it (sat-dates.ts):
+ *  one that has passed is no date, in the list as on the student's page. */
+export const satDateOf = (saved: string | null, now: number): string | null =>
+  saved ? savedTestDate(realSatDate(saved.slice(0, 10)), now) : null;
 
 /** This many homeworks late, or this many days with no work, and a student is slipping (founder, 2026-12-30).
  *  The one rule: Today, Students, the class, the student's page and the tutor's email all read slipOf. */
@@ -18,7 +27,8 @@ export const QUIET_DAYS = 5;
  *   homework  LATE_HOMEWORKS homeworks past their day and not done
  *   quiet     nothing answered for QUIET_DAYS days. A student who has never answered counts from
  *             the day their account was made, so a new student is not quiet before QUIET_DAYS days
- *             have passed (tutor walk, 2026-12-01: day one read as slipping)
+ *             have passed (tutor walk, 2026-12-01: day one read as slipping). For the same reason no day before
+ *             they joined this tutor counts
  * A student their tutor marked as away is never slipping, and the quiet days count from the day they are
  * back.
  */
@@ -26,7 +36,8 @@ export function slipOf(
   s: {
     track: Track;
     lastActive: string | null;
-    /** When the student's account was made (ISO). Null: unknown, so never quiet for no answers. */
+    /** When they joined this tutor, or else when their account was made (ISO). Null: unknown, so never quiet for
+     *  no answers. */
     joinedAt: string | null;
     /** The day each late homework was due (YYYY-MM-DD). */
     late: readonly string[];
@@ -47,9 +58,9 @@ export function slipOf(
   if (s.track === "cohort" && s.absences >= CLASSES_MAY_MISS) return is("classes");
   if (s.late.length >= LATE_HOMEWORKS)
     return is("homework", Date.parse([...s.late].sort()[LATE_HOMEWORKS - 1]) + DAY);
-  const last = s.lastActive ?? s.joinedAt;
-  if (last) {
-    const since = Math.max(Date.parse(last), s.awayUntil ? Date.parse(s.awayUntil) : 0);
+  const from = [s.lastActive, s.joinedAt].filter((x) => x !== null);
+  if (from.length) {
+    const since = Math.max(...[...from, ...(s.awayUntil ? [s.awayUntil] : [])].map(Date.parse));
     if (nowMs - since >= QUIET_DAYS * DAY) return is("quiet", since + QUIET_DAYS * DAY);
   }
   return is(null);
@@ -61,6 +72,10 @@ export const SLIP_WORDS: Record<Exclude<Slip, null>, string> = {
   homework: "Homework late",
   quiet: "No work in 5 days",
 };
+
+/** "Away until Jan 7": the day they are back. */
+export const awayWords = (until: string) =>
+  `Away until ${new Date(`${until}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
 
 // ---------------------------------------------------------------------------------------------
 // The brief
@@ -188,6 +203,28 @@ export function noteDue(endIso: string, sent: boolean, nowMs: number): number | 
   const end = Date.parse(endIso);
   if (sent || end > nowMs) return null;
   return end + NOTE_HOURS * 3_600_000 - nowMs;
+}
+
+/** How far back a tutor's sessions are read: Pay lists them all, and its money waits for each one's status. */
+export const LISTED_DAYS = 98;
+
+/** What is still owed, the most urgent first: this week's by its deadline, then the older ones, the newest first. */
+export const byUrgency = (a: number, b: number): number => {
+  const old = (left: number) => left <= -7 * DAY;
+  return old(a) !== old(b) ? +old(a) - +old(b) : old(a) ? b - a : a - b;
+};
+
+/** The same, for a session whose status is still asked for; else null. The one rule: Today, Schedule and Statuses all
+ *  read it. An outside tutor's own can be written for two weeks (student.ts), and is asked for as long; a Private one
+ *  for as long as Pay lists it, as it is paid once its status is sent. */
+export function statusLeft(
+  s: Pick<TutorSession, "kind" | "status" | "end" | "noteSent">,
+  nowMs: number
+): number | null {
+  if (s.kind === "class" || notTaught(s.status)) return null;
+  const left = noteDue(s.end, s.noteSent, nowMs);
+  const days = s.kind === "own" ? 14 : LISTED_DAYS;
+  return left !== null && Date.parse(s.end) > nowMs - days * DAY ? left : null;
 }
 
 /** Which way a tutor teaches a student. A student with Private sessions with this tutor is Private,

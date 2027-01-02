@@ -10,6 +10,7 @@ noteSkippedPg("erase-staff.pg.test.ts");
 const DB = `erase_staff_test_${process.pid}`;
 const NAME = "20261231200000_erase_staff";
 const WAY = "20261231210000_application_account";
+const CLASS = "20270101121000_erase_staff_class_pay";
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const q = (sql: string) => psql(DB, sql);
 const erase = (n: number) => q(`select public.erase_staff('${id(n)}');`);
@@ -145,6 +146,100 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
       goes();
     });
 
+    it("a class kept as a student's own booking stops it neither for a status nor for a missed one", () => {
+      for (const tier of ["small_group", "group"])
+        for (const status of ["completed", "no_show"]) {
+          one({ status });
+          refused(status === "completed" ? "status" : "missed");
+          q(`update public.bookings set plan_tier = '${tier}';`);
+          goes();
+        }
+    });
+
+    it("a class with no pay record yet stops it, unless nobody is paid for it", () => {
+      const C = "00000000-0000-4000-8000-0000000000e1";
+      const SEEN = "00000000-0000-4000-8000-0000000000e2";
+      const day = (x: { hoursAgo?: number; held?: boolean; status?: string; pay?: string }) =>
+        `insert into public.sessions (cohort_id, tutor_id, scheduled_start, scheduled_end, status, payout_status, held_at)
+          values ('${C}', '${id(5)}', ${sat(x.hoursAgo ?? 300)}, '${x.status ?? "scheduled"}',
+            '${x.pay ?? "not_eligible"}', ${x.held === false ? "null" : "now()"});`;
+      const only = (x: Parameters<typeof day>[0]) =>
+        q(`delete from public.bookings; delete from public.sessions; ${day(x)}`);
+      q(`update public.tutor_pay_settings set classes_from = now() - interval '30 days';
+        insert into public.cohorts (id, name, tier, sat_date, max_size, tutor_user_id, status)
+          values ('${C}', 'March', 'small_group', (select min(test_date) from public.sat_dates), 5, '${id(5)}', 'completed');`);
+      only({});
+      refused("class");
+      // nobody has said yet, this week; longer ago, it was not held
+      only({ held: false, hoursAgo: 3 });
+      refused("class");
+      only({ held: false });
+      goes();
+      // the attendance says it was held
+      q(`insert into public.class_attendance (session_id, student_user_id, present)
+        select id, '${id(1)}', false from public.sessions;`);
+      refused("class");
+      for (const x of [{ status: "cancelled" }, { pay: "paid" }, { hoursAgo: 24 * 40 }]) {
+        only(x);
+        goes();
+      }
+      // on the calendar twice, and paid
+      q(`delete from public.sessions; begin; ${day({})} ${day({ pay: "paid" })} commit;`);
+      goes();
+      only({});
+      q(`insert into public.schools (id, name, free_until) values ('${SEEN}', 'Hill High', '2027-12-01');
+        insert into public.school_members (school_id, user_id, role) values ('${SEEN}', '${id(5)}', 'teacher');`);
+      goes();
+      q("delete from public.school_members; update public.cohorts set tier = 'group';");
+      goes();
+      q("delete from public.sessions; delete from public.cohorts;");
+    }, 30_000);
+
+    it("a workshop they led that was held, with no pay record yet, stops it", () => {
+      const W = "00000000-0000-4000-8000-0000000000f1";
+      const AT = "now() - interval '5 hours', now() - interval '4 hours'";
+      q(`delete from public.bookings; delete from public.sessions;
+        update public.tutor_pay_settings set classes_from = now() - interval '30 days';
+        insert into public.live_events (id, kind, title, host_user_id, starts_at, ends_at)
+          values ('${W}', 'workshop', 'Grammar', '${id(5)}', ${AT});`);
+      // nobody has said yet, this week; longer ago, called off, or led by somebody else, it is not owed
+      const now = (change: string) => q(`update public.live_events set ${change};`);
+      refused("workshop");
+      now("cancelled_at = now()");
+      goes();
+      now(`cancelled_at = null, host_user_id = '${id(1)}'`);
+      goes();
+      now(
+        `host_user_id = '${id(5)}', starts_at = now() - interval '170 hours', ends_at = now() - interval '169 hours'`
+      );
+      goes();
+      now("starts_at = now() - interval '168 hours', ends_at = now() - interval '167 hours'");
+      refused("workshop");
+      q(`insert into public.schools (id, name, free_until) values ('${W}', 'Hill High', '2027-12-01');
+        insert into public.school_members (school_id, user_id, role) values ('${W}', '${id(5)}', 'teacher');`);
+      goes();
+      q("delete from public.school_members where user_id = '" + id(5) + "';");
+      now("starts_at = now() + interval '1 hour', ends_at = now() + interval '2 hours'");
+      goes();
+      q(`insert into public.workshop_held (event_id, led_by_user_id, starts_at, ends_at)
+        values ('${W}', '${id(5)}', ${AT}); update public.live_events set host_user_id = null;`);
+      refused("workshop");
+      q("update public.live_events set cancelled_at = now();");
+      goes();
+      q("update public.live_events set cancelled_at = null;");
+      q("update public.tutor_pay_settings set classes_from = now();");
+      goes();
+      q(`update public.tutor_pay_settings set classes_from = now() - interval '30 days';
+        insert into public.sessions (workshop_id, tutor_id, scheduled_start, scheduled_end, status, payout_status)
+          values ('${W}', '${id(5)}', ${AT}, 'completed', 'pending');`);
+      refused("pay");
+      q("update public.sessions set payout_status = 'paid';");
+      goes();
+      q(
+        "delete from public.sessions; delete from public.workshop_held; delete from public.live_events;"
+      );
+    }, 30_000);
+
     it("one the founder has not decided stops it; one he decided was not held does not", () => {
       for (const was of ["unclear", "tutor_absent"]) {
         one({ status: "scheduled", was, settled: false });
@@ -246,6 +341,9 @@ describe.skipIf(!process.env.CATALOG_POOL_PG)("on a real Postgres", () => {
     const up = readFileSync(`supabase/migrations/${NAME}.sql`, "utf8");
     const down = readFileSync(`supabase/rollbacks/${NAME}.down.sql`, "utf8");
     for (const sql of [up, down, down, up]) q(sql);
+    const up2 = readFileSync(`supabase/migrations/${CLASS}.sql`, "utf8");
+    const down2 = readFileSync(`supabase/rollbacks/${CLASS}.down.sql`, "utf8");
+    for (const sql of [up2, down2, down2, up2]) q(sql);
     const way = readFileSync(`supabase/migrations/${WAY}.sql`, "utf8");
     const back = readFileSync(`supabase/rollbacks/${WAY}.down.sql`, "utf8");
     for (const sql of [way, back, back, way]) q(sql);

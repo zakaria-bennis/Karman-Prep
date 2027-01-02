@@ -180,6 +180,14 @@ describe("adding", () => {
     expect(data?.map((r) => r.join_url)).toEqual(["https://zoom.us/j/1", "https://zoom.us/j/1"]);
   });
 
+  it("keeps the hour that was picked when the clocks skip it on the first day", async () => {
+    has([]);
+    answer = { done: "added", ids: ["a", "b"] };
+    const night = { start: "2027-03-14T08:30:00.000Z", minutes: 60, picked: "02:30" };
+    await addOwnSessions({ ...tutor, name: "Priya", zone: "America/Chicago" }, "u-leo", night, 2);
+    expect(asked.mock.lastCall![0].p_starts).toEqual([night.start, "2027-03-21T07:30:00.000Z"]);
+  });
+
   it("makes no meeting for a time that is taken", async () => {
     has([]);
     answer = { done: "clash", ...clash };

@@ -12,11 +12,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CalendarData } from "@/components/student-portal/calendar/load";
 import type { StudentContext } from "@/lib/student/context";
 import type { Account, Session } from "@/app/dashboard/student/_portal/scheduleData";
+import { withClosed } from "@/lib/attendance/closed";
 import { recordingViews } from "@/lib/recordings/read";
 import type { RecordingView } from "@/lib/recordings/rules";
 import { isPack } from "@/lib/bookings/rules";
 import { loadStudentBookings, sessionFrom, type BookingRecord } from "@/lib/bookings/state";
-import { personalZoomLinkOf } from "@/lib/tutor-portal/zoom-links";
+import type { StudentOwnSession } from "@/lib/tutor-portal/own-sessions";
+import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 
 export interface RealSchedule {
   account: Account;
@@ -24,9 +26,23 @@ export interface RealSchedule {
   tutor: { name: string; clerkId: string; eventTypeId: number | null } | null;
   /** The SAT, as a time, when the student entered one. */
   satDay: number | null;
+  /** Sessions an outside tutor set with them: on no package, and changed only by that tutor. */
+  outside?: Session[];
 }
 
-/** `tutorLink`: the tutor's personal Zoom link, for a session with no meeting of its own. */
+/** An outside tutor's sessions with a Private student, as Schedule shows them. */
+export const outsideOf = (own: readonly StudentOwnSession[]): Session[] =>
+  own.map((s) => ({
+    id: s.id,
+    start: Date.parse(s.start),
+    minutes: (Date.parse(s.end) - Date.parse(s.start)) / 60_000,
+    focus: [],
+    state: "booked",
+    joinUrl: s.join ?? undefined,
+    outside: s.tutor ?? "your tutor",
+  }));
+
+/** `tutorLink`: the personal Zoom link of the tutor who holds it, for a session with no meeting of its own. */
 export function sessionOf(
   b: BookingRecord,
   nowMs: number,
@@ -65,15 +81,33 @@ export async function loadSchedule(
     { strict: true }
   );
   const t = calendar.tutor;
-  const tutorLink = t ? await personalZoomLinkOf(db, t.clerkId).catch(() => null) : null;
-  const recordings = await recordingViews(db, mine.bookings, nowMs);
+  // each session's own tutor: after a change of tutor, a session still booked with the earlier one is in their room
+  const [links, recordings, ends] = await Promise.all([
+    personalZoomLinks(
+      db,
+      mine.bookings.map((b) => b.tutor_id)
+    ),
+    recordingViews(db, mine.bookings, nowMs),
+    withClosed(
+      db,
+      mine.bookings.map((b) => ({
+        ...{ id: b.id, kind: "private", cohortId: null },
+        ...{ start: b.scheduled_start, end: b.scheduled_end },
+      })),
+      nowMs
+    ),
+  ]);
+  const closed = new Set(ends.flatMap((s) => (s.closed ? [s.id] : [])));
   const account: Account = {
     pack,
     bought: mine.bought,
     bonusMinutes: 0,
     latePass: mine.latePass,
     moves: mine.moves,
-    sessions: mine.bookings.map((b) => sessionOf(b, nowMs, tutorLink, recordings.get(b.id))),
+    sessions: mine.bookings.map((b) => ({
+      ...sessionOf(b, nowMs, links.get(b.tutor_id), recordings.get(b.id)),
+      ...(closed.has(b.id) ? { closed: true } : {}),
+    })),
   };
   return {
     account,

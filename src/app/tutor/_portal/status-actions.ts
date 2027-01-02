@@ -6,29 +6,49 @@
 // fetching the transcript wait on the AI and Zoom, so they are POST /api/tutor/status.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { reopenSession } from "@/lib/attendance/ended";
 import { withAttendance } from "@/lib/attendance/read";
-import { notTaught } from "@/lib/attendance/rules";
+import { begun, DOOR_MINUTES, notTaught } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
-import { ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
-import { mineToReport } from "@/lib/tutor-portal/to-report";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
+import { clerkIdOf, ownsBooking, tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
+import { mineToReport, stillTeaches } from "@/lib/tutor-portal/to-report";
+import { LISTED_DAYS } from "@/lib/tutor-portal/rules";
 import { groupStatuses, type StatusLists } from "@/lib/tutor-portal/status-list";
-import { keepEdits, sendMissed, sendStatus, type Channel } from "@/lib/tutor-portal/status-server";
-import { zoomMeeting } from "@/lib/tutor-portal/zoom";
+import {
+  keepEdits,
+  sendMissed,
+  sendStatus,
+  type Channel,
+  type Right,
+} from "@/lib/tutor-portal/status-server";
+import { freeCutOff, nextInput, NOT_HELD, type Over } from "@/lib/tutor-portal/status-reads";
+import { startLink } from "@/lib/tutor-portal/start";
 import type { Done } from "./actions";
+import { homeworkWith, type HomeworkDone } from "./homework-with";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const NOT_YOURS = "This session isn't one of yours.";
 const bookingId = z.string().uuid();
+
+const withHomework = z
+  .object({
+    skillIds: z.array(z.string().min(1).max(80)).min(1).max(3),
+    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+  .optional();
 
 const keepSchema = z.object({
   bookingId,
   subject: z.string().max(120),
   text: z.string().max(3800),
   picks: z.array(z.string().max(120)).max(10).optional(),
+  next: nextInput,
 });
 
 /** Keeps the tutor's edits to a status not yet sent, so a refresh or another device shows them. */
-export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promise<Done> {
+export async function actionKeepStatus(input: z.input<typeof keepSchema>): Promise<Done> {
   const parsed = keepSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "That status is too long to keep." };
   const caller = await tutorWriter();
@@ -43,30 +63,63 @@ export async function actionKeepStatus(input: z.infer<typeof keepSchema>): Promi
 const sendSchema = z.object({
   bookingId,
   subject: z.string().trim().min(3).max(120),
-  text: z.string().trim().min(40).max(3800),
+  text: z.string().trim().min(1).max(3800),
   via: z
     .array(z.enum(["portal", "chat", "email", "linked"]))
     .min(1)
     .max(4),
+  /** Ticked on the same page, set with it. */
+  homework: withHomework,
+  next: nextInput,
 });
 
-export async function actionSendStatus(
-  input: z.infer<typeof sendSchema>
-): Promise<Done<{ sent: Channel[]; missed: string[] }>> {
+export async function actionSendStatus(input: z.input<typeof sendSchema>): Promise<
+  | Done<{
+      sent: Channel[];
+      missed: string[];
+      homework: HomeworkDone | null;
+      /** An earlier press had gone: the parents have its words, not these. "unsure": it can't be told which words. */
+      earlier?: true | "unsure";
+    }>
+  /** `right`: the next session is another one than the page had. Nothing went, and the page goes on with these.
+   *  `over`: it has gone already, or its session is off: there is nothing more to send. */
+  | { ok: false; error: string; right?: Right; over?: Over }
+> {
   const parsed = sendSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Write the status before sending." };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   const booking = await mineToReport(caller, parsed.data.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
-  if (Date.parse(booking.start) > Date.now())
+  if (!begun(booking.start, Date.now()))
     return { ok: false, error: "The status goes out once the session has begun." };
   // a status makes the session payable, so only for a session that took place
-  if (notTaught(booking.status))
-    return { ok: false, error: "This session wasn't held, so it has no status." };
-  const { subject, text, via } = parsed.data;
-  const res = await sendStatus(caller, parsed.data.bookingId, booking, { subject, text }, via);
-  return res.ok ? { ok: true, value: { sent: res.sent, missed: res.missed ?? [] } } : res;
+  if (notTaught(booking.status)) return { ok: false, error: NOT_HELD, over: "off" };
+  const { subject, text } = parsed.data;
+  // once the student is another tutor's it goes through Karman, and the parents' addresses stay here
+  const teaches = await stillTeaches(caller, booking.studentId);
+  const via = parsed.data.via.map((way) => (way === "linked" && !teaches ? "email" : way));
+  const work = parsed.data.homework;
+  const clerkId = (work && (await clerkIdOf(booking.studentId))) ?? "";
+  const homework = homeworkWith(
+    caller.userId,
+    { id: booking.studentId, clerkId },
+    work,
+    parsed.data.bookingId
+  );
+  const res = await sendStatus(
+    caller,
+    parsed.data.bookingId,
+    booking,
+    { subject, text },
+    via,
+    homework,
+    parsed.data.next
+  );
+  const missed = (teaches && res.ok && res.missed) || [];
+  if (!res.ok) return res;
+  const { sent, earlier } = res;
+  return { ok: true, value: { sent, missed, homework: homework.done(), earlier } };
 }
 
 const againSchema = z.object({ bookingId, email: z.string().email().max(254) });
@@ -87,58 +140,37 @@ export async function actionSendMissed(input: z.infer<typeof againSchema>): Prom
 // ---------------------------------------------------------------------------------------------
 // Zoom: the tutor's Start link for a session
 
-/** The address the tutor opens to start this session: the session's own meeting, a new meeting
- *  made with Connect Zoom, or the tutor's personal meeting link. Zoom's host link works for two hours only
- *  and signs in whoever opens it, so it is used once and not kept: after that the tutor starts the meeting
- *  by its join link, as its host. */
+/** The address the tutor opens to start this session (tutor-portal/start.ts). */
 export async function actionStartLink(input: { bookingId: string }): Promise<Done<string>> {
   const parsed = z.object({ bookingId }).safeParse(input);
   if (!parsed.success) return { ok: false, error: NOT_YOURS };
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to do that." };
-  const booking = await ownsBooking(caller, parsed.data.bookingId);
-  if (!booking) return { ok: false, error: NOT_YOURS };
-  const d = db();
-  const [{ data: b }, { data: s }] = await Promise.all([
-    d
-      .from("bookings")
-      .select("zoom_start_url, zoom_join_url")
-      .eq("id", parsed.data.bookingId)
-      .maybeSingle(),
-    d.from("tutor_settings").select("zoom_link").eq("tutor_user_id", caller.userId).maybeSingle(),
-  ]);
-  const row = b as { zoom_start_url: string | null; zoom_join_url: string | null } | null;
-  if (row?.zoom_start_url) return { ok: true, value: row.zoom_start_url };
-  if (!caller.readOnly && !row?.zoom_join_url) {
-    const made = await zoomMeeting(caller.userId, {
-      topic: "Karman session",
-      start: booking.start,
-      minutes: booking.minutes,
-    }).catch(() => null);
-    if (made) {
-      await d
-        .from("bookings")
-        .update({ zoom_meeting_id: made.id, zoom_join_url: made.join })
-        .eq("id", parsed.data.bookingId);
-      return { ok: true, value: made.start };
-    }
+  if (!(await ownsBooking(caller, parsed.data.bookingId))) return { ok: false, error: NOT_YOURS };
+  try {
+    const link = await startLink(db(), caller.userId, parsed.data.bookingId, !caller.readOnly);
+    // back in one they had ended: it stands again for everyone
+    if (link && !caller.readOnly) await reopenSession(db(), parsed.data.bookingId);
+    return link
+      ? { ok: true, value: link }
+      : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
+  } catch (e) {
+    console.error("[tutor portal] a session did not start:", (e as Error).message);
+    return { ok: false, error: "That didn't open. Check your connection and try again." };
   }
-  const link = row?.zoom_join_url ?? (s as { zoom_link: string | null } | null)?.zoom_link;
-  return link
-    ? { ok: true, value: link }
-    : { ok: false, error: "Add your Zoom link in Account, then Start opens it." };
 }
 
 // ---------------------------------------------------------------------------------------------
 // Chat's Statuses view: every finished Private session of the tutor's, to review, waiting or sent
 
-/** The tutor's own sessions of the last three weeks, grouped (status-list.ts). Read-only, so an
+/** The tutor's own sessions of the last three weeks, and the older ones whose status was not sent, grouped (status-list.ts). Read-only, so an
  *  admin viewing as the tutor sees the same lists. */
 export async function actionStatusList(): Promise<Done<StatusLists>> {
   const caller = await tutorCaller();
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const d = db();
   const now = Date.now();
+  if (!caller.readOnly) await freeCutOff(d).eq("tutor_id", caller.userId);
   const [{ data: rows, error }, { data: settings }] = await Promise.all([
     d
       .from("bookings")
@@ -147,10 +179,14 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
       )
       .eq("tutor_id", caller.userId)
       .is("cohort_id", null)
-      .gte("scheduled_start", new Date(now - 21 * 86_400_000).toISOString())
-      .lte("scheduled_start", new Date(now).toISOString())
+      .not("plan_tier", "in", CLASS_TIERS)
+      .gte("scheduled_start", new Date(now - (LISTED_DAYS + 1) * 86_400_000).toISOString())
+      .or(
+        `recap_email_sent.is.null,recap_email_sent.eq.false,scheduled_start.gte.${new Date(now - 21 * 86_400_000).toISOString()}`
+      )
+      .lte("scheduled_start", new Date(now + DOOR_MINUTES * 60_000).toISOString())
       .order("scheduled_start", { ascending: false })
-      .limit(200),
+      .limit(500),
     d
       .from("tutor_settings")
       .select("zoom_connected_at")
@@ -173,20 +209,14 @@ export async function actionStatusList(): Promise<Done<StatusLists>> {
   const list = await withAttendance(d, (rows ?? []) as Row[], now);
   const ids = [...new Set(list.map((r) => r.student_id))];
   const { data: people } = ids.length
-    ? await d.from("users").select("id, first_name, last_name, email").in("id", ids)
+    ? await d.from("users").select("id, first_name, last_name").in("id", ids)
     : { data: [] };
   type Person = {
     id: string;
     first_name: string | null;
     last_name: string | null;
-    email: string | null;
   };
-  const name = new Map(
-    ((people ?? []) as Person[]).map((p) => [
-      p.id,
-      [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email?.split("@")[0] || "Student",
-    ])
-  );
+  const name = new Map(((people ?? []) as Person[]).map((p) => [p.id, fullNameOr(p, "Student")]));
   const zoom = !!(settings as { zoom_connected_at: string | null } | null)?.zoom_connected_at;
   return {
     ok: true,

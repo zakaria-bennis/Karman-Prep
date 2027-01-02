@@ -26,13 +26,30 @@ import Book from "./ScheduleBook";
 import { Changes, Hours, Idle, Next, Past, SyncOffer } from "./ScheduleBits";
 import Pay from "./SchedulePay";
 import { arrive, flash, press, wave } from "./scheduleMotion";
-import { clock, doorOf, hours, skyOf, standIn, type Pack, type Session } from "./scheduleData";
+import {
+  MIN,
+  clock,
+  doorOf,
+  endOf,
+  hours,
+  meetingOf,
+  skyOf,
+  standIn,
+  type Pack,
+  type Session,
+} from "./scheduleData";
 import { schedule, split, useReadAgain, useSchedule } from "./scheduleStore";
+import { sessionEnded } from "./session-actions";
 import { useFreshPage } from "./useFreshPage";
+import { useRunningOver } from "./useRunningOver";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
 import { glide } from "@/lib/painting/motion";
+
+const NONE: Session[] = [];
+/** An outside tutor's has no record of its room: it stands its fifteen minutes. */
+const askEnded = async (s: Session) => (s.outside ? false : sessionEnded(s.id));
 
 type Pane = { kind: "book" } | { kind: "move"; id: string } | { kind: "past"; id: string };
 
@@ -54,23 +71,26 @@ const WORD: Partial<Record<Session["state"], string>> = {
   unclear: "We're checking this one",
 };
 
-/** A past session opens only on its recording, once there is one to play. */
+/** A past session opens only on its recording, once there is one to play; an outside tutor's has nothing to change. */
 const opens = (s: Session) =>
-  s.state === "booked" || (!WORD[s.state] && s.recording?.state === "ready");
+  (s.state === "booked" && !s.outside) || (!WORD[s.state] && s.recording?.state === "ready");
 
 /** Being made, or tried again after it failed. */
 const onItsWay = (s: Session) => s.recording?.state === "making" || s.recording?.state === "failed";
 
+/** The mark at a row's end: what a press opens, or that it was missed. */
+const markOf = (session: Session) =>
+  session.state === "missed"
+    ? "missed"
+    : !opens(session)
+      ? null
+      : session.state === "booked"
+        ? "more"
+        : "play";
+
 /** What stands at a row's end. */
 function End({ session }: { session: Session }) {
-  const kind =
-    session.state === "missed"
-      ? "missed"
-      : !opens(session)
-        ? null
-        : session.state === "booked"
-          ? "more"
-          : "play";
+  const kind = markOf(session);
   return (
     <span className={rows.end} data-end={kind ?? undefined} aria-hidden="true">
       {kind === "play" ? (
@@ -96,6 +116,7 @@ function Row({
   now,
   open,
   fresh,
+  marked,
   onPress,
   children,
 }: {
@@ -103,6 +124,8 @@ function Row({
   now: number;
   open: boolean;
   fresh: boolean;
+  /** Some row of the list has a mark at its end: every row keeps the room, so the lengths line up. */
+  marked: boolean;
   onPress: () => void;
   children?: React.ReactNode;
 }) {
@@ -123,16 +146,18 @@ function Row({
         </b>
         <small>
           {WORD[session.state] ??
-            (onItsWay(session)
-              ? "Recording on its way"
-              : session.focus.length > 0
-                ? session.focus.join(", ")
-                : (session.note ??
-                  (session.state === "booked"
-                    ? "Open session"
-                    : opens(session)
-                      ? "Recording"
-                      : "Done")))}
+            (session.outside
+              ? `With ${session.outside}`
+              : onItsWay(session)
+                ? "Recording on its way"
+                : session.focus.length > 0
+                  ? session.focus.join(", ")
+                  : (session.note ??
+                    (session.state === "booked"
+                      ? "Open session"
+                      : opens(session)
+                        ? "Recording"
+                        : "Done")))}
         </small>
       </span>
       <i>
@@ -144,7 +169,7 @@ function Row({
               ? "2h"
               : `${session.minutes} min`}
       </i>
-      <End session={session} />
+      {marked && <End session={session} />}
     </>
   );
   return (
@@ -186,7 +211,8 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   }, [pack, soon, empty, full, real]);
 
   const { account: kept, sync, fresh, real: loaded } = useSchedule();
-  useReadAgain(useFreshPage());
+  const readAgain = useFreshPage();
+  useReadAgain(readAgain);
   // before the page starts (the effect above), the made-up account is drawn from this render's own
   // day: the server and the browser agree, and a page opened after midnight shows that day
   const today = useToday();
@@ -195,7 +221,19 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   /* a real student's own schedule is put in place after the first paint; until then the made-up
      one is never drawn */
   const waiting = real !== null && !loaded;
-  const { upcoming, past } = split(account, now);
+  const { upcoming: booked, past: gone } = split(account, now);
+  const outside = real?.outside ?? NONE;
+  const upcoming = [...booked, ...outside.filter((s) => now < endOf(s))].sort(
+    (a, b) => a.start - b.start
+  );
+  // past its end and maybe still being held: its card and its Join stay, and it is behind once they go
+  const late = useRunningOver(
+    loaded ? [...gone.filter((s) => s.state === "done"), ...outside] : NONE,
+    endOf,
+    now,
+    askEnded
+  ).filter((s) => meetingOf(s));
+  const past = gone.filter((s) => !late.some((l) => l.id === s.id));
   const h = hours(account);
   const [pane, setPane] = useState<Pane>({ kind: "book" });
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
@@ -207,13 +245,31 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   useEffect(() => {
     if (root.current) arrive(root.current);
   }, [waiting]);
-  // the pane is brought into view when it changes to something asked for (on a phone it is below)
+  // the pane is brought into view when it changes to something asked for (on a phone it is below, under the
+  // menu), with the keyboard on its name, which says what it is now; left, the keyboard is back where it was
   const paneEl = useRef<HTMLElement>(null);
+  const from = useRef<Element | null>(null);
   const show = (next: Pane) => {
+    from.current = document.activeElement;
     setPane(next);
-    window.requestAnimationFrame(() =>
-      paneEl.current?.scrollIntoView({ block: "nearest", behavior: glide() })
-    );
+    window.requestAnimationFrame(() => {
+      const el = paneEl.current;
+      const name = el?.querySelector("h2");
+      if (!el || !name) return;
+      name.tabIndex = -1;
+      name.style.outline = "none";
+      name.focus({ preventScroll: true });
+      const { top } = name.getBoundingClientRect();
+      const seen = top >= 0 && top < window.innerHeight / 2;
+      el.scrollIntoView({ block: seen ? "nearest" : "start", behavior: glide() });
+    });
+  };
+  const leavePane = () => {
+    setPane({ kind: "book" });
+    const back = from.current;
+    window.requestAnimationFrame(() => {
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
+    });
   };
   useEffect(() => {
     if (fresh.length === 0) return;
@@ -222,11 +278,37 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
   }, [fresh]);
 
   const next = upcoming[0];
+  // a page left open still holds what it read long ago: it is read again when Join opens, for a session the tutor
+  // moved, canceled or gave a link since, and every minute until it is joined: the room may change till then
+  const door = loaded && next ? doorOf(next, now) : "early";
+  const begins = door === "early" || door === "over" ? null : next.id;
+  const joined = !!next?.joined;
+  useEffect(() => {
+    if (begins) readAgain();
+  }, [begins, readAgain]);
+  useEffect(() => {
+    if (!begins) return;
+    const look = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) readAgain();
+    };
+    // back from the session itself: its tutor may have ended it
+    document.addEventListener("visibilitychange", look);
+    const timer = joined ? undefined : window.setInterval(look, MIN);
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      window.clearInterval(timer);
+    };
+  }, [begins, joined, readAgain]);
   const moving =
     pane.kind === "move" ? (account.sessions.find((s) => s.id === pane.id) ?? null) : null;
   const viewed = pane.kind === "past" ? account.sessions.find((s) => s.id === pane.id) : undefined;
   const move = (session: Session) => show({ kind: "move", id: session.id });
-  const rest = next && doorOf(next, now) !== "over" ? upcoming.slice(1) : upcoming;
+  /** One still being held has the card; the next joins it there when its own Join opens. */
+  const cards = [
+    ...late,
+    ...(next && doorOf(next, now) !== "over" && (!late.length || door !== "early") ? [next] : []),
+  ];
+  const rest = upcoming.filter((s) => !cards.includes(s));
   const list = tab === "upcoming" ? rest : past;
   // the rows come in as a wave when the list is switched
   const items = useRef<HTMLUListElement>(null);
@@ -248,25 +330,30 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
         />
       </section>
 
-      <section
-        className={`${lib.glass} ${styles.next}`}
-        aria-label="Next session"
-        data-sky={sky ?? skyOf(next ? next.start : now)}
-        data-arrive
-      >
-        {next ? (
-          <Next
-            account={account}
-            session={next}
-            now={now}
-            sky={sky}
-            onMove={move}
-            onChat={() => onGo("chat")}
-          />
-        ) : (
-          <Idle now={now} sky={sky} />
-        )}
-      </section>
+      <div className={styles.cards}>
+        {(cards.length ? cards : [null]).map((of) => (
+          <section
+            key={of?.id ?? "none"}
+            className={`${lib.glass} ${styles.next}`}
+            aria-label="Next session"
+            data-sky={sky ?? skyOf(of ? of.start : now)}
+            data-arrive
+          >
+            {of ? (
+              <Next
+                account={account}
+                session={of}
+                now={now}
+                sky={sky}
+                onMove={move}
+                onChat={() => onGo("chat")}
+              />
+            ) : (
+              <Idle now={now} sky={sky} />
+            )}
+          </section>
+        ))}
+      </div>
 
       <section
         className={`${lib.glass} ${styles.pane}`}
@@ -278,7 +365,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           <Past
             key={viewed.id}
             session={viewed}
-            onDone={() => setPane({ kind: "book" })}
+            onDone={leavePane}
             onHomework={() => onGo("homework")}
           />
         ) : (
@@ -289,7 +376,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
             moving={moving}
             full={full}
             onBooked={() => setCheer((n) => n + 1)}
-            onMoved={() => setPane({ kind: "book" })}
+            onMoved={leavePane}
             onBuy={() => setPaying(true)}
             onChat={() => onGo("chat")}
           />
@@ -335,6 +422,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
                 session={session}
                 now={now}
                 fresh={fresh.includes(session.id)}
+                marked={list.some(markOf)}
                 open={
                   tab === "upcoming"
                     ? openRow === session.id
@@ -346,7 +434,13 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
                 }}
               >
                 {tab === "upcoming" && (
-                  <Changes account={account} session={session} now={now} onMove={move} />
+                  <Changes
+                    account={account}
+                    session={session}
+                    now={now}
+                    onMove={move}
+                    onChat={() => onGo("chat")}
+                  />
                 )}
               </Row>
             ))}

@@ -35,7 +35,7 @@ const same = (a: Row, b: Row) =>
 
 /** A chat's rows, oldest first, as the page shows them. The server also keeps a message its check could not be
  *  reached for. That row is not shown beside the one on the page it came from, nor once the same message has been
- *  sent; otherwise (the page was opened again) it is shown, and can be sent again. */
+ *  sent or tried again; otherwise (the page was opened again) it is shown, and can be sent again. */
 export function shownRows<T extends Row>(
   rows: T[],
   show: (row: T) => Msg,
@@ -47,15 +47,16 @@ export function shownRows<T extends Row>(
   rows.forEach((row, i) => {
     const msg = all[i]!;
     if (msg.state !== "blocked" || msg.note !== UNCHECKED) return msgs.push(msg);
-    const sent = rows.some(
-      (r, k) => k > i && all[k]!.from === "me" && all[k]!.state !== "blocked" && same(r, row)
-    );
+    // every try leaves a row of its own: the last one stands for the message
+    const later = all.filter((m, k) => k > i && m.from === "me" && same(rows[k]!, row));
+    const sent = later.some((m) => m.state !== "blocked");
     const here = waiting.find((o) => o.mine.id === row.id);
     // sent from another tab: that one is its copy
     if (sent) return here?.copies.asked();
     const text = row.content ?? "";
     if (
       here ||
+      later.length > 0 ||
       waiting.some(
         (o) =>
           (o.body.text ?? "") === text &&

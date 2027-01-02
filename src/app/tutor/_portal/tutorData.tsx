@@ -3,13 +3,30 @@
 // The signed-in tutor's data from the server (src/lib/tutor-portal/load.ts), and the small words
 // every page uses for times. Times are the tutor's own (the browser's clock), never with a zone.
 import { createContext, useContext, type ReactNode } from "react";
+import { DOOR_MINUTES } from "@/lib/attendance/rules";
 import type { RosterStudent, TutorData } from "@/lib/tutor-portal/types";
 
 const Ctx = createContext<TutorData | null>(null);
 
-export function TutorProvider({ data, children }: { data: TutorData; children: ReactNode }) {
-  return <Ctx.Provider value={data}>{children}</Ctx.Provider>;
+const Viewer = createContext<string | null>(null);
+
+export function TutorProvider({
+  data,
+  viewer = null,
+  children,
+}: {
+  data: TutorData;
+  /** Whose portal it is (clerk id): what this browser keeps for them is kept under it. */
+  viewer?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <Viewer.Provider value={viewer}>
+      <Ctx.Provider value={data}>{children}</Ctx.Provider>
+    </Viewer.Provider>
+  );
 }
+export const useTutorViewer = () => useContext(Viewer);
 
 export function useTutor(): TutorData {
   const data = useContext(Ctx);
@@ -24,7 +41,7 @@ export function useStudentById(): (id: string | null) => RosterStudent | undefin
 
 const DAY = 86_400_000;
 /** A session's door opens ten minutes before it: Start on Zoom becomes the main button. */
-export const DOOR_MS = 10 * 60_000;
+export const DOOR_MS = DOOR_MINUTES * 60_000;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
 /** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */
@@ -33,6 +50,10 @@ export const daysFrom = (iso: string, now = Date.now()) =>
 
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+/** "4h 23m", "2h", "45m" */
+export const hoursOf = (min: number) =>
+  min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}m` : ""}`.trim() : `${min}m`;
 
 /** "Today", "Tomorrow", "Saturday" within a week, else "Dec 5". */
 export function dayWord(iso: string, now = Date.now()): string {

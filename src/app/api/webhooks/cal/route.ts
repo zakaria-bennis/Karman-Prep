@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { alertOnce } from "@/lib/billing/alerts";
 import { decidedCancel } from "@/lib/bookings/cancel";
 import { whoCanceled } from "@/lib/bookings/canceled-by";
+import { cancelKey, heldBefore, moveKey, payKey } from "@/lib/bookings/pay-held";
 import { lockHeld } from "@/lib/bookings/state";
 import {
   emailBooked,
@@ -34,6 +35,7 @@ import {
   updateBooking,
 } from "@/lib/supabase/queries/bookings";
 import { extractZoomMeetingId } from "@/lib/integrations/zoom/url";
+import { payAfter, payToHold } from "@/lib/tutor-pay/hold";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
 
 // node:crypto + Buffer require Node runtime, not Edge.
@@ -86,6 +88,11 @@ function resolveStudentTimeZone(payload: CalBookingPayload, studentEmail: string
   const first = payload.attendees?.[0]?.timeZone;
   if (first) return first;
   return null;
+}
+
+/** Tells the founder, or stops here when that could not even be written down: Cal then sends its message again. */
+async function tell(...alert: Parameters<typeof alertOnce>): Promise<void> {
+  if ((await alertOnce(...alert)) === false) throw new Error("the founder could not be told");
 }
 
 async function handle(req: Request): Promise<Response> {
@@ -185,6 +192,27 @@ async function handle(req: Request): Promise<Response> {
           !!by && [student.email, ...parentEmails].some((email) => email.toLowerCase() === by);
         const forfeit =
           decided?.forfeit ?? (byFamily && shouldForfeitCredit(booking.plan_tier, withinWindow));
+        const begun = Date.parse(booking.scheduled_start) <= Date.now();
+        const who = by ? `Canceled by ${by}` : "Cal.com did not say who canceled";
+        const lines = [
+          `The session of ${booking.scheduled_start} was canceled on Cal.com ${
+            begun
+              ? "after it had begun."
+              : withinWindow
+                ? "with less than 24 hours to go."
+                : "before it began."
+          }`,
+          forfeit ? `${who}, so the hour is used.` : `${who}, so the student kept the hour.`,
+        ];
+        const whose = `${studentFullName} with ${tutorName}`;
+        const db = createAdminClient() as unknown as SupabaseClient;
+        // before the booking is marked: once it is, Cal's second try no longer knows that it was canceled on Cal.
+        // One with pay is told of below, with what became of the pay.
+        if (!decided && withinWindow && !byFamily && !(await payToHold(db, booking.id)))
+          await tell(cancelKey(booking.id), "late-cancel", {
+            subject: `Late cancel on Cal.com: ${whose}`,
+            lines,
+          });
         if (booking.status !== "cancelled") {
           await updateBooking(booking.id, {
             status: "cancelled",
@@ -204,15 +232,15 @@ async function handle(req: Request): Promise<Response> {
         } else if (!forfeit) {
           await releaseTokenFromBooking(booking.id);
         }
-        if (!decided && withinWindow && !byFamily)
-          await alertOnce(`cal-late-cancel:${booking.id}`, "late-cancel", {
-            subject: `Late cancel on Cal.com: ${studentFullName} with ${tutorName}`,
-            lines: [
-              `The session of ${booking.scheduled_start} was canceled on Cal.com with less than 24 hours to go.`,
-              by
-                ? `Canceled by ${by}, so the student kept the hour.`
-                : "Cal.com did not say who canceled, so the student kept the hour.",
-            ],
+        // whoever canceled it: pay a status made already waits for the founder
+        // Cal may send one message twice: a hold the founder took off meanwhile stays off
+        const again =
+          booking.status === "cancelled" && (await heldBefore(db, cancelKey(booking.id)));
+        const pay = await payAfter(db, booking.id, "canceled", again);
+        if (pay)
+          await tell(payKey(cancelKey(booking.id)), "pay-held", {
+            subject: `Canceled after its status: ${whose}`,
+            lines: [...lines, pay],
           });
         await emailCanceled(booking, people, tz, {
           late: withinWindow,
@@ -251,22 +279,34 @@ async function handle(req: Request): Promise<Response> {
         };
         // moved on Cal itself, where Karman's rule on late changes is not asked: the founder is told. A
         // move made on our site was allowed by the rule, and holds the student's lock until it is saved.
-        if (
+        const late =
           isFreshChange &&
           isWithinCancellationWindow(booking.scheduled_start) &&
-          !(await lockHeld(createAdminClient() as unknown as SupabaseClient, booking.student_id))
-        )
-          await alertOnce(`cal-late-move:${uid}`, "late-move", {
-            subject: `Late move on Cal.com: ${studentFullName} with ${tutorName}`,
-            lines: [
-              `The session of ${booking.scheduled_start} was moved on Cal.com with less than 24 hours to go, to ${newStart.toISOString()}.`,
-              "Cal.com did not say who moved it. It did not use the student's one late change.",
-            ],
+          !(await lockHeld(createAdminClient() as unknown as SupabaseClient, booking.student_id));
+        const db = createAdminClient() as unknown as SupabaseClient;
+        const was = isFreshChange ? booking.scheduled_start : booking.rescheduled_from;
+        const lines = [
+          `The session of ${was} was moved on Cal.com${late ? " with less than 24 hours to go" : ""}, to ${newStart.toISOString()}.`,
+          "Cal.com did not say who moved it. It did not use the student's one late change.",
+        ];
+        const whose = `${studentFullName} with ${tutorName}`;
+        // before it is saved, as for a cancel
+        if (late && !(await payToHold(db, booking.id, newStart)))
+          await tell(moveKey(uid), "late-move", {
+            subject: `Late move on Cal.com: ${whose}`,
+            lines,
           });
         if (isFreshChange || booking.cal_booking_uid !== uid)
           await updateBooking(booking.id, change);
-        const from = isFreshChange ? booking.scheduled_start : booking.rescheduled_from;
-        if (from) await emailMoved({ ...booking, ...change }, people, tz, new Date(from));
+        // a status was sent, and the session is still to come: its pay waits
+        const again = !isFreshChange && (await heldBefore(db, moveKey(uid)));
+        const pay = await payAfter(db, booking.id, "moved", again);
+        if (pay)
+          await tell(payKey(moveKey(uid)), "pay-held", {
+            subject: `Moved after its status: ${whose}`,
+            lines: [...lines, pay],
+          });
+        if (was) await emailMoved({ ...booking, ...change }, people, tz, new Date(was));
         break;
       }
 

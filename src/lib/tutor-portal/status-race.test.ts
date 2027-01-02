@@ -5,6 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ booking: {} as Row }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/attendance/ended", () => ({ endedEarly: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -31,8 +32,8 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/integrations/resend/client", () => ({ EMAIL_ON: false, FROM: "", resend: {} }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
-vi.mock("./access", () => ({ tutorById: vi.fn() }));
-vi.mock("./ai", () => ({ askModel: vi.fn() }));
+vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
+vi.mock("./ai", () => ({ askModel: vi.fn(), DRAFT_MS: 60_000 }));
 vi.mock("./links", () => ({
   linkReady: () => false,
   zoomOpenTo: () => true,
@@ -40,9 +41,16 @@ vi.mock("./links", () => ({
 }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-facts", () => ({ statusFacts: () => ({}) }));
+vi.mock("./status-reads", async (real) => ({
+  ...(await real<typeof import("./status-reads")>()),
+  nextSession: async () => null,
+}));
 vi.mock("./status", () => ({
   draftStatus: () => ({ subject: "Ana Status", text: "Plain." }),
   skillsNamed: () => [],
+  dueIn: () => null,
+  NEXT: /$^/,
+  asItStands: (text: string) => text,
 }));
 vi.mock("./student", () => ({
   loadStudentView: async () => ({

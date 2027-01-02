@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { copyToSupport, isOverdue, isTwice, tooFast, waitingSince, type Row } from "./model";
+import { KIND_LABEL } from "@/lib/parent/messages-model";
+import {
+  MISSES,
+  copyToSupport,
+  isOverdue,
+  isTwice,
+  tooFast,
+  waitingSince,
+  type Row,
+} from "./model";
 import { isAboutPayment } from "./payment-words";
 
 const NOW = Date.parse("2026-12-30T18:00:00Z");
@@ -10,6 +19,10 @@ const row = (author_role: Row["author_role"], hours: number, over: Partial<Row> 
   settled_at: null,
   created_at: ago(hours),
   ...over,
+});
+
+it("says a class will be missed in the words the parent picked", () => {
+  expect(MISSES).toBe(KIND_LABEL.miss_class);
 });
 
 describe("a message about a payment", () => {
@@ -77,8 +90,15 @@ describe("how fast one may write", () => {
     expect(tooFast("tutor", many(39, 0.1), NOW)).toBe(false);
   });
   it("the same words pressed twice are one", () => {
-    expect(isTwice("Hi", { body: "Hi", created_at: ago(0.01) }, NOW)).toBe(true);
-    expect(isTwice("Hi", { body: "Hi", created_at: ago(1) }, NOW)).toBe(false);
-    expect(isTwice("Hi", null, NOW)).toBe(false);
+    const hi = (hours: number) => ({
+      author_role: "parent" as const,
+      body: "Hi",
+      created_at: ago(hours),
+    });
+    expect(isTwice("Hi", "parent", hi(0.01), NOW)).toBe(true);
+    expect(isTwice("Hi", "parent", hi(1), NOW)).toBe(false);
+    expect(isTwice("Hi", "parent", null, NOW)).toBe(false);
+    // the other side said it last: this is an answer
+    expect(isTwice("Hi", "tutor", hi(0.01), NOW)).toBe(false);
   });
 });

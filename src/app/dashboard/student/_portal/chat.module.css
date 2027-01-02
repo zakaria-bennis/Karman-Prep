@@ -113,7 +113,7 @@
 .faces {
   display: flex;
   flex: none;
-  width: 56px;
+  min-width: 40px;
   height: 40px;
   align-items: center;
 }
@@ -235,6 +235,13 @@
   isolation: isolate;
 }
 
+/* none is open */
+.none {
+  margin: auto;
+  font-size: 16px;
+  font-weight: 500;
+}
+
 .thread {
   display: flex;
   flex: 1 1 auto;
@@ -293,6 +300,8 @@
   padding: 12px 14px 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* the page itself keeps the place of whoever is reading (useChatScroll.ts) */
+  overflow-anchor: none;
   transform: translateZ(0);
 }
 
@@ -364,6 +373,11 @@
   max-width: min(78%, 520px);
 }
 
+/* room over a bubble for the reactions on its corner, clear of the one above */
+.row:has(.tally) {
+  margin-top: 11px;
+}
+
 .gap {
   flex: none;
   width: 28px;
@@ -418,6 +432,10 @@
   max-width: 220px;
   max-height: 240px;
   border-radius: 12px;
+  /* a very long one shows its top, not a thread of itself */
+  min-width: 96px;
+  object-fit: cover;
+  object-position: top;
 }
 
 /* a question in a message: pressing it opens it to the whole screen */
@@ -477,6 +495,12 @@
   animation: rise var(--t-enter) var(--out) both;
 }
 
+/* where the top of the chat would cut it off */
+.picker[data-under] {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
 .line[data-mine] .picker {
   right: 0;
   left: auto;
@@ -510,6 +534,16 @@
   display: grid;
   grid-template-columns: repeat(5, auto);
   border-radius: 20px;
+}
+
+/* a photo's: Open and Reply under the reactions, so that it is no wider than a phone */
+.picker[data-photo]:not([data-all]) {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+}
+
+.picker[data-photo] .replyTo {
+  grid-column: span 3;
 }
 
 .picker[data-all] .replyTo {
@@ -791,9 +825,10 @@
   background: var(--hover);
 }
 
+/* as the box grows, the buttons stay by its last line, level with it when it is only one */
 .write {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   min-width: 0;
 }
@@ -804,6 +839,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
+  margin-bottom: 2px;
   border-radius: 20px;
   cursor: pointer;
   transition: background 0.2s var(--out);
@@ -820,8 +856,10 @@
   flex: 1 1 auto;
   min-width: 0;
   width: 0;
-  height: 44px;
-  padding: 0 16px;
+  /* one line at first, and as tall as its words up to five */
+  min-height: 44px;
+  max-height: 132px;
+  padding: 11px 16px;
   border: 0;
   border-radius: 22px;
   background: var(--hover);
@@ -829,6 +867,9 @@
   color: inherit;
   font: inherit;
   font-size: 16px;
+  line-height: 22px;
+  resize: none;
+  field-sizing: content;
 }
 
 /* when it is being written in, its ring is drawn inside its own edge, clear of the send button */
@@ -840,6 +881,7 @@
 
 .field::placeholder {
   color: inherit;
+  white-space: nowrap;
   opacity: 0.6;
 }
 
@@ -849,6 +891,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  margin-bottom: 4px;
   border-radius: 18px;
   background: var(--mine);
   color: #fff;
@@ -903,7 +946,8 @@
 @media (min-width: 960px) and (hover: hover) {
   .chat {
     grid-template-columns: 340px minmax(0, 1fr);
-    height: calc(var(--win-h, 100dvh) - 88px);
+    /* the heading above and the edge below: a page with more in its heading says so */
+    height: calc(var(--win-h, 100dvh) - var(--chat-around, 88px));
     min-height: 420px;
   }
 
@@ -921,7 +965,7 @@
 
 /* a phone, and a tablet on its side: the open chat has the screen between the title and the bottom bar. A wide touch
    screen had neither this nor the computer's height, and the message box stood below the screen */
-@media (max-width: 959px), (hover: none) {
+@media not ((min-width: 960px) and (hover: hover)) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
     height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));
@@ -930,6 +974,110 @@
 
   .row {
     max-width: 86%;
+  }
+}
+
+/* a phone on its side: all of it over the bottom bar, its top and foot drawn closer so the messages have the room */
+@media (max-height: 500px) and (not ((min-width: 960px) and (hover: hover))) {
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(var(--win-h, 100dvh) - 158px - max(12px, env(safe-area-inset-bottom, 0px)));
+    min-height: 120px;
+  }
+
+  .thread > header {
+    padding: 4px 16px;
+  }
+
+  .thread > footer {
+    gap: 4px;
+    padding: 4px 12px 6px;
+  }
+
+  .chat .field {
+    max-height: 66px;
+  }
+}
+
+/* where the bottom bar is the slim one (shell.module.css), the messages have what it leaves, and the page no more
+   under it than that */
+@media (max-height: 480px) and (orientation: landscape) and (hover: none),
+  (max-height: 480px) and (orientation: landscape) and (max-width: 959px) {
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(var(--win-h, 100dvh) - 128px - max(12px, env(safe-area-inset-bottom, 0px)));
+  }
+
+  :global(.kp-shell):has(.pane .thread) > main {
+    padding-bottom: 70px;
+  }
+}
+
+/* there its name and what it is stand on one line, where they fit */
+@media (min-width: 380px) and (max-height: 500px) and (not ((min-width: 960px) and (hover: hover))) {
+  .thread > header p {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .thread > header p > span {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .thread > header b {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* narrow: the cap and "Your tutor" say it, and the sign would fall on a line of its own */
+@media (max-width: 379px), (max-width: 560px) and (max-height: 500px) {
+  .chat .thread > header .tag {
+    display: none;
+  }
+}
+
+/* the keyboard is up and there is no room for both: the menu gives its place to the chat being written in, which
+   keeps the way back over it */
+@media (max-height: 340px) and (not ((min-width: 960px) and (hover: hover))) {
+  :global(.kp-shell):has(.thread .field:focus) > nav {
+    display: none;
+  }
+
+  :global(.kp-shell):has(.thread .field:focus) > main {
+    padding-bottom: 12px;
+  }
+
+  .chat .pane:has(.field:focus) {
+    height: calc(var(--win-h, 100dvh) - 82px);
+    min-height: 0;
+  }
+}
+
+@media (max-height: 260px) and (not ((min-width: 960px) and (hover: hover))) {
+  :global(.kp-shell):has(.pane .thread) > nav {
+    display: none;
+  }
+
+  :global(.kp-shell):has(.pane .thread) > main {
+    padding-bottom: 12px;
+  }
+
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(var(--win-h, 100dvh) - 82px);
+    min-height: 0;
+  }
+
+  /* its name stands over it, in the way back, and the tutor's hours were read before the keyboard came */
+  .chat[data-open] .thread > header,
+  .thread > footer .hours {
+    display: none;
   }
 }
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The tutor's Assign screen (founder, 2026-12-19): the whole class or one student from the list,
 // their numbers and weak spots, any of the twenty exams, and the stamp once it is assigned.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { formOfShown as E } from "@/lib/exams/placement";
@@ -33,7 +33,10 @@ vi.mock("./tutorData", async (real) => ({
     kind: "staff",
     readOnly: false,
     now: new Date(2026, 11, 19, 12, 0).toISOString(),
-    students: [{ id: "u-leo", cohortId: COHORT, nextAt: null }],
+    students: [
+      { id: "u-leo", cohortId: COHORT, nextAt: null },
+      { id: "u-amara", cohortId: null, nextAt: null, away: "2026-12-28" },
+    ],
     sessions: [{ id: "s", kind: "class", cohortId: COHORT, start: CLASS_AT }],
   }),
 }));
@@ -103,8 +106,13 @@ const show = (start = "all") =>
   );
 const pressed = () => screen.queryAllByRole("button", { pressed: true });
 
+/** The day on this computer's clock. */
+const today = (day: number) => vi.setSystemTime(new Date(2026, 11, day, 12, 0));
+afterEach(() => void vi.useRealTimers());
 beforeEach(() => {
   cleanup();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  today(19);
   vi.clearAllMocks();
   // jsdom has no canvas: the initials stay where the box's middle puts them
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
@@ -118,6 +126,7 @@ beforeEach(() => {
   calls.view.mockResolvedValue({ ok: true, value: view() });
   calls.klass.mockImplementation(allGiven);
   calls.one.mockResolvedValue({ ok: true, value: 2 });
+  calls.counts.mockResolvedValue({ ok: true, value: {} });
 });
 
 describe("the Assign screen", () => {
@@ -149,6 +158,51 @@ describe("the Assign screen", () => {
     expect(within(detail).getByText("Weak spots from Exam 3")).toBeTruthy();
     expect(detail.textContent).not.toMatch(/min\b|your time/i);
     expect(pressed()).toHaveLength(0);
+  });
+
+  it("names the weakest skill in the list as the detail does, and says none only once it has read", async () => {
+    const value = view();
+    value.students = [
+      student({ id: "u-ana", clerkId: "c-ana", name: "Ana Ruiz", first: "Ana", weak: [] }),
+      student({ id: "u-ben", clerkId: "c-ben", name: "Ben Cole", first: "Ben", weak: [] }),
+      student({ id: "u-cai", clerkId: "c-cai", name: "Cai Wong", first: "Cai", weak: [] }),
+    ];
+    calls.view.mockResolvedValue({ ok: true, value });
+    const teach = [{ id: B.id, name: B.name, says: "Missed often", missed: 3, of: 4 }];
+    let answer = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((done) => {
+            answer = () =>
+              done(
+                Response.json({
+                  // the last one's answers could not be read
+                  students: { "c-ana": { teach }, "c-ben": { teach: [] }, "c-cai": null },
+                  classes: {},
+                })
+              );
+          })
+      )
+    );
+    try {
+      show();
+      const ana = await screen.findByRole("button", { name: /Ana Ruiz/ });
+      expect(screen.queryByText("No weak spot yet")).toBeNull();
+      await waitFor(() => expect(fetch).toHaveBeenCalled());
+      answer();
+      await waitFor(() => expect(ana).toHaveTextContent(`Weakest: ${B.name}`));
+      expect(screen.getByRole("button", { name: /Ben Cole/ })).toHaveTextContent(
+        "No weak spot yet"
+      );
+      expect(screen.getByRole("button", { name: /Cai Wong/ })).not.toHaveTextContent("weak spot");
+      fireEvent.click(ana);
+      const detail = screen.getByRole("region", { name: "Ana" });
+      expect(within(detail).getByRole("button", { name: new RegExp(`^${B.name}`) })).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("puts two letters in each circle", async () => {
@@ -186,6 +240,14 @@ describe("the Assign screen", () => {
     );
   });
 
+  it("lists what was found under the field, so the field stays where it is", async () => {
+    show("u-leo");
+    const field = await screen.findByLabelText("Find any skill");
+    fireEvent.change(field, { target: { value: SKILLS72[40].name } });
+    const hit = screen.getByRole("button", { name: new RegExp(`^${SKILLS72[40].name}`) });
+    expect(field.compareDocumentPosition(hit)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("says when no skill has the name typed, and nothing once one does", async () => {
     show("u-leo");
     const field = await screen.findByLabelText("Find any skill");
@@ -215,6 +277,38 @@ describe("the Assign screen", () => {
     expect(pressed()).toHaveLength(0);
   });
 
+  it("the exams are one Tab stop: it opens on the one chosen, and the arrows move it", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Change" }));
+    const exam = (name: string) => screen.getByRole("radio", { name });
+    await waitFor(() => expect(exam("Exam 4, Easy")).toHaveFocus());
+    expect(
+      screen.getAllByRole("radio", { name: /^Exam/ }).filter((x) => x.tabIndex === 0)
+    ).toHaveLength(1);
+    fireEvent.keyDown(exam("Exam 4, Easy"), { key: "ArrowRight" });
+    expect(exam("Exam 5, Easy")).toHaveFocus();
+    expect(exam("Exam 5, Easy")).toBeChecked();
+    // back past the three already taken, round to the last
+    fireEvent.keyDown(exam("Exam 5, Easy"), { key: "ArrowLeft" });
+    fireEvent.keyDown(exam("Exam 4, Easy"), { key: "ArrowLeft" });
+    expect(exam("Exam 20, Hard")).toBeChecked();
+  });
+
+  it("says how many miss each skill, also one the last exam did not show", async () => {
+    vi.stubGlobal("fetch", async () => ({
+      ok: true,
+      json: async () => ({
+        students: {},
+        classes: { [COHORT]: [{ id: C.id, name: C.name, section: C.section, who: ["Leo"] }] },
+      }),
+    }));
+    show();
+    expect(
+      await screen.findByRole("button", { name: new RegExp(`${C.name}.*1 student`) })
+    ).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("sends one student their skills and exam together", async () => {
     show("u-leo");
     const detail = await screen.findByRole("region", { name: "Leo" });
@@ -226,6 +320,18 @@ describe("the Assign screen", () => {
         expect.objectContaining({ studentClerkId: "c-leo", skillIds: [A.id], examForm: E(4) })
       )
     );
+  });
+
+  it("tells apart what one student has already", async () => {
+    calls.one.mockResolvedValue({ ok: true, value: 1, had: [A.id] });
+    show("u-leo");
+    const detail = await screen.findByRole("region", { name: "Leo" });
+    fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+    fireEvent.click(within(detail).getByRole("button", { name: /^Exam 4/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Assign Exam 4 and 1 skill to Leo" }));
+    const said = await screen.findByRole("status");
+    expect(said).toHaveTextContent("Exam 4 for Leo");
+    expect(said).toHaveTextContent(`Leo Martinez already has ${A.name}`);
   });
 
   it("says what went wrong and keeps the choices", async () => {
@@ -452,6 +558,20 @@ describe("a tutor's own students, several at once", () => {
     expect(third).not.toBe(first);
   });
 
+  it("lists and finds a student who is away, and does not let them be chosen", async () => {
+    const off = [...Array(7).keys()].map((i) => ({
+      ...{ clerkId: `c-off${i}`, name: `Gia ${i}`, why: "Away until Jan 5" },
+    }));
+    calls.view.mockResolvedValue({ ok: true, value: own({ students: [student({})] }) });
+    render(<Assign title="Write your own" source={{ clerkIds: ["c-leo"] }} off={off} />);
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Find a student" }), {
+      target: { value: "gia 3" },
+    });
+    expect(screen.queryByText("No student by that name.")).toBeNull();
+    expect(screen.getByText("Gia 3").closest("li")).toHaveTextContent("Away until Jan 5");
+    expect(screen.queryByRole("button", { name: /Gia/ })).toBeNull();
+  });
+
   it("offers no ticks to a tutor with one student, or in a class", async () => {
     calls.view.mockResolvedValue({ ok: true, value: own({ students: [student({})] }) });
     showOwn();
@@ -465,8 +585,21 @@ describe("a tutor's own students, several at once", () => {
   });
 });
 
+it("keeps the skills brought from the class page when Whole class is pressed, as a phone asks", async () => {
+  const picked = [A.id, B.id, C.id];
+  render(<Assign title="Assign" source={{ cohortId: COHORT }} start="all" picked={picked} />);
+  // on a phone the list comes first, with the class chosen
+  fireEvent.click(await screen.findByRole("button", { name: /Whole class/ }));
+  expect(pressed()).toHaveLength(3);
+  expect(screen.getByRole("button", { name: "Assign 3 skills to the class" })).toBeEnabled();
+  // someone else starts with nothing ticked
+  fireEvent.click(screen.getByRole("button", { name: /Amara Okafor/ }));
+  expect(pressed()).toHaveLength(0);
+});
+
 describe("a mistake set as homework", () => {
   const has = (all: number, skills: Record<string, number> = {}) => ({ all, skills });
+  const none = { ok: true, value: { "c-amara": has(0) } };
   const row = () => screen.findByRole("button", { name: /^Mistake set/ });
   beforeEach(() => {
     calls.counts.mockResolvedValue({
@@ -505,11 +638,17 @@ describe("a mistake set as homework", () => {
     );
   });
 
-  it("says when a student has none, and does not send", async () => {
+  it("is not offered to a student who has none", async () => {
+    show("u-amara");
+    expect(await screen.findByText("Amara has no mistakes to fix")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Mistake set/ })).toBeNull();
+  });
+
+  it("ticked before the count is in, says what to do when there are none", async () => {
+    calls.counts.mockImplementation(() => new Promise((ok) => setTimeout(ok, 300, none)));
     show("u-amara");
     fireEvent.click(await row());
-    expect(await screen.findByText("Amara has no mistakes to fix")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Assign" })).toBeDisabled();
+    await screen.findByText("Take off the mistake set and pick something else.");
   });
 
   it("does not send what could not be counted, and counts again when asked", async () => {
@@ -533,4 +672,28 @@ it("offers the next class of a student in a class, opened from Homework", async 
   expect(await screen.findByText(whenLong(CLASS_AT))).toBeInTheDocument();
   expect(screen.queryByText("Not scheduled")).toBeNull();
   expect(screen.getByRole("radio", { name: "Next class" })).toBeInTheDocument();
+});
+
+it.each([
+  [19, "Next class", "2026-12-22"],
+  [22, "Tomorrow", "2026-12-23"],
+])("on December %d the choice is called %s, and the work is due %s", async (day, name, dueOn) => {
+  today(day);
+  show();
+  expect(await screen.findByRole("radio", { name })).toBeChecked();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  const work = screen.getByRole("region", { name: "Whole class" });
+  fireEvent.click(within(work).getByRole("button", { name: new RegExp(A.name) }));
+  fireEvent.click(screen.getByRole("button", { name: "Assign 1 skill to the class" }));
+  await waitFor(() => expect(calls.klass).toHaveBeenCalledWith(expect.objectContaining({ dueOn })));
+});
+
+it("says who is away, in the list and beside their homework, which can still be given", async () => {
+  show("u-amara");
+  const detail = await screen.findByRole("region", { name: "Amara" });
+  const row = (name: RegExp) => screen.getByRole("button", { name });
+  for (const at of [detail, row(/Amara Okafor/)]) expect(at).toHaveTextContent("Away until Dec 28");
+  expect(row(/Leo Martinez/)).not.toHaveTextContent("Away");
+  fireEvent.click(within(detail).getByRole("button", { name: new RegExp(A.name) }));
+  expect(row(/^Assign 1 skill to Amara/)).toBeEnabled();
 });

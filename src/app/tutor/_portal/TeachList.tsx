@@ -3,11 +3,13 @@
 // Next lesson: the skills still to be taught, each with why it is missed and what to do about it, at most
 // five. A row's cross takes it out. Another is added from the field under them, which offers what else the
 // student misses most before anything is typed.
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { glass } from "@/components/portal-kit/kit";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { PLAN_MAX, addToPlan, toTeach, type PlanItem } from "@/lib/tutor-portal/brief";
 import { Empty } from "./Bits";
+import { say } from "./keptFocus";
 import s from "./student.module.css";
 
 export interface TeachItem {
@@ -21,16 +23,20 @@ export interface TeachItem {
   end?: string;
 }
 
-/** Where a student's or a class's two columns will be, while they are read: the glass is there at once. */
+/** Where a student's or a class's two columns will be, while they are read: the glass is there at once, and the
+ *  loading logo comes over it when that takes a while. */
 export const Blank = () => (
-  <div className={s.columns} aria-hidden="true">
-    <div>
-      <div className={`${glass} ${s.blank}`} />
+  <>
+    <div className={s.columns} aria-hidden="true">
+      <div>
+        <div className={`${glass} ${s.blank}`} />
+      </div>
+      <div>
+        <div className={`${glass} ${s.blank}`} />
+      </div>
     </div>
-    <div>
-      <div className={`${glass} ${s.blank}`} />
-    </div>
-  </div>
+    <LoadingLogo />
+  </>
 );
 
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
@@ -84,11 +90,34 @@ export function TeachList({
   )
     .filter((k) => !plan.some((p) => p.skill === k.name && !(p.covered && words)))
     .slice(0, FOUND_MAX);
+  const box = useRef<HTMLDivElement>(null);
+  /** To the one at this place in the list, or from its first back to the field. */
+  const step = (e: KeyboardEvent, to: number) => {
+    e.preventDefault();
+    const hits = box.current?.querySelectorAll<HTMLElement>("ul button") ?? [];
+    (to < 0 ? box.current?.querySelector("input") : hits[to])?.focus();
+  };
+  /** The list closes, and the keyboard is on the field it hangs from. */
+  const shut = () => {
+    box.current?.querySelector("input")?.focus();
+    setLooking(false);
+  };
   const add = (skill: string, why: string) => {
     save(addToPlan(plan, skill, why));
     setFind("");
-    setLooking(false);
+    shut();
+    say(`${skill} added.`);
   };
+  const shows = looking && (words !== "" || offered.length > 0);
+  // it opens by itself, which is only seen
+  const listed = !shows
+    ? null
+    : offered.length === 0
+      ? "No skill by that name."
+      : `${offered.length} ${offered.length === 1 ? "skill" : "skills"} listed. Down arrow to choose.`;
+  useEffect(() => {
+    if (listed) say(listed);
+  }, [listed]);
   return (
     <section className={`${glass} ${s.panel} ${s.teach}`} aria-labelledby={id}>
       <header>
@@ -121,7 +150,10 @@ export function TeachList({
                 <button
                   type="button"
                   aria-label={`Take ${item.name} out of the lesson`}
-                  onClick={() => save(plan.filter((p) => p.skill !== item.name))}
+                  onClick={() => {
+                    save(plan.filter((p) => p.skill !== item.name));
+                    say(`${item.name} taken out.`);
+                  }}
                 >
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path d="M7 7l10 10M17 7L7 17" />
@@ -136,25 +168,44 @@ export function TeachList({
       )}
       {!readOnly && !full && (
         <div
+          ref={box}
           className={s.find}
           onFocus={() => setLooking(true)}
           onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setLooking(false)}
+          onKeyDown={(e) => e.key === "Escape" && shut()}
         >
           <input
             type="search"
             value={find}
             placeholder={adding}
             aria-label={adding}
-            onChange={(e) => setFind(e.target.value)}
+            onChange={(e) => {
+              setFind(e.target.value);
+              setLooking(true);
+            }}
+            onKeyDown={(e) => {
+              // the arrows go into what was found and through it, and Enter takes the first
+              if (e.key === "ArrowDown") return shows ? step(e, 0) : setLooking(true);
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (shows && words && offered[0]) add(offered[0].name, offered[0].why);
+            }}
           />
-          {looking && (words || offered.length > 0) && (
+          {shows && (
             <ul className={s.hits}>
               {offered.length === 0 ? (
                 <li className={s.none}>No skill by that name.</li>
               ) : (
-                offered.map((k) => (
+                offered.map((k, i) => (
                   <li key={k.name}>
-                    <button type="button" onClick={() => add(k.name, k.why)}>
+                    <button
+                      type="button"
+                      onClick={() => add(k.name, k.why)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown") step(e, i + 1);
+                        if (e.key === "ArrowUp") step(e, i - 1);
+                      }}
+                    >
                       <b>{k.name}</b>
                       <small>{k.line}</small>
                     </button>

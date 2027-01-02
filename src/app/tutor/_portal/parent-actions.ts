@@ -2,9 +2,11 @@
 
 // A tutor's chats with the parents of their students (founder, 2026-12-30). Who may open one is decided in
 // src/lib/tutor-parent/server.ts. The parent's chat with Karman support is never read here.
-import { chatOf, TOO_FAST, tutorSays, type TutorParentLine } from "@/lib/tutor-parent/model";
+import { TOO_FAST, type TutorParentLine } from "@/lib/tutor-parent/model";
+import { chatOf, tutorSays } from "@/lib/tutor-parent/schemas";
 import { tutorOpens, tutorSettles, tutorWrites } from "@/lib/tutor-parent/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
+import { chatNews, type ChatNews } from "@/lib/tutor-portal/chat-news";
 import type { Done } from "./actions";
 
 const NOT_YOURS = "This parent's student isn't one of yours.";
@@ -23,6 +25,17 @@ export async function actionParentChat(
   } catch (e) {
     console.error("[tutor] a parent's chat could not be read:", e);
     return { ok: false, error: "This chat didn't load. Try again." };
+  }
+}
+
+/** What is new in the tutor's chats, or null when it could not be read: what is on the page stays. */
+export async function actionChatNews(): Promise<ChatNews | null> {
+  try {
+    const caller = await tutorCaller();
+    return caller?.kind === "staff" ? await chatNews(caller) : null;
+  } catch (e) {
+    console.error("[tutor] what is new in the chats could not be read:", e);
+    return null;
   }
 }
 

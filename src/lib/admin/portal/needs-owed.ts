@@ -4,7 +4,7 @@ import "server-only";
  * itself once the thing is done where its button leads.
  */
 import { pausedForAdmin } from "@/lib/chat/pause";
-import { payWaiting } from "@/lib/tutor-pay/waiting";
+import { payWaiting, type PayWaiting } from "@/lib/tutor-pay/waiting";
 import { allPrograms, openPrograms } from "@/lib/reserve/programs";
 import { DAY, adb } from "./db";
 import { day, facts, must } from "./needs-read";
@@ -36,13 +36,26 @@ const dollars = (n: number) =>
     minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
   });
 
-/** Tutors whose pay waits for his yes: they cannot pay it out before. Late after a week. */
+const sessionsOf = (n: number) => (n === 1 ? "1 session" : `${n} sessions`);
+const payDetail = ({ sessions, dollars: sum, approved, left }: PayWaiting) =>
+  [
+    sessions && `${sessionsOf(sessions)} to approve, ${dollars(sum)}`,
+    approved.sessions && `${sessionsOf(approved.sessions)} approved, ${dollars(approved.dollars)}`,
+    left &&
+      (approved.sessions
+        ? "They can pay it out once they are a tutor again"
+        : "Not a tutor here now"),
+  ]
+    .filter(Boolean)
+    .join(". ");
+
+/** Tutors whose pay waits for his yes, and one who has left until their pay is out. Late after a week. */
 export async function tutorPay(now: number): Promise<Need[]> {
   return (await payWaiting(now)).map((t) => ({
     kind: "pay",
     id: `pay:${t.tutorId}`,
     title: t.name,
-    detail: `${t.sessions === 1 ? "1 session" : `${t.sessions} sessions`} to approve, ${dollars(t.dollars)}`,
+    detail: payDetail(t),
     at: t.since,
     late: now - Date.parse(t.since) > 7 * DAY,
     facts: facts([["First taught", day(t.since)]]),

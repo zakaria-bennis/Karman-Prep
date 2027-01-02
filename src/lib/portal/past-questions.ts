@@ -14,7 +14,8 @@ import { servableOnly } from "@/lib/generator/gate";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
 import { wordsAsked } from "./mistake-sample";
-import { frozen, fromBank, modeOfRun, shuffled } from "./mistakes";
+import { readAllWords } from "@/lib/assembler/run-questions";
+import { frozen, fromBank, modeOfRun, questionsOfRow, shuffled } from "./mistakes";
 
 /** By the id each was named by. */
 export type PastQuestions = Record<string, Words>;
@@ -53,19 +54,21 @@ export async function readPastQuestions(
     if (error) throw new Error(error.message);
     return (data ?? []) as T[];
   };
-  const [runs, sessions, exams, days] = await Promise.all([
+  const [runRows, sessions, exams, days] = await Promise.all([
     read<{
       id: string;
       kind: string;
       scope: string | null;
       form: { play?: { mode?: string } } | null;
-      snapshots: CatalogDeliverySnapshot[] | null;
+      snapshots: unknown;
+      cards?: unknown;
+      started_at: string;
       quiz_run_responses: Row[] | null;
     }>(sittings.r, (list) =>
       db
         .from("quiz_runs")
         .select(
-          "id, kind, scope, form, snapshots:answered_snapshots, quiz_run_responses(question_id, student_answer, ordinal)"
+          "id, kind, scope, form, started_at, snapshots:answered_snapshots, cards:answered_cards, quiz_run_responses(question_id, student_answer, ordinal)"
         )
         .eq("student_id", clerkId)
         .in("id", list)
@@ -108,6 +111,20 @@ export async function readPastQuestions(
     ),
   ]);
 
+  // only the questions asked for: an opened mistake never reads the rest of its quiz
+  const runs = await readAllWords(
+    db,
+    runRows.map((r) => {
+      const asked = (r.quiz_run_responses ?? []).filter((a) =>
+        wanted.has(`r:${r.id}:${a.ordinal}`)
+      );
+      const ids = new Set(asked.map((a) => a.question_id));
+      const row = questionsOfRow(r);
+      const idOf = (x: unknown) =>
+        (x as { q?: string }).q ?? (x as { student?: { id?: string } }).student?.id ?? "";
+      return { ...row, snapshots: row.snapshots.filter((x) => ids.has(idOf(x))) };
+    })
+  );
   const seed = seedOf(clerkId);
   const found: Found[] = [];
   const add = (kind: Kind, sitting: string, answers: readonly Row[], by?: string) => {

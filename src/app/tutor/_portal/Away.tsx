@@ -2,37 +2,32 @@
 
 // How a student is doing, at the top of their page: the same mark the lists show, and the button that marks them
 // as away until a day. While they are away nothing says they are slipping (src/lib/tutor-portal/rules.ts).
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Pill } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { SLIP_WORDS } from "@/lib/tutor-portal/rules";
+import { dayAhead } from "@/lib/dates/calendar-days";
+import { awayWords, SLIP_WORDS } from "@/lib/tutor-portal/rules";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { actionSetAway } from "./away-actions";
 import { Sheet } from "./Bits";
-import { atOf } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { useTutor } from "./tutorData";
-
-const DAY = 86_400_000;
-const dayFrom = (days: number) => atOf(new Date(Date.now() + days * DAY).toISOString()).day;
-export const backOn = (day: string) =>
-  new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** The one mark a student wears, the same on every page. */
 export function Mark({ of }: { of: Pick<RosterStudent, "slip" | "away" | "lastActive"> }) {
-  if (of.away) return <Pill>Away until {backOn(of.away)}</Pill>;
+  if (of.away) return <Pill>{awayWords(of.away)}</Pill>;
   if (of.slip) return <Pill tone="warn">{SLIP_WORDS[of.slip]}</Pill>;
   return of.lastActive !== null ? <Pill tone="good">On track</Pill> : <Pill>Not started</Pill>;
 }
 
 export function Away({ of }: { of: RosterStudent }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { readOnly } = useTutor();
   const [open, setOpen] = useState(false);
-  const [until, setUntil] = useState(() => dayFrom(7));
+  const [until, setUntil] = useState(() => dayAhead(7));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +41,7 @@ export function Away({ of }: { of: RosterStudent }) {
       return setError(r?.error ?? "That didn't save. Check your connection.");
     }
     setOpen(false);
-    router.refresh();
+    refresh();
   };
 
   return (
@@ -73,8 +68,8 @@ export function Away({ of }: { of: RosterStudent }) {
               Back on
               <input
                 type="date"
-                min={dayFrom(1)}
-                max={dayFrom(119)}
+                min={dayAhead(1)}
+                max={dayAhead(119)}
                 value={until}
                 onChange={(e) => {
                   setError(null);

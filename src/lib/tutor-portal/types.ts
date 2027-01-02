@@ -47,6 +47,7 @@ export interface RosterStudent {
   away: string | null;
   /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
+  /** Their next SAT, today or ahead; null once it has passed. */
   testDate: string | null;
 }
 
@@ -68,11 +69,13 @@ export interface TutorSession {
   status: string;
   /** The parents' status went out (a class has none). */
   noteSent: boolean;
+  /** Past its end, its tutor has ended it: Join goes (attendance/closed.ts). */
+  closed?: boolean;
   /** An outside tutor's status they copied, or opened in their own email. */
   byHand?: "copy" | "mail" | null;
   /** Attendance was taken (a class). */
   marked: boolean;
-  /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
+  /** The tutor asked an admin to move it (a Private session): the time they suggest, and whether the admin
    *  left it where it is. */
   asked?: { to: string; kept: boolean };
   /** Who was there and when, by Zoom (a Private session that is over). */
@@ -89,7 +92,15 @@ export interface DraftMark {
 /** A tutor's changes to a status not sent yet, each null when not touched. */
 export interface OwnDraft extends DraftMark {
   text: string | null;
-  homework: string[] | null;
+  homework: readonly string[] | null;
+  /** The next session there was as they were written. Undefined: from before it was kept with them. */
+  next?: NextSession | null;
+}
+/** The session after the one a status is about (ISO). */
+export interface NextSession {
+  id: string;
+  start: string;
+  end: string;
 }
 /** From Karman, opened in the tutor's own email, or copied. */
 export type SentHow = "karman" | "mail" | "copy";
@@ -116,6 +127,18 @@ export interface FlaggedQuestion {
 }
 
 /** Messages from one student the tutor has not read. */
+/** Who a student is, and no more: for one who is no longer on the roster. */
+export type StudentName = Pick<RosterStudent, "id" | "clerkId" | "name" | "first">;
+
+/** What is new to the tutor in a class's chat, or in its announcements. */
+export interface UnreadClass {
+  channelId: string;
+  kind: "class" | "news";
+  count: number;
+  /** When the newest of it was written. */
+  at: string;
+}
+
 export interface UnreadChat {
   studentId: string;
   count: number;
@@ -189,6 +212,14 @@ export interface TutorCalendar {
   } | null;
 }
 
+/** What an outside tutor wrote to parents about no session on their Schedule. */
+export interface OwnLetter {
+  id: string;
+  studentId: string;
+  at: string;
+  text: string;
+}
+
 export interface TutorData {
   kind: TutorKind;
   name: string;
@@ -198,10 +229,17 @@ export interface TutorData {
   readOnly: boolean;
   students: RosterStudent[];
   sessions: TutorSession[];
+  /** Affiliate only: the last two weeks, the newest first. */
+  letters?: OwnLetter[];
   classes: TutorClass[];
   flags: FlaggedQuestion[];
+  /** Karman tutors only: students still in a class of theirs that is closed. They are on no list, and may
+   *  still write. */
+  closed?: StudentName[];
   /** Newest first; Karman tutors only (an affiliate tutor has no Chat). */
   unread: UnreadChat[];
+  /** The same in the chats of their classes. */
+  unreadClasses?: UnreadClass[];
   /** The parents who may write to this tutor (src/lib/tutor-parent): Karman tutors only; null when they could
    *  not be read. */
   families?: TutorFamily[] | null;
@@ -279,7 +317,7 @@ export interface StudentView {
   sat: { offered: string[]; chosen: string[] };
   /** The next lesson: the tutor's saved plan, or the brief's own three. */
   plan: import("./brief").PlanItem[];
-  /** Minutes in each of the last eight weeks, the last is this week. */
+  /** Minutes in each of the last eight weeks, Sunday to Saturday; the last is this week. */
   weeks: number[];
   brief: import("./rules").Brief;
   /** What the tutor said they would cover at this session (the last note's "Next time"). */
@@ -288,6 +326,8 @@ export interface StudentView {
   notes: { at: string; body: string }[];
   /** The last session held with this tutor, and the next one booked. */
   last: { id: string; at: string } | null;
+  /** A Private session the tutor ended before the time it was booked to: until then it is the one Start opens. */
+  ended?: string;
   next: {
     id: string;
     at: string;
@@ -300,8 +340,12 @@ export interface StudentView {
   notesDue: { id: string; end: string }[];
   /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
    *  here, whether statuses are written from the tutor's Zoom transcripts, and the sessions of the last two
-   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. */
+   *  weeks, the newest first, each with its status once Zoom's transcript wrote it. `next`: the first session that
+   *  has not begun, which a status may promise; the student's own `next` may be the one it is about. */
   code?: {
+    next: NextSession | null;
+    /** The time zone the student's account has, which a status tells its times in. Null: not known. */
+    zone: string | null;
     parentEmail: string;
     sends: boolean;
     zoom: boolean;

@@ -12,10 +12,11 @@ vi.mock("./links", () => ({
   zoomOpenTo: () => true,
   sendFromLinkedMail: vi.fn(),
 }));
+vi.mock("./access", () => ({ tutorById: vi.fn(), mayTeach: async () => true }));
 vi.mock("./student", () => ({ loadStudentView: h.view }));
 vi.mock("./zoom", () => ({ pullZoomTranscript: async () => false }));
 vi.mock("./status-ai", () => ({ writeStatus: h.write }));
-vi.mock("./ai", () => ({ askModel: async () => null }));
+vi.mock("./ai", () => ({ askModel: async () => null, DRAFT_MS: 60_000 }));
 vi.mock("@/lib/student-memory/store", () => ({ taughtIn: async () => [] }));
 vi.mock("./status-facts", () => ({
   statusFacts: () => ({
@@ -65,6 +66,7 @@ const draft = async (covered: boolean, transcript?: string) => {
 describe("what the parents are told was taught", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(end) + 12 * 3_600_000 });
     h.write.mockResolvedValue(null);
   });
 

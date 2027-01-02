@@ -2,12 +2,13 @@
 // Account says where the calendar and payouts really stand: never "Open for booking" while students
 // can't book, and never "Finish setup" to a tutor just back from finishing it. Invented names only.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const t = vi.hoisted(() => ({
   cal: { connected: true, title: null as string | null, pick: false, types: [] as object[] },
   enabled: false,
   refresh: vi.fn(),
+  start: vi.fn(),
 }));
 vi.mock("./actions", () => ({
   actionAccount: async () => ({
@@ -19,7 +20,7 @@ vi.mock("./booking-actions", () => ({ pickCalEventTypeAction: vi.fn() }));
 vi.mock("./payment-actions", () => ({
   actionGetExpressDashboardLink: vi.fn(),
   actionRefreshAccountStatus: t.refresh,
-  actionStartOnboarding: vi.fn(),
+  actionStartOnboarding: t.start,
 }));
 vi.mock("./AccountLinks", () => ({ AccountLinks: () => null }));
 vi.mock("@/components/portal-kit/You", () => ({ You: () => null }));
@@ -74,4 +75,12 @@ it("still opens when Stripe can't be asked", async () => {
   t.refresh.mockRejectedValue(new Error("down"));
   open("?page=account&payouts=back");
   expect(await screen.findByRole("button", { name: "Finish setup" }, slow)).toBeInTheDocument();
+}, 20_000);
+
+it("sends a tutor on a school's staff to Karman, and not to try again", async () => {
+  t.start.mockResolvedValue({ url: null });
+  open();
+  fireEvent.click(await screen.findByRole("button", { name: "Finish setup" }, slow));
+  expect(await screen.findByText("Ask an admin about your payouts.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Finish setup" })).toBeEnabled();
 }, 20_000);

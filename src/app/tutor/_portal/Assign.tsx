@@ -9,11 +9,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { examName } from "@/lib/exams/placement";
+import { dayAhead, keyOf } from "@/lib/dates/calendar-days";
 import type { AssignSkill, AssignStudent, AssignView } from "@/lib/tutor-portal/assign-view";
-import { names } from "@/lib/tutor-portal/findings";
+import { names } from "@/lib/tutor-portal/names";
+import { awayWords } from "@/lib/tutor-portal/rules";
 import { leftLines, shares, type Given, type Got } from "@/lib/tutor-portal/give-words";
 import { Empty, Head, Seg } from "./Bits";
-import { ExamPicker, Initials, LevelPill, Stamped, Tick } from "./AssignParts";
+import { ExamPicker, Facts, Initials, classFacts, LevelPill, Stamped, Tick } from "./AssignParts";
 import { countFor } from "@/lib/play/mistake-homework";
 import {
   AssignMistakes,
@@ -22,11 +24,13 @@ import {
   useMistakeCounts,
   type MistakeChoice,
 } from "./AssignMistakes";
-import { AssignWho, count } from "./AssignWho";
+import { AssignWho, count, type Off } from "./AssignWho";
+import { useComeTo } from "./keptFocus";
 import { actionAssign, actionAssignClass, actionAssignMany, actionAssignView } from "./actions";
 import { PLAN_OFF, planOff } from "./PlanOff";
 import { clock, dateLong, dayIn, useTutor } from "./tutorData";
-import { useFindings } from "./useFindings";
+import { FINDINGS_MAX, useFindings } from "./useFindings";
+import type { Detail, Draft } from "./useAssignOpen";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -37,13 +41,8 @@ const SHOW = 8;
 /** Found by its name or its domain's. */
 const named = (s: (typeof SKILLS72)[number], q: string) =>
   s.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q);
-type When = "next" | "three" | "week";
 const ALL = "all";
 const SECTION = new Map(SKILLS72.map((s) => [s.id, s.section as string]));
-
-const isoDay = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const inDays = (n: number) => isoDay(new Date(Date.now() + n * 86_400_000));
 
 /** "Tuesday, December 22, 7:00 PM": the day and the hour, as the tutor's own clock reads them. */
 export const whenLong = (iso: string) => `${dateLong(iso)}, ${clock(iso)}`;
@@ -55,15 +54,19 @@ export default function Assign({
   title,
   back,
   source,
+  off,
   start,
   picked = [],
   onChanged,
   demo,
+  detail: kept,
 }: {
   title: string;
   /** Absent when it is a page of its own (Homework). */
   back?: { label: string; go: () => void };
   source: { cohortId: string } | { clerkIds: string[] };
+  /** The tutor's others, who are set nothing now. */
+  off?: Off[];
   /** Who is chosen on arrival: a student's users.id, or "all" for the whole class. Nobody when it is left out,
    *  so work never goes to someone the tutor did not pick (Homework). */
   start?: string;
@@ -75,8 +78,11 @@ export default function Assign({
   demo?: {
     view: AssignView;
     nextAt: string;
-    onStep: (step: "who" | "tick" | "sent") => void;
+    /** "off": nothing is ticked any more. */
+    onStep: (step: "who" | "tick" | "off" | "sent") => void;
   };
+  /** Kept by the page it opens on, where the browser's Back steps through it (useAssignOpen.ts). */
+  detail?: Detail;
 }) {
   const tutor = useTutor();
   const cohortId = "cohortId" in source ? source.cohortId : null;
@@ -85,18 +91,27 @@ export default function Assign({
   const [view, setView] = useState<AssignView | null>(null);
   const [error, setError] = useState<string | null>(null);
   // "all" is a whole class; otherwise the students ticked
-  const [who, setWho] = useState<string[]>(start ? [start] : []);
+  const left = kept?.draft;
+  const [who, setWho] = useState<string[]>(left?.who ?? (start ? [start] : []));
   // on a phone the list and the detail are two steps
-  const [detail, setDetail] = useState(!!start && start !== ALL);
-  const [skills, setSkills] = useState<string[]>(picked.slice(0, MAX));
-  const [examOn, setExamOn] = useState(false);
-  const [exam, setExam] = useState<number | null>(null);
-  const [mistakes, setMistakes] = useState<MistakeChoice>(NO_MISTAKES);
+  const [own, setOwn] = useState(!!start && start !== ALL);
+  const { on: detail, set: setDetail } = kept ?? { on: own, set: setOwn };
+  const [picks, setSkills] = useState<string[]>(left?.skills ?? picked.slice(0, MAX));
+  const [examOn, setExamOn] = useState(left?.examOn ?? false);
+  const [exam, setExam] = useState<number | null>(left?.exam ?? null);
+  const [mistakes, setMistakes] = useState<MistakeChoice>(left?.mistakes ?? NO_MISTAKES);
   const [picking, setPicking] = useState(false);
   const [find, setFind] = useState("");
-  const [when, setWhen] = useState<When | null>(null);
+  const [when, setWhen] = useState<Draft["when"]>(left?.when ?? null);
+  const keep = kept?.keep;
+  useEffect(
+    () => keep?.({ who, skills: picks, examOn, exam, mistakes, when }),
+    [keep, who, picks, examOn, exam, mistakes, when]
+  );
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  /** `at`: the skill whose press it answers, which it is said under. The button is far below. */
+  const [problem, setSaid] = useState<{ says: string; at?: string } | null>(null);
+  const setProblem = (says: string | null, at?: string) => setSaid(says ? { says, at } : null);
   const [sent, setSent] = useState<{ lines: string[] } | null>(null);
   const send = useRef<string | undefined>(undefined);
 
@@ -130,15 +145,46 @@ export default function Assign({
     student && !demo ? [student.clerkId] : [],
     whole && cohortId && !demo ? [cohortId] : []
   );
+  // a student with no weak spot from an exam or practice may still have skills to work on: the list says
+  // which, as the detail does, and never "none" of answers it has not read
+  const unsure = useFindings(
+    demo
+      ? []
+      : (view?.students ?? [])
+          .filter((x) => x.weak.length === 0)
+          .slice(0, FINDINGS_MAX)
+          .map((x) => x.clerkId),
+    []
+  );
 
-  const missed = useMistakeCounts(source, mistakes.on);
+  // one student's are counted as they are opened, so a set is not offered to someone with none; many students' take
+  // long, and wait for the tick
+  const missed = useMistakeCounts(
+    student ? { clerkIds: [student.clerkId] } : source,
+    mistakes.on || (!!student && !demo)
+  );
   const people = whole ? students : chosen;
   const mistakeTarget = mistakesToSend(mistakes, missed.counts, people);
 
-  /** The whole class, or this student alone: the choices start over. */
-  const choose = (id: string) => {
-    setWho([id]);
+  /** Everyone chosen has this skill to do already: it is not ticked again. */
+  const has = (id: string) =>
+    people.length > 0 && people.every((x) => x.open.some((h) => h.skillId === id));
+  const skills = picks.filter((id) => !has(id));
+
+  // their homework is beside the top of the list, which may be far up by now
+  const form = useRef<HTMLElement>(null);
+  const comeTo = useComeTo(form);
+  const toForm = () => {
     setDetail(true);
+    comeTo();
+  };
+
+  /** The whole class, or this student alone: for someone new the choices start over. */
+  const choose = (id: string) => {
+    toForm();
+    // chosen already, as on a phone that opens on the list: what was brought here or ticked stays
+    if (!sent && who.length === 1 && who[0] === id) return;
+    setWho([id]);
     setSkills([]);
     setExamOn(false);
     setExam(null);
@@ -146,10 +192,15 @@ export default function Assign({
     setFind("");
     setProblem(null);
     setSent(null);
-    if (id !== ALL) demo?.onStep("who");
+    demo?.onStep(id === ALL ? "off" : "who");
   };
 
   const now = useMemo(() => Date.parse(tutor.now), [tutor.now]);
+  /** "Away until Jan 7", or null for one who is here. */
+  const away = (id: string) => {
+    const until = tutor.students.find((x) => x.id === id)?.away;
+    return until ? awayWords(until) : null;
+  };
   const known = student ? tutor.students.find((x) => x.id === student.id) : undefined;
   /** The class whose next session counts: the one opened, or the chosen student's own. */
   const theirs = cohortId ?? known?.cohortId ?? null;
@@ -224,15 +275,14 @@ export default function Assign({
         ? (known?.nextAt ?? nextClass)
         : null;
   const nextName =
-    cohortId || demo || (nextAt && nextAt === nextClass) ? "Next class" : "Next session";
+    cohortId || demo?.view.group || (nextAt && nextAt === nextClass)
+      ? "Next class"
+      : "Next session";
+  // homework is never due the day it is given (lib/tutor-portal/tasks.ts): with the class today, that is tomorrow
+  const nextDue = nextAt && [keyOf(new Date(nextAt)), dayAhead(1)].sort().at(-1)!;
+  const nextWord = nextAt && keyOf(new Date(nextAt)) !== nextDue ? "Tomorrow" : nextName;
   const due = when === "next" && !nextAt ? "three" : (when ?? (nextAt ? "next" : "three"));
-  const dueOn =
-    due === "next" && nextAt
-      ? // due the day of the next class, never before tomorrow
-        [isoDay(new Date(nextAt)), inDays(1)].sort().at(-1)!
-      : due === "week"
-        ? inDays(7)
-        : inDays(3);
+  const dueOn = due === "next" && nextDue ? nextDue : due === "week" ? dayAhead(7) : dayAhead(3);
 
   // what their answers say is hard right now (src/lib/tutor-portal/findings.ts): why each one is
   // missed goes under its name, and those the exam did not show come after the ones it did
@@ -241,11 +291,13 @@ export default function Assign({
         id: f.id,
         name: f.name,
         why: names(f.who),
+        end: count(f.who.length, "student"),
       }))
     : (student ? (read.students[student.clerkId]?.teach ?? []) : []).map((f) => ({
         id: f.id,
         name: f.name,
         why: `${f.says}, ${f.missed} of ${f.of} missed`,
+        end: undefined,
       }));
   const why = new Map(hard.map((f) => [f.id, f.why]));
   const also = hard
@@ -261,19 +313,22 @@ export default function Assign({
     : [];
 
   // a skill found by name stays in view once ticked, after the search is cleared
-  const extra = skills
+  const extra = picks
     .filter((id) => ![...weak, ...also, ...found].some((x) => x.id === id))
     .map((id) => SKILLS72.find((s) => s.id === id))
     .filter((s) => !!s);
 
   const flip = (id: string) => {
+    if (has(id))
+      return setProblem(`${student ? student.first : "Everyone chosen"} already has this.`, id);
     if (!skills.includes(id) && skills.length >= MAX) {
-      setProblem(`${MAX} skills at most. Take one off to add this one.`);
+      setProblem(`${MAX} skills at most. Take one off to add this one.`, id);
       return;
     }
     setProblem(null);
     if (!skills.includes(id)) demo?.onStep("tick");
-    setSkills((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    else if (skills.length === 1) demo?.onStep("off");
+    setSkills(skills.includes(id) ? skills.filter((x) => x !== id) : [...skills, id]);
   };
 
   const withExam = examOn && examForm !== null;
@@ -282,6 +337,15 @@ export default function Assign({
     examForm: withExam ? examForm : undefined,
     mistakes: mistakeTarget,
   };
+  /** Why the button waits, when it is a mistake set there are no mistakes for. */
+  const stuck =
+    !mistakes.on || mistakeTarget || !missed.counts
+      ? null
+      : mistakes.one && !mistakes.skill && people.some((x) => missed.counts?.[x.clerkId]?.all)
+        ? "Pick a skill for the mistake set."
+        : withExam || skills.length
+          ? "Take off the mistake set to assign the rest."
+          : "Take off the mistake set and pick something else.";
   const nothing = !withExam && !mistakeTarget && !skills.length;
   const ids = (list: readonly AssignStudent[]) => list.map((x) => x.clerkId);
   /** Everyone who can take a piece; the server answers for the rest, or for everyone when nobody can. */
@@ -331,24 +395,32 @@ export default function Assign({
     setProblem(null);
     send.current ??= newSend();
     const asked = { ...work, dueOn, send: send.current };
-    const res: { ok: true; value: number | Given } | { ok: false; error: string } = await (
-      demo
-        ? // the tour's practice students: nothing is sent
-          Promise.resolve({ ok: true as const, value: 1 })
-        : whole && cohortId
-          ? actionAssignClass({ cohortId, ...asked })
-          : many
-            ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
-            : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
-    ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
+    const res: { ok: true; value: number | Given; had?: string[] } | { ok: false; error: string } =
+      await (
+        demo
+          ? // the tour's practice students: nothing is sent
+            Promise.resolve({ ok: true as const, value: 1 })
+          : whole && cohortId
+            ? actionAssignClass({ cohortId, ...asked })
+            : many
+              ? actionAssignMany({ studentClerkIds: ids(chosen), ...asked })
+              : actionAssign({ studentClerkId: student?.clerkId ?? "", ...asked })
+      ).catch(() => ({ ok: false as const, error: "That didn't send. Check the connection." }));
     setBusy(false);
     if (!res.ok) return setProblem(res.error);
-    // one student's answer is a number: none when they have it already
+    // one student's answer is a number, none when they have it already, and which pieces they had
+    const had = ("had" in res && res.had) || [];
     const { given, got, left }: Given =
       typeof res.value !== "number"
         ? res.value
         : res.value || !student
-          ? { given: 1, got: toGet, left: [] }
+          ? {
+              given: 1,
+              got: Object.fromEntries(
+                Object.entries(toGet).filter(([piece]) => !had.includes(piece))
+              ),
+              left: had.map((piece) => ({ clerkId: student?.clerkId ?? "", why: "has", piece })),
+            }
           : { given: 0, got: {}, left: [{ clerkId: student.clerkId, why: "has" }] };
     // by name; whoever is not on the page has no name to say
     const out = leftLines(
@@ -400,8 +472,13 @@ export default function Assign({
             {s.why ?? why.get(s.id) ?? s.domain ?? SKILLS72.find((x) => x.id === s.id)?.domain}
           </small>
         </span>
-        {end ? <span>{end}</span> : <span />}
+        <span>{has(s.id) ? "Assigned" : end}</span>
       </button>
+      {problem?.at === s.id && (
+        <p className={t.error} role="alert">
+          {problem.says}
+        </p>
+      )}
     </li>
   );
 
@@ -411,16 +488,20 @@ export default function Assign({
       <div className={a.cols} data-detail={detail || undefined}>
         <AssignWho
           students={students}
+          off={off}
+          away={away}
+          findings={demo ? undefined : { ...unsure.students, ...read.students }}
           group={!!group}
           whole={whole}
           picked={chosen.map((x) => x.id)}
           onOpen={choose}
           onWhole={() => choose(ALL)}
           onPick={pick}
-          onNext={() => setDetail(true)}
+          onNext={toForm}
         />
 
         <section
+          ref={form}
           className={`${t.glass} ${a.detail}`}
           aria-label={whole ? "Whole class" : whom || "Homework"}
         >
@@ -451,6 +532,7 @@ export default function Assign({
                 {!many && <Initials name={whole ? "All" : (student?.name ?? "")} all={whole} />}
                 <h2>{whole ? "Whole class" : (student?.name ?? whom)}</h2>
               </div>
+              {student && away(student.id) && <p className={a.those}>{away(student.id)}</p>}
               {many && (
                 <p className={a.those}>
                   {names(
@@ -460,53 +542,26 @@ export default function Assign({
                 </p>
               )}
 
-              <div className={a.facts} hidden={many}>
-                {whole && group ? (
-                  <>
-                    <div className={a.fact}>
-                      <b>{group.average ?? "None"}</b>
-                      <span>
-                        {group.lastForm !== null
-                          ? `${examName(group.lastForm, true)} average`
-                          : "Exams taken"}
-                      </span>
-                    </div>
-                    <div className={a.fact}>
-                      <b>
-                        {group.lastForm !== null
-                          ? `${group.finished} of ${view.students.length}`
-                          : view.students.length}
-                      </b>
-                      <span>
-                        {group.lastForm !== null
-                          ? `finished ${examName(group.lastForm, true)}`
-                          : "Students"}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className={a.fact}>
-                      <b>{student?.last?.total ?? "None"}</b>
-                      <span>
-                        {student?.last
-                          ? student.last.form !== null
-                            ? examName(student.last.form, true)
-                            : "Latest exam"
-                          : "Exams taken"}
-                      </span>
-                    </div>
-                    <div className={a.fact}>
-                      <b>{student?.start ?? "None"}</b>
-                      <span>Start score</span>
-                    </div>
-                  </>
-                )}
-                <div className={a.fact}>
-                  <b>{nextAt ? whenLong(nextAt) : "Not scheduled"}</b>
-                  <span>{nextName}</span>
-                </div>
-              </div>
+              {!many && (
+                <Facts
+                  of={[
+                    ...(whole && group
+                      ? classFacts(group, view.students.length)
+                      : [
+                          [
+                            student?.last?.total ?? "None",
+                            student?.last
+                              ? student.last.form !== null
+                                ? examName(student.last.form, true)
+                                : "Latest exam"
+                              : "Exams taken",
+                          ] as const,
+                          [student?.start ?? "None", "Start score"] as const,
+                        ]),
+                    [nextAt ? whenLong(nextAt) : "Not scheduled", nextName],
+                  ]}
+                />
+              )}
 
               {student && student.open.length > 0 && (
                 <div className={a.part}>
@@ -532,9 +587,8 @@ export default function Assign({
                   {weak.map((s) =>
                     skillRow(s, s.students !== null ? count(s.students, "student") : undefined)
                   )}
-                  {also.map((s) => skillRow(s))}
+                  {also.map((s) => skillRow(s, s.end))}
                   {extra.map((s) => skillRow(s!))}
-                  {found.map((s) => skillRow(s))}
                 </ul>
                 <input
                   className={a.find}
@@ -543,6 +597,7 @@ export default function Assign({
                   placeholder="Find any skill"
                   aria-label="Find any skill"
                 />
+                {found.length > 0 && <ul className={a.who}>{found.map((s) => skillRow(s))}</ul>}
                 {q && !SKILLS72.some((s) => named(s, q)) && (
                   <p className={a.now} role="status">
                     No skill by that name.
@@ -598,7 +653,7 @@ export default function Assign({
               <Seg
                 label="Due"
                 options={[
-                  ...(nextAt ? [{ id: "next" as const, name: nextName }] : []),
+                  ...(nextAt ? [{ id: "next" as const, name: nextWord }] : []),
                   { id: "three" as const, name: "In 3 days" },
                   { id: "week" as const, name: "In a week" },
                 ]}
@@ -606,9 +661,10 @@ export default function Assign({
                 onChange={setWhen}
               />
 
-              {problem && (
+              {stuck && <p role="status">{stuck}</p>}
+              {problem && !problem.at && (
                 <p className={t.error} role="alert">
-                  {problem}
+                  {problem.says}
                 </p>
               )}
               <button

@@ -5,8 +5,7 @@
 // recording, and the offer to keep sessions in the family's own calendar.
 import gsap from "gsap";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CalendarFeedLinks } from "@/lib/calendar-feed/links";
 import { getCalendarFeedLinks } from "@/app/dashboard/calendar-feed-actions";
 import { MOVES_USED, weeklyCap } from "@/lib/bookings/rules";
@@ -47,18 +46,30 @@ export function Changes({
   session,
   now,
   onMove,
+  onChat,
 }: {
   account: Account;
   session: Session;
   now: number;
   onMove: (session: Session) => void;
+  onChat: () => void;
 }) {
   const change = changeOf(account, session, now);
   const [asking, setAsking] = useState(false);
   const left = movesLeft(account, now);
   if (change.why === "started") return null;
+  const write = (
+    <button type="button" className={styles.move} onClick={onChat}>
+      Write a message
+    </button>
+  );
   if (change.why === "pass")
-    return <p className={styles.rule}>Inside 24 hours. Message {tutorFirst()} to change it.</p>;
+    return (
+      <div className={styles.ask}>
+        <p>Inside 24 hours. Message {tutorFirst()} to change it.</p>
+        {write}
+      </div>
+    );
   if (asking && noCalendar()) {
     const tutor = tutorFirst();
     return (
@@ -67,6 +78,7 @@ export function Changes({
           {tutor[0].toUpperCase() + tutor.slice(1)}&rsquo;s calendar isn&rsquo;t open yet. Message{" "}
           {tutor} to cancel.
         </p>
+        {write}
         <button type="button" className={styles.quiet} onClick={() => setAsking(false)}>
           Keep it
         </button>
@@ -168,6 +180,9 @@ function Backdrop({ sky, seed }: { sky: Sky; seed: number }) {
   );
 }
 
+/** Two presses on Join this close are one. */
+const TWICE_MS = 1500;
+
 /** The next session, on a painting of a place in the light of its time: when it is, what it is
  *  for, and Join right on the card. Until five minutes before, Join says how long is left; then
  *  it is the page's green button. Move and Cancel sit beside it. */
@@ -192,10 +207,13 @@ export function Next({
   // whether it was missed is read from Zoom's record (lib/attendance), never this page's.
   const real = isReal();
   const raw = doorOf(session, now);
-  const door = real && raw === "closed" ? "open" : raw;
+  // Joined, it stays too: a call that drops is joined again.
+  // And past its end while it is still held (useRunningOver.ts), which is when its card is still here.
+  const door = real && raw !== "early" ? "open" : raw;
   // a real session with no meeting to open: Join would open nothing and say they are in it
   const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
+  const opened = useRef(0);
   const still = useStill();
   useEffect(() => (door === "open" && !still ? breathe(join.current) : undefined), [door, still]);
   // the design page: not joined ten minutes in, the session is closed and its hours are used
@@ -210,7 +228,7 @@ export function Next({
         <p className={styles.time}>
           {clock(session.start)} to {clock(endOf(session))}
         </p>
-        {(session.focus.length > 0 || session.note) && (
+        {(session.focus.length > 0 || session.note || session.outside) && (
           <p className={styles.tags}>
             {session.focus.map((f) => (
               <span key={f} data-kind={subjectOf(f)}>
@@ -218,20 +236,27 @@ export function Next({
               </span>
             ))}
             {session.note && <em>{session.note}</em>}
+            {session.outside && <em>With {session.outside}</em>}
           </p>
         )}
         <div className={styles.acts}>
-          {door === "in" ? (
+          {session.joined && !noLink && raw !== "over" && now >= session.start && (
             <p className={styles.live}>
               <i aria-hidden="true" />
               In session until {clock(endOf(session))}
             </p>
-          ) : noLink ? (
+          )}
+          {door === "in" ? null : noLink ? (
             <>
-              <button type="button" className={styles.join} onClick={onChat}>
-                Message {tutorFirst()}
-              </button>
-              <small>This session has no link yet. Ask {tutorFirst()} for it.</small>
+              {/* an outside tutor has no Chat here */}
+              {!session.outside && (
+                <button type="button" className={styles.join} onClick={onChat}>
+                  Message {tutorFirst()}
+                </button>
+              )}
+              <small>
+                This session has no link yet. Ask {session.outside ?? tutorFirst()} for it.
+              </small>
             </>
           ) : (
             <button
@@ -240,6 +265,9 @@ export function Next({
               className={styles.join}
               disabled={door !== "open"}
               onClick={() => {
+                // a double tap opens it once; a call that drops is joined again
+                if (Date.now() - opened.current < TWICE_MS) return;
+                opened.current = Date.now();
                 // the meeting itself, in its own tab (a Zoom link, once the tutor's and the
                 // admin's portals set one on the session)
                 const meeting = meetingOf(session);
@@ -255,11 +283,17 @@ export function Next({
               )}
             </button>
           )}
-          {door === "early" && (
-            <Changes account={account} session={session} now={now} onMove={onMove} />
+          {door === "early" && !session.outside && (
+            <Changes
+              account={account}
+              session={session}
+              now={now}
+              onMove={onMove}
+              onChat={onChat}
+            />
           )}
           {/* a real session never closes on this page, so it never says when it closes */}
-          {door === "open" && !noLink && (now < session.start || !real) && (
+          {door !== "early" && !noLink && (now < session.start || (!real && door === "open")) && (
             <small>
               {now < session.start
                 ? `Starts in ${Math.max(1, Math.ceil((session.start - now) / MIN))} min`
@@ -284,27 +318,29 @@ export function Idle({ now, sky }: { now: number; sky?: Sky }) {
   );
 }
 
-type Kind = "used" | "half" | "left";
+type Kind = "used" | "booked" | "half" | "left";
 /** The most squares drawn: beyond this the rest is said as a number. */
 const MOST = 50;
 
-/** A square for every hour of the package, never one split in two: what is spent (used or booked), then a last half
+/** A square for every hour of the package, never one split in two: what is used, what is booked, then a last half
  *  hour as one dim square, then the free hours. */
-export function squares(left: number, spent: number): Kind[] {
+export function squares(left: number, booked: number, used: number): Kind[] {
   const halves = (n: number) => Math.round(n * 2);
   const free = Math.floor(halves(left) / 2);
   const half = halves(left) % 2;
-  const all = Math.ceil((halves(left) + halves(spent)) / 2);
+  const spent = Math.ceil((halves(left) + halves(booked) + halves(used)) / 2) - free - half;
+  const held = Math.min(spent, Math.ceil(halves(booked) / 2));
   return [
-    ...Array<Kind>(all - free - half).fill("used"),
+    ...Array<Kind>(spent - held).fill("used"),
+    ...Array<Kind>(held).fill("booked"),
     ...Array<Kind>(half).fill("half"),
     ...Array<Kind>(free).fill("left"),
   ];
 }
 
 /** The hours: the student's own character, the number left, and a square for every hour (green
- *  and glowing is free to book, a dim hazy green is the last half hour, clear is used or booked: a
- *  booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
+ *  and glowing is free to book, a dim hazy green is the last half hour, blue is booked and clear is
+ *  used: a booked hour is out of the number beside them too). The squares fit themselves to as many as fifty. A square that changes pops; hours just bought land
  *  one after another. */
 export function Hours({
   left,
@@ -322,7 +358,7 @@ export function Hours({
   onBuy: () => void;
 }) {
   const shown = useCount(left);
-  const units = squares(left, used + booked);
+  const units = squares(left, booked, used);
   const drawn = units.slice(0, MOST);
   const key = drawn.map((kind) => kind[0]).join("");
   const cells = useRef<HTMLDivElement>(null);
@@ -431,41 +467,41 @@ export function Past({
   );
 }
 
+/** Whether the offer is the banner of a wide screen (schedule.module.css). */
+const floats = () => window.matchMedia("(min-width: 960px)").matches;
+
 /** Offered once, on first opening: keep sessions in the family's own calendar. On a wide screen it
- *  is a small banner that slides in at the top right; on a phone it is the first thing on the page.
- *  Declined, the choice lives in Settings, which adds them the same way. */
+ *  is a small banner that slides in at the top right, and the Book card stands below it while it is there; on a
+ *  phone it is the first thing on the page. Declined, the choice lives in Settings, which adds them the same
+ *  way. */
 export function SyncOffer({ sync }: { sync: Sync }) {
   const el = useRef<HTMLDivElement>(null);
   const [said, setSaid] = useState<"apple" | "google" | null>(null);
-  const [wide, setWide] = useState<boolean | null>(null);
-  useEffect(() => {
-    const media = window.matchMedia("(min-width: 960px)");
-    const read = () => setWide(media.matches);
-    read();
-    media.addEventListener("change", read);
-    return () => media.removeEventListener("change", read);
-  }, []);
-  // nothing is synced for a real student yet, so the offer is not made to them (calendar feeds
-  // are being wired in Settings)
-  // a real student's own calendar link; without it there is nothing to offer
+  // a real student's own calendar link. The offer stands in its place while the link is read, so nothing under it
+  // moves when it comes; only one that could not be read takes the offer away
   const real = isReal();
-  const [links, setLinks] = useState<CalendarFeedLinks | null>(null);
+  const [links, setLinks] = useState<CalendarFeedLinks | "failed" | null>(null);
   const asks = real && sync === "ask";
   useEffect(() => {
     if (!asks) return;
     let live = true;
     getCalendarFeedLinks().then(
       (l) => live && setLinks(l),
-      () => undefined
+      () => live && setLinks("failed")
     );
     return () => {
       live = false;
     };
   }, [asks]);
-  const showing = (!real || !!links) && (sync === "ask" || said !== null) && wide !== null;
-  useEffect(() => {
-    if (!showing || !el.current || calm()) return;
-    gsap.fromTo(el.current, wide ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
+  const showing = links !== "failed" && (sync === "ask" || said !== null);
+  const opening = real && links === null;
+  // before the first paint, so it is never seen in its place and then again on its way there
+  useLayoutEffect(() => {
+    const pane = el.current?.parentElement?.querySelector(`:scope > .${styles.pane}`);
+    // once the banner is gone the style sheet says the same
+    const gone = () => void (pane && gsap.set(pane, { clearProps: "marginTop" }));
+    if (!showing || !el.current || calm()) return gone;
+    gsap.fromTo(el.current, floats() ? { x: 60, opacity: 0 } : { y: -12, opacity: 0 }, {
       x: 0,
       y: 0,
       opacity: 1,
@@ -473,12 +509,16 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       ease: "expo.out",
       clearProps: "transform,opacity",
     });
-  }, [showing, wide]);
+    return gone;
+  }, [showing]);
   if (!showing) return null;
   const away = (then: () => void) => {
     if (!el.current || calm()) return then();
+    // the Book card comes up into the banner's place as it leaves
+    const pane = floats() && el.current.parentElement?.querySelector(`:scope > .${styles.pane}`);
+    if (pane) gsap.to(pane, { marginTop: 0, duration: 0.22, ease: "power2.out" });
     gsap.to(el.current, {
-      ...(wide ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
+      ...(floats() ? { x: 80 } : { height: 0, paddingTop: 0, paddingBottom: 0, marginBottom: -12 }),
       opacity: 0,
       // an exit on the out curve, quickly (DESIGN.md 11)
       duration: 0.22,
@@ -494,8 +534,8 @@ export function SyncOffer({ sync }: { sync: Sync }) {
     setSaid(choice);
     window.setTimeout(() => away(() => schedule.sync(choice)), 1700);
   };
-  const body = (
-    <div className={styles.sync} ref={el} data-float={wide || undefined}>
+  return (
+    <div className={styles.sync} ref={el}>
       {said ? (
         <p role="status">
           {said === "apple" ? <AppleCalendarLogo size={22} /> : <GoogleCalendarLogo size={22} />}
@@ -504,11 +544,11 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       ) : (
         <>
           <b>Add sessions to your calendar</b>
-          <button type="button" onClick={() => answer("apple")}>
+          <button type="button" disabled={opening} onClick={() => answer("apple")}>
             <AppleCalendarLogo size={22} />
             Apple Calendar
           </button>
-          <button type="button" onClick={() => answer("google")}>
+          <button type="button" disabled={opening} onClick={() => answer("google")}>
             <GoogleCalendarLogo size={22} />
             Google Calendar
           </button>
@@ -519,6 +559,4 @@ export function SyncOffer({ sync }: { sync: Sync }) {
       )}
     </div>
   );
-  const shell = wide ? document.querySelector(".kp-shell") : null;
-  return shell ? createPortal(body, shell) : body;
 }

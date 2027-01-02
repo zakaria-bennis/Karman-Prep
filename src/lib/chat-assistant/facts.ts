@@ -38,7 +38,7 @@ import { EXAMS_PER_WEEK } from "@/lib/exams/start-rule";
 
 /** How the student portal works (founder's answers, November 2026). */
 export const PORTAL_FACTS = [
-  "Tutors answer chat from 9 AM to 9 PM Central time. Outside those hours an automated assistant answers and the tutor follows up in the morning.",
+  "Tutors answer chat twelve hours a day. Outside those hours an automated assistant answers, the chat says at what hour the tutor is back, and the tutor follows up then.",
   `A full-length practice exam can be started on any day. A student can start at most ${EXAMS_PER_WEEK} in any 7 days, counted from the time each one was started. The placement exam can always be started.`,
   "Cohort and private students take one full-length practice exam every week. They cannot start one on the day of a live class or tutoring session.",
   "A skill has five levels: Not started, Bronze, Silver, Gold, Platinum. The goal is to bring every skill to Platinum. Each skill has its own card in that metal. A skill that was tried but is not Bronze yet is In progress: Bronze takes 3 right in a row. A skill set is 8 questions and can move a skill up one level at a time. A set with fewer than 8 questions cannot raise a level. The Daily 10 lifts a skill to Silver at most. Gold and Platinum are earned in a skill set: 5 right in a row for Gold, 6 for Platinum. The first miss in the Daily 10 on a Silver, Gold or Platinum skill puts its level at risk; a miss the next time that skill comes up there moves it down one, never below Bronze, and a right answer clears the warning.",

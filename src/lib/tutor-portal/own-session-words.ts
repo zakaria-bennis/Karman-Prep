@@ -1,5 +1,9 @@
 // What an outside tutor is told about who hears of a change to a session of their own. Pure.
 
+/** Said when a session is no longer as the page shows it: changed on another page, which then reads them again. */
+export const NOT_FOUND = "That session wasn't found.";
+export const CHANGED = "This session has changed. Close this and look at your Schedule again.";
+
 /** Kept in the mail log for each session whose move the family was emailed about, so a cancel right after is told too. */
 export const movedKey = (sessionId: string) => `own-moved:${sessionId}`;
 
@@ -13,7 +17,7 @@ export interface Hears {
   student: boolean;
   parents: "sent" | "none" | "off";
 }
-export type OwnMails = Record<"added" | "canceled" | "missed", Hears>;
+export type OwnMails = Record<"added" | "canceled" | "missed" | "moved", Hears>;
 
 /** "Leo and the parents get an email about it." */
 export function hearsLine({ student, parents }: Hears, first: string): string {

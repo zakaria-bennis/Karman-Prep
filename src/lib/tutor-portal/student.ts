@@ -3,9 +3,14 @@
 // tutor's own sessions, notes and homework with them. The caller has checked mayTeach first.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { livedZone } from "@/lib/mail/session-at";
+import { withClosed } from "@/lib/attendance/closed";
 import { withAttendance } from "@/lib/attendance/read";
+import { runsOver } from "@/lib/bookings/join-window";
 import { notTaught } from "@/lib/attendance/rules";
+import { withoutRegistrant } from "@/lib/integrations/zoom/url";
 import { createAdminClient } from "@/lib/supabase/server";
+import { CLASS_TIERS } from "@/lib/tutor-pay/class-rules";
 import { EMAIL_ON } from "@/lib/integrations/resend/client";
 import { loadStudentSummary } from "@/lib/portal/student-summary";
 import { dayKey } from "@/lib/student/streak";
@@ -16,17 +21,28 @@ import { keptStatuses } from "./own-status-kept";
 import { loadExamMisses } from "./exam-misses";
 import { finishedSets } from "./finished-sets";
 import { finishedAt } from "./homework-done";
+import { settersSeen } from "./homework-seen";
 import { examGlance, startPlan, type PlanItem } from "./brief";
 import { loadFindings } from "./findings-server";
 import { loadFlagged } from "./flagged";
 import { dayIn } from "./paged";
-import { buildBrief, focusFrom, noteDue, trackFor, type BriefAnswer } from "./rules";
+import { firstNameOr, fullNameOr } from "./person-name";
+import {
+  buildBrief,
+  focusFrom,
+  LISTED_DAYS,
+  noteDue,
+  satDateOf,
+  trackFor,
+  type BriefAnswer,
+} from "./rules";
 import type { ExamResult } from "@/lib/exams/result";
 import { scoredResult } from "@/lib/exams/scored-result";
 import { isExam } from "@/lib/portal/still-missed";
 import { readSatDates } from "@/lib/student/sat-dates";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import type { HomeworkRow, StudentView, Track } from "./types";
+import { weeksOf } from "./weeks";
 import { personalZoomLinks } from "./zoom-links";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -58,14 +74,17 @@ type Booking = {
 export async function loadStudentView(
   caller: TutorCaller,
   clerkId: string,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  /** With the words of the questions they missed, which only the page that goes through them shows: for a
+   *  student with much work they are megabytes. */
+  { words = false }: { words?: boolean } = {}
 ): Promise<StudentView | null> {
   const d = db();
   const [summary, person] = await Promise.all([
-    loadStudentSummary(clerkId),
+    loadStudentSummary(clerkId, { light: !words }),
     d
       .from("users")
-      .select("id, first_name, last_name, email, sat_test_date, time_zone")
+      .select("id, first_name, last_name, sat_test_date, time_zone")
       .eq("clerk_id", clerkId)
       .maybeSingle()
       .then(
@@ -74,7 +93,6 @@ export async function loadStudentView(
             id: string;
             first_name: string | null;
             last_name: string | null;
-            email: string | null;
             sat_test_date: string | null;
             time_zone: string | null;
           } | null
@@ -82,11 +100,8 @@ export async function loadStudentView(
   ]);
   if (!summary || !person) return null;
   const userId = person.id;
-  const name =
-    [person.first_name, person.last_name].filter(Boolean).join(" ") ||
-    person.email?.split("@")[0] ||
-    "Student";
-  const first = person.first_name?.trim() || name.split(" ")[0];
+  const name = fullNameOr(person, "Student");
+  const first = firstNameOr(person, "Student");
 
   // their class, only when this tutor leads it (access.ts, leadsClass)
   let inClass = d
@@ -97,6 +112,14 @@ export async function loadStudentView(
   if (caller.role !== "admin")
     inClass = inClass.eq("cohorts.tutor_user_id", caller.userId).is("cohorts.archived_at", null);
 
+  const setters = settersSeen(caller, userId);
+  const homeworkOf = d
+    .from("tutor_homework")
+    .select(
+      "id, title, kind, target_id, due_on, status, completed_at, created_at, assigned_by_user_id"
+    )
+    .eq("student_user_id", userId)
+    .neq("status", "cancelled");
   const [
     membership,
     bookings,
@@ -126,6 +149,7 @@ export async function loadStudentView(
             .eq("tutor_id", caller.userId)
             // Private sessions only; a class's sessions are read from the class below
             .is("cohort_id", null)
+            .not("plan_tier", "in", CLASS_TIERS)
             .neq("status", "cancelled")
             .order("scheduled_start")
         )
@@ -141,13 +165,7 @@ export async function loadStudentView(
       created_at: string;
       assigned_by_user_id: string;
     }>(
-      d
-        .from("tutor_homework")
-        .select(
-          "id, title, kind, target_id, due_on, status, completed_at, created_at, assigned_by_user_id"
-        )
-        .eq("student_user_id", userId)
-        .neq("status", "cancelled")
+      (setters ? homeworkOf.in("assigned_by_user_id", setters) : homeworkOf)
         .order("created_at", { ascending: false })
         .limit(60)
     ),
@@ -247,14 +265,15 @@ export async function loadStudentView(
   const links = await personalZoomLinks(d, [
     caller.userId,
     ...(lessons ?? []).map((s) => s.tutor_id),
-  ]).catch(() => new Map<string, string>());
+  ]);
   let held: Held[] = (await withAttendance(d, bookings, nowMs)).map((b) => ({
     id: b.id,
     start: b.scheduled_start,
     end: b.scheduled_end,
     status: b.status,
     sent: !!b.recap_email_sent,
-    join: b.zoom_start_url ?? b.zoom_join_url ?? links.get(caller.userId) ?? null,
+    join:
+      b.zoom_start_url ?? withoutRegistrant(b.zoom_join_url) ?? links.get(caller.userId) ?? null,
   }));
   if (own)
     held = own.map((s) => ({
@@ -285,7 +304,36 @@ export async function loadStudentView(
   );
   const past = held.filter((h) => Date.parse(h.end) <= nowMs);
   const last = past.at(-1) ?? null;
-  const next = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  const coming = held.find((h) => Date.parse(h.end) > nowMs && h.status === "scheduled") ?? null;
+  // one that runs past its end is still the one to join, until its tutor ends it or the next has begun
+  const [late] = (
+    await withClosed(
+      d,
+      held
+        .filter(
+          (h) =>
+            runsOver(Date.parse(h.end), nowMs) &&
+            h.status === "scheduled" &&
+            (lessons !== null || !h.sent)
+        )
+        .map((h) => ({
+          ...h,
+          kind: own ? "own" : lessons ? "class" : "private",
+          cohortId: lessons ? membership : null,
+        })),
+      nowMs
+    )
+  ).filter((h) => !h.closed);
+  const next = late && !(coming && Date.parse(coming.start) <= nowMs) ? late : coming;
+  const ahead = own?.find((s) => !s.missed && Date.parse(s.start) > nowMs);
+  // one its tutor ended, with the time it was booked for not past
+  const ended = held.find(
+    (h) =>
+      h.status === "scheduled" &&
+      !h.sent &&
+      Date.parse(h.end) <= nowMs &&
+      bookings.some((b) => b.id === h.id && Date.parse(b.scheduled_end) > nowMs)
+  );
   const booked = next && bookings.find((b) => b.id === next.id);
   const asked =
     booked && (booked.work_on?.length || booked.note)
@@ -385,15 +433,16 @@ export async function loadStudentView(
         satDays.map((x) => x.test_date),
         nowMs
       ),
-      chosen: satHeld?.chosen ?? (person.sat_test_date ? [person.sat_test_date.slice(0, 10)] : []),
+      chosen: satHeld?.chosen ?? [satDateOf(person.sat_test_date, nowMs)].filter((x) => x !== null),
     },
     plan: startPlan(saved[0]?.items ?? null, focus),
-    weeks: summary.weeks,
+    weeks: weeksOf(student, new Date(nowMs)),
     brief,
     promised: lastPromise,
     homework: work,
     notes: notes.map((n) => ({ at: n.created_at, body: n.body })),
     last: last ? { id: last.id, at: last.start } : null,
+    ...(ended && { ended: ended.id }),
     next: next
       ? {
           id: next.id,
@@ -406,6 +455,8 @@ export async function loadStudentView(
     ...(parentEmail
       ? {
           code: {
+            next: ahead ? { id: ahead.id, start: ahead.start, end: ahead.end } : null,
+            zone: livedZone(person.time_zone),
             parentEmail: parentEmail[0]?.parent_email ?? "",
             sends: EMAIL_ON,
             zoom: !!zoom?.writes,
@@ -428,7 +479,11 @@ export async function loadStudentView(
         ? past
             .filter((p) => {
               const left = noteDue(p.end, p.sent, nowMs);
-              return left !== null && left > -7 * 86_400_000 && !notTaught(p.status);
+              return (
+                left !== null &&
+                Date.parse(p.end) > nowMs - LISTED_DAYS * 86_400_000 &&
+                !notTaught(p.status)
+              );
             })
             .map((p) => ({ id: p.id, end: p.end }))
         : [],

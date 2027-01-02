@@ -3,14 +3,16 @@
 // Questions in Chat (founder, 2026-11-16).
 //   QuestionPicker   the student's bookmarked and flagged questions as a grid, each card saying its
 //                    skill, its side of the test, where it was met, and how it begins, with a row
-//                    of sorts over them. Pressing one chooses it; pressing anywhere outside, or
-//                    Escape, leaves without choosing.
+//                    of sorts over them. Pressing one chooses it; Close, pressing anywhere outside,
+//                    or Escape leaves without choosing.
 //   QuestionView     a question sent in a chat, opened to the whole screen with its choices, so
-//                    the people in the chat can work on it together. Anywhere outside, or Escape,
-//                    closes it.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+//                    the people in the chat can work on it together. Close, anywhere outside, or
+//                    Escape closes it.
+//   PhotoView        a photo sent in a chat, opened the same way.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import MathText from "@/components/learn/MathText";
+import { useBoxFocus } from "./boxFocus";
 import { BROUGHT, type Shared } from "./chatStore";
 import { fromReal, isWhole, wordsOf, type Asked, type Listed } from "./mistakeLogData";
 import { UNREAD_WORDS } from "./DidntLoad";
@@ -64,14 +66,18 @@ function sharedOf(student: Student, q: Asked): Shared {
   };
 }
 
-/** Escape leaves. */
-const useEscape = (leave: () => void) =>
+/** Escape leaves, and the keyboard is in the box until then. */
+const useBox = (leave: () => void) => {
+  const box = useRef<HTMLDivElement>(null);
+  useBoxFocus(box);
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && leave();
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  return box;
+};
 
 /** Over the whole screen: drawn at the top of the portal's frame, not inside the chat's own pane
  *  (glass keeps what is "fixed" inside itself). */
@@ -80,11 +86,18 @@ const Whole = ({ children }: { children: ReactNode }) => {
   return frame ? createPortal(children, frame) : null;
 };
 
-/** The way out for a screen reader on a phone, which has no Escape and cannot press outside. Never
- *  seen, and no Tab stop. */
-const Close = ({ onLeave }: { onLeave: () => void }) => (
-  <button type="button" className={styles.hidden} tabIndex={-1} onClick={onLeave}>
-    Close
+/** The way out that can be seen: a phone has no Escape, and little of the page shows outside. */
+const Close = ({ onLeave, first }: { onLeave: () => void; first?: boolean }) => (
+  <button
+    type="button"
+    className={styles.close}
+    aria-label="Close"
+    data-start={first}
+    onClick={onLeave}
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M7 7l10 10M17 7L7 17" />
+    </svg>
   </button>
 );
 
@@ -113,7 +126,7 @@ export function QuestionPicker({
   onLeave: () => void;
 }) {
   const [sort, setSort] = useState<(typeof SORTS)[number]>("All");
-  useEscape(onLeave);
+  const box = useBox(onLeave);
   // the design page brings made-up questions; a signed-in student only their own
   const real = usePortalData();
   // the student's past sittings follow the first screen (portalData.tsx)
@@ -147,6 +160,7 @@ export function QuestionPicker({
       <div className={styles.screen} onClick={onLeave}>
         <div
           className={styles.sheet}
+          ref={box}
           role="dialog"
           aria-modal="true"
           aria-label="Your questions"
@@ -168,6 +182,7 @@ export function QuestionPicker({
                 </button>
               ))}
             </div>
+            <Close onLeave={onLeave} />
           </header>
           {(shown.length === 0 || unread) && (
             <p className={styles.none}>
@@ -176,7 +191,7 @@ export function QuestionPicker({
                 : coming
                   ? "Loading your questions"
                   : sort === "All"
-                    ? "No bookmarked questions yet"
+                    ? "No bookmarked or flagged questions yet"
                     : "None here yet"}
             </p>
           )}
@@ -193,7 +208,29 @@ export function QuestionPicker({
               </li>
             ))}
           </ul>
-          <Close onLeave={onLeave} />
+        </div>
+      </div>
+    </Whole>
+  );
+}
+
+/** As large as it is, or as wide as the screen leaves: a long one scrolls. */
+export function PhotoView({ src, onLeave }: { src: string; onLeave: () => void }) {
+  const box = useBox(onLeave);
+  return (
+    <Whole>
+      <div className={styles.screen} onClick={onLeave}>
+        <div
+          className={styles.whole}
+          ref={box}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Close onLeave={onLeave} first />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.photo} src={src} alt="Photo" />
         </div>
       </div>
     </Whole>
@@ -201,17 +238,19 @@ export function QuestionPicker({
 }
 
 export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void }) {
-  useEscape(onLeave);
+  const box = useBox(onLeave);
   return (
     <Whole>
       <div className={styles.screen} onClick={onLeave}>
         <div
           className={styles.whole}
+          ref={box}
           role="dialog"
           aria-modal="true"
           aria-label={q.skill}
           onClick={(e) => e.stopPropagation()}
         >
+          <Close onLeave={onLeave} />
           <p className={styles.where}>
             <b>{q.skill}</b>
             <span>
@@ -230,7 +269,6 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
             ))}
           </ol>
           <p className={styles.hint}>The answer isn&rsquo;t shown here.</p>
-          <Close onLeave={onLeave} />
         </div>
       </div>
     </Whole>

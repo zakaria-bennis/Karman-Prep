@@ -216,21 +216,6 @@
   overflow: hidden;
 }
 
-.sync[data-float] {
-  position: fixed;
-  z-index: 7;
-  top: max(16px, env(safe-area-inset-top));
-  right: 16px;
-  width: 280px;
-  border-radius: 24px;
-  /* it floats over the page, so it is thicker glass than the panes under it */
-  background: color-mix(in srgb, var(--glass) 55%, var(--paper, #fbf6ee));
-}
-
-:global([data-kp-mode="dark"]) .sync[data-float] {
-  --paper: #171a2a;
-}
-
 .sync > b {
   padding: 0 2px 2px;
   font-size: 15px;
@@ -282,7 +267,53 @@
   flex: none;
 }
 
+/* the banner stands at the top right and scrolls with the page; the Book card begins below it while it is
+   there, so it covers nothing */
+@media (min-width: 960px) {
+  .schedule {
+    position: relative;
+  }
+
+  .sync {
+    --paper: #fbf6ee;
+
+    position: absolute;
+    z-index: 7;
+    top: -58px;
+    /* the screen's corner, also where the screen is wider than the page (.main) */
+    right: calc(-8px - max(0px, 100vw / var(--text-k, 1) - 1696px));
+    width: 280px;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--glass) 55%, var(--paper));
+  }
+
+  :global([data-kp-mode="dark"]) .sync {
+    --paper: #171a2a;
+  }
+
+  .schedule:has(> .sync) > .pane {
+    margin-top: 154px;
+  }
+}
+
 /* ---- the next session: the whole card is a painting of the sky at its time ---- */
+.cards {
+  display: contents;
+}
+
+/* one still being held, and the next one begun: both in the one place */
+.cards:has(> :nth-child(2)) {
+  grid-area: next;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cards > :nth-child(1):not(:only-child),
+.cards > :nth-child(2) {
+  grid-area: auto;
+}
+
 .next {
   grid-area: next;
   position: relative;
@@ -323,6 +354,7 @@
    however they wrap, on a phone as on a desk) keeps them clear on the palest sky, and fades out
    above them */
 .over {
+  container-type: inline-size;
   position: relative;
   display: grid;
   gap: 6px;
@@ -399,7 +431,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px;
   margin-top: 10px;
   text-shadow: none;
 }
@@ -416,7 +448,7 @@
   align-items: center;
   gap: 8px;
   height: 48px;
-  padding: 0 26px;
+  padding: 0 18px;
   border-radius: 12px;
   background: var(--go);
   color: var(--on-go);
@@ -473,7 +505,6 @@
 }
 
 .acts .changes small,
-.acts .rule,
 .acts .ask p {
   flex-basis: 100%;
   margin: 0;
@@ -488,7 +519,6 @@
   color: #fffdf8;
 }
 
-.rule,
 .changes small,
 .ask p {
   color: var(--soft);
@@ -533,6 +563,7 @@
 /* ---- the pane: booking, or a past session ---- */
 .pane {
   grid-area: pane;
+  scroll-margin-top: 12px;
   padding: 16px;
   min-width: 0;
 }
@@ -602,9 +633,9 @@
   }
 }
 
-/* on a phone Join has the card's whole width, and Move and Cancel share the row under it, so
+/* on a narrow card Join has its whole width, and Move and Cancel share the row under it, so
    Cancel never drops to a row of its own */
-@media (max-width: 520px) {
+@container (max-width: 360px) {
   .schedule .acts .join {
     flex: 1 1 100%;
     justify-content: center;

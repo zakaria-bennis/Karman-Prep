@@ -41,6 +41,7 @@ import { practiceOver } from "../classPractice";
 import { takeNew, useGenerated } from "./useGenerated";
 import { useReadyEnd } from "./useReadyEnd";
 import { useUnsent } from "./useUnsent";
+import { joinView } from "@/lib/assembler/join-view";
 import type { RunReview, RunView } from "@/lib/assembler/run-types";
 import { useRunHints } from "@/components/quiz-flows/use-run-hints";
 import type { NoteSignals } from "@/lib/quiz/signals";
@@ -158,6 +159,7 @@ function InstantPlay({
         answer,
         seconds: time.seconds(at),
         usedHint: hints.used(questionId),
+        have: questions.length,
       });
       // nothing was refused: the same answer may go through, so the question stays
       if (!saved.ok && saved.passing) return unsent.missed(currentIndex, at, saved.error);
@@ -171,7 +173,7 @@ function InstantPlay({
       const graded = saved.value;
       if (isClose(graded)) return "close";
       setExtra((old) => ({ ...old, [questionId]: graded.review }));
-      setAfter(graded.view);
+      setAfter(joinView(shown, graded.view));
       keepFeedback(shown.id, questionId);
     } catch {
       unsent.missed(currentIndex, at);

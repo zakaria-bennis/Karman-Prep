@@ -2,6 +2,7 @@ import "server-only";
 /* The recordings of a student who is being deleted: our copies go at once. What Zoom still has is deleted by the
  * hourly job (./hour.ts), which copies nothing for a deleted account. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { missingTable } from "./read";
 import { fileOf, recordingStore, type RecordingStore } from "./store";
 
@@ -28,9 +29,12 @@ export async function copiesOf(
   students: readonly string[]
 ): Promise<{ id: string; parts: unknown[] }[]> {
   const out: { id: string; parts: unknown[] }[] = [];
-  const bookings = await db.from("bookings").select("id").in("student_id", students);
-  if (bookings.error) throw new Error(`recordings: ${bookings.error.message}`);
-  const ids = ((bookings.data ?? []) as { id: string }[]).map((b) => b.id);
+  const bookings = await readByIds(students, (some) =>
+    readAll<{ id: string }>((from, to) =>
+      db.from("bookings").select("id").in("student_id", some).order("id").range(from, to)
+    )
+  );
+  const ids = bookings.map((b) => b.id);
   for (let i = 0; i < ids.length; i += 100) {
     const { data, error } = await db
       .from("session_recordings")

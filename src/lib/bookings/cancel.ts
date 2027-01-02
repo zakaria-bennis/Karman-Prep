@@ -19,6 +19,7 @@ import { releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
 import { roleOn } from "./canceled-by";
 import { emailCanceled } from "./emails";
 import { emailOrReport } from "./email-or-report";
+import { holdAndTell } from "./pay-held";
 import { recordChange } from "./state";
 
 /** How long a decision stands while Cal is told. Past it, a cancel Cal reports was made on Cal. */
@@ -94,6 +95,7 @@ export async function carryOutCancel(
     toStart: null,
     byUserId: c.by,
   });
+  await holdAndTell(db, { ...booking, ...updated }, "canceled");
   const by = await roleOn(db, booking, c.by);
   await emailOrReport(booking, "canceled", (people) =>
     emailCanceled({ ...booking, ...updated }, people, timeZone, {

@@ -6,8 +6,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Done } from "@/app/tutor/_portal/actions";
+import { begun } from "@/lib/attendance/rules";
+import { within } from "@/lib/quiz/hand-in";
 import { createAdminClient } from "@/lib/supabase/server";
 import { ownsBooking, tutorCaller, tutorWriter } from "./access";
+import { DRAFT_MS } from "./ai";
 import { firefliesNear } from "./fireflies";
 import { ownTranscript } from "./own-sessions";
 import { writeOwnStatus } from "./own-status";
@@ -47,6 +50,8 @@ export async function draftFor(input: Of<"draft">): Promise<Done<StatusDraft>> {
   if (!caller) return { ok: false, error: "Sign in as a tutor to see this." };
   const booking = await mineToReport(caller, input.bookingId);
   if (!booking) return { ok: false, error: NOT_YOURS };
+  if (!begun(booking.start, Date.now()))
+    return { ok: false, error: "The status is written once the session has begun." };
   const draft = await buildStatusDraft(
     caller,
     input.bookingId,
@@ -113,10 +118,13 @@ export async function ownStatusFor(input: Of<"own">): Promise<Done<OwnWritten>> 
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   if (caller.kind !== "affiliate") return { ok: true, value: { text: null, heard: false } };
-  const text = await writeOwnStatus(caller, input.sessionId).catch((e: unknown) => {
+  const until = Date.now() + DRAFT_MS;
+  const text = await writeOwnStatus(caller, input.sessionId, until).catch((e: unknown) => {
     console.error("[tutor] a status was not written:", e instanceof Error ? e.name : "unknown");
     return null;
   });
-  const heard = text !== null || !!(await ownTranscript(caller.userId, input.sessionId));
+  // one that is kept is read in a moment; Zoom is not waited for again
+  const kept = () => within(ownTranscript(caller.userId, input.sessionId), 2_000, null);
+  const heard = text !== null || !!(await kept());
   return { ok: true, value: { text, heard } };
 }

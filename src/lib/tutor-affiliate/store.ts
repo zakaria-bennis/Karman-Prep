@@ -2,14 +2,15 @@
 // Tutor affiliate plan — Supabase implementation of AffiliateStore.
 // Service role only: callers must have checked identity first
 // (see ./server.ts). Invariants live in the database
-// (20261108043000_tutor_affiliate.sql); this file maps its
-// errors back to typed ones.
+// (20261108043000_tutor_affiliate.sql, 20270101093000_tutor_code_join.sql);
+// this file maps its errors back to typed ones.
 // ============================================================
 
 import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
+  CodeRetiredError,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -229,35 +230,45 @@ export const supabaseAffiliateStore: AffiliateStore = {
     return data ? toLink(data as LinkRow) : null;
   },
 
-  async tutorRemovedStudentFromCode(studentUserId, codeId) {
+  async tutorRemovedStudentSince(studentUserId, code) {
     const { data, error } = await db()
       .from("tutor_affiliate_redemptions")
       .select("id")
       .eq("student_user_id", studentUserId)
-      .eq("code_id", codeId)
+      .eq("affiliate_id", code.affiliateId)
       .in("removed_by", ["tutor", "admin"])
+      .gt("removed_at", code.createdAt)
       .limit(1);
     fail(error);
     return (data ?? []).length > 0;
   },
 
-  async insertLink(input) {
-    const { data, error } = await db()
-      .from("tutor_affiliate_redemptions")
-      .insert({
-        affiliate_id: input.affiliateId,
-        code_id: input.codeId,
-        student_user_id: input.studentUserId,
-        redeemed_at: input.at,
-      })
-      .select(LINK_COLUMNS)
-      .single();
+  async join(input) {
+    const { data, error } = await db().rpc("tutor_affiliate_join", {
+      p_student_user_id: input.studentUserId,
+      p_code_id: input.codeId,
+      p_leaves: input.leavesLinkId,
+    });
+    if (error?.message?.includes("tutor_affiliate_code_retired")) throw new CodeRetiredError();
     if (error?.message?.includes("tutor_affiliate_seat_limit_reached")) {
       throw new SeatLimitReachedError();
     }
     if (error?.code === "23505") throw new StudentAlreadyLinkedError();
     fail(error);
-    return toLink(data as LinkRow);
+    const row = (Array.isArray(data) ? data[0] : data) as LinkRow | undefined;
+    if (!row) throw new Error("That didn't go through. Try again in a minute.");
+    return toLink(row);
+  },
+
+  async cancelSessionsAhead(tutorUserId, studentUserId, at) {
+    const { error } = await db()
+      .from("tutor_own_sessions")
+      .update({ canceled_at: at })
+      .eq("tutor_user_id", tutorUserId)
+      .eq("student_user_id", studentUserId)
+      .gt("starts_at", at)
+      .is("canceled_at", null);
+    fail(error);
   },
 
   async endLink(linkId, removedBy, at) {

@@ -70,5 +70,5 @@ export default async function TutorTourDevPage({
     tour: p.data.tour,
     now: new Date().toISOString(),
   };
-  return <TutorPortal data={data} />;
+  return <TutorPortal data={data} sample />;
 }

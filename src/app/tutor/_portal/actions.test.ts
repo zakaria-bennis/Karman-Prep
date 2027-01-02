@@ -3,6 +3,7 @@
 // any of these cases.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const rows = vi.hoisted(() => ({ hw: null as unknown }));
 const writes = vi.hoisted(() => ({ insert: vi.fn(), update: vi.fn(), upsert: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => {
@@ -22,7 +23,7 @@ vi.mock("@/lib/supabase/server", () => {
     "lte",
   ])
     chain[k] = vi.fn(self);
-  chain.maybeSingle = vi.fn(async () => ({ data: null, error: null }));
+  chain.maybeSingle = vi.fn(async () => ({ data: rows.hw, error: null }));
   chain.insert = (...a: unknown[]) => (writes.insert(...a), Promise.resolve({ error: null }));
   chain.update = (...a: unknown[]) => (writes.update(...a), chain);
   chain.upsert = (...a: unknown[]) => (writes.upsert(...a), Promise.resolve({ error: null }));
@@ -37,7 +38,6 @@ vi.mock("@/lib/tutor-portal/access", () => ({
   leadsClass: vi.fn(),
   ownsBooking: vi.fn(),
 }));
-vi.mock("@/lib/tutor-portal/student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@/lib/tutor-portal/assign", () => ({
   assignPeople: vi.fn(),
   loadAssignView: vi.fn(),
@@ -59,7 +59,6 @@ import {
 import { keepProOpen } from "@/lib/student/keep-pro-open";
 import { saveSatDates } from "@/lib/student/sat-dates";
 import { loadClassView } from "@/lib/tutor-portal/class";
-import { loadStudentView } from "@/lib/tutor-portal/student";
 import { resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
 import {
   actionAnswerFlag,
@@ -67,7 +66,6 @@ import {
   actionAssignClass,
   actionCancelHomework,
   actionClassView,
-  actionStudentView,
 } from "./actions";
 import {
   actionKeepPro,
@@ -110,11 +108,9 @@ const nothingWritten = () => {
 describe("refusals", () => {
   it("refuses everyone who is not a tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
-    expect((await actionStudentView({ clerkId: "s1" })).ok).toBe(false);
     expect((await actionAssign({ studentClerkId: "s1", skillIds: [SKILL], dueOn: later })).ok).toBe(
       false
     );
-    expect(loadStudentView).not.toHaveBeenCalled();
     nothingWritten();
   });
 
@@ -140,18 +136,13 @@ describe("refusals", () => {
   });
 
   it("refuses a student who is not this tutor's", async () => {
-    expect(await actionStudentView({ clerkId: "someone-else" })).toEqual({
-      ok: false,
-      error: "This student isn't one of yours.",
-    });
     expect(
       await actionAssign({ studentClerkId: "someone-else", skillIds: [SKILL], dueOn: later })
-    ).toMatchObject({ ok: false });
+    ).toMatchObject({ ok: false, error: "This student isn't one of yours." });
     expect((await actionSaveNote({ studentClerkId: "someone-else", body: "x" })).ok).toBe(false);
     expect(
       (await actionSaveStudentDates({ studentClerkId: "someone-else", dates: ["2027-03-06"] })).ok
     ).toBe(false);
-    expect(loadStudentView).not.toHaveBeenCalled();
     expect(saveSatDates).not.toHaveBeenCalled();
     nothingWritten();
   });
@@ -227,6 +218,36 @@ describe("refusals", () => {
       ok: false,
       error: expect.stringMatching(/isn't active/),
     });
+    nothingWritten();
+  });
+
+  it("tells an outside tutor it is the plan, never that their own student isn't theirs", async () => {
+    const outside = { ...tutor, role: "affiliate_tutor", kind: "affiliate" } as const;
+    vi.mocked(tutorCaller).mockResolvedValue(outside);
+    vi.mocked(tutorWriter).mockResolvedValue(outside);
+    const rights = (allowed: boolean) =>
+      vi.mocked(resolveAffiliateManagement).mockResolvedValue({
+        allowed,
+        capabilities: new Set(["remove"]),
+        access: "lapsed",
+        link: null,
+        student: null,
+      });
+    const all = async () => {
+      rows.hw = { assigned_by_user_id: outside.userId, student: { clerk_id: "s1" } };
+      const said = [
+        await actionCancelHomework({ id: ID }),
+        await actionAssign({ studentClerkId: "s1", skillIds: [SKILL], dueOn: later }),
+        await actionSaveNote({ studentClerkId: "s1", body: "x" }),
+        await actionSaveStudentDates({ studentClerkId: "s1", dates: ["2027-03-06"] }),
+      ];
+      rows.hw = null;
+      return said.map((r) => (r.ok ? "done" : r.error));
+    };
+    rights(true);
+    expect(new Set(await all())).toEqual(new Set(["Your Tutor affiliate plan isn't active."]));
+    rights(false);
+    expect(new Set(await all())).toEqual(new Set(["This student isn't one of yours."]));
     nothingWritten();
   });
 

@@ -4,10 +4,14 @@
 // are, and one parent's chat open beside the list. It looks as every chat there does (chat.module.css).
 import { useCallback, useEffect, useRef, useState } from "react";
 import chat from "@/app/dashboard/student/_portal/chat.module.css";
+import { FullWords } from "@/app/dashboard/student/_portal/ChatFull";
+import { drafts } from "@/app/dashboard/student/_portal/chatStore";
+import { unsent } from "@/app/dashboard/student/_portal/chatUnsent";
+import { useChatScroll } from "@/app/dashboard/student/_portal/useChatScroll";
 import kit from "@/components/portal-kit/kit.module.css";
-import { KIND_LABEL } from "@/lib/parent/messages-model";
-import type { TutorFamily, TutorParentLine } from "@/lib/tutor-parent/model";
+import { MISSES, type TutorFamily, type TutorParentLine } from "@/lib/tutor-parent/model";
 import { familyKey } from "./go";
+import { toNewRows } from "./keptFocus";
 import { actionParentChat, actionSettleParent, actionWriteParent } from "./parent-actions";
 import { Face, clock, dayAt, dayWord, useTutor } from "./tutorData";
 import { useQuietRefresh } from "./useQuietRefresh";
@@ -17,6 +21,8 @@ import s from "./parentChat.module.css";
 const SHOWN = 4;
 /** How often an open chat looks for new words. */
 const LOOK_MS = 20_000;
+/** What one message can hold (lib/parent/messages-model.ts). */
+const MOST = 4000;
 
 export const parentOf = (f: TutorFamily) => `${f.student}\u2019s parent`;
 
@@ -66,7 +72,10 @@ export function ParentRows({
           type="button"
           className={`${kit.quiet} ${s.more}`}
           aria-expanded={all}
-          onClick={() => setAll(!all)}
+          onClick={(e) => {
+            if (!all) toNewRows(e);
+            setAll(!all);
+          }}
         >
           {all ? "Show fewer" : `Show all ${families.length}`}
         </button>
@@ -85,12 +94,23 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
   const refresh = useQuietRefresh();
   const [lines, setLines] = useState<TutorParentLine[] | null>(null);
   const [waiting, setWaiting] = useState(false);
-  const [draft, setDraft] = useState("");
+  // what is being written stays over another chat or a reload, as in every chat here
+  const mine = `parent:${familyKey(family)}`;
+  const [draft, write] = useState(() => drafts.get(mine) ?? "");
+  const setDraft = (words: string) => {
+    drafts.set(mine, words);
+    write(words);
+    unsent.keep();
+  };
+  const read = lines !== null;
+  useEffect(() => {
+    if (read) write((now) => now || (drafts.get(mine) ?? ""));
+  }, [read, mine]);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   /** Why the last press didn't go through: it stays while the chat is read again. */
   const [failed, setFailed] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
   const { parentId, studentId } = family;
 
   const look = useCallback(async () => {
@@ -112,9 +132,15 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       document.removeEventListener("visibilitychange", again);
     };
   }, [look]);
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [lines?.length]);
+  // at the newest message, also when the window changes; one who has scrolled up to read is left there
+  const { onScroll } = useChatScroll(flow, {
+    id: familyKey(family),
+    first: lines?.[0]?.id,
+    last: lines?.at(-1)?.id,
+    sending: lines?.at(-1)?.from === "tutor",
+    stir: "",
+    more: false,
+  });
 
   const press = async (go: () => Promise<{ ok: boolean; error?: string }>, then?: () => void) => {
     if (busy) return;
@@ -134,12 +160,12 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       void press(
         () => actionWriteParent({ parentId, studentId, body }),
         // what was typed while it was on its way stays
-        () => setDraft((now) => (now.trim() === body ? "" : now))
+        () => (drafts.get(mine) ?? "").trim() === body && setDraft("")
       );
   };
 
   return (
-    <section className={chat.thread} aria-label={family.parent}>
+    <section className={chat.thread} aria-label={family.parent} tabIndex={-1}>
       <header>
         <Face name={family.parent} />
         <p>
@@ -157,7 +183,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
           </button>
         )}
       </header>
-      <div className={chat.flow}>
+      <div className={chat.flow} ref={flow} onScroll={onScroll}>
         {lines === null && !problem && (
           <p className={chat.note} role="status">
             Loading
@@ -172,11 +198,11 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
               {(!before || Date.parse(l.at) - Date.parse(before.at) > 45 * 60_000) && (
                 <p className={chat.stamp}>{dayAt(l.at)}</p>
               )}
-              <div className={chat.row}>
+              <div className={chat.row} data-msg>
                 <p className={`${chat.bubble} ${s.said}`}>
                   {l.kind === "miss_class" && (
                     <b>
-                      {KIND_LABEL.miss_class}
+                      {MISSES}
                       {l.sessionStartsAt && `, ${dayAt(l.sessionStartsAt)}`}
                     </b>
                   )}
@@ -189,7 +215,6 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
             </div>
           );
         })}
-        <div ref={end} />
       </div>
       {(failed ?? problem) && (
         <p className={chat.closed} role="alert">
@@ -198,6 +223,7 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
       )}
       {!readOnly && (
         <footer>
+          <FullWords words={draft} max={MOST} />
           <form
             className={chat.write}
             onSubmit={(e) => {
@@ -206,10 +232,10 @@ export function ParentTalk({ family }: { family: TutorFamily }) {
             }}
           >
             <textarea
-              className={`${chat.field} ${s.field}`}
+              className={chat.field}
               rows={1}
               value={draft}
-              maxLength={4000}
+              maxLength={MOST}
               placeholder="Message"
               aria-label="Message"
               onChange={(e) => setDraft(e.target.value)}

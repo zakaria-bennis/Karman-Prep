@@ -6,14 +6,18 @@ import "server-only";
  *   missed        the hour is used, the tutor is paid in full, and the family is told (mail/runs, parent alerts).
  *   tutor_absent  the family keeps the hour, the tutor is not paid, and the founder is told on Today.
  *   unclear       nobody is charged or paid, and it waits on the founder's Today.
- * A class is only marked held or missed: it uses no hours, and the tutor takes its attendance.
+ * A class on a student's own calendar is only marked held or missed: it uses no hours. Classes and workshops
+ * themselves are in ./rooms.ts.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
 import { consumeTokenForBooking, releaseTokenFromBooking } from "@/lib/supabase/queries/tokens";
+import { holdPay, payLeft, releaseHold } from "@/lib/tutor-pay/hold";
 import { payMissed } from "@/lib/tutor-pay/missed";
+import { allPages } from "@/lib/tutor-portal/paged";
 import { visitsOf } from "./read";
-import { judge, timesOf, WHY, type Outcome, type Times, type Why } from "./rules";
+import { settleRoom, waitingRooms } from "./rooms";
+import { judge, LAST_WORD_MS, timesOf, WHY, type Outcome, type Times, type Why } from "./rules";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 const MIN = 60_000;
@@ -38,16 +42,19 @@ export async function decideSessions(now = Date.now()): Promise<number> {
   let done = 0;
   try {
     const d = db();
-    const { data, error } = await d
-      .from("bookings")
-      .select(COLUMNS)
-      .in("status", ["scheduled", "completed", "no_show"])
-      .gte("scheduled_end", new Date(now - BACK_MS).toISOString())
-      .lte("scheduled_end", new Date(now - SETTLE_MS).toISOString())
-      .order("scheduled_end", { ascending: false })
-      .limit(1000);
-    if (error) throw new Error(error.message);
-    const all = (data ?? []) as Booking[];
+    const all = await allPages<Booking>(
+      (from, to) =>
+        d
+          .from("bookings")
+          .select(COLUMNS)
+          .in("status", ["scheduled", "completed", "no_show"])
+          .gte("scheduled_end", new Date(now - BACK_MS).toISOString())
+          .lte("scheduled_end", new Date(now - SETTLE_MS).toISOString())
+          .order("scheduled_end", { ascending: false })
+          .order("id")
+          .range(from, to),
+      { strict: true }
+    );
     const decided = await decidedOf(
       d,
       all.map((b) => b.id)
@@ -60,8 +67,7 @@ export async function decideSessions(now = Date.now()): Promise<number> {
     );
     for (const b of left)
       try {
-        await decideOne(d, b, visits.get(b.id) ?? []);
-        done += 1;
+        if (await decideOne(d, b, visits.get(b.id) ?? [], now)) done += 1;
       } catch (e) {
         // the next hour tries it again: everything it does can be done twice
         console.error("[attendance] a session was not decided:", (e as Error).message);
@@ -86,7 +92,12 @@ async function decidedOf(d: SupabaseClient, ids: readonly string[]): Promise<Set
   return out;
 }
 
-async function decideOne(d: SupabaseClient, b: Booking, visits: Parameters<typeof judge>[0]) {
+async function decideOne(
+  d: SupabaseClient,
+  b: Booking,
+  visits: Parameters<typeof judge>[0],
+  now: number
+): Promise<boolean> {
   const slot = { start: b.scheduled_start, end: b.scheduled_end };
   let { outcome, why }: { outcome: Outcome; why: Why | null } =
     // marked before, and the row was not kept: the same again
@@ -95,18 +106,26 @@ async function decideOne(d: SupabaseClient, b: Booking, visits: Parameters<typeo
       : b.status === "no_show"
         ? { outcome: "missed", why: null }
         : judge(visits, slot, !!b.recap_email_sent);
+  // nobody is found missing until Zoom's last word can have come
+  if (
+    b.status === "scheduled" &&
+    outcome !== "held" &&
+    now < Date.parse(b.scheduled_end) + LAST_WORD_MS
+  )
+    return false;
   if (!(await carryOut(d, b, outcome)))
     ({ outcome, why } = { outcome: "unclear", why: "status_sent" });
   if (outcome === "unclear") await carryOut(d, b, outcome);
   const waits = outcome === "tutor_absent" || (outcome === "unclear" && !b.cohort_id);
-  const now = new Date().toISOString();
+  const at = new Date().toISOString();
   const { error } = await d
     .from("session_attendance")
     .upsert(
-      { booking_id: b.id, outcome, why, decided_at: now, settled_at: waits ? null : now },
+      { booking_id: b.id, outcome, why, decided_at: at, settled_at: waits ? null : at },
       { onConflict: "booking_id", ignoreDuplicates: true }
     );
   if (error) throw new Error(error.message);
+  return true;
 }
 
 const must = (r: { error: { message: string } | null }) => {
@@ -130,6 +149,7 @@ async function carryOut(
           .eq("status", "scheduled")
       );
       await consumeTokenForBooking({ bookingId: b.id, reason: "completed" });
+      await releaseHold(d, b.session_id);
       return true;
     case "missed": {
       if (b.status !== "no_show") {
@@ -146,43 +166,32 @@ async function carryOut(
       }
       await consumeTokenForBooking({ bookingId: b.id, reason: "no_show" });
       await payMissed([b.id]);
+      await releaseHold(d, b.session_id);
       return true;
     }
     case "tutor_absent":
     case "not_held":
       await releaseTokenFromBooking(b.id);
-      await holdPay(d, b.session_id);
+      await holdPay(d, b.session_id, "attendance");
       return true;
     case "unclear":
-      await holdPay(d, b.session_id);
+      // a status sent for a session Zoom doesn't show as held: its pay waits for the founder
+      await holdPay(d, b.session_id, "attendance");
       return true;
   }
 }
 
-/** A status sent for a session Zoom doesn't show as held: its pay waits for the founder. */
-export async function holdPay(d: SupabaseClient, sessionId: string | null): Promise<void> {
-  if (!sessionId) return;
-  must(
-    await d
-      .from("sessions")
-      .update({
-        pay_held_at: new Date().toISOString(),
-        pay_approved_at: null,
-        pay_approved_by_user_id: null,
-      })
-      .eq("id", sessionId)
-      .is("cohort_id", null)
-      .eq("payout_status", "pending")
-      .is("pay_held_at", null)
-  );
-}
-
 export type Decision = "held" | "missed" | "not_held";
 
-/** The founder decides one that waits on him. False when it no longer does. Throws when it did not go through,
- *  and then it still waits. */
-export async function settleSession(bookingId: string, as: Decision): Promise<boolean> {
+/** An admin decides one that waits on them: a Private session, or what ./rooms.ts asks. False when it no longer does, and where its pay is when a session that
+ *  was not held had it out already. Throws when it did not go through, and then it still waits. */
+export async function settleSession(
+  bookingId: string,
+  as: Decision
+): Promise<boolean | "leaving" | "gone"> {
   const d = db();
+  const room = await settleRoom(bookingId, as);
+  if (room !== null) return room;
   const { data: row, error } = await d
     .from("session_attendance")
     .select("outcome")
@@ -198,7 +207,8 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
     .eq("id", bookingId)
     .maybeSingle();
   if (unread) throw new Error(unread.message);
-  if (!found) return false;
+  // canceled since: there is nothing left to decide, and its pay waits in Money
+  if (!found || (found as { status: string }).status === "cancelled") return false;
   const b = found as Booking;
   // one press at a time: the second finds it settled
   const outcome = as === "not_held" && was === "tutor_absent" ? was : as;
@@ -212,14 +222,8 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
   if (!mine?.length) return false;
   try {
     if (!(await carryOut(d, b, outcome, true))) throw new Error("the session changed meanwhile");
-    if (as !== "not_held" && b.session_id)
-      must(
-        await d
-          .from("sessions")
-          .update({ pay_held_at: null })
-          .eq("id", b.session_id)
-          .eq("payout_status", "pending")
-      );
+    const left = as === "not_held" && !b.cohort_id ? await payLeft(d, b.session_id) : null;
+    return left ?? true;
   } catch (e) {
     await d
       .from("session_attendance")
@@ -227,11 +231,17 @@ export async function settleSession(bookingId: string, as: Decision): Promise<bo
       .eq("booking_id", bookingId);
     throw e;
   }
-  return true;
 }
 
 export interface WaitingSession {
+  /** What settleSession takes: a booking's id, or a row's of room_outcomes. */
   bookingId: string;
+  /** "seat": one student in a class that was held. `student` is then them, and for a class or a workshop its name. */
+  what: "private" | "class" | "workshop" | "seat";
+  /** Who led it, when it was someone else than `tutor`. */
+  led: string | null;
+  /** The class a "seat" is in. */
+  of?: string | null;
   outcome: "tutor_absent" | "unclear";
   why: string | null;
   tutor: string;
@@ -243,8 +253,33 @@ export interface WaitingSession {
   statusSent: boolean;
 }
 
-/** Every session waiting on the founder. Throws when the list cannot be read. */
+/** Everything waiting on an admin, the longest first. Throws when the list cannot be read. */
 export async function waitingSessions(): Promise<WaitingSession[]> {
+  const [sessions, rooms] = await Promise.all([waitingBookings(), waitingRooms()]);
+  return [
+    ...sessions,
+    ...rooms.map(
+      (r): WaitingSession => ({
+        bookingId: r.id,
+        what: r.what,
+        led: r.led,
+        outcome: r.outcome,
+        why: r.why,
+        tutor: r.tutor,
+        student: r.name,
+        of: r.of,
+        // the card for a class only says "Done": these need an answer
+        isClass: false,
+        start: r.start,
+        decidedAt: r.decidedAt,
+        times: r.times,
+        statusSent: false,
+      })
+    ),
+  ].sort((a, b) => Date.parse(a.decidedAt) - Date.parse(b.decidedAt));
+}
+
+async function waitingBookings(): Promise<WaitingSession[]> {
   const d = db();
   const read = async <T>(q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
     const { data, error } = await q;
@@ -294,6 +329,8 @@ export async function waitingSessions(): Promise<WaitingSession[]> {
     return [
       {
         bookingId: b.id,
+        what: b.cohort_id ? ("class" as const) : ("private" as const),
+        led: null,
         outcome: w.outcome,
         why: w.why ? WHY[w.why] : null,
         tutor: people.get(b.tutor_id) || "The tutor",

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { QUESTION_BANK } from "@/lib/marketing/offer";
-import type { Access } from "./service";
+import type { Access } from "./list-types";
 import type { FormItems } from "./plan";
 
 // Starting a sitting: never on a short module or a question hidden from the bank, and never across a

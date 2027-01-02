@@ -3,8 +3,11 @@ import "server-only";
 // question sent with a message, who is typing, who is here, and what has been read. Every table
 // here arrives with migration 20261117050000; until it has run, reads come back empty and nothing
 // breaks.
+import { readAll, readByIds } from "@/lib/db/read-all";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
+import { untypedAdmin } from "@/lib/school/db";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import { classTutorChatClosed } from "./refunded";
 import type { SharedQuestion } from "./shared";
 
@@ -23,13 +26,19 @@ export async function reactionsFor(
 ): Promise<Map<string, ReactionSummary>> {
   const out = new Map<string, ReactionSummary>();
   if (messageIds.length === 0) return out;
-  const { data, error } = await createAdminClient()
-    .from("chat_reactions")
-    .select("message_id, user_id, reaction")
-    .eq("message_kind", kind)
-    .in("message_id", messageIds);
-  if (error) return out;
-  for (const row of data ?? []) {
+  const supa = createAdminClient();
+  // a full class reacts more than the thousand times one read gives back
+  const given = await readAll((from, to) =>
+    supa
+      .from("chat_reactions")
+      .select("message_id, user_id, reaction")
+      .eq("message_kind", kind)
+      .in("message_id", messageIds)
+      .order("message_id")
+      .order("user_id")
+      .range(from, to)
+  ).catch(() => []);
+  for (const row of given) {
     const entry = out.get(row.message_id) ?? { mine: null, counts: {} };
     if (row.user_id === viewerUuid) entry.mine = row.reaction;
     else entry.counts[row.reaction] = (entry.counts[row.reaction] ?? 0) + 1;
@@ -106,16 +115,40 @@ export async function tutorOf(
     });
     if (!closed) return { tutorUuid: first.cohorts.tutor_user_id, cohortId: first.cohort_id };
   }
-  const { data: own, error: ownError } = await supa
+  const own = await privateTutorOf(studentUuid).catch((cause: unknown) => {
+    if (strict) throw cause;
+    return null;
+  });
+  if (own) return { tutorUuid: own, cohortId: null };
+  if (unread) throw (unread as { cause: unknown }).cause;
+  return null;
+}
+
+/** The student's Private tutor now, also beside a class with another tutor (tutorOf then names the class's). */
+export async function privateTutorOf(studentUuid: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
     .from("tutor_assignments")
     .select("tutor_user_id")
     .eq("student_user_id", studentUuid)
     .is("ended_at", null)
     .maybeSingle();
-  if (strict && ownError) throw ownError;
-  if (own?.tutor_user_id) return { tutorUuid: own.tutor_user_id, cohortId: null };
-  if (unread) throw (unread as { cause: unknown }).cause;
-  return null;
+  if (error) throw error;
+  return data?.tutor_user_id ?? null;
+}
+
+/** The Private tutor of the two, when one teaches the other now: a student in one tutor's class can have
+ *  Private sessions with another, and tutorOf names only the class's. */
+async function privatelyTaught(aUuid: string, bUuid: string) {
+  const { data, error } = await createAdminClient()
+    .from("tutor_assignments")
+    .select("tutor_user_id, student_user_id")
+    .in("tutor_user_id", [aUuid, bUuid])
+    .in("student_user_id", [aUuid, bUuid])
+    .is("ended_at", null)
+    .limit(1);
+  if (error) throw error;
+  const tutorUuid = data?.[0]?.tutor_user_id;
+  return tutorUuid ? { tutorUuid, cohortId: null } : null;
 }
 
 /** Whether two people may have a private chat, and the class it belongs to. Classmates may; so may
@@ -126,8 +159,17 @@ export async function pairOf(
   sharedCohortId: string | null
 ): Promise<{ ok: boolean; cohortId: string | null; tutorUuid: string | null }> {
   if (sharedCohortId) return { ok: true, cohortId: sharedCohortId, tutorUuid: null };
-  const [aTutor, bTutor] = await Promise.all([tutorOf(aUuid), tutorOf(bUuid)]);
-  const taught = aTutor?.tutorUuid === bUuid ? aTutor : bTutor?.tutorUuid === aUuid ? bTutor : null;
+  // strict: a tutor who could not be read is "try again", never "not your tutor"
+  const [aTutor, bTutor] = await Promise.all([
+    tutorOf(aUuid, { strict: true }),
+    tutorOf(bUuid, { strict: true }),
+  ]);
+  const taught =
+    aTutor?.tutorUuid === bUuid
+      ? aTutor
+      : bTutor?.tutorUuid === aUuid
+        ? bTutor
+        : await privatelyTaught(aUuid, bUuid);
   // a tutor who has left is still named on the student's record, and has no chat with them
   if (!taught || !(await stillTeaches(taught.tutorUuid)))
     return { ok: false, cohortId: null, tutorUuid: null };
@@ -145,29 +187,34 @@ export async function reviewedBy(
   if (caller.role !== "tutor" || others.length === 0) return new Set();
   const supa = createAdminClient();
   const [own, taught] = await Promise.all([
-    supa
-      .from("tutor_assignments")
-      .select("student_user_id")
-      .eq("tutor_user_id", caller.id)
-      .is("ended_at", null)
-      .in("student_user_id", others),
+    readByIds(others, async (some) => {
+      const { data, error } = await supa
+        .from("tutor_assignments")
+        .select("student_user_id")
+        .eq("tutor_user_id", caller.id)
+        .is("ended_at", null)
+        .in("student_user_id", some);
+      if (error) throw error;
+      return data;
+    }),
     supa.from("cohorts").select("id").eq("tutor_user_id", caller.id),
   ]);
-  if (own.error) throw own.error;
   if (taught.error) throw taught.error;
-  const classes = (taught.data ?? []).map((c) => c.id);
-  const members = classes.length
-    ? await supa
-        .from("cohort_members")
-        .select("user_id")
-        .in("cohort_id", classes)
-        .is("left_at", null)
-        .in("user_id", others)
-    : { data: [], error: null };
-  if (members.error) throw members.error;
+  const classes = new Set((taught.data ?? []).map((c) => c.id));
+  const members = classes.size
+    ? await readByIds(others, async (some) => {
+        const { data, error } = await supa
+          .from("cohort_members")
+          .select("user_id, cohort_id")
+          .is("left_at", null)
+          .in("user_id", some);
+        if (error) throw error;
+        return data;
+      })
+    : [];
   return new Set([
-    ...(own.data ?? []).map((r) => r.student_user_id),
-    ...(members.data ?? []).map((r) => r.user_id),
+    ...own.map((r) => r.student_user_id),
+    ...members.filter((m) => classes.has(m.cohort_id)).map((r) => r.user_id),
   ]);
 }
 
@@ -217,30 +264,32 @@ export async function hasChat(caller: { id: string; role: string | null }): Prom
   return !!classes.data?.length && !(await classTutorChatClosed(caller.id));
 }
 
-/** How long after the last sign of someone they still count as here, and as typing. */
+/** How long after the last sign of someone they still count as here. Who is typing is counted in the
+ *  database, for seven seconds (public.chat_beat). */
 export const HERE_MS = 90_000;
-export const TYPING_MS = 7_000;
 
-/** Notes that a person is here, and where they are typing (null when they are not). */
-export async function markPresence(userUuid: string, typingIn: string | null): Promise<void> {
-  const now = new Date().toISOString();
-  await createAdminClient()
-    .from("chat_presence")
-    .upsert(
-      { user_id: userUuid, seen_at: now, typing_in: typingIn, typing_at: typingIn ? now : null },
-      { onConflict: "user_id" }
-    );
-}
-
-/** Who is typing in a place right now, other than the person asking. */
-export async function typingIn(place: string, exceptUuid: string): Promise<string[]> {
-  const { data, error } = await createAdminClient()
-    .from("chat_presence")
-    .select("user_id")
-    .eq("typing_in", place)
-    .gt("typing_at", new Date(Date.now() - TYPING_MS).toISOString())
-    .neq("user_id", exceptUuid);
-  return error ? [] : (data ?? []).map((row) => row.user_id);
+/** Notes that a person is here, and where they are typing (null when they are not). Answers with who else is
+ *  typing in the place they have open, and a text that changes when anything in their chats did. */
+export async function chatBeat(
+  userUuid: string,
+  typingIn: string | null,
+  watch: { place: string; only: string | null } | null
+): Promise<{ news: string; people: { clerkId: string; name: string }[] }> {
+  const { data, error } = await untypedAdmin().rpc("chat_beat", {
+    p_user: userUuid,
+    p_typing: typingIn,
+    p_watch: watch?.place ?? null,
+    p_only: watch?.only ?? null,
+  });
+  if (error) throw error;
+  const found = data as {
+    news: string;
+    typing: (Parameters<typeof shortName>[0] & { clerk_id: string })[];
+  };
+  return {
+    news: found.news,
+    people: found.typing.map((u) => ({ clerkId: u.clerk_id, name: shortName(u) })),
+  };
 }
 
 export async function isHere(userUuid: string): Promise<boolean> {
@@ -268,59 +317,50 @@ export async function markChannelRead(
     );
 }
 
-/** How many approved messages from other people have come since each was last read. */
-export async function channelUnread(
+/** How many approved messages from other people have come in each class since it was last read. A count that
+ *  could not be read is none: the marks come right with the next read. */
+export async function classUnread(
   userUuid: string,
-  channelId: string
-): Promise<Record<ReadScope, number>> {
-  const supa = createAdminClient();
-  const { data: reads, error } = await supa
-    .from("chat_channel_reads")
-    .select("scope, read_at")
-    .eq("user_id", userUuid)
-    .eq("channel_id", channelId);
-  if (error) return { chat: 0, announcements: 0 };
-  const since = (scope: ReadScope) =>
-    (reads ?? []).find((row) => row.scope === scope)?.read_at ?? null;
-  const count = async (scope: ReadScope) => {
-    let q = supa
-      .from("chat_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("channel_id", channelId)
-      .eq("moderation_status", "approved")
-      .neq("sender_id", userUuid);
-    q =
-      scope === "announcements"
-        ? q.eq("message_type", "announcement")
-        : q.neq("message_type", "announcement");
-    const from = since(scope);
-    // never read: only the last week counts, so an old class chat does not arrive as a wall of red
-    q = q.gt("created_at", from ?? new Date(Date.now() - 7 * 86_400_000).toISOString());
-    const { count: n } = await q;
-    return n ?? 0;
-  };
-  const [chat, announcements] = await Promise.all([count("chat"), count("announcements")]);
-  return { chat, announcements };
+  channelIds: string[]
+): Promise<Record<string, Record<ReadScope, number>>> {
+  if (!channelIds.length) return {};
+  const { data, error } = await untypedAdmin().rpc("chat_class_unread", {
+    p_user: userUuid,
+    p_channels: channelIds,
+  });
+  if (error) return {};
+  return Object.fromEntries(
+    (data as { channel_id: string; chat: number; announcements: number }[]).map((r) => [
+      r.channel_id,
+      { chat: Number(r.chat), announcements: Number(r.announcements) },
+    ])
+  );
 }
 
-/** The two names a list of people to write to shows for one of them. The email is never one: a
- *  classmate reads this. */
-export function peerNames(user: Parameters<typeof shortName>[0]): {
-  displayName: string;
-  realName: string;
-} {
-  const displayName = shortName(user);
-  const full = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
-  return { displayName, realName: full || displayName };
+/** The two names a list of people to write to shows for one of them (`none` is as for shortName). */
+export function peerNames(
+  user: Parameters<typeof shortName>[0],
+  none?: string
+): { displayName: string; realName: string } {
+  const displayName = shortName(user, none);
+  return { displayName, realName: fullNameOr(user, displayName) };
 }
 
-/** A name as classmates see it: first name and last initial. */
-export function shortName(user: {
-  first_name: string | null;
-  last_name: string | null;
-  email?: string | null;
-}): string {
-  const first = (user.first_name ?? "").trim() || (user.email ?? "").split("@")[0] || "Student";
+/** A name as classmates see it: first name and last initial. With no first name on file it is `none`, or what
+ *  they are to a classmate: a tutor reading it passes "Student". */
+export function shortName(
+  user: {
+    first_name: string | null;
+    last_name: string | null;
+    email?: string | null;
+    role?: string | null;
+  },
+  none = calledAs(user.role)
+): string {
+  const first = user.first_name?.trim() || none;
   const last = (user.last_name ?? "").trim();
   return last ? `${first} ${last[0].toUpperCase()}.` : first;
 }
+
+const calledAs = (role: string | null | undefined) =>
+  role === "student" ? "Classmate" : role ? "Tutor" : "Someone";

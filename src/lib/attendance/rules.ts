@@ -9,10 +9,18 @@
 /** How long a tutor waits, from the start, before a student who never comes has missed the session. */
 export const WAIT_MINUTES = 15;
 /** Clocks differ a little, and a line can drop for a moment. */
-const GRACE_MINUTES = 2;
+export const GRACE_MINUTES = 2;
 /** Someone seen this long before the start was on their way to this session. */
-const EARLY_MINUTES = 60;
+export const EARLY_MINUTES = 60;
 const MIN = 60_000;
+/** A message Zoom could not hand over is sent again up to about two hours later. Until then nobody is found missing. */
+export const LAST_WORD_MS = 130 * MIN;
+/** A tutor may begin a session this long before its time. */
+export const DOOR_MINUTES = 10;
+
+/** Whether a session has begun, or may have: until then it can only be left, never ended or written about. */
+export const begun = (start: string, now: number): boolean =>
+  Date.parse(start) - DOOR_MINUTES * MIN <= now;
 
 export type Outcome = "held" | "missed" | "tutor_absent" | "unclear" | "not_held";
 
@@ -29,7 +37,9 @@ export type Why =
   | "never_let_in"
   | "left_before"
   | "never_together"
-  | "status_sent";
+  | "status_sent"
+  | "another_led"
+  | "not_seen";
 
 export const WHY: Record<Why, string> = {
   no_record: "Zoom has no record of it",
@@ -39,31 +49,40 @@ export const WHY: Record<Why, string> = {
   left_before: "The student left before it began",
   never_together: "They were there at different times",
   status_sent: "The tutor sent a status, but Zoom says the student never came",
+  another_led: "Someone else led it",
+  not_seen: "Zoom doesn't say whether they came",
 };
 
-type Stay = { from: number; to: number };
+export type Stay = { from: number; to: number };
 
-/** One person's time in the room. A stay with no end ends when the room closed, or with the session. */
+/** One person's time in the room, on however many devices: from the first that came to the last that left. A
+ *  stay with no end ends when the room closed, or with the session. */
 function stays(visits: readonly Visit[], who: Visit["who"], end: number): Stay[] {
+  // in the same second: a device comes before one leaves, and the room closes after both
+  const turn = (v: Visit) => (v.who === "room" ? 2 : v.what === "in" ? 0 : 1);
   const mine = visits
     .filter((v) => (v.who === who && v.what !== "wait") || v.who === "room")
-    .map((v) => ({ in: v.what === "in", at: Date.parse(v.at) }))
-    // a leave and a return in the same second: the leave first
-    .sort((a, b) => a.at - b.at || Number(a.in) - Number(b.in));
+    .map((v) => ({ turn: turn(v), at: Date.parse(v.at) }))
+    .sort((a, b) => a.at - b.at || a.turn - b.turn)
+    // the same message told twice is one
+    .filter((v, i, all) => !i || v.at !== all[i - 1].at || v.turn !== all[i - 1].turn);
   const out: Stay[] = [];
-  let from: number | null = null;
+  let from = 0;
+  let devices = 0;
   for (const v of mine) {
-    if (v.in) from ??= v.at;
-    else if (from !== null) {
-      if (v.at > from) out.push({ from, to: v.at });
-      from = null;
+    if (v.turn === 0) {
+      if (!devices) from = v.at;
+      devices += 1;
+    } else if (devices) {
+      devices = v.turn === 2 ? 0 : devices - 1;
+      if (!devices && v.at > from) out.push({ from, to: v.at });
     }
   }
-  if (from !== null) out.push({ from, to: Math.max(end, from + MIN) });
+  if (devices) out.push({ from, to: Math.max(end, from + MIN) });
   return out;
 }
 
-const minutesIn = (list: readonly Stay[], from: number, to: number) =>
+export const minutesIn = (list: readonly Stay[], from: number, to: number) =>
   list.reduce((n, s) => n + Math.max(0, Math.min(s.to, to) - Math.max(s.from, from)), 0) / MIN;
 
 /** When someone came and when they last left, and how late they were, in whole minutes. */
@@ -79,10 +98,10 @@ export interface Times {
   other?: Came | null;
 }
 
-type Slot = { start: string; end: string };
+export type Slot = { start: string; end: string };
 
 /** The stays that belong to the session: a room opened and closed before the start counts for nothing. */
-function within(visits: readonly Visit[], who: Visit["who"], { start, end }: Slot): Stay[] {
+export function within(visits: readonly Visit[], who: Visit["who"], { start, end }: Slot): Stay[] {
   const [a, b] = [Date.parse(start), Date.parse(end)];
   return stays(visits, who, b).filter((s) => s.to > a && s.from < b);
 }
@@ -98,6 +117,14 @@ export function timesOf(visits: readonly Visit[], slot: Slot): Times {
     };
   };
   return { student: came("student"), tutor: came("tutor"), other: came("other") };
+}
+
+/** The room was closed after the session began, and nobody has come into it since. */
+export function roomClosed(visits: readonly Visit[], start: string): boolean {
+  const last = (is: (v: Visit) => boolean) =>
+    Math.max(0, ...visits.filter(is).map((v) => Date.parse(v.at)));
+  const closed = last((v) => v.who === "room");
+  return closed > Date.parse(start) && closed >= last((v) => v.what === "in");
 }
 
 export function judge(
@@ -129,6 +156,14 @@ export function judge(
     return student.length || waited ? { outcome: "tutor_absent", why: null } : unclear("no_record");
   if (waited) return unclear("never_let_in");
   if (seen("student", false)) return unclear("left_before");
+  // they left it, so they were there: the word of their coming was lost
+  const left = (v: Visit) => v.who === "student" && v.what === "out";
+  if (
+    visits.some(
+      (v) => left(v) && Date.parse(v.at) >= end && Date.parse(v.at) <= end + EARLY_MINUTES * MIN
+    )
+  )
+    return unclear("not_seen");
   const wait = start + WAIT_MINUTES * MIN;
   const onTime = tutor[0].from <= start + GRACE_MINUTES * MIN;
   if (!onTime || minutesIn(tutor, start, wait) < WAIT_MINUTES - GRACE_MINUTES)

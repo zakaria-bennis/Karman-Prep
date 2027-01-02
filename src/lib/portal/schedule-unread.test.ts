@@ -94,6 +94,26 @@ it("a Private session with no meeting of its own joins on the tutor's own link, 
   expect(data.unread).toBeUndefined();
 });
 
+it("after a change of tutor, a session still booked with the earlier one joins in that one's room", async () => {
+  const made = student("private-10");
+  const tables = {
+    ...made,
+    users: [...made.users, { id: "tutor-0", clerk_id: "c_before", role: "tutor" }],
+    bookings: [
+      ...made.bookings,
+      { ...made.bookings[0], id: "b0", tutor_id: "tutor-0", scheduled_start: iso(3) },
+      { ...made.bookings[0], id: "b9", tutor_id: "tutor-9", scheduled_start: iso(9) },
+    ],
+    tutor_settings: [...made.tutor_settings, { tutor_user_id: "tutor-0", zoom_link: `${LINK}/0` }],
+  };
+  state.db = memorySupabase(tables);
+  const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+  const { schedule } = await loadPortalData(ctx, undefined, { sittings: "none" });
+  const joins = schedule!.account.sessions.map((s) => [s.id, s.joinUrl]);
+  // and never in the new tutor's, when the one who holds it has none
+  expect(Object.fromEntries(joins)).toEqual({ b1: LINK, b0: `${LINK}/0`, b9: undefined });
+});
+
 it("a class with no meeting of its own does too", async () => {
   expect((await open("cohort")).homework?.classes[0].joinUrl).toBe(LINK);
 });
@@ -119,4 +139,39 @@ it("a class that could not be read is told on Homework, and the workshops still 
 it("a saved spot is read once more when it fails, and is never told as not saved", async () => {
   expect((await open("cohort", "live_event_rsvps", 1)).workshops[0].saved).toBe(true);
   expect((await open("cohort", "live_event_rsvps")).workshops[0].saved).toBeNull();
+});
+
+it("a Private student on an outside tutor's code finds that tutor's sessions, and no hours go to them", async () => {
+  const base = student("private-10");
+  const outside = "outside-1";
+  const own = { student_user_id: MADE_UP.userId, minutes: 60, canceled_at: null };
+  state.db = memorySupabase({
+    ...base,
+    users: [
+      ...base.users,
+      { id: outside, clerk_id: "c_outside", role: "affiliate_tutor", first_name: "Joan" },
+    ],
+    tutor_affiliates: [{ id: "af1", tutor_user_id: outside }],
+    tutor_affiliate_redemptions: [
+      { affiliate_id: "af1", student_user_id: MADE_UP.userId, removed_at: null },
+    ],
+    tutor_own_sessions: [
+      {
+        ...own,
+        id: "o1",
+        tutor_user_id: outside,
+        starts_at: iso(3),
+        join_url: "https://zoom.example/o1",
+      },
+      // a tutor whose code they left
+      { ...own, id: "o2", tutor_user_id: "outside-2", starts_at: iso(4), join_url: null },
+    ],
+  } as never);
+  const ctx = (await studentContextFor(MADE_UP.clerkId))!;
+  const data = await loadPortalData(ctx, undefined, { sittings: "none" });
+  expect(data.schedule?.outside).toMatchObject([
+    { id: "o1", minutes: 60, outside: "Joan", joinUrl: "https://zoom.example/o1" },
+  ]);
+  expect(data.schedule?.account.sessions.map((s) => s.id)).toEqual(["b1"]);
+  expect(data.homework?.classes.map((c) => c.joinUrl)).toEqual(["https://zoom.example/o1", LINK]);
 });

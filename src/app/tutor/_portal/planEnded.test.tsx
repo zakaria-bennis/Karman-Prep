@@ -27,9 +27,9 @@ const tutor = vi.hoisted(() => ({
   setup: null,
   seats: null as unknown,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("../affiliate-actions", () => ({
-  openBillingPortalAction: vi.fn(),
+  openBillingPortalAction: vi.fn(async () => ({ ok: false, error: "Not now." })),
   regenerateCodeAction: vi.fn(),
   removeStudentAction: vi.fn(),
 }));
@@ -53,6 +53,7 @@ vi.mock("./tutorData", async (real) => ({
   useStudentById: () => () => undefined,
 }));
 
+import { openBillingPortalAction } from "../affiliate-actions";
 import Code from "./Code";
 import { AddSession } from "./OwnSession";
 import Today from "./Today";
@@ -101,7 +102,7 @@ describe("Today with the plan off", () => {
     tutor.seats = OFF;
     const go = vi.fn();
     render(<Today onGo={go} />);
-    expect(await screen.findByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(await screen.findByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByText("Nothing waiting")).toBeNull();
     expect(screen.queryByText("No students yet")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
@@ -113,6 +114,31 @@ describe("Today with the plan off", () => {
   });
 });
 
+describe("a renewal that failed", () => {
+  const failed = { ...on, status: "past_due", renews: new Date(Date.now() + 86_400_000) };
+  it("Today says what stops and when, and opens the card's page", async () => {
+    tutor.seats = { ...failed, renews: failed.renews.toISOString() };
+    render(<Today onGo={() => {}} />);
+    expect(await screen.findByText("Your last payment failed")).toBeInTheDocument();
+    expect(
+      screen.getByText("Update the card by tomorrow, or your plan and your students' Pro stop.")
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Nothing waiting")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Update the card" }));
+    expect(openBillingPortalAction).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Not now.")).toBeInTheDocument();
+  });
+  it("Code says it as a problem, and its button is the card", () => {
+    tutor.seats = { ...failed, renews: failed.renews.toISOString() };
+    render(<Code onGo={() => {}} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Your last payment failed. Update the card by tomorrow, or your plan and your students' Pro stop."
+    );
+    expect(screen.getByRole("button", { name: "Update the card" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Billing" })).toBeNull();
+  });
+});
+
 describe("Add a session", () => {
   const open = (go = vi.fn(), close = vi.fn()) => {
     render(<AddSession open students={[maya] as never} onGo={go} onClose={close} />);
@@ -121,7 +147,7 @@ describe("Add a session", () => {
   it("with the plan off, says so before anything is filled in", () => {
     tutor.seats = OFF;
     const { go, close } = open();
-    expect(screen.getByText("Your tutor plan isn't active")).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
     expect(screen.queryByLabelText("Day")).toBeNull();
     expect(screen.queryByRole("button", { name: "Add session" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));

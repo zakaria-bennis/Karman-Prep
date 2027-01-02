@@ -43,6 +43,11 @@
   font-size: 15px;
 }
 
+/* Chat is as tall as the screen leaves: the switch in this heading takes more of it than the student's (chat.module.css) */
+.chats {
+  --chat-around: 104px;
+}
+
 /* Every desktop page is one even grid (founder, 2026-11-30: "even things out... the same width...
    so it visually weighs equal in the eye"): two equal columns, the two tiles of a row share one
    height so their tops and bottoms line up, and an odd last tile spans the row. On phones the
@@ -233,6 +238,11 @@ a.row:active {
   white-space: nowrap;
 }
 
+/* inside its own edge: the row scrolls sideways, and would cut a ring around it */
+.seg button:focus-visible {
+  outline-offset: -3px !important;
+}
+
 .segLens {
   position: absolute;
   z-index: 0;
@@ -316,6 +326,8 @@ a.row:active {
   overflow-y: auto;
   overscroll-behavior: contain;
   display: grid;
+  /* as wide as the sheet, and no wider for one long name */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 12px;
   padding: 8px 16px 16px;
@@ -348,6 +360,12 @@ a.row:active {
   color: var(--down);
   font-size: 14px;
   font-weight: 600;
+}
+
+.full {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .skeleton {

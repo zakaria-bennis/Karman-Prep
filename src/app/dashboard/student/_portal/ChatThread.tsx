@@ -5,9 +5,9 @@
 // chat. Pressing a message opens its reactions and Reply. Under the student's last message in a
 // private chat it says Delivered, then Read. Whoever is writing shows as three bobbing dots.
 // Under the messages is the place to write, with a photo and a question to attach.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EMOJI, EmojiArt, FIRST, said, stirEmoji } from "./ChatEmoji";
-import { Card, QuestionPicker, QuestionView } from "./ChatQuestions";
+import { Card, PhotoView, QuestionPicker, QuestionView } from "./ChatQuestions";
 import {
   drafts,
   classFaces,
@@ -19,7 +19,14 @@ import {
   type Thread,
 } from "./chatStore";
 import styles from "./chat.module.css";
+import { FullWords } from "./ChatFull";
+import { openKey } from "./chatOpen";
+import { useSeenGoing, whyNot } from "./chatRefused";
+import { unsent } from "./chatUnsent";
+import { useChatKeys } from "./useChatKeys";
+import { useChatScroll } from "./useChatScroll";
 import { timeOfDay } from "./progressStats";
+import { tutorBack } from "@/lib/chat/hours";
 import { CLOSED_WORDS, MESSAGE_MAX } from "@/lib/chat/shared";
 import { CONTACT } from "@/lib/marketing/offer";
 import { pausedLine } from "@/lib/chat/standing-words";
@@ -113,15 +120,36 @@ export function Here({ presence, dot = false }: { presence: Presence; dot?: bool
   );
 }
 
+/** Shift+Enter is a new line on a computer. A phone's own keyboard may say Shift is held when it is only about to
+ *  write a capital, and its Enter says Send. */
+const newLine = (e: { shiftKey: boolean }) =>
+  e.shiftKey && !window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
+
+/** A photo the student chose from their own device, shown as it is. One that can't be drawn says what it is, so no
+ *  message stands empty. */
+function Photo({ src, onLoad }: { src: string; onLoad: () => void }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (broken === src) return <span className={styles.words}>Photo</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" onLoad={onLoad} onError={() => setBroken(src)} />;
+}
+
+/** When the tutor is back, on the reader's own clock, as the times of the messages are. */
+const backAt = () => {
+  const d = tutorBack();
+  return timeOfDay(d.getHours() * 60 + d.getMinutes());
+};
+
 export default function ChatThread({
   thread,
-  presence,
+  presence: theirs,
   paused,
   tutorReviews = true,
   live,
   ready,
   peer,
   matching = false,
+  twoTutors = false,
   note = null,
 }: {
   thread: Thread;
@@ -131,6 +159,8 @@ export default function ChatThread({
   peer: "Classmate" | "Student";
   /** A Private student: with their chat closed, a tutor of their own is being found. */
   matching?: boolean;
+  /** A class, and a Private tutor of their own beside it. */
+  twoTutors?: boolean;
   /** Said under the heading: the tutor portal's word on a paused student. */
   note?: ReactNode;
   /** Real messages: a private chat says so while its messages are being fetched. */
@@ -144,30 +174,72 @@ export default function ChatThread({
 }) {
   /** Paused here: nothing is written, and no message reacted to. */
   const shut = paused && thread.kind !== "tutor";
+  const presence = thread.presence ?? theirs;
   const afterHours = presence === "after";
-  const end = useRef<HTMLDivElement>(null);
+  const flow = useRef<HTMLDivElement>(null);
+  const last = thread.msgs.at(-1);
   const [picked, setPicked] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [draft, write] = useState(() => drafts.get(thread.id) ?? "");
+  const key = openKey(thread);
+  const [draft, write] = useState(() => drafts.get(key) ?? "");
   const setDraft = (words: string) => {
-    drafts.set(thread.id, words);
+    drafts.set(key, words);
     write(words);
+    unsent.keep();
   };
+  // after a reload: what didn't send is back in the chat, and the words begun in the box, once it can be written in
+  const open = live && ready && !!thread.loaded && !thread.closed && !shut;
+  useEffect(() => {
+    if (!open) return;
+    unsent.back(thread);
+    if (!draft) write(drafts.get(key) ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, key]);
+  // the box grows with its words (to five lines: chat.module.css), here where the browser can't do it itself
+  const field = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const box = field.current;
+    if (!box || window.CSS?.supports?.("field-sizing", "content")) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [draft]);
   const [more, setMore] = useState(false);
   const [bringing, setBringing] = useState(false);
   /** A question chosen to send, waiting for a few words to go with it. */
   const [held, setHeld] = useState<Shared | null>(null);
   const [viewing, setViewing] = useState<Shared | null>(null);
+  /** The photo opened to the whole screen, and its message, which has the focus again after it. */
+  const [photo, setPhoto] = useState<{ src: string; of: HTMLElement } | null>(null);
   const group = thread.kind === "class" || thread.kind === "news";
   // the tutor's own chat shows who is speaking too: the tutor, or after hours the assistant
   const faced = group || thread.kind === "tutor";
   const lastMine = [...thread.msgs].reverse().find((m) => m.from === "me");
   const quoted = thread.msgs.find((m) => m.id === replyTo);
 
-  // the newest message is kept in view
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [thread.id, thread.msgs.length, thread.typing, lastMine?.state]);
+  // the newest message is kept in view; one who has scrolled up to read is left there, and reads on to the first
+  const { reading, onScroll, onPhoto } = useChatScroll(flow, {
+    id: thread.id,
+    first: thread.msgs[0]?.id,
+    more: !!thread.more,
+    last: last?.id,
+    sending: last?.from === "me" && last.state === "sending",
+    stir: [
+      thread.typing,
+      lastMine?.state,
+      thread.loaded,
+      thread.msgs.length,
+      thread.msgs.filter((m) => Object.keys(m.reactions).length > 0).length,
+    ].join(" "),
+  });
+  const keys = useChatKeys(flow, {
+    ids: thread.msgs.map((m) => m.id),
+    picked,
+    more,
+    onClose: () => setPicked(null),
+  });
+  /** What a reaction just did, for one who can't see it. */
+  const [heard, setHeard] = useState("");
+  const seenGoing = useSeenGoing(thread.msgs);
   // what was unread is read once the chat is open
   useEffect(() => {
     if (thread.unread) chat.read(thread.id);
@@ -183,7 +255,7 @@ export default function ChatThread({
   };
 
   return (
-    <section className={styles.thread} aria-label={thread.name}>
+    <section className={styles.thread} aria-label={thread.name} tabIndex={-1}>
       <header>
         {thread.kind === "news" ? (
           <span className={styles.horn} aria-hidden="true">
@@ -217,7 +289,9 @@ export default function ChatThread({
               : thread.kind === "class"
                 ? "Class and tutor"
                 : thread.kind === "tutor"
-                  ? "Your tutor"
+                  ? twoTutors
+                    ? `Your ${thread.id === "private-tutor" ? "Private" : "class"} tutor`
+                    : "Your tutor"
                   : peer}
           </span>
         </p>
@@ -225,9 +299,23 @@ export default function ChatThread({
       </header>
       {note}
 
-      <div className={styles.flow} onClick={() => setPicked(null)}>
-        {/* a parent can read this one chat, and the student is told so */}
-        {thread.kind === "tutor" && !thread.closed && (
+      <div
+        className={styles.flow}
+        ref={flow}
+        role="group"
+        aria-label="Messages"
+        onScroll={onScroll}
+        onClick={() => setPicked(null)}
+        onKeyDown={keys.onKeyDown}
+      >
+        {reading && (
+          <p className={styles.note} role="status">
+            Loading
+          </p>
+        )}
+        {/* a parent can read a chat with a tutor, and the student is told so, at its very top. Also with a Private tutor
+            beside a class: their page shows that one from the day the class ends, what was written before included */}
+        {thread.kind === "tutor" && !thread.closed && !thread.more && (!live || thread.loaded) && (
           <p className={styles.note}>Your parent can read this chat.</p>
         )}
         {live && !thread.loaded && (
@@ -259,7 +347,7 @@ export default function ChatThread({
                   {nameOf(reply.from)}: {gist(reply)}
                 </p>
               )}
-              <div className={styles.row}>
+              <div className={styles.row} data-msg>
                 {!mine &&
                   faced &&
                   (first ? <Face who={m.from} /> : <span className={styles.gap} />)}
@@ -269,9 +357,13 @@ export default function ChatThread({
                   data-state={m.state}
                   aria-label={`${nameOf(m.from)}: ${gist(m)}${m.state === "blocked" ? ", Not sent" : ""}`}
                   aria-expanded={shut ? undefined : picked === m.id}
+                  tabIndex={keys.stop === m.id ? 0 : -1}
+                  onFocus={() => keys.stand(m.id)}
                   onClick={(e) => {
                     e.stopPropagation();
                     setMore(false);
+                    setHeard("");
+                    if (shut && m.photo) setPhoto({ src: m.photo, of: e.currentTarget });
                     setPicked(picked === m.id ? null : m.id);
                   }}
                 >
@@ -279,7 +371,7 @@ export default function ChatThread({
                     <span
                       className={styles.opens}
                       role="button"
-                      tabIndex={0}
+                      tabIndex={keys.stop === m.id ? 0 : -1}
                       aria-label={`Open the question: ${m.question.skill}`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -290,9 +382,7 @@ export default function ChatThread({
                       <Card q={m.question} />
                     </span>
                   )}
-                  {/* a photo the student chose from their own device, shown as it is */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {m.photo && <img src={m.photo} alt="" />}
+                  {m.photo && <Photo src={m.photo} onLoad={onPhoto} />}
                   {m.text && <span className={styles.words}>{m.text}</span>}
                   {tallies.length > 0 && (
                     <span className={styles.tally} ref={stirEmoji}>
@@ -306,7 +396,9 @@ export default function ChatThread({
                 {picked === m.id && !shut && (
                   <div
                     className={styles.picker}
+                    data-picker
                     data-all={more || undefined}
+                    data-photo={m.photo ? "" : undefined}
                     role="group"
                     aria-label="React or reply"
                     ref={stirEmoji}
@@ -319,8 +411,10 @@ export default function ChatThread({
                         aria-label={said(how)}
                         aria-pressed={m.reactions.me === how}
                         onPointerEnter={(e) => stirEmoji(e.currentTarget)}
-                        onClick={() => {
+                        onClick={(e) => {
                           chat.react(thread.id, m.id, how);
+                          setHeard(`${said(how)} ${m.reactions.me === how ? "removed" : "added"}`);
+                          keys.back(e.currentTarget);
                           setPicked(null);
                           setMore(false);
                         }}
@@ -340,6 +434,21 @@ export default function ChatThread({
                         </svg>
                       </button>
                     )}
+                    {m.photo && (
+                      <button
+                        type="button"
+                        className={styles.replyTo}
+                        onClick={(e) => {
+                          const of = e.currentTarget
+                            .closest("[data-msg]")!
+                            .querySelector("button")!;
+                          setPhoto({ src: m.photo!, of });
+                          setPicked(null);
+                        }}
+                      >
+                        Open
+                      </button>
+                    )}
                     {thread.kind !== "news" && (
                       <button
                         type="button"
@@ -348,6 +457,7 @@ export default function ChatThread({
                           e.stopPropagation();
                           setReplyTo(m.id);
                           setPicked(null);
+                          field.current?.focus();
                         }}
                       >
                         Reply
@@ -356,15 +466,10 @@ export default function ChatThread({
                   </div>
                 )}
               </div>
-              {/* why it was not sent. Vulgar or sexual words get no explanation at all. */}
+              {/* why it was not sent */}
               {mine && m.state === "blocked" && (
-                <p className={styles.stopped}>
-                  {m.note ??
-                    (m.why === "contact"
-                      ? "Not sent. Contact details and social accounts can't be shared here."
-                      : m.why === "answers"
-                        ? "Not sent. Chat is for working questions out, not for passing answers."
-                        : "Not sent.")}
+                <p className={styles.stopped} role={seenGoing(m) ? "alert" : undefined}>
+                  {whyNot(m)}
                   {m.again && ready && !shut && !thread.closed && (
                     <button type="button" onClick={() => chat.again(thread.id, m.id)}>
                       Send again
@@ -401,7 +506,6 @@ export default function ChatThread({
             </div>
           </div>
         )}
-        <div ref={end} />
       </div>
 
       {thread.closed ? (
@@ -416,7 +520,7 @@ export default function ChatThread({
         <footer>
           {thread.kind === "tutor" && afterHours && (
             <p className={styles.hours}>
-              Your tutor is back at 9 AM. The assistant answers until then.
+              Your tutor is back at {backAt()}. The assistant answers until then.
             </p>
           )}
           {quoted && (
@@ -447,6 +551,7 @@ export default function ChatThread({
               </button>
             </p>
           )}
+          <FullWords words={draft} max={MESSAGE_MAX} />
           <form
             className={styles.write}
             onSubmit={(e) => {
@@ -487,8 +592,10 @@ export default function ChatThread({
                 </svg>
               </button>
             )}
-            <input
+            <textarea
+              ref={field}
               className={styles.field}
+              rows={1}
               value={draft}
               onChange={(e) => {
                 setDraft(e.target.value);
@@ -496,7 +603,7 @@ export default function ChatThread({
               }}
               // Enter sends: words, or a question on its own
               onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                if (e.key !== "Enter" || e.nativeEvent.isComposing || newLine(e)) return;
                 e.preventDefault();
                 if (draft.trim() || held) send({ text: draft.trim() || undefined });
               }}
@@ -527,7 +634,19 @@ export default function ChatThread({
           onLeave={() => setBringing(false)}
         />
       )}
+      {photo && (
+        <PhotoView
+          src={photo.src}
+          onLeave={() => {
+            photo.of.focus({ preventScroll: true });
+            setPhoto(null);
+          }}
+        />
+      )}
       {viewing && <QuestionView q={viewing} onLeave={() => setViewing(null)} />}
+      <span className="sr-only" aria-live="polite">
+        {heard}
+      </span>
     </section>
   );
 }

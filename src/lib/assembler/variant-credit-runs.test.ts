@@ -21,6 +21,13 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("./run-store", () => ({
   getOwnedRun: async () => m.run,
+  getRunToAnswer: async () => ({
+    run: m.run,
+    responses: [...m.saved],
+    levels: new Map(),
+    pace: [0, 0, 0],
+    seen: new Map(),
+  }),
   loadResponses: async () => [...m.saved],
   insertResponses: async (_id: string, rows: unknown[]) => void m.saved.push(...rows),
   insertResponsesReturning: async (_id: string, rows: unknown[]) => (m.saved.push(...rows), rows),

@@ -4,9 +4,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { KeepZone } from "@/components/portal/useKeepZone";
-import { connectionsOf } from "@/lib/tutor-connections/server";
 import { tutorCaller } from "@/lib/tutor-portal/access";
-import { loadTutorData } from "@/lib/tutor-portal/load";
+import { portalData } from "@/lib/tutor-portal/portal-data";
 import TutorPortal from "./_portal/Shell";
 
 export const metadata: Metadata = { title: "Tutor portal" };
@@ -15,13 +14,11 @@ export const dynamic = "force-dynamic";
 export default async function TutorPage() {
   const caller = await tutorCaller();
   if (!caller) redirect("/portal");
-  const [data, connections] = await Promise.all([loadTutorData(caller), connectionsOf(caller)]);
-  // a Tutor plan that has ended has nothing kept connected
-  const open = caller.kind === "staff" || data.seats?.active;
+  const data = await portalData(caller);
   return (
     <>
       <KeepZone who={caller.clerkId} kept={caller.zoneKept ?? null} />
-      <TutorPortal data={{ ...data, connections: open ? connections : null }} />
+      <TutorPortal data={data} viewer={caller.clerkId} />
     </>
   );
 }

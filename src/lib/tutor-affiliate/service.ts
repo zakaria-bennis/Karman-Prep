@@ -16,6 +16,7 @@ import {
 } from "./rules";
 import {
   AffiliateRefusal,
+  CodeRetiredError,
   CodeTakenError,
   SeatLimitReachedError,
   StudentAlreadyLinkedError,
@@ -51,8 +52,8 @@ async function accessFor(
   return affiliateAccess(await deps.billing.subscriptionFor(affiliate.tutorUserId));
 }
 
-/** Take back the Pro grant a link carried, then end the link. In this order, one that fails halfway is still
- *  linked and can be ended again. */
+/** Take back the Pro grant a link carried and cancel the sessions ahead, then end the link. In this order, one that
+ *  fails halfway is still linked and can be ended again. */
 async function endLinkAndGrant(
   deps: AffiliateDeps,
   link: AffiliateLink,
@@ -60,6 +61,13 @@ async function endLinkAndGrant(
   now: Date
 ): Promise<void> {
   await deps.grants.revoke({ studentUserId: link.studentUserId, redemptionId: link.id });
+  const affiliate = await deps.store.affiliateById(link.affiliateId);
+  if (affiliate)
+    await deps.store.cancelSessionsAhead(
+      affiliate.tutorUserId,
+      link.studentUserId,
+      now.toISOString()
+    );
   await deps.store.endLink(link.id, removedBy, now.toISOString());
 }
 
@@ -79,7 +87,7 @@ type Checked =
       state: "open";
       tutorName: string;
       student: AffiliateUser;
-      affiliate: AffiliateRecord;
+      affiliateId: string;
       codeId: string;
       /** The other tutor's group the student is in now. */
       existing: AffiliateLink | null;
@@ -110,14 +118,50 @@ async function checkCode(
 
   const existing = await store.liveLinkForStudent(student.id);
   if (existing?.affiliateId === affiliate.id) return { state: "already", tutorName };
-  if (await store.tutorRemovedStudentFromCode(student.id, codeRow.id))
+  if (await store.tutorRemovedStudentSince(student.id, codeRow))
     return no({ ok: false, reason: "removed_by_tutor", tutorName });
   // Check the cap before touching any existing link, so a student never
   // leaves one tutor for a group that turns out to be full.
   const live = await store.liveLinksForAffiliate(affiliate.id);
   if (live.length >= affiliate.seatLimit) return no({ ok: false, reason: "full", tutorName });
 
-  return { state: "open", tutorName, student, affiliate, codeId: codeRow.id, existing };
+  return {
+    state: "open",
+    tutorName,
+    student,
+    affiliateId: affiliate.id,
+    codeId: codeRow.id,
+    existing,
+  };
+}
+
+/** Another tutor's group the student is in now, by that tutor's name. */
+async function currentTutorOf(store: AffiliateStore, link: AffiliateLink): Promise<string> {
+  const current = await store.affiliateById(link.affiliateId);
+  return current ? tutorNameFor(store, current) : "another tutor";
+}
+
+export type CodeAnswer =
+  | { state: "open" | "already"; tutorName: string }
+  | { state: "elsewhere"; tutorName: string; currentTutorName: string }
+  | ({ state: "refused" } & Refused);
+
+/** What a code would do, before anyone joins: whose group it opens, that the student is in it already or in
+ *  another tutor's (joining is then a switch, switchTutor), or why it can't be used. It changes nothing. */
+export async function readAffiliateCode(
+  deps: AffiliateDeps,
+  input: { studentClerkId: string; rawCode: string }
+): Promise<CodeAnswer> {
+  const found = await checkCode(deps, input);
+  if (found.state === "refused") return { state: "refused", ...found.result };
+  const { tutorName } = found;
+  if (found.state === "open" && found.existing)
+    return {
+      state: "elsewhere",
+      tutorName,
+      currentTutorName: await currentTutorOf(deps.store, found.existing),
+    };
+  return { state: found.state, tutorName };
 }
 
 /** What a tutor's link asks before anyone joins: whose group it is, that the student is in it
@@ -126,9 +170,8 @@ export async function viewAffiliateCode(
   deps: AffiliateDeps,
   input: { studentClerkId: string; rawCode: string }
 ): Promise<{ state: "open" | "already"; tutorName: string } | null> {
-  const found = await checkCode(deps, input);
-  if (found.state === "refused" || (found.state === "open" && found.existing)) return null;
-  return { state: found.state, tutorName: found.tutorName };
+  const found = await readAffiliateCode(deps, input);
+  return found.state === "open" || found.state === "already" ? found : null;
 }
 
 /** Whether a code is this tutor's own: they opened the link they send to students. */
@@ -155,32 +198,26 @@ export async function redeemAffiliateCode(
   if (found.state === "refused") return found.result;
   const { tutorName } = found;
   if (found.state === "already") return { ok: true, status: "already_joined", tutorName };
-  const { student, affiliate, codeId, existing } = found;
+  const { student, affiliateId, codeId, existing } = found;
 
-  let status: "joined" | "switched" = "joined";
-  if (existing) {
-    if (!input.switchTutor) {
-      const current = await store.affiliateById(existing.affiliateId);
-      const currentTutorName = current ? await tutorNameFor(store, current) : "another tutor";
-      return { ok: false, reason: "linked_elsewhere", tutorName, currentTutorName };
-    }
-    await endLinkAndGrant(deps, existing, "student", now);
-    status = "switched";
+  if (existing && !input.switchTutor) {
+    const currentTutorName = await currentTutorOf(store, existing);
+    return { ok: false, reason: "linked_elsewhere", tutorName, currentTutorName };
   }
 
-  let link: AffiliateLink;
   try {
-    link = await store.insertLink({
-      affiliateId: affiliate.id,
+    await store.join({
       codeId,
       studentUserId: student.id,
+      leavesLinkId: existing?.id ?? null,
       at: now.toISOString(),
     });
   } catch (error) {
+    if (error instanceof CodeRetiredError) return { ok: false, reason: "invalid_code" };
     if (error instanceof SeatLimitReachedError) return { ok: false, reason: "full", tutorName };
     if (error instanceof StudentAlreadyLinkedError) {
       const winner = await store.liveLinkForStudent(student.id);
-      if (winner?.affiliateId === affiliate.id) {
+      if (winner?.affiliateId === affiliateId) {
         return { ok: true, status: "already_joined", tutorName };
       }
       return {
@@ -192,19 +229,15 @@ export async function redeemAffiliateCode(
     }
     throw error;
   }
-
-  try {
-    await deps.grants.grant({
-      studentUserId: student.id,
-      tutorUserId: affiliate.tutorUserId,
-      redemptionId: link.id,
-    });
-  } catch (error) {
-    // Never leave a student linked (and holding a seat) without the plan.
-    await store.endLink(link.id, "student", now.toISOString());
-    throw error;
-  }
-  return { ok: true, status, tutorName };
+  if (existing)
+    try {
+      const old = await store.affiliateById(existing.affiliateId);
+      if (old) await store.cancelSessionsAhead(old.tutorUserId, student.id, now.toISOString());
+    } catch (error) {
+      // they have switched all the same, and are told so
+      console.error("[tutor plan] a former tutor's sessions were not canceled:", error);
+    }
+  return { ok: true, status: existing ? "switched" : "joined", tutorName };
 }
 
 export async function leaveAffiliateTutor(
@@ -360,7 +393,7 @@ export async function regenerateAffiliateCode(
 ): Promise<string> {
   const tutor = await deps.store.userByClerkId(input.tutorClerkId);
   const affiliate = tutor ? await deps.store.affiliateByTutor(tutor.id) : null;
-  if (!affiliate) throw new AffiliateRefusal("You don't have the tutor plan yet.");
+  if (!affiliate) throw new AffiliateRefusal("You don't have the Tutor affiliate plan yet.");
   if (!affiliateCapabilities(await accessFor(deps, affiliate)).has("regenerate_code")) {
     throw new AffiliateRefusal("Your plan is not active, so the code can't change.");
   }

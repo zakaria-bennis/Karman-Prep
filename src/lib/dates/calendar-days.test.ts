@@ -1,8 +1,8 @@
 // Calendar-day steps hold across both daylight-saving changes, in Central, east of it (New York) and
 // west of it (Los Angeles), and in a zone with none (Tokyo), so a version that steps by 24 hours of
 // this machine's clock cannot pass.
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addDayKey, addDays, dayStart, daysBetween, keyOf } from "./calendar-days";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { addDayKey, addDays, dayAhead, dayStart, daysBetween, keyOf } from "./calendar-days";
 
 const key = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -33,6 +33,24 @@ describe.each(["America/Chicago", "America/New_York", "America/Los_Angeles", "As
       expect(addDayKey("2027-03-20", -19)).toBe("2027-03-01");
       expect(addDayKey("2026-10-31", 2)).toBe("2026-11-02");
       expect(addDayKey("2027-02-28", 1)).toBe("2027-03-01");
+    });
+
+    it("tomorrow is the next date, minutes before or after midnight on the nights the clocks change", () => {
+      for (const [y, m, d] of [
+        [2026, 9, 31],
+        [2026, 10, 1],
+        [2027, 2, 13],
+        [2027, 2, 14],
+      ])
+        for (const [h, min] of [
+          [0, 10],
+          [23, 50],
+        ]) {
+          vi.useFakeTimers({ toFake: ["Date"], now: new Date(y, m, d, h, min) });
+          const next = key(new Date(y, m, d + 1));
+          expect(dayAhead(1)).toBe(next);
+          vi.useRealTimers();
+        }
     });
 
     it("names a day by its own date, at both ends of it", () => {

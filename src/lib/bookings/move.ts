@@ -18,6 +18,7 @@ import {
 import { updateBooking, type BookingRow } from "@/lib/supabase/queries/bookings";
 import { emailMoved } from "./emails";
 import { emailOrReport } from "./email-or-report";
+import { holdAndTell } from "./pay-held";
 import { recordChange } from "./state";
 
 /** Throws when the booking could not be marked. `calendar`: Cal refused or did not answer, and nothing
@@ -81,6 +82,7 @@ export async function carryOutMove(
     byUserId: c.by,
   });
 
+  await holdAndTell(db, updated, "moved");
   // sent here or from Cal's message, whichever is first (./emails.ts)
   await emailOrReport(updated, "moved", (people) =>
     emailMoved(updated, people, c.zone, new Date(booking.scheduled_start))

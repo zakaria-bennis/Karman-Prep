@@ -89,6 +89,10 @@ export type Thread = {
   notLoaded?: boolean;
   /** Live mode: its messages have been fetched. */
   loaded?: boolean;
+  /** Live mode: there are earlier messages than the ones held (chat.earlier). */
+  more?: boolean;
+  /** Live mode, a Private tutor beside the class's: where they are. */
+  presence?: Presence;
   /** Live mode, Announcements: the person here is the tutor, who may post. */
   canPost?: boolean;
 };
@@ -111,8 +115,10 @@ type State = {
   live: boolean;
   /** Who a new private chat may be begun with. */
   peers: string[];
-  /** How many messages were waiting when the portal opened, shown on the menu until Chat itself is read. */
+  /** How many messages were waiting when last counted outside Chat, shown on the menu until Chat itself is read. */
   first: number;
+  /** `first` was counted after Chat was left: it is newer than the marks of the chats held here. */
+  away: boolean;
 };
 
 const MIN = 60_000;
@@ -205,6 +211,7 @@ let state: State = {
   live: false,
   peers: CLASSMATES,
   first: 0,
+  away: false,
 };
 const heard = new Set<() => void>();
 const set = (next: State) => {
@@ -218,6 +225,8 @@ const change = (id: string, with_: (t: Thread) => Thread) =>
 
 /** What the live chat does in place of the stand-ins (chatLive.ts sets it while connected). */
 export interface Remote {
+  /** Reads the messages before the ones held; false when that failed. */
+  earlier: (thread: Thread) => Promise<boolean>;
   send(
     thread: Thread,
     body: { text?: string; photo?: File; question?: Shared; replyTo?: string }
@@ -235,7 +244,11 @@ let remote: Remote | null = null;
 /** For chatLive.ts: the store's own hands. */
 export const store = {
   get: () => state,
-  set: (patch: Partial<State>) => set({ ...state, ...patch }),
+  // chats just read are newer than any count
+  set: (patch: Partial<State>) =>
+    set({ ...state, ...(patch.threads ? { away: false } : {}), ...patch }),
+  /** Chat is open and keeps itself fresh. */
+  connected: () => remote !== null,
   change,
   remote: (next: Remote) => {
     remote = next;
@@ -245,7 +258,7 @@ export const store = {
     if (remote === mine) remote = null;
   },
 };
-/** What is being written in each chat and not sent yet, so a look at another chat, or another tab, loses nothing. */
+/** What is being written in each chat (by openKey, chatOpen.ts) and not sent yet, so a look at another chat, or another tab, loses nothing. */
 export const drafts = new Map<string, string>();
 export const newId = () => `m${n++}`;
 /** The three faces on the class chat: real classmates when the chat is live. */
@@ -267,9 +280,11 @@ export const waiting = (s: State) =>
   // in a quiz nothing is shown at all
   s.inQuiz
     ? 0
-    : s.live
-      ? s.threads.reduce((sum, t) => sum + t.unread, 0)
-      : s.first + s.threads.reduce((sum, t) => sum + t.unread, 0);
+    : s.live && s.away
+      ? s.first
+      : s.live
+        ? s.threads.reduce((sum, t) => sum + t.unread, 0)
+        : s.first + s.threads.reduce((sum, t) => sum + t.unread, 0);
 
 /** The check, as far as this page shows it. The live one must do far more (the project's notes say
  *  what he asked for): these few patterns only show what each outcome looks like.
@@ -302,14 +317,15 @@ export const chat = {
     if (state.live) return;
     set({ ...state, threads: [], peers: [] });
   },
-  /** The signed-in account (its Clerk id, null when signed out). The store lives as long as the
+  /** The signed-in account (its Clerk id, null when signed out, undefined while it can't be told). The store lives as long as the
    *  tab, so when another account signs in here, the last one's chats, classmates and names are let
    *  go before anything is drawn; the live chat then fills the list for the new account. */
-  account: (who: string | null) => {
-    if (who === owner) return;
+  account: (who: string | null | undefined) => {
+    if (who === undefined || who === owner) return;
     const before = owner;
     owner = who;
-    if (before === undefined && !state.live) return;
+    // who it is has only now been told: what is here, the sign-in cookie brought, and it is theirs
+    if (before === undefined && (who !== null || !state.live)) return;
     drafts.clear();
     for (const id of Object.keys(people)) if (!(id in PEOPLE)) delete people[id];
     set({
@@ -318,6 +334,7 @@ export const chat = {
       peers: [],
       live: false,
       first: 0,
+      away: false,
       strikes: 0,
       warning: false,
       paused: false,
@@ -339,6 +356,12 @@ export const chat = {
   opened: (id: string): (() => void) | undefined => {
     const thread = state.threads.find((t) => t.id === id);
     return thread && remote ? remote.open(thread) : undefined;
+  },
+  /** The student has scrolled to the top of a chat with more (`Thread.more`): the messages before are fetched and
+   *  put first. False when they could not be read, and the page may ask again. */
+  earlier: async (id: string): Promise<boolean> => {
+    const thread = state.threads.find((t) => t.id === id);
+    return thread?.more && remote ? remote.earlier(thread) : true;
   },
   /** A photo chosen from the device. */
   sendPhoto: (thread: string, file: File) => {
@@ -438,7 +461,7 @@ export const chat = {
       const off = t.kind === "tutor" && state.presence === "after";
       const who = off ? "assistant" : (t.with ?? (body.question ? "tutor" : "priya"));
       const says = off
-        ? "I am Karman's assistant, not a person. Here is a first step: write down what the question gives you and what it asks for. Your tutor will see this at 9 AM and follow up."
+        ? "I am Karman's assistant, not a person. Here is a first step: write down what the question gives you and what it asks for. Your tutor will see this when they are back and follow up."
         : body.question
           ? "Good one to bring. Tell me the step where it stops making sense and we will start there."
           : t.kind === "tutor"

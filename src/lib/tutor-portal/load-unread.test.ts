@@ -30,8 +30,11 @@ vi.mock("@/lib/tutor-affiliate/service", () => ({ getAffiliateOverview: m.overvi
 vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => false }));
 vi.mock("./findings-server", () => ({ classMembersFindings: async () => [] }));
 
+import { chatNews } from "./chat-news";
 import { loadClassView } from "./class";
 import { loadTutorData } from "./load";
+import { tasksOf } from "./tasks";
+import { closedClassStudents } from "./unread-chats";
 
 const now = Date.now();
 const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
@@ -97,10 +100,29 @@ function world(down: string | null = null, times = Infinity) {
   m.db = memorySupabase(m.tables, { fails: (table) => table === down && failed++ < times });
 }
 
+it("keeps a class they taught and no longer lead in Pay, with its attendance to take, and nowhere else", async () => {
+  world();
+  m.tables.cohorts.push({ id: "class-2", name: "March", tier: "small_group", tutor_user_id: "t2" });
+  m.tables.sessions.push(
+    { ...held("mine", -72), cohort_id: "class-2" },
+    { ...held("theirs", -96), cohort_id: "class-2", tutor_id: "t2" },
+    { ...held("said", -120), cohort_id: "class-2", held_at: at(-119) }
+  );
+  m.tables.tutor_pay_settings = [{ id: true, classes_from: at(-900) }];
+  const data = await loadTutorData(caller("staff"), now);
+  const rows = data.pay!.rows.filter((r) => r.who === "March");
+  expect(rows.map((r) => [r.id, r.attend ?? false])).toEqual([
+    ["mine", true],
+    ["said", false],
+  ]);
+  expect(data.classes.map((c) => c.id)).toEqual(["class-1"]);
+  expect(data.sessions.some((s) => s.id === "mine")).toBe(false);
+});
+
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   m.overview.mockReset().mockResolvedValue({
-    students: [{ student: { id: "kid-1" } }],
+    students: [{ student: { id: "kid-1" }, link: { redeemedAt: at(-900) } }],
     seats: { used: 1, limit: 25 },
     code: "ABC",
     access: "active",
@@ -121,6 +143,18 @@ describe("a Karman tutor", () => {
       await expect(loadTutorData(caller("staff"), now)).rejects.toBeTruthy();
     }
   );
+
+  it("a student with no name on file is Student, in an open class and in a closed one", async () => {
+    world();
+    const nobody = { first_name: null, last_name: null, email: "kid.account@example.invalid" };
+    Object.assign(m.tables.users[1], nobody);
+    const data = await loadTutorData(caller("staff"), now);
+    expect(data.students[0]).toMatchObject({ name: "Student", first: "Student" });
+    Object.assign(m.tables.cohorts[0], { tutor_user_id: "tutor-1", archived_at: at(-1) });
+    expect(await closedClassStudents("tutor-1", [])).toMatchObject([
+      { name: "Student", first: "Student" },
+    ]);
+  });
 
   it("attendance that did not load is not asked for, and the rest of the portal opens", async () => {
     world("class_attendance");
@@ -195,6 +229,81 @@ describe("what students wrote, on the tutor's Today", () => {
     expect(await said()).not.toHaveProperty("kid-3");
   });
 
+  it("what is new in their class's chat is told of too, as Chat counts it", async () => {
+    wrote();
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.chat_channels = [
+      { id: "room", cohort_id: "class-1", channel_type: "cohort_chat", display_name: "Tuesday" },
+    ];
+    const line = (sender_id: string, hours: number, message_type = "cohort_message") => ({
+      ...{ channel_id: "room", sender_id, message_type, moderation_status: "approved" },
+      ...{ created_at: at(hours), human_reviewed_at: null },
+    });
+    t.tables.chat_messages = [line("kid-1", -2), line("kid-1", -1), line("tutor-1", -0.5)];
+    const { unreadClasses } = await loadTutorData(caller("staff"), now);
+    expect(unreadClasses).toEqual([{ channelId: "room", kind: "class", count: 2, at: at(-1) }]);
+  });
+
+  it("a student still in a class that is closed is told of too, and so is their parent", async () => {
+    wrote();
+    m.kids = ["c_kid"];
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.cohorts.push({ id: "class-old", tutor_user_id: "tutor-1", archived_at: at(-48) });
+    const old = (n: number) => ({ ...seat(`kid-${n}`), cohort_id: "class-old" });
+    t.tables.plan_grants.length = 0;
+    t.tables.cohort_members = [seat("kid-1"), old(2), { ...old(3), left_at: at(-50) }];
+    const parent = (n: number) => ({
+      parent_user_id: `mom-${n}`,
+      student_user_id: `kid-${n}`,
+      parent: { first_name: `Mom ${n}`, last_name: null, email: null },
+    });
+    t.tables.parent_student_links = [parent(1), parent(2)];
+    const data = await loadTutorData(caller("staff"), now);
+    expect(data.students.map((s) => s.id)).toEqual(["kid-1"]);
+    expect(data.unread.map((c) => [c.studentId, c.last])).toEqual([
+      ["kid-1", "words 1"],
+      ["kid-2", "words 2"],
+    ]);
+    const chats = tasksOf(data, now).filter((x) => x.kind === "chat");
+    expect(chats.map((x) => x.student.clerkId)).toEqual(["c_kid", "c_kid2"]);
+    // a parent of a closed class is listed once they have written
+    expect(data.families?.map((f) => f.parentId)).toEqual(["mom-1"]);
+    t.tables.tutor_parent_messages = [
+      {
+        id: "p1",
+        parent_user_id: "mom-2",
+        student_user_id: "kid-2",
+        tutor_user_id: "tutor-1",
+        author_role: "parent",
+        kind: "message",
+        body: "Thank you",
+        read_at: null,
+        settled_at: null,
+        created_at: at(-1),
+      },
+    ];
+    const again = await loadTutorData(caller("staff"), now);
+    expect(again.families?.map((f) => [f.parentId, f.unread])).toEqual([
+      ["mom-2", 1],
+      ["mom-1", 0],
+    ]);
+  });
+
+  it("one student with a great many messages does not hide another's", async () => {
+    wrote();
+    const t = m.db as unknown as { tables: Record<string, Record<string, unknown>[]> };
+    t.tables.plan_grants.length = 0;
+    const [one] = t.tables.direct_messages;
+    for (let i = 0; i < 1200; i++)
+      t.tables.direct_messages.push({ ...one, id: `m${i}`, created_at: at(-0.5) });
+    const { unread } = await loadTutorData(caller("staff"), now);
+    expect(unread.map((c) => [c.studentId, c.count])).toEqual([
+      ["kid-1", 1201],
+      ["kid-2", 1],
+      ["kid-3", 1],
+    ]);
+  });
+
   it("when nothing can be checked, every message is still told of, with no words", async () => {
     wrote("plan_grants");
     const some = "New message";
@@ -211,6 +320,69 @@ describe("an outside tutor", () => {
     await expect(loadTutorData(caller("affiliate"), now)).rejects.toThrow("timeout");
     m.overview.mockReset().mockResolvedValue(null);
     expect((await loadTutorData(caller("affiliate"), now)).students).toEqual([]);
+  });
+
+  it("whose plan is off gets the names on the code, and nothing of the students' work", async () => {
+    world();
+    Object.assign(m.tables.users[1], { last_name: "Test", sat_test_date: at(900).slice(0, 10) });
+    m.tables.tutor_homework = [
+      {
+        student_user_id: "kid-1",
+        assigned_by_user_id: "tutor-1",
+        status: "assigned",
+        due_on: at(-72).slice(0, 10),
+        kind: "skill_practice",
+        target_id: SKILLS72[0].id,
+        created_at: at(-200),
+      },
+    ];
+    m.tables.flagged_questions = [
+      { id: "f1", question_id: "q1", student_id: "c_kid", resolved: false, created_at: at(-2) },
+    ];
+    const group = await m.overview();
+    const on = await loadTutorData(caller("affiliate"), now);
+    expect(on.students[0]).toMatchObject({ homeworkLate: 1, flags: 1, slip: "quiet" });
+    expect(on.flags).toHaveLength(1);
+    m.overview.mockResolvedValue({ ...group, access: "lapsed" });
+    const off = await loadTutorData(caller("affiliate"), now);
+    expect(off.flags).toEqual([]);
+    expect(off.students).toEqual([
+      {
+        id: "kid-1",
+        clerkId: "c_kid",
+        name: "Kid Test",
+        first: "Kid",
+        track: "code",
+        cohortId: null,
+        predicted: null,
+        week: 0,
+        lastActive: null,
+        flags: 0,
+        homeworkOpen: 0,
+        homeworkLate: 0,
+        homework: "off",
+        slip: null,
+        slipFrom: null,
+        away: null,
+        nextAt: null,
+        testDate: null,
+      },
+    ]);
+    // their own Schedule stays
+    expect(off.sessions.map((s) => [s.id, s.who])).toEqual([["own-1", "Kid Test"]]);
+  });
+
+  it("who joined just now is not slipping, though their account is old and quiet", async () => {
+    world();
+    const group = await m.overview();
+    const link = { redeemedAt: at(0) };
+    m.overview.mockResolvedValue({ ...group, students: [{ ...group.students[0], link }] });
+    expect((await loadTutorData(caller("affiliate"), now)).students[0].slip).toBeNull();
+    // the same for one who just joined a class
+    Object.assign(m.tables.cohort_members[0], { joined_at: at(0) });
+    m.tables.class_attendance = [];
+    expect((await loadTutorData(caller("staff"), now)).students[0].slip).toBeNull();
+    expect((await loadClassView("class-1", "tutor-1", now))?.members[0].slip).toBeNull();
   });
 
   it("does not show a failed read of their sessions as none", async () => {
@@ -255,6 +427,29 @@ describe("a glance at a student", () => {
     expect(kid.slip).not.toBe("homework");
   });
 
+  it("a Private student counts as quiet from the day they were given this tutor", async () => {
+    world();
+    const gave = (hours: number) => {
+      m.tables.tutor_assignments = [
+        {
+          ...{ tutor_user_id: "tutor-1", student_user_id: "kid-1" },
+          ...{ started_at: at(hours), ended_at: null },
+        },
+      ];
+    };
+    const slip = async () => (await loadTutorData(caller("staff"), now)).students[0].slip;
+    Object.assign(m.tables, { cohorts: [], cohort_members: [], class_attendance: [] });
+    gave(0);
+    expect(await slip()).toBeNull();
+    gave(-6 * 24);
+    expect(await slip()).toBe("quiet");
+    // in their class for long: having them alone too, from today, changes nothing
+    world();
+    m.tables.class_attendance = [];
+    gave(0);
+    expect(await slip()).toBe("quiet");
+  });
+
   it("a student marked as away is not slipping on their class's page", async () => {
     world();
     expect((await loadClassView("class-1", "tutor-1", now))?.members[0].slip).toBe("quiet");
@@ -265,6 +460,24 @@ describe("a glance at a student", () => {
       slip: null,
       away: day(9),
     });
+  });
+
+  it("asks no status, and promises no pay, for a class kept as a student's own booking", async () => {
+    world();
+    const kept = (plan_tier: string) => ({
+      ...held("b1", -30),
+      ...{ cohort_id: null, student_id: "kid-1", session_id: null, plan_tier },
+    });
+    const first = async () => {
+      const d = await loadTutorData(caller("staff"), now);
+      return [d.sessions.some((s) => s.id === "b1"), d.pay?.rows.some((r) => r.id === "b1")];
+    };
+    m.tables.bookings = [kept("private")];
+    expect(await first()).toEqual([true, true]);
+    for (const tier of ["small_group", "group"]) {
+      m.tables.bookings = [kept(tier)];
+      expect(await first(), tier).toEqual([false, false]);
+    }
   });
 
   it("a Private student who is in the class too is Private, and their missed classes still count", async () => {
@@ -279,4 +492,50 @@ describe("a glance at a student", () => {
     const [kid] = (await loadTutorData(caller("staff"), now)).students;
     expect(kid).toMatchObject({ track: "private", cohortId: "class-1", slip: "classes" });
   });
+});
+
+it("what is new in the chats, read by itself, is what the whole portal says, and a failed read is no news", async () => {
+  world();
+  Object.assign(m.tables, {
+    users: [
+      ...m.tables.users,
+      { id: "mum-1", clerk_id: "c_mum", role: "parent", first_name: "Mum" },
+    ],
+    parent_student_links: [
+      { parent_user_id: "mum-1", student_user_id: "kid-1", parent: { first_name: "Mum" } },
+    ],
+    tutor_assignments: [{ student_user_id: "kid-1", tutor_user_id: "tutor-1", ended_at: null }],
+    tutor_parent_messages: [
+      {
+        id: "p1",
+        parent_user_id: "mum-1",
+        student_user_id: "kid-1",
+        tutor_user_id: "tutor-1",
+        author_role: "parent",
+        kind: "message",
+        body: "Is class on Thursday?",
+        read_at: null,
+        settled_at: null,
+        created_at: at(-1),
+      },
+    ],
+    direct_messages: [
+      {
+        id: "d1",
+        sender_id: "kid-1",
+        recipient_id: "tutor-1",
+        content: "Hi",
+        read_at: null,
+        moderation_status: "approved",
+        created_at: at(-1),
+      },
+    ],
+  });
+  const { unread, unreadClasses, families } = await loadTutorData(caller("staff"), now);
+  const news = await chatNews(caller("staff"));
+  expect(news).toEqual({ unread, unreadClasses, families });
+  expect(news.unread).toMatchObject([{ studentId: "kid-1", count: 1 }]);
+  expect(news.families).toMatchObject([{ last: "Is class on Thursday?", unread: 1 }]);
+  m.db = memorySupabase(m.tables, { fails: (table) => table === "tutor_parent_messages" });
+  await expect(chatNews(caller("staff"))).rejects.toBeTruthy();
 });

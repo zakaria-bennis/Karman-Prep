@@ -7,7 +7,11 @@ import hw from "@/app/dashboard/student/_portal/homework.module.css";
 export function TaskIcon({
   kind,
 }: {
-  kind: Exclude<Task["kind"], "setup" | "fix"> | "calendar" | "zoom" | "payouts";
+  kind:
+    | Exclude<Task["kind"], "setup" | "fix" | "owed" | "workshop">
+    | "calendar"
+    | "zoom"
+    | "payouts";
 }) {
   return (
     <svg

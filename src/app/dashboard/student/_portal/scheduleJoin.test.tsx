@@ -2,18 +2,18 @@
 // A real Private session is never closed by the page: joining is kept only on the device, so a
 // reload or a second device read "not joined" and marked a running session Missed (sweep,
 // 2026-12-09). Join stays open until the session ends; the design page keeps its own rule.
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 
-const h = vi.hoisted(() => ({ real: true, miss: vi.fn(), join: vi.fn(), chat: vi.fn() }));
+const h = vi.hoisted(() => ({
+  links: null as Promise<unknown> | null,
+  ...{ real: true, miss: vi.fn(), join: vi.fn(), chat: vi.fn() },
+}));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("gsap", () => ({ default: { to: vi.fn(), fromTo: vi.fn(), set: vi.fn() } }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/dashboard/calendar-feed-actions", () => ({
-  getCalendarFeedLinks: async () => ({
-    webcalUrl: "webcal://k.test/x.ics",
-    googleUrl: "https://calendar.google.com/x",
-  }),
+  getCalendarFeedLinks: () => h.links,
 }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));
 vi.mock("./HomeworkBuddy", () => ({ Buddy: () => null }));
@@ -44,9 +44,12 @@ const account = { sessions: [session], moves: [] } as unknown as Account;
 // a reload twenty minutes in: past the ten-minute grace, before the end
 const now = START + (RULES.graceMinutes + 10) * MIN;
 
+const LINKS = { webcalUrl: "webcal://k.test/x.ics", googleUrl: "https://calendar.google.com/x" };
+beforeEach(() => void (h.links = Promise.resolve(LINKS)));
 afterEach(() => {
   cleanup();
   h.miss.mockClear();
+  h.join.mockClear();
 });
 
 describe("a session's Join, after a reload past the grace minutes", () => {
@@ -67,6 +70,52 @@ describe("a session's Join, after a reload past the grace minutes", () => {
     );
     expect(screen.getByRole("button", { name: /Join/ })).toBeDisabled();
     expect(h.miss).toHaveBeenCalledWith("s1");
+  });
+});
+
+describe("a session that was joined", () => {
+  it("keeps Join beside the time it ends, for a call that dropped", () => {
+    h.real = true;
+    const joined = { ...session, joined: true };
+    render(<Next account={account} session={joined} now={now} onMove={() => {}} onChat={h.chat} />);
+    expect(document.body.textContent).toMatch(/In session until/);
+    expect(screen.getByRole("button", { name: "Join" })).toBeEnabled();
+  });
+
+  it("before it starts, says when it starts and not that it is on", () => {
+    h.real = true;
+    const joined = { ...session, joined: true };
+    const early = START - 4 * MIN;
+    render(
+      <Next account={account} session={joined} now={early} onMove={() => {}} onChat={h.chat} />
+    );
+    expect(document.body.textContent).toMatch(/Starts in 4 min/);
+    expect(document.body.textContent).not.toMatch(/In session/);
+    cleanup();
+    render(
+      <Next account={account} session={joined} now={START} onMove={() => {}} onChat={h.chat} />
+    );
+    expect(document.body.textContent).toMatch(/In session until/);
+    expect(document.body.textContent).not.toMatch(/Starts in/);
+  });
+
+  it("opens once on a double tap, and again for a call that dropped", () => {
+    h.real = true;
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    render(
+      <Next account={account} session={session} now={now} onMove={() => {}} onChat={h.chat} />
+    );
+    const join = screen.getByRole("button", { name: "Join" });
+    join.click();
+    clock.mockReturnValue(now + 300);
+    join.click();
+    expect(opened).toHaveBeenCalledOnce();
+    clock.mockReturnValue(now + 20_000);
+    join.click();
+    expect(opened).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
+    opened.mockRestore();
   });
 });
 
@@ -92,26 +141,45 @@ describe("a real session with something missing", () => {
     expect(homework).toHaveBeenCalledOnce();
   });
 
-  it("offers their calendar with the account's own link", async () => {
-    h.real = true;
-    window.matchMedia = ((q: string) => ({
-      matches: true,
+  const screenIs = (wide: boolean) =>
+    (window.matchMedia = ((q: string) => ({
+      matches: wide,
       media: q,
       addEventListener: () => {},
       removeEventListener: () => {},
-    })) as never;
+    })) as never);
+
+  it("offers their calendar with the account's own link", async () => {
+    h.real = true;
+    screenIs(true);
     const opened = vi.spyOn(window, "open").mockReturnValue(null);
     render(<SyncOffer sync="ask" />);
-    (await screen.findByRole("button", { name: /Google Calendar/ })).click();
+    const google = screen.getByRole("button", { name: /Google Calendar/ });
+    await waitFor(() => expect(google).toBeEnabled());
+    google.click();
     expect(opened.mock.calls[0][0]).toBe("https://calendar.google.com/x");
     expect(await screen.findByRole("status")).toHaveTextContent("Opening Google Calendar");
   });
+
+  it.each([true, false])(
+    "has its place from the first, in the page's own flow (wide: %s)",
+    (wide) => {
+      h.real = true;
+      screenIs(wide);
+      h.links = new Promise(() => {});
+      document.body.className = "kp-shell";
+      const { container } = render(<SyncOffer sync="ask" />);
+      expect(container).toHaveTextContent("Add sessions to your calendar");
+      expect(screen.getByRole("button", { name: /Apple Calendar/ })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Not now" })).toBeEnabled();
+    }
+  );
 });
 
 describe("the hour squares", () => {
   it("never splits one: a last half hour is a square of its own, beside the free ones", () => {
-    const drawn = (left: number, spent: number) =>
-      squares(left, spent)
+    const drawn = (left: number, used: number, booked = 0) =>
+      squares(left, booked, used)
         .map((kind) => kind[0])
         .join("");
     expect(drawn(3, 2)).toBe("uulll");
@@ -121,5 +189,12 @@ describe("the hour squares", () => {
     // nothing beside the half hour to make a whole of
     expect(drawn(2.5, 0)).toBe("hll");
     expect(drawn(2, 0.5)).toBe("ull");
+  });
+
+  it("tells an hour that is booked from one that is used", () => {
+    const drawn = squares(2, 1, 3).map((kind) => kind);
+    expect(drawn).toEqual(["used", "used", "used", "booked", "left", "left"]);
+    expect(squares(0.5, 1, 3.5)).toEqual(["used", "used", "used", "booked", "half"].concat([]));
+    expect(squares(0, 2, 0)).toEqual(["booked", "booked"]);
   });
 });

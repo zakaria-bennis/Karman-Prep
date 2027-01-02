@@ -1,6 +1,6 @@
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import { describe, expect, it } from "vitest";
-import { buildBrief, noteDue, slipOf, trackFor, type BriefAnswer } from "./rules";
+import { buildBrief, noteDue, slipOf, statusLeft, trackFor, type BriefAnswer } from "./rules";
 
 const NOW = Date.parse("2026-11-30T15:00:00Z");
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString();
@@ -30,6 +30,11 @@ describe("slipOf", () => {
     expect(slip({ lastActive: null, joinedAt: ago(4) }).slip).toBeNull();
     expect(slip({ lastActive: null, joinedAt: ago(6) }).slip).toBe("quiet");
     expect(slip({ lastActive: null, joinedAt: null }).slip).toBeNull();
+    // with an account of old, and just joined this tutor
+    expect(slip({ lastActive: ago(20), joinedAt: ago(0) }).slip).toBeNull();
+    expect(slip({ lastActive: ago(20), joinedAt: ago(5) })).toMatchObject({
+      ...{ slip: "quiet", slipFrom: TODAY },
+    });
   });
   it("needs two late homeworks, and says when the second became late", () => {
     expect(slip({ late: ["2026-11-20"] }).slip).toBeNull();
@@ -133,5 +138,28 @@ describe("trackFor", () => {
     expect(trackFor("staff", false, "cohort-1")).toBe("cohort");
     expect(trackFor("staff", false, null)).toBe("private");
     expect(trackFor("affiliate", true, "cohort-1")).toBe("code");
+  });
+});
+
+describe("statusLeft", () => {
+  const s = (days: number, more = {}) => ({
+    kind: "own" as const,
+    status: "scheduled",
+    noteSent: false,
+    end: new Date(NOW - days * 86_400_000).toISOString(),
+    ...more,
+  });
+  it("asks for an own session's status for as long as it can be written: two weeks", () => {
+    expect(statusLeft(s(13.9), NOW)).not.toBeNull();
+    expect(statusLeft(s(14.1), NOW)).toBeNull();
+  });
+  it("asks for a Private session's for as long as Pay lists it", () => {
+    expect(statusLeft(s(97.9, { kind: "private" }), NOW)).not.toBeNull();
+    expect(statusLeft(s(98.1, { kind: "private" }), NOW)).toBeNull();
+  });
+  it("asks for none of a class, a missed session, one sent or one still ahead", () => {
+    for (const more of [{ kind: "class" as const }, { status: "no_show" }, { noteSent: true }])
+      expect(statusLeft(s(1, more), NOW)).toBeNull();
+    expect(statusLeft(s(-1), NOW)).toBeNull();
   });
 });

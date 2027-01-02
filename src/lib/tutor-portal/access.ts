@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { readAccount } from "@/lib/auth/account-read";
 import { affiliateDeps } from "@/lib/tutor-affiliate/server";
 import { getAffiliateOverview, resolveAffiliateManagement } from "@/lib/tutor-affiliate/service";
+import { firstNameOr, fullNameOr } from "./person-name";
 import type { TutorKind } from "./types";
 
 export interface TutorCaller {
@@ -57,14 +58,14 @@ export async function tutorCaller(): Promise<TutorCaller | null> {
   if (!row) return null;
   const role = row.role;
   if (role !== "tutor" && role !== "affiliate_tutor" && role !== "admin") return null;
-  const first = row.first_name?.trim() || row.email?.split("@")[0] || "Tutor";
+  const first = firstNameOr(row, "Tutor");
   return {
     clerkId,
     userId: row.id,
     role,
     kind: role === "affiliate_tutor" ? "affiliate" : "staff",
     first,
-    name: [row.first_name, row.last_name].filter(Boolean).join(" ") || first,
+    name: fullNameOr(row, "Tutor"),
     email: row.email,
     readOnly: isImpersonating,
     zone: row.time_zone || "America/Chicago",
@@ -83,14 +84,14 @@ export async function tutorById(userId: string): Promise<TutorCaller | null> {
   const row = data as (Row & { clerk_id: string | null }) | null;
   if (!row?.clerk_id) return null;
   if (row.role !== "tutor" && row.role !== "affiliate_tutor") return null;
-  const first = row.first_name?.trim() || row.email?.split("@")[0] || "Tutor";
+  const first = firstNameOr(row, "Tutor");
   return {
     clerkId: row.clerk_id,
     userId: row.id,
     role: row.role,
     kind: row.role === "affiliate_tutor" ? "affiliate" : "staff",
     first,
-    name: [row.first_name, row.last_name].filter(Boolean).join(" ") || first,
+    name: fullNameOr(row, "Tutor"),
     email: row.email,
     readOnly: false,
     zone: row.time_zone || "America/Chicago",

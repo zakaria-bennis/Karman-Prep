@@ -5,28 +5,36 @@
 // they flagged first. The question is at the right as the quiz draws it (TeachQuestion.tsx) with its answer
 // hidden and the quiz's tools at the top right (TeachTools.tsx), over a bar like the quiz's: Back, where they are, and one button that carries the whole session:
 // Show answer, Next mistake, End session. A planned skill is marked covered once its last mistake is done.
-// Ending opens the session's status in Chat's Statuses.
+// Ending opens the session's status in Chat's Statuses; with time left it asks first, and Today goes on to the next.
+// One that has not begun is only looked at: Done leaves it, and nothing is ended or written. So is one that was ended,
+// which says so, until Start on Zoom opens it again.
 //   ?student=<clerk id>&session=<booking id>   a Private session
 //   ?student=<clerk id>&session=review          the same questions with no booking
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fromReal, isWhole, type Asked } from "@/app/dashboard/student/_portal/mistakeLogData";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
+import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { buildSkills } from "@/app/dashboard/student/_portal/skills72";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
+import { LoadingLogo } from "@/components/shared/LoadingLogo";
+import { begun } from "@/lib/attendance/rules";
+import { toTeach } from "@/lib/tutor-portal/brief";
 import { mistakesOf } from "@/lib/tutor-portal/steps";
 import type { StudentView } from "@/lib/tutor-portal/types";
 import { actionAnswerFlag } from "./actions";
-import { Chev, Empty, Head } from "./Bits";
-import { markDone } from "./doneToday";
+import { Chev, Empty, Head, Sheet } from "./Bits";
+import { markDone, useDoneToday } from "./doneToday";
+import { actionEndSession } from "./ended-actions";
 import type { Go } from "./go";
 import { PlanOff, planOff } from "./PlanOff";
 import { StartZoom } from "./StartZoom";
 import { TeachQuestion } from "./TeachQuestion";
 import { ToolTray, ToolButtons, useTeachTools } from "./TeachTools";
 import { WhereFrom } from "./WhereFrom";
-import { DOOR_MS, useTutor } from "./tutorData";
+import { DOOR_MS, clock, dayAt, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
@@ -44,7 +52,7 @@ export default function SessionMode({
   onGo: Go;
 }) {
   const data = useTutor();
-  const [got, again] = useStudentView(clerkId);
+  const [got, again] = useStudentView(clerkId, true);
   const real = bookingId !== "review";
   const title = real ? "Session" : "Mistakes";
   const back = {
@@ -55,6 +63,7 @@ export default function SessionMode({
     return (
       <div className={t.page}>
         <Head title={title} back={back} />
+        <LoadingLogo />
       </div>
     );
   if (got.state === "error")
@@ -98,6 +107,23 @@ function Left({ start, end }: { start: string; end: string }) {
         : `${Math.ceil((to - now) / 60_000)} min left`}
     </span>
   );
+}
+
+/** Whether the session has begun, so that there is one to end. A page opened before then turns as it does. */
+function useBegun(start: string | undefined): boolean {
+  const [now, setNow] = useState(Date.now);
+  const on = !!start && begun(start, now);
+  useEffect(() => {
+    if (!start || on) return;
+    const wait = Date.parse(start) - DOOR_MS - Date.now();
+    // a timer holds no more than weeks: a day at most, then it looks again
+    const timer = window.setTimeout(
+      () => setNow(Date.now()),
+      Math.min(Math.max(wait, 0), 86_400_000)
+    );
+    return () => window.clearTimeout(timer);
+  }, [start, on, now]);
+  return on;
 }
 
 function Teach({
@@ -184,6 +210,15 @@ function Teach({
   /** Flags on questions no longer in the bank. */
   const lost = flagged?.flags.filter((f) => f.question === null) ?? [];
   const session = data.sessions.find((x) => x.id === bookingId);
+  const begunNow = useBegun(session?.start);
+  const booked = session ? Date.parse(session.start) + session.minutes * 60_000 : 0;
+  /** Its tutor ended it: read with the page, or ended here since. */
+  const cut = !!session && Date.parse(session.end) < Math.min(booked, Date.now());
+  const done = useDoneToday().some((d) => d.id === `ended ${bookingId}`);
+  const over = begunNow && (cut || done);
+  const on = begunNow && !over;
+  /** The time it was booked for is not past: it can be opened again. */
+  const again = booked > Date.now();
 
   const goTo = (to: { q: Question; group: { id: string } }) => {
     setAt(to.q.id);
@@ -197,10 +232,38 @@ function Teach({
     if (i >= 0 && !data.readOnly && !plan[i].covered)
       save(plan.map((p, k) => (k === i ? { ...p, covered: true } : p)));
   };
-  const end = () =>
-    bookingId
-      ? onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size })
-      : back.go();
+  /** Asked to end with this long left (ms), or before it began. */
+  const [early, setEarly] = useState<{ left: number; begun: boolean } | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [unended, setUnended] = useState<string | null>(null);
+  const refresh = useQuietRefresh();
+  const ended = () => {
+    if (!bookingId) return;
+    markDone({ id: `ended ${bookingId}`, kind: "ended" });
+    onGo({ page: "chat", view: "statuses", status: bookingId, reviewed: shown.size });
+  };
+  /** Ended for the student and the parents too, before its time: it is not over here until it is there. */
+  const endNow = async () => {
+    if (!bookingId || data.readOnly) return ended();
+    setEnding(true);
+    setUnended(null);
+    const r = await actionEndSession({ bookingId }).catch(() => null);
+    setEnding(false);
+    if (!r?.ok) return setUnended(r?.error ?? "That didn't save. Check the connection.");
+    ended();
+    refresh();
+  };
+  const end = () => {
+    if (!bookingId || !on) return back.go();
+    const now = Date.now();
+    const left = session ? Date.parse(session.end) - now : 0;
+    if (left <= 0) {
+      if (!data.readOnly) void actionEndSession({ bookingId }).catch(() => null);
+      return ended();
+    }
+    setUnended(null);
+    setEarly({ left, begun: Date.parse(session!.start) <= now });
+  };
   const answer = async (id: string) => {
     setFlagError(null);
     const r = await actionAnswerFlag({ flagId: id }).catch(() => null);
@@ -211,11 +274,13 @@ function Teach({
   };
 
   const last = !next;
+  /** To teach all the same when nothing was missed. */
+  const picked = toTeach(plan).map((p) => p.skill);
   const main =
     q && !open
       ? { name: "Show answer", go: () => setShown((was) => new Set(was).add(q.id)) }
       : {
-          name: next ? "Next mistake" : bookingId ? "End session" : "Done",
+          name: next ? "Next mistake" : on ? "End session" : "Done",
           go: () => {
             leave();
             if (next) goTo(next);
@@ -225,21 +290,38 @@ function Teach({
 
   return (
     <div className={t.page}>
-      <Head title={bookingId ? "Session" : "Mistakes"} back={back}>
-        {session && <Left start={session.start} end={session.end} />}
-        {bookingId && <StartZoom bookingId={bookingId} quiet />}
+      <Head
+        title={
+          !bookingId
+            ? "Mistakes"
+            : session && !begunNow
+              ? `Session, ${dayAt(session.start)}`
+              : "Session"
+        }
+        back={back}
+      >
+        {session && !over && <Left start={session.start} end={session.end} />}
+        {bookingId && (!over || again) && (
+          <StartZoom bookingId={bookingId} quiet onStart={over ? refresh : undefined} />
+        )}
         {wide && <ToolButtons tools={tools} place={list} />}
         {!(last && open) && (
           <button type="button" className={kit.quiet} onClick={end}>
-            {bookingId ? "End session" : "Done"}
+            {on ? "End session" : "Done"}
           </button>
         )}
       </Head>
+      {over && (
+        <Say>
+          {cut ? `This session ended at ${clock(session.end)}.` : "This session has ended."}
+          {again && " Start on Zoom opens it again."}
+        </Say>
+      )}
       {groups.length === 0 ? (
         <section className={`${glass} ${s.pane}`}>
           <Empty
-            title="Nothing to go through yet"
-            line={`What ${view.first} misses in practice lines up here, flagged questions too.`}
+            title={picked.length > 0 ? "No missed questions yet" : "Nothing to go through yet"}
+            line={`${picked.length > 0 ? `Next lesson: ${picked.join(" · ")}. ` : ""}What ${view.first} misses in practice lines up here, flagged questions too.`}
           />
         </section>
       ) : (
@@ -371,6 +453,29 @@ function Teach({
           </div>
         </div>
       )}
+      <Sheet open={early !== null} title="End this session?" asks onClose={() => setEarly(null)}>
+        {early && (
+          <>
+            <p style={{ fontWeight: 500 }}>
+              {!early.begun
+                ? "It hasn't started yet."
+                : `${Math.ceil(early.left / 60_000)} min left.`}
+            </p>
+            {unended && <Say tone="problem">{unended}</Say>}
+            <button
+              type="button"
+              className={kit.go}
+              disabled={ending}
+              onClick={() => void endNow()}
+            >
+              End session
+            </button>
+            <button type="button" className={kit.quiet} onClick={() => setEarly(null)}>
+              Keep going
+            </button>
+          </>
+        )}
+      </Sheet>
     </div>
   );
 }

@@ -4,19 +4,22 @@
 // stands (src/lib/tutor-portal/pay.ts). A session's pay is made by sending its status, so one still
 // owed says so and opens it. Payouts are set up in Account.
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { calm } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
+import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
+import { WorkshopHeld } from "./WorkshopHeld";
+import { markDone } from "./doneToday";
 import type { Go } from "./go";
 import { money } from "./money";
 import { Payouts } from "./Payouts";
 import { actionPayOut } from "./payout-actions";
 import { clock, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 import s from "./pay.module.css";
 import t from "./tutor.module.css";
 import { onStill } from "@/lib/painting/motion";
@@ -28,9 +31,11 @@ const WHY: Record<string, string> = {
   no_eligible_sessions: "Nothing to pay out yet.",
   zero_amount: "Nothing to pay out yet.",
   payout_failed:
-    "The money is in your Stripe balance, but Stripe couldn't send it to your bank. Karman has been told.",
+    "The money is in your Stripe balance, but Stripe couldn't send it to your bank. An admin has been told.",
   payout_unclear:
-    "Stripe didn't say whether the money left for your bank. Karman has been told and is checking.",
+    "Stripe didn't say whether the money left for your bank. An admin has been told and is checking.",
+  // on a school's staff too (lib/tutor-pay/school-staff.ts)
+  school_staff: "Ask an admin about this payout.",
   viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 
@@ -66,14 +71,22 @@ function useRun(to: number): number {
 
 export default function Pay({ onGo }: { onGo: Go }) {
   const { pay, readOnly, setup } = useTutor();
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const mounted = useMounted();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** Paid out on this page, before the next read. */
   const [sent, setSent] = useState<string[]>([]);
+  /** The class whose attendance is being taken. */
+  const [attend, setAttend] = useState<AttendClass | null>(null);
+  /** The classes it was taken for on this page, before the next read. */
+  const [taken, setTaken] = useState<string[]>([]);
   const rows = (pay?.rows ?? []).map((r) =>
-    r.step === "ready" && sent.includes(r.id) ? { ...r, step: "sending" as const } : r
+    r.step === "ready" && sent.includes(r.id)
+      ? { ...r, step: "sending" as const }
+      : r.attend && taken.includes(r.id)
+        ? { ...r, attend: false, why: "Attendance saved" }
+        : r
   );
   const ready = payAt(rows, "ready");
   const shown = useRun(ready);
@@ -92,7 +105,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
     setBusy(false);
     if (!r.ok) {
       // the money has left Karman, so it is no longer ready to pay out
-      if (r.code === "payout_failed" || r.code === "payout_unclear") router.refresh();
+      if (r.code === "payout_failed" || r.code === "payout_unclear") refresh();
       return setSaid({
         tone: "problem",
         text: WHY[r.code] ?? "The payout didn't go through. Try again later.",
@@ -103,7 +116,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
       text: `${money(r.value.net_amount)} is on its way. It arrives ${r.value.arrival_estimate}.`,
     });
     setSent(rows.filter((x) => x.step === "ready").map((x) => x.id));
-    router.refresh();
+    refresh();
   };
 
   return (
@@ -175,7 +188,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 <ul>
                   {m.rows.map((r, i) => (
                     <li key={r.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
-                      <Row r={r} onGo={onGo} />
+                      <Row r={r} readOnly={readOnly} onGo={onGo} onAttend={() => setAttend(r)} />
                     </li>
                   ))}
                 </ul>
@@ -186,11 +199,33 @@ export default function Pay({ onGo }: { onGo: Go }) {
           )}
         </section>
       </div>
+      <AttendSheet
+        of={attend}
+        readOnly={readOnly}
+        onClose={() => setAttend(null)}
+        onSaved={() => {
+          if (attend) {
+            markDone({ id: `attend ${attend.id}`, kind: "attend" });
+            setTaken((was) => [...was, attend.id]);
+          }
+          refresh();
+        }}
+      />
     </div>
   );
 }
 
-function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
+function Row({
+  r,
+  readOnly,
+  onGo,
+  onAttend,
+}: {
+  r: PayRow;
+  readOnly: boolean;
+  onGo: Go;
+  onAttend: () => void;
+}) {
   const d = new Date(r.start);
   const inside = (
     <>
@@ -205,17 +240,26 @@ function Row({ r, onGo }: { r: PayRow; onGo: Go }) {
           {r.missed && ", didn't come"}
         </small>
       </span>
-      <span className={s.step}>{r.bookingId ? "Send status" : PAY_STEP_WORDS[r.step]}</span>
+      {r.sayHeld ? (
+        <WorkshopHeld id={r.id} name={r.who} readOnly={readOnly} />
+      ) : (
+        <span className={s.step}>
+          {r.bookingId ? "Send status" : (r.why ?? PAY_STEP_WORDS[r.step])}
+        </span>
+      )}
       <span className={s.amount}>{r.amount === null ? "" : money(r.amount)}</span>
     </>
   );
   const { bookingId } = r;
-  return bookingId ? (
+  return bookingId || r.attend ? (
     <button
       type="button"
       className={s.row}
-      data-step={r.step}
-      onClick={() => onGo({ page: "chat", view: "statuses", status: bookingId })}
+      // theirs to do: a status to send, or an attendance to take
+      data-step="status"
+      onClick={() =>
+        bookingId ? onGo({ page: "chat", view: "statuses", status: bookingId }) : onAttend()
+      }
     >
       {inside}
     </button>

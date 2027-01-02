@@ -129,6 +129,20 @@ it("the student portal opens without the code of what is not on its first screen
   expect(early.map((f) => chain(seen, f))).toEqual([]);
 });
 
+it("the tutor portal brings none of what only the server checks or works out for it", () => {
+  const seen = brought("app/tutor/_portal/Shell.tsx");
+  expect([...seen.keys()].some((f) => f.endsWith("tutor-parent/model.ts"))).toBe(true);
+  const early = [...seen.keys()].filter((f) =>
+    [
+      /\/tutor-parent\/schemas\./,
+      /\/tutor-pay\/rate-schema\./,
+      /\/tutor-portal\/findings\./,
+      /\/parent\/messages-model\./,
+    ].some((rule) => rule.test(f))
+  );
+  expect(early.map((f) => chain(seen, f))).toEqual([]);
+});
+
 /* Every word of the website (35 KB), its whole error page and Zod came with pages that show none of them:
    45 to 65 KB more on each, and a tap on a slow phone was answered up to 1.8 s later (measured 2026-12-31). The
    few words a page's own code says are in lib/marketing/site-words.ts. */

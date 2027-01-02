@@ -4,7 +4,7 @@
  * (src/lib/play/server/missed.ts). It never keeps a student from their score: a read that fails is null.
  */
 import "server-only";
-import type { ExamList, ExamListItem } from "@/lib/exams/service";
+import type { ExamList, ExamListItem } from "@/lib/exams/list-types";
 import { missedQuestions } from "@/lib/play/server/missed";
 
 export async function leftToFix(sitting: {

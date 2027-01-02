@@ -1,7 +1,8 @@
 // What a tutor is told about a student, on made-up students whose one hidden problem is known.
 import { describe, expect, it } from "vitest";
 import { madeUp } from "@/lib/student-profile/made-up";
-import { classFindings, findingsOf, homeworkFrom, names, type SkillFinding } from "./findings";
+import { classFindings, findingsOf, homeworkFrom, type SkillFinding } from "./findings";
+import { names } from "./names";
 
 const of = (hidden: Parameters<typeof madeUp>[0], seed = 4) =>
   findingsOf({ answers: madeUp(hidden, seed), levels: {} });

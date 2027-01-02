@@ -42,9 +42,15 @@ async function oneTimeMeeting(tutorUserId: string, joinUrl: string): Promise<boo
 
 type Tutor = { userId: string; zone: string };
 
-/** Where this session goes, and the weeks after it when they go too. */
-const movesOf = async (tutor: Tutor, of: OwnSession, to: string, following: boolean) =>
-  movedRow(await fromHere(tutor.userId, of, following), of.start, to, tutor.zone);
+/** Where this session goes, and the weeks after it when they go too. `picked`: the time as the tutor picked it
+ *  (own-session-days.ts). */
+const movesOf = async (
+  tutor: Tutor,
+  of: OwnSession,
+  to: string,
+  following: boolean,
+  picked?: string
+) => movedRow(await fromHere(tutor.userId, of, following), of.start, to, tutor.zone, picked);
 
 /** Cancels this session, or it and the weeks after it. Answers which are off. "changed": they aren't as many as the
  *  tutor was shown, so none was. */
@@ -79,9 +85,10 @@ export async function moveClash(
   tutor: Tutor,
   of: OwnSession,
   to: string,
-  following: boolean
+  following: boolean,
+  picked?: string
 ): Promise<Clash | null> {
-  const moves = await movesOf(tutor, of, to, following);
+  const moves = await movesOf(tutor, of, to, following, picked);
   return ownSessionClash(
     tutor.userId,
     moves.map((m) => m.to),
@@ -94,9 +101,10 @@ export async function moveOwnSessions(
   tutor: Tutor,
   of: OwnSession,
   to: string,
-  following: boolean
+  following: boolean,
+  picked?: string
 ): Promise<{ ids: string[]; zoomLate: boolean } | { clash: Clash } | "changed" | "failed"> {
-  const moves = await movesOf(tutor, of, to, following).catch(() => null);
+  const moves = await movesOf(tutor, of, to, following, picked).catch(() => null);
   if (!moves) return "failed";
   if (moves.length === 0) return "changed";
   const { data, error } = await db().rpc("move_own_sessions", {

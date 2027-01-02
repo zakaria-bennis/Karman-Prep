@@ -33,6 +33,7 @@ const session = (taught: string[], homework: string[] = []) => ({
   start: startOf(at)!,
   minutes: 60,
   zone: ZONE,
+  tutorZone: ZONE,
   taught,
   homework,
 });
@@ -57,6 +58,14 @@ describe("an outside tutor's status", () => {
   it("waits for a real day and time", () => {
     expect(startOf({ ...at, day: "" })).toBeNull();
     expect(startOf({ ...at, time: "" })).toBeNull();
+    expect(startOf({ ...at, day: "", time: "" })).toBeNull();
+  });
+
+  it("says no time when it is about no session", () => {
+    const s = draftCodeStatus(view, { ...session([], [A]), start: null }, "Priya Shah");
+    expect(s.text).not.toContain("Session Duration");
+    expect(s.text).not.toMatch(/\d(:\d\d)? [AP]M/);
+    expect(s.text).toContain(`a practice set on ${skillTitle(A)}`);
   });
 
   it("offers homework on what was taught, never what is already set", () => {
@@ -64,4 +73,16 @@ describe("an outside tutor's status", () => {
     expect(offered.map((p) => p.skill)).toEqual([A]);
     expect(picks).toEqual([A]);
   });
+});
+
+it("names the homework's day by the tutor's clock, and the sessions' by the family's", () => {
+  const evening = {
+    ...view,
+    code: { next: { id: "n1", start: "2027-01-06T01:00:00Z", end: "2027-01-06T02:00:00Z" } },
+  } as StudentView;
+  const at = { ...session([A], [A]), zone: "Asia/Kolkata", tutorZone: "America/Chicago" };
+  const now = Date.parse("2027-01-03T23:00:00Z");
+  const { text } = draftCodeStatus(evening, at, "Priya Shah", now);
+  expect(text).toContain("due Tuesday, January 5");
+  expect(text).toContain("scheduled for Wednesday, January 6, from 6:30 to 7:30 AM.");
 });

@@ -8,8 +8,8 @@
 //      partial index on (source, external_event_id) gives us
 //      idempotent dedup for free.
 //   3. GraphQL-fetch the full transcript from Fireflies.
-//   4. Match transcript.meeting_url to a booking by Zoom
-//      meeting id. Falls back to time-window match if needed.
+//   4. Match it to a booking by its time and its Zoom room,
+//      or refuse (findMatchingBooking).
 //   5. Update the booking with transcript + tutor_hours.
 //   6. If the booking is 1:1 (private/elite per Decision #4),
 //      kick off OpenAI to generate the status draft and store
@@ -25,6 +25,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import { withWebhookInstrumentation } from "@/lib/observability/webhook";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -35,6 +36,8 @@ import {
   parseZoomMeetingId,
 } from "@/lib/integrations/fireflies/client";
 import {
+  LONGEST_SESSION_MS,
+  mayBeEarlier,
   pickBookingByTime,
   TRANSCRIPT_TIME_WINDOW_MS,
 } from "@/lib/integrations/fireflies/match-booking";
@@ -248,7 +251,8 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
   const booking = await findMatchingBooking(supabase, {
     zoomMeetingId: zoomId,
     transcriptDateMs: transcript.date,
-    durationMinutes,
+    minutes: transcript.duration ?? 0,
+    attended: (transcript.meeting_attendees ?? []).map((a) => a.email ?? ""),
   });
 
   if (!booking) {
@@ -299,13 +303,22 @@ async function processWebhook(webhookEventId: string, externalId: string, supaba
 
   const { error: notSaved } = await supabase
     .from("bookings")
+    .update(baseUpdate)
+    .eq("id", booking.id);
+  if (notSaved) throw new Error(`transcript not saved: ${notSaved.message}`);
+  // a status that went out keeps its words: those are the ones the tutor approved, and a parent whose email
+  // failed is sent them again
+  const { data: waiting, error: notDrafted } = await supabase
+    .from("bookings")
     .update({
-      ...baseUpdate,
       status_draft: (draft ?? { error: draftError }) as unknown as Json,
       status_draft_created_at: new Date().toISOString(),
     })
-    .eq("id", booking.id);
-  if (notSaved) throw new Error(`transcript not saved: ${notSaved.message}`);
+    .eq("id", booking.id)
+    .or("recap_email_sent.is.null,recap_email_sent.eq.false")
+    .select("id");
+  if (notDrafted) throw new Error(`draft not saved: ${notDrafted.message}`);
+  if (!waiting?.length) return;
 
   // ── Notify the tutor ────────────────────────────────────
   await supabase.from("notifications").insert({
@@ -334,6 +347,7 @@ interface BookingMatch {
   tutor_id: string;
   student_id: string;
   plan_tier: string;
+  cohort_id: string | null;
   scheduled_start: string;
   duration_minutes: number | null;
   zoom_meeting_id: string | null;
@@ -343,99 +357,122 @@ interface BookingMatch {
 }
 
 const BOOKING_SELECT = `
-  id, tutor_id, student_id, plan_tier, scheduled_start, duration_minutes,
+  id, tutor_id, student_id, plan_tier, cohort_id, scheduled_start, duration_minutes,
   zoom_meeting_id, zoom_join_url,
   tutor:users!bookings_tutor_id_fkey(first_name, last_name, email),
   student:users!bookings_student_id_fkey(first_name, last_name, email)
 `;
 
-/** Match strategy:
- *   1. By zoom_meeting_id direct equality (most reliable).
- *   2. By zoom_join_url containing the same Zoom meeting id
- *      (some bookings may not have zoom_meeting_id populated).
- *   3. By time window: bookings.scheduled_start within
- *      ±TRANSCRIPT_TIME_WINDOW_MS of transcript.date,
- *      status != cancelled, and zoom_meeting_id IS NULL.
- *
- *  Strategy 3 only considers rows with no Zoom id because any
- *  booking with a known Zoom id should have been caught by
- *  Strategy 1/2 if the transcript really belonged to it. Without
- *  this filter the time window could attach a transcript to a
- *  booking with a *different* Zoom meeting (audit issue #16).
- *
- *  If Strategy 3 finds multiple plausible bookings whose
- *  scheduled_start times are too close together to distinguish,
- *  we throw `ambiguous_time_match` rather than picking one — the
- *  webhook handler records the error on webhook_events and admin
- *  resolves manually. */
+/** The session a recording is of, or null when that is not certain: a transcript must never reach another family.
+ *  The recording's own time decides, for a tutor may use one Zoom room for everyone. Within half an hour of it:
+ *   1. a session in the room that was recorded: its own, or with none noted, its tutor's personal one;
+ *   2. without one, a session that has no room noted, when its student is named among those who attended.
+ *  An earlier session in that room that was still going on when the recording began may be the one recorded, for
+ *  a recording can be stopped and started again: then it is not certain either.
+ *  Canceled and missed sessions have no recording. Two that could both be it: `ambiguous_time_match`, kept on
+ *  webhook_events for the admin to settle. */
 async function findMatchingBooking(
   supabase: Supabase,
   args: {
     zoomMeetingId: string | null;
     transcriptDateMs: number | null;
-    durationMinutes: number;
+    minutes: number;
+    attended: string[];
   }
 ): Promise<BookingMatch | null> {
-  const { zoomMeetingId, transcriptDateMs } = args;
-
-  // Strategy 1: direct zoom_meeting_id match
-  if (zoomMeetingId) {
-    const { data } = await supabase
+  const { zoomMeetingId: room, transcriptDateMs: at } = args;
+  if (!at) return null;
+  const near = at - TRANSCRIPT_TIME_WINDOW_MS;
+  const held = (since = near) =>
+    supabase
       .from("bookings")
       .select(BOOKING_SELECT)
-      .eq("zoom_meeting_id", zoomMeetingId)
-      .order("scheduled_start", { ascending: false })
-      .limit(1);
-    if (data?.[0]) return normalize(data[0]);
-  }
-
-  // Strategy 2: zoom_join_url contains the meeting id
-  if (zoomMeetingId) {
-    const { data } = await supabase
-      .from("bookings")
-      .select(BOOKING_SELECT)
-      .ilike("zoom_join_url", `%/${zoomMeetingId}%`)
-      .order("scheduled_start", { ascending: false })
-      .limit(1);
-    if (data?.[0]) return normalize(data[0]);
-  }
-
-  // Strategy 3: time window fallback
-  if (transcriptDateMs) {
-    const start = new Date(transcriptDateMs - TRANSCRIPT_TIME_WINDOW_MS).toISOString();
-    const end = new Date(transcriptDateMs + TRANSCRIPT_TIME_WINDOW_MS).toISOString();
-    const { data } = await supabase
-      .from("bookings")
-      .select(BOOKING_SELECT)
-      .gte("scheduled_start", start)
-      .lte("scheduled_start", end)
-      .is("zoom_meeting_id", null)
-      .neq("status", "cancelled")
+      .gte("scheduled_start", new Date(since).toISOString())
+      .lte("scheduled_start", new Date(at + TRANSCRIPT_TIME_WINDOW_MS).toISOString())
+      .in("status", ["scheduled", "completed"])
       .order("scheduled_start", { ascending: true })
-      .limit(5);
+      .limit(50);
+  const noRoom = (since?: number) =>
+    held(since).is("zoom_meeting_id", null).is("zoom_join_url", null);
+  // a read that failed is tried again, and is never "no session"
+  const read = async (query: ReturnType<typeof held>) => {
+    const { data, error } = await query;
+    if (error) throw new Error(`sessions not read: ${error.message}`);
+    return (data ?? []).map(normalize);
+  };
 
-    const candidates = (data ?? []).map((row) => {
-      const r = row as Record<string, unknown>;
-      return {
-        id: r.id as string,
-        scheduledStartMs: new Date(r.scheduled_start as string).getTime(),
-        raw: row,
-      };
-    });
-    const decision = pickBookingByTime(candidates, transcriptDateMs);
-    if (decision.kind === "match") {
-      const winner = candidates.find((c) => c.id === decision.id);
-      if (winner) return normalize(winner.raw);
-    } else if (decision.kind === "ambiguous") {
-      throw new Error(
-        `ambiguous_time_match (${decision.candidateIds.length} bookings within ±${
-          TRANSCRIPT_TIME_WINDOW_MS / 60_000
-        }min — admin must resolve manually): ${decision.candidateIds.join(", ")}`
+  if (room) {
+    const since = at - LONGEST_SESSION_MS;
+    const [byId, byLink, inTheirs] = await Promise.all([
+      read(held(since).eq("zoom_meeting_id", room)),
+      read(held(since).ilike("zoom_join_url", `%/${room}%`)),
+      tutorsOf(supabase, room).then((tutors) =>
+        tutors.length ? read(noRoom(since).in("tutor_id", tutors)) : []
+      ),
+    ]);
+    const linked = byLink.filter((b) => parseZoomMeetingId(b.zoom_join_url) === room);
+    const all = [...byId, ...linked, ...inTheirs];
+    const found = pickOne(
+      all.filter((b) => Date.parse(b.scheduled_start) >= near),
+      at
+    );
+    if (found) {
+      const earlier = all.find(
+        (b) =>
+          Date.parse(b.scheduled_start) < near &&
+          mayBeEarlier(endOf(b), Date.parse(found.scheduled_start), at, args.minutes)
       );
+      if (earlier) throw notCertain([earlier.id, found.id]);
+      return found;
     }
   }
 
-  return null;
+  const emails = args.attended.map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!emails.length) return null;
+  const unnoted = await read(noRoom());
+  return pickOne(
+    unnoted.filter((b) => b.student?.email && emails.includes(b.student.email.toLowerCase())),
+    at
+  );
+}
+
+const notCertain = (ids: string[]) =>
+  new Error(
+    `ambiguous_time_match (${ids.length} bookings could be it, admin must resolve manually): ${ids.join(", ")}`
+  );
+
+const endOf = (b: BookingMatch) =>
+  Date.parse(b.scheduled_start) + (b.duration_minutes ?? 60) * 60_000;
+
+/** The tutors whose personal Zoom link (Account) is this room: a session with no meeting of its own is held there. */
+async function tutorsOf(supabase: Supabase, room: string): Promise<string[]> {
+  const { data, error } = await (supabase as unknown as SupabaseClient)
+    .from("tutor_settings")
+    .select("tutor_user_id, zoom_link")
+    .ilike("zoom_link", `%/${room}%`);
+  if (error) throw new Error(`tutors' rooms not read: ${error.message}`);
+  return ((data ?? []) as { tutor_user_id: string; zoom_link: string }[])
+    .filter((t) => parseZoomMeetingId(t.zoom_link) === room)
+    .map((t) => t.tutor_user_id);
+}
+
+/** The one nearest in time, when no other comes close (match-booking.ts). */
+function pickOne(found: BookingMatch[], at: number): BookingMatch | null {
+  // a class has a row for each student, and one recording: its first row stands for it
+  const sessions = new Map<string, BookingMatch>();
+  for (const b of found) {
+    const key = b.cohort_id ? `${b.cohort_id}@${Date.parse(b.scheduled_start)}` : b.id;
+    if (!sessions.has(key)) sessions.set(key, b);
+  }
+  const decision = pickBookingByTime(
+    [...sessions.values()].map((b) => ({
+      id: b.id,
+      scheduledStartMs: Date.parse(b.scheduled_start),
+    })),
+    at
+  );
+  if (decision.kind === "ambiguous") throw notCertain(decision.candidateIds);
+  return decision.kind === "match" ? found.find((b) => b.id === decision.id)! : null;
 }
 
 // Supabase joined relations come back as arrays sometimes; normalize.
@@ -447,6 +484,7 @@ function normalize(row: unknown): BookingMatch {
     tutor_id: r.tutor_id as string,
     student_id: r.student_id as string,
     plan_tier: r.plan_tier as string,
+    cohort_id: (r.cohort_id as string | null) ?? null,
     scheduled_start: r.scheduled_start as string,
     duration_minutes: (r.duration_minutes as number | null) ?? null,
     zoom_meeting_id: (r.zoom_meeting_id as string | null) ?? null,

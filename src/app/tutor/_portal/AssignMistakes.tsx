@@ -1,8 +1,8 @@
 "use client";
 
 // A mistake set as homework (founder, 2026-12-29: "Mix, or one skill"), on the Assign screen: up to twenty of the
-// student's older mistakes across skills, or on one. How many each student has is asked for once it is ticked, and
-// is on the screen before anything is sent.
+// student's older mistakes across skills, or on one. How many each student has is on
+// the screen before anything is sent: one student's from the start, several students' once it is ticked.
 import { useCallback, useEffect, useState } from "react";
 import {
   countFor,
@@ -16,6 +16,7 @@ import { Tick } from "./AssignParts";
 import { count } from "./AssignWho";
 import { actionMistakeCounts } from "./actions";
 import { Seg } from "./Bits";
+import { toNewRows } from "./keptFocus";
 import a from "./assign.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
@@ -30,7 +31,7 @@ export const NO_MISTAKES: MistakeChoice = { on: false, one: false, skill: null }
 
 type Counts = Record<string, MistakeCount>;
 
-/** The counts of everyone on the screen, read once a mistake set is first ticked. */
+/** The counts of everyone on the screen, read once they are asked for. */
 export function useMistakeCounts(
   source: { cohortId: string } | { clerkIds: string[] },
   on: boolean
@@ -39,15 +40,19 @@ export function useMistakeCounts(
   const [counts, setCounts] = useState<Counts | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => {
-    return actionMistakeCounts(JSON.parse(key))
-      .then((r) => (r.ok ? setCounts(r.value) : setError(r.error)))
-      .catch(() => setError("The mistakes didn't load. Check the connection."));
+    let live = true;
+    actionMistakeCounts(JSON.parse(key))
+      .then((r) => live && (r.ok ? setCounts(r.value) : setError(r.error)))
+      .catch(() => live && setError("The mistakes didn't load. Check the connection."));
+    return () => void (live = false);
   }, [key]);
-  useEffect(() => setCounts(null), [key]);
-  const ask = on && !counts && !error;
+  // someone else's: an answer still on its way for the one before is dropped
   useEffect(() => {
-    if (ask) void load();
-  }, [ask, load]);
+    setCounts(null);
+    setError(null);
+  }, [key]);
+  const ask = on && !counts && !error;
+  useEffect(() => (ask ? load() : undefined), [ask, load]);
   // with the error gone it is asked for again, above
   return { counts, error, again: () => setError(null) };
 }
@@ -95,6 +100,14 @@ export function AssignMistakes({
   const ready = on && counts !== null && target !== null;
   const nobody = ready && has.every((p) => p.n === 0);
   const inSkill = mistakeSkill(target);
+
+  if (!on && single && counts?.[people[0].clerkId]?.all === 0)
+    return (
+      <div className={a.part}>
+        <h3>Mistakes</h3>
+        <p className={a.now}>{people[0].first} has no mistakes to fix</p>
+      </div>
+    );
 
   // the skills these students have mistakes in, the most first
   const skills = SKILLS72.map((s) => {
@@ -170,7 +183,11 @@ export function AssignMistakes({
             </ul>
           )}
           {one && !all && skills.length > listed.length && (
-            <button type="button" className={kit.quiet} onClick={() => setAll(true)}>
+            <button
+              type="button"
+              className={kit.quiet}
+              onClick={(e) => (toNewRows(e), setAll(true))}
+            >
               Show all skills
             </button>
           )}

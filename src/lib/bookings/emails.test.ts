@@ -112,3 +112,36 @@ it("never writes to a family without a parent because the parents could not be r
   };
   await expect(loadBookingPeople(booking)).rejects.toThrow("down");
 });
+
+it("is one event in the family's calendar from booked to moved to canceled, though Cal's id changes", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-02T10:00:00Z") });
+  const was = { ...booking, cal_booking_uid: "cal-1", created_at: "2027-01-02T10:00:00Z" };
+  const now = { ...was, cal_booking_uid: "cal-2", scheduled_start: "2027-01-07T18:00:00Z" };
+  await emailBooked(was, people, null);
+  // moved within the same second as far as the clocks agree, then canceled a day later
+  h.send.mockRejectedValueOnce(new Error("refused"));
+  await emailMoved(now, people, null, new Date(was.scheduled_start));
+  vi.setSystemTime(new Date("2027-01-03T10:00:00Z"));
+  await emailCanceled(now, people, null, { late: false, forfeit: false, by: "student" });
+  vi.useRealTimers();
+  const sent = h.send.mock.calls.map(([a]) => a as { uid: string; sequence: number });
+  expect(sent.map((a) => a.uid)).toEqual(["b1", "b1", "b1"]);
+  const [booked, moved, canceled] = sent.map((a) => a.sequence);
+  expect(booked).toBe(0);
+  expect(moved).toBeGreaterThan(booked);
+  expect(canceled).toBeGreaterThan(moved);
+  // one that waits keeps its place, and its name in the queue is the one it always had
+  expect(h.queue.mock.calls[0][0]).toMatchObject({
+    payload: { uid: "b1", sequence: moved },
+    dedupeKey: "cal-2:booking_reschedule:2027-01-07T18:00:00.000Z",
+  });
+});
+
+it("calls people with no name on file Student and Your tutor", async () => {
+  const unnamed = (id: string) => ({ ...person(id), first_name: null });
+  await emailBooked(booking, { ...people, student: unnamed("leo"), tutor: unnamed("priya") }, null);
+  expect(h.send.mock.calls[0][0]).toMatchObject({
+    studentFullName: "Student",
+    tutorName: "Your tutor",
+  });
+});

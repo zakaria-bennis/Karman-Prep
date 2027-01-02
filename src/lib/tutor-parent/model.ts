@@ -1,12 +1,14 @@
 // A parent and the student's tutor, in one private conversation a parent and student (founder, 2026-12-30).
 // Pure rules, unit-tested; the database is in ./server.ts.
-import { z } from "zod";
 import { isAboutPayment } from "./payment-words";
 
 /** The team, wherever a family reads its name: never "Karman" alone, as if it were a person. */
 export const SUPPORT = "Karman support";
 
 export type LineKind = "message" | "miss_class" | "status";
+/** What stands over a "miss_class" line: the parent's own choice (KIND_LABEL, lib/parent/messages-model.ts, whose checks
+ *  the tutor's page need not bring). */
+export const MISSES = "Can't make it";
 
 export interface TutorParentLine {
   id: string;
@@ -82,20 +84,14 @@ export function tooFast(who: keyof typeof SPEED, sent: readonly string[], now: n
   return recent >= SPEED[who].tenMinutes || sent.length >= SPEED[who].day;
 }
 
-/** The same words sent twice within a minute are one message pressed twice. */
+/** The same words sent twice within a minute are one message pressed twice, unless the other side wrote in
+ *  between. `newest` is the conversation's last message, whoever wrote it. */
 export const isTwice = (
   body: string,
-  before: { body: string; created_at: string } | null,
+  who: Row["author_role"],
+  newest: (Pick<Row, "author_role" | "created_at"> & { body: string }) | null,
   now: number
-) => before?.body === body && now - Date.parse(before.created_at) < 60_000;
-
-export const chatOf = z.object({ parentId: z.string().uuid(), studentId: z.string().uuid() });
-export type ChatOf = z.output<typeof chatOf>;
-export const tutorSays = chatOf.extend({
-  body: z
-    .string()
-    .transform((s) => s.replace(/\r\n/g, "\n").trim())
-    .pipe(
-      z.string().min(1, "Write a short message first.").max(4000, "Keep it under 4,000 characters.")
-    ),
-});
+) =>
+  newest?.author_role === who &&
+  newest.body === body &&
+  now - Date.parse(newest.created_at) < 60_000;

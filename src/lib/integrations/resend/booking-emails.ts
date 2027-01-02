@@ -14,8 +14,10 @@ import type { BookingPlanTier } from "@/lib/supabase/queries/bookings";
 interface BaseCtx {
   /** users.id. */
   studentId?: string;
-  /** cal_booking_uid: stays the same when a session moves, so the calendar event moves too. */
+  /** The session's id, the same for its whole life, so its event in a calendar moves with it. */
   uid: string;
+  /** Which change of that event this is: 0 as booked, and higher each time after. */
+  sequence?: number;
   studentEmail: string;
   studentFirstName: string;
   studentFullName: string;
@@ -40,31 +42,39 @@ async function sendAll(
   mine: Mail,
   theirs: (when: When) => Mail
 ) {
-  const ics = buildBookingIcs(
-    {
-      uid: ctx.uid,
-      studentName: ctx.studentFullName,
-      tutorName: ctx.tutorName,
-      start: ctx.start,
-      end: ctx.end,
-      meetingUrl: ctx.meetingUrl,
-      organizerEmail: ORGANIZER_EMAIL,
-    },
-    how
-  );
-  const attachments = [
-    {
-      filename: how === "CANCEL" ? "cancellation.ics" : "session.ics",
-      content: Buffer.from(ics).toString("base64"),
-    },
-  ];
+  const invite = (attendeeEmail: string) => ({
+    attachments: [
+      {
+        filename: how === "CANCEL" ? "cancellation.ics" : "session.ics",
+        content: Buffer.from(
+          buildBookingIcs(
+            {
+              uid: ctx.uid,
+              sequence: ctx.sequence ?? 0,
+              studentName: ctx.studentFullName,
+              tutorName: ctx.tutorName,
+              start: ctx.start,
+              end: ctx.end,
+              meetingUrl: ctx.meetingUrl,
+              organizerEmail: ORGANIZER_EMAIL,
+              attendeeEmail,
+            },
+            how
+          )
+        ).toString("base64"),
+        // the same method as in the file, or Gmail and Outlook show a plain attachment
+        contentType: `text/calendar; charset=utf-8; method=${how}`,
+      },
+    ],
+  });
   // switched off is not sent: it stays in the queue
-  if (!(await sendMail(ctx.studentEmail, mine, { attachments }))) throw new Error("email is off");
+  if (!(await sendMail(ctx.studentEmail, mine, invite(ctx.studentEmail))))
+    throw new Error("email is off");
   const parents = new Set(ctx.parentEmails.filter((e) => e && e !== ctx.studentEmail));
   for (const to of parents) {
-    await sendMail(to, theirs(whenFor(ctx, ctx.parentZones?.[to], ctx.timeZone)), {
-      attachments,
-    }).catch((e) => console.error("[bookings] a parent's copy was not sent", e));
+    await sendMail(to, theirs(whenFor(ctx, ctx.parentZones?.[to], ctx.timeZone)), invite(to)).catch(
+      (e) => console.error("[bookings] a parent's copy was not sent", e)
+    );
   }
 }
 

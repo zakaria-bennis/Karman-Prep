@@ -5,6 +5,7 @@
 // browsers don't block it, then goes to the meeting.
 import { useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { unmarkDone } from "./doneToday";
 import { actionStartLink } from "./status-actions";
 import t from "./tutor.module.css";
 
@@ -14,6 +15,7 @@ export function StartZoom({
   label = "Start on Zoom",
   who,
   look,
+  onStart,
 }: {
   bookingId: string;
   quiet?: boolean;
@@ -22,6 +24,7 @@ export function StartZoom({
   who?: string;
   /** Its class, where it is neither of the kit's two. */
   look?: string;
+  onStart?: () => void;
 }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,6 +46,11 @@ export function StartZoom({
             error: "That didn't open. Check your connection and try again.",
           }));
           setBusy(false);
+          // back in one they had ended: it stands again
+          if (r.ok) {
+            unmarkDone(`ended ${bookingId}`);
+            onStart?.();
+          }
           if (r.ok && win) win.location.href = r.value;
           // the browser blocked the new tab: open the meeting here instead of doing nothing
           else if (r.ok) window.location.assign(r.value);

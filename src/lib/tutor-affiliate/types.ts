@@ -70,6 +70,14 @@ export class SeatLimitReachedError extends Error {
   }
 }
 
+/** The code was replaced while the student was joining with it. */
+export class CodeRetiredError extends Error {
+  constructor() {
+    super("This code is no longer used.");
+    this.name = "CodeRetiredError";
+  }
+}
+
 /** The database refused a link because the student already has one. */
 export class StudentAlreadyLinkedError extends Error {
   constructor() {
@@ -104,14 +112,22 @@ export interface AffiliateStore {
   liveLinksForAffiliate(affiliateId: string): Promise<AffiliateLink[]>;
   liveLinkForStudent(studentUserId: string): Promise<AffiliateLink | null>;
   latestLinkForStudent(studentUserId: string): Promise<AffiliateLink | null>;
-  tutorRemovedStudentFromCode(studentUserId: string, codeId: string): Promise<boolean>;
-  /** Throws SeatLimitReachedError or StudentAlreadyLinkedError. */
-  insertLink(input: {
-    affiliateId: string;
+  /** Whether the tutor or an admin took this student out of this group after `code` was made. */
+  tutorRemovedStudentSince(
+    studentUserId: string,
+    code: Pick<AffiliateCode, "affiliateId" | "createdAt">
+  ): Promise<boolean>;
+  /** In one step, or not at all: ends the link to another tutor and its Pro (`leavesLinkId`), makes this one
+   *  and gives the student Pro, sponsored by this tutor.
+   *  Throws CodeRetiredError, SeatLimitReachedError or StudentAlreadyLinkedError. */
+  join(input: {
     codeId: string;
     studentUserId: string;
+    leavesLinkId: string | null;
     at: string;
   }): Promise<AffiliateLink>;
+  /** The sessions still ahead that this tutor put in with this student are canceled; past ones stay. */
+  cancelSessionsAhead(tutorUserId: string, studentUserId: string, at: string): Promise<void>;
   endLink(linkId: string, removedBy: LinkRemover, at: string): Promise<void>;
   markNoticeSeen(linkId: string, at: string): Promise<void>;
 }
@@ -121,8 +137,7 @@ export interface AffiliateBilling {
 }
 
 export interface AffiliateGrants {
-  /** Give the student Practice, sponsored by the tutor. Idempotent per redemption. */
-  grant(input: { studentUserId: string; tutorUserId: string; redemptionId: string }): Promise<void>;
+  /** Takes back the Pro a link carried. It is given as the student joins (AffiliateStore.join). */
   revoke(input: { studentUserId: string; redemptionId: string }): Promise<void>;
 }
 

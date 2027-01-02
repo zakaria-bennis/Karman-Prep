@@ -1,12 +1,13 @@
 /*
  * The tutor's Pay page: each session they taught and where its pay stands, in the words a tutor needs.
  * Pure (pay.test.ts). The rules of pay itself are in src/lib/tutor-pay/rules.ts and are not changed
- * here: a Private session's pay is made by its first status, or by the student not coming, and a class has
- * no pay record.
+ * here: a Private session's pay is made by its first status, or by the student not coming, and a class's by its
+ * attendance.
  */
 import { notTaught } from "@/lib/attendance/rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
-import { payStateOf, type PayRecord } from "@/lib/tutor-pay/rules";
+import { classMoney, classPayOf, type NoClassPay } from "@/lib/tutor-pay/class-rules";
+import { payStateOf, workshopName, type PayRecord } from "@/lib/tutor-pay/rules";
 
 export type PayStep =
   /** Taught, and its status has not gone out, which is what makes its pay. */
@@ -21,7 +22,7 @@ export type PayStep =
   /** In the tutor's Stripe balance: the bank did not take it. */
   | "stopped"
   | "paid"
-  /** No pay record: a class, or a session that was closed before there were any. */
+  /** No pay record: a class that is not paid, or a session that was closed before there were any. */
   | "none";
 
 export const PAY_STEP_WORDS: Record<PayStep, string> = {
@@ -45,8 +46,14 @@ export interface PayRow {
   /** Dollars. From the pay record once there is one; before that, what the rate comes to. */
   amount: number | null;
   step: PayStep;
+  /** Why it is not in pay, when that is known. */
+  why?: string;
   /** The student didn't come: paid in full all the same. */
   missed: boolean;
+  /** A class whose attendance makes its pay: its row opens the sheet. */
+  attend?: boolean;
+  /** A workshop that is paid once its tutor says it was held: its row has the button. `id` is the workshop's. */
+  sayHeld?: boolean;
 }
 
 /** A sessions row with a pay record. */
@@ -60,9 +67,13 @@ export interface PaidSession extends PayRecord {
   /** The payout it went into (./payouts.ts). */
   payout_request_id?: string | null;
   recap_email_sent: boolean | null;
+  /** The class it was, for one. */
+  cohort?: { name: string } | null;
+  /** The workshop it was, for one. */
+  workshop?: { title: string } | null;
 }
 
-/** A session on the tutor's calendar, Private (a booking) or a class. */
+/** A session on the tutor's calendar, Private (a booking) or a class. A workshop that was held is as a class. */
 export interface Taught {
   id: string;
   kind: "private" | "class";
@@ -73,6 +84,88 @@ export interface Taught {
   minutes: number;
   status: string;
   noteSent: boolean;
+  /** It is a workshop. */
+  workshop?: boolean;
+  /** A class: whether it is paid (lib/tutor-pay/class-rules.ts). */
+  classPay?: "pay" | NoClassPay | null;
+}
+
+/** For the tutor: what they can do about it, or who to ask. */
+const NO_CLASS_PAY: Record<NoClassPay, string> = {
+  called_off: "Called off",
+  before: "Held before class pay began",
+  unmarked: "Take attendance to be paid",
+  admin: "Not in pay",
+  not_ours: "Not in pay",
+  school: "Ask an admin",
+  no_rate: "No rate yet, ask an admin",
+  unread: "Not in pay yet",
+};
+/** A class's pay is made by the hourly job at the latest. */
+const SOON_MS = 2 * 60 * 60_000;
+
+/** The classes of these this tutor taught: a class that has changed hands has another's in it too. */
+export function taughtClasses(
+  sessions: readonly {
+    id: string;
+    cohort_id: string;
+    tutor_id: string;
+    scheduled_start: string;
+    scheduled_end: string;
+    duration_minutes: number | null;
+    status: string;
+    held_at?: string | null;
+  }[],
+  classes: readonly { id: string; name: string; tier: string }[],
+  /** The ones whose attendance was taken, besides those said to be held. Null when it couldn't be read. */
+  marked: ReadonlySet<string> | null,
+  by: {
+    tutorId: string;
+    role: string;
+    /** On a school's staff. Null when it couldn't be read. */
+    school: boolean | null;
+    rate: number | null;
+    from: string | null;
+    now: number;
+  }
+): Taught[] {
+  const of = new Map(classes.map((c) => [c.id, c]));
+  return sessions
+    .filter((s) => s.tutor_id === by.tutorId)
+    .map((s) => {
+      const c = of.get(s.cohort_id);
+      const facts = { ...by, status: s.status, start: s.scheduled_start, end: s.scheduled_end };
+      return {
+        id: s.id,
+        kind: "class",
+        sessionId: s.id,
+        who: c?.name ?? "Class",
+        start: s.scheduled_start,
+        end: s.scheduled_end,
+        minutes: s.duration_minutes ?? 60,
+        status: s.status,
+        noteSent: false,
+        classPay:
+          c?.tier !== "small_group"
+            ? "not_ours"
+            : marked && by.school !== null
+              ? classPayOf(
+                  { ...facts, school: by.school, marked: !!s.held_at || marked.has(s.id) },
+                  by.now
+                )
+              : "unread",
+      };
+    });
+}
+
+/** Why a session that is over is not in pay. A missed one is paid, once its record is made. */
+function whyNone(t: Taught, now: number): string | undefined {
+  if (t.status === "no_show") return undefined;
+  if (notTaught(t.status)) return "Not held";
+  if (t.kind === "class" && t.classPay !== "pay") return NO_CLASS_PAY[t.classPay ?? "unread"];
+  if (t.kind === "class" && now - Date.parse(t.end) < SOON_MS) return "In pay within the hour";
+  // sending a status, or taking a class's attendance, makes the record, so one without it is for an admin to look at
+  return "No pay record, ask an admin";
 }
 
 const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;
@@ -103,13 +196,14 @@ export function payRows(
     const state = payStateOf(r, needsApproval);
     if (state === "none") continue;
     const missed = r.status === "no_show";
-    // Pay out sends only a session whose status went out, or that the student missed (payout-actions.ts)
-    if (state === "approved" && !r.recap_email_sent && !missed) continue;
+    const other = r.cohort?.name ?? (r.workshop && workshopName(r.workshop.title));
+    // Pay out sends only a class, a workshop, a session whose status went out, or one the student missed (payout-actions.ts)
+    if (state === "approved" && !r.recap_email_sent && !missed && !other) continue;
     made.add(r.id);
     out.push({
       id: r.id,
       bookingId: null,
-      who: names.get(r.id)?.join(" and ") ?? "Private session",
+      who: other ?? names.get(r.id)?.join(" and ") ?? "Private session",
       start: r.scheduled_start,
       hours:
         r.tutor_hours === null
@@ -133,9 +227,15 @@ export function payRows(
       bookingId: step === "status" ? t.id : null,
       who: t.who,
       start: t.start,
-      hours: pay.paidHours,
+      hours: t.kind === "class" ? classMoney(t.minutes, 0).hours : pay.paidHours,
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
+      ...(step === "none" ? { why: whyNone(t, now) } : {}),
+      ...(t.kind === "class" && t.classPay === "unmarked"
+        ? t.workshop
+          ? { sayHeld: true }
+          : { attend: true }
+        : {}),
       missed,
     });
   }

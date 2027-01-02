@@ -88,6 +88,12 @@ describe("leaving a tutor's group", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Free plan/)).toBeNull();
   });
+  it("says what happens to the homework their tutor gave them", async () => {
+    show(tutor("active"), false);
+    fireEvent.click(await screen.findByRole("button", { name: "Leave" }));
+    expect(screen.getByText(/Homework they gave you that isn.t done is removed\./)).toBeVisible();
+  });
+
   it("with only the tutor's: they move to Free", async () => {
     show(tutor("active"), false);
     expect(await screen.findByText("Your Pro plan comes from your tutor.")).toBeInTheDocument();

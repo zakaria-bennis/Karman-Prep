@@ -8,6 +8,7 @@ import "server-only";
  * What cannot be read is never "closed" and never shows the messages: the caller says "try again". In a list
  * one student's purchase that cannot be read holds back that one chat only (closedAmong).
  */
+import { readByIds } from "@/lib/db/read-all";
 import { refundedSeats } from "@/lib/plans/class-seat";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -70,19 +71,30 @@ export async function closedAmong(
   if (others.length === 0) return { closed, unread };
   const db = createAdminClient();
   const everyone = [...new Set([callerUuid, ...others])];
-  const [seatRows, ownRows] = await Promise.all([
-    db
-      .from("cohort_members")
-      .select("cohort_id, user_id, left_at, joined_at")
-      .in("user_id", everyone),
-    db
-      .from("tutor_assignments")
-      .select("student_user_id, tutor_user_id")
-      .in("student_user_id", everyone)
-      .is("ended_at", null),
+  // a hundred at a time: a tutor of a few full classes writes with more people than one read can name
+  const [seats, own] = await Promise.all([
+    readByIds(
+      everyone,
+      async (some) =>
+        must(
+          await db
+            .from("cohort_members")
+            .select("cohort_id, user_id, left_at, joined_at")
+            .in("user_id", some)
+        ) ?? []
+    ),
+    readByIds(
+      everyone,
+      async (some) =>
+        must(
+          await db
+            .from("tutor_assignments")
+            .select("student_user_id, tutor_user_id")
+            .in("student_user_id", some)
+            .is("ended_at", null)
+        ) ?? []
+    ),
   ]);
-  const seats = must(seatRows) ?? [];
-  const own = must(ownRows) ?? [];
   const classesOf = (id: string) => seats.filter((m) => m.user_id === id).map((m) => m.cohort_id);
 
   // who may be a student and the tutor of their class: one is in a class, and the other never was in it
@@ -103,13 +115,19 @@ export async function closedAmong(
   if (pairs.length === 0) return { closed, unread };
 
   const students = [...new Set(pairs.map((p) => p.student))];
-  const people = must(await db.from("users").select("id, clerk_id").in("id", students)) ?? [];
+  const people = await readByIds(
+    students,
+    async (some) => must(await db.from("users").select("id, clerk_id").in("id", some)) ?? []
+  );
   const clerkOf = new Map(people.flatMap((p) => (p.clerk_id ? [[p.id, p.clerk_id]] : [])));
   const refunds = await refundedSeats([...clerkOf.values()]);
   if (refunds.size === 0) return { closed, unread };
 
   const classIds = [...new Set(students.flatMap(classesOf))];
-  const classes = must(await db.from("cohorts").select("id, tutor_user_id").in("id", classIds));
+  const classes = await readByIds(
+    classIds,
+    async (some) => must(await db.from("cohorts").select("id, tutor_user_id").in("id", some)) ?? []
+  );
   // each pair is decided on its own, all beside one another; kept in the order they were asked
   const found = await Promise.all(
     pairs.map(async ({ student, tutor }) => {
@@ -117,7 +135,7 @@ export async function closedAmong(
       const mine = seats.filter((m) => m.user_id === student);
       if (at === undefined || (at !== "unread" && placedSince(mine, at))) return null;
       const theirs =
-        mine.some((m) => classes?.some((c) => c.id === m.cohort_id && c.tutor_user_id === tutor)) ||
+        mine.some((m) => classes.some((c) => c.id === m.cohort_id && c.tutor_user_id === tutor)) ||
         (await wroteAsClassTutor(student, tutor));
       return theirs ? at : null;
     })

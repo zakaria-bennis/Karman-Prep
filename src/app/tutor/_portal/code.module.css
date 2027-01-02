@@ -59,6 +59,21 @@
   overflow-wrap: anywhere;
 }
 
+/* on a narrow phone Remove stands under the name, which has the whole row */
+@media (max-width: 419px) {
+  .student {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0;
+    padding: 4px 8px 8px;
+  }
+
+  .student > button:first-child {
+    flex-basis: 100%;
+    padding: 0 4px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .student > button:first-child:hover {
     background: var(--hover);

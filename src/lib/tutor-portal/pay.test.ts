@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payAt, payMonths, payRows, type PaidSession, type Taught } from "./pay";
+import { payAt, payMonths, payRows, taughtClasses, type PaidSession, type Taught } from "./pay";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const taught = (o: Partial<Taught>): Taught => ({
@@ -72,7 +72,7 @@ describe("a tutor's pay, session by session", () => {
     expect(payAt(rows, "ready")).toBe(40);
   });
 
-  it("leaves out what has not been held, and says a class is not in pay", () => {
+  it("leaves out what has not been held, and gives a class without pay no amount", () => {
     const rows = payRows(
       [
         taught({ id: "later", start: "2026-12-22T20:00:00Z", end: "2026-12-22T21:00:00Z" }),
@@ -91,6 +91,24 @@ describe("a tutor's pay, session by session", () => {
     ]);
   });
 
+  it("says why a session is not in pay", () => {
+    const why = (over: object) => payRows([taught(over)], [], 40, true, NOW)[0].why;
+    const aClass = (classPay: Taught["classPay"]) => why({ kind: "class", classPay });
+    expect(aClass("unmarked")).toBe("Take attendance to be paid");
+    expect(aClass("no_rate")).toBe("No rate yet, ask an admin");
+    expect(aClass("before")).toBe("Held before class pay began");
+    expect(aClass("unread")).toBe("Not in pay yet");
+    // marked and over: the hourly job makes it, and after that something is wrong
+    const end = new Date(NOW - 30 * 60_000).toISOString();
+    expect(why({ kind: "class", classPay: "pay", end })).toBe("In pay within the hour");
+    expect(aClass("pay")).toBe("No pay record, ask an admin");
+    expect(why({ noteSent: true })).toBe("No pay record, ask an admin");
+    expect(why({ status: "not_held" })).toBe("Not held");
+    // a missed one is paid once its record is made, and one still owed a status says so
+    expect(why({ status: "no_show" })).toBeUndefined();
+    expect(why({})).toBeUndefined();
+  });
+
   it("pays a missed session in full, with no status asked for", () => {
     const t = [taught({ sessionId: "s1", status: "no_show" })];
     const missed = record({ status: "no_show", recap_email_sent: false });
@@ -99,6 +117,55 @@ describe("a tutor's pay, session by session", () => {
     ]);
     const ready = payRows(t, [missed], 40, false, NOW);
     expect(payAt(ready, "ready")).toBe(40);
+  });
+
+  it("shows a class with its pay under its own name, whoever has the class now", () => {
+    const paid = record({ id: "k", recap_email_sent: false, cohort: { name: "March" } });
+    expect(payRows([], [paid], 40, true, NOW)).toEqual([
+      expect.objectContaining({ who: "March", step: "waiting", amount: 40, hours: 1 }),
+    ]);
+    // ready once approved, as Pay out sends it, and never listed twice
+    const mine = [taught({ id: "k", kind: "class", sessionId: "k", classPay: "pay" })];
+    const ready = payRows(mine, [{ ...paid, pay_approved_at: "2026-12-16" }], 40, true, NOW);
+    expect(ready.map((r) => [r.step, r.amount])).toEqual([["ready", 40]]);
+  });
+
+  it("lists the classes this tutor taught, and not one another tutor did", () => {
+    const at = (id: string, over: object = {}) => ({
+      id,
+      cohort_id: "c",
+      tutor_id: "me",
+      scheduled_start: "2026-12-15T20:00:00Z",
+      scheduled_end: "2026-12-15T21:00:00Z",
+      duration_minutes: 60,
+      status: "scheduled",
+      ...over,
+    });
+    const by = {
+      tutorId: "me",
+      role: "tutor",
+      school: false as boolean | null,
+      rate: 40,
+      from: "2026-12-01T00:00:00Z",
+      now: NOW,
+    };
+    const classes = [
+      { id: "c", name: "March", tier: "small_group" },
+      { id: "g", name: "Weekly", tier: "group" },
+    ];
+    const days = [at("a"), at("b"), at("x", { tutor_id: "other" }), at("w", { cohort_id: "g" })];
+    const of = (marked: Set<string> | null) =>
+      taughtClasses(days, classes, marked, by).map((t) => [t.id, t.who, t.classPay]);
+    expect(of(new Set(["a"]))).toEqual([
+      ["a", "March", "pay"],
+      ["b", "March", "unmarked"],
+      ["w", "Weekly", "not_ours"],
+    ]);
+    expect(of(null)[0][2]).toBe("unread");
+    by.school = true;
+    expect(of(new Set(["a"]))[0][2]).toBe("school");
+    by.school = null;
+    expect(of(new Set(["a"]))[0][2]).toBe("unread");
   });
 
   it("groups by month, newest first, and counts a missed session's hours", () => {

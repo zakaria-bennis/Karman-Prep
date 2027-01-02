@@ -17,6 +17,8 @@ type Sent = {
   is: "here" | "asked" | "stopped" | "refused" | "arrived";
 };
 const sent = new Map<string, Sent>();
+/** An id the server gave; one made here is short. */
+export const SERVERS = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 /** The server's messages taken for the copy of one sent here, by the server's id. */
 const taken = new Map<string, { by: string; stopped: boolean }>();
 
@@ -39,7 +41,11 @@ const isCopy = (kept: Msg, here: Msg): boolean => {
 export const withLocal = (fresh: Msg[], old: Msg[] | undefined): Msg[] => {
   const local = (old ?? []).filter(
     (m) =>
-      (m.state === "sending" || m.state === "blocked") && !fresh.some((kept) => kept.id === m.id)
+      (m.state === "sending" || m.state === "blocked") &&
+      // a stopped one that only the server holds is the server's to show: not put at the end of the chat once it
+      // is older than what was read
+      (sent.has(m.id) || !SERVERS.test(m.id)) &&
+      !fresh.some((kept) => kept.id === m.id)
   );
   const gone = new Set<string>();
   // a new copy is first of all the one still on its way, then an older one whose answer was lost

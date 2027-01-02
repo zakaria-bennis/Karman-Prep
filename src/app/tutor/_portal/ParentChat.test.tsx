@@ -63,3 +63,63 @@ it("still says a message didn't go out after the chat is read again", async () =
   expect(screen.getByRole("alert")).toHaveTextContent("That didn't send.");
   expect(box()).toHaveValue("Hello");
 });
+
+it("stays at the newest message when the window gets smaller", async () => {
+  cleanup();
+  let resized = () => {};
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(tell: () => void) {
+        resized = tell;
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  let tall = 400;
+  const size = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(() => tall);
+  const line = { id: "1", from: "parent", at: "2027-01-01T12:00:00Z", readAt: "x", body: "Hi" };
+  calls.read.mockResolvedValue({ ok: true, value: { lines: [line], waiting: null } });
+  render(<ParentTalk family={family} />);
+  await act(async () => {});
+  const flow = screen.getByText("Hi").closest("[data-msg]")!.parentElement!.parentElement!;
+  expect(flow.scrollTop).toBe(400);
+  // narrower, the same words take more lines
+  tall = 900;
+  act(() => resized());
+  expect(flow.scrollTop).toBe(900);
+  size.mockRestore();
+  vi.unstubAllGlobals();
+});
+
+it("says so when a message can hold no more", () => {
+  type("a".repeat(3999));
+  expect(screen.queryByText(/4,000 characters/)).toBeNull();
+  type("a".repeat(4000));
+  expect(screen.getByRole("status")).toHaveTextContent(/4,000 characters/);
+});
+
+it("has the words begun there still, after another chat and after a reload", async () => {
+  const { unsent } = await import("@/app/dashboard/student/_portal/chatUnsent");
+  const { drafts } = await import("@/app/dashboard/student/_portal/chatStore");
+  const again = async () => {
+    cleanup();
+    render(<ParentTalk family={family} />);
+    await act(async () => {});
+  };
+  unsent.account("tutor@x.co");
+  type("Ana did well on");
+  await again();
+  expect(box()).toHaveValue("Ana did well on");
+  // as the browser kept it
+  const kept = sessionStorage.getItem("kp-chat-unsent")!;
+  unsent.account(null);
+  sessionStorage.setItem("kp-chat-unsent", kept);
+  expect(drafts.size).toBe(0);
+  unsent.account("tutor@x.co");
+  await again();
+  expect(box()).toHaveValue("Ana did well on");
+  type("");
+  expect(sessionStorage.getItem("kp-chat-unsent")).toBeNull();
+});

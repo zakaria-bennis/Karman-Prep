@@ -1,9 +1,9 @@
 "use client";
 
-// One student's page, read through the server action (which checks the tutor may see them).
+// One student's page, read through its own route (which checks the tutor may see them).
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { StudentView } from "@/lib/tutor-portal/types";
-import { actionStudentView } from "./actions";
+import { askStudent } from "./askStudent";
 
 export type ViewState =
   | { state: "loading" }
@@ -13,14 +13,15 @@ export type ViewState =
 /** Made-up pages for the sample portal (src/app/dev/tutor-tour), by student. Null everywhere else. */
 export const SampleViews = createContext<Readonly<Record<string, StudentView>> | null>(null);
 
-export function useStudentView(clerkId: string): [ViewState, () => void] {
+/** `words`: with the words of the questions they missed, for the page that goes through them. */
+export function useStudentView(clerkId: string, words = false): [ViewState, () => void] {
   const sample = useContext(SampleViews)?.[clerkId];
   const [got, setGot] = useState<ViewState>({ state: "loading" });
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (sample) return;
     let live = true;
-    actionStudentView({ clerkId })
+    askStudent(clerkId, words)
       .then(
         (r) =>
           live &&
@@ -37,7 +38,11 @@ export function useStudentView(clerkId: string): [ViewState, () => void] {
     return () => {
       live = false;
     };
-  }, [clerkId, round, sample]);
-  const again = useCallback(() => setRound((n) => n + 1), []);
+  }, [clerkId, words, round, sample]);
+  const again = useCallback(() => {
+    // one that didn't open loads again in sight; one that is open stays until the new one comes
+    setGot((was) => (was.state === "error" ? { state: "loading" } : was));
+    setRound((n) => n + 1);
+  }, []);
   return [sample ? { state: "ready", view: sample } : got, again];
 }

@@ -15,17 +15,21 @@ import Assign from "./Assign";
 import { Confetti, Initials } from "./AssignParts";
 import { Head } from "./Bits";
 import a from "./assign.module.css";
+import type { TourPlace } from "./useTour";
 import kit from "@/components/portal-kit/kit.module.css";
 import t from "./tutor.module.css";
 import s from "./tour.module.css";
 
-const STEPS = 5;
+/** An outside tutor has no classes, so their tour opens none. */
+const steps = (kind: "staff" | "affiliate") => (kind === "staff" ? 5 : 4);
+/** The last step, on a real page (Shell.tsx). */
+export const lastStep = (kind: "staff" | "affiliate") => ({ step: steps(kind), of: steps(kind) });
 
 const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = {
   staff: [
     ["today", "Today", "Your next session and what to teach."],
     ["students", "Students", "Each class and student."],
-    ["homework", "Assign", "Pick a student, see their weak spots, assign."],
+    ["homework", "Homework", "Pick a student, see their weak spots, assign."],
     ["calendar", "Schedule", "Your sessions and your open hours."],
   ],
   affiliate: [
@@ -36,15 +40,21 @@ const FOUR: Record<"staff" | "affiliate", [PortalIconName, string, string][]> = 
   ],
 };
 
+/** A phone's menu has no room for these: they are reached from Account (Shell.tsx). */
+const IN_ACCOUNT = new Set(["Homework", "Code"]);
+
 /** The welcome, once, over the portal. Either answer closes it for good. */
 export function Welcome({
   first,
   kind,
+  phone,
   onStart,
   onSkip,
 }: {
   first: string;
   kind: "staff" | "affiliate";
+  /** The menu is the phone's bar. */
+  phone?: boolean;
   onStart: () => void;
   onSkip: () => void;
 }) {
@@ -84,7 +94,10 @@ export function Welcome({
               </span>
               <span>
                 <b>{name}</b>
-                <small>{line}</small>
+                <small>
+                  {line}
+                  {phone && IN_ACCOUNT.has(name) && " Find it in Account."}
+                </small>
               </span>
             </li>
           ))}
@@ -103,12 +116,14 @@ export function Welcome({
 /** The guide card: where the tutor is in the tour, and the one thing to press next. */
 export function Guide({
   step,
+  of,
   title,
   line,
   button,
   onEnd,
 }: {
   step: number;
+  of: number;
   title: string;
   line: string;
   button?: { name: string; go: () => void };
@@ -118,7 +133,7 @@ export function Guide({
   return (
     <aside className={`${t.glass} ${s.guide}`} aria-label="Tour" aria-live="polite">
       <div className={s.dots} aria-hidden="true">
-        {Array.from({ length: STEPS }, (_, i) => (
+        {Array.from({ length: of }, (_, i) => (
           <i key={i} data-on={i < step || undefined} />
         ))}
       </div>
@@ -209,18 +224,38 @@ const GUIDE: Record<Step, { step: number; title: string; line: string }> = {
   open: { step: 1, title: "Open a class", line: `Press ${CLASS}.` },
   who: { step: 2, title: "Pick a student", line: "Press Leo Martinez." },
   tick: { step: 3, title: "Tick a weak spot", line: `Press ${TRANSITIONS.name}.` },
-  send: { step: 4, title: "Assign", line: "Press the Assign button." },
+  send: { step: 4, title: "Assign", line: "Press the Assign button below." },
   sent: { step: 4, title: "Assigned", line: "It now shows in the student's Homework." },
 };
 
-/** Steps one to four, on the practice class. `onNext` leads to the last step, on a real page. */
-export function TourRun({ onNext, onEnd }: { onNext: () => void; onEnd: () => void }) {
-  const [step, setStep] = useState<Step>("open");
-  const [demo] = useState(() => ({ view: PRACTICE, nextAt: nextTuesday() }));
+/** The steps before the last, on the practice students. `onNext` leads to the last one, on a real page. */
+export function TourRun({
+  kind,
+  place,
+  onNext,
+  onEnd,
+}: {
+  kind: "staff" | "affiliate";
+  /** What is open, which the browser's Back steps through (useTour.ts). */
+  place: TourPlace;
+  onNext: () => void;
+  onEnd: () => void;
+}) {
+  const classes = kind === "staff";
+  const [did, setDid] = useState<Exclude<Step, "open">>("who");
+  const [demo] = useState(() => ({
+    view: classes ? PRACTICE : { ...PRACTICE, group: null },
+    nextAt: nextTuesday(),
+  }));
+  // what is on the screen: Back may have gone from the homework to the list, or to the class
+  const step: Step =
+    classes && !place.opened ? "open" : place.narrow && !place.detail.on ? "who" : did;
   const g = GUIDE[step];
   const guide = (
     <Guide
       {...g}
+      step={classes ? g.step : g.step - 1}
+      of={steps(kind)}
       button={step === "sent" ? { name: "Next", go: onNext } : undefined}
       onEnd={onEnd}
     />
@@ -234,7 +269,15 @@ export function TourRun({ onNext, onEnd }: { onNext: () => void; onEnd: () => vo
             <h2 id="tour-classes">Classes</h2>
             <ul className={a.who}>
               <li>
-                <button type="button" className={a.person} onClick={() => setStep("who")}>
+                <button
+                  type="button"
+                  className={a.person}
+                  onClick={() => {
+                    setDid("who");
+                    place.detail.set(false);
+                    place.open(true);
+                  }}
+                >
                   <Initials name="All" all />
                   <span>
                     <b>{CLASS}</b>
@@ -252,23 +295,20 @@ export function TourRun({ onNext, onEnd }: { onNext: () => void; onEnd: () => vo
     <TourFrame guide={guide}>
       <Assign
         title="Assign"
-        back={{ label: CLASS, go: () => setStep("open") }}
+        back={classes ? { label: CLASS, go: () => place.open(false) } : undefined}
         source={{ clerkIds: [] }}
-        start="all"
+        start={classes ? "all" : undefined}
+        detail={place.detail}
         demo={{
           ...demo,
-          onStep: (did) =>
-            setStep((now) =>
-              did === "sent"
-                ? "sent"
-                : did === "who"
-                  ? now === "who" || now === "sent"
-                    ? "tick"
-                    : now
-                  : now === "tick"
-                    ? "send"
-                    : now
-            ),
+          onStep: (what) =>
+            setDid((now) => {
+              if (what === "sent") return "sent";
+              // someone else chosen: nothing is ticked for them yet
+              if (what === "who") return "tick";
+              if (what === "tick") return now === "tick" ? "send" : now;
+              return now === "send" ? "tick" : now;
+            }),
         }}
       />
     </TourFrame>

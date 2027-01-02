@@ -3,7 +3,7 @@
 // keep one Tab stop; Tab stays inside a sheet; the calendar pick is the tutor's own, refused while
 // an admin only views as them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 
 const calls = vi.hoisted(() => ({
@@ -122,6 +122,27 @@ describe("a sheet", () => {
       </Sheet>
     );
     expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("is closed by the browser's Back, which stays on the page", async () => {
+    // the sheets of the tests before take their own steps back first
+    await waitFor(() => expect(window.history.state?.kpPlay).toBeUndefined());
+    window.history.pushState(null, "", "/tutor?page=students");
+    window.history.pushState(null, "", "/tutor?page=schedule");
+    const Box = () => {
+      const [open, setOpen] = useState(true);
+      return (
+        <Sheet open={open} title="Remove this student?" onClose={() => setOpen(false)}>
+          <button type="button">Remove</button>
+        </Sheet>
+      );
+    };
+    render(<Box />);
+    window.history.back();
+    await waitFor(() => expect(document.documentElement.style.overflow).toBe(""));
+    expect(window.location.search).toBe("?page=schedule");
+    window.history.back();
+    await waitFor(() => expect(window.location.search).toBe("?page=students"));
   });
 
   it("is placed on the shell, over the phone's bar, not inside the page", () => {

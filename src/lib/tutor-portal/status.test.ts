@@ -100,6 +100,18 @@ describe("draftStatus", () => {
     expect(lines.slice(-2)).toEqual(["Best regards,", "Dana Reyes"]);
   });
 
+  it("gives no end and no length to one ended before the time it was to start", () => {
+    expect(draftStatus({ ...base, end: base.start }).text.split("\n")[2]).toBe("From 7 PM");
+    // nor for one ended by mistake, or as nobody came
+    const after = (min: number) => new Date(Date.parse(base.start) + min * 60_000).toISOString();
+    const line = (min: number) => draftStatus({ ...base, end: after(min) }).text.split("\n")[2];
+    expect([line(1), line(9), line(20)]).toEqual([
+      "From 7 PM",
+      "From 7 PM",
+      "7–7:20 PM (20 minutes)",
+    ]);
+  });
+
   it("runs to his length: four full paragraphs, about two hundred words", () => {
     expect(paragraphs).toHaveLength(4);
     const words = text.split(/\s+/).length;
@@ -137,7 +149,9 @@ describe("draftStatus", () => {
       "For homework, Maya was assigned practice sets on Percentages and Transitions (Contrast) in the Karman portal, due Saturday, December 5."
     );
     expect(text).toContain("The earlier homework on Probability is still open.");
-    expect(text).toContain("The next session is scheduled for Saturday, December 5, from 7–8 PM.");
+    expect(text).toContain(
+      "The next session is scheduled for Saturday, December 5, from 7 to 8 PM."
+    );
   });
 
   it("says an exam that was already told once, without calling it new", () => {
@@ -152,6 +166,10 @@ describe("draftStatus", () => {
   it("keeps two skills apart when their own names hold an and", () => {
     const two = draftStatus({ ...base, homework: ["Area and perimeter", "Unit conversion"] });
     expect(two.text).toContain("practice sets on Area and Perimeter, and Unit Conversion in the");
+    const closed = ["Central ideas and details: key facts", "Volume"];
+    expect(draftStatus({ ...base, homework: closed }).text).toContain(
+      "practice sets on Central Ideas and Details (Key Facts) and Volume in the"
+    );
   });
 
   it("knows which homework a written status names", () => {
@@ -243,7 +261,9 @@ describe("the day the homework is due", () => {
     [", due January 8, 2027"],
   ])("is read as the tutor typed it: %s", (due) => {
     expect(dueIn(says(due), "2026-12-31")).toBe("2027-01-08");
-    expect(withDue(says(due), "2027-01-10")).toBe(says(", due Sunday, January 10"));
+    expect(withDue(says(due), "2027-01-10", null, "UTC").text).toBe(
+      says(", due Sunday, January 10")
+    );
   });
   it("is not guessed from anything else", () => {
     expect(dueIn(says(", due next week"), "2026-12-31")).toBeNull();

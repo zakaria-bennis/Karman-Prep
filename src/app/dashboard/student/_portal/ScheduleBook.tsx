@@ -293,13 +293,24 @@ export default function Book({
                 : blocked
                   ? `${upper(tutorFirst())}\u2019s calendar isn\u2019t open yet.`
                   : known === "failed"
-                    ? `${upper(tutorFirst())}\u2019s calendar didn\u2019t open. Try again in a minute.`
+                    ? `${upper(tutorFirst())}\u2019s calendar didn\u2019t open.`
                     : `${upper(tutorFirst())} has no open times in the next 4 weeks.`}
             </p>
             {hasTutor() && (
-              <button type="button" className={page.go} onClick={onChat}>
-                Message {tutorFirst()}
-              </button>
+              <div className={styles.ways}>
+                {known === "failed" && (
+                  <button type="button" className={page.go} onClick={schedule.askTimes}>
+                    Try again
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={known === "failed" ? page.quiet : page.go}
+                  onClick={onChat}
+                >
+                  Message {tutorFirst()}
+                </button>
+              </div>
             )}
           </div>
         )

@@ -32,6 +32,8 @@ function fakeDb(tables: Record<string, Record<string, unknown>[]>) {
         return builder;
       },
       is: () => builder,
+      neq: () => builder,
+      or: () => builder,
       not: () => builder,
       gte: () => builder,
       lte: () => builder,
@@ -119,6 +121,31 @@ describe("buildFeedForToken", () => {
     expect(ics).not.toContain("b-leo");
     const bookingQuery = db.current!.log.find((q) => q.table === "bookings")!;
     expect(bookingQuery.filters).toContainEqual(["eq", "student_id", "maya"]);
+  });
+
+  it("puts homework on its Central day for a student whose own zone is not known", async () => {
+    const tables = {
+      calendar_feed_tokens: [
+        { token: studentToken, user_id: "maya", owner: { id: "maya", role: "student" } },
+      ],
+      // 11:59 pm on Tuesday in Chicago
+      catalog_assignments: [
+        {
+          id: "hw",
+          student_clerk_id: "c_maya",
+          status: "active",
+          title: "Linear functions",
+          catalog_skill_id: "x",
+          due_at: "2027-01-06T05:59:00Z",
+        },
+      ],
+    };
+    for (const time_zone of [null, "UTC"]) {
+      db.current = fakeDb({ ...tables, users: [{ ...users.maya, time_zone }] });
+      const ics = await buildFeedForToken(studentToken, "https://karmanprep.com");
+      expect(ics).toContain("DTSTART;VALUE=DATE:20270105");
+      expect(ics).toMatch(/Due at 11:59\sPM CST/);
+    }
   });
 
   it("gives a parent only their linked students, labelled by first name", async () => {

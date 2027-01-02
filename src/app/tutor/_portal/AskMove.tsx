@@ -1,9 +1,8 @@
 "use client";
 
-// A Karman tutor asks Karman to move a Private session, inside its sheet on Schedule: only the founder moves one
+// A Karman tutor asks an admin to move a Private session, inside its sheet on Schedule: only an admin moves one
 // (founder, 2026-12-30). They pick the time they suggest; a time they teach at already is said before it is
-// sent. The session stays where it is until he answers.
-import { useRouter } from "next/navigation";
+// sent. The session stays where it is until they answer.
 import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -14,12 +13,13 @@ import { atOf, NewTime, type At } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
 import { clock, dateLong, useTutor } from "./tutorData";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** Where their ask stands, on the session's sheet. */
 export const askedLine = ({ to, kept }: NonNullable<TutorSession["asked"]>) =>
   kept
-    ? `Karman left it at this time. You asked for ${dateLong(to)}, ${clock(to)}.`
-    : `You asked Karman to move it to ${dateLong(to)}, ${clock(to)}. It stays here until they do.`;
+    ? `An admin left it at this time. You asked for ${dateLong(to)}, ${clock(to)}.`
+    : `You asked an admin to move it to ${dateLong(to)}, ${clock(to)}. It stays here until they do.`;
 
 export function AskMove({
   of,
@@ -34,7 +34,7 @@ export function AskMove({
   /** With the time they suggest (ISO). */
   onAsked: (to: string) => void;
 }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { sessions } = useTutor();
   const [at, setAt] = useState(() => atOf(of.asked && !of.asked.kept ? of.asked.to : of.start));
   const [busy, setBusy] = useState(false);
@@ -60,8 +60,8 @@ export function AskMove({
       to,
     }).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "That didn't reach Karman. Check your connection.");
-    router.refresh();
+    if (!r?.ok) return setError(r?.error ?? "That wasn't sent. Check your connection.");
+    refresh();
     onAsked(to);
   };
 
@@ -78,8 +78,8 @@ export function AskMove({
         }}
       />
       <p className={s.when}>
-        Karman moves it, and then {first} and the parents get an email. Until then it stays where it
-        is.
+        An admin moves it, and then {first} and any connected parents get an email. Until then it
+        stays where it is.
       </p>
       {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>
@@ -89,7 +89,7 @@ export function AskMove({
           disabled={busy || clash !== undefined}
           onClick={() => void send()}
         >
-          {busy ? "Asking" : "Ask Karman"}
+          {busy ? "Asking" : "Ask an admin"}
         </button>
         <button type="button" className={kit.quiet} disabled={busy} onClick={onKeep}>
           Go back

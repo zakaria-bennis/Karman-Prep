@@ -2,132 +2,42 @@
 // When a student is signed in and has a class chat or a tutor, the page's store is filled from the
 // live chat's own routes, and what is sent goes through them, so the real checks run on every
 // message, picture and question. Signed out, the page keeps its stand-ins.
-//   Live: Announcements, the class chat, the chat with the tutor (answered by the assistant after
-//   hours), private chats with classmates, photos, questions, reactions, replies, typing dots,
-//   unread marks, Delivered and Read, and the check's own words when a message is stopped (with the
-//   warning and the pause).
-// The page asks for news every few seconds while it is open and in view.
+//   Live: Announcements, the class chat, the tutor's (answered by the assistant after hours), classmates', photos,
+//   questions, reactions, replies, typing, unread marks, Delivered and Read, and the check's own words.
+// Every few seconds while it is open and in view the page asks one small question: is there anything new, and who
+// is typing? Only then are the chats read (founder's crowd, 2027-01-01: five thousand at once). A server that does
+// not answer is asked less and less often, so a crowd does not hold it down.
 import { DANGER_STOPPED } from "@/lib/moderation/danger";
-import { steadyLinks } from "@/lib/chat/media";
-import { preparePhoto } from "@/lib/chat/photo";
-import { CHAT_CLOSED, type SharedQuestion } from "@/lib/chat/shared";
+import { PHOTO_ERROR, preparePhoto } from "@/lib/chat/photo";
+import { CHAT_CLOSED } from "@/lib/chat/shared";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 import { follow, withLocal } from "./chatCopies";
 import { outgoing, shownRows, type Outgoing } from "./chatOutgoing";
-import { meet, newId, store, type Msg, type Reaction, type Remote, type Thread } from "./chatStore";
+import { layNewest, layOlder, pageOf, type Found, type Page } from "./chatPages";
+import { meet, newId, store, type Msg, type Remote, type Thread } from "./chatStore";
+import {
+  heldOf,
+  json,
+  post,
+  presenceOf,
+  quietly,
+  shown,
+  stampOf,
+  urlOf,
+  UUID,
+  type ClassMessage,
+  type DirectMessage,
+  type Me,
+  type Peer,
+  type SendAnswer,
+  type ThreadEntry,
+} from "./chatWire";
 
-type Reactions = { mine: string | null; counts: Record<string, number> };
-type Status = "pending" | "approved" | "flagged" | "rejected";
-type Common = {
-  id: string;
-  content: string | null;
-  media_urls: string[];
-  moderation_status: Status;
-  rejection_message: string | null;
-  created_at: string;
-  parent_message_id: string | null;
-  reactions?: Reactions;
-  question?: SharedQuestion | null;
-};
-type ClassMessage = Common & {
-  display_name: string;
-  is_self: boolean;
-  message_type: string;
-  from_tutor?: boolean;
-};
-type DirectMessage = Common & {
-  sender_id: string;
-  read_at?: string | null;
-  from_assistant?: boolean;
-};
-type ThreadEntry = {
-  otherClerkId: string;
-  displayName: string;
-  lastMessagePreview: string | null;
-  /** Absent from an older server: then the last line is taken as the other person's. */
-  lastFromMe?: boolean;
-  lastMessageAt: string;
-  unreadCount: number;
-  notLoaded?: boolean;
-};
-type Peer = { clerkId: string; displayName: string };
-type Me = {
-  selfUuid?: string;
-  classes?: { id: string; name: string }[];
-  staff?: boolean;
-  tutor?: { clerkId: string; name: string; here: boolean } | null;
-  /** A refund has closed the chat with the class's tutor. */
-  tutorClosed?: boolean;
-  unread?: { chat: number; announcements: number };
-  afterHours?: boolean;
-  paused?: boolean;
-  tutorReviews?: boolean;
-};
-type SendAnswer = {
-  rejected?: boolean;
-  message?: unknown;
-  warning?: string;
-  paused?: boolean;
-  closed?: boolean;
-  tutorReviews?: boolean;
-  error?: string;
-};
-
-const POLL_MS = 5000;
-const PRESENCE_MS = 3000;
+const TICK_MS = 3000;
+/** The longest wait between two questions to a server that does not answer. */
+const SLOWEST_MS = 30_000;
 const ME_MS = 60_000;
 const PEERS_MS = 300_000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const json = async <T>(
-  url: string,
-  init?: RequestInit
-): Promise<{ ok: boolean; status: number; body: T }> => {
-  const res = await fetch(url, init);
-  return { ok: res.ok, status: res.status, body: (await res.json().catch(() => ({}))) as T };
-};
-const post = <T>(url: string, body: unknown) =>
-  json<T>(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-const oldestFirst = <T extends { created_at: string }>(rows: T[]) =>
-  [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
-
-/** Sent without waiting: a lost connection is no error here, the next read puts it right. */
-const quietly = (going: Promise<unknown>) => void going.catch(() => undefined);
-
-/** Reactions as the page keeps them: the student's own under "me", one entry for each other. */
-const reacted = (r?: Reactions): Record<string, Reaction> => {
-  const out: Record<string, Reaction> = {};
-  if (!r) return out;
-  if (r.mine) out.me = r.mine as Reaction;
-  let n = 0;
-  for (const [how, count] of Object.entries(r.counts))
-    for (let i = 0; i < count; i++) out[`other${n++}`] = how as Reaction;
-  return out;
-};
-
-const steady = steadyLinks();
-/** A message from the live chat, as the page shows one. */
-const shown = (m: Common, from: string, read = false): Msg => ({
-  id: m.id,
-  from,
-  at: new Date(m.created_at).getTime(),
-  // held for review: the others see a placeholder until a person has looked
-  text: m.content ?? (m.moderation_status === "flagged" ? "Waiting for review" : ""),
-  photo: m.media_urls[0] && steady(m.media_urls[0]),
-  question: m.question ?? undefined,
-  replyTo: m.parent_message_id ?? undefined,
-  reactions: reacted(m.reactions),
-  ...(from === "me"
-    ? m.moderation_status === "rejected"
-      ? { state: "blocked" as const, note: m.rejection_message ?? undefined }
-      : { state: read ? ("read" as const) : ("sent" as const) }
-    : {}),
-});
-
 /** Fills the store from the live chat and keeps it fresh. Returns how to stop, or null when there is
  *  no live chat to show (signed out, or neither a class chat nor a tutor), in which case nothing is
  *  touched. `gone` says the page that asked has been left: a first read still on its way then takes
@@ -140,9 +50,14 @@ export async function connectLive(
   if (!first || (!first.ok && first.status >= 500)) return "failed";
   if (gone() || !first.ok || !first.body.selfUuid) return null;
   let me = first.body;
-  if (!me.classes?.length && !me.tutor && !me.staff && !me.tutorClosed) return null;
+  if (!me.classes?.length && !me.tutor && !me.staff && !me.tutorClosed) {
+    // no class and no tutor now: the chats they had are still theirs to read
+    const old = await json<{ threads?: ThreadEntry[] }>("/api/chat/dm/threads").catch(() => null);
+    if (!old || old.status >= 500) return "failed";
+    if (gone() || !old.body.threads?.length) return null;
+  }
   const selfUuid = first.body.selfUuid;
-  const classes = me.classes ?? [];
+  let classes = me.classes ?? [];
   const staff = !!me.staff;
   /** One class (a student) keeps the plain names; a tutor's several classes are told apart. */
   const idOf = (kind: "news" | "class", channelId: string) =>
@@ -172,28 +87,31 @@ export async function connectLive(
   };
   /** When the student last wrote to the tutor after hours: the assistant is writing back. */
   let assistantSince = 0;
-  /** Where each private chat stood when it was last fetched: its newest message, and how many are unread. The count
-   *  tells of a message let through after a review: it is older than the newest one, which stays the same. */
+  /** Where each private chat stood when it was last fetched (stampOf). */
   const stamps = new Map<string, string>();
-  const stampOf = (e?: ThreadEntry) => (e ? `${e.lastMessageAt} ${e.unreadCount}` : "");
   /** Class messages already counted, so a new one from someone else adds to the unread mark. */
   const seen = new Set<string>();
   const unread: Record<string, number> = {};
-  if (classes[0]) {
-    unread[idOf("class", classes[0].id)] = me.unread?.chat ?? 0;
-    unread[idOf("news", classes[0].id)] = me.unread?.announcements ?? 0;
-  }
+  /** The marks as the server counts them: a chat read on another device loses its mark here too. */
+  const marks = () => {
+    for (const c of classes) {
+      unread[idOf("class", c.id)] = me.marks?.[c.id]?.chat ?? 0;
+      unread[idOf("news", c.id)] = me.marks?.[c.id]?.announcements ?? 0;
+    }
+  };
+  marks();
+  /** What is held of each chat, by its id: a class chat's holds its announcements too. */
+  const classPages = new Map<string, Page<ClassMessage>>();
+  const directPages = new Map<string, Page<DirectMessage>>();
+  /** What the server last said of the person's chats (Me.news). */
+  let news = me.news ?? null;
+  let loadedAt = 0;
 
   const tutorId = () => me.tutor?.clerkId ?? null;
-  const presence = () => (me.afterHours ? "after" : me.tutor?.here ? "online" : "offline");
 
-  const directMessages = async (id: string, peerId: string): Promise<Msg[] | "closed" | null> => {
-    const { ok, body } = await json<{ messages?: DirectMessage[]; closed?: boolean }>(
-      `/api/chat/dm?withUserId=${encodeURIComponent(peerId)}&limit=60`
-    );
-    if (!ok) return body.closed ? "closed" : null;
-    return shownRows(
-      oldestFirst(body.messages ?? []).filter(
+  const directShown = (id: string, peerId: string) =>
+    shownRows(
+      (directPages.get(id)?.rows ?? []).filter(
         (m) => m.sender_id === selfUuid || m.moderation_status !== "rejected"
       ),
       (m) =>
@@ -204,7 +122,30 @@ export async function connectLive(
         ),
       store.get().threads.find((t) => t.id === id)?.msgs
     );
+  const who = (m: ClassMessage) => {
+    if (m.is_self) return "me";
+    // the tutor is known by the account that wrote it
+    if ((m.from_tutor || m.message_type === "announcement") && tutorId()) return tutorId()!;
+    if (m.sender) {
+      know(m.sender, m.display_name, m.from_tutor ? "tutor" : undefined);
+      return m.sender;
+    }
+    const known = m.sender === null ? undefined : byName.get(m.display_name);
+    if (known && known !== tutorId()) return known;
+    know(`name:${m.display_name}`, m.display_name, m.from_tutor ? "tutor" : undefined);
+    return `name:${m.display_name}`;
   };
+  const classShown = (id: string, kind: "news" | "class", onPage: Msg[] | undefined) =>
+    shownRows(
+      (classPages.get(id)?.rows ?? []).filter(
+        (m) =>
+          (m.message_type === "announcement") === (kind === "news") &&
+          // someone else's stopped message is not shown at all
+          (m.is_self || m.moderation_status !== "rejected")
+      ),
+      (m) => shown(m, who(m)),
+      onPage
+    );
 
   /** A refund closed this chat: its messages leave the page, but not the words that say where to get help. */
   const helping = (t?: Thread) => (t?.msgs ?? []).filter((m) => m.note === DANGER_STOPPED);
@@ -224,29 +165,50 @@ export async function connectLive(
   const refresh = async (thread: Thread) => {
     if (!thread.peerId) return;
     const read = ++reads;
-    // a failed read leaves it not loaded: the next poll tries again (below)
-    const msgs = await directMessages(thread.id, thread.peerId).catch(() => null);
-    if (!msgs || !inOrder(thread.id, read)) return;
-    if (msgs === "closed") return shut(thread.id);
+    // a failed read leaves it not loaded: the next question tries again (below)
+    const { ok, body } = await json<Found<DirectMessage>>(urlOf(thread)).catch(() => ({
+      ok: false,
+      body: {} as Found<DirectMessage>,
+    }));
+    if ((!ok && !body.closed) || !inOrder(thread.id, read)) return;
+    if (!ok) return shut(thread.id);
+    const page = pageOf(body);
+    const held = layNewest(directPages.get(thread.id), page) ?? layNewest(undefined, page)!;
+    directPages.set(thread.id, held);
+    const msgs = directShown(thread.id, thread.peerId);
     if (msgs.some((m) => m.from === "assistant" && m.at >= assistantSince)) assistantSince = 0;
     own.change(thread.id, (t) => ({
       ...t,
       msgs: withLocal(msgs, t.msgs),
       loaded: true,
       closed: false,
+      more: !!held.more,
     }));
   };
 
-  const load = async () => {
+  /** Reads what the page shows; false when a part of it could not be read. */
+  const load = async (): Promise<boolean> => {
     const now = Date.now();
     const read = ++reads;
+    let counted = false;
     if (now - meAt > ME_MS) {
       const again = await json<Me>("/api/chat/me").catch(() => null);
-      if (again?.ok && again.body.selfUuid) me = again.body;
+      if (again?.ok && again.body.selfUuid) {
+        const had = classes.map((c) => c.id).join();
+        me = again.body;
+        classes = me.classes ?? [];
+        // another class now: nothing held of the old one is laid under it, and its people are read
+        if (classes.map((c) => c.id).join() !== had) {
+          classPages.clear();
+          peersAt = 0;
+        }
+        counted = true;
+      }
       meAt = now;
     }
-    if (me.tutor) know(me.tutor.clerkId, me.tutor.name, "tutor");
-    if (classes.length > 0 && now - peersAt > PEERS_MS) {
+    for (const t of [me.tutor, me.privateTutor]) if (t) know(t.clerkId, t.name, "tutor");
+    // a tutor has people to write to without a class as well
+    if ((classes.length > 0 || me.staff) && now - peersAt > PEERS_MS) {
       const res = await json<{ peers?: Peer[] }>("/api/chat/cohort-members");
       if (res.ok) {
         peers = res.body.peers ?? [];
@@ -259,15 +221,28 @@ export async function connectLive(
     }
     const [classResults, threadsRes] = await Promise.all([
       Promise.all(
-        classes.map((c) =>
-          json<{ messages?: ClassMessage[] }>(
-            `/api/chat/messages?channelId=${encodeURIComponent(c.id)}&limit=80`
-          )
-        )
+        classes.map(async (c) => {
+          const res = await json<Found<ClassMessage>>(urlOf({ kind: "class", channelId: c.id }));
+          if (!res.ok) return null;
+          const page = pageOf(res.body);
+          const all = layNewest(classPages.get(idOf("class", c.id)), page);
+          // announcements are read by themselves once, and again after a gap: the newest page of a class that
+          // writes a lot holds none of them. After that they are followed on that page.
+          const had = all && classPages.get(idOf("news", c.id));
+          if (had) return { page, all, own: null };
+          const own = await json<Found<ClassMessage>>(
+            urlOf({ kind: "news", channelId: c.id })
+          ).catch(() => null);
+          return {
+            page,
+            all: all ?? layNewest(undefined, page)!,
+            own: own?.ok ? pageOf(own.body) : ("failed" as const),
+          };
+        })
       ),
       json<{ threads?: ThreadEntry[] }>("/api/chat/dm/threads"),
     ]);
-    if (!inOrder("all", read)) return;
+    if (!inOrder("all", read)) return true;
 
     // on a first read, live chats already here are this account's own (chat.account lets others' go)
     const before = begun || store.get().live ? store.get().threads : [];
@@ -276,42 +251,44 @@ export async function connectLive(
     /** What came in the chat that is open: it has been seen, so the server is told once. */
     let readNow = false;
 
+    // the counts just read hold everything up to now
+    if (counted) marks();
     classes.forEach((channel, at) => {
       const classRes = classResults[at];
       const newsId = idOf("news", channel.id);
       const classId = idOf("class", channel.id);
+      const [board, talks] = heldOf(before, channel.id);
       // a read that failed keeps what was shown, rather than emptying the chat until the next poll
-      const missed = !classRes?.ok;
-      const rows = oldestFirst(classRes?.ok ? (classRes.body.messages ?? []) : []).filter(
-        // someone else's stopped message is not shown at all
+      const missed = !classRes;
+      if (classRes) {
+        const { page, all, own } = classRes;
+        classPages.set(classId, all);
+        const heldNews = own === "failed" ? undefined : (own ?? classPages.get(newsId));
+        if (heldNews) {
+          const fresh = page.rows.filter((m) => m.message_type === "announcement");
+          const older = heldNews.rows.filter((m) => !page.rows.some((r) => r.id === m.id));
+          classPages.set(newsId, {
+            rows: layNewest(undefined, { rows: [...older, ...fresh], more: null })!.rows,
+            more: heldNews.more,
+          });
+        }
+      }
+      /** The announcements were not read: what was shown stays. */
+      const noNews = missed || classRes?.own === "failed";
+      const rows = (classRes?.page.rows ?? []).filter(
         (m) => m.is_self || m.moderation_status !== "rejected"
       );
-      const who = (m: ClassMessage) => {
-        if (m.is_self) return "me";
-        // the tutor is known by the account that wrote it
-        if ((m.from_tutor || m.message_type === "announcement") && tutorId()) return tutorId()!;
-        const known = byName.get(m.display_name);
-        if (known && known !== tutorId()) return known;
-        know(`name:${m.display_name}`, m.display_name, m.from_tutor ? "tutor" : undefined);
-        return `name:${m.display_name}`;
-      };
       for (const m of rows) {
         if (seen.has(m.id)) continue;
         seen.add(m.id);
-        if (begun && !m.is_self && m.moderation_status === "approved") {
+        if (begun && !counted && !m.is_self && m.moderation_status === "approved") {
           const key = m.message_type === "announcement" ? newsId : classId;
           unread[key] = (unread[key] ?? 0) + 1;
           if (key === openId) readNow = true;
         }
       }
-      const part = (id: string, news: boolean) =>
-        shownRows(
-          rows.filter((m) => (m.message_type === "announcement") === news),
-          (m) => shown(m, who(m)),
-          kept(id)?.msgs
-        );
-      const news = missed ? [] : part(newsId, true);
-      const talk = missed ? [] : part(classId, false);
+      const latest = noNews ? [] : classShown(newsId, "news", board?.msgs);
+      const talk = missed ? [] : classShown(classId, "class", talks?.msgs);
       if (openId === newsId) unread[newsId] = 0;
       if (openId === classId) unread[classId] = 0;
       threads.push(
@@ -321,19 +298,21 @@ export async function connectLive(
           name: classes.length > 1 ? `Announcements, ${channel.name}` : "Announcements",
           canPost: staff,
           channelId: channel.id,
-          loaded: !missed || !!kept(newsId)?.loaded,
-          msgs: missed ? (kept(newsId)?.msgs ?? []) : withLocal(news, kept(newsId)?.msgs),
+          loaded: !noNews || !!board?.loaded,
+          msgs: noNews ? (board?.msgs ?? []) : withLocal(latest, board?.msgs),
           unread: unread[newsId] ?? 0,
+          more: !!classPages.get(newsId)?.more,
         },
         {
           id: classId,
           kind: "class",
           name: channel.name || "Class chat",
           channelId: channel.id,
-          loaded: !missed || !!kept(classId)?.loaded,
-          msgs: missed ? (kept(classId)?.msgs ?? []) : withLocal(talk, kept(classId)?.msgs),
+          loaded: !missed || !!talks?.loaded,
+          msgs: missed ? (talks?.msgs ?? []) : withLocal(talk, talks?.msgs),
           unread: unread[classId] ?? 0,
-          typing: kept(classId)?.typing,
+          more: !!classPages.get(classId)?.more,
+          typing: talks?.typing,
         }
       );
     });
@@ -354,6 +333,7 @@ export async function connectLive(
         unread: openId === id ? 0 : (entry?.unreadCount ?? 0),
         typing: old?.typing,
         closed: old?.closed,
+        more: old?.more,
         notLoaded: entry?.notLoaded,
         // until it is opened, its last message stands for it in the list
         msgs: old?.loaded
@@ -362,7 +342,7 @@ export async function connectLive(
             ? [
                 {
                   id: `last-${id}`,
-                  from: entry.lastFromMe ? "me" : peerId,
+                  from: entry.lastFromAssistant ? "assistant" : entry.lastFromMe ? "me" : peerId,
                   at: new Date(entry.lastMessageAt).getTime(),
                   text: entry.lastMessagePreview,
                   reactions: {},
@@ -383,8 +363,14 @@ export async function connectLive(
         unread: 0,
         msgs: helping(kept("tutor")),
       });
+    const beside = me.privateTutor;
+    if (beside)
+      threads.push({
+        ...fromEntry("private-tutor", "tutor", beside.name, beside.clerkId),
+        ...{ presence: presenceOf(me, beside) },
+      });
     for (const entry of entries) {
-      if (entry.otherClerkId === tutorId()) continue;
+      if ([tutorId(), beside?.clerkId].includes(entry.otherClerkId)) continue;
       know(entry.otherClerkId, entry.displayName);
       threads.push(
         fromEntry(`dm-${entry.otherClerkId}`, "dm", entry.displayName, entry.otherClerkId)
@@ -392,13 +378,14 @@ export async function connectLive(
     }
     // a chat begun here and not yet written in is kept
     for (const t of before)
-      if (t.kind === "dm" && t.peerId && !threads.some((x) => x.id === t.id)) threads.push(t);
+      if (t.kind === "dm" && t.peerId && !threads.some((x) => x.peerId === t.peerId))
+        threads.push(t);
 
     own.set({
       live: true,
       threads,
       peers: peers.map((p) => p.clerkId),
-      presence: presence(),
+      presence: presenceOf(me),
       // the server's answer on each read is the truth: a pause the tutor lifted ends here too
       paused: !!me.paused,
       ...(me.paused ? { tutorReviews: me.tutorReviews !== false } : {}),
@@ -426,6 +413,8 @@ export async function connectLive(
         })
         .map(refresh)
     );
+    loadedAt = Date.now();
+    return threadsRes.ok && classResults.every((r) => r && r.own !== "failed");
   };
 
   /** Where a chat is, as the presence route names it. */
@@ -438,31 +427,79 @@ export async function connectLive(
           ? { withClerkId: thread.peerId }
           : null;
 
-  const beat = async () => {
+  /** Says that the person is here and where they type; hears who is typing, and whether anything is new.
+   *  Null when the server did not answer. */
+  const beat = async (): Promise<{ news?: string } | null> => {
     const thread = store.get().threads.find((t) => t.id === openId);
     const place = placeOf(thread);
-    if (!thread || !place) {
-      // a tutor with the page open counts as here, whichever chat they are looking at
-      if (staff) quietly(post("/api/chat/presence", {}));
-      return;
-    }
-    const res = await post<{ typing?: { clerkId: string; name: string }[] }>("/api/chat/presence", {
-      typing: Date.now() - typedAt < PRESENCE_MS + 1000 ? place : null,
-      watch: place,
-    }).catch(() => null);
-    const other = res?.ok ? res.body.typing?.[0] : undefined;
+    const res = await post<{ typing?: { clerkId: string; name: string }[]; news?: string }>(
+      "/api/chat/presence",
+      { typing: place && Date.now() - typedAt < TICK_MS + 1000 ? place : null, watch: place }
+    ).catch(() => null);
+    if (!res?.ok) return null;
+    if (!thread || !place) return res.body;
+    const other = res.body.typing?.[0];
     if (other) know(other.clerkId, other.name);
     const waiting =
       thread.kind === "tutor" && assistantSince > 0 && Date.now() - assistantSince < 45_000;
-    const typing = other
-      ? (byName.get(other.name) ?? other.clerkId)
-      : waiting
-        ? "assistant"
-        : undefined;
+    const typing = other ? other.clerkId : waiting ? "assistant" : undefined;
     own.change(thread.id, (t) => (t.typing === typing ? t : { ...t, typing }));
+    return res.body;
+  };
+
+  /** Asks whether anything is new, and reads the chats when there is. False when the server did not answer. */
+  const look = async (sent = false): Promise<boolean> => {
+    const said = await beat();
+    // without an answer the chats are read all the same, more seldom: the question alone may be what fails
+    const open = store.get().threads.find((t) => t.id === openId);
+    const due =
+      sent ||
+      said?.news === undefined ||
+      said.news !== news ||
+      Date.now() - loadedAt >= ME_MS ||
+      (!!open?.peerId && !open.loaded && !open.closed);
+    if (!due) return true;
+    const ok = await load();
+    // what could not be read is read again at the next question
+    news = ok ? (said?.news ?? null) : null;
+    return !!said && ok;
   };
 
   const remote: Remote = {
+    earlier: async (thread) => {
+      const pages: Map<string, Page<ClassMessage> | Page<DirectMessage>> = thread.channelId
+        ? classPages
+        : directPages;
+      // a page may hold nothing of this chat (announcements stand between a class's messages): then the next
+      for (let tries = 0; tries < 5; tries++) {
+        const held = pages.get(thread.id);
+        if (!held?.more) return true;
+        const res = await json<Found<ClassMessage & DirectMessage>>(urlOf(thread, held.more)).catch(
+          () => null
+        );
+        if (!res?.ok) return false;
+        const now = pages.get(thread.id) as Page<ClassMessage & DirectMessage>;
+        // the chat was read anew meanwhile and begins elsewhere
+        if (now?.more !== held.more) continue;
+        const page = pageOf(res.body);
+        for (const m of page.rows) seen.add(m.id);
+        (pages as Map<string, Page<ClassMessage & DirectMessage>>).set(
+          thread.id,
+          layOlder(now, page)
+        );
+        const was = store.get().threads.find((t) => t.id === thread.id)?.msgs;
+        const msgs = thread.channelId
+          ? classShown(thread.id, thread.kind === "news" ? "news" : "class", was)
+          : directShown(thread.id, thread.peerId!);
+        own.change(thread.id, (t) => ({
+          ...t,
+          msgs: withLocal(msgs, t.msgs),
+          more: !!page.more,
+        }));
+        if (msgs.length > (was?.length ?? 0)) return true;
+      }
+      return true;
+    },
     open: (thread) => {
       openId = thread.id;
       if (thread.peerId && !thread.loaded) void refresh(thread);
@@ -575,7 +612,11 @@ export async function connectLive(
           body: form,
         });
         if (!up.ok || !up.body.path)
-          return failed(up.body.error ?? "The photo could not be uploaded.");
+          return failed(
+            up.body.error ?? "The photo could not be uploaded.",
+            // not a picture, or too big: the same one again would fail again
+            up.status === 400 || up.status === 413
+          );
         out.path = up.body.path;
       }
       const extras = {
@@ -602,7 +643,7 @@ export async function connectLive(
         show(copies.arrived((sent.body.message as { id?: string } | undefined)?.id));
         if (thread.kind === "tutor" && me.afterHours) assistantSince = Date.now();
         stamps.delete(thread.id);
-        return quietly(load());
+        return quietly(look(true));
       }
       if (sent.body.closed && sent.body.error === CHAT_CLOSED) return shut(thread.id);
       const said =
@@ -624,22 +665,34 @@ export async function connectLive(
     } catch (error) {
       // a photo that can't be used says why itself; a lost connection has only the browser's words
       const why = error instanceof Error && !(error instanceof TypeError) ? error.message : "";
-      lost(why || "That didn't send. Try again in a minute.");
+      if (why === PHOTO_ERROR) return failed(why, true);
+      lost(
+        why ||
+          (navigator.onLine === false
+            ? "You're offline. Send it again when you're back."
+            : "That didn't send. Try again in a minute.")
+      );
     }
   };
 
   store.remote(remote);
   await load();
-  const poll = window.setInterval(() => {
-    if (!document.hidden) quietly(load());
-  }, POLL_MS);
-  const pulse = window.setInterval(() => {
-    if (!document.hidden) quietly(beat());
-  }, PRESENCE_MS);
+  let timer: number | undefined;
+  /** How many questions in a row had no answer. */
+  let silent = 0;
+  const wait = () => {
+    if (stopped) return;
+    // not in step with everyone else who opened their chat at the same minute
+    const ms = Math.min(TICK_MS * 2 ** silent, SLOWEST_MS) * (1 - Math.random() * 0.2);
+    timer = window.setTimeout(async () => {
+      if (!document.hidden) silent = (await look().catch(() => false)) ? 0 : silent + 1;
+      wait();
+    }, ms);
+  };
+  wait();
   return () => {
     stopped = true;
-    window.clearInterval(poll);
-    window.clearInterval(pulse);
+    window.clearTimeout(timer);
     store.release(remote);
   };
 }

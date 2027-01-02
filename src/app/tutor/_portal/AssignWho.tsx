@@ -5,6 +5,8 @@
 // A long list has a search over it; whoever is ticked stays ticked while it is used.
 import { useState } from "react";
 import type { AssignStudent } from "@/lib/tutor-portal/assign-view";
+import type { Findings } from "@/lib/tutor-portal/findings";
+import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
 import { Initials, Tick } from "./AssignParts";
 import { SEARCH_FROM } from "./Bits";
 import a from "./assign.module.css";
@@ -13,8 +15,23 @@ import t from "./tutor.module.css";
 
 export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
+type Read = Readonly<Record<string, Pick<Findings, "teach"> | null>>;
+
+/** Their weakest skill, the first one the detail lists. Until their answers are read, the line is empty. */
+function spotOf(s: AssignStudent, findings?: Read): string {
+  const read = findings?.[s.clerkId];
+  const first = s.weak[0] ?? read?.teach[0];
+  if (first) return `Weakest: ${first.name}`;
+  return read || !findings ? "No weak spot yet" : "\u00a0";
+}
+
+export type Off = { clerkId: string; name: string; why: string };
+
 export function AssignWho({
   students,
+  off = [],
+  away,
+  findings,
   group,
   whole,
   picked,
@@ -24,6 +41,12 @@ export function AssignWho({
   onNext,
 }: {
   students: readonly AssignStudent[];
+  /** Whoever no homework is set for now, with why: seen in the list, and not chosen. */
+  off?: readonly Off[];
+  /** Until when a student is away, in words: said in the place of their weakest skill. */
+  away: (id: string) => string | null;
+  /** What was read of their answers, by Clerk id; left out where nothing is read (the tour). */
+  findings?: Read;
   /** A class, which has a "Whole class" row and no ticks. */
   group: boolean;
   whole: boolean;
@@ -37,15 +60,16 @@ export function AssignWho({
   onNext: () => void;
 }) {
   const [find, setFind] = useState("");
-  const words = find.trim().toLowerCase();
-  const found = students.filter((s) => s.name.toLowerCase().includes(words));
+  const words = plainName(find);
+  const found = students.filter((s) => nameHas(s.name, words));
+  const out = off.filter((s) => nameHas(s.name, words));
   const several = !group && students.length > 1;
   const every = picked.length === students.length;
   const one = picked.length === 1 ? students.find((s) => s.id === picked[0]) : undefined;
   return (
     <section className={`${t.glass} ${a.whoCard}`} aria-labelledby="assign-who">
       <h2 id="assign-who">Who</h2>
-      {students.length >= SEARCH_FROM && (
+      {students.length + off.length >= SEARCH_FROM && (
         <input
           type="search"
           className={a.find}
@@ -56,7 +80,7 @@ export function AssignWho({
           onChange={(e) => setFind(e.target.value)}
         />
       )}
-      {words && found.length === 0 && <p role="status">No student by that name.</p>}
+      {words && found.length + out.length === 0 && <p role="status">No student by that name.</p>}
       <ul className={a.who}>
         {group && !words && (
           <li>
@@ -100,7 +124,7 @@ export function AssignWho({
               <Initials name={s.name} />
               <span>
                 <b>{s.name}</b>
-                <small>{s.weak[0] ? `Weakest: ${s.weak[0].name}` : "No weak spot yet"}</small>
+                <small>{away(s.id) ?? spotOf(s, findings)}</small>
               </span>
               <span>{s.last?.total ?? ""}</span>
             </button>
@@ -123,6 +147,18 @@ export function AssignWho({
             <li key={s.id}>{row}</li>
           );
         })}
+        {out.map((s) => (
+          <li key={s.clerkId} className={several ? a.pick : undefined}>
+            {several && <span />}
+            <div className={a.person}>
+              <Initials name={s.name} />
+              <div>
+                <b>{s.name}</b>
+                <small>{s.why}</small>
+              </div>
+            </div>
+          </li>
+        ))}
       </ul>
       {several && picked.length > 0 && (
         <button type="button" className={`${kit.go} ${a.onward}`} onClick={onNext}>

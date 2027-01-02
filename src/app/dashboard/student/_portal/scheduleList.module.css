@@ -94,7 +94,7 @@
   stroke-linejoin: round;
 }
 
-/* the row's end is as wide on every row, so the lengths stand under each other */
+/* the row's end is as wide on every row of a list that has marks, so the lengths stand under each other */
 .end {
   flex: none;
   display: grid;

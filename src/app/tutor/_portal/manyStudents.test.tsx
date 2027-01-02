@@ -8,6 +8,7 @@ import type { RosterStudent, TutorSession } from "@/lib/tutor-portal/types";
 
 const calls = vi.hoisted(() => ({ own: vi.fn(), booked: vi.fn(), scroll: vi.fn() }));
 const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+vi.mock("./ended-actions", () => ({ actionSessionEnded: async () => null }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn() }));
 vi.mock("./dishonesty-actions", () => ({
   actionDishonestyRoster: vi.fn(async () => ({ ok: true, value: [] })),
@@ -86,13 +87,28 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 13, 12) });
   window.localStorage.clear();
   Element.prototype.scrollIntoView = calls.scroll;
-  data.current = { kind: "affiliate", readOnly: false, students, classes: [], sessions: [] };
+  data.current = {
+    kind: "affiliate",
+    readOnly: false,
+    students,
+    classes: [],
+    sessions: [],
+    seats: null,
+  };
   data.current.now = new Date().toISOString();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it("a row says what its columns are, and that no score is predicted yet", () => {
+  render(<Students onGo={() => {}} />);
+  expect(screen.getByRole("button", { name: /Ada Test/ })).toHaveTextContent(
+    /Predicted: None yetSAT: No dateHomework: 2 openThis week: 0 questionsNext session: None/
+  );
+  for (const none of screen.getAllByText("None yet")) expect(none).not.toHaveClass("sr-only");
 });
 
 describe("Students", () => {
@@ -104,6 +120,17 @@ describe("Students", () => {
     expect(screen.queryByText("Ada Test")).toBeNull();
     fireEvent.change(box, { target: { value: "zzz" } });
     expect(screen.getByRole("status")).toHaveTextContent("No student by that name.");
+  });
+
+  it("finds a name whatever its accents and apostrophe", () => {
+    data.current.students = students.map((x, i) => (i ? x : { ...x, name: "Zoë O’Brien" }));
+    render(<Students onGo={() => {}} />);
+    const box = screen.getByRole("searchbox", { name: "Find a student" });
+    for (const value of ["zoe", "o'brien"]) {
+      fireEvent.change(box, { target: { value } });
+      expect(screen.getByText("Zoë O’Brien")).toBeInTheDocument();
+      expect(screen.queryByText("Ben Test")).toBeNull();
+    }
   });
 
   it("says the next session and the homework under each name", async () => {
@@ -133,6 +160,19 @@ describe("Schedule", () => {
     expect(await screen.findByText(/Ada never came/)).toBeInTheDocument();
     expect(screen.getByText("Didn't join")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(Ada didn't|They did) come|missed/ })).toBeNull();
+  });
+
+  it("with the plan off keeps the week, says it is the plan, and offers nothing that would be refused", async () => {
+    data.current.sessions = [session("own")];
+    data.current.seats = { code: "AB", used: 9, limit: 40, active: false, status: "canceled" };
+    const go = vi.fn();
+    render(<Schedule onGo={go} />);
+    expect(await screen.findByRole("button", { name: /Ada Test/ })).toBeInTheDocument();
+    expect(screen.getByText("Your Tutor affiliate plan isn't active")).toBeInTheDocument();
+    expect(screen.queryByText("Status owed")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a session" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Code" }));
+    expect(go).toHaveBeenCalledWith({ page: "code" });
   });
 
   it("marks an outside tutor's own session as missed, and asks for no status", async () => {

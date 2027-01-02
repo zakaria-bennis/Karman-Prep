@@ -333,15 +333,15 @@
   padding: 6px;
   overflow-y: auto;
   border-radius: 14px;
-  /* inside a pane of glass a blur has nothing to blur, so it is nearly solid */
-  background: rgb(255 251 244 / 0.97);
+  /* inside a pane of glass a blur has nothing to blur, so it is solid: the buttons under it showed through */
+  background: #fffbf4;
   box-shadow:
     inset 0 0 0 1px var(--lens-edge),
     0 12px 32px rgb(0 0 0 / 0.28);
 }
 
 [data-mode="dark"] .hits {
-  background: rgb(24 28 48 / 0.97);
+  background: #181c30;
 }
 
 .panel .hits button {
@@ -352,6 +352,11 @@
   padding: 8px 16px;
   border-radius: 10px;
   text-align: left;
+}
+
+/* inside its own edge: the list scrolls, and would cut a ring around it */
+.panel .hits button:focus-visible {
+  outline-offset: -3px !important;
 }
 
 .hits b {
@@ -675,6 +680,13 @@
 
   .picks button {
     grid-area: 1 / 2 / 3 / 3;
+  }
+}
+
+/* "Tomorrow" fits its half of the narrowest phones */
+@media (max-width: 379px) {
+  .big {
+    font-size: 24px;
   }
 }
 

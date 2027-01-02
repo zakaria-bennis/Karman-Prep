@@ -9,27 +9,47 @@ const db = vi.hoisted(() => ({
   updates: [] as { table: string; row: unknown }[],
   sent: false,
   session: "sess-1" as string | null,
+  cohort: null as string | null,
+  tier: "private",
+  /** What the pay of its record answers: a row when it had none. */
+  unpaid: true,
   claim: true,
   lock: true,
+  /** Another page's press claimed it, and went out. */
+  taken: false,
   deletes: [] as string[],
   guards: [] as unknown[][],
+  eqs: [] as unknown[][],
   status: "completed",
+  /** The parents can't be read. */
+  down: false,
   parents: [{ parent: { id: "p1", email: "parent@example.com", time_zone: "America/New_York" } }],
 }));
+let read = 0;
 // the send's claim: the booking marked sent where it was not yet
 const isLock = (row: unknown) => JSON.stringify(row) === JSON.stringify({ recap_email_sent: true });
+const isHandedBack = (row: unknown) => JSON.stringify(row) === '{"recap_email_sent":false}';
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       const self = () => chain;
-      for (const k of ["select", "eq", "neq", "order", "limit", "or"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "neq", "gt", "lt", "gte", "order", "limit", "or", "not"])
+        chain[k] = vi.fn(self);
+      chain.eq = vi.fn((...a: unknown[]) => (db.eqs.push([table, ...a]), chain));
       chain.is = vi.fn((...a: unknown[]) => (db.guards.push([table, ...a]), chain));
       chain.delete = () => (db.deletes.push(table), chain);
       chain.maybeSingle = async () => ({
         data:
           table === "bookings"
-            ? { recap_email_sent: db.sent, session_id: db.session, status: db.status }
+            ? {
+                recap_email_sent: db.sent || (db.taken && read++ > 0),
+                recap_sent_at: db.taken || db.sent ? "2026-11-28T01:05:00Z" : null,
+                session_id: db.session,
+                status: db.status,
+                cohort_id: db.cohort,
+                plan_tier: db.tier,
+              }
             : table === "users"
               ? { hourly_rate: 50 }
               : null,
@@ -44,10 +64,12 @@ vi.mock("@/lib/supabase/server", () => ({
                 ? db.lock
                   ? [{ id: "b1" }]
                   : []
-                : table === "bookings" && db.claim
-                  ? [{ id: "b1" }]
-                  : [],
-          error: null,
+                : table === "sessions" && db.unpaid
+                  ? [{ id: "sess-1" }]
+                  : table === "bookings" && chain.row && !isHandedBack(chain.row) && db.claim
+                    ? [{ id: "b1" }]
+                    : [],
+          error: table === "parent_student_links" && db.down ? { message: "down" } : null,
         }).then(ok);
       chain.insert = (row: unknown) => {
         db.inserts.push({ table, row });
@@ -73,13 +95,13 @@ const zoom = vi.hoisted(() => ({ outcome: undefined as string | undefined }));
 vi.mock("@/lib/attendance/read", () => ({
   outcomesOf: async () => new Map(zoom.outcome ? [["b1", zoom.outcome]] : []),
 }));
-const holdPay = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/lib/attendance/decide", () => ({ holdPay }));
+const holdUnheld = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/tutor-pay/hold", () => ({ holdUnheld }));
 vi.mock("./links", () => ({ linkReady: () => false, sendFromLinkedMail: vi.fn() }));
 vi.mock("./student", () => ({ loadStudentView: vi.fn() }));
 vi.mock("@anthropic-ai/sdk", () => ({ default: vi.fn() }));
 
-import { keepEdits, sendStatus } from "./status-server";
+import { keepEdits, sendMissed, sendStatus } from "./status-server";
 
 const caller = {
   clerkId: "t",
@@ -111,15 +133,49 @@ beforeEach(() => {
   db.session = "sess-1";
   db.claim = true;
   db.lock = true;
+  db.taken = false;
+  read = 0;
   db.deletes = [];
   db.guards = [];
+  db.eqs = [];
+  db.cohort = null;
+  db.tier = "private";
+  db.unpaid = true;
   db.status = "completed";
+  db.down = false;
   zoom.outcome = undefined;
-  holdPay.mockClear();
+  holdUnheld.mockClear();
   mail.send.mockReset().mockResolvedValue({ data: { id: "msg-1" }, error: null });
 });
 
 describe("sendStatus", () => {
+  it.each([
+    ["by its class", "c1", "private"],
+    // a class put on each student's calendar as their own booking names no class
+    ["by its kind", null, "small_group"],
+    ["by its kind, a large one", null, "group"],
+  ])("refuses a class before anything goes out: %s", async (_, cohort, tier) => {
+    Object.assign(db, { cohort, tier });
+    const r = await sendStatus(caller, "b1", booking, status, ["email"]);
+    expect(r).toEqual({ ok: false, error: "A class has no status." });
+    expect(db.updates).toEqual([]);
+    expect(db.inserts).toEqual([]);
+  });
+
+  it("makes the pay of a session that has none, and leaves a record that is there as it is", async () => {
+    await sendStatus(caller, "b1", booking, status, ["portal"]);
+    expect(db.eqs).toContainEqual(["sessions", "payout_status", "not_eligible"]);
+    expect(db.guards).toContainEqual(["sessions", "cohort_id", null]);
+    db.updates = [];
+    db.unpaid = false;
+    expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toMatchObject({ ok: true });
+    // its status is kept all the same, and its pay is not said again
+    const last = db.updates.filter((u) => u.table === "sessions").at(-1)!.row;
+    expect(last).toMatchObject({ recap_email_sent: true });
+    for (const k of ["payout_status", "payout_amount", "tutor_hours"])
+      expect(last).not.toHaveProperty(k);
+  });
+
   it("always reaches the parent portal and the session's record", async () => {
     const r = await sendStatus(caller, "b1", booking, status, ["portal"]);
     expect(r).toEqual({ ok: true, sent: ["portal"] });
@@ -175,24 +231,21 @@ describe("sendStatus", () => {
       expect(await sendStatus(caller, "b1", booking, status, ["portal"])).toEqual({
         ok: false,
         error: "This session wasn't held, so it has no status.",
+        over: "off",
       });
     }
     expect(db.inserts).toHaveLength(0);
     expect(db.updates).toHaveLength(0);
   });
 
-  it("refuses one the tutor never came to, and holds the pay of one Zoom leaves unclear", async () => {
+  it("refuses one the tutor never came to, and looks at the session again once its pay is made", async () => {
     db.status = "scheduled";
     zoom.outcome = "tutor_absent";
     expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(false);
     expect(db.updates).toHaveLength(0);
     zoom.outcome = "unclear";
     expect((await sendStatus(caller, "b1", booking, status, ["portal"])).ok).toBe(true);
-    expect(holdPay).toHaveBeenCalledWith(expect.anything(), "sess-1");
-    zoom.outcome = "held";
-    holdPay.mockClear();
-    await sendStatus(caller, "b1", booking, status, ["portal"]);
-    expect(holdPay).not.toHaveBeenCalled();
+    expect(holdUnheld).toHaveBeenCalledWith(expect.anything(), "b1", "sess-1");
   });
 
   it("makes the pay record a newly booked Private session lacks, then sends", async () => {
@@ -232,23 +285,38 @@ describe("sendStatus", () => {
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
       ok: false,
       error: "This session's status already went out.",
+      over: "sent",
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("sends nothing when a second press or tab loses the claim", async () => {
+    db.taken = true;
     db.lock = false; // the first press claimed the send between our read and our claim
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"])).toEqual({
       ok: false,
       error: "This session's status already went out.",
+      over: "sent",
     });
     expect(db.inserts).toHaveLength(0);
     expect(mail.send).not.toHaveBeenCalled();
   });
 
+  it("claims nothing and tells nobody when the parents can't be read", async () => {
+    db.down = true;
+    const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"]);
+    expect(r).toEqual({ ok: false, error: "That didn't send. Try again." });
+    expect([db.updates, db.inserts]).toEqual([[], []]);
+    expect((await sendMissed(caller, "b1", "student-1", "parent@example.com")).ok).toBe(false);
+    expect(mail.send).not.toHaveBeenCalled();
+  });
+
   it("sends nothing and hands the claim back when the email fails", async () => {
-    mail.send.mockResolvedValue({ data: null, error: { message: "rate limited" } });
+    mail.send.mockResolvedValue({
+      data: null,
+      error: { name: "rate_limit_exceeded", message: "rate limited" },
+    });
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "chat", "email"]);
     expect(r).toEqual({
       ok: false,
@@ -266,7 +334,10 @@ describe("sendStatus", () => {
       parent: { ...parent, id: `p${i + 1}`, email },
     }));
     mail.send.mockResolvedValueOnce({ data: { id: "msg-1" }, error: null });
-    mail.send.mockResolvedValueOnce({ data: null, error: { message: "rate limited" } });
+    mail.send.mockResolvedValueOnce({
+      data: null,
+      error: { name: "rate_limit_exceeded", message: "rate limited" },
+    });
     expect(await sendStatus(caller, "b1", booking, status, ["portal", "email"])).toEqual({
       ok: true,
       sent: ["portal", "email"],
@@ -301,10 +372,11 @@ describe("sendStatus", () => {
     db.parents = db.parents.slice(0, 1);
   });
 
-  it("treats a thrown email error the same way", async () => {
+  it("says it can't tell when the answer is lost twice, and hands the claim back", async () => {
     mail.send.mockRejectedValue(new Error("network down"));
     const r = await sendStatus(caller, "b1", booking, status, ["portal", "email"]);
-    expect(r.ok).toBe(false);
+    expect(r).toMatchObject({ ok: false, error: expect.stringMatching(/couldn't tell/) });
+    expect(mail.send).toHaveBeenCalledTimes(2);
     expect(tables()).not.toContain("parent_session_notes");
     expect(db.updates.at(-1)).toEqual({ table: "bookings", row: { recap_email_sent: false } });
   });

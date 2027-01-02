@@ -10,7 +10,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import type { ExamGlance } from "@/lib/tutor-portal/brief";
 import type { StudentView } from "@/lib/tutor-portal/types";
-import { Empty } from "./Bits";
+import { Empty, Full } from "./Bits";
 import { actionSaveNote } from "./teach-actions";
 import { dayWord, useTutor } from "./tutorData";
 import s from "./student.module.css";
@@ -20,6 +20,13 @@ function Change({ by }: { by: number | null }) {
   return <Pill tone={by > 0 ? "good" : "bad"}>{signed(by)}</Pill>;
 }
 
+/** "Nov 23", and "Jan 30, 2026" once that is another year. */
+function examDay(iso: string) {
+  const word = dayWord(iso);
+  const year = new Date(iso).getFullYear();
+  return /\d/.test(word) && year !== new Date().getFullYear() ? `${word}, ${year}` : word;
+}
+
 export function LastExam({ exam }: { exam: ExamGlance | null }) {
   // the longest bar is the skill that cost the most
   const most = Math.max(1, ...(exam?.costly ?? []).map((c) => c.points));
@@ -27,7 +34,7 @@ export function LastExam({ exam }: { exam: ExamGlance | null }) {
     <section className={`${glass} ${s.panel}`} aria-labelledby="exam">
       <header>
         <h2 id="exam">Last exam</h2>
-        {exam && <small>{dayWord(exam.at)}</small>}
+        {exam && <small>{examDay(exam.at)}</small>}
       </header>
       {!exam ? (
         <Empty title="No exam yet" line="The score and the skills that lost points show here." />
@@ -39,6 +46,7 @@ export function LastExam({ exam }: { exam: ExamGlance | null }) {
             {exam.reading.change !== null && exam.math.change !== null && (
               <p>
                 {signed(exam.reading.change)} Reading and Writing
+                <span className="sr-only">, </span>
                 <br />
                 {signed(exam.math.change)} Math
               </p>
@@ -72,6 +80,8 @@ const AGAIN_MOST = 60_000;
 const unsaved = new Map<string, string>();
 /** Which copy of a student's notes sends their words: the newest. The one on a page left behind goes on
  *  trying until its words are saved or the page is opened again. */
+/** The most characters they hold (teach-actions.ts). */
+const MOST = 4000;
 const keeper = new Map<string, object>();
 const askFirst = (e: BeforeUnloadEvent) => e.preventDefault();
 function hold(id: string, body: string | null) {
@@ -167,7 +177,7 @@ export function MyNotes({
       </header>
       <textarea
         value={text}
-        maxLength={4000}
+        maxLength={MOST}
         readOnly={readOnly}
         aria-label={`My notes on ${v.first}`}
         placeholder={`What helps ${v.first}? Students and parents never see this.`}
@@ -181,6 +191,7 @@ export function MyNotes({
         }}
         onBlur={() => void save.current()}
       />
+      <Full of={text} most={MOST} />
     </section>
   );
 }

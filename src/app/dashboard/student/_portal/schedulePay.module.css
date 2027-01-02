@@ -54,6 +54,28 @@
     inset 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
+.sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pay .close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  border-radius: 50%;
+}
+
+.close svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
 .sheet h2 {
   margin: 0;
   font: 600 28px/1.1 var(--fun);

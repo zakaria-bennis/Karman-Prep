@@ -120,13 +120,14 @@ describe("a payment's alert, which never fails the payment", () => {
 
   it("is held back, not repeated, when it cannot be recorded", async () => {
     events.down = true;
-    await alertOnce("sale:cs_3", "sale", sale);
+    // and whoever asked is told so, to ask again
+    expect(await alertOnce("sale:cs_3", "sale", sale)).toBe(false);
     expect(m.send).not.toHaveBeenCalled();
   });
 
   it("keeps its place on Today when its email fails, and the hourly job sends it, once", async () => {
     m.send.mockResolvedValueOnce(refused);
-    await expect(alertOnce("sale:cs_1", "sale", sale)).resolves.toBeUndefined();
+    expect(await alertOnce("sale:cs_1", "sale", sale)).toBe(true);
     expect(events.rows).toHaveLength(1);
     expect(events.rows[0]).toMatchObject({ processed: false, raw_payload: sale });
     expect(await sendWaitingAlerts()).toBe(1);

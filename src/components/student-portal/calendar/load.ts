@@ -5,6 +5,7 @@
  */
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withEnds } from "@/lib/attendance/ended";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   WORKSHOPS_SHOWN,
@@ -19,6 +20,7 @@ import { accountRow } from "@/lib/student/account";
 import type { StudentContext } from "@/lib/student/context";
 import { taughtRows } from "@/lib/student/homework";
 import { canUse, showsCalendar } from "@/lib/student/plan-gate";
+import { firstNameOr, fullNameOr } from "@/lib/tutor-portal/person-name";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
 import { teacherOf } from "@/lib/workshops/teacher";
 
@@ -49,13 +51,10 @@ type NameRow = {
   clerk_id: string;
   first_name: string | null;
   last_name: string | null;
-  email: string;
   cal_event_type_id: number | string | null;
 };
 
-const fullName = (u: NameRow | undefined) =>
-  u ? [u.first_name, u.last_name].filter(Boolean).join(" ").trim() || u.email : null;
-const firstName = (u: NameRow | undefined) => (u ? u.first_name || fullName(u) : null);
+const firstName = (u: NameRow | undefined) => firstNameOr(u, "") || null;
 const moveWith = (u: NameRow | undefined): BookedSession["moveWith"] =>
   u
     ? {
@@ -70,7 +69,7 @@ async function namesById(db: Db, ids: (string | null)[]): Promise<Map<string, Na
   if (!unique.length) return new Map();
   const { data } = await db
     .from("users")
-    .select("id, clerk_id, first_name, last_name, email, cal_event_type_id")
+    .select("id, clerk_id, first_name, last_name, cal_event_type_id")
     .in("id", unique);
   return new Map(((data ?? []) as NameRow[]).map((u) => [u.id, u]));
 }
@@ -89,7 +88,7 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   if (!tutorId) return null;
   const { data: t, error: unread } = await db
     .from("users")
-    .select("id, clerk_id, first_name, last_name, email, cal_event_type_id")
+    .select("id, clerk_id, first_name, last_name, cal_event_type_id")
     .eq("id", tutorId)
     .maybeSingle();
   if (unread) throw unread;
@@ -102,7 +101,7 @@ async function loadTutor(db: Db, userId: string): Promise<BookingTutor | null> {
   if (!row) return null;
   return {
     clerkId: row.clerk_id,
-    name: fullName(row) ?? "your tutor",
+    name: fullNameOr(row, "your tutor"),
     eventTypeId: row.cal_event_type_id === null ? null : Number(row.cal_event_type_id),
   };
 }
@@ -208,7 +207,12 @@ export async function loadCalendar(
       seatUnread = e;
       return false;
     }));
-  const bookingRows = allBookings.filter((b) => classOpen || b.plan_tier !== CLASS_BOOKING);
+  // one its tutor has ended is over from then, as on Schedule
+  const bookingRows = await withEnds(
+    loose,
+    allBookings.filter((b) => classOpen || b.plan_tier !== CLASS_BOOKING),
+    nowMs
+  );
   const classRows = (classes.data ?? []) as ClassRow[];
   const workshopRows = upcoming.error ? [] : ((upcoming.data ?? []) as WorkshopRow[]);
   if (upcoming.error) console.warn("[student calendar] workshops unavailable");
@@ -235,7 +239,7 @@ export async function loadCalendar(
     personalZoomLinks(
       loose,
       [...bookingRows, ...classRows].map((s) => s.tutor_id)
-    ).catch(() => new Map<string, string>()),
+    ),
     workshopRows.length
       ? spots().then((r) => (r.error ? spots() : r))
       : Promise.resolve({ data: [], error: null }),

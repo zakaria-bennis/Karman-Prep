@@ -151,6 +151,7 @@ export function AccountLinks() {
               <button
                 type="submit"
                 className={kit.quiet}
+                aria-label="Save your Fireflies key"
                 disabled={readOnly || busy || key.trim().length < 10}
               >
                 Save

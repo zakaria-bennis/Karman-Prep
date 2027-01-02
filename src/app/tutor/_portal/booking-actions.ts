@@ -7,8 +7,9 @@
 // sessions, from Schedule. It never costs the student: the hours go
 // back (src/lib/bookings/rules.ts), and Cal emails both.
 //
-// actionAskToMove: only Karman moves a Private session, so the tutor
+// actionAskToMove: only an admin moves a Private session, so the tutor
 // asks, with the time they suggest (src/lib/bookings/move-asks.ts).
+// actionTakeBackAsk: they take it back before he answers.
 //
 // pickCalEventTypeAction saves the tutor's choice from the
 // dropdown shown after OAuth when keyword auto-match didn't find
@@ -23,11 +24,10 @@
 //     own Cal account.
 // ============================================================
 
-import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { carryOutCancel } from "@/lib/bookings/cancel";
-import { askToMove } from "@/lib/bookings/move-asks";
+import { askToMove, takeBackAsk } from "@/lib/bookings/move-asks";
 import { checkCancel } from "@/lib/bookings/rules";
 import { dropLock, takeLock } from "@/lib/bookings/state";
 import { findBookingById } from "@/lib/supabase/queries/bookings";
@@ -67,7 +67,6 @@ export async function pickCalEventTypeAction(input: { eventTypeId: number }): Pr
     eventTypeId: target.id,
     eventTypeTitle: target.title,
   });
-  revalidatePath("/tutor");
 }
 
 const cancelSchema = z.object({ bookingId: z.string().uuid() });
@@ -150,7 +149,23 @@ export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise
     from: mine.start,
     to,
   });
-  if (!asked) return { ok: false, error: "That didn't reach Karman. Try again in a minute." };
-  revalidatePath("/tutor");
+  if (!asked) return { ok: false, error: "That wasn't sent. Try again in a minute." };
   return { ok: true, value: undefined };
+}
+
+const takeBackSchema = cancelSchema.extend({ to: z.string().datetime({ offset: true }) });
+
+/** The value is "already" when it was taken back before, in another window. */
+export async function actionTakeBackAsk(
+  input: z.infer<typeof takeBackSchema>
+): Promise<Done<"back" | "already">> {
+  const parsed = takeBackSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "That session wasn't found." };
+  const caller = await tutorWriter();
+  if (typeof caller === "string") return { ok: false, error: caller };
+  const back = await takeBackAsk(parsed.data.bookingId, caller.userId, parsed.data.to);
+  if (back === null) return { ok: false, error: "That wasn't taken back. Try again in a minute." };
+  return back === "answered"
+    ? { ok: false, error: "An admin answered this already. Close it and open it again." }
+    : { ok: true, value: back };
 }

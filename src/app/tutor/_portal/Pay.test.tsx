@@ -14,8 +14,12 @@ const row = (id: string, step: string) => ({
   amount: 70,
   step,
 });
+vi.mock("./workshop-actions", () => ({ actionWorkshopHeld: vi.fn() }));
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("./AttendSheet", () => ({
+  AttendSheet: ({ of, onSaved }: { of: { id: string } | null; onSaved: () => void }) =>
+    of ? <button onClick={onSaved}>sheet of {of.id}</button> : null,
+}));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -24,7 +28,15 @@ vi.mock("./tutorData", async (real) => ({
   useTutor: () => ({
     readOnly: false,
     setup: { calendar: true, payouts: calls.bank },
-    pay: { rate: 35, rows: [row("s1", "ready"), row("b1", "status")], payouts: calls.payouts },
+    pay: {
+      rate: 35,
+      rows: [
+        row("s1", "ready"),
+        row("b1", "status"),
+        { ...row("k1", "none"), who: "March", why: "Take attendance to be paid", attend: true },
+      ],
+      payouts: calls.payouts,
+    },
   }),
 }));
 
@@ -73,7 +85,7 @@ describe("the payouts already sent", () => {
     render(<Pay onGo={go} />);
     const card = screen.getByRole("region", { name: "Payouts" });
     expect(card.textContent).toContain("3 sessions, not in your bank");
-    expect(card.textContent).toContain("then write to Karman support");
+    expect(card.textContent).toContain("then tell an admin");
   });
 
   it("shows no list before the first one, and says when it can't be read", () => {
@@ -84,6 +96,12 @@ describe("the payouts already sent", () => {
     render(<Pay onGo={go} />);
     expect(screen.getByText(/couldn't be read/)).toBeTruthy();
   });
+});
+
+it("takes a class's attendance from its own row, also when the class is another tutor's now", () => {
+  render(<Pay onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: /March.*Take attendance to be paid/ }));
+  expect(screen.getByText("sheet of k1")).toBeInTheDocument();
 });
 
 describe("Pay out", () => {
@@ -120,8 +138,15 @@ describe("Pay out", () => {
     render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Stripe didn't say whether the money left for your bank. Karman has been told and is checking."
+      "Stripe didn't say whether the money left for your bank. An admin has been told and is checking."
     );
+  });
+
+  it("sends a tutor on a school's staff to Karman, and not to try again", async () => {
+    calls.payOut.mockResolvedValue({ ok: false, code: "school_staff" });
+    render(<Pay onGo={go} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Ask an admin about this payout.");
   });
 
   it("falls back to plain words when the call itself fails", async () => {
@@ -150,4 +175,12 @@ describe("Each session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
     expect(go).toHaveBeenCalledWith({ page: "account" });
   });
+});
+
+it("says a class's attendance is saved as soon as it is, before Pay is read again", () => {
+  render(<Pay onGo={go} />);
+  fireEvent.click(screen.getByRole("button", { name: /Take attendance to be paid/ }));
+  fireEvent.click(screen.getByText("sheet of k1"));
+  expect(screen.queryByText("Take attendance to be paid")).toBeNull();
+  expect(screen.getByText("Attendance saved")).toBeInTheDocument();
 });

@@ -64,9 +64,8 @@ vi.mock("@/lib/assembler/run-picks", () => ({
   answersKept: async () => m.kept,
   openView: async (run: unknown) => run,
 }));
-vi.mock("@/lib/assembler/run-view", async (real) => ({
-  ...(await real<typeof import("@/lib/assembler/run-view")>()),
-  buildView: (run: unknown) => run,
+vi.mock("@/lib/assembler/run-draw", () => ({
+  drawRun: (run: unknown) => run,
 }));
 
 import { startReview } from "./play-runs";

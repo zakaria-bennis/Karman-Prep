@@ -141,6 +141,37 @@ describe("a submit that arrives after the time", () => {
   });
 });
 
+describe("a submit that could not arrive while Karman did not answer", () => {
+  const late = (time: string, answeredAt: string | null) =>
+    submitModule({
+      ...send("B", at(time)),
+      answers: [{ ...answer("B"), answeredAt: answeredAt && at(answeredAt).toISOString() }],
+      timeUp: true,
+    });
+  const kept = () => rows().find((r) => r.question_id === Q1)?.answer;
+
+  it("keeps what was answered before the time was up, and the part ended on time", async () => {
+    await saveAnswers(send("A", at("15:30:00")));
+    await late("15:34:30", "15:31:40");
+    expect(kept()).toBe("B");
+    expect(plan().modules[0].endedAt).toBe(ENDS);
+  });
+
+  it("keeps nothing answered after it, nor anything ten minutes later", async () => {
+    await saveAnswers(send("A", at("15:30:00")));
+    const before = m.sitting;
+    for (const [time, given] of [
+      ["15:34:30", "15:32:01"],
+      ["15:34:30", null],
+      ["15:42:01", "15:31:40"],
+    ] as const) {
+      m.sitting = before;
+      await late(time, given);
+      expect(kept(), `${time} ${given}`).toBe("A");
+    }
+  });
+});
+
 describe("a screen that says the time is up", () => {
   const timeUp = (time: string) => submitModule({ ...send("A", at(time)), timeUp: true });
 

@@ -192,7 +192,7 @@ describe("a press that waited for another one on the same session", () => {
   it("never moves a session for its tutor: they ask Karman", async () => {
     const answer = await move("tutor");
     expect(answer.status).toBe(403);
-    expect(JSON.stringify(await answer.json())).toContain("Ask Karman");
+    expect(JSON.stringify(await answer.json())).toContain("Ask an admin");
     expect((await move("stranger")).status).toBe(403);
     expect(rescheduleBooking).not.toHaveBeenCalled();
   });

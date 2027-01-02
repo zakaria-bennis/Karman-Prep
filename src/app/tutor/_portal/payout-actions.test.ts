@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   role: "tutor",
+  school: [] as { user_id: string }[],
   claimed: 2,
   updates: [] as { table: string; row: Record<string, unknown>; eqs: [string, unknown][] }[],
   sessions: [] as Record<string, unknown>[],
@@ -13,12 +14,14 @@ const db = vi.hoisted(() => ({
 /** A session whose status went out and whose pay the admin approved. */
 const approved = (id: string) => ({
   id,
+  status: "completed",
   payout_amount: 50,
   tutor_hours: 1,
   payout_status: "pending",
   pay_approved_at: "2026-12-01T09:00:00Z" as string | null,
   pay_held_at: null as string | null,
 });
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/tutor-pay/setting", () => ({ payNeedsApproval: async () => db.needsApproval }));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "tutor_clerk" }) }));
@@ -42,8 +45,9 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async () => ({}),
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
+      if (table === "school_members") chain.limit = async () => ({ data: db.school, error: null });
       const self = () => chain;
-      for (const k of ["select", "eq", "in", "or"]) chain[k] = vi.fn(self);
+      for (const k of ["select", "eq", "in", "or", "order", "range"]) chain[k] = vi.fn(self);
       chain.maybeSingle = async () => ({
         data: {
           id: "t1",
@@ -67,9 +71,10 @@ vi.mock("@/lib/supabase/server", () => ({
         c.in = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.is = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
         c.eq = (k: string, v: unknown) => (u.eqs.push([k, v]), c);
-        c.select = async () => ({
-          data: Array.from({ length: db.claimed }, (_, i) => ({ id: `s${i + 1}` })),
-        });
+        c.or = () => c;
+        c.neq = (k: string, v: unknown) => (u.eqs.push([`neq ${k}`, v]), c);
+        c.not = (k: string, _op: string, v: unknown) => (u.eqs.push([`not ${k}`, v]), c);
+        c.select = async () => ({ data: db.sessions.slice(0, db.claimed) });
         c.then = (ok: (v: unknown) => unknown) => Promise.resolve({ error: null }).then(ok);
         return c;
       };
@@ -84,12 +89,21 @@ beforeEach(() => {
   db.claimed = 2;
   db.updates = [];
   db.role = "tutor";
+  db.school = [];
   db.sessions = [approved("s1"), approved("s2")];
   db.needsApproval = true;
   vi.clearAllMocks();
 });
 
 describe("actionRequestPayout", () => {
+  it("pays nothing to a school's staff, whose school pays them, whatever account they have", async () => {
+    db.school = [{ user_id: "t1" }];
+    // said for what it is: trying again never helps
+    expect(await actionPayOut("standard")).toEqual({ ok: false, code: "school_staff" });
+    expect(stripe.transferToConnectedAccount).not.toHaveBeenCalled();
+    expect(db.updates).toEqual([]);
+  });
+
   it("pays out only what the admin approved, never pay that waits or is on hold", async () => {
     db.sessions = [
       approved("s1"),
@@ -100,8 +114,11 @@ describe("actionRequestPayout", () => {
     const r = await actionRequestPayout("standard");
     expect(r.gross_amount).toBe(50);
     const claim = db.updates.find((u) => u.row.payout_status === "requested")!;
-    expect(claim.eqs).toContainEqual(["id", ["s1"]]);
+    expect(claim.eqs).toContainEqual(["tutor_id", "t1"]);
+    expect(claim.eqs).toContainEqual(["not pay_approved_at", null]);
     expect(claim.eqs).toContainEqual(["pay_held_at", null]);
+    expect(claim.eqs).toContainEqual(["neq status", "cancelled"]);
+    expect(claim.eqs).toContainEqual(["not payout_amount", null]);
   });
 
   it("with approval switched off by the admin, pays what waits but never what is on hold", async () => {

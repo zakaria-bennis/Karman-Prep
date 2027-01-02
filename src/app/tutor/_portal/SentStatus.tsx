@@ -1,12 +1,14 @@
 "use client";
 
-// A status that has gone: its words, when they went and how. One Karman emailed is over. One copied or opened in the
-// tutor's own email may never have been sent, so it can be written on and sent after all.
-import { useState } from "react";
+// A status that has gone: its words, when they went and how. One Karman emailed can go again, to an address put right
+// (SendAgain.tsx). One copied or opened in the tutor's own email may never have been sent, so it can be written on and
+// sent after all.
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { OwnSent } from "@/lib/tutor-portal/types";
+import { land, say } from "./keptFocus";
 import { clock, dateLong } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
@@ -16,16 +18,22 @@ const WENT = { karman: "Sent", mail: "Opened in your email", copy: "Copied" } as
 export function SentStatus({
   first,
   went,
+  word,
   said,
   unsent,
+  again,
   onReopen,
 }: {
   first: string;
   went: OwnSent;
+  /** How it went, when `went` can't say. */
+  word?: string;
   /** What happened just now, when it was sent from this page. */
   said?: string;
   /** What the tutor typed on this page that did not go: another page sent it first. */
   unsent?: string;
+  /** The parents' address, and Send again. */
+  again?: ReactNode;
   /** It never went. Answers why it couldn't be opened again, or null. */
   onReopen?: () => Promise<string | null>;
 }) {
@@ -36,22 +44,34 @@ export function SentStatus({
       () => setTells({ tone: "done", text: "Copied." }),
       () => setTells({ tone: "problem", text: "Copying was blocked. Select the words instead." })
     );
-  const tell = tells ?? (said ? { tone: "done" as const, text: said } : null);
+  // sent from this page just now: a long status leaves the page in the middle of the words, so its top is shown
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!said) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    top.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+    // the button that sent it is gone
+    land(top.current?.querySelector("h2"));
+    say(said);
+  }, [said]);
   return (
     <section className={`${glass} ${s.panel}`} aria-labelledby="sent">
-      <header>
+      <header ref={top}>
         <h2 id="sent">
-          {onReopen ? `Your status to ${first}'s parents` : `What ${first}'s parents were told`}
+          {onReopen || (word && word !== WENT.karman)
+            ? `Your status to ${first}'s parents`
+            : `What ${first}'s parents were told`}
         </h2>
         <small>
-          {WENT[went.how ?? "karman"]} {dateLong(went.at)}, {clock(went.at)}
+          {word ?? WENT[went.how ?? "karman"]} {dateLong(went.at)}, {clock(went.at)}
         </small>
       </header>
+      {said && <Say tone="done">{said}</Say>}
       {went.text ? (
         <>
           <textarea className={st.words} value={went.text} aria-label="Status" readOnly />
           <div className={st.sendBar}>
-            {tell && <Say tone={tell.tone}>{tell.text}</Say>}
+            {tells && <Say tone={tells.tone}>{tells.text}</Say>}
             <button type="button" className={kit.quiet} onClick={() => void copy()}>
               Copy it
             </button>
@@ -75,6 +95,7 @@ export function SentStatus({
       ) : (
         <p className={s.quiet}>The words that went out weren&apos;t kept.</p>
       )}
+      {went.text && again}
       {unsent && (
         <label className={st.to}>
           Your words here, not sent

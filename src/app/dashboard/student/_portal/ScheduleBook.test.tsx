@@ -96,6 +96,31 @@ describe("the booking screen", () => {
     expect(screen.queryByText(/no open times/)).toBeNull();
   });
 
+  it("asks again at a press when the tutor's calendar did not open", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ask = vi.fn(async (): Promise<object> => ({ ok: false, status: 502 }));
+    vi.stubGlobal("fetch", ask);
+    schedule.load({ account, tutor, satDay: null });
+    show();
+    const again = await screen.findByRole("button", { name: "Try again" });
+    ask.mockResolvedValue({
+      ok: true,
+      json: async () => ({ slots: [{ start: "2027-03-15T20:00:00Z" }] }),
+    });
+    fireEvent.click(again);
+    expect(await screen.findByRole("button", { name: /March 15, 1 open/ })).toBeEnabled();
+  });
+
+  it("calls a tutor with no name on file your tutor, whole", () => {
+    schedule.load({
+      account,
+      tutor: { name: "your tutor", clerkId: "t", eventTypeId: null },
+      satDay: null,
+    });
+    show();
+    expect(screen.getByRole("button", { name: "Message your tutor" })).toBeInTheDocument();
+  });
+
   it("asks for a parent's own student, and leaves what to work on to them and the tutor", async () => {
     const ask = vi.fn(async (_: string) => ({
       ok: true,

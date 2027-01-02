@@ -13,14 +13,24 @@ import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { mailtoLink, withHomework } from "@/lib/tutor-portal/status";
+import {
+  addHomework,
+  homeworkIn,
+  homeworkOf,
+  mailtoLink,
+  MOST_HOMEWORK,
+  noLength,
+  NONE_NAMED,
+  withHomework,
+} from "@/lib/tutor-portal/status";
 import type { StatusDraft } from "@/lib/tutor-portal/status-server";
-import { dueFor } from "@/lib/tutor-portal/tasks";
-import { actionAssign } from "./actions";
-import { Empty } from "./Bits";
+import { setWords } from "@/lib/tutor-portal/give-words";
+import { Empty, Full } from "./Bits";
 import { markDone } from "./doneToday";
 import { askDraft } from "./askStatus";
 import { actionKeepStatus, actionSendMissed, actionSendStatus } from "./status-actions";
+import { FamilyTime, Unnamed } from "./CodeStatusParts";
+import { land } from "./keptFocus";
 import { NoTranscript } from "./NoTranscript";
 import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
@@ -37,9 +47,18 @@ const WHERE: Record<Channel, string> = {
 };
 const SECTION = new Map(SKILLS72.map((k) => [k.name, k.section as string]));
 const ID_OF = new Map(SKILLS72.map((k) => [k.name, k.id]));
-/** Skills offered as homework before "Show more", and the most set at once. */
+/** The answer never came back: the status may have gone. */
+const UNSURE =
+  "We couldn't tell if it was sent. Check the connection and press Send again today: the parents get it only once.";
+const UNSURE_ONE =
+  "We couldn't tell if that email went. Check the connection and press it again today: they get it only once.";
+const EARLIER = "Your earlier press had gone out. These are the words the parents have.";
+const EARLIER_UNSURE =
+  "The email had gone out from an earlier press, maybe in other words. The portal has these words.";
+const ELSEWHERE = "It had gone out already. These are the words the parents have.";
+const NO_PARENT = "No parent is connected yet. They will see it in their portal when they connect.";
+/** Skills offered as homework before "Show more". */
 const SHOW = 3;
-const MOST = 3;
 /** Edits on their way to being kept, by session: a draft opened again is read after them. */
 const onTheirWay = new Map<string, Promise<void>>();
 
@@ -50,6 +69,7 @@ export default function StatusPage({
   onSent,
   title,
   next,
+  unwritten,
 }: {
   bookingId: string;
   reviewed: number;
@@ -60,6 +80,8 @@ export default function StatusPage({
   title?: string;
   /** Whose status is next, for the button once this one has gone. */
   next?: string | null;
+  /** Nothing is written yet, so opening it writes it. */
+  unwritten?: boolean;
 }) {
   const { readOnly } = useTutor();
   const [draft, setDraft] = useState<StatusDraft | null>(null);
@@ -68,13 +90,20 @@ export default function StatusPage({
   // the email's subject is always the portal's own ("Maya Status (12/18)"): not edited (founder,
   // 2026-12-20)
   const subject = draft?.subject ?? "";
-  const [picks, setPicks] = useState<string[]>([]);
+  const [ticked, setTicked] = useState<readonly string[]>([]);
   const [all, setAll] = useState(false);
+  /** The first skill "Show more" brought: the button goes as it is pressed. */
+  const brought = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (all) land(brought.current);
+  }, [all]);
   const [via, setVia] = useState<ReadonlySet<Channel>>(new Set(["portal"]));
   const [busy, setBusy] = useState(false);
+  /** Its session was canceled or not held: there is nothing to send. */
+  const [off, setOff] = useState(false);
   const [ways, setWays] = useState(false);
-  /** Homework set from here: never set twice when Send is pressed again after an error. */
-  const [set, setSet] = useState(false);
+  /** What became of the homework that went with it. */
+  const [set, setSet] = useState<string | null>(null);
   const [sent, setSent] = useState<Channel[] | null>(null);
   /** The parents' addresses the email did not reach. */
   const [missed, setMissed] = useState<string[]>([]);
@@ -86,6 +115,8 @@ export default function StatusPage({
   useEffect(() => {
     if (!told) return;
     word.current?.scrollIntoView?.({ block: "center", behavior: glide() });
+    // Send is gone: the word of it is read out
+    land(word.current?.querySelector("h2"));
   }, [told]);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   const problem = (words: string) => setSaid({ tone: "problem", text: words });
@@ -102,6 +133,8 @@ export default function StatusPage({
   const words = useRef("");
   words.current = text;
   const gone = useRef(false);
+  /** Words on their way out: nothing takes their place meanwhile. */
+  const going = useRef(false);
 
   /** `fresh`: written again. `keep`: only the transcript is new, and the words here stay. The page stays in use meanwhile, so what the tutor types or sends before the
    *  answer comes is never taken from them, and a write that fails leaves the page as it was. */
@@ -119,7 +152,7 @@ export default function StatusPage({
       const kept = onTheirWay.get(bookingId);
       return (kept ? kept.then(ask) : ask())
         .then((r): Rewritten => {
-          if (mine !== newest.current || gone.current) return "kept";
+          if (mine !== newest.current || gone.current || going.current) return "kept";
           if (!r.ok) return failed(r.error);
           const d = r.value;
           keptWords.current = `${d.subject}\n${d.text}`;
@@ -129,11 +162,17 @@ export default function StatusPage({
           }
           setDraft(d);
           setText(d.text);
-          setPicks(d.picks.map((p) => p.skill));
+          setTicked(d.picks.map((p) => p.skill));
+          if (d.changed) setSaid({ tone: "problem", text: `${d.changed} Check your words.` });
           if (d.alreadySent) setSent(d.sentTo ?? ["portal"]);
           setMissed(d.missed ?? []);
           setUnsure(d.missed === null);
-          if (fresh) return d.edited ? "kept" : d.notes && !d.polished ? "failed" : "written";
+          if (fresh)
+            return d.edited
+              ? "kept"
+              : d.notes && !(d.polished && d.fromTranscript)
+                ? "failed"
+                : "written";
           setVia(
             new Set<Channel>([
               "portal",
@@ -149,6 +188,18 @@ export default function StatusPage({
   );
   useEffect(() => void load(), [load]);
 
+  // what its homework sentence says is what is set, whoever wrote it
+  const {
+    skills: picks,
+    due: dueOn,
+    none,
+    stop,
+  } = homeworkOf(text, ticked, draft?.due ?? "", new Date().toLocaleDateString("en-CA"));
+
+  /** Ticked, and the words have no sentence of it: said once they are to go. */
+  const unnamed = picks.length > 0 && homeworkIn(text) === null;
+  const [pressed, setPressed] = useState(false);
+
   /** Keeps an edit still waiting for its second. */
   const waiting = useRef<(() => void) | null>(null);
   // leaving the page keeps it at once
@@ -160,7 +211,10 @@ export default function StatusPage({
     if (!draft || sent || readOnly || words === keptWords.current) return;
     const keep = () => {
       waiting.current = null;
-      const going = actionKeepStatus({ bookingId, subject, text, picks }).then(
+      const going = actionKeepStatus({
+        ...{ bookingId, subject, text, picks: [...picks] },
+        next: draft.next,
+      }).then(
         (r) => {
           if (r.ok) keptWords.current = words;
           setUnkept(r.ok ? null : r.error);
@@ -173,7 +227,9 @@ export default function StatusPage({
     waiting.current = keep;
     const id = window.setTimeout(keep, 1000);
     return () => window.clearTimeout(id);
-  }, [subject, text, picks, draft, sent, readOnly, bookingId]);
+    // the homework is in the words, or ticked
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subject, text, ticked, draft, sent, readOnly, bookingId]);
 
   if (error)
     return (
@@ -189,23 +245,39 @@ export default function StatusPage({
     return (
       <section className={`${glass} ${s.panel} ${st.words}`} aria-busy="true">
         <p className={`${s.quiet} ${st.soon}`} role="status">
-          Writing the status. This can take a minute.
+          {unwritten ? "Writing the status. This can take a minute." : "Opening the status."}
         </p>
       </section>
     );
 
-  const offered = [...draft.picks, ...draft.others];
+  const known = [...draft.picks, ...draft.others];
+  const offered = [
+    ...known,
+    ...picks
+      .filter((skill) => !known.some((p) => p.skill === skill))
+      .map((skill) => ({ skill, why: "Named in the status" })),
+  ];
   const shown = all ? offered : offered.filter((p, i) => i < SHOW || picks.includes(p.skill));
-  const dueOn = dueFor(draft.nextAt, Date.now());
+  const firstMore = offered.find((p, i) => i >= SHOW && !picks.includes(p.skill))?.skill;
   const channels = (Object.keys(WHERE) as Channel[]).filter(
     (c) => c === "portal" || !!draft.can[c]
   );
 
+  /** No parent is connected, and it reached none before. */
+  const nobody = !draft.can.chat && !(sent && sent.some((c) => c !== "portal"));
+
+  /** The session's day, by the tutor's clock: a student has one status a session. */
+  const day = new Date(draft.start).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+
   const flip = (skill: string) => {
     const now = picks.includes(skill) ? picks.filter((p) => p !== skill) : [...picks, skill];
-    setPicks(now);
+    setTicked(now);
     // the status's homework sentence always names what is ticked
-    setText((was) => withHomework(was, draft.first, now, dueOn));
+    setText((was) => withHomework(was, draft.first, now, dueOn, draft.next));
   };
   const toggle = (c: Channel) =>
     setVia((was) => {
@@ -220,25 +292,49 @@ export default function StatusPage({
     });
 
   const send = async (to: Channel[]) => {
+    if (stop) return problem(stop);
+    if (unnamed) return setPressed(true);
     setBusy(true);
     setSaid(null);
-    if (picks.length > 0 && !set) {
-      const a = await actionAssign({
-        studentClerkId: draft.studentClerkId,
-        skillIds: picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x),
-        dueOn,
-      }).catch(() => null);
-      if (!a?.ok) {
-        setBusy(false);
-        return problem(`${a?.error ?? "The homework wasn't set."} Nothing was sent.`);
-      }
-      setSet(true);
-    }
-    const r = await actionSendStatus({ bookingId, subject, text, via: to }).catch(() => null);
+    const skillIds = picks.map((p) => ID_OF.get(p)).filter((x): x is string => !!x);
+    // one press, one answer: the homework is set with the status, or neither goes
+    going.current = true;
+    const r = await actionSendStatus({
+      ...{ bookingId, subject, text, via: to, next: draft.next },
+      ...(skillIds.length > 0 && { homework: { skillIds, dueOn } }),
+    }).catch(() => null);
+    going.current = false;
     setBusy(false);
-    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
-    gone.current = true;
+    if (!r?.ok) {
+      // the next session was another one: the page goes on with the one there is, and the next press sends
+      if (r && "right" in r && r.right) {
+        const { text, ...now } = r.right;
+        setText(text);
+        setDraft((was) => was && { ...was, ...now });
+      }
+      if (r && "over" in r && r.over) {
+        // another page sent it: this one shows it so, in the words the parents have
+        if (r.over === "sent") {
+          await load();
+          gone.current = true;
+          setSent((was) => was ?? ["portal"]);
+          setTold(true);
+          setSaid({ tone: "done", text: ELSEWHERE });
+          return onSent?.();
+        }
+        setOff(true);
+      }
+      return problem(r?.error ?? UNSURE);
+    }
+    const due = `Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`;
+    if (r.value.homework) setSet(setWords(draft.first, skillIds, r.value.homework, due));
     setSent(r.value.sent);
+    // the words the parents have are read back
+    if (r.value.earlier) {
+      setSaid({ tone: "done", text: r.value.earlier === true ? EARLIER : EARLIER_UNSURE });
+      await load();
+    }
+    gone.current = true;
     setMissed(r.value.missed);
     setTold(true);
     markDone({ id: `status ${bookingId}`, kind: "status" });
@@ -250,7 +346,7 @@ export default function StatusPage({
     setSaid(null);
     const r = await actionSendMissed({ bookingId, email }).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return problem(r?.error ?? "That didn't send. Check the connection.");
+    if (!r?.ok) return problem(r?.error ?? UNSURE_ONE);
     setMissed((was) => was.filter((e) => e !== email));
     setSaid({ tone: "done", text: `Sent to ${email}.` });
   };
@@ -284,24 +380,28 @@ export default function StatusPage({
             {unsure
               ? "This status went out"
               : missed.length === 0
-                ? `${draft.first}'s parents have it`
+                ? nobody
+                  ? `${draft.first}'s status is kept`
+                  : `${draft.first}'s parents have it`
                 : missed.length === 1
                   ? "One email didn't go"
                   : `${missed.length} emails didn't go`}
           </h2>
           <p>
-            {[
-              "In their portal",
-              sent.includes("chat") ? "in Messages" : null,
-              sent.includes("email") || sent.includes("linked")
-                ? missed.length > 0
-                  ? "by email to the others"
-                  : "by email"
-                : null,
-            ]
-              .filter(Boolean)
-              .join(", ")}
-            .{set && ` Homework is set, due ${dayIn(`${dueOn}T12:00:00`)}.`}
+            {nobody
+              ? NO_PARENT
+              : [
+                  "In their portal",
+                  sent.includes("chat") ? "in Messages" : null,
+                  sent.includes("email") || sent.includes("linked")
+                    ? missed.length > 0
+                      ? "by email to the others"
+                      : "by email"
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(", ") + "."}
+            {set && ` ${set}`}
           </p>
           {unsure && (
             <p>
@@ -320,32 +420,44 @@ export default function StatusPage({
               </button>
             </div>
           ))}
-          {said && <Say tone={said.tone}>{said.text}</Say>}
+          {said && !nobody && <Say tone={said.tone}>{said.text}</Say>}
           <div className={s.go}>{onward}</div>
         </section>
       )}
       <section className={`${glass} ${s.panel}`} aria-labelledby="status">
         <header>
-          <h2 id="status">{title ?? `${draft.first}'s status`}</h2>
+          <h2 id="status">
+            {title ?? `${draft.first}'s status`}, {day}
+          </h2>
           <small>
-            {draft.edited
-              ? "Your edits are kept"
-              : draft.fromTranscript && draft.polished
-                ? "Written from the transcript"
-                : `Written from ${draft.first}'s practice`}
+            {sent
+              ? "Sent"
+              : draft.edited
+                ? "Your edits are kept"
+                : draft.fromTranscript && draft.polished
+                  ? "Written from the transcript"
+                  : `Written from ${draft.first}'s practice`}
           </small>
         </header>
         {!sent && !draft.edited && (draft.why || !draft.polished) && (
           <NoTranscript why={draft.why ?? "unwritten"} />
         )}
+        {!sent && noLength(text) && (
+          <p className={s.quiet}>
+            This session was ended right after it began. Send this only if it was held, and write
+            how long it lasted.
+          </p>
+        )}
+        <FamilyTime zone={draft.familyZone} at={draft.start} />
         <textarea
           className={st.words}
           value={text}
           aria-label="Status"
           onChange={(e) => setText(e.target.value)}
           maxLength={3800}
-          readOnly={readOnly || !!sent}
+          readOnly={readOnly || busy || !!sent}
         />
+        {!sent && <Full of={text} most={3800} />}
         {!sent && (
           <>
             {offered.length > 0 && (
@@ -357,10 +469,11 @@ export default function StatusPage({
                     return (
                       <li key={p.skill}>
                         <button
+                          ref={p.skill === firstMore ? brought : undefined}
                           type="button"
                           aria-pressed={on}
                           data-kind={SECTION.get(p.skill) === "Math" ? "math" : "rw"}
-                          disabled={readOnly || busy || set || (!on && picks.length >= MOST)}
+                          disabled={readOnly || busy || (!on && picks.length >= MOST_HOMEWORK)}
                           onClick={() => flip(p.skill)}
                         >
                           <i aria-hidden="true">
@@ -408,27 +521,37 @@ export default function StatusPage({
                 </div>
               </div>
             )}
+            {nobody && <p className={s.quiet}>{NO_PARENT}</p>}
+            {none && <p className={s.quiet}>{NONE_NAMED}</p>}
+            {pressed && unnamed && (
+              <Unnamed
+                skills={picks}
+                onAdd={() => setText(addHomework(text, draft.first, picks, dueOn))}
+              />
+            )}
             {unkept && <Say tone="problem">{unkept}</Say>}
             {said && <Say tone={said.tone}>{said.text}</Say>}
-            <div className={s.go}>
-              <button
-                type="button"
-                className={kit.go}
-                disabled={readOnly || busy}
-                onClick={() => void send([...via])}
-              >
-                {picks.length > 0 && !set ? "Send and set homework" : "Send"}
-              </button>
-              <button
-                type="button"
-                className={kit.quiet}
-                aria-expanded={ways}
-                onClick={() => setWays(!ways)}
-              >
-                Other ways
-              </button>
-            </div>
-            {ways && (
+            {!off && (
+              <div className={s.go}>
+                <button
+                  type="button"
+                  className={kit.go}
+                  disabled={readOnly || busy}
+                  onClick={() => void send([...via])}
+                >
+                  {picks.length > 0 ? "Send and set homework" : "Send"}
+                </button>
+                <button
+                  type="button"
+                  className={kit.quiet}
+                  aria-expanded={ways}
+                  onClick={() => setWays(!ways)}
+                >
+                  Other ways
+                </button>
+              </div>
+            )}
+            {ways && !off && (
               <div className={`${s.go} ${st.ways}`}>
                 <button type="button" className={kit.quiet} onClick={() => void copy()}>
                   Copy it

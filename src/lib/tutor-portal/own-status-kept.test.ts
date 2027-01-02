@@ -136,7 +136,7 @@ it("never lets an earlier save of a page replace a later one, taken back or not"
 
 it("counts one that went, with no word of how, as emailed, and says when nothing was marked", async () => {
   row.status_sent_at = "2027-01-04T18:00:00Z";
-  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
+  expect(await ownStatusEmailed(who, "s1")).toBe(true);
   // copied from an old page: what the parents have stays
   expect(await markOwnStatusSent("priya", "s1", "Copied.", "copy")).toBe(false);
   expect(row.status_sent_text).toBe(null);
@@ -152,7 +152,7 @@ it("doesn't say a later save was kept when its session was canceled on another p
 it("marks one that went with words not known, keeps the tutor's own, and takes the words once they are", async () => {
   await keepOwnDraft(who, "s1", words("Mine."), { by: "a", n: 1 }, null);
   expect(await markOwnStatusSent("priya", "s1", null, "karman")).toBe(true);
-  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
+  expect(await ownStatusEmailed(who, "s1")).toBe(true);
   expect(text()).toBe("Mine.");
   expect(await markOwnStatusSent("priya", "s1", "Went.", "karman")).toBe(true);
   expect(await markOwnStatusSent("priya", "s1", null, "karman")).toBe(false);
@@ -161,9 +161,16 @@ it("marks one that went with words not known, keeps the tutor's own, and takes t
 
 it("counts a copied one as not emailed, and then as sent from here", async () => {
   expect(await markOwnStatusSent("priya", "s1", "One.", "copy")).toBe(true);
-  expect(await ownStatusEmailed("priya", "s1")).toBe(false);
-  const at = row.status_sent_at;
+  expect(await ownStatusEmailed(who, "s1")).toBe(false);
+  row.status_sent_at = "2027-01-04T18:00:00Z";
   expect(await markOwnStatusSent("priya", "s1", "Two.", "karman")).toBe(true);
-  expect(row).toMatchObject({ status_sent_at: at, status_sent_text: "Two." });
-  expect(await ownStatusEmailed("priya", "s1")).toBe(true);
+  expect(row).toMatchObject({ status_sent_text: "Two." });
+  // the parents have it from now, not from when it was copied
+  expect(row.status_sent_at).not.toBe("2027-01-04T18:00:00Z");
+  expect(await ownStatusEmailed(who, "s1")).toBe(true);
+});
+
+it("doesn't take one student's session for another's", async () => {
+  await expect(ownStatusEmailed({ ...who, studentUserId: "mia" }, "s1")).rejects.toThrow();
+  await expect(ownStatusEmailed({ ...who, tutorUserId: "omar" }, "s1")).rejects.toThrow();
 });

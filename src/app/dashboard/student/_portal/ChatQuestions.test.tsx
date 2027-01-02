@@ -48,7 +48,7 @@ describe("the picker when the student's past work", () => {
   };
   it.each([
     ["could not be read, says so", true, UNREAD_WORDS],
-    ["is empty, says there are none", false, "No bookmarked questions yet"],
+    ["is empty, says there are none", false, "No bookmarked or flagged questions yet"],
   ])("%s", async (_, failed, words) => {
     const frame = document.body.appendChild(document.createElement("div"));
     frame.className = "kp-shell";
@@ -63,14 +63,15 @@ describe("the ways out of a question and of the picker", () => {
   it.each([
     ["a question", (leave: () => void) => <QuestionView q={q} onLeave={leave} />],
     ["the picker", (leave: () => void) => <QuestionPicker onPick={() => {}} onLeave={leave} />],
-  ])("closes %s from a screen reader's own Close, which is no Tab stop", (_, page) => {
+  ])("closes %s from a Close that can be seen and reached by Tab", (_, page) => {
     const leave = vi.fn();
     // both are drawn at the top of the portal's frame
     const frame = document.body.appendChild(document.createElement("div"));
     frame.className = "kp-shell";
     render(page(leave));
     const close = screen.getByRole("button", { name: "Close" });
-    expect(close.tabIndex).toBe(-1);
+    expect(close.tabIndex).toBe(0);
+    expect(close.querySelector("svg")).toBeTruthy();
     fireEvent.click(close);
     expect(leave).toHaveBeenCalledTimes(1);
     frame.remove();

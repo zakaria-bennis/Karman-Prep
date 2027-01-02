@@ -9,7 +9,7 @@ import { assertQuestionsLeft } from "@/lib/assembler/plan-gate";
 import { openView } from "@/lib/assembler/run-picks";
 import { findOpenRun, insertRunOnce, loadResponses } from "@/lib/assembler/run-store";
 import type { RunView } from "@/lib/assembler/run-types";
-import { buildView } from "@/lib/assembler/run-view";
+import { drawRun } from "@/lib/assembler/run-draw";
 import { MAX_DIFFICULTY } from "@/lib/plans/catalog";
 import { SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
 import { untypedAdmin } from "@/lib/school/db";
@@ -111,7 +111,7 @@ export async function startClassWork(
     sequence: ids,
     items: bank.items,
   });
-  if (made) return buildView(run, []);
+  if (made) return drawRun(run, []);
   if (run.completedAt) throw new Error(CLASS_WORK_DONE);
   return openView(run, await loadResponses(run.id));
 }

@@ -6,6 +6,8 @@ import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
 const db = vi.hoisted(() => ({
   admin: true,
   ops: [] as FakeOp[],
+  /** The in-memory database instead of the recording fake. */
+  real: null as unknown,
   fake: null as null | { client: { from: (t: string) => unknown }; ops: FakeOp[] },
   answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
 }));
@@ -31,14 +33,16 @@ vi.mock("@/lib/admin/portal/db", async () => {
   const { fakeSupabase } = await import("@/test/fake-supabase");
   return {
     adb: () => {
+      if (db.real) return db.real;
       // one recording fake for the whole test, however many clients an action makes
       db.fake ??= fakeSupabase((op) => db.answer(op));
       const f = db.fake;
       db.ops = f.ops;
       const from = (t: string) => {
         const c = f.client.from(t) as Record<string, unknown>;
-        // .not() comes after the write has started, so the last op is this one
+        // .not() and .or() come after the write has started, so the last op is this one
         c.not = (...args: unknown[]) => (f.ops[f.ops.length - 1].filters.push(["not", ...args]), c);
+        c.or = (...args: unknown[]) => (f.ops[f.ops.length - 1].filters.push(["or", ...args]), c);
         return c;
       };
       return { from };
@@ -62,6 +66,7 @@ beforeEach(() => {
   db.admin = true;
   db.ops = [];
   db.fake = null;
+  db.real = null;
   db.answer = () => ({ data: [{ id: S1 }] });
   setting.saved = [];
 });
@@ -171,6 +176,8 @@ describe("approving", () => {
     expect(has(op, "eq", "tutor_id", T1)).toBe(true);
     expect(has(op, "is", "pay_held_at", null)).toBe(true);
     expect(has(op, "eq", "payout_status", "pending")).toBe(true);
+    // a canceled one has no pay, so it is neither approved nor counted
+    expect(has(op, "neq", "status", "cancelled")).toBe(true);
   });
 });
 
@@ -180,7 +187,25 @@ describe("holding", () => {
     const [op] = db.ops;
     expect(op.payload).toMatchObject({ pay_approved_at: null, pay_approved_by_user_id: null });
     expect((op.payload as { pay_held_at: string }).pay_held_at).toBeTruthy();
+    // his own, so nothing takes it off but him
+    expect(op.payload).toMatchObject({ pay_held_for: null });
     expect(has(op, "eq", "payout_status", "pending")).toBe(true);
+  });
+
+  it("makes a hold of the site his own, and leaves one that is his already", async () => {
+    const { memorySupabase } = await import("@/test/memory-supabase");
+    const { releaseHold } = await import("@/lib/tutor-pay/hold");
+    const at = "2027-01-10T18:00:00Z";
+    const pay = { payout_status: "pending", pay_held_at: at, pay_held_for: "attendance" };
+    const mem = memorySupabase({ sessions: [{ id: S1, ...pay }] });
+    db.real = mem.client;
+    expect((await holdSessionPay({ sessionId: S1 })).ok).toBe(true);
+    await releaseHold(mem.client as never, S1);
+    expect(mem.tables.sessions[0]).toMatchObject({
+      pay_held_at: expect.any(String),
+      pay_held_for: null,
+    });
+    expect((await holdSessionPay({ sessionId: S1 })).ok).toBe(false);
   });
 
   it("cannot hold pay that has already gone out", async () => {
@@ -191,7 +216,7 @@ describe("holding", () => {
   it("releases a hold, leaving the session to be approved again", async () => {
     expect(await releaseSessionPay({ sessionId: S1 })).toEqual({ ok: true, message: "Released." });
     const [op] = db.ops;
-    expect(op.payload).toEqual({ pay_held_at: null });
+    expect(op.payload).toEqual({ pay_held_at: null, pay_held_for: null });
     expect(has(op, "not", "pay_held_at", "is", null)).toBe(true);
   });
 });

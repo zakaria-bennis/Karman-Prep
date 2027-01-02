@@ -8,7 +8,7 @@ import type { TutorData } from "@/lib/tutor-portal/types";
 import { Empty } from "./Bits";
 import type { Go } from "./go";
 
-export const PLAN_OFF = "Your tutor plan isn't active";
+export const PLAN_OFF = "Your Tutor affiliate plan isn't active";
 
 /** The plan was read, and it isn't running. A plan that could not be read is not known to be off. */
 export const planOff = ({ kind, seats }: Pick<TutorData, "kind" | "seats">) =>

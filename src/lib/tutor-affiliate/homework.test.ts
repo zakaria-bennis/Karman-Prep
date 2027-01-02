@@ -13,6 +13,7 @@ import {
   redeemAndCancelHomework,
   removeStudentAndCancelHomework,
 } from "./homework";
+import { SeatLimitReachedError } from "./types";
 
 const NOW = new Date("2026-11-08T12:00:00.000Z");
 const SKILL = CATALOG_SKILLS[0];
@@ -168,6 +169,10 @@ describe("cancelling and removal", () => {
     expect(await open()).toBe(1);
     deps.setSubscription(other.id, "active");
     expect(await use(false)).toMatchObject({ ok: false, reason: "linked_elsewhere" });
+    expect(await open()).toBe(1);
+    // the last seat went while they were switching
+    deps.store.failNextJoinWith(new SeatLimitReachedError());
+    expect(await use(true)).toMatchObject({ ok: false, reason: "full" });
     expect(await open()).toBe(1);
     expect(await use(true)).toMatchObject({ ok: true, status: "switched" });
     expect(await open()).toBe(0);

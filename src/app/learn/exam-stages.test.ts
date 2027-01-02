@@ -87,6 +87,7 @@ const db = memorySupabase(
 );
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
 
+import { forgetExamQuestions } from "@/lib/exams/kept-questions";
 import { actionExamEndBreak, actionExamStart, actionExamSubmit } from "./exam-actions";
 import ExamPage from "./exam/[form]/page";
 
@@ -105,6 +106,7 @@ const STAGES: Record<string, number> = {
 };
 const lines: string[] = [];
 async function step<T>(name: string, work: () => Promise<T>): Promise<T> {
+  forgetExamQuestions(); // a server that has just started, the slowest case
   const { value, stages } = await stagesOf(work);
   lines.push(`${name.padEnd(42)} ${stages} stages, ${(stages * TRIP_MS) / 1000} s`);
   if (!process.env.STAGES_REPORT) expect(stages, name).toBe(STAGES[name]);

@@ -142,6 +142,23 @@ describe("homework for several students", () => {
     expect(of("u-leo")).toHaveLength(2);
   });
 
+  it("skips what a student has open for another day, one past its day too", async () => {
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const OTHER = SKILLS72[1].id;
+    await ask({ studentClerkIds: ["c-leo"], dueOn: day(4) });
+    expect(await ask({ studentClerkIds: ["c-leo", "c-amara"], skillIds: [SKILL, OTHER] })).toEqual({
+      ok: true,
+      value: {
+        given: 2,
+        got: { [SKILL]: ["c-amara"], [OTHER]: ["c-leo", "c-amara"] },
+        left: [{ clerkId: "c-leo", why: "has", piece: SKILL }],
+      },
+    });
+    expect(of("u-leo").filter((h) => h.target_id === SKILL)).toHaveLength(1);
+    of("u-leo").forEach((h) => (h.due_on = day(-3)));
+    expect(await ask({ studentClerkIds: ["c-leo"] })).toMatchObject({ value: { given: 0 } });
+  });
+
   it("keeps the skill for a student who already took the exam, and says who", async () => {
     expect(await ask({ examForm: E(3) })).toMatchObject({
       ok: true,
@@ -167,7 +184,7 @@ describe("homework for several students", () => {
     vi.mocked(assignable).mockResolvedValue([]);
     expect(await ask()).toEqual({
       ok: false,
-      error: "Your tutor plan isn't active, so homework can't be set.",
+      error: "Your Tutor affiliate plan isn't active, so homework can't be set.",
     });
     expect(homework()).toHaveLength(0);
   });
@@ -207,5 +224,13 @@ describe("one student and a class", () => {
     expect(await actionAssign(work)).toEqual({ ok: true, value: 1 });
     expect(await actionAssign(work)).toEqual({ ok: true, value: 0 });
     expect(homework()).toHaveLength(1);
+    // one of two: the other is given, and the one they had is told
+    const OTHER = SKILLS72[1].id;
+    expect(await actionAssign({ ...work, skillIds: [SKILL, OTHER] })).toMatchObject({
+      ok: true,
+      value: 1,
+      had: [SKILL],
+    });
+    expect(homework()).toHaveLength(2);
   });
 });

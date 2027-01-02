@@ -27,18 +27,20 @@ vi.mock("@/lib/school/db", () => ({
     from: (table: string) => {
       const tests: ((r: R) => boolean)[] = [];
       let patch: R | null = null;
-      let order: { by: string; up: boolean } | null = null;
-      let most = Infinity;
+      const orders: { by: string; up: boolean }[] = [];
+      let from = 0;
+      // the database hands back 1,000 rows at most, whatever is asked for
+      let most = 1000;
       const run = () => {
         let rows = (h.tables[table] ??= []).filter((r) => tests.every((t) => t(r)));
         if (patch) rows.forEach((r) => Object.assign(r, patch));
-        if (order) {
-          const { by, up } = order;
-          rows = [...rows].sort(
-            (a, b) => String(a[by]).localeCompare(String(b[by])) * (up ? 1 : -1)
-          );
-        }
-        return { data: rows.slice(0, most), error: null };
+        rows = [...rows].sort((a, b) =>
+          orders.reduce(
+            (was, { by, up }) => was || String(a[by]).localeCompare(String(b[by])) * (up ? 1 : -1),
+            0
+          )
+        );
+        return { data: rows.slice(from, from + most), error: null };
       };
       const add = (t: (r: R) => boolean) => (tests.push(t), q);
       const cmp = (f: (a: string, b: string) => boolean) => (c: string, v: string) =>
@@ -54,8 +56,9 @@ vi.mock("@/lib/school/db", () => ({
         gte: cmp((a, b) => a >= b),
         lt: cmp((a, b) => a < b),
         lte: cmp((a, b) => a <= b),
-        order: (by: string, o: { ascending: boolean }) => ((order = { by, up: o.ascending }), q),
-        limit: (n: number) => ((most = n), q),
+        order: (by: string, o = { ascending: true }) => (orders.push({ by, up: o.ascending }), q),
+        limit: (n: number) => ((most = Math.min(n, 1000)), q),
+        range: (a: number, b: number) => ((from = a), (most = Math.min(b - a + 1, 1000)), q),
         update: (o: R) => ((patch = o), q),
         insert: async (o: R) => {
           const made = {
@@ -179,6 +182,29 @@ describe("a parent and the tutor", () => {
     ]);
   });
 
+  it("the same short answer again, after the other side wrote, is another message", async () => {
+    const chat = { parentId: "helen", studentId: "nora" };
+    const parent = (body: string) =>
+      parentWrites(
+        {
+          parentUserId: "helen",
+          studentUserId: "nora",
+          kind: "message",
+          sessionRef: null,
+          sessionStartsAt: null,
+          body,
+        },
+        (at += 1000)
+      );
+    const tutor = (body: string) => tutorWrites("elena", chat, body, (at += 1000));
+    // "Yes" pressed twice is one each time
+    for (const body of ["Yes", "Yes"]) expect(await parent(body)).toBe("sent");
+    for (const body of ["At 5?", "At 5?"]) expect(await tutor(body)).toBe("sent");
+    for (const body of ["Yes", "Yes"]) expect(await parent(body)).toBe("sent");
+    expect(await tutor("At 5?")).toBe("sent");
+    expect(words(await parentThread("helen", "nora"))).toEqual(["Yes", "At 5?", "Yes", "At 5?"]);
+  });
+
   it("two parents of one student each have their own", async () => {
     await says("helen", "nora", "From Helen");
     await says("peter", "nora", "From Peter");
@@ -272,6 +298,34 @@ describe("the tutor's list", () => {
     await tutorSettles("elena", { parentId: "p-s7", studentId: "s7" });
     expect((await familiesOf("elena", students)).some((f) => f.waitingSince)).toBe(false);
   });
+});
+
+it("a parent with no name on file is Parent to the tutor", async () => {
+  const email = "peter.account@example.invalid";
+  h.tables.parent_student_links = [
+    { ...link("peter", "nora"), parent: { first_name: null, last_name: null, email } },
+  ];
+  const list = await familiesOf("elena", [{ id: "nora", first: "Nora", name: "Nora M" }]);
+  expect(list.map((f) => f.parent)).toEqual(["Parent"]);
+});
+
+it("a family who wrote long before the others is still told of", async () => {
+  await says("peter", "nora", "Still waiting");
+  for (let i = 0; i < 2100; i++)
+    h.tables.tutor_parent_messages.push({
+      ...h.tables.tutor_parent_messages[0],
+      id: `n${i}`,
+      parent_user_id: "helen",
+      body: "Hi",
+      created_at: new Date(at + i * 1000).toISOString(),
+    });
+  const list = await familiesOf("elena", [{ id: "nora", first: "Nora", name: "Nora M" }]);
+  expect(list.find((f) => f.parentId === "peter")).toMatchObject({
+    last: "Still waiting",
+    unread: 1,
+    waitingSince: expect.any(String),
+  });
+  expect(list.find((f) => f.parentId === "helen")?.unread).toBe(2100);
 });
 
 describe("a payment", () => {

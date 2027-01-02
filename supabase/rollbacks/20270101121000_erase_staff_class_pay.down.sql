@@ -1,0 +1,202 @@
+-- Undo 20270101121000_erase_staff_class_pay.sql, before 20270101120000_class_pay.sql is undone: erase_staff is again as
+-- 20261231200000_erase_staff.sql made it. Until then, a tutor owed for a class with no pay record yet can be deleted.
+create or replace function public.erase_staff(p_user uuid, p_check boolean default false) returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  who public.users;
+  spot text;
+  -- since when they are staff, when it is known: what they wrote before that is a student's
+  since timestamptz;
+  said public.chat_messages[];
+  sent public.direct_messages[];
+  owed constant text[] := array['pending', 'requested', 'approved', 'processing', 'failed'];
+  by_id constant text[] := array[
+    'booking_creation_intents.tutor_id', 'calendar_feed_tokens.user_id', 'chat_channel_reads.user_id',
+    'chat_presence.user_id', 'chat_reactions.user_id', 'chat_standing.user_id', 'cohort_members.user_id',
+    'live_event_rsvps.user_id', 'mail_log.user_id', 'mail_stops.user_id', 'notifications.user_id',
+    'page_studio_helpers.user_id', 'school_members.user_id', 'session_reminder_log.user_id',
+    'session_reminder_stops.user_id', 'tutor_calendars.tutor_user_id', 'tutor_private_notes.tutor_user_id',
+    'tutor_session_plans.tutor_user_id', 'tutor_settings.tutor_user_id', 'tutor_student_prefs.tutor_user_id'
+  ];
+begin
+  select * into who from public.users where id = p_user for update;
+  if not found then
+    raise exception 'erase_person: not_found';
+  end if;
+  if who.role not in ('tutor', 'affiliate_tutor') then
+    raise exception 'erase_person: role';
+  end if;
+  if exists (
+    select 1 from public.subscriptions
+    where user_id = who.clerk_id and stripe_subscription_id like 'sub\_%'
+      and status in ('active', 'trialing', 'past_due', 'unpaid') and not cancel_at_period_end
+  ) then
+    raise exception 'erase_person: plan';
+  end if;
+  if exists (
+    select 1 from public.bookings
+    where tutor_id = p_user and status = 'scheduled' and scheduled_end > now()
+  ) or exists (
+    select 1 from public.sessions
+    where tutor_id = p_user and status = 'scheduled' and scheduled_end > now()
+  ) then
+    raise exception 'erase_person: teaching';
+  end if;
+  -- Pay, by the rules of src/lib/tutor-pay and src/lib/attendance. The pay of a session is its sessions row, whatever
+  -- became of the session: one the student missed is paid too. A class has no pay.
+  -- 1. The founder has not decided yet what became of a session, so nor whether it is paid.
+  if exists (
+    select 1 from public.bookings b
+    join public.session_attendance a on a.booking_id = b.id
+    where b.tutor_id = p_user and b.cohort_id is null and b.status <> 'cancelled' and a.settled_at is null
+  ) then
+    raise exception 'erase_person: undecided';
+  end if;
+  -- 2. A session that is over and has no status: the status makes its pay.
+  if exists (
+    select 1 from public.bookings b
+    left join public.session_attendance a on a.booking_id = b.id
+    left join public.sessions s on s.id = b.session_id
+    where b.tutor_id = p_user and b.cohort_id is null and b.scheduled_end <= now()
+      and b.status not in ('cancelled', 'no_show')
+      and not (b.status = 'scheduled' and coalesce(a.outcome, '') in ('tutor_absent', 'not_held'))
+      and b.recap_email_sent is not true
+      and coalesce(s.payout_status, 'not_eligible') = 'not_eligible'
+  ) then
+    raise exception 'erase_person: status';
+  end if;
+  -- 3. A missed session the hourly job has still to pay: it looks seven days back, and pays one only if nobody came.
+  if exists (
+    select 1 from public.bookings b
+    left join public.sessions s on s.id = b.session_id
+    where b.tutor_id = p_user and b.cohort_id is null and b.status = 'no_show'
+      and b.scheduled_end > now() - interval '7 days'
+      and coalesce(s.payout_status, 'not_eligible') = 'not_eligible'
+      and not exists (select 1 from public.session_attendance a where a.booking_id = b.id)
+      and not exists (
+        select 1 from public.bookings o
+        where o.session_id = b.session_id and o.status in ('scheduled', 'completed')
+      )
+  ) then
+    raise exception 'erase_person: missed';
+  end if;
+  -- 4. Pay that is recorded and has not reached them. Pay on hold counts, unless the founder decided that the session
+  --    was not held: that is never paid.
+  if exists (
+    select 1 from public.sessions s
+    where s.tutor_id = p_user and s.status <> 'cancelled' and s.payout_status::text = any (owed)
+      and not (s.pay_held_at is not null and coalesce((
+        select bool_and(coalesce(a.outcome in ('tutor_absent', 'not_held') and a.settled_at is not null, false))
+        from public.bookings b
+        left join public.session_attendance a on a.booking_id = b.id
+        where b.session_id = s.id and b.status <> 'cancelled'
+      ), false))
+  ) or exists (
+    select 1 from public.payout_requests
+    where tutor_user_id = p_user and paid_at is null and cancelled_at is null
+  ) then
+    raise exception 'erase_person: pay';
+  end if;
+  -- after the pay: a tutor can send a status only while the student is still theirs
+  if exists (
+    select 1 from public.tutor_assignments where tutor_user_id = p_user and ended_at is null
+  ) or exists (
+    select 1 from public.cohorts
+    where tutor_user_id = p_user and status <> 'completed' and archived_at is null
+  ) then
+    raise exception 'erase_person: students';
+  end if;
+  if exists (
+    select 1 from public.school_members m
+    where m.user_id = p_user and m.role = 'admin' and not exists (
+      select 1 from public.school_members o
+      where o.school_id = m.school_id and o.role = 'admin' and o.user_id <> p_user
+    ) and (
+      -- a school nobody else uses and nobody pays for has nothing to hand on
+      exists (select 1 from public.school_members o where o.school_id = m.school_id and o.user_id <> p_user)
+      or exists (select 1 from public.school_seats t where t.school_id = m.school_id and t.removed_at is null)
+      or exists (select 1 from public.schools c where c.id = m.school_id and c.stripe_subscription_id is not null)
+    )
+  ) then
+    raise exception 'erase_person: school';
+  end if;
+
+  if not p_check then
+    -- what they wrote as staff, kept aside: the student's deletion below takes the words of everything they wrote
+    select min(account_opened_at) into since from public.tutor_applications where account_user_id = p_user;
+    select array_agg(m) into said from public.chat_messages m
+      join public.chat_channels ch on ch.id = m.channel_id
+      left join public.cohorts c on c.id = ch.cohort_id
+      where m.sender_id = p_user and (since is null or m.created_at >= since)
+        -- in a class they sat in and did not teach, they wrote as a student
+        and not (c.tutor_user_id is distinct from p_user and exists (
+          select 1 from public.cohort_members cm where cm.cohort_id = ch.cohort_id and cm.user_id = p_user
+        ));
+    -- with a student or a parent; with a tutor or with us, they were the student
+    select array_agg(m) into sent from public.direct_messages m
+      join public.users o on o.id = case when m.sender_id = p_user then m.recipient_id else m.sender_id end
+      where p_user in (m.sender_id, m.recipient_id) and o.role in ('student', 'parent')
+        and (since is null or m.created_at >= since);
+  end if;
+  -- erase_person takes a student or a parent, so for a moment they are one. Nobody sees it: it is one transaction.
+  update public.users set role = 'student' where id = p_user;
+  perform public.erase_person(p_user, p_check);
+  update public.users set role = who.role where id = p_user;
+  if p_check then
+    return;
+  end if;
+  -- the name shown over them is not put back
+  update public.chat_messages m set content = k.content, media_urls = k.media_urls, question = k.question
+    from unnest(said) k where m.id = k.id;
+  update public.direct_messages m set content = k.content, media_urls = k.media_urls, question = k.question
+    from unnest(sent) k where m.id = k.id;
+
+  foreach spot in array by_id loop
+    execute format('delete from public.%I where %I = $1', split_part(spot, '.', 1), split_part(spot, '.', 2))
+      using p_user;
+  end loop;
+
+  -- a class of a school waits for another teacher, as when its admin takes a teacher off
+  update public.school_classes set teacher_user_id = null where teacher_user_id = p_user;
+  -- an outside tutor's code stops working, and their students are told once that their Pro ended
+  update public.tutor_affiliate_codes set retired_at = now() where retired_at is null
+    and affiliate_id in (select id from public.tutor_affiliates where tutor_user_id = p_user);
+  update public.tutor_affiliate_redemptions set removed_at = now(), removed_by = 'admin' where removed_at is null
+    and affiliate_id in (select id from public.tutor_affiliates where tutor_user_id = p_user);
+  delete from public.tutor_own_sessions where tutor_user_id = p_user and starts_at > now();
+  -- a status they never sent is their own; the words that went out stay (20261231163000_own_status_kept.sql)
+  update public.tutor_own_sessions set status_draft = null where tutor_user_id = p_user and status_draft is not null;
+
+  -- their application to teach, by the account it opened or their exact email, and their name in the log about it
+  with gone as (
+    delete from public.tutor_applications
+    where account_user_id = p_user or lower(email) = lower(who.email)
+    returning id
+  )
+  update public.admin_activity set words = 'Deleted' where subject in (select 'apply:' || id from gone);
+
+  delete from public.marketing_leads where lower(email) = lower(who.email);
+  delete from public.crm_contacts where contact_key in (lower(btrim(who.email)), 'user:' || p_user);
+  delete from public.school_invites where lower(email) = lower(who.email) or accepted_user_id = p_user;
+  delete from public.failed_emails where position(lower(who.email) in lower(payload::text)) > 0;
+  update public.webhook_events set raw_payload = '{}'::jsonb
+    where position(lower(who.email) in lower(raw_payload::text)) > 0;
+  update public.sessions set zoom_attended_emails = array_remove(zoom_attended_emails, who.email)
+    where who.email = any (zoom_attended_emails);
+  update public.admin_activity set words = 'Deleted' where subject like '%' || p_user || '%';
+
+  update public.users set
+    email = 'deleted-' || id || '@deleted.invalid', first_name = null, last_name = null, avatar_url = null,
+    signup_ip = null, time_zone = null, heard_about_karman = null, email_signature = null, zelle_email = null,
+    zelle_phone = null, bank_name = null, cal_oauth_access_token = null, cal_oauth_refresh_token = null,
+    cal_oauth_expires_at = null, cal_event_type_id = null, cal_event_type_title = null, cal_connected_at = null,
+    erased_at = coalesce(erased_at, now())
+    where id = p_user;
+end;
+$$;
+
+revoke all on function public.erase_staff(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.erase_staff(uuid, boolean) to service_role;

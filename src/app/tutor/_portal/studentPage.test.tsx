@@ -10,10 +10,9 @@ const v = { ...sampleStudent(NOW, false), myNote: "Old note" };
 const tutor = sampleTutor(NOW, false);
 const h = vi.hoisted(() => ({ view: vi.fn(), note: vi.fn(), plan: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("./actions", () => ({ actionStudentView: h.view }));
+vi.mock("./askStudent", () => ({ askStudent: h.view }));
 vi.mock("./teach-actions", () => ({ actionSaveNote: h.note, actionSaveStudentDates: vi.fn() }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: h.plan }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./Away", () => ({ Away: () => null }));
 vi.mock("./Dishonesty", () => ({ Dishonesty: () => null }));
 vi.mock("./ChatPause", () => ({ ChatPause: () => null }));
@@ -72,6 +71,15 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it("Start session opens the one that was ended, while its time is not past", async () => {
+  const go = vi.fn();
+  cleanup();
+  h.view.mockResolvedValue({ ok: true, value: { ...v, track: "private", ended: "b-ended" } });
+  await act(async () => void render(<StudentPage clerkId={v.clerkId} onGo={go} />));
+  await press("Start session");
+  expect(go).toHaveBeenCalledWith({ student: v.clerkId, session: "b-ended" });
 });
 
 const away = {

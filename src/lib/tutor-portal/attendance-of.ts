@@ -11,11 +11,18 @@ export const attendanceOf = async (sessionIds: readonly string[]) =>
   (
     await Promise.all(
       chunks(sessionIds).map((ids) =>
-        allPages<{ session_id: string; student_user_id: string; present: boolean }>(
+        allPages<{
+          session_id: string;
+          student_user_id: string;
+          present: boolean;
+          marked_at: string | null;
+          /** Null for a mark made by Zoom's record (attendance/rooms.ts). */
+          marked_by?: string | null;
+        }>(
           (from, to) =>
             db()
               .from("class_attendance")
-              .select("session_id, student_user_id, present")
+              .select("session_id, student_user_id, present, marked_at, marked_by")
               .in("session_id", ids)
               .order("session_id")
               .order("student_user_id")

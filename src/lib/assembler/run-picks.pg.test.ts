@@ -27,6 +27,8 @@ function psql(database: string, sql: string) {
   if (out.status !== 0) throw new Error(out.stderr || `psql failed (${out.status})`);
   return out.stdout.trim();
 }
+const file = (name: string) =>
+  readFileSync(path.resolve(__dirname, "../../../supabase", name), "utf8");
 const run = (sql: string) => psql(DATABASE, sql);
 
 const RUN = "00000000-0000-4000-8000-0000000000f1";
@@ -54,19 +56,15 @@ describe.skipIf(!target)("the answers of a timed section under way", () => {
          end $$;
          create table public.quiz_runs (id uuid primary key, student_id text, kind text, scope text,
            form jsonb, started_at timestamptz, completed_at timestamptz);
-         ${readFileSync(
-           path.resolve(
-             __dirname,
-             "../../../supabase/migrations/20261222208200_quiz_run_picks.sql"
-           ),
-           "utf8"
-         )}`);
+         create table public.quiz_run_responses (run_id uuid, question_id uuid);
+         ${file("migrations/20261222208200_quiz_run_picks.sql")}
+         ${file("migrations/20270101050000_picks_end_at_grading.sql")}`);
   });
   afterAll(() => {
     psql("postgres", `drop database if exists ${DATABASE} with (force)`);
   });
   beforeEach(() => {
-    run(`delete from quiz_runs;
+    run(`delete from quiz_run_responses; delete from quiz_runs;
          insert into quiz_runs values ('${RUN}', 'kid', 'time-trial', 'math', '${form()}',
                                        now() - interval '10 minutes', null)`);
   });
@@ -113,6 +111,25 @@ describe.skipIf(!target)("the answers of a timed section under way", () => {
     run("update quiz_runs set started_at = now() - interval '15 minutes 3 seconds'");
     expect(save("A", 0)).toBe("t");
     // a psql process for each step: slow on a busy machine
+  }, 30_000);
+
+  it("says no once the question is graded or handed in blank, and keeps the next module's", () => {
+    const Q2 = "00000000-0000-4000-8000-0000000000a2";
+    const both = { sections: [{ seconds: 900, questionIds: [Q1] }, { questionIds: [Q2] }] };
+    run(`update quiz_runs set form = '${form(both)}'`);
+    expect(save("A", 3)).toBe("t");
+    run(`insert into quiz_run_responses values ('${RUN}', '${Q1}')`);
+    expect(save("B", 1)).toBe("f");
+    expect(kept()).toBe("A");
+    expect(save("C", 1, { q: Q2 })).toBe("t");
+    run(`delete from quiz_run_responses;
+         update quiz_runs set form = '${form({ ...both, blank: [Q1] })}'`);
+    expect(save("B", 1)).toBe("f");
+    expect(kept()).toBe("A\nC");
+    // undone, it is as it was; and it can be run again
+    run(file("rollbacks/20270101050000_picks_end_at_grading.down.sql"));
+    expect(save("B", 1)).toBe("t");
+    run(file("migrations/20270101050000_picks_end_at_grading.sql"));
   }, 30_000);
 
   it("is for the service role only", () => {

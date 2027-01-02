@@ -81,9 +81,8 @@ vi.mock("@/lib/assembler/run-store", () => ({
   updateRun: vi.fn(),
   dailyTenDays: vi.fn(),
 }));
-vi.mock("@/lib/assembler/run-view", async (real) => ({
-  ...(await real<typeof import("@/lib/assembler/run-view")>()),
-  buildView: (run: unknown) => run,
+vi.mock("@/lib/assembler/run-draw", () => ({
+  drawRun: (run: unknown) => run,
 }));
 vi.mock("./pool72", () => ({
   pool72: vi.fn(),

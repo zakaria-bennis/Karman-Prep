@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ExamsPage as Data } from "@/lib/exams/left-to-fix";
-import type { ExamListItem } from "@/lib/exams/service";
+import type { ExamListItem } from "@/lib/exams/list-types";
 
 const actions = vi.hoisted(() => ({
   actionExamList: vi.fn(),

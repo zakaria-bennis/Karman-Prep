@@ -16,6 +16,7 @@ const booking = (o = {}) => ({
   tutor_id: "t1",
   session_id: null,
   cohort_id: null,
+  plan_tier: "private",
   status: "no_show",
   scheduled_start: "2027-01-05T20:00:00Z",
   scheduled_end: "2027-01-05T21:30:00Z",
@@ -60,6 +61,15 @@ describe("a Private session the student missed", () => {
     ]);
   });
 
+  it.each(["small_group", "group"])(
+    "never pays a class kept as a booking (%s)",
+    async (plan_tier) => {
+      has([booking({ plan_tier })]);
+      await payMissed(["b1"]);
+      expect(await read()).toEqual([]);
+    }
+  );
+
   it("uses the pay record it has, and leaves one already on its way alone", async () => {
     has([booking({ session_id: "s1" })], [session()]);
     await payMissed(["b1"]);
@@ -82,5 +92,34 @@ describe("a Private session the student missed", () => {
     );
     await payMissed(["b1"]);
     expect(await read()).toEqual([expect.objectContaining({ payout_status: "not_eligible" })]);
+  });
+
+  it("leaves no second pay behind when the booking got its session meanwhile", async () => {
+    has([booking()]);
+    const tables = { bookings, sessions, users: [{ id: "t1", hourly_rate: 40 }] };
+    h.client = memorySupabase(tables, {
+      refuses: (action, table) => {
+        if (action === "insert" && table === "sessions") bookings[0].session_id = "s1";
+        return action === "delete" && table === "sessions";
+      },
+    }).client;
+    await payMissed(["b1"]);
+    expect((await read()).filter((s) => s.payout_status === "pending")).toEqual([]);
+  });
+
+  it("is paid by the next try when the first was cut short", async () => {
+    has([booking()]);
+    let down = true;
+    const tables = { bookings, sessions, users: [{ id: "t1", hourly_rate: 40 }] };
+    h.client = memorySupabase(tables, {
+      refuses: (action, table) => down && action === "update" && table === "sessions",
+    }).client;
+    await expect(payMissed(["b1"])).rejects.toBeTruthy();
+    expect((await read()).map((s) => s.payout_status)).toEqual(["not_eligible"]);
+    down = false;
+    await payMissed(["b1"]);
+    expect(await read()).toEqual([
+      expect.objectContaining({ payout_status: "pending", payout_amount: 60 }),
+    ]);
   });
 });

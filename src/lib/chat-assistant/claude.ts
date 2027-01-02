@@ -20,6 +20,8 @@ import {
 
 export type AskAssistant = (system: string, user: string) => Promise<ChatAssistantOutput | null>;
 
+/** The longest one answer may take, both tries and the wait between them together. */
+const MOST_MS = 30_000;
 let client: Anthropic | null = null;
 
 const askClaude: AskAssistant = async (system, user) => {
@@ -28,17 +30,20 @@ const askClaude: AskAssistant = async (system, user) => {
     import("@anthropic-ai/sdk"),
     import("@anthropic-ai/sdk/helpers/zod"),
   ]);
-  client ??= new Client({ timeout: 30_000, maxRetries: 1 });
-  const response = await client.messages.parse({
-    model: CHAT_ASSISTANT_MODEL,
-    max_tokens: 4000,
-    // it thinks before answering (a worked solution has to be right); medium is this model's default
-    thinking: { type: "adaptive" },
-    output_config: { effort: "medium", format: zodOutputFormat(chatAssistantOutput) },
-    // the instructions and facts are the same for every student, so they are cached
-    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: user }],
-  });
+  client ??= new Client({ maxRetries: 1 });
+  const response = await client.messages.parse(
+    {
+      model: CHAT_ASSISTANT_MODEL,
+      max_tokens: 4000,
+      // it thinks before answering (a worked solution has to be right); medium is this model's default
+      thinking: { type: "adaptive" },
+      output_config: { effort: "medium", format: zodOutputFormat(chatAssistantOutput) },
+      // the instructions and facts are the same for every student, so they are cached
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: user }],
+    },
+    { signal: AbortSignal.timeout(MOST_MS) }
+  );
   await noteClaude("after-hours", response);
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     console.error("[chat-assistant] no answer:", response.stop_reason);

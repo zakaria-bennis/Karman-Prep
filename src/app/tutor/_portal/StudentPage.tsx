@@ -33,7 +33,9 @@ import { LastExam, MyNotes } from "./StudentPanels";
 import { Blank, TeachList, type TeachItem } from "./TeachList";
 import { dateLong, dayIn, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
+import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
+import { useAssignOpen } from "./useAssignOpen";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
 
@@ -165,7 +167,7 @@ function PlanView({
   const planned = ids(toTeach(plan).map((p) => p.skill));
   // session mode is for a Private booking; a class student's next session is the class's, which has
   // no booking, so their questions are gone through without one
-  const booking = v.track === "private" ? v.next : null;
+  const booking = v.track === "private" ? (v.ended ?? v.next?.id) : undefined;
   const questions = v.brief.queue.length > 0;
   return (
     <div className={s.columns}>
@@ -188,7 +190,7 @@ function PlanView({
             <button
               type="button"
               className={kit.go}
-              onClick={() => onGo({ student: v.clerkId, session: booking?.id ?? "review" })}
+              onClick={() => onGo({ student: v.clerkId, session: booking ?? "review" })}
             >
               {booking ? "Start session" : "Go through mistakes"}
             </button>
@@ -237,7 +239,12 @@ function PlanView({
   );
 }
 
-export default function StudentPage({
+/** One student's page is not the next one's: what is open in it is theirs. */
+export default function StudentPage(props: Parameters<typeof One>[0]) {
+  return <One key={props.clerkId} {...props} />;
+}
+
+function One({
   clerkId,
   onGo,
   statuses = false,
@@ -250,6 +257,7 @@ export default function StudentPage({
   const data = useTutor();
   const [got, again] = useStudentView(clerkId);
   const known = data.students.find((x) => x.clerkId === clerkId);
+  const assigning = useAssignOpen<string[]>(`student ${clerkId}`, []);
   const back = { label: "Students", go: () => onGo({ page: "students" }) };
 
   if (got.state === "loading")
@@ -278,7 +286,14 @@ export default function StudentPage({
       </div>
     );
   return (
-    <Open key={clerkId} v={got.view} again={again} back={back} onGo={onGo} statuses={statuses} />
+    <Open
+      v={got.view}
+      again={again}
+      back={back}
+      onGo={onGo}
+      statuses={statuses}
+      assigning={assigning}
+    />
   );
 }
 
@@ -290,15 +305,17 @@ function Open({
   back,
   onGo,
   statuses,
+  assigning,
 }: {
   v: StudentView;
   again: () => void;
   back: { label: string; go: () => void };
   onGo: Go;
   statuses: boolean;
+  assigning: ReturnType<typeof useAssignOpen<string[]>>;
 }) {
   const data = useTutor();
-  const [assign, setAssign] = useState<string[] | null>(null);
+  const refresh = useQuietRefresh();
   const [view, setView] = useState<View>(statuses ? "statuses" : "plan");
   const [add, setAdd] = useState(false);
   const plan = usePlan(v.plan, { studentClerkId: v.clerkId });
@@ -308,11 +325,12 @@ function Open({
 
   // Assign is a page of its own. A class student opens their class's list with them chosen; a
   // Private or code student opens the tutor's other students of the same kind.
-  if (assign !== null)
+  if (assigning.asked !== null)
     return (
       <Assign
         title="Assign"
-        back={{ label: v.name, go: () => setAssign(null) }}
+        back={{ label: v.name, go: assigning.close }}
+        detail={assigning.detail}
         source={
           v.cohortId
             ? { cohortId: v.cohortId }
@@ -326,7 +344,7 @@ function Open({
               }
         }
         start={v.id}
-        picked={assign}
+        picked={assigning.asked}
         onChanged={again}
       />
     );
@@ -356,7 +374,7 @@ function Open({
           note={note}
           onNote={setNote}
           onGo={onGo}
-          onAssign={setAssign}
+          onAssign={(skills) => assigning.open(skills, true)}
           onStatus={() => setView("statuses")}
           onChanged={again}
         />
@@ -364,7 +382,16 @@ function Open({
         <Skills v={v} />
       ) : (
         <>
-          {v.track === "code" && !data.readOnly && <CodeStatus v={v} onKept={again} />}
+          {v.track === "code" && !data.readOnly && (
+            <CodeStatus
+              v={v}
+              onKept={() => {
+                again();
+                // and the Statuses page lists it
+                refresh();
+              }}
+            />
+          )}
           <Statuses v={v} onGo={onGo} />
         </>
       )}

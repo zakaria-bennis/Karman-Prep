@@ -16,6 +16,29 @@ function rows(overrides: Partial<StudentFeedRows> = {}): StudentFeedRows {
 }
 
 describe("studentFeedEvents", () => {
+  it("keeps work due by the day on that very day in every zone, and says no hour", () => {
+    for (const timeZone of ["America/Los_Angeles", "Asia/Tokyo"]) {
+      const [event] = studentFeedEvents(
+        rows({
+          timeZone,
+          homework: [
+            {
+              ...{ id: "h1", title: "Slope", body: "Show your work", href: null },
+              ...{ due_at: null, due_on: "2026-11-05", context: "Period 3" },
+            },
+          ],
+        }),
+        site
+      );
+      expect(event).toMatchObject({
+        kind: "allDay",
+        date: "2026-11-05",
+        summary: "Homework due: Slope",
+        description: "Period 3\n\nShow your work",
+      });
+    }
+  });
+
   it("titles 1:1 sessions and live classes by plan tier, with stable UIDs", () => {
     const events = studentFeedEvents(
       rows({

@@ -1,8 +1,10 @@
 // Small pieces of the portal's frame, kept out of page.tsx.
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useId, useLayoutEffect } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { chat, presenceNow, store, useChat, waiting } from "./chatStore";
+import { post, type Me as ChatMe } from "./chatWire";
 import type { Plan } from "./plans";
+import { useClerkWho } from "./play/useClerkWho";
 import { useSettings } from "./settingsStore";
 import styles from "./shell.module.css";
 
@@ -53,9 +55,10 @@ export function Unread() {
   );
 }
 
-/** How many messages wait for the student, in the class chat, Announcements and their private chats; 0 when it
- *  could not be read (a mark is a nicety: Chat itself says when it didn't load). */
-export async function waitingNow(): Promise<number> {
+/** How many messages wait for the student, in the class chat, Announcements and their private chats, and what the
+ *  server then says of their chats (Me.news); null when it could not be read (a mark is a nicety: Chat itself says
+ *  when it didn't load). */
+async function waitingNow(): Promise<{ count: number; news?: string } | null> {
   const read = async <T,>(url: string) => {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -63,20 +66,30 @@ export async function waitingNow(): Promise<number> {
   };
   try {
     const [me, own] = await Promise.all([
-      read<{ unread?: { chat: number; announcements: number } }>("/api/chat/me"),
+      read<Pick<ChatMe, "news"> & { unread?: { chat: number; announcements: number } }>(
+        "/api/chat/me"
+      ),
       read<{ threads?: { unreadCount: number }[] }>("/api/chat/dm/threads"),
     ]);
     const shared = (me.unread?.chat ?? 0) + (me.unread?.announcements ?? 0);
-    return (own.threads ?? []).reduce((sum, t) => sum + t.unreadCount, shared);
+    return {
+      count: (own.threads ?? []).reduce((sum, t) => sum + t.unreadCount, shared),
+      news: me.news,
+    };
   } catch {
-    return 0;
+    return null;
   }
 }
 
+/** How often the mark is looked at again, and the least between two looks. */
+const LOOK_MS = 60_000;
+const LEAST_MS = 15_000;
+
 /** Chat begins as the plan has it (a Cohort student has every kind of chat, a Private student their
  *  tutor only), and knows whether the tutor's hours are over. */
-export function useChatPlan(plan: Plan, real = false, hasChat = false) {
+export function useChatPlan(plan: Plan, real = false, hasChat = false, page = "") {
   const { isLoaded, userId } = useAuth();
+  const { ready, who } = useClerkWho(real && hasChat);
   // before anything is painted: another account's chats, left in this tab, are let go
   useLayoutEffect(() => {
     if (isLoaded) chat.account(userId ?? null);
@@ -87,20 +100,48 @@ export function useChatPlan(plan: Plan, real = false, hasChat = false) {
     else if (plan !== "practice") chat.start(plan);
     chat.presence(presenceNow());
   }, [plan, real]);
-  // the mark on Chat's icon, before Chat has been opened: read once, when the portal has settled
+  // the mark on Chat's icon, outside Chat: counted when the portal has settled, then looked at again about once a
+  // minute, and when the page is looked at again or left for another. Each look is the one small question Chat itself
+  // asks, and the messages are counted again only when something is new (thousands of students are here at once).
+  // A browser that never loads the sign-in script is still signed in by its cookie, as in Chat itself
+  const look = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (!real || !hasChat || !isLoaded || !userId) return;
+    if (!real || !hasChat || !ready || who === null) return;
     let gone = false;
-    const wait = window.setTimeout(() => {
-      void waitingNow().then((first) => {
-        if (!gone && first && !store.get().live) store.set({ first });
-      });
+    let last = 0;
+    let news: string | undefined;
+    const elsewhere = () => !gone && !store.connected() && !store.get().inQuiz;
+    const count = async () => {
+      if (document.hidden || !elsewhere() || Date.now() - last < LEAST_MS) return;
+      last = Date.now();
+      if (news !== undefined) {
+        const said = await post<Pick<ChatMe, "news">>("/api/chat/presence", {}).catch(() => null);
+        if (!said?.ok || said.body.news === news) return;
+      }
+      const now = await waitingNow();
+      if (!now || !elsewhere()) return;
+      news = now.news;
+      store.set({ first: now.count, away: true });
+    };
+    const again = () => void count();
+    let every: number | undefined;
+    const settled = window.setTimeout(() => {
+      again();
+      look.current = again;
+      every = window.setInterval(again, LOOK_MS);
+      document.addEventListener("visibilitychange", again);
+      window.addEventListener("focus", again);
     }, 2500);
     return () => {
       gone = true;
-      window.clearTimeout(wait);
+      look.current = null;
+      window.clearTimeout(settled);
+      window.clearInterval(every);
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("focus", again);
     };
-  }, [real, hasChat, isLoaded, userId]);
+  }, [real, hasChat, ready, who]);
+  useEffect(() => look.current?.(), [page]);
 }
 
 /** Demo switches for Chat: someone writes, the tutor announces, or it is after the tutor's hours. */

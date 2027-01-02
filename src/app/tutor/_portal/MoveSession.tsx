@@ -3,22 +3,25 @@
 // Moving one of an outside tutor's own sessions, inside its sheet on Schedule: the new day and time, and
 // whether the same session in the weeks after goes with it. A time the tutor teaches at already is refused, with
 // the reason, as soon as it is picked (useFits.ts). The family is emailed at once (founder, 2026-12-30), and the
-// tutor is told who was, so nobody is left thinking someone knows.
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+// tutor is told who will be and then who was, so nobody is left thinking someone knows.
+import { useEffect, useState } from "react";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import kit from "@/components/portal-kit/kit.module.css";
 import { startOf } from "@/lib/tutor-portal/code-status";
 import { weeksBetween } from "@/lib/tutor-portal/own-session-days";
+import { CHANGED, NOT_FOUND } from "@/lib/tutor-portal/own-session-words";
 import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { actionMoveOwnSession } from "./own-session-actions";
+import { Hears } from "./Hears";
+import { say } from "./keptFocus";
 import { atOf, NewTime } from "./NewTime";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
-import { clock, dateLong, useTutor } from "./tutorData";
+import { clock, dateLong, useStudentById, useTutor } from "./tutorData";
 import { useFits, zoneHere } from "./useFits";
+import { useQuietRefresh } from "./useQuietRefresh";
 
 /** The same session, on other weeks. */
 export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) =>
@@ -30,6 +33,11 @@ export const otherWeeks = (of: TutorSession, sessions: readonly TutorSession[]) 
       x.minutes === of.minutes &&
       weeksBetween(of.start, x.start, zoneHere()) !== null
   );
+
+/** What was moved: this one, and how many of the weeks after it. */
+const movedLine = (to: string, moved: number) =>
+  `Moved to ${dateLong(to)}, ${clock(to)}.` +
+  (moved > 1 ? ` ${moved - 1} later ${moved === 2 ? "week" : "weeks"} moved too.` : "");
 
 /** Who has the new time, and who the tutor still has to tell. */
 export function toldLine({ student, parents }: Told, first: string): string {
@@ -56,14 +64,20 @@ export function MoveSession({
   /** With the new time (ISO). */
   onMoved: (to: string) => void;
 }) {
-  const router = useRouter();
+  const refresh = useQuietRefresh();
   const { sessions } = useTutor();
+  const student = useStudentById()(of.studentId);
   const [at, setAt] = useState(() => atOf(of.start));
   const [following, setFollowing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Moved: to when, who was told, and whether Zoom still says the old time. */
-  const [moved, setMoved] = useState<{ to: string; told: Told; zoomLate: boolean } | null>(null);
+  /** Moved: to when, in words, who was told, and whether Zoom still says the old time. */
+  const [moved, setMoved] = useState<{
+    to: string;
+    line: string;
+    told: Told;
+    zoomLate: boolean;
+  } | null>(null);
 
   const weekly = otherWeeks(of, sessions).some((x) => x.start > of.start);
   const to = startOf({ ...at, minutes: of.minutes });
@@ -71,12 +85,18 @@ export function MoveSession({
     sessionId: of.id,
     from: new Date(of.start).toISOString(),
     start: to,
+    picked: at.time,
     following: weekly && following,
     zone: zoneHere(),
   };
   // nothing to say while it is still at its own time
   const taken = useFits(ask && ask.start !== ask.from ? { move: ask } : null);
   const why = taken ?? error;
+  // changed on another page: the sessions are read again
+  const stale = taken === NOT_FOUND || taken === CHANGED;
+  useEffect(() => {
+    if (stale) refresh();
+  }, [stale, refresh]);
   const pick = (more: Partial<typeof at>) => {
     setError(null);
     setAt({ ...at, ...more });
@@ -88,17 +108,20 @@ export function MoveSession({
     setError(null);
     const r = await actionMoveOwnSession(ask).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "The session wasn't moved. Check your connection.");
-    router.refresh();
-    setMoved({ to: ask.start, told: r.value.told, zoomLate: r.value.zoomLate });
+    if (!r?.ok) {
+      if (r) refresh();
+      return setError(r?.error ?? "The session wasn't moved. Check your connection.");
+    }
+    refresh();
+    const line = movedLine(ask.start, r.value.moved);
+    say(line);
+    setMoved({ to: ask.start, line, told: r.value.told, zoomLate: r.value.zoomLate });
   };
 
   if (moved)
     return (
       <>
-        <Say tone="done">
-          Moved to {dateLong(moved.to)}, {clock(moved.to)}.
-        </Say>
+        <Say tone="done">{moved.line}</Say>
         <p className={s.when}>{toldLine(moved.told, first)}</p>
         {moved.zoomLate && (
           <p className={s.when}>
@@ -133,10 +156,7 @@ export function MoveSession({
           </Row>
         </div>
       )}
-      <p className={s.when}>
-        {first} and the parents get an email with the new {weekly && following ? "times" : "time"}{" "}
-        right away.
-      </p>
+      <Hears student={student} what="moved" />
       {why && <Say tone="problem">{why}</Say>}
       <div className={s.ends}>
         <button

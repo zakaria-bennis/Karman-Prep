@@ -14,10 +14,10 @@
 //    Express dashboard for the tutor (transactions, tax forms).
 // ============================================================
 
-import { revalidatePath } from "next/cache";
 import { safeAuth } from "@/lib/auth/dev-auth";
 import { VIEWING, viewingAs } from "@/lib/tutor-portal/viewing";
 import { headers } from "next/headers";
+import { onSchoolStaff } from "@/lib/tutor-pay/school-staff";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   createExpressAccount,
@@ -61,7 +61,8 @@ async function publicBaseUrl(): Promise<string> {
 // ──────────────────────────────────────────────────────────
 // Start (or resume) onboarding
 // ──────────────────────────────────────────────────────────
-export async function actionStartOnboarding(): Promise<{ url: string }> {
+/** No address for someone on a school's staff: the site pays them nothing. */
+export async function actionStartOnboarding(): Promise<{ url: string | null }> {
   // Info logs intentionally removed — they leaked Stripe account ids
   // and tutor emails into prod stdout (audit S15). Errors below still
   // surface via Sentry (server actions auto-capture unhandled throws);
@@ -69,22 +70,29 @@ export async function actionStartOnboarding(): Promise<{ url: string }> {
   // in the Sentry UI.
   const { caller, supabase } = await callerRow();
 
+  if (await onSchoolStaff(caller.id)) return { url: null };
   let accountId = caller.stripe_connect_account_id as string | null;
 
   if (!accountId) {
     accountId = await createExpressAccount({
+      userId: caller.id,
       email: caller.email!,
       firstName: caller.first_name,
       lastName: caller.last_name,
     });
 
-    const { error: dbErr } = await supabase
+    const { data: saved, error: dbErr } = await supabase
       .from("users")
       .update({ stripe_connect_account_id: accountId })
-      .eq("id", caller.id);
+      .eq("id", caller.id)
+      .is("stripe_connect_account_id", null)
+      .select("id");
     if (dbErr) {
       throw new Error(`[onboarding] save_account_failed: ${dbErr.message}`);
     }
+    // another press saved one first: that is the one
+    if (saved.length === 0) accountId = (await callerRow()).caller.stripe_connect_account_id;
+    if (!accountId) throw new Error("[onboarding] save_account_failed");
   }
 
   const baseUrl = await publicBaseUrl();
@@ -148,7 +156,6 @@ export async function actionRefreshAccountStatus(): Promise<{
     })
     .eq("id", caller.id);
 
-  revalidatePath("/tutor");
   return {
     payouts_enabled: status.payouts_enabled,
     charges_enabled: status.charges_enabled,

@@ -51,6 +51,8 @@ vi.mock("@/lib/supabase/server", () => ({
     from: (table: string) => {
       let updating = false;
       let byName = false;
+      let status: unknown;
+      const named = () => (status === undefined || m.named?.status === status ? m.named : null);
       const query = {
         insert: () => query,
         select: () => query,
@@ -61,12 +63,14 @@ vi.mock("@/lib/supabase/server", () => ({
         },
         in: async () => ({ error: null }),
         is: () => query,
+        neq: () => query,
         maybeSingle: async () => ({
-          data: table === "users" ? TUTOR : byName ? m.named : m.payout,
+          data: table === "users" ? TUTOR : byName ? named() : m.payout,
           error: null,
         }),
-        eq: (column: string) => (
+        eq: (column: string, value: unknown) => (
           (byName ||= column === "id"),
+          (status = column === "status" ? value : status),
           table === "users" && updating
             ? Promise.resolve({
                 error: m.processingError ? new Error("Synthetic processing failure") : null,
@@ -194,6 +198,14 @@ it("a second word of the same bounce opens nothing again once the founder has se
   expect(done()).toEqual([]);
   expect(m.alert).not.toHaveBeenCalled();
 });
+it("keeps the news of a payout that failed before its id was written down", async () => {
+  m.named = { ...request1, status: "pending_approval", notes: null, stripe_payout_id: null };
+  m.event = bounced;
+  expect((await POST(request())).status).toBe(200);
+  expect(done().map((w) => w.row.status ?? w.row.payout_status)).toEqual(["failed", "approved"]);
+  expect(done()[0].row.stripe_payout_id).toBe("po_1");
+});
+
 it("finds the request of a payout Stripe never answered for, by the id the payout carries", async () => {
   m.named = { ...request1, status: "failed", notes: "payout_unclear: x", stripe_payout_id: null };
   m.event = { ...bounced, type: "payout.paid" };

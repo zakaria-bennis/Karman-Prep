@@ -25,7 +25,7 @@ const plain = (s: string | null) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** The one person this guest is, or null. In a session of one student a first name alone is enough. */
+/** The one person this guest is, or null. With one student there at a time a first name alone is enough. */
 export function personOf(guest: Guest, people: readonly Person[], oneStudent: boolean) {
   const email = guest.email?.trim().toLowerCase();
   const sure = people.filter(

@@ -39,6 +39,10 @@ const WHY: Record<string, string> = {
     "A session of theirs is over and its status has not gone out, so its pay is not recorded yet. The status has to go out first.",
   missed:
     "Their student missed a session, and its pay is not recorded yet. That happens within the hour. Try again then.",
+  class:
+    "A class of theirs is over and its pay is not recorded yet. Its attendance has to be taken, and they need an hourly rate. The pay is then recorded within the hour.",
+  workshop:
+    "A workshop they led is over and its pay is not recorded yet. They have to say on their Pay page that it was held, and they need an hourly rate. If it was not held, this stops 7 days after it.",
   pay: "They are still owed pay for a session, one that was held or one the student missed. Settle it in Money first.",
   school: "They are their school's only admin. Make someone else an admin first.",
   claim: "They have a guarantee claim waiting. Decide it first.",

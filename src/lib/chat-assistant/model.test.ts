@@ -101,6 +101,16 @@ describe("the prompt", () => {
     expect(system.endsWith("FACTS GO HERE")).toBe(true);
   });
 
+  // who reads it may be in any time zone: the chat says the hour on their own clock (ChatThread.tsx)
+  it("never says at what hour the tutor is back, nor names a time zone for it", () => {
+    const hour = /\bat 9\b|9 AM and follow|in the morning/;
+    expect(FALLBACK_REPLY).toMatch(/when they are back\.$/);
+    expect(FALLBACK_REPLY).not.toMatch(/\d/);
+    expect(system).not.toMatch(hour);
+    expect(system).toMatch(/never say at what hour the tutor is back/);
+    expect(karmanFacts()).not.toMatch(/Tutors answer chat from 9/);
+  });
+
   it("teaches from a sent question's checked answer, and says so when there is none", () => {
     const sent = {
       studentFirstName: "Maya",

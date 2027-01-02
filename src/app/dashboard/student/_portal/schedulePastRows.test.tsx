@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // The past sessions on Schedule: only one with a recording opens; a missed one wears a red X where the arrow stands.
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
+const h = vi.hoisted(() => ({ only: null as string[] | null }));
+vi.mock("./session-actions", () => ({ sessionEnded: async () => null }));
 vi.mock("@/lib/recordings/actions", () => ({ openRecordingAction: vi.fn(async () => null) }));
 vi.mock("./SchedulePay", () => ({ default: () => null }));
 vi.mock("./SchedulePhoto", () => ({ default: () => null }));
@@ -41,12 +43,22 @@ vi.mock("./scheduleStore", async (load) => {
   return {
     ...real,
     schedule: { ...real.schedule, start: vi.fn() },
-    useSchedule: () => ({ account, sync: "later", fresh: [], real: false }),
+    useSchedule: () => ({
+      account: {
+        ...account,
+        sessions: account.sessions.filter((s) => h.only?.includes(s.id) ?? true),
+      },
+      sync: "later",
+      fresh: [],
+      real: false,
+    }),
   };
 });
 import Schedule from "./Schedule";
 
-it("only a session with a recording is pressed, and the calendar stays for the others", () => {
+beforeEach(() => {
+  cleanup();
+  h.only = null;
   window.matchMedia = ((media: string) => ({
     matches: true,
     media,
@@ -59,6 +71,9 @@ it("only a session with a recording is pressed, and the calendar stays for the o
     disconnect() {}
   };
   Element.prototype.scrollIntoView = vi.fn();
+});
+
+it("only a session with a recording is pressed, and the calendar stays for the others", () => {
   render(<Schedule onGo={() => {}} />);
   fireEvent.click(screen.getByRole("tab", { name: "Past" }));
   const list = within(screen.getByRole("region", { name: "Sessions" }));
@@ -72,4 +87,16 @@ it("only a session with a recording is pressed, and the calendar stays for the o
   expect(within(pane).queryByRole("button", { name: "Open Homework" })).toBeNull();
   fireEvent.click(within(rows[3]).getByRole("button"));
   expect(within(pane).getByRole("button", { name: "Open Homework" })).toBeVisible();
+});
+
+it("keeps room for a mark at the rows' end only when one of them has one", () => {
+  const ends = () => {
+    const { container } = render(<Schedule onGo={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Past" }));
+    return container.querySelectorAll("li span[aria-hidden]").length;
+  };
+  expect(ends()).toBe(4);
+  cleanup();
+  h.only = ["11", "13"];
+  expect(ends()).toBe(0);
 });

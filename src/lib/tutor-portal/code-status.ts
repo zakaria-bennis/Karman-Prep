@@ -11,8 +11,6 @@ import type { StudentView } from "./types";
 
 /** The lengths a session may have, in minutes. */
 export const LENGTHS = [30, 45, 60, 90, 120] as const;
-/** The most homework one status sets. */
-export const MOST_HOMEWORK = 3;
 
 export interface SessionTime {
   /** YYYY-MM-DD and HH:MM, as the tutor's own clock shows them. */
@@ -42,19 +40,33 @@ export function homeworkFor(
 }
 
 export interface CodeSession {
-  /** ISO. */
-  start: string;
+  /** ISO; null about no session, and then the status has no line of when it was. */
+  start: string | null;
   minutes: number;
+  /** The clock its times are told by, the family's when it is known. */
   zone: string;
+  /** The tutor's, which the day the homework is due goes by. */
+  tutorZone: string;
   taught: readonly string[];
   homework: readonly string[];
 }
 
 /** The session as the tutor's clock has it, or null while the day or the time is not one. */
 export function startOf(at: SessionTime): string | null {
+  // some browsers read a date out of an empty day and time
+  if (!at.day || !at.time) return null;
   const start = new Date(`${at.day}T${at.time}:00`);
   return Number.isNaN(start.getTime()) ? null : start.toISOString();
 }
+
+/** What stands in the way of sending a status about this time, or null. `asked`: it is about a session on the Schedule,
+ *  so it needs its day; a letter about none gives one only if the tutor does. */
+export function timeProblem(at: SessionTime, asked: boolean, now = Date.now()): string | null {
+  const start = startOf(at);
+  if (start) return Date.parse(start) > now ? NOT_YET : null;
+  return asked || at.day || at.time ? "Add the day and time of the session first." : null;
+}
+export const NOT_YET = "That day and time are still to come. Put in when the session was.";
 
 export function codeStatusInput(
   v: StudentView,
@@ -62,27 +74,25 @@ export function codeStatusInput(
   tutorName: string,
   now = Date.now()
 ): StatusInput {
+  const start = at.start ?? new Date(now).toISOString();
   return {
     first: v.first,
     tutorName,
-    start: at.start,
-    end: new Date(Date.parse(at.start) + at.minutes * 60_000).toISOString(),
+    start,
+    end: new Date(Date.parse(start) + at.minutes * 60_000).toISOString(),
     zone: at.zone,
     covered: at.taught.filter((t) => NAMES.has(t)),
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(v.next?.at ?? null, now),
-    next: v.next
-      ? {
-          start: v.next.at,
-          end: new Date(
-            Date.parse(v.next.at) + (v.next.minutes ?? at.minutes) * 60_000
-          ).toISOString(),
-        }
-      : null,
+    due: dueFor(v.code?.next?.start ?? null, now, at.tutorZone),
+    next: v.code?.next ?? null,
   };
 }
 
-export const draftCodeStatus = (...args: Parameters<typeof codeStatusInput>): Status =>
-  draftStatus(codeStatusInput(...args));
+export function draftCodeStatus(...args: Parameters<typeof codeStatusInput>): Status {
+  const draft = draftStatus(codeStatusInput(...args));
+  return args[1].start
+    ? draft
+    : { ...draft, text: draft.text.replace(/^Session Duration\n\n.*\n\n/, "") };
+}

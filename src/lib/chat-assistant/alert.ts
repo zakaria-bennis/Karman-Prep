@@ -3,6 +3,7 @@ import "server-only";
  * messages are not reaching Slack. They say where, never what. */
 import { takeAsk } from "@/lib/question-ask/limit";
 import { resend, FROM } from "@/lib/integrations/resend/client";
+import { enqueueFailedEmail } from "@/lib/integrations/resend/email-queue";
 import { sendCheckedEmail } from "@/lib/integrations/resend/send-checked-email";
 
 /** A chat message whose sender may be in danger, sent or stopped (moderation/pipeline.ts). */
@@ -41,20 +42,37 @@ export async function alertUrgent(student: string, lines: string[]): Promise<voi
     return;
   }
   const last = place?.ok && place.left === 0;
-  await sendCheckedEmail(resend, {
-    from: FROM,
-    to,
-    subject: "Urgent: a student may need help now",
-    text: [
-      ...lines,
-      ...(last
-        ? [
-            "",
-            `This is email ${ALERTS_A_DAY} about this student today. More messages like it today are not emailed: look at their account now.`,
-          ]
-        : []),
-    ].join("\n"),
-  }).catch((error: unknown) => console.error("[chat-assistant] urgent alert was not sent:", error));
+  const subject = "Urgent: a student may need help now";
+  const words = [
+    ...lines,
+    ...(last
+      ? [
+          "",
+          `This is email ${ALERTS_A_DAY} about this student today. More messages like it today are not emailed: look at their account now.`,
+        ]
+      : []),
+  ];
+  try {
+    await sendCheckedEmail(resend, { from: FROM, to, subject, text: words.join("\n") });
+  } catch (error) {
+    console.error(
+      "[chat-assistant] urgent alert was not sent, and waits to be tried again:",
+      error
+    );
+    await tryAgain(to, subject, words, error);
+  }
+}
+
+/** Into the queue of emails the provider refused: tried again within minutes, and on Today if it never goes. */
+async function tryAgain(to: string, subject: string, words: string[], error: unknown) {
+  const key = `urgent:${crypto.randomUUID()}`;
+  const mail = { subject, peek: "", title: subject, body: words.filter(Boolean) };
+  await enqueueFailedEmail({
+    kind: "mail",
+    payload: { id: "team/urgent", key, to, mail },
+    dedupeKey: `mail:${key}`,
+    error,
+  }).catch((e: unknown) => console.error("[chat-assistant] urgent alert could not wait:", e));
 }
 
 /** A class message is in Karman's chat, but its copy did not reach Slack, where a tutor may read the class.

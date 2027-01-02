@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
 import { adb } from "@/lib/admin/portal/db";
-import { rateSchema } from "@/lib/tutor-pay/rules";
+import { rateSchema } from "@/lib/tutor-pay/rate-schema";
 import { setPayNeedsApproval } from "@/lib/tutor-pay/setting";
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
@@ -75,6 +75,7 @@ const waiting = (q: ReturnType<ReturnType<typeof adb>["from"]>, admin: AdminUser
       pay_approved_by_user_id: admin.userId,
     })
     .eq("payout_status", "pending")
+    .neq("status", "cancelled")
     .is("pay_approved_at", null)
     .is("pay_held_at", null);
 
@@ -109,7 +110,8 @@ export async function approveAllPay(input: unknown): Promise<Result> {
 }
 
 /** Hold one session's pay: it cannot be approved or paid out until it is released. An approval
- *  already given is taken back. Only while the pay is still with Karman. */
+ *  already given is taken back. Only while the pay is still with Karman. Pay the site holds by itself
+ *  becomes his own hold, which the site never takes off (src/lib/tutor-pay/hold.ts). */
 export async function holdSessionPay(input: unknown): Promise<Result> {
   const v = sessionInput.safeParse(input);
   if (!v.success) return { ok: false, error: "That session was not found." };
@@ -118,12 +120,13 @@ export async function holdSessionPay(input: unknown): Promise<Result> {
       .from("sessions")
       .update({
         pay_held_at: new Date().toISOString(),
+        pay_held_for: null,
         pay_approved_at: null,
         pay_approved_by_user_id: null,
       })
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
-      .is("pay_held_at", null)
+      .or("pay_held_at.is.null,pay_held_for.not.is.null")
       .select("id");
     if (error) throw new Error(error.message);
     return data?.length
@@ -139,7 +142,7 @@ export async function releaseSessionPay(input: unknown): Promise<Result> {
   return guarded(async () => {
     const { data, error } = await adb()
       .from("sessions")
-      .update({ pay_held_at: null })
+      .update({ pay_held_at: null, pay_held_for: null })
       .eq("id", v.data.sessionId)
       .eq("payout_status", "pending")
       .not("pay_held_at", "is", null)

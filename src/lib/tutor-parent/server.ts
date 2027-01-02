@@ -15,6 +15,8 @@ import { tutorOf } from "@/lib/chat/extras";
 import { closedAmong } from "@/lib/chat/refunded";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
+import { neededOf, pagesOf } from "@/lib/tutor-portal/paged";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import {
   copyToSupport,
   isTwice,
@@ -127,6 +129,17 @@ export async function sentLately(
   ).map((r) => r.created_at);
 }
 
+/** The last message of a parent and a tutor, whoever wrote it. */
+const newestOf = async (db: UntypedAdmin, part: ReturnType<typeof partOf>) =>
+  must<(Pick<Row, "author_role" | "created_at"> & { body: string })[]>(
+    await db
+      .from(TABLE)
+      .select("author_role, body, created_at")
+      .match(part)
+      .order("created_at", { ascending: false })
+      .limit(1)
+  )[0] ?? null;
+
 export type Sent = "sent" | "no_tutor" | "too_fast" | "not_yours";
 
 /** A parent writes to the tutor. The caller has checked the parent's link to the student. */
@@ -144,22 +157,20 @@ export async function parentWrites(
   const tutor = await tutorToWrite(m.studentUserId);
   if (!tutor) return "no_tutor";
   const db = untypedAdmin();
-  const [here, support, before] = await Promise.all([
+  const part = partOf(tutor.id, { parentId: m.parentUserId, studentId: m.studentUserId });
+  const [here, support, before, newest] = await Promise.all([
     sentLately(TABLE, m.parentUserId, now),
     sentLately("family_messages", m.parentUserId, now),
     db
       .from(TABLE)
-      .select("body, created_at, support_at, kind, session_ref")
-      .eq("parent_user_id", m.parentUserId)
-      .eq("student_user_id", m.studentUserId)
-      .eq("tutor_user_id", tutor.id)
-      .eq("author_role", "parent")
+      .select("created_at, support_at, kind, session_ref")
+      .match({ ...part, author_role: "parent" })
       .order("created_at", { ascending: false })
       .limit(1),
+    newestOf(db, part),
   ]);
   const [last = null] = must<
     {
-      body: string;
       created_at: string;
       support_at: string | null;
       kind: LineKind;
@@ -168,13 +179,11 @@ export async function parentWrites(
   >(before);
   // the same words about another class are another message
   const same = last?.kind === m.kind && last.session_ref === m.sessionRef;
-  if (same && isTwice(m.body, last, now)) return "sent";
+  if (same && isTwice(m.body, "parent", newest, now)) return "sent";
   if (tooFast("parent", [...here, ...support], now)) return "too_fast";
   must(
     await db.from(TABLE).insert({
-      parent_user_id: m.parentUserId,
-      student_user_id: m.studentUserId,
-      tutor_user_id: tutor.id,
+      ...part,
       author_user_id: m.parentUserId,
       author_role: "parent",
       kind: m.kind,
@@ -257,17 +266,11 @@ export async function tutorWrites(
   if (!(await mayAnswer(tutorUserId, chat))) return "not_yours";
   const db = untypedAdmin();
   const mine = partOf(tutorUserId, chat);
-  const [lately, before] = await Promise.all([
+  const [lately, newest] = await Promise.all([
     sentLately(TABLE, tutorUserId, now),
-    db
-      .from(TABLE)
-      .select("body, created_at")
-      .match({ ...mine, author_role: "tutor" })
-      .order("created_at", { ascending: false })
-      .limit(1),
+    newestOf(db, mine),
   ]);
-  const [last = null] = must<{ body: string; created_at: string }[]>(before);
-  if (isTwice(body, last, now)) return "sent";
+  if (isTwice(body, "tutor", newest, now)) return "sent";
   if (tooFast("tutor", lately, now)) return "too_fast";
   must(
     await db
@@ -298,31 +301,28 @@ async function theirsOf(
   db: UntypedAdmin
 ): Promise<Set<string>> {
   const [seats, own, refunds] = await Promise.all([
-    db
-      .from("cohort_members")
-      .select("user_id, cohorts(tutor_user_id)")
-      .in("user_id", ids)
-      .is("left_at", null)
-      .order("joined_at", { ascending: false }),
-    db
-      .from("tutor_assignments")
-      .select("student_user_id, tutor_user_id")
-      .in("student_user_id", ids)
-      .is("ended_at", null),
+    neededOf<{ user_id: string; cohorts: One<{ tutor_user_id: string | null }> }>(ids, (some) =>
+      db
+        .from("cohort_members")
+        .select("user_id, cohorts(tutor_user_id)")
+        .in("user_id", some)
+        .is("left_at", null)
+        .order("joined_at", { ascending: false })
+    ),
+    neededOf<{ student_user_id: string; tutor_user_id: string }>(ids, (some) =>
+      db
+        .from("tutor_assignments")
+        .select("student_user_id, tutor_user_id")
+        .in("student_user_id", some)
+        .is("ended_at", null)
+    ),
     closedAmong(tutorUserId, ids),
   ]);
   const classTutor = new Map<string, string | null>();
-  for (const s of must<{ user_id: string; cohorts: One<{ tutor_user_id: string | null }> }[]>(
-    seats
-  ))
+  for (const s of seats)
     if (!classTutor.has(s.user_id))
       classTutor.set(s.user_id, pick(s.cohorts)?.tutor_user_id ?? null);
-  const ownTutor = new Map(
-    must<{ student_user_id: string; tutor_user_id: string }[]>(own).map((a) => [
-      a.student_user_id,
-      a.tutor_user_id,
-    ])
-  );
+  const ownTutor = new Map(own.map((a) => [a.student_user_id, a.tutor_user_id]));
   const theirs = new Set<string>();
   for (const id of ids) {
     const inClass = classTutor.get(id);
@@ -346,32 +346,46 @@ export async function familiesOf(
 ): Promise<TutorFamily[]> {
   if (students.length === 0) return [];
   const ids = students.map((s) => s.id);
-  const [links, theirs, rows] = await Promise.all([
-    db
-      .from("parent_student_links")
-      .select(
-        "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name, email)"
-      )
-      .in("student_user_id", ids),
-    theirsOf(tutorUserId, ids, db),
-    db
-      .from(TABLE)
-      .select(
-        "parent_user_id, student_user_id, author_role, kind, body, read_at, settled_at, created_at"
-      )
-      .eq("tutor_user_id", tutorUserId)
-      .in("student_user_id", ids)
-      .order("created_at", { ascending: false })
-      .limit(2000),
-  ]);
   type Said = Row & {
     parent_user_id: string;
     student_user_id: string;
     body: string;
     read_at: string | null;
   };
+  type Link = {
+    parent_user_id: string;
+    student_user_id: string;
+    parent: One<Omit<Named, "email">>;
+  };
+  const [links, theirs, rows] = await Promise.all([
+    neededOf<Link>(ids, (some) =>
+      db
+        .from("parent_student_links")
+        .select(
+          "parent_user_id, student_user_id, parent:users!parent_student_links_parent_user_id_fkey (first_name, last_name)"
+        )
+        .in("student_user_id", some)
+    ),
+    theirsOf(tutorUserId, ids, db),
+    // all of it: a family who wrote before the others is still on the list with what they said
+    pagesOf<Said>(
+      ids,
+      (some, from, to) =>
+        db
+          .from(TABLE)
+          .select(
+            "parent_user_id, student_user_id, author_role, kind, body, read_at, settled_at, created_at"
+          )
+          .eq("tutor_user_id", tutorUserId)
+          .in("student_user_id", some)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      { strict: true }
+    ),
+  ]);
   const said = new Map<string, Said[]>();
-  for (const r of must<Said[]>(rows)) {
+  for (const r of rows) {
     const key = `${r.parent_user_id}:${r.student_user_id}`;
     const list = said.get(key);
     if (list) list.push(r);
@@ -380,20 +394,14 @@ export async function familiesOf(
   const firsts = new Map<string, number>();
   for (const s of students) firsts.set(s.first, (firsts.get(s.first) ?? 0) + 1);
   const by = new Map(students.map((s) => [s.id, s]));
-  return must<
-    {
-      parent_user_id: string;
-      student_user_id: string;
-      parent: One<Named>;
-    }[]
-  >(links)
+  return links
     .filter((l) => theirs.has(l.student_user_id))
     .map((l): TutorFamily => {
       const s = by.get(l.student_user_id)!;
       const lines = said.get(`${l.parent_user_id}:${l.student_user_id}`) ?? [];
       return {
         parentId: l.parent_user_id,
-        parent: nameOf(pick(l.parent), "Parent"),
+        parent: fullNameOr(pick(l.parent), "Parent"),
         studentId: s.id,
         student: (firsts.get(s.first) ?? 0) > 1 ? s.name : s.first,
         last: lines[0]?.body.slice(0, 140) ?? null,
@@ -427,6 +435,7 @@ export interface SupportNote {
 }
 
 type Named = { first_name: string | null; last_name: string | null; email: string | null };
+/** As the founder reads it. */
 const nameOf = (u: Named | null, none: string) =>
   [u?.first_name, u?.last_name].filter(Boolean).join(" ") || u?.email || none;
 

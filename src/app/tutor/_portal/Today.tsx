@@ -22,12 +22,14 @@ import { Join } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
+import { PlanFailed, planFailed } from "./PlanFailed";
 import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
 import { daysFrom, useStudentById, useTutor } from "./tutorData";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
+import { useStillHeld } from "./useStillHeld";
 import s from "./today.module.css";
 import t from "./tutor.module.css";
 
@@ -47,15 +49,27 @@ export default function Today({ onGo }: { onGo: Go }) {
   const rows = useRef(new Map<string, HTMLDivElement>());
 
   const own = data.kind === "affiliate";
+  const failed = planFailed(data);
   const minute = Math.floor(now / 60_000) * 60_000;
-  const next = useMemo(
-    () => data.sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute) ?? null,
-    [data.sessions, minute]
+  const doneIds = useMemo(() => new Set(doneList.map((d) => d.id)), [doneList]);
+  /** Without those the tutor ended before their hour was over. */
+  const sessions = useMemo(
+    () => data.sessions.filter((x) => !doneIds.has(`ended ${x.id}`)),
+    [data.sessions, doneIds]
   );
+  const held = useStillHeld(sessions, now);
+  const heldIds = held.map((x) => x.id).join(" ");
+  // one still held past its end keeps the banner, until the next has begun: then it stands in the list, with its Join
+  const next = useMemo(() => {
+    const on = heldIds.split(" ");
+    const ahead = sessions.find((x) => x.status === "scheduled" && Date.parse(x.end) > minute);
+    if (ahead && Date.parse(ahead.start) <= minute) return ahead;
+    return sessions.find((x) => on.includes(x.id)) ?? ahead ?? null;
+  }, [sessions, minute, heldIds]);
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
   const rest = useMemo(
-    () => restOfToday(data.sessions, next, minute),
-    [data.sessions, next, minute]
+    () => restOfToday(sessions, next, minute, heldIds.split(" ")),
+    [sessions, next, minute, heldIds]
   );
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
@@ -65,7 +79,6 @@ export default function Today({ onGo }: { onGo: Go }) {
   const readClasses = useMemo(() => (next?.cohortId ? [next.cohortId] : []), [next]);
   const found = useFindings(readStudents, readClasses);
   const connections = useConnections().all;
-  const doneIds = new Set(doneList.map((d) => d.id));
   const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
 
   if (!mounted)
@@ -116,15 +129,12 @@ export default function Today({ onGo }: { onGo: Go }) {
 
   const start = (task: Task) => {
     switch (task.kind) {
-      case "attend": {
-        const k = data.classes.find((c) => c.id === task.session.cohortId);
-        return setAttend({
-          id: task.session.id,
-          start: task.session.start,
-          name: task.session.who,
-          members: data.students.filter((x) => k?.memberIds.includes(x.id)),
-        });
-      }
+      case "attend":
+      case "owed":
+        return setAttend(task.session);
+      case "workshop":
+        // the press that says so is beside its pay
+        return onGo({ page: "pay" });
       case "status":
         return onGo(
           task.session.kind === "own"
@@ -193,6 +203,8 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
           <h2 id="most-urgent">Most urgent</h2>
+          {/* above the work, which goes on until the plan stops */}
+          {failed && <PlanFailed />}
           {planOff(data) ? (
             // nothing here can be done while it is off, so its lines are not listed
             <PlanOff
@@ -204,7 +216,7 @@ export default function Today({ onGo }: { onGo: Go }) {
           ) : tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
-              bright={!data.readOnly}
+              bright={!data.readOnly && !failed}
               now={minute}
               busy={busy}
               problem={problem}
@@ -217,7 +229,7 @@ export default function Today({ onGo }: { onGo: Go }) {
                 else rows.current.delete(id);
               }}
             />
-          ) : data.students.length === 0 ? (
+          ) : failed ? null : data.students.length === 0 ? (
             <Empty
               title="No students yet"
               line={
@@ -255,7 +267,10 @@ export default function Today({ onGo }: { onGo: Go }) {
           <h2 id="sessions">Sessions</h2>
           <TodaySessions
             rest={rest}
-            nextIsToday={!!next && daysFrom(next.start, minute) <= 0}
+            anyToday={
+              (!!next && daysFrom(next.start, minute) <= 0) ||
+              sessions.some((x) => daysFrom(x.start, minute) === 0)
+            }
             onGo={onGo}
             skillOf={(x) => teach(x)?.[0]?.name}
           />
@@ -266,7 +281,7 @@ export default function Today({ onGo }: { onGo: Go }) {
         readOnly={data.readOnly}
         onClose={() => setAttend(null)}
         onSaved={() => {
-          const task = tasks.find((x) => x.kind === "attend" && x.session.id === attend?.id);
+          const task = tasks.find((x) => x.id === `attend ${attend?.id}`);
           if (task) complete(task);
         }}
       />

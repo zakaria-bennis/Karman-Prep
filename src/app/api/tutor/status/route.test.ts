@@ -109,6 +109,23 @@ describe("refusals", () => {
     nothing();
   });
 
+  it("a draft for a session that has not begun, and not for one begun some minutes early", async () => {
+    const from = (min: number) => ({
+      ...booking,
+      start: new Date(Date.now() + min * 60_000).toISOString(),
+      end: new Date(Date.now() + (min + 60) * 60_000).toISOString(),
+    });
+    m.owns.mockResolvedValue(from(7 * 24 * 60));
+    expect(await ask(draft)).toMatchObject({
+      ok: false,
+      error: "The status is written once the session has begun.",
+    });
+    nothing();
+    m.owns.mockResolvedValue(from(9));
+    m.build.mockResolvedValue({ text: "Written." });
+    expect((await ask(draft)).ok).toBe(true);
+  });
+
   it("changes nothing while an admin only views as the tutor", async () => {
     m.writer.mockResolvedValue("You're viewing as this tutor, so nothing can be changed.");
     expect((await ask(zoom)).error).toMatch(/viewing/);

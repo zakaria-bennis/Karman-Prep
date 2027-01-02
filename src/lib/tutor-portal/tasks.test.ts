@@ -53,6 +53,12 @@ const empty = {
 };
 
 describe("today's tasks", () => {
+  it("asks for an outside tutor's status for as long as Statuses lists it", () => {
+    const own = (id: string, days: number) => session(id, -24 * days, { kind: "own" });
+    const data = { ...empty, sessions: [own("ten", 10), own("old", 15)] };
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["status ten"]);
+  });
+
   it("asks for attendance once a class has begun, until someone is marked", () => {
     const data = {
       ...empty,
@@ -65,6 +71,45 @@ describe("today's tasks", () => {
       ],
     };
     expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["attend past"]);
+  });
+
+  it("asks once for every class whose pay waits for its attendance, however old", () => {
+    const row = (id: string, hours: number, attend = true) => ({
+      ...{ id, bookingId: null, who: "Saturday", start: at(hours), hours: 1, amount: null },
+      ...{ step: "none" as const, missed: false, attend },
+    });
+    const data = {
+      ...empty,
+      classes: [{ id: "k", name: "Saturday", memberIds: ["ada"], status: "active" }],
+      sessions: [
+        session("past", -20, { kind: "class", cohortId: "k" }),
+        session("old", -300, { kind: "class", cohortId: "k" }),
+      ],
+      pay: {
+        rate: 50,
+        payouts: null,
+        rows: [row("past", -20), row("old", -300), row("older", -900), row("taken", -950, false)],
+      },
+    };
+    expect(tasksOf(data, NOW).map((t) => [t.kind, t.id])).toEqual([
+      ["attend", "attend past"],
+      ["owed", "attend old"],
+      ["owed", "attend older"],
+    ]);
+  });
+
+  it("asks for the word that a workshop was held for as long as its pay waits for it", () => {
+    const row = (id: string, more = {}) => ({
+      ...{ id, bookingId: null, who: `Workshop: ${id}`, start: at(-50), hours: 1, amount: null },
+      ...{ step: "none" as const, missed: false, ...more },
+    });
+    const rows = [row("waits", { sayHeld: true }), row("said")];
+    const data = {
+      ...empty,
+      sessions: [session("late", -30)],
+      pay: { rate: 50, payouts: null, rows },
+    };
+    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["workshop waits", "status late"]);
   });
 
   it("asks for the status owed soonest first, and never for a session nobody came to", () => {
@@ -168,10 +213,35 @@ describe("today's tasks", () => {
 
 describe("the day homework is due", () => {
   it("is the next session's day, never today, and a week out without one", () => {
-    expect(dueFor(at(30), NOW)).toBe("2026-12-15");
-    expect(dueFor(at(3), NOW)).toBe("2026-12-21");
-    expect(dueFor(at(24 * 20), NOW)).toBe("2026-12-21");
-    expect(dueFor(null, NOW)).toBe("2026-12-21");
+    const noon = Date.parse("2026-12-14T18:00:00Z");
+    const due = (hours: number | null) =>
+      dueFor(
+        hours === null ? null : new Date(noon + hours * 3_600_000).toISOString(),
+        noon,
+        "America/Chicago"
+      );
+    expect([30, 3, 24 * 20, null].map(due)).toEqual([
+      "2026-12-15",
+      "2026-12-21",
+      "2026-12-21",
+      "2026-12-21",
+    ]);
+  });
+
+  it("is the tutor's day, whatever clock the machine is on", () => {
+    // Tuesday at 7 pm in Chicago, already Wednesday in UTC
+    const evening = "2027-01-06T01:00:00Z";
+    const now = Date.parse("2027-01-03T23:00:00Z");
+    expect(dueFor(evening, now, "America/Chicago")).toBe("2027-01-05");
+    expect(dueFor(evening, now, "Asia/Tokyo")).toBe("2027-01-06");
+    // a zone that is a machine's own says nothing of where they are
+    expect(dueFor(evening, now, "UTC")).toBe("2027-01-05");
+    // the same evening is today, so it is a week out
+    expect(dueFor(evening, Date.parse("2027-01-06T00:30:00Z"), "America/Chicago")).toBe(
+      "2027-01-12"
+    );
+    // 11:30 pm the week the clocks go forward: still seven days
+    expect(dueFor(null, Date.parse("2027-03-10T05:30:00Z"), "America/Chicago")).toBe("2027-03-16");
   });
 
   it("puts a connection that stopped working after the sessions' own work, and leaves out one only unsure", () => {

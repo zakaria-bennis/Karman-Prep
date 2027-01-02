@@ -33,3 +33,6 @@ export function tierLabelOf(value: string): string {
  *  database constraint `cohort_size_within_tier_cap` (migration
  *  20261108120000) must match. */
 export const COHORT_CAP = MARCH_PROGRAM.paidSeats;
+
+/** Most students any class may hold: the weekly live session (tier "group"). The same constraint says it. */
+export const LARGEST_CLASS = 250;

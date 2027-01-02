@@ -14,6 +14,8 @@ const marked = () => !!(window.history.state as Record<string, unknown> | null)?
 let here: string | null = null;
 /** On the way back over the step of a quiz that was closed. */
 let leaving = false;
+/** What was pressed meanwhile. */
+const next: (() => void)[] = [];
 /** What is up, the one on top last: Back closes that one alone. */
 const stack: object[] = [];
 /** The way back waits a moment: another quiz may open at once (or React may run an effect twice), and takes the
@@ -48,11 +50,19 @@ function stepOff() {
     leaving = false;
     scrolls();
     if (stack.length) stand(); // another quiz opened on the way
+    for (const then of next.splice(0)) then();
   };
   window.addEventListener("popstate", off, true);
-  // a browser that never went must not keep the next Back from being heard
-  const late = setTimeout(off, 1000);
+  // a browser that never went must not keep the next Back from being heard; a busy one takes seconds
+  const late = setTimeout(off, 5000);
   window.history.back();
+}
+
+/** Whether the browser is on its way back over a step; `then` runs once it is there. An address written meanwhile is
+ *  one the browser goes back from: the page pressed right after a box closed opened, and was gone again. */
+export function steppingOff(then: () => void): boolean {
+  if (leaving) next.push(then);
+  return leaving;
 }
 
 /** The longest `afterTheWayBack` waits: a quiz opened right after this one keeps its step, and none is taken back. */

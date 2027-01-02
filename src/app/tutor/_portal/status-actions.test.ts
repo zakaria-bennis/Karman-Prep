@@ -97,6 +97,9 @@ beforeEach(() => {
   vi.mocked(ownsBooking).mockResolvedValue(null);
 });
 
+/** A real one: a meeting's number has 9 to 11 digits. */
+const ZOOM = "https://us02web.zoom.us/j/12345678901";
+
 describe("refusals", () => {
   it("refuses everyone who is not a tutor", async () => {
     vi.mocked(tutorCaller).mockResolvedValue(null);
@@ -106,7 +109,7 @@ describe("refusals", () => {
       actionSendMissed({ bookingId: ID, email: "sam@example.com" }),
       actionStartLink({ bookingId: ID }),
       actionSavePlan(plan),
-      actionSaveZoomLink({ link: "https://us02web.zoom.us/j/123" }),
+      actionSaveZoomLink({ link: ZOOM }),
       actionSaveFirefliesKey({ key: "ff-0123456789" }),
       actionTutorLinks(),
       actionUnlink({ service: "mail" }),
@@ -122,7 +125,7 @@ describe("refusals", () => {
     const results = await Promise.all([
       actionSendStatus(status),
       actionSavePlan(plan),
-      actionSaveZoomLink({ link: "https://zoom.us/j/123" }),
+      actionSaveZoomLink({ link: ZOOM }),
       actionUnlink({ service: "zoom" }),
     ]);
     for (const r of results)
@@ -177,6 +180,7 @@ describe("refusals", () => {
       expect(await actionSendStatus(status)).toEqual({
         ok: false,
         error: "This session wasn't held, so it has no status.",
+        over: "off",
       });
     }
     nothingWritten();
@@ -184,7 +188,7 @@ describe("refusals", () => {
 
   it("keeps an outside tutor's own Zoom link, but not a notetaker's key", async () => {
     vi.mocked(tutorWriter).mockResolvedValue({ ...tutor, kind: "affiliate" });
-    expect((await actionSaveZoomLink({ link: "https://zoom.us/j/1" })).ok).toBe(true);
+    expect((await actionSaveZoomLink({ link: ZOOM })).ok).toBe(true);
     expect(writes.upsert).toHaveBeenCalledOnce();
     writes.upsert.mockClear();
     expect((await actionSaveFirefliesKey({ key: "ff-0123456789" })).ok).toBe(false);
@@ -201,14 +205,14 @@ describe("refusals", () => {
     });
     vi.mocked(mayTeach).mockResolvedValue(true);
     const results = await Promise.all([
-      actionSendStatus({ ...status, text: "too short" }),
+      actionSendStatus({ ...status, text: "  \n " }),
       actionSendStatus({ ...status, via: [] }),
       actionSavePlan({ studentClerkId: "s1", cohortId: ID, items: [] }),
       actionSavePlan({
         studentClerkId: "s1",
         items: Array.from({ length: 9 }, (_, i) => ({ skill: `S${i}`, why: "", covered: false })),
       }),
-      actionSaveZoomLink({ link: "http://zoom.us/j/1" }),
+      actionSaveZoomLink({ link: "https://zoom.us/j/1" }),
       actionSaveZoomLink({ link: "https://evil.example.com/zoom.us" }),
       actionSaveFirefliesKey({ key: "x" }),
     ]);
@@ -235,15 +239,19 @@ describe("the send paths", () => {
     vi.mocked(sendStatus).mockResolvedValue({ ok: true, sent: ["portal", "chat"] });
     expect(await actionSendStatus(status)).toEqual({
       ok: true,
-      value: { sent: ["portal", "chat"], missed: [] },
+      value: { sent: ["portal", "chat"], missed: [], homework: null },
     });
     expect(sendStatus).toHaveBeenCalledWith(
       tutor,
       ID,
       expect.objectContaining({ studentId: ID }),
       { subject: status.subject, text: status.text },
-      ["portal", "chat"]
+      ["portal", "chat"],
+      expect.anything(),
+      null
     );
+    // a tutor may be brief
+    expect((await actionSendStatus({ ...status, text: "Maya did well." })).ok).toBe(true);
     expect((await actionSendMissed({ bookingId: ID, email: "sam@example.com" })).ok).toBe(true);
     expect(sendMissed).toHaveBeenCalledWith(tutor, ID, ID, "sam@example.com");
   });

@@ -1,11 +1,12 @@
 // Gives homework to one student, several or a class. Server only; the caller has checked the tutor may set
 // work for everyone in `to`. A student who cannot take a piece is left out of that piece and told apart
 // (`left`), and the others still get it. `send` names one press of Assign: every row's id is made from it, so
-// the same press arriving twice writes each row once. Work a student already has open for the same day
-// (a second class, another tab) is not given again.
+// the same press arriving twice writes each row once, due on the later one's day. Work a student already has
+// open, whatever day it is due (a second class, another tab), is not given again, as on Assign all.
 import "server-only";
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readByIds } from "@/lib/db/read-all";
 import { examName, examOrder, isPlacement } from "@/lib/exams/placement";
 import { examsOnPlan } from "@/lib/exams/plan-exams";
 import { formNumbers } from "@/lib/exams/store";
@@ -18,7 +19,7 @@ import {
   MISTAKE_HOMEWORK,
 } from "@/lib/play/mistake-homework";
 import { countMistakesOf } from "@/lib/play/server/mistake-homework";
-import { skill72 } from "@/lib/skills/ids72";
+import { skill72, SKILLS72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import { finishedSets } from "./finished-sets";
 import type { Given, Got, Left } from "./give-words";
@@ -37,12 +38,17 @@ export type GiveWork = {
 };
 type Piece = { kind: string; target_id: string | null; exam_form: number | null; title: string };
 
-/** The id a row has for this press of Assign, this student and this piece. */
-function rowId(parts: readonly (string | number | null)[]): string {
+/** One id for the same parts: a row's, for this press of Assign, this student and this piece. */
+export function rowId(parts: readonly (string | number | null)[]): string {
   const hex = createHash("sha256").update(parts.join("|")).digest("hex");
   const variant = ((parseInt(hex[16], 16) & 3) | 8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
+
+const read = <T>({ data, error }: { data: unknown; error: unknown }): T[] => {
+  if (error) throw error;
+  return (data ?? []) as T[];
+};
 
 /** Who cannot take this exam, and why. Null when it could not be read: nothing is assigned then, rather than
  *  an exam already taken. A class takes its exam together, whatever each one's plan. */
@@ -53,14 +59,17 @@ async function examLeft(
 ): Promise<Left[] | null> {
   const [forms, sat, limits] = await Promise.all([
     formNumbers().then(examOrder),
-    db()
-      .from("exam_sittings")
-      .select("student_id, form")
-      .eq("form", form)
-      .in(
-        "student_id",
-        to.map((p) => p.clerkId)
-      ),
+    readByIds(
+      to.map((p) => p.clerkId),
+      async (some) =>
+        read<{ student_id: string }>(
+          await db()
+            .from("exam_sittings")
+            .select("student_id, form")
+            .eq("form", form)
+            .in("student_id", some)
+        )
+    ).catch(() => null),
     Promise.all(
       to.map((p) =>
         together
@@ -72,8 +81,8 @@ async function examLeft(
       )
     ),
   ]);
-  if (sat.error) return null;
-  const took = new Set(((sat.data ?? []) as { student_id: string }[]).map((x) => x.student_id));
+  if (!sat) return null;
+  const took = new Set(sat.map((x) => x.student_id));
   return to.flatMap(({ clerkId }, i) => {
     const why = cannotAssign({
       form,
@@ -88,31 +97,32 @@ async function examLeft(
 }
 
 type Row = Piece & { id: string; student_user_id: string; due_on: string };
-const same = (r: Omit<Row, "id">) => [r.student_user_id, r.kind, r.target_id, r.due_on].join("|");
+const same = (r: Omit<Row, "id" | "due_on">) => [r.student_user_id, r.kind, r.target_id].join("|");
 
-/** The work these students still have open that this would only repeat: same student, same work, same day.
- *  An exam is not among it: choosing one takes the earlier one back. Rows of this very press are not either. */
+/** The work these students still have open that this would only repeat: same student, same work, whatever
+ *  day it is due. An exam is not among it: choosing one takes the earlier one back. Rows of this very press are not either. */
 async function alreadyOpen(
   to: readonly GiveTo[],
   rows: readonly Row[]
 ): Promise<Set<string> | null> {
   const asked = rows.filter((r) => r.exam_form === null);
   if (!asked.length) return new Set();
-  const { data, error } = await db()
-    .from("tutor_homework")
-    .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
-    .in(
-      "student_user_id",
-      to.map((p) => p.id)
-    )
-    .eq("due_on", asked[0].due_on)
-    .eq("status", "assigned");
-  if (error) return null;
+  const due = await readByIds(
+    to.map((p) => p.id),
+    async (some) =>
+      read<Row & { created_at: string }>(
+        await db()
+          .from("tutor_homework")
+          .select("id, student_user_id, kind, target_id, exam_form, title, due_on, created_at")
+          .in("student_user_id", some)
+          .in("target_id", [...new Set(asked.map((r) => r.target_id!))])
+          .eq("status", "assigned")
+      )
+  ).catch(() => null);
+  if (!due) return null;
   const wanted = new Set(asked.map(same));
   const ours = new Set(rows.map((r) => r.id));
-  const open = ((data ?? []) as (Row & { created_at: string })[]).filter(
-    (h) => wanted.has(same(h)) && !ours.has(h.id)
-  );
+  const open = due.filter((h) => wanted.has(same(h)) && !ours.has(h.id));
   if (!open.length) return new Set();
   // a skill's homework is finished by its set, not by a mark on the row: finished work can be set again
   const clerkOf = new Map(to.map((p) => [p.id, p.clerkId]));
@@ -130,6 +140,26 @@ async function alreadyOpen(
           )
       )
       .map(same)
+  );
+}
+
+/** Given by an earlier arrival of the same press: pressed again, it is due on the day asked now, and one taken back
+ *  since is given again. */
+async function giveAgain(ids: readonly string[], due_on: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const back = { status: "assigned", cancelled_at: null, updated_at: now, due_on };
+  return readByIds(ids, async (some) =>
+    read(
+      await db()
+        .from("tutor_homework")
+        .update(back)
+        .in("id", some)
+        .neq("status", "completed")
+        .select("id")
+    )
+  ).then(
+    () => true,
+    () => false
   );
 }
 
@@ -204,22 +234,33 @@ async function karmanExamLeft(to: readonly GiveTo[]): Promise<Left[] | null> {
 
 /** Takes back the exam chosen before, so a student has one chosen exam at a time. */
 async function takeBackOlder(students: readonly string[], keep: ReadonlySet<string>) {
-  const { data, error } = await db()
-    .from("tutor_homework")
-    .select("id")
-    .in("student_user_id", [...students])
-    .eq("status", "assigned")
-    .not("exam_form", "is", null);
-  if (error) return false;
-  const older = ((data ?? []) as { id: string }[]).map((h) => h.id).filter((id) => !keep.has(id));
-  if (!older.length) return true;
   const now = new Date().toISOString();
-  const { error: kept } = await db()
-    .from("tutor_homework")
-    .update({ status: "cancelled", cancelled_at: now, updated_at: now })
-    .in("id", older)
-    .eq("status", "assigned");
-  return !kept;
+  try {
+    const open = await readByIds(students, async (some) =>
+      read<{ id: string }>(
+        await db()
+          .from("tutor_homework")
+          .select("id")
+          .in("student_user_id", some)
+          .eq("status", "assigned")
+          .not("exam_form", "is", null)
+      )
+    );
+    await readByIds(
+      open.map((h) => h.id).filter((id) => !keep.has(id)),
+      async (some) =>
+        read(
+          await db()
+            .from("tutor_homework")
+            .update({ status: "cancelled", cancelled_at: now, updated_at: now })
+            .in("id", some)
+            .eq("status", "assigned")
+        )
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Null when it was not saved. */
@@ -293,7 +334,7 @@ export async function giveHomework({
       ...(mistakes && !noMistake.has(p.clerkId) ? [mistakes] : []),
       ...skills,
     ].map((piece) => ({
-      id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form, dueOn]),
+      id: rowId([by, send, p.id, piece.kind, piece.target_id, piece.exam_form]),
       student_user_id: p.id,
       ...piece,
       due_on: dueOn,
@@ -317,10 +358,19 @@ export async function giveHomework({
     else for (const r of held) left.push({ clerkId: p.clerkId, why: "has", piece: keyOf(r) });
   }
   if (!rows.length) return { given: 0, got, left };
-  const { error } = await db()
+  const { data: made, error } = await db()
     .from("tutor_homework")
-    .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    .upsert(rows, { onConflict: "id", ignoreDuplicates: true })
+    .select("id");
   if (error) return null;
+  const now = new Set((made as { id: string }[]).map((r) => r.id));
+  if (
+    !(await giveAgain(
+      rows.map((r) => r.id).filter((id) => !now.has(id)),
+      dueOn
+    ))
+  )
+    return null;
   const withExam = rows.filter((r) => r.exam_form !== null);
   if (
     withExam.length &&
@@ -331,4 +381,39 @@ export async function giveHomework({
   )
     return null;
   return { given: gets.size, got, left };
+}
+
+/** One press giving one student skills, whatever skills and day it has each time it is pressed. */
+export interface Press {
+  by: string;
+  /** users.id */
+  to: string;
+  send: string;
+}
+const rowsOf = ({ by, to, send }: Press) =>
+  SKILLS72.map((k) => rowId([by, send, to, "skill_practice", k.id, null]));
+
+/** What this press gave already and was not taken back, when it is pressed again. Null when it could not be read. */
+export async function givenByPress(press: Press): Promise<Row[] | null> {
+  const { data, error } = await db()
+    .from("tutor_homework")
+    .select("*")
+    .in("id", rowsOf(press))
+    .neq("status", "cancelled");
+  return error ? null : ((data ?? []) as Row[]);
+}
+
+/** Leaves of a press only these, as they were: the rest went with a status that was not sent, or that says other
+ *  homework now. */
+export async function takeBackPress(press: Press, keep: readonly Row[] = []): Promise<boolean> {
+  const ids = rowsOf(press).filter((id) => !keep.some((r) => r.id === id));
+  const { error } = await db().from("tutor_homework").delete().in("id", ids);
+  const back = keep.length
+    ? await db()
+        .from("tutor_homework")
+        .upsert([...keep], { onConflict: "id" })
+    : { error: null };
+  const wrong = error ?? back.error;
+  if (wrong) console.error("[homework] not taken back:", wrong.message);
+  return !wrong;
 }

@@ -4,7 +4,7 @@ import { predictionOf, scoredExams } from "@/lib/portal/predicted";
 import { daysOfExams } from "@/lib/pro-guarantee/store";
 import type { FormItems, SittingPlan } from "./plan";
 import { EXAM_COINS, type ExamResult } from "./result";
-import type { Access } from "./service";
+import type { Access } from "./list-types";
 import type { SittingRecord } from "./store";
 
 // What an exam says about itself is true: it is dated when it ended, its ending holds the predicted score

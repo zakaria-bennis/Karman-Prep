@@ -2,12 +2,13 @@
 // The email to the parents says what was taught only when Zoom's transcript wrote it. With none it leaves that out,
 // whatever was planned or ticked, and says why, with the way to put it right.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./actions", () => ({ actionAssign: vi.fn(async () => ({ ok: true, value: 1 })) }));
+vi.mock("./own-session-actions", () => ({}));
 vi.mock("./code-status-actions", () => ({
   actionKeepCodeStatus: vi.fn(async () => ({ ok: true })),
   actionReopenCodeStatus: vi.fn(async () => ({ ok: true })),
@@ -21,7 +22,7 @@ vi.mock("./tutorData", async (real) => ({
 }));
 
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { skillTitle } from "@/lib/tutor-portal/status";
+import { nextSentence, skillTitle, timeRange } from "@/lib/tutor-portal/status";
 import { actionAssign } from "./actions";
 import { askOwnStatus } from "./askStatus";
 import {
@@ -31,6 +32,7 @@ import {
   actionSendCodeStatus,
 } from "./code-status-actions";
 import { CodeStatus } from "./CodeStatus";
+import { zoneHere } from "./useFits";
 
 const [A, B] = SKILLS72.map((k) => k.name);
 type Props = ComponentProps<typeof CodeStatus>;
@@ -44,6 +46,7 @@ const student = (gap: string | null, held: object[] = []) =>
       { skill: B, why: "", covered: false },
     ],
     homework: [],
+    notes: [],
     exam: null,
     next: null,
     findings: null,
@@ -51,7 +54,12 @@ const student = (gap: string | null, held: object[] = []) =>
     code: { held, parentEmail: null, zoom: false, gap },
   }) as unknown as Props["v"];
 
-afterEach(cleanup);
+const seen = vi.fn();
+window.HTMLElement.prototype.scrollIntoView = seen;
+afterEach(() => {
+  cleanup();
+  seen.mockClear();
+});
 
 const words = () => (screen.getByRole("textbox", { name: "Status" }) as HTMLTextAreaElement).value;
 
@@ -115,6 +123,7 @@ it("keeps what the tutor changes as they type, and as they leave, and opens with
     sessionId: held.id,
     text: "Ken did well.",
     homework: [],
+    next: null,
     mark: { by: expect.any(String), n: expect.any(Number) },
     seen: null,
   });
@@ -143,14 +152,20 @@ it("opens a sent one as the words that went out, with nothing to send", () => {
 });
 
 it("once sent, shows what went and leaves no Send", async () => {
-  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: undefined });
+  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: null });
   const v = student(null, [one({ draft: { text: "Ken did well.", homework: [] } })]);
   v.code!.sends = true;
   v.code!.parentEmail = "dana@example.invalid";
   const onKept = vi.fn();
   render(<CodeStatus v={v} onKept={onKept} />);
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  expect(await screen.findByText("Sent to dana@example.invalid.")).toBeInTheDocument();
+  const word = await screen.findByText("Sent to dana@example.invalid.");
+  // on a phone the words are screens long: what happened stands over them, and is brought into sight
+  const sent = screen.getByRole("textbox", { name: "Status" });
+  expect(word.compareDocumentPosition(sent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(seen).toHaveBeenCalledOnce();
+  // and the keyboard, whose button is gone, is there too
+  expect(screen.getByRole("heading", { name: "What Ken's parents were told" })).toHaveFocus();
   expect(words()).toBe("Ken did well.");
   expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
   expect(onKept).toHaveBeenCalled();
@@ -189,8 +204,9 @@ const homework = (skill: string, due = "") =>
   `Ken did well.\n\nFor homework, Ken was assigned a practice set on ${skillTitle(skill)} in the Karman portal${due}.`;
 
 it("sets the homework the email names, whatever fits the week by then", async () => {
-  vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: undefined });
-  vi.mocked(actionAssign).mockClear();
+  vi.mocked(actionSendCodeStatus)
+    .mockClear()
+    .mockResolvedValue({ ok: true, value: { value: 1 } });
   // kept before the ticks were kept with the words
   const draft = { text: homework(B, ", due Friday, December 1"), homework: [A], by: "x", n: 1 };
   const v = student(null, [one({ draft })]);
@@ -201,8 +217,10 @@ it("sets the homework the email names, whatever fits the week by then", async ()
   const said = words();
   expect(said).toContain(skillTitle(B));
   fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
-  await screen.findByText(/Sent to/);
-  const { skillIds, dueOn } = vi.mocked(actionAssign).mock.calls[0][0];
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  // and it stays said
+  expect(screen.getByText("Sent to dana@example.invalid. The homework is set.")).toBeVisible();
+  const { skillIds, dueOn } = vi.mocked(actionSendCodeStatus).mock.calls[0][0].homework!;
   expect(skillIds).toEqual([SKILLS72.find((k) => k.name === B)!.id]);
   // the day it is due is the one the email says, and not one long gone
   const day = new Date(`${dueOn}T12:00:00`).toLocaleDateString("en-US", {
@@ -262,8 +280,8 @@ const sending = (draft: object, more = {}) => {
 };
 const ids = (...names: string[]) => names.map((n) => SKILLS72.find((k) => k.name === n)!.id);
 
-it("sets the homework again when the words name another since, and only then", async () => {
-  vi.mocked(actionAssign).mockClear();
+it("asks for the homework the words name each time it is sent, until it goes", async () => {
+  for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
   vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: false, error: "It didn't send." });
   render(
     <CodeStatus
@@ -271,20 +289,19 @@ it("sets the homework again when the words name another since, and only then", a
       onKept={() => {}}
     />
   );
-  const press = async (name: string) => {
-    fireEvent.click(screen.getByRole("button", { name }));
+  const press = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Send and set homework" }));
     await vi.waitFor(() => expect(box()).not.toHaveAttribute("readonly"));
   };
-  await press("Send and set homework");
-  await press("Send");
-  expect(actionAssign).toHaveBeenCalledOnce();
-  type(homework(B));
-  await press("Send and set homework");
+  await press();
+  await press();
   type(homework(B, ", due December 1"));
-  await press("Send and set homework");
-  const asked = vi.mocked(actionAssign).mock.calls.map(([a]) => a);
-  expect(asked.map((a) => a.skillIds)).toEqual([ids(A), ids(B), ids(B)]);
+  await press();
+  const asked = vi.mocked(actionSendCodeStatus).mock.calls.map(([a]) => a.homework!);
+  expect(asked.map((a) => a.skillIds)).toEqual([ids(A), ids(A), ids(B)]);
   expect(asked[2].dueOn).toMatch(/-12-01$/);
+  // never by itself: the email may not go
+  expect(actionAssign).not.toHaveBeenCalled();
 });
 
 it("keeps words that name four skills, and says three is the most before it sends", async () => {
@@ -330,12 +347,34 @@ it("sends nothing when the words couldn't be kept", async () => {
   for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
   vi.mocked(actionKeepCodeDraft).mockResolvedValueOnce({ ok: false, error: "Not kept." });
   render(
-    <CodeStatus v={sending({ text: "Hi.", homework: [A], by: "x", n: 1 })} onKept={() => {}} />
+    <CodeStatus
+      v={sending({ text: homework(A), homework: [A], by: "x", n: 1 })}
+      onKept={() => {}}
+    />
   );
   fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
-  expect(await screen.findByText("Not kept.")).toBeInTheDocument();
+  expect(await screen.findByText("This status wasn't sent. Not kept.")).toBeInTheDocument();
   expect(actionAssign).not.toHaveBeenCalled();
   expect(actionSendCodeStatus).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Send and set homework", "This status wasn't sent."],
+  ["Open in my email", "Your email wasn't opened, and nothing was sent."],
+  ["Copy it", "Only the words were copied. No homework was set."],
+])("says what didn't happen when %s is pressed with the connection gone", async (press, tells) => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+  vi.mocked(actionSendCodeStatus).mockClear();
+  vi.mocked(actionKeepCodeDraft).mockRejectedValueOnce(new Error("offline"));
+  const v = student(null, [one({ written: `Ken worked on circles. ${homework(A)}` })]);
+  Object.assign(v.code!, { sends: true, parentEmail: "pat@example.com" });
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: press }));
+  expect(
+    await screen.findByText(`${tells} Your changes weren't kept. Try again.`)
+  ).toBeInTheDocument();
+  expect(actionSendCodeStatus).not.toHaveBeenCalled();
+  expect(words()).toContain("Ken worked on circles.");
 });
 
 it("copies inside the press, before anything is waited for", () => {
@@ -369,6 +408,7 @@ it("puts a day that has passed right when a copied one is opened again", async (
   fireEvent.click(screen.getByRole("button", { name: "It wasn't sent" }));
   await vi.waitFor(() => expect(box()).not.toHaveAttribute("readonly"));
   expect(words()).not.toContain("December 1");
+  expect(screen.getByText(/^The homework is now due .* Check your words\.$/)).toBeVisible();
   expect(words()).toContain(skillTitle(B));
   vi.useRealTimers();
 });
@@ -407,7 +447,7 @@ it("shows it as sent when the provider had it already", async () => {
 });
 
 it("keeps naming the homework it set once the student's page is read again", async () => {
-  vi.mocked(actionAssign).mockResolvedValue({ ok: true } as never);
+  vi.mocked(actionAssign).mockResolvedValue({ ok: true, value: 1 });
   // copied, and the note of it not kept: it is still one to send
   vi.mocked(actionKeepCodeStatus).mockResolvedValueOnce({ ok: false, error: "Not kept." });
   Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
@@ -428,3 +468,221 @@ it("keeps naming the homework it set once the student's page is read again", asy
   expect(pressed).toEqual(names.slice(0, 3));
   for (const name of names.slice(3)) expect(words()).not.toContain(skillTitle(name));
 });
+
+const address = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Parents' email" });
+const write = (value: string) => fireEvent.change(address(), { target: { value } });
+
+it("keeps the parents' address typed here, for every status of that student, until it is the saved one", () => {
+  const v = sending({ text: "Ken did well.", homework: [], by: "x", n: 1 });
+  const { unmount } = render(<CodeStatus v={v} onKept={() => {}} />);
+  write("new@example.invalid");
+  unmount();
+  const next = sending({ text: "Ken did better.", homework: [], by: "x", n: 1 });
+  const again = render(<CodeStatus v={next} onKept={() => {}} />);
+  expect(address()).toHaveValue("new@example.invalid");
+  again.unmount();
+  // saved since, here or elsewhere: what is saved is shown
+  next.code!.parentEmail = "third@example.invalid";
+  render(<CodeStatus v={next} onKept={() => {}} />);
+  expect(address()).toHaveValue("third@example.invalid");
+});
+
+it("says why it can't be sent when the address is missing or not whole", () => {
+  const v = { ...sending({ text: "Ken did well.", homework: [], by: "x", n: 1 }), clerkId: "k2" };
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  expect(screen.queryByText(/parents' email/)).toBeNull();
+  write("");
+  expect(screen.getByText("Add the parents' email to send this.")).toBeInTheDocument();
+  write("a@b");
+  expect(screen.getByText("Check the parents' email to send this.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+});
+
+it("says so when the words have reached the most a status holds", () => {
+  render(<CodeStatus v={student(null, [one()])} onKept={() => {}} />);
+  type("a".repeat(3799));
+  expect(screen.queryByText(/characters/)).toBeNull();
+  type("a".repeat(3800));
+  expect(screen.getByText(/3,800 characters/)).toBeInTheDocument();
+});
+
+it("says what the student had already, and not that it is set", async () => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
+  vi.mocked(actionAssign).mockResolvedValueOnce({ ok: true, value: 0 });
+  const v = student(null, [one({ draft: { text: homework(A), homework: [A], by: "x", n: 1 } })]);
+  render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  expect(await screen.findByText(`Copied. Ken already has ${A}.`)).toBeInTheDocument();
+});
+
+it("says the homework stays when one that set some was never sent", async () => {
+  Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => undefined) } });
+  const v = student(null, [one({ draft: { text: homework(A), homework: [A], by: "x", n: 1 } })]);
+  const { unmount } = render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Copy it" }));
+  expect(await screen.findByText("Copied. The homework is set.")).toBeInTheDocument();
+  unmount();
+  render(<CodeStatus v={v} session={v.code!.held[0].id} onKept={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "It wasn't sent" }));
+  expect(await screen.findByText(/The homework is still set/)).toBeInTheDocument();
+});
+
+const FRI = { id: "n-fri", start: "2027-01-22T18:00:00Z", end: "2027-01-22T19:00:00Z" };
+const MON = { id: "n-mon", start: "2027-01-25T18:00:00Z", end: "2027-01-25T19:00:00Z" };
+const OURS = (next: typeof FRI) => nextSentence(next, { zone: zoneHere() });
+const about = (id: string, draft: object | null, next: typeof FRI | null) => {
+  const held = { id, start: "2027-01-19T18:00:00Z", minutes: 60, written: null, draft, went: null };
+  const v = student(null, [held]);
+  Object.assign(v.code!, { sends: true, parentEmail: "p@example.com", next });
+  return v;
+};
+describe("the next session", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+
+  it("is put right in the tutor's words where our own sentence stands, and said when it changed", () => {
+    const text = `${homework(B, ", due Friday, January 22")} ${OURS(FRI)}\n\nMy own line.`;
+    const draft = { text, homework: null, next: FRI, by: "x", n: 1 };
+    render(<CodeStatus v={about("n1", draft, MON)} onKept={() => {}} />);
+    expect(words()).toBe(
+      text.replace("due Friday, January 22", "due Monday, January 25").replace(OURS(FRI), OURS(MON))
+    );
+    expect(
+      screen.getByText(/The next session is now Monday, January 25, .* Check your words\./)
+    ).toBeInTheDocument();
+  });
+
+  it("is left in any other words, also with none on the Schedule, each time it is opened", () => {
+    for (const [n, next] of [MON, null].entries()) {
+      const text = `${OURS(FRI).replace(/\.$/, "!")} Please call me at 6 PM.`;
+      const draft = { text, homework: null, next: FRI, by: "x", n: 1 };
+      for (let times = 0; times < 2; times++) {
+        const page = render(<CodeStatus v={about(`n2${n}`, draft, next)} onKept={() => {}} />);
+        expect(words()).toBe(text);
+        page.unmount();
+      }
+    }
+  });
+
+  it("that changed stops Send once, and the next press takes the new one along", async () => {
+    const error =
+      "The next session is now Monday, January 25. Check your words, then press Send again.";
+    const send = vi.mocked(actionSendCodeStatus);
+    send.mockClear();
+    send.mockResolvedValueOnce({ ok: false, error, right: { text: "Not used.", next: MON } });
+    const onKept = vi.fn();
+    render(<CodeStatus v={about("n3", null, FRI)} onKept={onKept} />);
+    expect(words()).toContain(OURS(FRI));
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    expect(await screen.findByText(error)).toBeInTheDocument();
+    expect(words()).toContain(OURS(MON));
+    expect(onKept).toHaveBeenCalled();
+    send.mockResolvedValueOnce({ ok: false, error: "It didn't send." });
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: /^Send/ })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    expect(send.mock.calls.map((c) => c[0].next)).toEqual([FRI, MON]);
+  });
+});
+
+describe("a family in another time zone", () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-20T18:00:00Z"), toFake: ["Date"] }));
+  afterEach(() => vi.useRealTimers());
+  const AWAY = "Asia/Kolkata";
+  const LINE = "Times are in the family's own time.";
+  const ours = (next: typeof FRI) => nextSentence(next, { zone: AWAY });
+  const far = (id: string, draft: object | null, zone: string | null = AWAY) => {
+    const v = about(id, draft, MON);
+    v.code!.zone = zone;
+    return v;
+  };
+  const due = () => /due [A-Z][a-z]+day, [A-Z][a-z]+ \d+/.exec(words())?.[0];
+
+  it("reads every time by its own clock, the tutor is told, and Send goes by the same one", async () => {
+    const { unmount } = render(<CodeStatus v={far("z1", null, null)} onKept={() => {}} />);
+    expect(words()).toContain(OURS(MON));
+    expect(screen.queryByText(LINE)).toBeNull();
+    const day = due();
+    unmount();
+    render(<CodeStatus v={far("z2", null)} onKept={() => {}} />);
+    expect(words()).toContain(ours(MON));
+    expect(words()).toContain("Session Duration\n\n11:30 PM–12:30 AM (1 hour)");
+    expect(due()).toBe(day);
+    expect(screen.getByText(LINE)).toBeInTheDocument();
+    const send = vi.mocked(actionSendCodeStatus);
+    send.mockClear();
+    send.mockResolvedValueOnce({ ok: false, error: "It didn't send." });
+    fireEvent.click(screen.getByRole("button", { name: /^Send/ }));
+    await screen.findByText("It didn't send.");
+    expect(send.mock.calls[0][0]).toMatchObject({ zone: AWAY, tutorZone: zoneHere() });
+  });
+
+  it("has our own sentences kept by the tutor's clock put right, and not a word of the tutor's", () => {
+    const line = `Session Duration\n\n${timeRange(
+      ...(["2027-01-19T18:00:00Z", "2027-01-19T19:00:00Z", zoneHere()] as const)
+    )} (1 hour)`;
+    const mine = "Please call me at 6 PM.";
+    const kept = (text: string) => ({ text, homework: null, next: MON, by: "x", n: 1 });
+    for (const [n, next] of [MON, undefined].entries()) {
+      const draft = { ...kept(`${line}\n\n${mine} ${OURS(MON)}`), next };
+      const page = render(<CodeStatus v={far(`z3${n}`, draft)} onKept={() => {}} />);
+      const now = `Session Duration\n\n11:30 PM–12:30 AM (1 hour)\n\n${mine} ${ours(MON)}`;
+      expect(words()).toBe(now);
+      expect(screen.queryByText(/Check your words/)).toBeNull();
+      page.unmount();
+      // and it stays so when it is opened again
+      const again = render(<CodeStatus v={far(`z4${n}`, kept(now))} onKept={() => {}} />);
+      expect(words()).toBe(now);
+      again.unmount();
+    }
+    const own = `Session Duration\n\nAbout an hour from 6\n\n${OURS(MON).replace(/\.$/, ", at my place.")}`;
+    render(<CodeStatus v={far("z5", kept(own))} onKept={() => {}} />);
+    expect(words()).toBe(own);
+  });
+
+  it("changes nothing when it is the tutor's own", () => {
+    const text = `${OURS(MON)} My own line.`;
+    const draft = { text, homework: null, next: MON, by: "x", n: 1 };
+    render(<CodeStatus v={far("z6", draft, zoneHere())} onKept={() => {}} />);
+    expect(words()).toBe(text);
+    expect(screen.queryByText(LINE)).toBeNull();
+  });
+});
+
+it("sets no homework when its sentence names none of ours, and says so", () => {
+  const v = about("n4", { text: homework(B), homework: [B], next: null, by: "x", n: 1 }, null);
+  render(<CodeStatus v={v} onKept={() => {}} />);
+  type("For homework, Ken should finish chapter 3 of his book.");
+  expect(screen.getByText(/names no skill we know/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+});
+
+// homework the parents aren't told of, or words against it, is never set without a word
+it.each(["Send and set homework", "Open in my email", "Copy it"])(
+  "stops %s when the words don't name the ticked homework, until they do or none is ticked",
+  async (press) => {
+    for (const f of [actionAssign, actionSendCodeStatus]) vi.mocked(f).mockClear();
+    vi.mocked(actionSendCodeStatus).mockResolvedValue({ ok: true, value: { value: 1 } });
+    Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } });
+    const text = "No homework this week. Enjoy the break!";
+    render(<CodeStatus v={sending({ text, homework: [A], by: "x", n: 1 })} onKept={() => {}} />);
+    const note = `Your words don't name this homework: ${A}. Untick it, or add the sentence.`;
+    expect(screen.queryByText(note)).toBeNull();
+    for (let n = 0; n < 2; n++) fireEvent.click(screen.getByRole("button", { name: press }));
+    expect(screen.getByText(note)).toBeInTheDocument();
+    for (const f of [actionAssign, actionSendCodeStatus]) expect(f).not.toHaveBeenCalled();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add the sentence" }));
+    expect(screen.queryByText(note)).toBeNull();
+    expect(words()).toMatch(
+      /^For homework, Ken was assigned a practice set on .* Enjoy the break!$/
+    );
+    type(text);
+    fireEvent.click(screen.getByRole("button", { name: A, pressed: true }));
+    expect(screen.queryByText(note)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findAllByText(/Sent to/);
+    expect(vi.mocked(actionSendCodeStatus).mock.calls[0][0]).toMatchObject({ text });
+    expect(vi.mocked(actionSendCodeStatus).mock.calls[0][0].homework).toBeUndefined();
+  }
+);

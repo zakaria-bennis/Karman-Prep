@@ -6,7 +6,10 @@ import { chat, store } from "./chatStore";
 import { connectLive } from "./chatLive";
 import { UNCHECKED } from "@/lib/moderation/unchecked";
 
-vi.mock("@/lib/chat/photo", () => ({ preparePhoto: async (f: File) => f }));
+vi.mock("@/lib/chat/photo", () => ({
+  PHOTO_ERROR: "Not a picture.",
+  preparePhoto: async (f: File) => f,
+}));
 
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 type Sent = { content: string; mediaUrls: string[]; sendKey: string; parentMessageId?: string };
@@ -292,6 +295,59 @@ describe.each(["one to one", "class chat"])("%s", (kind) => {
     await reopened();
     expect(states()).toEqual([["Before", "sent", false]]);
     expect(kept.size).toBe(1);
+  });
+
+  it("tried any number of times, it stands there once when the page is opened again", async () => {
+    fates = ["unchecked", "unchecked", "unchecked", "unchecked", "ok"];
+    chat.send(where, { text: "Hi" });
+    await poll();
+    for (let tries = 2; tries <= 4; tries++) {
+      again();
+      await poll();
+      expect(down).toHaveLength(tries);
+      expect(states()).toEqual([["Hi", "blocked", true]]);
+      await reopened();
+      expect(states()).toEqual([["Hi", "blocked", true]]);
+    }
+    again();
+    await poll();
+    await reopened();
+    expect(states()).toEqual([["Hi", "sent", false]]);
+    expect(kept.size).toBe(1);
+  });
+
+  it("sent at the second try, or stopped at it, none of the first is left", async () => {
+    fates = ["unchecked", "ok"];
+    chat.send(where, { text: "Hi" });
+    await poll();
+    again();
+    await poll();
+    await reopened();
+    expect(states()).toEqual([["Hi", "sent", false]]);
+
+    fates = ["unchecked", "stopped"];
+    chat.send(where, { text: "Bad" });
+    await poll();
+    again();
+    await poll();
+    await reopened();
+    expect(states()).toEqual([
+      ["Hi", "sent", false],
+      ["Bad", "blocked", false],
+    ]);
+  });
+
+  it("two that are not the same both wait to be sent again", async () => {
+    fates = ["unchecked", "unchecked"];
+    chat.send(where, { text: "One" });
+    await poll();
+    chat.send(where, { text: "Two" });
+    await poll();
+    await reopened();
+    expect(states()).toEqual([
+      ["One", "blocked", true],
+      ["Two", "blocked", true],
+    ]);
   });
 
   it("sent again from another tab, it is not sent from this one", async () => {

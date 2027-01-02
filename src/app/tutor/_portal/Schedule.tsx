@@ -4,35 +4,38 @@
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
 // Pressing a session opens what can be done about it: the student's page or the class, Zoom, a message, its
 // status or its attendance once held, and canceling. A Karman tutor's students book the times open on
-// their calendar, and the tutor asks Karman to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
+// their calendar, and the tutor asks an admin to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Row, Say, Toggle } from "@/app/dashboard/student/_portal/settingsControls";
 import settings from "@/app/dashboard/student/_portal/settings.module.css";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
-import { notTaught } from "@/lib/attendance/rules";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
-import { noteDue } from "@/lib/tutor-portal/rules";
+import { statusLeft } from "@/lib/tutor-portal/rules";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head, Sheet } from "./Bits";
 import { AskMove, askedLine } from "./AskMove";
-import { actionCancelSession } from "./booking-actions";
+import { actionCancelSession, actionTakeBackAsk } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
 import { markDone } from "./doneToday";
 import type { Go } from "./go";
+import { say } from "./keptFocus";
 import { Recording } from "@/app/dashboard/student/_portal/Recording";
 import { Came } from "./Came";
 import { Hears } from "./Hears";
-import { Missed } from "./Missed";
+import { Missed, When } from "./Missed";
 import { MoveSession, otherWeeks } from "./MoveSession";
 import { PlanOff, planOff } from "./PlanOff";
 import { AddSession, JoinNext } from "./OwnSession";
 import { actionCancelOwnSession } from "./own-session-actions";
 import { StartZoom } from "./StartZoom";
-import { DOOR_MS, clock, dateLong, useStudentById, useTutor } from "./tutorData";
+import { remembered } from "./statusMemory";
+import { useQuietRefresh } from "./useQuietRefresh";
+import { useStillHeld } from "./useStillHeld";
+import { DOOR_MS, clock, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
 import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
 import t from "./tutor.module.css";
@@ -53,6 +56,16 @@ const sundayOf = (at: number | string) => {
 const weeksFrom = (from: number, at: string) =>
   Math.round((sundayOf(at).getTime() - sundayOf(from).getTime()) / (7 * 86_400_000));
 
+/** The week this opens on: this one, or after Back the one it was left at, which its place in the browser's history
+ *  keeps. */
+const keptWeek = () => {
+  const at =
+    typeof window === "undefined"
+      ? null
+      : (window.history.state as { kpWeek?: string } | null)?.kpWeek;
+  return at ? weeksFrom(Date.now(), at) : 0;
+};
+
 const Arrow = ({ back }: { back?: boolean }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
     <path d={back ? "M14.500 6.500L9 12l5.500 5.500" : "M9.500 6.500L15 12l-5.500 5.500"} />
@@ -65,7 +78,13 @@ type Wants = "status" | "attendance" | null;
 export default function Schedule({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const mounted = useMounted();
-  const [week, setWeek] = useState(0);
+  const [week, setWeek] = useState(keptWeek);
+  const turnTo = (to: number) => {
+    setWeek(to);
+    const at = sundayOf(Date.now());
+    at.setDate(at.getDate() + to * 7);
+    window.history.replaceState({ ...window.history.state, kpWeek: at.toISOString() }, "");
+  };
   const [open, setOpen] = useState<TutorSession | null>(null);
   const [attend, setAttend] = useState<AttendClass | null>(null);
   /** Canceled or marked on this page, before the next read. */
@@ -73,7 +92,8 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const [taken, setTaken] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
   const own = data.kind === "affiliate";
-  const mayAdd = own && !data.readOnly && data.students.length > 0;
+  const off = planOff(data);
+  const mayAdd = own && !off && !data.readOnly && data.students.length > 0;
   const [adding, setAdding] = useState(false);
   /** Marked "didn't come" here (or that taken back), before the next read. */
   const [came, setCame] = useState<Record<string, boolean>>({});
@@ -111,20 +131,18 @@ export default function Schedule({ onGo }: { onGo: Go }) {
       .filter((x) => !gone.includes(x.id) && new Date(x.start).toDateString() === d.toDateString())
       .map((x) => (x.id in came ? { ...x, status: came[x.id] ? "scheduled" : "no_show" } : x));
   const all = days.flatMap(on);
-  const hours = Math.round((all.reduce((n, x) => n + x.minutes, 0) / 60) * 10) / 10;
-  const sizeOf = (x: TutorSession) =>
-    data.classes.find((c) => c.id === x.cohortId)?.memberIds.length ?? 0;
+  const minutes = all.reduce((n, x) => n + x.minutes, 0);
+  const hours =
+    minutes % 60 ? hoursOf(minutes) : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`;
   const wants = (x: TutorSession): Wants => {
     if (x.kind === "class")
-      return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) && sizeOf(x) > 0
-        ? "attendance"
-        : null;
-    const left = notTaught(x.status) ? null : noteDue(x.end, x.noteSent, now);
-    return left !== null && left > -7 * 86_400_000 ? "status" : null;
+      return Date.parse(x.start) <= now && !x.marked && !taken.includes(x.id) ? "attendance" : null;
+    // none can be written while the plan is off
+    return !off && statusLeft(x, now) !== null ? "status" : null;
   };
   const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   const step = (by: 1 | -1) => {
-    setWeek(week + by);
+    turnTo(week + by);
     requestAnimationFrame(() => arrive(body.current, by));
   };
 
@@ -137,6 +155,11 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           </button>
         )}
       </Head>
+      {off && (
+        <section className={t.glass}>
+          <PlanOff onGo={onGo} line="You can add sessions once it is." />
+        </section>
+      )}
       <section className={`${glass} ${s.board}`} aria-label="Week">
         <header>
           <button
@@ -162,8 +185,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           </button>
           {all.length > 0 && (
             <p>
-              {all.length} {all.length === 1 ? "session" : "sessions"}, {hours}{" "}
-              {hours === 1 ? "hour" : "hours"}
+              {all.length} {all.length === 1 ? "session" : "sessions"}, {hours}
             </p>
           )}
           {week !== 0 && (
@@ -172,7 +194,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               className={`${kit.quiet} ${s.back}`}
               onClick={() => {
                 const by = week > 0 ? -1 : 1;
-                setWeek(0);
+                turnTo(0);
                 requestAnimationFrame(() => arrive(body.current, by));
               }}
             >
@@ -226,7 +248,16 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             );
           })}
         </div>
-        {all.length === 0 && (
+        {all.length === 0 && own && !off && data.students.length === 0 ? (
+          <Empty
+            title="No students yet"
+            line="Once a student is on your code, you can add sessions with them here."
+          >
+            <button type="button" className={kit.go} onClick={() => onGo({ page: "code" })}>
+              Share your code
+            </button>
+          </Empty>
+        ) : all.length === 0 ? (
           <Empty
             title={week === 0 ? "Nothing booked this week" : "Nothing booked"}
             line={
@@ -235,7 +266,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
                 : "Students book the times open on your calendar, and they show here."
             }
           />
-        )}
+        ) : null}
         {own && <CalendarLine onGo={onGo} />}
       </section>
       <Sheet open={open !== null} title={open?.who ?? "Session"} onClose={() => setOpen(null)}>
@@ -248,14 +279,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             onGo={onGo}
             onAttend={() => {
               setOpen(null);
-              setAttend({
-                id: open.id,
-                start: open.start,
-                name: open.who,
-                members: data.students.filter((st) =>
-                  data.classes.find((c) => c.id === open.cohortId)?.memberIds.includes(st.id)
-                ),
-              });
+              setAttend(open);
             }}
             onMissed={(missed) => setCame((was) => ({ ...was, [open.id]: !missed }))}
             onClose={() => setOpen(null)}
@@ -269,7 +293,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
               const there = weeksFrom(now, to);
               const by = there - week;
               if (by !== 0) {
-                setWeek(there);
+                turnTo(there);
                 requestAnimationFrame(() => arrive(body.current, by > 0 ? 1 : -1));
               }
             }}
@@ -323,18 +347,28 @@ function Session({
   const data = useTutor();
   const { readOnly, sessions } = data;
   const student = useStudentById()(of.studentId);
+  const refresh = useQuietRefresh();
   const [sure, setSure] = useState(false);
   /** The weeks after it are canceled too. */
   const [following, setFollowing] = useState(false);
   const [moving, setMoving] = useState(false);
-  /** What they asked Karman, once asked here too. */
+  /** What they asked an admin, once asked here too. */
   const [asked, setAsked] = useState(of.asked);
   const [missing, setMissing] = useState(false);
+  // sent from this page a moment ago, before the sessions are read again
+  const sent = of.noteSent || !!remembered(of.id)?.went;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
+  const held = useStillHeld([of], now).length > 0;
   const door = !over && Date.parse(of.start) - now < DOOR_MS;
   const ahead = Date.parse(of.start) > now;
+  /** Its tutor ended it, and the time it was booked for is not past: Start makes it stand again. */
+  const back =
+    of.kind === "private" &&
+    over &&
+    of.status === "scheduled" &&
+    Date.parse(of.start) + of.minutes * 60_000 > now;
 
   const others = sure && of.kind === "own" ? otherWeeks(of, sessions) : [];
   // the weeks after one already held may have been held too: they are canceled from one still ahead
@@ -356,8 +390,25 @@ function Session({
         : actionCancelSession({ bookingId: of.id })
     ).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "That didn't cancel. Check the connection.");
-    onCanceled(r.value ?? [of.id]);
+    if (!r?.ok) {
+      // it may have been changed on another page, so the sessions are read again
+      if (r) refresh();
+      return setError(r?.error ?? "That didn't cancel. Check the connection.");
+    }
+    const gone = r.value ?? [of.id];
+    say(gone.length === 1 ? "Session canceled." : `${gone.length} sessions canceled.`);
+    onCanceled(gone);
+  };
+
+  const takeBack = async (to: string) => {
+    setBusy(true);
+    setError(null);
+    const r = await actionTakeBackAsk({ bookingId: of.id, to }).catch(() => null);
+    setBusy(false);
+    if (r) refresh();
+    if (!r?.ok) return setError(r?.error ?? "That wasn't taken back. Check the connection.");
+    setAsked(undefined);
+    if (r.value === "already") setError("You already took this back.");
   };
 
   if (missing)
@@ -396,6 +447,7 @@ function Session({
   if (sure)
     return (
       <>
+        <When of={of} />
         {of.kind === "own" ? (
           <>
             {later > 0 && (
@@ -410,16 +462,19 @@ function Session({
               </div>
             )}
             <Hears
-              // one that is over is only taken off: nobody is written to about it
-              student={ahead ? student : undefined}
-              what="canceled"
+              student={student}
+              // nobody is written to about one that has begun
+              what={ahead ? "canceled" : null}
               before={`This takes ${all ? `this session and the ${later === 1 ? "week" : `${later} weeks`} after it` : "the session"} off your Schedule, and ${student?.first ?? of.who} will no longer see ${all ? "them" : "it"} in Karman.${others.length > 0 && !all ? " Your other weeks together stay." : ""}`}
             />
           </>
         ) : (
           <p className={s.when}>
-            {student?.first ?? of.who} and their parents get an email, and the hours go back to
-            them. They book a new time on your calendar.
+            {student?.first ?? of.who} and any connected parents get an email, and the hours go back
+            to them.{" "}
+            {data.setup?.calendar === false
+              ? "They can book a new time once your calendar is connected."
+              : "They book a new time on your calendar."}
           </p>
         )}
         {error && <Say tone="problem">{error}</Say>}
@@ -444,27 +499,26 @@ function Session({
       </>
     );
 
-  const zoom: ReactNode = over ? null : of.kind === "private" ? (
-    <StartZoom key="zoom" bookingId={of.id} quiet={!door} />
-  ) : of.kind === "own" ? (
-    <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
-  ) : of.joinUrl ? (
-    <a
-      key="zoom"
-      className={door ? kit.go : kit.quiet}
-      href={of.joinUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      Start on Zoom
-    </a>
-  ) : null;
+  const zoom: ReactNode =
+    over && !held && !back ? null : of.kind === "private" ? (
+      <StartZoom key="zoom" bookingId={of.id} quiet={!door} onStart={back ? refresh : undefined} />
+    ) : of.kind === "own" ? (
+      <JoinNext key="zoom" url={of.joinUrl} onGo={onGo} quiet={!door} />
+    ) : of.joinUrl ? (
+      <a
+        key="zoom"
+        className={door ? kit.go : kit.quiet}
+        href={of.joinUrl}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Start on Zoom
+      </a>
+    ) : null;
   const main = door || wants ? kit.quiet : kit.go;
   return (
     <>
-      <p className={s.when}>
-        {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
-      </p>
+      <When of={of} />
       {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
       {of.recording && <Recording of={of.recording} name={`${of.who}, ${dateLong(of.start)}`} />}
       {asked && ahead && (
@@ -472,6 +526,7 @@ function Session({
           {askedLine(asked)}
         </p>
       )}
+      {error && <Say tone="problem">{error}</Say>}
       <div className={s.ends}>
         {wants === "status" && (
           <button
@@ -514,14 +569,31 @@ function Session({
           </button>
         )}
         {/* an outside tutor's own session; a Karman one is read from Zoom (lib/attendance) */}
-        {of.kind === "own" && !ahead && !of.noteSent && !readOnly && (
+        {of.kind === "own" && !ahead && (of.status === "no_show" || !sent) && !readOnly && (
           <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
             {of.status === "no_show" ? "They did come" : `${student?.first ?? of.who} didn't come`}
           </button>
         )}
         {of.kind !== "class" && ahead && of.status === "scheduled" && !of.noteSent && !readOnly && (
-          <button type="button" className={kit.quiet} onClick={() => setMoving(true)}>
+          <button
+            type="button"
+            className={kit.quiet}
+            onClick={() => {
+              setError(null);
+              setMoving(true);
+            }}
+          >
             {of.kind === "own" ? "Move session" : asked ? "Ask for another time" : "Ask to move"}
+          </button>
+        )}
+        {asked && !asked.kept && ahead && !readOnly && (
+          <button
+            type="button"
+            className={kit.quiet}
+            disabled={busy}
+            onClick={() => void takeBack(asked.to)}
+          >
+            Take it back
           </button>
         )}
         {of.kind !== "class" &&
@@ -529,7 +601,14 @@ function Session({
           of.status === "scheduled" &&
           !of.noteSent &&
           !readOnly && (
-            <button type="button" className={kit.quiet} onClick={() => setSure(true)}>
+            <button
+              type="button"
+              className={kit.quiet}
+              onClick={() => {
+                setError(null);
+                setSure(true);
+              }}
+            >
               Cancel session
             </button>
           )}

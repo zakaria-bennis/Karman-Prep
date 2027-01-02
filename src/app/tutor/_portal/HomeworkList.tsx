@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Meter, Pill } from "@/components/portal-kit/kit";
 import type { HomeworkRow } from "@/lib/tutor-portal/types";
 import { actionCancelHomework } from "./actions";
+import { toNewRows } from "./keptFocus";
 import { dayIn } from "./tutorData";
 import s from "./student.module.css";
 import t from "./tutor.module.css";
@@ -87,7 +88,7 @@ export function HomeworkList({
         ))}
       </ul>
       {shown.length < rows.length && (
-        <button type="button" className={s.more} onClick={() => setAll(true)}>
+        <button type="button" className={s.more} onClick={(e) => (toNewRows(e), setAll(true))}>
           Show all {rows.length}
         </button>
       )}

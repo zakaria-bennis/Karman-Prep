@@ -16,6 +16,7 @@ import {
 } from "@/lib/integrations/resend/email-queue";
 import type { BookingRow } from "@/lib/supabase/queries/bookings";
 import { createAdminClient } from "@/lib/supabase/server";
+import { fullNameOr } from "@/lib/tutor-portal/person-name";
 import type { CanceledBy } from "./canceled-by";
 
 interface UserRow {
@@ -34,6 +35,7 @@ export interface BookingPeople {
   parentZones: Record<string, string | null>;
 }
 
+/** As the founder reads it, in an alert. */
 export function fullName(u: UserRow): string {
   const joined = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
   return joined || u.email || "Karman user";
@@ -87,19 +89,28 @@ export async function loadBookingPeople(
 
 /** `timeZone` is where it was booked from, for a student whose own zone is not saved. */
 const argsFor = (booking: BookingRow, people: BookingPeople, timeZone: string | null) => ({
-  uid: booking.cal_booking_uid ?? booking.id,
+  uid: booking.id,
+  sequence: 0,
   studentId: people.student.id,
   studentEmail: people.student.email,
   studentFirstName: people.student.first_name || "there",
-  studentFullName: fullName(people.student),
+  studentFullName: fullNameOr(people.student, "Student"),
   parentEmails: people.parentEmails,
   parentZones: people.parentZones,
-  tutorName: fullName(people.tutor),
+  tutorName: fullNameOr(people.tutor, "Your tutor"),
   start: new Date(booking.scheduled_start),
   end: new Date(booking.scheduled_end),
   meetingUrl: booking.zoom_join_url,
   timeZone: people.student.time_zone ?? timeZone,
 });
+
+/** The sequence of a change made now: the seconds since the session was booked, so each is higher than the one
+ *  before, whoever makes it, and one that waits in the queue keeps its own. */
+const changeOf = (booking: BookingRow): number =>
+  Math.max(1, Math.round((Date.now() - Date.parse(booking.created_at)) / 1000) || 1);
+
+/** The name an email has in the queue. Cal's id, so a second move is not taken for the first. */
+const queueName = (booking: BookingRow) => booking.cal_booking_uid ?? booking.id;
 
 /** Sends it, or queues it to be sent again later. When neither works its claim is given back and it throws, so whoever
  *  comes next (the calendar's message sent again, or ./email-or-report.ts) sends it. */
@@ -166,7 +177,7 @@ export async function emailBooked(
     booking,
     args,
     sendBookingConfirmation,
-    { kind: "booking_confirmation", key: `${args.uid}:booking_confirmation` },
+    { kind: "booking_confirmation", key: `${queueName(booking)}:booking_confirmation` },
     () => giveBack(booking, "confirmation_email_sent")
   );
 }
@@ -181,6 +192,7 @@ export async function emailCanceled(
   if (!(await take(booking, "cancellation_email_sent"))) return;
   const args = {
     ...argsFor(booking, people, timeZone),
+    sequence: changeOf(booking),
     withinWindow: how.late,
     creditForfeited: how.forfeit,
     planTier: booking.plan_tier,
@@ -190,7 +202,7 @@ export async function emailCanceled(
     booking,
     args,
     sendBookingCancellation,
-    { kind: "booking_cancellation", key: `${args.uid}:booking_cancellation` },
+    { kind: "booking_cancellation", key: `${queueName(booking)}:booking_cancellation` },
     () => giveBack(booking, "cancellation_email_sent")
   );
 }
@@ -206,12 +218,16 @@ export async function emailMoved(
   const from = oldStart.toISOString();
   const claim = `moved:${booking.id}:${from}:${start}`;
   if (!(await claimOnce(claim, "moved", undefined, "booking-email"))) return;
-  const args = { ...argsFor(booking, people, timeZone), oldStart };
+  const args = {
+    ...argsFor(booking, people, timeZone),
+    sequence: changeOf(booking),
+    oldStart,
+  };
   await sendOrQueue(
     booking,
     args,
     sendBookingReschedule,
-    { kind: "booking_reschedule", key: `${args.uid}:booking_reschedule:${start}` },
+    { kind: "booking_reschedule", key: `${queueName(booking)}:booking_reschedule:${start}` },
     () => releaseClaim(claim, "booking-email")
   );
 }

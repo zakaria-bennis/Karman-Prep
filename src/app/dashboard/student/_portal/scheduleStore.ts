@@ -120,12 +120,25 @@ export const schedule = {
     const t = real.tutor;
     const live =
       t && t.eventTypeId !== null ? { eventTypeId: t.eventTypeId, tutorClerkId: t.clerkId } : null;
-    // the same page opened again: its open times stay up while they are asked for again
-    const again = on === real && state.child === child && state.times === "ready";
+    // the same page opened or read again: its open times stay up while they are asked for again
+    const again =
+      on !== null &&
+      state.child === child &&
+      !!live &&
+      state.live?.eventTypeId === live.eventTypeId &&
+      state.times === "ready";
+    // the server never knows who pressed Join: what this page knows is kept
+    const inIt = new Set(
+      state.child === child ? state.account?.sessions.flatMap((s) => (s.joined ? s.id : [])) : []
+    );
+    const account = changed.get(real) ?? real.account;
     on = real;
     set({
       ...state,
-      account: changed.get(real) ?? real.account,
+      account: {
+        ...account,
+        sessions: account.sessions.map((s) => (inIt.has(s.id) ? { ...s, joined: true } : s)),
+      },
       sync: keptSync(),
       full: false,
       fresh: [],
@@ -139,6 +152,12 @@ export const schedule = {
     // with no booking calendar yet, nothing can be booked
     if (!again || !live) setCalendarTimes(new Set());
     if (live) void openTimes(live.eventTypeId);
+  },
+  /** Asks for the tutor's open times again, after they could not be had. */
+  askTimes: () => {
+    if (!state.live) return;
+    set({ ...state, times: "loading" });
+    void openTimes(state.live.eventTypeId);
   },
   sync: (choice: Sync) => {
     try {
@@ -391,7 +410,10 @@ export const isLive = () => state.live !== null;
 /** A real student whose tutor has no booking calendar yet: said before a cancel is asked, not after the yes. */
 export const noCalendar = () => state.real && state.live === null;
 /** The tutor's first name, as the page says it mid-sentence ("your tutor" with no tutor yet). */
-export const tutorFirst = () => state.tutorName?.split(" ")[0] ?? "your tutor";
+export const tutorFirst = () =>
+  !state.tutorName || state.tutorName === NO_NAME ? NO_NAME : state.tutorName.split(" ")[0];
+/** What a tutor with no name on file is called (calendar/load.ts). */
+const NO_NAME = "your tutor";
 /** The SAT on the calendar: the student's own date (none if they have not entered one), or the
  *  design page's. */
 export const satDayOf = (fallback: number): number | null =>

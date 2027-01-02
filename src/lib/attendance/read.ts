@@ -1,6 +1,7 @@
 import "server-only";
 /* What became of sessions, and the times Zoom recorded, for the screens and the hours that count them. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withEnds } from "./ended";
 import { shownStatus, timesOf, type Outcome, type Times, type Visit } from "./rules";
 
 const AT_ONCE = 100;
@@ -82,12 +83,13 @@ export async function timesFor(
 }
 
 /** Bookings as every screen reads them: the status says what became of the session, and `came` who was there
- *  and when. */
+ *  and when. One its tutor has ended is over from then (ended.ts). */
 export async function withAttendance<
   T extends { id: string; status: string; scheduled_start: string; scheduled_end: string },
->(db: SupabaseClient, bookings: readonly T[], now: number): Promise<(T & { came?: Times })[]> {
+>(db: SupabaseClient, booked: readonly T[], now: number): Promise<(T & { came?: Times })[]> {
+  const bookings = await withEnds(db, booked, now);
   const over = bookings.filter((b) => Date.parse(b.scheduled_end) <= now);
-  if (!over.length) return [...bookings];
+  if (!over.length) return bookings;
   const [outcomes, times] = await Promise.all([
     outcomesOf(
       db,

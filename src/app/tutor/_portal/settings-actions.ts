@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { tutorCaller, tutorWriter } from "@/lib/tutor-portal/access";
 import { linkReady, ZOOM_UNCHECKED } from "@/lib/tutor-portal/links";
 import { canStoreSecrets, seal } from "@/lib/tutor-portal/secrets";
+import { NOT_A_MEETING, zoomMeetingIn } from "@/lib/tutor-portal/zoom-link";
 import type { Done } from "./actions";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
@@ -54,20 +55,8 @@ export async function actionTutorLinks(): Promise<Done<TutorLinks>> {
   };
 }
 
-/** A personal meeting link: https on a Zoom address. */
-const zoomLinkSchema = z
-  .string()
-  .trim()
-  .max(300)
-  .url()
-  .refine((u) => {
-    // the refinement runs even when .url() has already failed, so the text may not parse
-    if (!URL.canParse(u)) return false;
-    const url = new URL(u);
-    return (
-      url.protocol === "https:" && /(^|\.)zoom\.(us|com)$|(^|\.)zoomgov\.com$/.test(url.hostname)
-    );
-  });
+/** A personal meeting link, or the invitation it came in. */
+const zoomLinkSchema = z.string().max(10_000).transform(zoomMeetingIn).pipe(z.string().max(500));
 
 async function save(userId: string, fields: Record<string, unknown>): Promise<Done> {
   const { error } = await db()
@@ -80,8 +69,7 @@ async function save(userId: string, fields: Record<string, unknown>): Promise<Do
 
 export async function actionSaveZoomLink(input: { link: string | null }): Promise<Done> {
   const parsed = z.object({ link: zoomLinkSchema.nullable() }).safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "Paste your Zoom meeting link, starting with https://" };
+  if (!parsed.success) return { ok: false, error: NOT_A_MEETING };
   const caller = await tutorWriter();
   if (typeof caller === "string") return { ok: false, error: caller };
   return save(caller.userId, { zoom_link: parsed.data.link });

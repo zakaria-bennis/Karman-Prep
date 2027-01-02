@@ -7,7 +7,7 @@ import { cookies } from "next/headers";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { getPlan, PLAN_ENTITLEMENTS } from "@/lib/plans";
 import { createAdminClient } from "@/lib/supabase/server";
-import type { Access } from "./service";
+import type { Access } from "./list-types";
 
 export const TEST_COOKIE = "kp-exam-test";
 

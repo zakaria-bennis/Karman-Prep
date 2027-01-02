@@ -93,7 +93,8 @@
 
 .person.every {
   --kind: #8b7bff;
-  grid-template-columns: 32px 40px minmax(0, 1fr);
+  /* the tick and the circle stand over the students' own */
+  grid-template-columns: 40px 40px minmax(0, 1fr);
   gap: 12px;
   padding-left: 8px;
 }
@@ -153,10 +154,6 @@
 .name h2 {
   font-size: 20px;
   font-weight: 600;
-}
-
-.facts[hidden] {
-  display: none;
 }
 
 .facts {

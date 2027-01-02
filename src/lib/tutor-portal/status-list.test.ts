@@ -34,6 +34,15 @@ describe("groupStatuses", () => {
     expect(g.review[0].left).toBeLessThan(0);
   });
 
+  it("keeps one Pay still waits for, after this week's", () => {
+    const g = groupStatuses(
+      [10, 30, 2, 1].map((d) => row({ endsAgo: d * 24 * H })),
+      NOW,
+      false
+    );
+    expect(g.review.map((r) => r.id)).toEqual([2, 1, 10, 30].map((d) => `b${d * 24 * H}`));
+  });
+
   it("waits for Zoom's transcript for two hours, only with Zoom connected and no draft", () => {
     const fresh = row({ endsAgo: H });
     expect(groupStatuses([fresh], NOW, true).waiting).toHaveLength(1);
@@ -55,13 +64,13 @@ describe("groupStatuses", () => {
     expect(g.sent.map((r) => r.id)).toEqual([`b${5 * H}`, `b${50 * H}`]);
   });
 
-  it("leaves out sessions not yet over, cancelled, missed, or a week late", () => {
+  it("leaves out sessions not yet over, cancelled, missed, or older than Pay lists", () => {
     const g = groupStatuses(
       [
         row({ endsAgo: -H }),
         row({ endsAgo: 2 * H, status: "cancelled" }),
         row({ endsAgo: 3 * H, status: "no_show" }),
-        row({ endsAgo: 9 * 24 * H }),
+        row({ endsAgo: 99 * 24 * H }),
       ],
       NOW,
       false

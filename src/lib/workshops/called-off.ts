@@ -8,6 +8,7 @@ import { sendMail } from "@/lib/mail/send";
 import { workshopOff } from "@/lib/mail/student";
 import { appUrl } from "@/lib/reserve/notify";
 import { safeTimeZone } from "@/lib/student/calendar";
+import { allPages } from "@/lib/tutor-portal/paged";
 
 /** Its day where the student is. */
 const dayOf = (iso: string, zone: string | null) =>
@@ -31,7 +32,16 @@ export async function tellCalledOff(eventId: string): Promise<number> {
         .select("title, starts_at, cancelled_at")
         .eq("id", eventId)
         .maybeSingle(),
-      db.from("live_event_rsvps").select("user_id").eq("event_id", eventId).limit(1000),
+      allPages<{ user_id: string }>(
+        (from, to) =>
+          db
+            .from("live_event_rsvps")
+            .select("user_id")
+            .eq("event_id", eventId)
+            .order("user_id")
+            .range(from, to),
+        { strict: true }
+      ),
       db
         .from("live_events")
         .select("starts_at")
@@ -43,11 +53,11 @@ export async function tellCalledOff(eventId: string): Promise<number> {
         .limit(1)
         .maybeSingle(),
     ]);
-    if (event.error || saved.error) throw new Error((event.error ?? saved.error)!.message);
+    if (event.error) throw new Error(event.error.message);
     const e = event.data as Event | null;
     // put back in the meantime: nobody is told it is off
     if (!e?.cancelled_at) return 0;
-    const ids = ((saved.data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+    const ids = saved.map((r) => r.user_id);
     const after = (next.data as { starts_at: string } | null)?.starts_at;
     let sent = 0;
     for (let i = 0; i < ids.length; i += 200) {
