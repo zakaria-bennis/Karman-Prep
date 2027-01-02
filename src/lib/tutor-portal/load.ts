@@ -33,6 +33,7 @@ import { payoutsOf } from "./payouts";
 import { payRows, type PaidSession } from "./pay";
 import { olderTests } from "@/lib/portal/exam-scores";
 import { predictionsOf, type FinishedSitting } from "./predictions";
+import { noStartOf } from "./no-start";
 import { slipOf, trackFor } from "./rules";
 import { setupOf } from "./setup-of";
 import type {
@@ -82,7 +83,7 @@ export async function glance(
   const since60 = new Date(nowMs - 60 * DAY).toISOString();
   const since7 = new Date(nowMs - 7 * DAY).toISOString();
   // each list is read a page at a time: one read stops at 1,000 rows (./paged.ts)
-  const [runs, sets, sittings, homework, flags, older, answers] = await Promise.all([
+  const [runs, sets, sittings, homework, flags, older, answers, noStart] = await Promise.all([
     allPages<{
       id: string;
       student_id: string;
@@ -152,6 +153,10 @@ export async function glance(
         )
       )
     ).then((parts) => parts.flat()),
+    noStartOf(
+      d,
+      people.filter((p) => trackOf(p).track !== "code").map((p) => p.clerk_id)
+    ),
   ]);
   const runOwner = new Map(runs.map((r) => [r.id, r.student_id]));
   const week = new Map<string, number>();
@@ -229,6 +234,7 @@ export async function glance(
           nowMs,
           today
         ),
+        noStart: noStart.has(p.clerk_id),
         nextAt: next,
         testDate: p.sat_test_date,
       };

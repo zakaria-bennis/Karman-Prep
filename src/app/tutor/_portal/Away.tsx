@@ -21,10 +21,17 @@ const dayFrom = (days: number) => atOf(new Date(Date.now() + days * DAY).toISOSt
 export const backOn = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-/** The one mark a student wears, the same on every page. */
-export function Mark({ of }: { of: Pick<RosterStudent, "slip" | "away" | "lastActive"> }) {
+/** The one mark a student wears, the same on every page. "On track" is said only when the parent's page has nothing
+ *  to put right either: not with homework late or no starting score. */
+export function Mark({
+  of,
+}: {
+  of: Pick<RosterStudent, "slip" | "away" | "lastActive" | "noStart" | "homeworkLate">;
+}) {
   if (of.away) return <Pill>Away until {backOn(of.away)}</Pill>;
   if (of.slip) return <Pill tone="warn">{SLIP_WORDS[of.slip]}</Pill>;
+  if (of.noStart) return <Pill tone="warn">No placement exam yet</Pill>;
+  if (of.homeworkLate) return <Pill>{of.homeworkLate} homework late</Pill>;
   return of.lastActive !== null ? <Pill tone="good">On track</Pill> : <Pill>Not started</Pill>;
 }
 
