@@ -19,9 +19,15 @@
   --cream: #fffaf3;
   --solid: #1d1a22;
   --on-solid: #fffaf3;
-  /* the main button: the logo's yellow with dark brown words (src/app/brand-buttons.css). Cobalt, the main
-     button's colour before, stays for the links, ticks and the account button that used --go for it. */
-  --cobalt: #2449b8;
+  /* the main button: the logo's yellow with dark brown words (src/app/brand-buttons.css). It is the
+     one colour that asks to be pressed (founder, 2026-12-31); ticks, rings, bars and marks take --calm, the
+     page's own ink, and words are never yellow. */
+  --calm: #1d1a22;
+  --on-calm: #fffaf3;
+  /* what is chosen in a row of choices: glass over the glass, as Pricing's switch marks it, with a
+     line round it that holds 3:1 on every page */
+  --picked: rgb(255 255 255 / 0.72);
+  --picked-edge: inset 0 0 0 1.5px rgb(29 26 34 / 0.55), 0 4px 12px -6px rgb(24 28 58 / 0.3);
   --go: var(--brand-go-light);
   --on-go: var(--brand-on-go);
   --glow: rgba(255, 190, 140, 0.6);
@@ -34,6 +40,10 @@
   --cream: var(--cream-night);
   --on-solid: var(--cream-night);
   --go: var(--brand-go-dark);
+  --calm: var(--cream-night);
+  --on-calm: #17151c;
+  --picked: rgb(255 255 255 / 0.2);
+  --picked-edge: inset 0 0 0 1.5px rgb(255 250 243 / 0.5), 0 4px 12px -6px rgb(0 0 0 / 0.5);
 }
 
 /* ---------- the cards ---------- */
@@ -286,6 +296,14 @@
 }
 :is(.ks.lit[data-mode="dark"], :root:not([data-kp-mode="light"]) .kp-plans) .pz-shield-body {
   stroke: #8fb0ff;
+}
+/* on the website the rim and the focus ring are the page's own ink (founder, 2026-12-31: one yellow, and no blue);
+   in the portals they stay as they were until he decides there */
+.ks.lit .pz .pz-promise .pz-shield-body {
+  stroke: var(--calm);
+}
+.ks .pz {
+  --a: var(--calm);
 }
 /* the saving, as a ribbon pulled across the corner once the card has landed (shape: plan-world.css .pl-rib) */
 :is(.ks, .kp-plans) .pz .pl-rib span {

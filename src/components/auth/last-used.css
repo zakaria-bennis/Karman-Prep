@@ -7,7 +7,7 @@
   initial-value: 0deg;
 }
 .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
-  --light: #ffc454;
+  --light: var(--brand-go-dark);
   position: absolute;
   inset: 50% 12px auto auto;
   /* `transform`, not `translate`: Clerk lifts its own badge with it, and this takes its place */
@@ -70,7 +70,7 @@
 }
 /* pale snow behind it by day: a deeper yellow, or the light is lost */
 .ks[data-mode="light"] :is(.last-used, .cl-lastAuthenticationStrategyBadge) {
-  --light: #e8901c;
+  --light: var(--brand-go-light);
 }
 
 /* the button that carries it: its words start at the left, so the badge has the other end */
@@ -147,13 +147,17 @@
     background: color-mix(in srgb, var(--light) 60%, transparent);
   }
 }
+:root[data-kp-still] .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::before,
+:root[data-kp-still] .ks :is(.last-used, .cl-lastAuthenticationStrategyBadge)::after {
+  background: color-mix(in srgb, var(--light) 60%, transparent);
+}
 /* on the yellow button of the study plan's account step, where a yellow light alone would not show */
 .ks .ob-acct .btn:has(.last-used) {
   justify-content: flex-start;
   padding-inline: 26px 12px;
 }
 .ks .ob-acct .btn .last-used {
-  --light: #ffc454;
+  --light: var(--brand-go-dark);
   background: #3b2a18;
   color: #fff4e2;
 }

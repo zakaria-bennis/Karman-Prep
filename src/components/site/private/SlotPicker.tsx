@@ -7,6 +7,7 @@
 // the page is up, hours that have already passed today are taken off. Each group (days, times) is one Tab
 // stop that the arrow keys move through, the way radio buttons work.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { glide, prefersStill } from "@/lib/painting/motion";
 
 const DAY = 864e5;
 /** An hour of the day as "1:00 pm"; a quarter past it is 13.25 and reads "1:15 pm". */
@@ -172,7 +173,7 @@ export default function SlotPicker({
     const on = el?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (!el || !on) return;
     const left = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
-    const still = byKey || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const still = byKey || prefersStill();
     el.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   }, [day, byKey]);
 
@@ -202,7 +203,7 @@ export default function SlotPicker({
     const one = el?.querySelector<HTMLElement>("button");
     if (!el || !one) return;
     const step = one.offsetWidth + 8;
-    el.scrollBy({ left: dir * step * 7, behavior: "smooth" });
+    el.scrollBy({ left: dir * step * 7, behavior: glide() });
   };
   useEffect(() => {
     const el = strip.current;

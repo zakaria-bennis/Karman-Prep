@@ -38,6 +38,7 @@ import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
+import { glide } from "@/lib/painting/motion";
 
 type Question = Asked & { skill: string; domain: string };
 
@@ -222,7 +223,7 @@ function Teach({
   const goTo = (to: { q: Question; group: { id: string } }) => {
     setAt(to.q.id);
     setOpened(to.group.id);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: glide() });
   };
   const next = all[place + 1];
   /** Its planned skill is covered once there is no mistake on it left to go through. */

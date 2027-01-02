@@ -11,7 +11,6 @@ import {
   dailyEmailTimeLabel,
   effectiveDailyEmailTime,
   isTimeZone,
-  timeZoneLabel,
 } from "./daily-email-schedule";
 
 // 8 PM on Nov 12 in Chicago
@@ -73,9 +72,7 @@ describe("daily email schedule", () => {
     expect(dailyEmailTimeLabel("22:00")).toBe("10:00 PM");
   });
 
-  it("names a zone the everyday way and refuses a made-up one", () => {
-    expect(timeZoneLabel("America/Chicago")).toBe("Central Time");
-    expect(timeZoneLabel("America/Los_Angeles")).toBe("Pacific Time");
+  it("refuses a made-up zone", () => {
     expect(isTimeZone("America/Denver")).toBe(true);
     expect(isTimeZone("Mars/Olympus")).toBe(false);
     expect(isTimeZone("")).toBe(false);

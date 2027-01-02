@@ -36,6 +36,7 @@ import { StatusNotes, type Rewritten } from "./StatusNotes";
 import { dayIn, useTutor } from "./tutorData";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
+import { glide } from "@/lib/painting/motion";
 
 type Channel = "portal" | "chat" | "email" | "linked";
 const WHERE: Record<Channel, string> = {
@@ -113,8 +114,7 @@ export default function StatusPage({
   const word = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!told) return;
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    word.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
+    word.current?.scrollIntoView?.({ block: "center", behavior: glide() });
     // Send is gone: the word of it is read out
     land(word.current?.querySelector("h2"));
   }, [told]);

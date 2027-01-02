@@ -9,7 +9,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { cover, onZoom, zoomed } from "@/lib/flight/hold";
 import { loadAhead } from "@/lib/themes/sky-turn";
-import { motionPaused } from "../live/motion";
+import { stillChosen } from "@/lib/painting/motion";
 import places from "./contact-room.json";
 import { snowfall, type Snow } from "./snow";
 
@@ -91,7 +91,7 @@ export default function ContactRoom() {
     let snowing: HTMLElement | null = null;
     let seen = true;
     const pace = () => {
-      const moves = seen && !document.hidden && !zoomed() && !reduce.matches && !motionPaused();
+      const moves = seen && !document.hidden && !zoomed() && !reduce.matches && !stillChosen();
       room.toggleAttribute("data-rest", !moves);
       const at = stage();
       if (moves && at && at !== snowing) {
@@ -114,7 +114,7 @@ export default function ContactRoom() {
       snow?.run(moves);
       /* held still for good, it is gone: the picture has its own weather */
       const canvas = snowing?.querySelector("canvas");
-      if (snow) canvas?.toggleAttribute("data-falling", !reduce.matches && !motionPaused());
+      if (snow) canvas?.toggleAttribute("data-falling", !reduce.matches && !stillChosen());
     };
     document.addEventListener("visibilitychange", pace, { signal });
     document.addEventListener("karman:motion", pace, { signal });

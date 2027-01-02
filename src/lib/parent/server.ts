@@ -24,6 +24,7 @@ import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { personalZoomLinks } from "@/lib/tutor-portal/zoom-links";
+import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
 import { safeZoomUrl } from "./join-window";
 import { withClassAttendance } from "./promise";
 
@@ -140,6 +141,8 @@ export interface SessionGlance {
   startsAt: string;
   with: string | null;
   status: string;
+  /** A missed class that a workshop made up: it counts as attended for the guarantee. */
+  madeUp?: boolean;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
   /** A 1:1 session's recording; a class's is never shown (lib/recordings). */
@@ -340,10 +343,17 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       supabase as unknown as SupabaseClient,
       ((classes ?? []) as { tutor_id: string | null }[]).map((c) => c.tutor_id)
     ).catch(() => new Map<string, string>());
-    const marks = await attendanceOf(supabase, child.id).then(read);
+    const [marks, workshops] = await Promise.all([
+      attendanceOf(supabase, child.id).then(read),
+      workshopsJoined(supabase, [child.id]),
+    ]);
     const mine = withClassAttendance(
       ((classes ?? []) as ClassRow[]).map((c) => ({ ...c, status: c.status ?? "scheduled" })),
       (marks ?? []) as { session_id: string; present: boolean }[]
+    );
+    const made = madeUp(
+      mine.filter((s) => s.status === "no_show").map((s) => s.scheduled_start),
+      workshops.get(child.id) ?? []
     );
     for (const s of mine) {
       all.push({
@@ -352,6 +362,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         startsAt: s.scheduled_start,
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status,
+        ...(s.status === "no_show" && made.has(s.scheduled_start) ? { madeUp: true } : {}),
         joinUrl: safeZoomUrl(
           s.zoom_join_url ?? (s.tutor_id ? classLinks.get(s.tutor_id) : null) ?? null
         ),

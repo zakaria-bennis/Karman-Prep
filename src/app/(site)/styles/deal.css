@@ -1,14 +1,13 @@
 /* Pricing, in the home page's world (.lit), on the SAT Program page's frame (program.css:
    pg-hero, pg-sect, pg-in, pg-two, pg-say, pg-deal, pg-terms, pg-tick, pg-bonus) and About's cards
    (company.css: co-card, co-stack, ab-refuse). Words straight on the mist, rounded cream cards that turn
-   near-black at night, cobalt by day and soft gold at night. Every chart arrives once and then holds still.
+   near-black at night, its marks in the page's own ink. Every chart arrives once and then holds still.
    One rule to a line; never run Prettier on this. */
 
 .ks .dl-hero {
-  --a: #2449b8;
+  --a: var(--calm);
 }
 .ks.lit[data-mode="dark"] .dl-hero {
-  --a: #e7cf9a;
 }
 
 /* ---------- the switches: radio buttons on a soft track, the picked one on a sliding cream pill ---------- */
@@ -58,7 +57,7 @@
   white-space: nowrap;
 }
 .ks .dl-pick input:focus-visible + span {
-  outline: var(--ring-w) solid var(--a, var(--cobalt));
+  outline: var(--ring-w) solid var(--a, var(--calm));
   outline-offset: var(--ring-gap);
 }
 .ks .dl-plan .dl-pick {
@@ -250,7 +249,6 @@
 .ks.lit .dl-badge .num {
   font-size: 30px;
   line-height: 1;
-  color: #e7cf9a;
 }
 .ks .dl-badge span {
   font-size: 13.5px;
@@ -273,9 +271,6 @@
 .ks.lit[data-mode="dark"] .dl-badge {
   background: var(--cream);
   color: var(--ink);
-}
-.ks.lit[data-mode="dark"] .dl-badge .num {
-  color: #2449b8;
 }
 .ks.lit[data-mode="dark"] .dl-badge.soft {
   background: color-mix(in srgb, var(--a) 12%, transparent);
@@ -362,13 +357,12 @@
 
 /* ---------- pricing, 3: everything side by side ---------- */
 .ks .dl-compare {
-  --a: #2449b8;
+  --a: var(--calm);
   padding: 0;
   gap: 0;
   overflow: hidden;
 }
 .ks.lit[data-mode="dark"] .dl-compare {
-  --a: #e7cf9a;
 }
 .ks .dl-compare summary {
   list-style: none;
@@ -454,10 +448,9 @@
   background: color-mix(in srgb, var(--a) 16%, transparent);
 }
 .ks .dl-yes .pg-tick {
-  --a: #2f8f6b;
+  --a: var(--calm);
 }
 .ks.lit[data-mode="dark"] .dl-yes .pg-tick {
-  --a: #7fd3ad;
 }
 .ks .dl-no i {
   display: block;

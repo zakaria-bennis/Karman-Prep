@@ -6,7 +6,7 @@
 // it (lib/places/stage.ts draws it in .kp-place, over a still picture). With nothing live on the page
 // it shows the still, and with neither, a plain dusk.
 import { useEffect, useRef } from "react";
-import { prefersStill } from "@/lib/painting/motion";
+import { useStill } from "@/lib/painting/useStill";
 import { eachPicture } from "@/lib/places/stage";
 import a from "./plan-art.module.css";
 import { SKILLS72 } from "@/lib/skills/ids72";
@@ -62,12 +62,12 @@ function drawBehind(
 
 export function SkillWindows({ open: proven }: { open: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const still = useStill();
   const open = Math.max(0, Math.min(ALL, proven));
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx) return;
-    const still = prefersStill();
     let frame = 0;
     let seenAt = 0;
     let poster: HTMLImageElement | null = null;
@@ -142,7 +142,7 @@ export function SkillWindows({ open: proven }: { open: number }) {
       cancelAnimationFrame(frame);
       leave();
     };
-  }, [open]);
+  }, [open, still]);
   return (
     <canvas
       ref={canvas}

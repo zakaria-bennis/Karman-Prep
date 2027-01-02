@@ -15,6 +15,7 @@ import { AppleCalendarLogo, GoogleCalendarLogo } from "./ScheduleLogos";
 import PhotoScene from "./SchedulePhoto";
 import { PLACE_NAMES, pictureFor, plain, type Place } from "./scenes/photos";
 import { breathe, press, useCount } from "./scheduleMotion";
+import { useStill } from "@/lib/painting/useStill";
 import {
   MIN,
   RULES,
@@ -213,7 +214,8 @@ export function Next({
   const noLink = real && door === "open" && !meetingOf(session);
   const join = useRef<HTMLButtonElement>(null);
   const opened = useRef(0);
-  useEffect(() => (door === "open" ? breathe(join.current) : undefined), [door]);
+  const still = useStill();
+  useEffect(() => (door === "open" && !still ? breathe(join.current) : undefined), [door, still]);
   // the design page: not joined ten minutes in, the session is closed and its hours are used
   useEffect(() => {
     if (!real && door === "closed") schedule.miss(session.id);

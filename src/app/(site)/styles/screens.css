@@ -1,7 +1,7 @@
 /* Product screens drawn in code (live/screens.ts), in the site's white, black and marigold.
    Sizes are in container units, so a screen reads the same in a 240 px phone or a 900 px laptop.
    The screens move only once they are on screen (.media.on) and stand still with reduced motion or while
-   the home films are paused (.ks.still-motion). */
+   less motion is asked for: they then stand finished, as their last rules say. */
 .ks .iphone .glass,
 .ks .wide {
   container-type: inline-size;
@@ -51,9 +51,6 @@
 }
 .ks .media.on .scr * {
   animation-play-state: running;
-}
-.ks.still-motion .media.on .scr * {
-  animation-play-state: paused;
 }
 
 /* ---------- the live class on Zoom ---------- */
@@ -715,21 +712,21 @@
   color: #0b0b0b;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ks .scr *,
-  .ks .media.on .scr * {
-    animation: none !important;
-  }
-  .ks .q .work li,
-  .ks .zhand,
-  .ks .q .plot circle {
-    opacity: 1;
-    transform: none;
-  }
-  .ks .q .plot .fit {
-    stroke-dashoffset: 0;
-  }
-  .ks .zt.z-david {
-    box-shadow: 0 0 0 0.25cqw #2ecc71;
-  }
+/* less motion, from the button (.still-motion) or the device (which it also follows): the work is written, the hand
+   is up, the line is drawn */
+.ks.still-motion .scr *,
+.ks.still-motion .media.on .scr * {
+  animation: none !important;
+}
+.ks.still-motion .q .work li,
+.ks.still-motion .zhand,
+.ks.still-motion .q .plot circle {
+  opacity: 1;
+  transform: none;
+}
+.ks.still-motion .q .plot .fit {
+  stroke-dashoffset: 0;
+}
+.ks.still-motion .zt.z-david {
+  box-shadow: 0 0 0 0.25cqw #2ecc71;
 }

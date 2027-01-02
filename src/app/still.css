@@ -1,0 +1,17 @@
+/* Less motion, chosen with "Reduce motion" (lib/painting/motion.ts sets data-kp-still, and the head's script before the
+   first paint). Every animation ends at once, in its last picture; one that loops goes back to how the thing is drawn
+   without it. Nothing is paused, since a pause stops things half way: an eye half shut, a line half drawn. The device's
+   own setting has the same rule in globals.css. */
+:root:root[data-kp-still],
+:root:root[data-kp-still] *,
+:root:root[data-kp-still] *::before,
+:root:root[data-kp-still] *::after,
+:root:root[data-kp-still] *::backdrop {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  animation-play-state: running !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

@@ -473,7 +473,7 @@
 .ks .i-time li.last::before {
   background: var(--marigold);
   border-color: var(--marigold);
-  box-shadow: 0 0 0 6px rgba(235, 162, 31, 0.2);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--marigold) 20%, transparent);
 }
 .ks .i-time b {
   font-size: clamp(18px, 1.5vw, 22px);

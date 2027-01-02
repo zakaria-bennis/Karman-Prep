@@ -63,7 +63,7 @@ import {
 import { BOOKING } from "@/lib/bookings/rules";
 import { comesBack } from "@/lib/play/reviews";
 import { withLiveWords } from "@/lib/live-words/request";
-import { numberWord as w, NumberWord as W } from "./number-words";
+import { monthsInWords, numberWord as w, NumberWord as W } from "./number-words";
 import { copyWithFills, parseCopy, type CopySection, type ParsedCopy } from "./site-copy-format";
 import { RESEARCH } from "./site-copy-research";
 import { TUTOR_WELCOME } from "./site-copy-tutor-welcome";
@@ -95,17 +95,17 @@ const UP_TO = {
 const BAND_LABELS = G.bands.map((_, i) => guaranteeBandLabel(i));
 const targetsFor = (track: GuaranteeTrack) =>
   G.bands.map((b, i) => `+${b[track]} from a start of ${BAND_LABELS[i]}`).join(", ");
-const TARGETS = `The target depends on the starting score: ${targetsFor("cohort")}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. A ${G.topScore} always counts.`;
+const TARGETS = `The target depends on the starting score: ${targetsFor("cohort")}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${monthsInWords(G.highStartProMonths)} of ${PRO.name} free. A ${G.topScore} always counts.`;
 const TOP = G.bands[G.bands.length - 1];
 const PROOF = `Karman's 1:1 students gained ${TR.averageGain} points on average. ${TR.sourceLabel}.`;
 const SPLIT = `a ${$(MP.depositAmount)} deposit and ${w(MP.installments.count)} payments of ${$(MP.installments.amount)}`;
 const PRIVATE_BONUS = G.private.packages;
 /** "five free sessions on Private 10 and ten on Private 20": what a private family may take instead of money. */
 const PRIVATE_SESSIONS = `${w(PRIVATE_BONUS[P10.id].freeSessions)} free sessions on ${P10.name} and ${w(PRIVATE_BONUS[P20.id].freeSessions)} on ${P20.name}`;
-/** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsScores.tsx). */
-const UPLOAD_PLACE = "in the portal, under Settings, New scores";
+/** Where a family uploads a score report in the portal (src/app/dashboard/student/_portal/SettingsProgramGuarantee.tsx). */
+const UPLOAD_PLACE = "in the portal, under Settings, Guarantee";
 /** The last step of the Cohort's and Private's guarantee, the same words in both. */
-const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, or email it to ${G.claimEmail}.`;
+const SEND_NEW = `Within ${G.claimDays} days of the SAT, upload the new score report ${UPLOAD_PLACE}, and send the claim. Or email it to ${G.claimEmail}.`;
 /* the home page's question bar opens on a student's real situation (founder, 2026-12-17: "slightly longer",
    "more intricate"); a swimmer is not sold fixed class times, so the honest fit is Private 10, which the student
    books alone (coordinator, 2026-12-17). Every number comes from offer.ts, and no date that can pass. */
@@ -220,10 +220,10 @@ ask: Their latest SAT score
 bands: ${G.bands.map((b, i) => (i === 0 ? `Up to ${b.upTo}` : `${G.bands[i - 1].upTo + 10} to ${b.upTo}`)).join(" | ")} | ${G.noGuaranteeFrom} and up
 points: points in ${w(MP.weeks)} weeks, or your money back.
 high title: A higher score
-high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free.
+high: From ${G.noGuaranteeFrom}, we guarantee a higher score. If it doesn't go up, your student gets ${monthsInWords(G.highStartProMonths)} of ${PRO.name} free.
 terms title: What your student does
 sides: A class of ${w(CLASS)}, matched by starting score = Your student learns with students at their level, from a tutor with a reputation for getting results. = Attends ${G.minClassesAttended} of the ${MP.totalClasses} live classes | ${QB.proTests} adaptive full-length exams = Each is timed and scored like the real SAT. Classes are then built around the concepts students struggle with most, on the exam and beyond it. = Takes the ${MP.fullLengthTests} exams we assign | A study plan that changes with every answer = It is personalized to your student and adapts to their progress in real time. A missed skill comes back until it sticks. = Does ${G.practicePct}% of the weekly practice | Help between classes, every day = Your tutor answers questions in the class chat throughout the day, and hosts live workshops each week to dive into the skills students struggle with most. = Takes the same SAT as the class | You're always in the loop = Receive daily status reports, monitor student progress, and keep up to date with the guarantee in one unified parent portal. = Sends their starting score before the first class
-grace: One class can be made up at a workshop, and one test can be up to a week late as well.
+grace: Every class counts, starting with the first. One class can be made up at a workshop, and one test can be up to a week late as well.
 link: The guarantee, in full
 colleges link: Average SAT scores by college
 
@@ -307,7 +307,7 @@ button: See the plans
 
 ## 52 Guarantee: points
 columns: Starting SAT score | Cohort and ${P10.name} | ${P20.name} | ${PRO.name}
-high: ${G.noGuaranteeFrom} or higher = A higher score, or ${w(G.highStartProMonths)} months of ${PRO.name} free
+high: ${G.noGuaranteeFrom} or higher = A higher score, or ${monthsInWords(G.highStartProMonths)} of ${PRO.name} free
 none: No guarantee
 
 ## 53 Guarantee: if we miss
@@ -333,7 +333,7 @@ message: Wyatt missed a class this week. He can make it up at the next workshop,
 ## 56 Guarantee: claim
 headline: How to claim it
 switch: Which plan = Cohort = Private = ${PRO.name}
-cohort steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class = Your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes. One class can be made up at a workshop. | Practice every week = They take all ${w(MP.fullLengthTests)} full-length practice tests and do ${G.practicePct}% of the weekly practice. One test can be up to a week late. | Take the SAT = They take the SAT their cohort ends on. | Send the new score = ${SEND_NEW}
+cohort steps: Send the starting score = Before the first class, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to class = Your student attends at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes. Every class counts, starting with the first. One class can be made up at a workshop. | Practice every week = They take all ${w(MP.fullLengthTests)} full-length practice tests and do ${G.practicePct}% of the weekly practice. One test can be up to a week late. | Take the SAT = They take the SAT their cohort ends on. | Send the new score = ${SEND_NEW}
 private steps: Send the starting score = Before the first session, upload your student's official SAT score report in the portal. No SAT yet? They take our placement exam, a full-length practice SAT in the portal. | Go to every session = Your student attends every one-on-one session. They can move one up to ${G.private.cancelHours} hours before it starts. | Practice every week = They take the full-length practice test each week and do at least ${G.practicePct}% of the weekly practice. | Take the SAT = They take it within ${G.private.satWithinDays} days of the last session. | Send the new score = ${SEND_NEW}
 pro steps: ${PRO_CLAIM}
 scenes: Starting score | Day 1 | ${PG.windowDays} days | Live classes | Every session | Practice tests | Weekly practice | Daily 10 | Practice exams | The SAT | New score
@@ -440,8 +440,8 @@ person: Would you rather talk to a person?
 person link: Contact us
 groups: Price | The guarantee | The classes | Getting started
 money: ${COHORT_COST_ASK} = ${$(MP.price)}, or ${SPLIT}. There is no materials fee and no platform fee. | Is the ${$(MP.depositAmount)} deposit refundable? = Yes. It holds the seat and counts toward the ${$(MP.price)}. You can reserve and pay right away. You can also book a free call with us first. | When does ${PRO.name} open on the cohort? = When you pay in full, ${FULL_OPENS.before}. With the ${$(MP.depositAmount)} deposit, ${DEPOSIT_OPENS.before}. If that day has already passed when you pay, it opens right away. | How much is ${PRO.name}? = ${$(PRO.monthly)} a month, ${$(PRO.threeMonths)} for three months or ${$(PRO.year)} for twelve. It's every question, with full-length tests, the Daily 10 and its own guarantee. | Can we pay for three months at once? = Yes. ${PRO.name} is ${$(PRO.threeMonths)} for three months, or ${$(PRO.year)} for twelve. ${PLAN_RENEWAL} | Is there a scholarship? = Yes. The student with the top SAT score in every cohort gets a ${$(SCH.amount)} scholarship: the ${$(SCH.refund)} back, plus ${$(SCH.meritBonus)}.
-promise: How many points do you guarantee? = It depends on the starting score. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = On the cohort and private tutoring, you get money back. If your student gains at least half of the guaranteed points, you get half the price back. If they gain less than half, you get all of it back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${w(G.highStartProMonths)} months of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
-classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be up to a week late as well. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done and the predicted score.
+promise: How many points do you guarantee? = It depends on the starting score. ${UP_TO.private} on ${P20.name}, and ${UP_TO.cohort.toLowerCase()} on the cohort and ${P10.name}. | What if the score doesn't go up enough? = On the cohort and private tutoring, you get money back. If your student gains at least half of the guaranteed points, you get half the price back. If they gain less than half, you get all of it back. Instead of money, you can take the next cohort free, or on private tutoring ${PRIVATE_SESSIONS}. You choose. | What does my student have to do? = Four things. Attend at least ${G.minClassesAttended} of the ${MP.totalClasses} live classes, take all ${w(MP.fullLengthTests)} full-length tests, do ${G.practicePct}% of the weekly practice, and take the SAT their cohort ends on. | Which SAT counts for the guarantee? = On the cohort, the SAT the cohort ends on. On private tutoring, within ${G.private.satWithinDays} days of the last session. | Does ${PRO.name} have a guarantee? = Yes. On the official SAT: ${PRO_TARGETS}. Your student uploads a score report, keeps ${PRO.name} for ${PG.windowDays} days, finishes the Daily 10 on ${PG.dailyTenDays} of them and takes ${w(PG.fullExams)} full-length exams. ${PRO_REMEDY} | My student already scores high. Is that covered? = Up to ${TOP.upTo}, yes. From a start of ${BAND_LABELS[3]} the target is +${TOP.cohort} points on the cohort and ${P10.name}, and +${TOP.private} on ${P20.name}. From ${G.noGuaranteeFrom} we guarantee a higher score, or your student gets ${monthsInWords(G.highStartProMonths)} of ${PRO.name} free. | How do I claim the guarantee? = Upload the College Board score report ${UPLOAD_PLACE}, within ${G.claimDays} days of the test. Or email it to ${G.claimEmail}.
+classes: Who teaches the classes? = A Karman tutor teaches the live classes. The cohort has no one-on-one sessions; private tutoring does. | How big are the classes? = ${W(MP.paidSeats)} students at most. Each cohort is one score band (${MP.scoreBands.join(", ")}), so the whole class works at the same level. | What if my student misses a class? = The guarantee counts live attendance: at least ${G.minClassesAttended} of the ${MP.totalClasses} classes. Every class counts, starting with the first. A recording doesn't count toward it. One class can be made up at a workshop, and one test can be up to a week late as well. | When does the next cohort start? = {next cohort} | What do I see as a parent? = A report every day on the cohort: the practice done and the predicted score.
 start: Can we try it first? = Yes. The free plan has ${FREE.questionLimit} practice questions and a full-length practice test, no payment required. | Can a Bluebook score be the starting score? = No. The starting score is an SAT score report from the last ${G.baselineMonths} months, or our placement exam. | My student is already at ${INTAKE.scoreFrom}. Is there still room to improve? = Yes, all the way to a ${G.topScore}. At this level a few small weaknesses are left, and they're hard to spot from the outside. Our study plan finds them and builds each week around them. ${PRO.name} adds live workshops on specific weaknesses, and a private tutor works through them one-on-one.
 close headline: Still deciding? Try Karman for free
 close text: ${FREE.questionLimit} practice questions and a full-length practice test. No payment required, so there is nothing to cancel.
@@ -462,7 +462,7 @@ headline: What your school gets
 students: ${QB.verifiedCount} questions across all ${QB.skills} SAT skills | A written explanation for every question | ${QB.proTests} full-length practice tests | A daily set that brings back what they missed
 teachers: The one skill to teach next, when enough of the class misses it | Homework that grades itself | A short list of who is slipping and who has stopped practicing | A report on each class, ready to print
 leaders: Every class and teacher on one page | How many students practiced each week | The average practice test score each month | Student data that is never sold or used for ads
-note: ${GP.without}
+note: ${GP.without.school}
 
 ## 103 Schools: how it starts
 headline: How your school gets started
@@ -491,8 +491,8 @@ second button: See the tutor portal
 
 ## 112 Tutors: what your students get
 headline: What your students get
-points: ${PRO.name} for free, ${$(PRO.monthly)} a month on its own | ${QB.verifiedCount} SAT questions | Practice for every SAT skill | A handwritten explanation for every question | Time trials to build speed | ${QB.proTests} full-length practice tests
-note: ${GP.without}
+points: Our ${PRO.name} plan for free, worth ${$(PRO.monthly)}/month alone | ${QB.verifiedCount} SAT questions | Exclusive video lessons for every SAT skill | Interactive explanations breaking down every question | Time trials to build speed while maintaining consistency | ${QB.proTests} full-length adaptive practice tests | A parent portal to follow their progress
+note: ${GP.without.tutor}
 
 ## 113 Tutors: what you get
 headline: You teach, we handle the rest

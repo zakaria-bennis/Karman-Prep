@@ -28,8 +28,8 @@ import { BREAK_SECONDS, MODULE_INFO, MODULE_ORDER } from "@/lib/exams/plan";
 import type { ExamsPage } from "@/lib/exams/left-to-fix";
 import type { ExamListItem } from "@/lib/exams/list-types";
 import { dayKey, dayTime, dayWord, hasSessions } from "@/lib/exams/start-rule";
-import { sellsPro } from "@/lib/portal/locks";
-import { useInSchool } from "@/components/quiz-flows/in-school";
+import { examLimitWords, givenWords, offersPro } from "@/lib/portal/locks";
+import { useGiver } from "@/components/quiz-flows/given-by";
 import { UNREAD_WORDS } from "@/app/dashboard/student/_portal/DidntLoad";
 import { ExamFix } from "./ExamFix";
 import { ExamIntro } from "./ExamIntro";
@@ -37,6 +37,7 @@ import { ExamsDone } from "./ExamsDone";
 import { ClockIcon, CupIcon, ListIcon, LockIcon } from "./exam-icons";
 import { browserZone, dayDate, until, untilParts } from "./format";
 import s from "./exam-list.module.css";
+import { prefersStill } from "@/lib/painting/motion";
 
 const MINUTES = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].minutes, 0);
 const QUESTIONS = MODULE_ORDER.reduce((sum, key) => sum + MODULE_INFO[key].size, 0);
@@ -127,7 +128,7 @@ export function ExamList({
   /** A made-up list (/dev/exam-list): never read again from the server. */
   fixed?: boolean;
 }) {
-  const inSchool = useInSchool();
+  const giver = useGiver();
   const [data, setData] = useState<ExamsPage | null>(initial);
   /** The list could not be read; `retry` when asking again may help. */
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
@@ -201,7 +202,7 @@ export function ExamList({
   const running = data.running !== null;
   // the next exam is beyond the plan
   const limitReached = !running && data.next !== null && item(data.next)?.status === "upgrade";
-  const pro = sellsPro({ planId: data.access.planId, inSchool });
+  const pro = !giver && offersPro(data.access.planId);
   // the week's count held it when the page was read; once that moment passes it reads as open (the
   // server decides again at the start)
   const waiting = hold?.why === "week" ? new Date(hold.opensAt).getTime() - now : 0;
@@ -236,7 +237,7 @@ export function ExamList({
     requestAnimationFrame(() =>
       offer.current?.scrollIntoView({
         block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        behavior: prefersStill() ? "auto" : "smooth",
       })
     );
   };
@@ -300,7 +301,24 @@ export function ExamList({
                 <span className={s.note}>Its clock is still running.</span>
               </>
             ) : limitReached ? (
-              <Go onClick={ask}>See Pro</Go>
+              pro ? (
+                <Go onClick={ask}>See Pro</Go>
+              ) : (
+                <>
+                  <span className={s.wait}>
+                    <LockIcon size={16} />
+                    Locked
+                  </span>
+                  <span className={s.note}>
+                    {
+                      (giver
+                        ? givenWords(giver, "exam", data.access.planId)
+                        : examLimitWords(data.access.planId)
+                      ).title
+                    }
+                  </span>
+                </>
+              )
             ) : !held ? (
               <>
                 <Go href={examPath(form)}>

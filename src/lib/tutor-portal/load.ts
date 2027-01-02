@@ -15,6 +15,7 @@ import { getAffiliateOverview } from "@/lib/tutor-affiliate/service";
 import { chatMarksOf } from "./chat-marks";
 import { dateAsks } from "@/lib/student/keep-pro-open";
 import { tutorCalendar } from "@/lib/tutor-calendar/connection";
+import { classesMissed } from "@/lib/guarantee/make-up";
 import { attendanceOf } from "./attendance-of";
 import { awayOf } from "./away";
 import { tourState } from "./tour-state";
@@ -50,7 +51,6 @@ import type {
   TutorClass,
   TutorData,
   TutorSession,
-  Track,
 } from "./types";
 
 const DAY = 86_400_000;
@@ -75,7 +75,7 @@ const nameOf = (p: Pick<Person, "first_name" | "last_name"> | undefined) =>
 /** The glance at each student: practice this week, last seen, predicted score, homework, flags. */
 export async function glance(
   people: Person[],
-  trackOf: (p: Person) => { track: Track; cohortId: string | null },
+  trackOf: (p: Person) => Pick<RosterStudent, "track" | "cohortId" | "joinedAt">,
   nowMs: number,
   absences: Map<string, number>,
   nextAt: Map<string, string>,
@@ -201,7 +201,7 @@ export async function glance(
 
   return people
     .map((p): RosterStudent => {
-      const { track, cohortId } = trackOf(p);
+      const { track, cohortId, joinedAt } = trackOf(p);
       const mine = zoneOf.get(p.id)!;
       const today = dayIn(mine, nowMs);
       const set = hw.get(p.id) ?? [];
@@ -217,6 +217,7 @@ export async function glance(
         first: firstNameOr(p, "Student"),
         track,
         cohortId,
+        joinedAt,
         predicted: predicted.get(p.clerk_id) ?? null,
         week: week.get(p.clerk_id) ?? 0,
         lastActive,
@@ -392,9 +393,12 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
   );
   const past = await pastClasses;
   const taken = new Set([...(marks ?? []), ...past.marks].map((m) => m.session_id));
-  const absences = new Map<string, number>();
-  for (const m of marks ?? [])
-    if (!m.present) absences.set(m.student_user_id, (absences.get(m.student_user_id) ?? 0) + 1);
+  // a class made up at a workshop no longer counts
+  const absences = await classesMissed(
+    d,
+    marks ?? [],
+    new Map(classSessions.map((s) => [s.id, s.scheduled_start]))
+  );
 
   const byId = new Map(students.map((s) => [s.id, s]));
   const nextAt = new Map<string, string>();
@@ -466,6 +470,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
           cohortId
         ),
         cohortId,
+        joinedAt: members.find((m) => m.user_id === p.id)?.joined_at,
       };
     },
     nowMs,

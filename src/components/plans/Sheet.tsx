@@ -10,6 +10,7 @@
 //   A pop-up of its own inside (the scholarship placard: role="dialog", aria-modal) takes Esc first.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import s from "./sheet.module.css";
+import { prefersStill } from "@/lib/painting/motion";
 
 /** How long the slide-over takes to leave (sheet.module.css, .sheet[data-closing]). */
 const LEAVE_MS = 260;
@@ -68,11 +69,7 @@ export function Sheet({
   const shut = () => {
     const d = box.current;
     if (!d?.open || closing) return;
-    // reduced motion, from the device or the portal's own setting (data-kp-still)
-    const still =
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.hasAttribute("data-kp-still");
-    if (!side || still) return d.close();
+    if (!side || prefersStill()) return d.close();
     setClosing(true);
     window.setTimeout(() => d.open && d.close(), LEAVE_MS);
   };

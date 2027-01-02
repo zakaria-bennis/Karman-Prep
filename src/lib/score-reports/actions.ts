@@ -8,15 +8,20 @@ import { z } from "zod";
 import { adminOrNull } from "@/lib/auth/admin-guard";
 import { SCORE_REPORT } from "./copy";
 import { correctionSchema, type ReportForStudent } from "./rules";
-import { correctReport, ownerFor, reviewReport, type ReviewOutcome } from "./store";
+import { correctReport, ownerOfReport, reviewReport, type ReviewOutcome } from "./store";
+
+const CHECK = "Check the scores: the two sections add up to the total.";
+const NOT_SAVED = "That didn't save. Try again in a moment.";
 
 export async function actionCorrectReport(
   input: unknown
 ): Promise<{ ok: true; report: ReportForStudent } | { ok: false; error: string }> {
   const parsed = correctionSchema.safeParse(input);
-  if (!parsed.success)
-    return { ok: false, error: "Check the scores: the two sections add up to the total." };
-  const who = await ownerFor(parsed.data.seat);
+  if (!parsed.success) {
+    const scores = parsed.error.issues.some((i) => i.path[0] !== "testDate");
+    return { ok: false, error: scores ? CHECK : NOT_SAVED };
+  }
+  const who = await ownerOfReport(parsed.data.id, parsed.data.seat);
   if (!who.ok) return { ok: false, error: "Sign in again to make changes." };
   const saved = await correctReport(who.owner, parsed.data);
   if (saved.ok) return saved;
@@ -25,7 +30,7 @@ export async function actionCorrectReport(
   if (saved.student) return { ok: false, error: SCORE_REPORT.upload.signIn.change };
   if (saved.refused)
     return { ok: false, error: "Score reports are for Cohort, Private and Pro students." };
-  return { ok: false, error: "That didn't save. Try again in a moment." };
+  return { ok: false, error: NOT_SAVED };
 }
 
 const reviewSchema = z

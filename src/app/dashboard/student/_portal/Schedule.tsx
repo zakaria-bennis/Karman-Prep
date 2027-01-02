@@ -45,6 +45,7 @@ import { useRunningOver } from "./useRunningOver";
 import styles from "./schedule.module.css";
 import hrs from "./scheduleHours.module.css";
 import rows from "./scheduleList.module.css";
+import { glide } from "@/lib/painting/motion";
 
 const NONE: Session[] = [];
 /** An outside tutor's has no record of its room: it stands its fifteen minutes. */
@@ -260,7 +261,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
       name.focus({ preventScroll: true });
       const { top } = name.getBoundingClientRect();
       const seen = top >= 0 && top < window.innerHeight / 2;
-      el.scrollIntoView({ block: seen ? "nearest" : "start", behavior: "smooth" });
+      el.scrollIntoView({ block: seen ? "nearest" : "start", behavior: glide() });
     });
   };
   const leavePane = () => {

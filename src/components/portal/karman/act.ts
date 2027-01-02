@@ -6,7 +6,7 @@ export type Ease = "back" | "out" | "io";
 export type Key = [number, number, Partial<Pose>, Ease?];
 export type Act = {
   seconds: number;
-  /** The moment that shows the feeling best: what a student who asked for less motion sees, held still. */
+  /** The moment that shows the feeling best: the tests tell the feelings apart at it. */
   held: number;
   keys: Key[];
   /** Changes the pose a little at every moment. */

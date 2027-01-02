@@ -14,7 +14,7 @@
   padding: 24px clamp(12px, 2vw, 24px);
 }
 
-.frame .exit {
+.frame.frame .exit {
   position: absolute;
   z-index: 2;
   /* on the line of the sheet's own tray (board.module.css .board, .head) */
@@ -23,7 +23,7 @@
 }
 
 @media (max-width: 719px) {
-  .frame .exit {
+  .frame.frame .exit {
     top: calc(24px + clamp(20px, 3vw, 48px));
   }
 }

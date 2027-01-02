@@ -5,7 +5,7 @@
 // pop-up away, so nobody is sent off the portal to read prices.
 import { useState } from "react";
 import { EveryPlan } from "@/components/plans/EveryPlan";
-import { useInSchool } from "@/components/quiz-flows/in-school";
+import { useGiver } from "@/components/quiz-flows/given-by";
 import { Fox } from "@/components/portal/Fox";
 import { Go } from "@/components/quiz-flows/FlowStage";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
@@ -43,7 +43,7 @@ const listed = (names: string[]) =>
 
 export function ExamNext({ result, student }: { result: ExamResult; student: ExamStudent }) {
   const [plans, setPlans] = useState(false);
-  const inSchool = useInSchool();
+  const giver = useGiver();
   const weak = result.reinforce.slice(0, 3);
   const slow = result.pacing.domains ?? [];
   const goal = student.goal !== null && student.goal > result.total ? student.goal : null;
@@ -120,9 +120,10 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         </div>
       </div>
 
-      <ExamReach total={result.total} promise={student.setsStart} />
+      {/* the promised gains are the Cohort's and Private's: not named to someone sold nothing */}
+      <ExamReach total={result.total} promise={student.setsStart && !giver} />
 
-      {student.free && !inSchool && (
+      {student.free && !giver && (
         <div className={`${e.offer} ${s.rise}`}>
           <i className={e.orbit} aria-hidden="true" />
           <div>
@@ -139,7 +140,7 @@ export function ExamNext({ result, student }: { result: ExamResult; student: Exa
         </div>
       )}
 
-      {student.plans && !inSchool && (
+      {student.plans && !giver && (
         <EveryPlan
           plans={student.plans}
           best={rec.planId}

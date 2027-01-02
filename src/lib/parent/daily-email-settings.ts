@@ -48,12 +48,3 @@ export async function saveDailyEmailChoice(
   );
   if (error) throw error;
 }
-
-/** The zone the parent's times are in: the daily email and the daily report both read it. */
-export async function saveParentTimeZone(parentUserId: string, timeZone: string): Promise<void> {
-  const { error } = await untypedAdmin()
-    .from("users")
-    .update({ time_zone: timeZone })
-    .eq("id", parentUserId);
-  if (error) throw error;
-}

@@ -11,6 +11,7 @@ import {
   WORKSHOPS_SHOWN,
   insideChangeWindow,
   safeTimeZone,
+  workshopJoin,
   type BookedSession,
   type Workshop,
 } from "@/lib/student/calendar";
@@ -287,7 +288,7 @@ export async function loadCalendar(
     start: w.starts_at,
     end: w.ends_at,
     teacher: teacherOf(names.get(w.host_user_id ?? "")),
-    joinUrl: !mine.error && saved.has(w.id) ? w.join_url : null,
+    joinUrl: !mine.error && saved.has(w.id) ? workshopJoin(w.id, w.join_url) : null,
     saved: mine.error ? null : saved.has(w.id),
   }));
 

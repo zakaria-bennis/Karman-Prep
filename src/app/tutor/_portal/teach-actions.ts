@@ -62,7 +62,8 @@ export async function actionSaveAttendance(input: z.infer<typeof attendSchema>):
         student_user_id: id,
         present: !missed.includes(id),
         marked_by: caller.userId,
-        marked_at: now,
+        // marked before the day their seat now carries: that day shows they had a seat then, so it stays
+        marked_at: day.keep[id] ?? now,
       })),
       // marks the class's tutor made at the same moment stand
       { ignoreDuplicates: !day.leads }

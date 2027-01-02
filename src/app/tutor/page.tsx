@@ -17,7 +17,7 @@ export default async function TutorPage() {
   const data = await portalData(caller);
   return (
     <>
-      <KeepZone who={caller.clerkId} />
+      <KeepZone who={caller.clerkId} kept={caller.zoneKept ?? null} />
       <TutorPortal data={data} viewer={caller.clerkId} />
     </>
   );

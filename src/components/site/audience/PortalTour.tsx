@@ -40,7 +40,7 @@ export const POINTS: readonly {
     shot: "plan",
     desk: [640, 416],
     narrow: [351, 627],
-    color: "#4f7fc4",
+    color: "#a08c74",
     icon: <PointMark name="next" size={44} />,
   },
   {

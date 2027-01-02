@@ -5,6 +5,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/server";
+import { classesMissed } from "@/lib/guarantee/make-up";
+import { isTheirs } from "@/lib/guarantee/seats";
 import { leadsClass, type TutorCaller } from "./access";
 import { attendanceOf } from "./attendance-of";
 import { needed, neededOf } from "./paged";
@@ -21,6 +23,8 @@ export interface ClassDay {
   there: string[];
   /** users.id already marked: true here, false missed. */
   marks: Record<string, boolean>;
+  /** When they were marked, for a mark older than the seat they have now: it shows they sat there before it. */
+  keep: Record<string, string>;
   /** The caller leads the class now: only then may they see more of it than this day. */
   leads: boolean;
 }
@@ -55,16 +59,24 @@ export async function classDay(caller: TutorCaller, sessionId: string): Promise<
     ),
     attendanceOf([sessionId]),
   ]);
-  const end = Date.parse(s.scheduled_end);
-  const was = members.filter(
-    (m) => Date.parse(m.joined_at) <= end && (!m.left_at || Date.parse(m.left_at) > start)
+  // who joined after it began was not in it: a mark would count it for them (guarantee/seats.ts)
+  const was = members.filter((m) =>
+    isTheirs({ joinedAt: m.joined_at, leftAt: m.left_at }, s.scheduled_start)
   );
+  const seat = new Map(members.map((m) => [m.user_id, Date.parse(m.joined_at)]));
   return {
     cohortId,
     end: s.scheduled_end,
     held: !!s.held_at || marked.length > 0,
     there: [...new Set([...was.map((m) => m.user_id), ...marked.map((m) => m.student_user_id)])],
     marks: Object.fromEntries(marked.map((m) => [m.student_user_id, m.present])),
+    keep: Object.fromEntries(
+      marked.flatMap((m) =>
+        m.marked_at && Date.parse(m.marked_at) < (seat.get(m.student_user_id) ?? 0)
+          ? [[m.student_user_id, m.marked_at]]
+          : []
+      )
+    ),
     leads,
   };
 }
@@ -99,15 +111,17 @@ export async function classDaySheet(day: ClassDay): Promise<ClassDaySheet> {
   };
 }
 
-/** How many of this class's days each student missed. */
+/** How many of this class's days each student missed; one made up at a workshop no longer counts. */
 async function absences(cohortId: string): Promise<Map<string, number>> {
-  const days = await needed<{ id: string }>(() =>
-    db().from("sessions").select("id").eq("cohort_id", cohortId).neq("status", "cancelled")
+  const days = await needed<{ id: string; scheduled_start: string }>(() =>
+    db()
+      .from("sessions")
+      .select("id, scheduled_start")
+      .eq("cohort_id", cohortId)
+      .neq("status", "cancelled")
   );
-  const out = new Map<string, number>();
-  for (const m of await attendanceOf(days.map((x) => x.id)))
-    if (!m.present) out.set(m.student_user_id, (out.get(m.student_user_id) ?? 0) + 1);
-  return out;
+  const marks = await attendanceOf(days.map((x) => x.id));
+  return classesMissed(db(), marks, new Map(days.map((x) => [x.id, x.scheduled_start])));
 }
 
 type Past = {

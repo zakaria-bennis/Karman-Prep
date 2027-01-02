@@ -28,6 +28,8 @@ export interface TutorCaller {
   /** An admin viewing as someone else: reads only. */
   readOnly: boolean;
   zone: string;
+  /** The one kept with the account, null until one is. */
+  zoneKept?: string | null;
 }
 
 type Row = {
@@ -67,6 +69,7 @@ export async function tutorCaller(): Promise<TutorCaller | null> {
     email: row.email,
     readOnly: isImpersonating,
     zone: row.time_zone || "America/Chicago",
+    zoneKept: row.time_zone,
   };
 }
 
@@ -92,6 +95,7 @@ export async function tutorById(userId: string): Promise<TutorCaller | null> {
     email: row.email,
     readOnly: false,
     zone: row.time_zone || "America/Chicago",
+    zoneKept: row.time_zone,
   };
 }
 

@@ -10,6 +10,7 @@
 import { useEffect, useRef } from "react";
 import type { School } from "@/lib/marketing/schools";
 import SchoolLogo from "./SchoolLogo";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 /** How many of the schools are drawn larger: the top twelve. */
 const TOP = 12;
@@ -38,9 +39,6 @@ interface Body {
   held: boolean;
 }
 
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 export default function Lanterns({ schools }: { schools: School[] }) {

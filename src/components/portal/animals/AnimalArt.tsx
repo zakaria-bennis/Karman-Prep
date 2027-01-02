@@ -2,7 +2,7 @@
 
 // A character as an animal of its own. With a feeling it acts once and then rests, as Karman does; without one it rests, and
 // it can be made to look somewhere (`animalIn(el).look`). A student who asked for less motion, or has pinched in to read,
-// sees a feeling's best moment held still.
+// sees it at rest, eyes open.
 import {
   Fragment,
   useEffect,
@@ -128,8 +128,7 @@ export function AnimalArt({
     let frame = 0;
     let lag = NO_LAG;
     const pose = (): Held => {
-      if (still && feeling && !blow)
-        return { ...poseAt(animal, feeling, animal.acts[feeling].held), ...animal.still };
+      if (still && !blow) return { ...animal.rest, ...animal.still };
       const p =
         feeling && start
           ? poseAt(animal, feeling, Math.max(0, Math.min(t, end)))
