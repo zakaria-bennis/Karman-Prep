@@ -199,7 +199,7 @@ describe("adding sessions one after another", () => {
     const news = await screen.findByText(/^Leo Test: 8 sessions, every \w+ from/);
     expect(added).toHaveBeenCalledOnce();
     expect(close).not.toHaveBeenCalled();
-    expect(shown.mock.lastCall![0].contains(news)).toBe(true);
+    await waitFor(() => expect(shown.mock.lastCall?.[0].contains(news)).toBe(true));
     expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(close).toHaveBeenCalledOnce();

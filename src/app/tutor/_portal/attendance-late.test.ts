@@ -38,10 +38,12 @@ it("marks who was in the class by then, and leaves out who joined after it", asy
   db.client = memorySupabase(t).client;
   expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toMatchObject({ ok: true });
   expect(t.class_attendance).toMatchObject([{ student_user_id: HERE, present: true }]);
+  // that day again, with nobody in it then
   t.cohort_members.shift();
+  t.class_attendance.length = 0;
   db.client = memorySupabase(t).client;
   expect(await actionSaveAttendance({ sessionId: CLASS, missed: [] })).toEqual({
     ok: false,
-    error: "Nobody had joined this class yet.",
+    error: "Nobody was in this class.",
   });
 });

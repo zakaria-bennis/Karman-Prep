@@ -61,6 +61,8 @@ const open = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // the days written here are more than a week away, whenever this runs
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 28, 12) });
   calls.draft.mockResolvedValue({ ok: true, value: DRAFT });
   calls.keep.mockResolvedValue({ ok: true });
   calls.send.mockResolvedValue({
@@ -68,7 +70,10 @@ beforeEach(() => {
     value: { sent: ["portal"], missed: [], homework: { value: 1 } },
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("which session it is about", () => {
   it("heads the status with the session's day", async () => {

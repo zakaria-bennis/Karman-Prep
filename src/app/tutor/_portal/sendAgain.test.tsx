@@ -184,7 +184,7 @@ it("sends only words that went out, and a refused one leaves everything as it wa
 /** What the parents' daily report says from the tutor, on each of the last days. */
 const reports = async () => {
   const notes = [];
-  for (const back of [0, 1, 2, 3]) {
+  for (const back of [0, 1, 2, 3, 4]) {
     const day = at(-24 * back).slice(0, 10);
     const { report } = await loadDailyReport("u-pat", { id: "u-leo" } as never, day);
     notes.push(JSON.stringify(report.tutorNote));
