@@ -60,6 +60,7 @@ const EMBEDS: Record<string, Join> = {
       { table, many: true, local: "id", remote },
     ])
   ),
+  "session_move_asks.bookings": oneOf("bookings", "booking_id"),
   "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
   "users.student_settings": {
     table: "student_settings",
