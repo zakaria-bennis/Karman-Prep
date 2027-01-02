@@ -9,6 +9,7 @@ import { closedClasses, requireSchoolContext } from "@/lib/school/access";
 import { questionFromHomework } from "@/lib/school/lesson-question";
 import type { ClassView, SchoolRead } from "@/lib/school/roster";
 import { target72 } from "@/lib/school/skills72";
+import { outNow } from "@/lib/school/out-now";
 import { isQuiet, lessonFor, needsYou, slipOf, type Lesson } from "@/lib/school/teach";
 import { Empty, Panel } from "@/components/portal-kit/kit";
 import { AssignRoom } from "../_portal/AssignRoom";
@@ -34,8 +35,6 @@ import t from "../_portal/today.module.css";
 
 export const metadata: Metadata = { title: "Today" };
 
-/** Homework past its day stays on Today for a week while someone still owes it. */
-const LATE_DAYS = 7;
 /** Classes whose homework is read with the page; a school admin may see dozens, and theirs is read when
  *  its question is opened. */
 const READ_AHEAD = 6;
@@ -86,7 +85,7 @@ export default async function TodayPage() {
 
   const lessons = await teachIn(views, read, now);
   const many = views.length > 1;
-  const work = outNow(views, now);
+  const work = outNow(views, today(now));
   return (
     <AssignRoom kit={assignKit(read, now, ctx.school.until)}>
       <div className={s.page}>
@@ -197,16 +196,4 @@ function needsIn(
         }
       : null,
   };
-}
-
-/** The homework that is out, soonest due first, and what is up to a week late. */
-function outNow(views: readonly ClassView[], now: Date) {
-  const day = today(now);
-  const lateFrom = new Date(Date.parse(`${day}T12:00:00Z`) - LATE_DAYS * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  return views
-    .flatMap((v) => v.assignments.map((a) => ({ a, v })))
-    .filter(({ a }) => a.due_on >= day || (a.due_on >= lateFrom && a.done < a.of))
-    .sort((x, y) => x.a.due_on.localeCompare(y.a.due_on));
 }
