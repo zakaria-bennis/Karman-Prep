@@ -209,10 +209,17 @@
   border: none;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--kc-row-color);
+  /* the quiz turns it over: a plain circle with the line in the row's colour (--kc-disc, all of the
+     tint), so gold beside an orange line never blurs (founder, 2027-01-01) */
+  background: var(--kc-disc, var(--kc-row-color));
   box-shadow: inset 0 0 3px var(--kc-rule);
-  color: var(--kc-list);
+  color: color-mix(in srgb, var(--kc-row-color) var(--kc-disc-tint, 0%), var(--kc-list));
   cursor: pointer;
+}
+
+/* Edit list mode shows no line in the circle, so the circle itself keeps the colour (EL-45). */
+.kc-row-tab:empty {
+  background: var(--kc-row-color);
 }
 
 .kc-row-tab > svg {
@@ -575,7 +582,7 @@
 .kc-ghost-row {
   position: relative;
   height: 54px;
-  margin: var(--kc-row-gap) var(--kc-row-side) 0;
+  margin: var(--kc-row-gap) var(--kc-row-side); /* the gap below keeps it off the open keypad */
   border-top: 1px solid var(--kc-row-rule);
   border-right: 1px solid transparent; /* as a row's, so the rule stops short of the panel edge */
   border-radius: var(--kc-row-radius);

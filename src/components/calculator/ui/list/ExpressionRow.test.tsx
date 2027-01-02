@@ -55,6 +55,21 @@ it("L-3 the gutter numbers rows from 1, the ghost row shows the next number, and
   expect(fieldTextbox(kit.fields.forRow("3"))).not.toHaveFocus();
 });
 
+it("L-3 a finger on the next row adds one row as it lifts, and never a second from the mouse press after it", () => {
+  const kit = renderEditor(<ExpressionPanel {...panelProps()} />, { rows: ["y=x"] });
+  const next = () => document.querySelector(".kc-ghost-row")!;
+  fireEvent.pointerUp(next(), { pointerType: "touch" });
+  expect(kit.engine.getSnapshot().rows).toHaveLength(2);
+  // false: the touch's mouse press is called off
+  expect(fireEvent.touchEnd(next())).toBe(false);
+  // a finger that only scrolled the list (pointercancel, no pointerup) leaves its touch alone
+  expect(fireEvent.touchEnd(next())).toBe(true);
+  fireEvent.pointerUp(next(), { pointerType: "mouse" });
+  expect(kit.engine.getSnapshot().rows).toHaveLength(2);
+  fireEvent.mouseDown(next());
+  expect(kit.engine.getSnapshot().rows).toHaveLength(3);
+});
+
 it("R-1 the colour icon shows the row colour and a wave or point kind glyph and toggles the graph with aria-pressed", async () => {
   const kit = renderEditor(<ExpressionPanel {...panelProps()} />, {
     rows: ["y=x", "(2,3)", "2+3"],
