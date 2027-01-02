@@ -22,11 +22,15 @@ import {
   Vector4,
   WebGLRenderTarget,
   type WebGLRenderer,
+  Vector2,
+  type Object3D,
 } from "three";
+import { Line } from "@/lib/flight/line";
 import { makeRenderer, picture, texture, waitForCard, type Picture } from "@/lib/places/kit";
 import { gridHeights, heightAt, look, middle, type Heights } from "./land";
 import type { Lake, LakeMoment } from "./lake/lake";
 import { footOfWord, smooth } from "./lake/shape";
+import { keepPlain, plainKept } from "./plain";
 import { Village } from "./village/village";
 import { DOOR, METRE, type Page, type V3, type View } from "./village/way";
 import { FLAKE_FRAG, FLAKE_VERT, LAND, LAND_VERT, SKY_FRAG, SKY_VERT, landFrag } from "./shader";
@@ -79,19 +83,29 @@ const ARRIVE = 0.8;
 const heldBy = (left: number) => left * (1 - smooth(Math.min(1, Math.max(0, (left - 0.3) / 0.65))));
 
 const file = (name: string) => `/valley/${name}`;
+/** So many dots across and down. */
+type Dots = [number, number];
 
-/** The valley's picture, laid over a canvas that has more pixels than it (over the footer's lake). */
+/** The valley's picture, laid over a canvas that has more pixels than it. The picture may take less than all of its
+ *  room: making room is what holds the page up (a tenth of a second at a laptop's size), so the picture gets smaller and
+ *  larger inside it. */
 class Sheet {
   readonly target = new WebGLRenderTarget(8, 8, { samples: 4 });
+  private part = { value: new Vector2(1, 1) };
+  private edge = { value: new Vector2() };
   private flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private mesh = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
-      uniforms: { uPicture: { value: this.target.texture } },
+      uniforms: {
+        uPicture: { value: this.target.texture },
+        uPart: this.part,
+        uEdge: this.edge,
+      },
       vertexShader:
         "varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader:
-        "varying vec2 v; uniform sampler2D uPicture; void main() { gl_FragColor = vec4(texture2D(uPicture, v).rgb, 1.); }",
+        "varying vec2 v; uniform sampler2D uPicture; uniform vec2 uPart, uEdge; void main() { gl_FragColor = vec4(texture2D(uPicture, clamp(v * uPart, uEdge, uPart - uEdge)).rgb, 1.); }",
       depthTest: false,
       depthWrite: false,
     })
@@ -99,6 +113,17 @@ class Sheet {
 
   constructor() {
     this.mesh.frustumCulled = false;
+  }
+  /** The size of the picture, and the most it will have, here or over the lake: there is room from the start. */
+  size([width, height]: Dots, [w, h]: Dots) {
+    const { target } = this;
+    if (target.width < w || target.height < h || target.width * target.height > 2 * w * h)
+      target.setSize(w, h);
+    target.viewport.set(0, 0, width, height);
+    target.scissor.set(0, 0, width, height);
+    target.scissorTest = true;
+    this.part.value.set(width / target.width, height / target.height);
+    this.edge.value.set(0.5 / target.width, 0.5 / target.height);
   }
   lay(renderer: WebGLRenderer) {
     renderer.render(this.mesh, this.flat);
@@ -178,8 +203,11 @@ export class ValleyScene {
   /** The view the valley's own camera takes in, in degrees. */
   private fov = 44;
   private uniforms;
-  /** Set while the canvas has more pixels than the valley is drawn with. */
-  private sheet: Sheet | null = null;
+  private sheet = new Sheet();
+  /** The pictures the graphics card is still busy with. */
+  readonly line: Line;
+  /** The canvas has more pixels than the valley is drawn with: it goes on the sheet first. */
+  private apart = false;
   /** The graphics card would not take one of the shaders: what it paints is missing, and shows black. */
   private refused = false;
 
@@ -189,7 +217,8 @@ export class ValleyScene {
     pictures: Picture[],
     private small: boolean
   ) {
-    const [slopes, open, noise] = pictures;
+    const [slopes, open, noise, rock] = pictures;
+    this.line = new Line(renderer.getContext() as WebGL2RenderingContext);
     const uniforms = {
       uTime: { value: 0 },
       uDay: { value: 0 },
@@ -199,7 +228,9 @@ export class ValleyScene {
       uNoise: { value: texture(noise, true) },
       uLand: { value: texture(slopes) },
       uOpen: { value: texture(open) },
+      uRock: { value: texture(rock, true) },
       uLake: { value: 0 },
+      uPlain: { value: plainKept() ? 1 : 0 },
       uVillage: { value: new Vector3(DOOR[0], DOOR[2], 0) },
       uBirds: { value: 0 },
       uDesk: { value: 0 },
@@ -216,7 +247,7 @@ export class ValleyScene {
       new ShaderMaterial({
         uniforms,
         vertexShader: LAND_VERT,
-        fragmentShader: landFrag(small ? 12 : 16),
+        fragmentShader: landFrag(small ? 6 : 8),
       })
     );
     this.dome = new Mesh(
@@ -263,11 +294,12 @@ export class ValleyScene {
       picture(file("land.webp")),
       picture(file("open.webp")),
       picture(file("noise.webp")),
+      picture(file("rock.webp")),
     ]);
     const it = new ValleyScene(renderer, heights, pictures, small);
     /* the valley is whole without its village, so a village that fails to load never costs the page its valley */
     it.village = await Village.load(it.uniforms, small, far).catch(() => null);
-    if (it.village) it.scene.add(it.village.group);
+    if (it.village) it.scene.add(it.village.group, it.village.slopes);
     return it;
   }
 
@@ -306,30 +338,68 @@ export class ValleyScene {
     const { renderer, scene, uniforms, heights, dome, snow, small } = this;
     const y = look(heights, p, 0, [0, 0]).eye[1];
     this.lake = await Lake.load({ renderer, scene, uniforms, heights, dome, snow, small }, y, gone);
-    if (!this.lake) return false;
-    const { width, height } = renderer.domElement;
-    this.lake.size(width, height);
-    return true;
+    return !!this.lake;
+  }
+
+  /** Everything the graphics card meets for the first time over the lake, one small piece at a time: it builds what draws a
+   *  thing only when that is first drawn, and all of it at once stopped the page for a quarter of a second (founder's
+   *  Mac, 2026-12-31). True from a piece that spoiled what is on the canvas: draw the picture again right after it. */
+  pieces(): (() => boolean)[] {
+    const { renderer, scene, camera, sheet, lake } = this;
+    if (!lake) return [];
+    const small = (part: Object3D, target: WebGLRenderTarget | null) => () => {
+      const { visible, frustumCulled } = part;
+      part.visible = true;
+      part.frustumCulled = false;
+      renderer.setRenderTarget(target);
+      renderer.render(part, camera);
+      renderer.setRenderTarget(null);
+      Object.assign(part, { visible, frustumCulled });
+      return !target;
+    };
+    const parts = (root: Object3D) => {
+      const all: Object3D[] = [];
+      root.traverse((o) => (o instanceof Mesh || o instanceof Points) && all.push(o));
+      return all;
+    };
+    return [
+      ...lake.textures().map((t) => () => (renderer.initTexture(t), false)),
+      ...parts(scene).map((part) => small(part, sheet.target)),
+      ...parts(lake.letters).map((part) => small(part, null)),
+      () => (sheet.lay(renderer), true),
+    ];
+  }
+
+  /** Waits until the graphics card is through with all it was given, without holding the page up. */
+  async through(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const sent = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    /* a card that never answers (taken away) is not waited for */
+    for (let n = 0; sent && n < 200 && !gl.isContextLost(); n++) {
+      await new Promise((go) => setTimeout(go, 4));
+      if (gl.getSyncParameter(sent, gl.SYNC_STATUS) === gl.SIGNALED) break;
+    }
+    gl.deleteSync(sent);
   }
 
   /** How many pixels the valley is drawn with, and how many the canvas has: more over the lake, where the word is
    *  drawn at the screen's own sharpness. (At the valley's own size a letter's edge was a blur two or three of the
-   *  screen's dots wide; founder, 2026-12-29: "blurry looking and not crisp".) */
-  size(width: number, height: number, canvas: [number, number] = [width, height]) {
-    this.renderer.setSize(...canvas, false);
-    if (canvas[0] === width && canvas[1] === height) {
-      this.sheet?.dispose();
-      this.sheet = null;
-    } else {
-      this.sheet ??= new Sheet();
-      this.sheet.target.setSize(width, height);
-    }
+   *  screen's dots wide; founder, 2026-12-29: "blurry looking and not crisp".) `room`: the most the valley will have, `lake`: how
+   *  many the lake will have. */
+  size([width, height]: Dots, canvas: Dots, room: Dots, lake: Dots) {
+    const { domElement } = this.renderer;
+    /* a canvas is made anew whenever it is told its size, even the one it has */
+    if (domElement.width !== canvas[0] || domElement.height !== canvas[1])
+      this.renderer.setSize(...canvas, false);
+    this.apart = canvas[0] !== width || canvas[1] !== height;
+    if (this.apart) this.sheet.size([width, height], room);
     this.camera.aspect = canvas[0] / canvas[1];
     this.fov = fovFor(width, height);
     this.camera.fov = this.fov;
     this.camera.updateProjectionMatrix();
     this.uniforms.uPx.value = height;
-    this.lake?.size(width, height);
+    this.lake?.size(...lake);
   }
 
   /** Brings the camera down to the lake, moves the picture to the page's place for the word, and draws the
@@ -403,13 +473,14 @@ export class ValleyScene {
       this.camera.lookAt(this.target);
     }
     this.village?.show(this.uniforms.uLake.value < 0.02);
+    this.village?.from(this.camera.position.z, !!this.uniforms.uPlain.value);
     this.dome.position.copy(this.camera.position);
     this.paint();
   }
 
   private paint() {
     const { renderer, scene, camera, sheet, lake } = this;
-    if (!sheet) return renderer.render(scene, camera);
+    if (!this.apart) return renderer.render(scene, camera);
     const valley = () => {
       renderer.setRenderTarget(sheet.target);
       renderer.render(scene, camera);
@@ -425,20 +496,30 @@ export class ValleyScene {
     renderer.autoClear = true;
   }
 
-  /** Draws a moment over the lake that nobody sees (the next picture is drawn over it before the page is shown again), so
-   *  the graphics card has everything it needs before the word comes up. */
+  /** Draws a moment over the lake that nobody sees: the next picture is drawn over it before the page is shown again. */
   rehearse(m: Moment) {
     this.lakeReady = true;
     this.draw(m);
-    this.finish();
     this.lake?.hide();
     this.come = 0;
     this.lakeReady = false;
   }
 
+  /** From now on the lighter drawing (plain.ts). */
+  lighten() {
+    if (this.uniforms.uPlain.value) return;
+    this.uniforms.uPlain.value = 1;
+    keepPlain();
+  }
+
   /** True while the letters are on their way up or down. */
   get rising(): boolean {
     return !!this.lake?.rise.moving;
+  }
+
+  /** True while the whole word stands. */
+  get risen(): boolean {
+    return !!this.lake?.rise.up;
   }
 
   /** True when the last picture is not one to show: the canvas is lost, or a part of it could not be painted. */
@@ -460,14 +541,14 @@ export class ValleyScene {
 
   dispose() {
     this.lake?.dispose();
-    this.sheet?.dispose();
+    this.sheet.dispose();
     this.scene.traverse((o) => {
       if (!(o instanceof Mesh || o instanceof Points)) return;
       o.geometry.dispose();
       (o.material as ShaderMaterial).dispose();
     });
-    for (const t of [this.uniforms.uNoise, this.uniforms.uLand, this.uniforms.uOpen])
-      t.value.dispose();
+    const { uNoise, uLand, uOpen, uRock } = this.uniforms;
+    for (const t of [uNoise, uLand, uOpen, uRock]) t.value.dispose();
     this.renderer.dispose();
   }
 }

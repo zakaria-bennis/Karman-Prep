@@ -111,7 +111,11 @@ export default function Receipts({
           style={{ "--rows": rows.length, "--at": active } as React.CSSProperties}
         >
           {rows.map((r, i) => (
-            <li key={r.name} style={{ "--i": i } as React.CSSProperties}>
+            <li
+              key={r.name}
+              data-at={i === active || undefined}
+              style={{ "--i": i } as React.CSSProperties}
+            >
               <button
                 type="button"
                 className={i === active ? "on" : undefined}

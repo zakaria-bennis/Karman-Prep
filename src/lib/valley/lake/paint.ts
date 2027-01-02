@@ -3,7 +3,7 @@
  * land's own shader (landFrag's Cover), so they take the valley's snow, sun and air (founder, 2026-12-24: drawn
  * apart from the banks, "it looks out of place and not part of the rest of the environment").
  */
-import { LEVEL, landFrag } from "../shader";
+import { COMMON, LEVEL, landFrag } from "../shader";
 
 const L = `(${LEVEL})`;
 
@@ -170,15 +170,14 @@ void main() {
 `;
 
 /** Open water: the valley upside down in it (uMirror), broken by the waves and a breath of wind. */
-export const waterFrag = (n: number) => /* glsl */ `
-precision highp float;
+export const waterFrag = (n: number) =>
+  COMMON +
+  /* glsl */ `
 varying vec3 vP;
-uniform sampler2D uMirror, uWave, uNoise;
+uniform sampler2D uMirror, uWave;
 uniform mat4 uProj;
-uniform vec4 uBox;
-uniform vec3 uCam;
-uniform vec4 uWord;
-uniform float uTime, uDay, uLake;
+uniform vec4 uBox, uWord;
+uniform float uLake;
 ${ICE_AT}
 float wave(vec2 q) { return texture2D(uWave, q).r; }
 void main() {
@@ -218,7 +217,8 @@ void main() {
   by.y *= by.y < 0. ? 12. : 1.;
   col += vec3(1., .58, .20) * uWord.w * ${SHINE.toFixed(2)} * exp(-dot(by, by) * 1.6)
     * (mix(.26, .12, uDay) + 2.6 * min(length(n), .2));
-  col = mix(col, mix(vec3(.84, .55, .38), vec3(.80, .89, .96), uDay), smoothstep(11., 27., d));
+  // far off it takes the color of the sky right above it, so no line shows where they meet
+  col = mix(col, finish(skyBase(normalize(vec3(V.x, .012, V.z)))), smoothstep(11., 27., d));
   gl_FragColor = vec4(col, uLake);
 }
 `;
@@ -231,6 +231,7 @@ varying vec2 vUv;
 uniform sampler2D uWas;
 uniform vec4 uBox, uDrops[${TOUCHES}];
 uniform int uDropped;
+uniform float uCalm;
 ${ICE_AT}
 bool wall(vec2 q) {
   vec4 i = iceAt(vec2(uBox.x + q.x * uBox.z, uBox.y - q.y * uBox.w));
@@ -253,7 +254,8 @@ void main() {
   sum += wall(vUv - e.xy) ? c : now(vUv - e.xy);
   sum += wall(vUv + e.yx) ? c : now(vUv + e.yx);
   sum += wall(vUv - e.yx) ? c : now(vUv - e.yx);
-  gl_FragColor = vec4(c + (c - was) * .991 + (sum * .25 - c) * ${(0.5 * (n / 560) ** 2).toFixed(4)}, c, 0., 1.);
+  // coming to rest (../calm.ts), the waves die down within a second
+  gl_FragColor = vec4(c + (c - was) * .991 + (sum * .25 - c) * ${(0.5 * (n / 560) ** 2).toFixed(4)}, c, 0., 1.) * (1. - .035 * uCalm);
 }
 `;
 
