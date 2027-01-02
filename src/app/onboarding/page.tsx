@@ -12,6 +12,7 @@ import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { openInvitePath } from "@/lib/parent/invite-open";
 import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { centralDay } from "@/lib/dates/test-day";
 import { safeAuth } from "@/lib/auth/dev-auth";
@@ -53,7 +54,8 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   // A new account lands here after sign-up. If this browser opened a parent's invite first and the
   // way back was lost, /portal returns the student to it and forgets it (src/lib/parent/invite-resume.ts).
   // Asked before anything is drawn, so it is a real redirect.
-  if (signedIn && (await cookies()).has(INVITE_COOKIE)) redirect("/portal");
+  if (signedIn && (await openInvitePath((await cookies()).get(INVITE_COOKIE)?.value)))
+    redirect("/portal");
   // In the home page's world, with nothing to wander off to: the landscape is flown by the steps. It is
   // the portals' endless world, so the exam it leads to carries on in the same landscape.
   return (
