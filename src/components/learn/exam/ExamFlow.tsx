@@ -97,7 +97,8 @@ export function ExamFlow({
           going = true;
           setLeading(res.error);
           router.replace(ledBackPath(res.form));
-        } else setError(res.error);
+        } else if (res.kind === "missing" && view) return router.replace("/learn/tests");
+        else setError(res.error);
       } catch {
         setError("The connection dropped. Your saved answers are safe. Try again.");
       } finally {
@@ -127,6 +128,7 @@ export function ExamFlow({
     lost: number;
     /** It may have been this page's own Submit, whose reply was lost. */
     own?: boolean;
+    gone?: boolean;
   } | null>(null);
   /** When each answer Karman has from this page was given, by its module. */
   const saved = useRef<{ key: string; at: Record<string, string | null | undefined> } | null>(null);
@@ -141,6 +143,21 @@ export function ExamFlow({
   const unheard = useRef<string | null>(null);
   const shown = useRef(placeOf(view));
   useEffect(() => void (shown.current = placeOf(view)));
+  /** The exam is there no more: handed in on another device with nothing in it, and put away. This page took answers
+   *  for it, showed them as given and then opened the list of exams without a word (blind test, 2027-01-01). */
+  const sayGone = (
+    from: Extract<SittingView, { stage: "module" }>,
+    sent: readonly ExamAnswerInput[]
+  ) => {
+    forgetOnDevice(`${from.sittingId}:${from.module.key}`);
+    const lost = sent.filter((a) => a.answer?.trim()).length;
+    setElsewhere({
+      title: from.module.title,
+      lost,
+      gone: true,
+      own: unheard.current === from.module.key,
+    });
+  };
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
   const moveOn = (from: Extract<SittingView, { stage: "module" }>, sent: ExamAnswerInput[]) =>
     void take(async () => {
@@ -148,6 +165,10 @@ export function ExamFlow({
       forgetOnDevice(`${from.sittingId}:${from.module.key}`);
       const r = await readExam(form);
       const now = r.ok ? r.value : null;
+      if (r.ok && !now) {
+        sayGone(from, sent);
+        return { ok: true, value: from };
+      }
       // before its time was up, so not by its clock
       const early = !!now && Date.parse(now.serverNow) < Date.parse(from.module.deadline);
       if (now && early && placeOf(now) !== from.module.key) {
@@ -165,7 +186,8 @@ export function ExamFlow({
     const r = await readExam(form);
     const now = r.ok ? r.value : null;
     if (now) setView((shown) => (placeOf(shown) === here ? now : shown));
-    return !now || placeOf(now) === here;
+    // gone: the save that follows is told so
+    return now ? placeOf(now) === here : !r.ok;
   }, [form, here]);
 
   // back on the break, which may have been ended on another device: Math is opened here too
@@ -230,7 +252,10 @@ export function ExamFlow({
     if (!again?.ok) return false;
     // it ended with no answer in it and was put away: back to the exams, where it can be started
     if (!again.value) {
-      router.replace("/learn/tests");
+      // unless this page had answers for it: then another device handed it in
+      if (view?.stage === "module" && sentWith.current.some((a) => a.answer?.trim()))
+        sayGone(view, sentWith.current);
+      else router.replace("/learn/tests");
       return true;
     }
     moveTo(again.value);
@@ -303,7 +328,9 @@ export function ExamFlow({
               ? `${elsewhere.title} was already submitted.`
               : `You submitted ${elsewhere.title} on another page or device.`}
             {lateWords(elsewhere.lost)}
-            {view.stage === "module" && " The clock of the next module is running."}
+            {view.stage === "module" &&
+              !elsewhere.gone &&
+              " The clock of the next module is running."}
           </p>
           {/* read again: this page may have stood here for minutes, with the exam's clock running */}
           <Go
@@ -338,6 +365,8 @@ export function ExamFlow({
               answers,
             });
             const outcome = saveOutcome(res);
+            const own = sentIn.current === view.module.key && unheard.current !== sentIn.current;
+            if (outcome === "gone" && !own) sayGone(view, answers);
             // Time ran out on the server: move on with what it kept.
             if (outcome === "late") {
               const key = view.module.key;

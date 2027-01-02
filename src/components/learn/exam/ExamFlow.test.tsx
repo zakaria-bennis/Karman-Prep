@@ -419,6 +419,52 @@ describe("a module handed in on another device while it is open here", () => {
     expect(screen.getByText(/^module rw2/)).toBeTruthy();
   });
 
+  // handed in with nothing in it, the exam is there no more: this page went on taking answers (2027-01-01)
+  describe("with nothing in it, so that the exam is gone", () => {
+    const missing = { ok: false, error: "This exam is not available", kind: "missing" };
+    const given = [
+      { questionId: "a", answer: "B", answeredAt: LATER },
+      { questionId: "b", answer: null, answeredAt: null },
+    ];
+    const SAID =
+      "You submitted Section 1, Module 1 on another page or device. 1 answer on this device came after that and does not count.";
+    beforeEach(() => {
+      show(open("2026-12-12T15:32:00.000Z"));
+      actions.actionExamState.mockResolvedValue({ ok: true, value: null });
+    });
+
+    it("says so at the first answer, and then opens the exams", async () => {
+      actions.actionExamSave.mockResolvedValue(missing);
+      await act(() => submit.save(given));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText("Continue"));
+      await settle();
+      expect(replace).toHaveBeenCalledWith("/learn/tests");
+    });
+
+    it("says so while it is being put away", async () => {
+      actions.actionExamSave.mockResolvedValue(late);
+      await act(() => submit.save(given));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("says so when the module is submitted here", async () => {
+      sendSubmit.mockResolvedValue(missing);
+      await act(async () => void (await submit.run(false, given)));
+      expect(screen.getByRole("alert").textContent).toBe(SAID);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("opens the exams when nothing was answered here either", async () => {
+      sendSubmit.mockResolvedValue(missing);
+      await act(async () => void (await submit.run()));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(replace).toHaveBeenCalledWith("/learn/tests");
+    });
+  });
+
   it("never says so of the module this page sent in itself", async () => {
     show(open("2026-12-12T15:32:00.000Z"));
     sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });

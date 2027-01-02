@@ -611,8 +611,7 @@ async function gradeSection(
       (id) => answered.has(id) || !!answers[id],
       input.seconds
     );
-  // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
-  // an answer, and it is then graded whole
+  // graded while the plan has questions left, at a person's pace; a mistake set with an answer is graded whole
   const begun = asked.filter((id) => answers[id]).length;
   const [access] = countsAtHandIn(run)
     ? await Promise.all([
@@ -670,8 +669,7 @@ async function gradeSection(
     run = { ...run, form: { ...run.form, blank } };
     await updateRun(run.id, clerkId, { form: run.form });
   }
-  // set aside by another tab's Start while this submit was on its way: nothing is finished, so
-  // nothing is scored, recorded or paid
+  // set aside by another tab's Start while this submit was on its way: nothing is scored, recorded or paid
   if (run.kind === "time-trial" && setAside(await getOwnedRun(run.id, clerkId)))
     throw new Error("Practice session is unavailable");
   const all = withBlanks(run, await loadResponses(run.id));
