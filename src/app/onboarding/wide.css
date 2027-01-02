@@ -32,3 +32,16 @@
     zoom: 0.8;
   }
 }
+
+/* One yellow button: the next step. While the score report is asked for, that is "Choose the PDF"; with the
+   placement exam the first card has no button, so sending the link is next. The parent's portal is always later. */
+@media (min-width: 641px) {
+  .ks.lit .ob-cards:has(.ob-entry input[type="file"]) .ob-link .btn,
+  .ks.lit .ob-link ~ .ob-link .btn,
+  .ks.lit[data-mode="dark"] .ob-cards:has(.ob-entry input[type="file"]) .ob-link .btn,
+  .ks.lit[data-mode="dark"] .ob-link ~ .ob-link .btn {
+    background: rgb(var(--k-ivory) / 0.1);
+    color: rgb(var(--k-ivory));
+    box-shadow: inset 0 0 0 1px rgb(var(--k-ivory) / 0.34);
+  }
+}
