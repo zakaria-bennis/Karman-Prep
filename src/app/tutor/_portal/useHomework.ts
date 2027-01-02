@@ -2,7 +2,7 @@
 
 // What the Homework page shows, read after it is on the screen (/api/tutor/homework): every student's homework,
 // then what is chosen for the ones with none, a few at a time beside each other.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { LIST_MAX, OFFERS_MAX } from "@/app/api/tutor/homework/most";
 import type { HomeworkReply } from "@/app/api/tutor/homework/route";
 import { hasHomework, type StudentHomework } from "@/lib/tutor-portal/homework-list";
@@ -13,6 +13,14 @@ const ask = async (what: "list" | "offers", ids: readonly string[]): Promise<Hom
   if (!r.ok) throw new Error(String(r.status));
   return (await r.json()) as HomeworkReply;
 };
+
+/** The list read with the page (firstHomework.ts). It is for the first picture only: once the list has been read
+ *  again it is let go, so a later visit never opens on homework that has changed since. */
+export const FirstHomework = createContext<{ list: readonly StudentHomework[] | null }>({
+  list: null,
+});
+
+const byId = (all: readonly StudentHomework[]) => new Map(all.map((h) => [h.clerkId, h]));
 
 /** No homework now, by the student's own day. */
 export const without = (h: StudentHomework, now: number): boolean =>
@@ -29,7 +37,10 @@ export function useHomework(
   const key = clerkIds.join(",");
   const offKey = off.join(",");
   /** By Clerk id. Null until it is read. */
-  const [list, setList] = useState<ReadonlyMap<string, StudentHomework> | null>(null);
+  const first = useContext(FirstHomework);
+  const [list, setList] = useState<ReadonlyMap<string, StudentHomework> | null>(() =>
+    first.list ? byId(first.list) : null
+  );
   const [failed, setFailed] = useState(false);
   /** By Clerk id; a student missing here is still being read. */
   const [offers, setOffers] = useState<HomeworkReply["offers"]>({});
@@ -44,7 +55,8 @@ export function useHomework(
       const got = await Promise.all(chunks(ids, LIST_MAX).map((some) => ask("list", some)));
       if (mine !== turn.current) return;
       const all = got.flatMap((r) => r.list);
-      setList(new Map(all.map((h) => [h.clerkId, h])));
+      first.list = null;
+      setList(byId(all));
       const off = new Set(offKey.split(","));
       const none = all
         .filter((h) => !off.has(h.clerkId) && without(h, Date.now()))
@@ -64,7 +76,7 @@ export function useHomework(
     } catch {
       if (mine === turn.current) setFailed(true);
     }
-  }, [key, offKey]);
+  }, [key, offKey, first]);
   useEffect(() => {
     const mine = turn;
     void read();

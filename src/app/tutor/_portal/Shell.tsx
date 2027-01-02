@@ -15,6 +15,7 @@ import { useOnePress } from "./onePress";
 import { useChatNews } from "./useChatNews";
 import { Refresh, usePortalData, useQuietRefresh } from "./useQuietRefresh";
 import { useAddress } from "./useAddress";
+import { FirstHomework } from "./useHomework";
 import { KeptZone } from "./useWhen";
 import { openHere } from "@/app/dashboard/student/_portal/backSteps";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
@@ -45,6 +46,7 @@ import { POP, SLIDE, STILL, OPEN } from "@/app/dashboard/student/_portal/shellMo
 import { kitRoot } from "@/components/portal-kit/kit";
 import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { useStill } from "@/lib/painting/useStill";
+import type { StudentHomework } from "@/lib/tutor-portal/homework-list";
 import type { TutorData } from "@/lib/tutor-portal/types";
 import { Mark, type TutorPage } from "./marks";
 import type { Where } from "./go";
@@ -492,18 +494,23 @@ export default function TutorPortal(of: {
   viewer?: string;
   /** The zone this tutor's browser was last in: the hours on the first picture are in it (useWhen.ts). */
   zone?: string | null;
+  /** Every student's homework, when the page was opened on Homework (firstHomework.ts). */
+  homework?: StudentHomework[] | null;
   /** Made-up data, never read again. */
   sample?: boolean;
 }) {
   const [data, refresh, lay] = usePortalData(of.data, of.sample);
   useChatNews(data, lay, !of.sample && data.kind === "staff");
+  const [first] = useState(() => ({ list: of.homework ?? null }));
   return (
     <Refresh.Provider value={refresh}>
       <TutorProvider data={data} viewer={of.viewer}>
         <KeptZone.Provider value={of.zone ?? null}>
-          <Suspense>
-            <Shell data={data} />
-          </Suspense>
+          <FirstHomework.Provider value={first}>
+            <Suspense>
+              <Shell data={data} />
+            </Suspense>
+          </FirstHomework.Provider>
         </KeptZone.Provider>
       </TutorProvider>
     </Refresh.Provider>
