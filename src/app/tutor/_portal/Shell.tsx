@@ -53,6 +53,7 @@ import type { Where } from "./go";
 import { Face, TutorProvider } from "./tutorData";
 import Today from "./Today";
 import Students from "./Students";
+import { forgetPlace } from "./studentsPlace";
 import StudentPage from "./StudentPage";
 import SessionLater, { useSessionAhead } from "./SessionLater";
 import ClassPage from "./ClassPage";
@@ -149,6 +150,7 @@ function Shell({ data }: { data: TutorData }) {
       // another page chosen in the menu leaves the tour, which Account still offers
       setTour((now) => (now === "run" ? null : now));
       if (after) setTour(after);
+      if (to.page && to.page !== "students") forgetPlace();
       const next = new URLSearchParams();
       if (to.page && to.page !== menu.home) next.set("page", to.page);
       if (to.student) next.set("student", to.student);

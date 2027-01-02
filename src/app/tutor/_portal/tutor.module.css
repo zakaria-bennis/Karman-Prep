@@ -77,6 +77,23 @@
   margin-bottom: 8px;
 }
 
+/* from 700 wide the name and the first card stand at the same height on every page, whatever is at the end of the
+   line: going from page to page, neither moves */
+@media (min-width: 700px) {
+  .head {
+    margin-bottom: 8px;
+  }
+
+  .headEnd {
+    align-content: center;
+    height: 34px;
+  }
+
+  .chats {
+    --chat-around: 86px;
+  }
+}
+
 /* ---- glass ---- */
 .glass {
   display: grid;

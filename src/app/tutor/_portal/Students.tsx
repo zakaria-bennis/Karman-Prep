@@ -4,7 +4,7 @@
 // first, then each class, whose name opens its own page; an affiliate tutor's students are one group,
 // under their code's seats. Each has their next session. In each group the ones to look at come first:
 // slipping, then a flagged question, then the soonest session. An outside tutor whose plan is off has the names alone.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
@@ -14,6 +14,7 @@ import { Chev, Empty, Head, SEARCH_FROM, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
 import { PlanOff, planOff } from "./PlanOff";
+import { isWide, leavePlace, stepRows, useStudentsPlace, type Only } from "./studentsPlace";
 import { Face, useTutor } from "./tutorData";
 import { useWhen } from "./useWhen";
 import s from "./students.module.css";
@@ -35,6 +36,36 @@ const satDay = (iso: string) =>
 /** A column's name, which stands over the list and is only seen, said with what is under it. */
 const Of = ({ column }: { column: string }) => <span className="sr-only">{column}: </span>;
 
+/** The columns' names. They stay at the top of the screen while a long list goes by under them, on a glass of
+ *  their own from the moment they do. */
+function Names() {
+  const mark = useRef<HTMLSpanElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const at = mark.current;
+    if (!at || typeof IntersectionObserver === "undefined") return;
+    const see = new IntersectionObserver(([e]) =>
+      setStuck(!e.isIntersecting && e.boundingClientRect.top < 0)
+    );
+    see.observe(at);
+    return () => see.disconnect();
+  }, []);
+  return (
+    <>
+      <span ref={mark} className={s.mark} aria-hidden="true" />
+      <div className={s.names} data-stuck={stuck || undefined} aria-hidden="true">
+        <span />
+        <span />
+        <span>Predicted</span>
+        <span data-wide>SAT</span>
+        <span>Homework</span>
+        <span data-week>This week</span>
+        <span data-wide>Next session</span>
+      </div>
+    </>
+  );
+}
+
 function Row({
   student,
   next,
@@ -51,7 +82,12 @@ function Row({
   const { known, now, clock, dayWord } = useWhen();
   const { homeworkOpen: open, homeworkLate: late } = student;
   return (
-    <button type="button" className={s.row} onClick={() => onGo({ student: student.clerkId })}>
+    <button
+      type="button"
+      className={s.row}
+      data-row={student.clerkId}
+      onClick={() => onGo({ student: student.clerkId })}
+    >
       <Face name={student.name} />
       <span className={s.name}>
         <b>{student.name}</b>
@@ -79,7 +115,7 @@ function Row({
         <Of column="Homework" />
         {late > 0 ? `${late} late` : open > 0 ? `${open} open` : "None"}
       </span>
-      <span className={s.cell}>
+      <span className={s.cell} data-week>
         <Of column="This week" />
         {student.week} {student.week === 1 ? "question" : "questions"}
       </span>
@@ -99,8 +135,9 @@ function Row({
 
 export default function Students({ onGo }: { onGo: Go }) {
   const data = useTutor();
-  const [only, setOnly] = useState<"all" | "slipping">("all");
-  const [find, setFind] = useState("");
+  const { back, list } = useStudentsPlace();
+  const [only, setOnly] = useState<Only>(back?.only ?? "all");
+  const [find, setFind] = useState(back?.find ?? "");
   // which students' pages show "Possible academic dishonesty detected"; nothing while the switch
   // is off, while it loads, or when it fails
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
@@ -151,8 +188,20 @@ export default function Students({ onGo }: { onGo: Go }) {
     },
   ].filter((g) => g.students.length > 0 || (g.open && only === "all" && !words));
 
+  /** A student or a class opens, and the way back leads here. */
+  const go: Go = (to) => {
+    const row = to.student ?? to.class;
+    if (row) leavePlace({ find, only, row });
+    onGo(to);
+  };
+
   return (
-    <div className={t.page}>
+    <div
+      ref={list}
+      className={`${t.page} ${s.page}`}
+      data-back={!!back || undefined}
+      onKeyDown={stepRows}
+    >
       <Head title="Students">
         {slipping > 0 && (
           <Seg
@@ -176,6 +225,11 @@ export default function Students({ onGo }: { onGo: Go }) {
           aria-label="Find a student"
           autoComplete="off"
           onChange={(e) => setFind(e.target.value)}
+          // Enter opens the first one found
+          onKeyDown={(e) => {
+            const first = groups[0]?.students[0];
+            if (e.key === "Enter" && words && first && isWide()) go({ student: first.clerkId });
+          }}
         />
       )}
 
@@ -235,7 +289,12 @@ export default function Students({ onGo }: { onGo: Go }) {
           <header>
             <h2 id={`g-${g.id}`}>{g.name}</h2>
             {g.open && (
-              <button type="button" className={kit.quiet} onClick={() => onGo({ class: g.open! })}>
+              <button
+                type="button"
+                className={kit.quiet}
+                data-row={g.open}
+                onClick={() => go({ class: g.open! })}
+              >
                 Open class
               </button>
             )}
@@ -250,7 +309,8 @@ export default function Students({ onGo }: { onGo: Go }) {
                     type="button"
                     className={s.row}
                     data-bare
-                    onClick={() => onGo({ student: x.clerkId })}
+                    data-row={x.clerkId}
+                    onClick={() => go({ student: x.clerkId })}
                   >
                     <Face name={x.name} />
                     <span className={s.name}>
@@ -263,22 +323,14 @@ export default function Students({ onGo }: { onGo: Go }) {
             </ul>
           ) : (
             <>
-              <div className={s.names} aria-hidden="true">
-                <span />
-                <span />
-                <span>Predicted</span>
-                <span data-wide>SAT</span>
-                <span>Homework</span>
-                <span>This week</span>
-                <span data-wide>Next session</span>
-              </div>
+              <Names />
               <ul>
                 {g.students.map((x, i) => (
                   <li key={x.id} style={{ animationDelay: `${Math.min(i, 8) * 0.03}s` }}>
                     <Row
                       student={x}
                       next={x.nextAt ?? (x.cohortId ? (soon.get(x.cohortId) ?? null) : null)}
-                      onGo={onGo}
+                      onGo={go}
                       flagged={flagged.has(x.clerkId)}
                     />
                   </li>
