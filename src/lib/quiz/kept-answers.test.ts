@@ -2,7 +2,7 @@
 // A timed section's answers are saved as they are given, in the background, and the newer of two
 // devices' answers is the one shown and sent (reliability A10). Invented ids only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { keepAnswers, type SentAnswer } from "./kept-answers";
+import { keepAnswers, postAnswers, type SentAnswer } from "./kept-answers";
 import { emptyWorkspace, loadWorkspaces, saveWorkspaces } from "./workspace";
 
 const KEY = "run:m1";
@@ -19,6 +19,7 @@ function start(over: Partial<Parameters<typeof keepAnswers>[0]> = {}) {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
 });
@@ -74,6 +75,25 @@ describe("a timed section's answers", () => {
     expect(send.mock.calls[1][0]).toEqual([
       { questionId: "q1", answer: "A", at: new Date(NOW).toISOString() },
     ]);
+  });
+
+  it("a tab that died with no connection: the device still has its answers, and sends them", async () => {
+    const dead = start({ send: vi.fn().mockRejectedValue(new Error("offline")) });
+    dead.kept.pick("q1", "A");
+    dead.kept.pick("q2", "B");
+    dead.kept.stop();
+    sessionStorage.clear();
+    // the server had an older answer to the first
+    const { kept, send } = start({
+      picked: { q1: { answer: "D", at: "2026-12-12T15:05:00+00:00" } },
+    });
+    expect(kept.answers()).toEqual({ q1: "A", q2: "B" });
+    expect(loadWorkspaces(KEY).q2.answer).toBe("B");
+    kept.flush();
+    await flush();
+    expect(send.mock.calls[0][0].map((a: SentAnswer) => a.answer)).toEqual(["A", "B"]);
+    kept.forget();
+    expect(localStorage.length).toBe(0);
   });
 
   it("opened on another device, starts from what the server kept", () => {
@@ -145,5 +165,54 @@ describe("a timed section's answers", () => {
     kept.forget();
     await vi.advanceTimersByTimeAsync(20_000);
     expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the same section on another device", () => {
+  it("handed in there: says how many answers were refused, once, and sends no more", async () => {
+    const send = vi.fn(async (_: SentAnswer[]) => "over" as const);
+    const { kept } = start({ send });
+    const told = vi.fn();
+    kept.whenOver(told);
+    kept.pick("q1", "A");
+    kept.pick("q2", "B");
+    await flush();
+    expect(told).toHaveBeenCalledExactlyOnceWith(2);
+    kept.pick("q3", "C");
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("the later of the two answers is shown and handed in", async () => {
+    const { kept } = start();
+    kept.pick("q1", "A");
+    kept.pick("q2", "B");
+    await flush();
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    const now = kept.take({
+      q1: { answer: "C", at: at(5_000) },
+      q2: { answer: "D", at: at(-5_000) },
+      q3: { answer: "A", at: at(1_000) },
+    });
+    expect(now).toEqual({ q1: "C", q2: "B", q3: "A" });
+    expect(kept.answers()).toEqual(now);
+  });
+});
+
+describe("what the server says to an answer sent", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it.each([
+    [200, true],
+    [409, "over"], // handed in on another device, or set aside: never sent again
+    [401, false],
+    [408, false],
+    [429, false], // too busy is not a refusal
+    [503, false],
+  ])("%i: settled is %s", async (status, settled) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status }))
+    );
+    expect(await postAnswers("run", [])).toBe(settled);
   });
 });

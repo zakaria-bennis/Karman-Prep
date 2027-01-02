@@ -41,6 +41,7 @@ const exam = (flagged: boolean) => (
     onSubmit={vi.fn()}
     onAsk={vi.fn(async () => false)}
     onClockMoved={vi.fn(async () => undefined)}
+    onLook={async () => true}
   />
 );
 const tick = () => act(async () => void (await vi.advanceTimersByTimeAsync(15_000)));

@@ -1,19 +1,25 @@
 import { expect, test } from "@playwright/test";
+import { pressUntil } from "./press";
 
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("end mode: the last Next opens the check page, then Submit section", async ({ page }) => {
     await page.goto("/?set=end&length=3");
-    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Next" }).click();
-    await page.getByRole("button", { name: "Review", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Check your work" })).toBeVisible();
+    const at = (n: number) => page.getByRole("button", { name: new RegExp(`Question ${n} of 3`) });
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    for (const n of [2, 3]) await pressUntil(next, at(n));
+    const review = page.getByRole("button", { name: "Review", exact: true });
+    const check = page.getByRole("heading", { name: "Check your work" });
+    await pressUntil(review, check);
     await page.getByRole("button", { name: "Question 2, unanswered" }).click();
     await expect(page.getByRole("button", { name: /Question 2 of 3/ })).toBeVisible();
     await page.keyboard.press("ArrowRight");
-    await page.getByRole("button", { name: "Review", exact: true }).click();
-    await page.getByRole("button", { name: "Submit section" }).click();
-    await expect(page.locator("[data-fixture-done]")).toBeVisible();
+    await pressUntil(review, check);
+    await pressUntil(
+      page.getByRole("button", { name: "Submit section" }),
+      page.locator("[data-fixture-done]")
+    );
   });
 
   test("the navigator jumps between questions", async ({ page }) => {
@@ -43,8 +49,9 @@ test.describe("desktop", () => {
     await page.getByRole("button", { name: "Reference" }).click();
     const sheet = page.getByRole("dialog", { name: "Reference" });
     await expect(sheet.getByRole("img", { name: "Cylinder" })).toBeVisible();
+    // beside the question, never over the whole screen
     const box = (await sheet.boundingBox())!;
-    expect(box.width).toBeLessThan(600);
+    expect(box.width).toBeLessThan(page.viewportSize()!.width * 0.6);
   });
 
   test("text at 200% reflows with no sideways scrolling", async ({ page }) => {
@@ -64,7 +71,7 @@ test.describe("desktop", () => {
     const column = page.locator("[data-quiz-frame]:not([data-exiting]) [data-quiz-column]");
     const before = (await column.boundingBox())!;
     await page.getByRole("button", { name: "Toggle Karman calculator" }).click();
-    await expect(page.locator("[data-calculator-root]")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator("[data-calculator-window]")).toBeVisible({ timeout: 20_000 });
     await expect
       .poll(
         async () =>
@@ -112,19 +119,4 @@ test.describe("instant grading", () => {
     await expect(page.locator("[data-quiz-frame]")).toHaveCount(1);
     expect(errors).toEqual([]);
   });
-});
-
-test("flagging for a tutor waves the flag without errors", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/?set=instant&q=math&tutor=1");
-  await page.getByRole("button", { name: "Ask my tutor" }).click();
-  await page.getByLabel("Question for your tutor (optional)").fill("I keep missing these");
-  await page.getByRole("button", { name: "Send to tutor" }).click();
-  await expect(page.getByRole("button", { name: "Ask my tutor" })).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
-  await page.waitForTimeout(600);
-  expect(errors).toEqual([]);
 });

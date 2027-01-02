@@ -358,6 +358,12 @@ describe("a round made ready behind its placard", () => {
     expect(row.started_at).toBe(startedAt);
     expect(row.form.waiting).toBeUndefined();
     expect(Date.now() - Date.parse(startedAt)).toBeLessThan(5000);
+    // pressed on a dead line, and heard three minutes later: its clock began at the press
+    const late = await beginTrial("student-1", "run-1", 180_000);
+    expect(Math.round((Date.now() - Date.parse(late.startedAt)) / 10_000)).toBe(18);
+    // heard after its time: the answers are still to come, so it is not over before them
+    const last = await beginTrial("student-1", "run-1", 86_400_000);
+    expect(trialTimeIsUp({ ...made, form: { ...form, waiting: undefined }, ...last })).toBe(false);
     // pressed again (another tab): the round keeps its own start
     const count = m.updates.length;
     m.getOwnedRun.mockResolvedValue({ ...made, form: { ...form, waiting: undefined } });

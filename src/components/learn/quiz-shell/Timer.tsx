@@ -31,19 +31,43 @@ function writeHidden(hidden: boolean) {
   }
 }
 
-/** Whether the time starts out of view: a quiz follows Settings, Show the timer; an exam opens as this device last
- *  left it. */
-const startsHidden = (down: boolean) => (down ? readHidden() : !quizChoices().showClock);
+/** A quiz's own choice, for as long as its tab lives: a reload does not bring a hidden clock back. */
+const quizKey = (attemptKey: string) => `${HIDE_KEY}:${attemptKey}`;
+function keptForQuiz(attemptKey: string): string | null {
+  try {
+    return sessionStorage.getItem(quizKey(attemptKey));
+  } catch {
+    return null;
+  }
+}
+function keepForQuiz(attemptKey: string, hidden: boolean) {
+  try {
+    sessionStorage.setItem(quizKey(attemptKey), hidden ? "off" : "on");
+  } catch {
+    /* As above. */
+  }
+}
+
+/** Whether the time starts out of view: a quiz follows Settings, Show the timer, until it is pressed in the
+ *  quiz itself; an exam opens as this device last left it. */
+function startsHidden(down: boolean, attemptKey: string) {
+  if (down) return readHidden();
+  const kept = keptForQuiz(attemptKey);
+  return kept ? kept === "off" : !quizChoices().showClock;
+}
 
 /** Count-up in practice, countdown in timed sections (spec: Timer). */
 export function Timer({
   clock,
+  attemptKey = "",
   startedAtMs,
   accommodation = "standard",
   heldAt,
   onExpire,
 }: {
   clock: QuizClock;
+  /** The quiz whose clock it is. */
+  attemptKey?: string;
   startedAtMs: number;
   accommodation?: TimingAccommodation;
   /** The clock stands still at this moment (an answer waits for the connection). */
@@ -62,7 +86,10 @@ export function Timer({
   const expired = useRef(false);
   /* the time unfolds only when it is brought back: on the way in it stands whole ("0:0" was cut) */
   const pressed = useRef(false);
-  useEffect(() => setHidden(startsHidden(clock.kind === "down")), [clock.kind]);
+  useEffect(
+    () => setHidden(startsHidden(clock.kind === "down", attemptKey)),
+    [clock.kind, attemptKey]
+  );
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
@@ -94,6 +121,7 @@ export function Timer({
     pressed.current = true;
     setHidden(!hidden);
     if (countdown) writeHidden(!hidden);
+    else keepForQuiz(attemptKey, !hidden);
   };
   if (clock.kind === "none") return null;
   const shift = countdown && limit > 0 ? (1 - Math.min(1, seconds / limit)) ** 2 : 0;

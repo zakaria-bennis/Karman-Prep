@@ -66,6 +66,7 @@ import { timedStart } from "@/lib/perf/start-timing";
 import { scopeSchema, skill72IdSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { seedOf } from "@/lib/play/server/shuffle-seed";
 import { starting, studentId } from "@/lib/play/server/student-id";
+import { usedUpIn } from "@/lib/play/server/used-up";
 
 export type PlayActionResult<T> =
   | { ok: true; value: T }
@@ -152,7 +153,11 @@ export async function actionStartEndless(input: { scope: PlayScope }) {
     timedStart("endless", async (): Promise<Started> => {
       const { id, allowed } = await starting();
       const { scope } = z.object({ scope: scopeSchema }).strict().parse(input);
-      return { view: await startEndless(id, scope, withNext, allowed), seed: seedOf(id) };
+      const view = await startEndless(id, scope, withNext, allowed);
+      // an open run is given back as it stands, also when the plan has no question left for it
+      const usedUp = await usedUpIn(id, view);
+      if (usedUp) throw new PlanLimitError(usedUp);
+      return { view, seed: seedOf(id) };
     })
   );
 }
@@ -202,11 +207,15 @@ export async function actionStartTrial(input: { scope: TrialScope; wait?: boolea
 }
 
 /** Start was pressed on a trial made ready behind its placard: its clock starts now. */
-export async function actionBeginTrial(input: { runId: string }) {
+/** `ago`: Start was pressed this long ago (ms), and is only heard now. */
+export async function actionBeginTrial(input: { runId: string; ago?: number }) {
   return wrap(async () => {
     const id = await studentId();
-    const { runId } = z.object({ runId: z.string().uuid() }).strict().parse(input);
-    return beginTrial(id, runId);
+    const { runId, ago } = z
+      .object({ runId: z.string().uuid(), ago: z.number().min(0).optional() })
+      .strict()
+      .parse(input);
+    return beginTrial(id, runId, ago);
   });
 }
 

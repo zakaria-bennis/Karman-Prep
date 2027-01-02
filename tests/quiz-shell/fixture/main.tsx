@@ -1,13 +1,23 @@
 import { createRoot } from "react-dom/client";
 import { useMemo, useState } from "react";
 import "../../../src/app/globals.css";
+import "../../../src/app/math-lines.css";
 import { themeStyleSheet } from "../../../src/lib/themes/palettes";
 import { quizRoleStyleSheet } from "../../../src/lib/themes/quiz-roles";
 import { ThemeProvider } from "../../../src/components/shared/ThemeProvider";
 import { QuizShell } from "../../../src/components/learn/quiz-shell/QuizShell";
 import { modeFor, type HostKind } from "../../../src/lib/quiz/mode";
 import type { StudentQuizReview } from "../../../src/types/quiz";
-import { FIXTURE, longSet } from "./questions";
+import {
+  FIXTURE,
+  TWO_GRAPHS,
+  PLANE,
+  SIGNS,
+  WIDE_MATH,
+  WIDE_STEPS,
+  WIDE_WORDS,
+  longSet,
+} from "./questions";
 
 const sheet = document.createElement("style");
 sheet.textContent = `${themeStyleSheet()}\n${quizRoleStyleSheet()}`;
@@ -24,6 +34,8 @@ if (theme) {
     /* fixture only */
   }
   document.documentElement.dataset.theme = theme;
+  // as the app does (src/lib/themes/portal-mode.ts)
+  document.documentElement.dataset.kpMode = theme === "ivory" ? "light" : "dark";
 }
 
 function Host() {
@@ -32,6 +44,12 @@ function Host() {
     if (params.get("endless") === "1") return longSet(length || 60);
     if (length) return longSet(length);
     const only = params.get("q");
+    if (only === "wide") return WIDE_MATH;
+    if (only === "wide-steps") return WIDE_STEPS;
+    if (only === "signs") return SIGNS;
+    if (only === "two-graphs") return TWO_GRAPHS;
+    if (only === "plane") return PLANE;
+    if (only === "wide-words") return WIDE_WORDS;
     return only
       ? FIXTURE.filter((f) => f.q.id === only).concat(FIXTURE.filter((f) => f.q.id !== only))
       : FIXTURE;
@@ -140,9 +158,22 @@ function Menu() {
   );
 }
 
+/** A page whose whole face is Start, as a portal page's button opens the quiz under the finger (gate=1). */
+function Gate() {
+  const [open, setOpen] = useState(false);
+  if (open) return <Host />;
+  return (
+    <button type="button" style={{ position: "fixed", inset: 0 }} onClick={() => setOpen(true)}>
+      Start skill set
+    </button>
+  );
+}
+
 const showMenu =
   !params.has("set") && !params.has("q") && !params.has("length") && !params.has("endless");
 document.body.style.background = "var(--quiz-bg)";
 createRoot(document.getElementById("root")!).render(
-  <ThemeProvider>{showMenu ? <Menu /> : <Host />}</ThemeProvider>
+  <ThemeProvider>
+    {showMenu ? <Menu /> : params.get("gate") === "1" ? <Gate /> : <Host />}
+  </ThemeProvider>
 );

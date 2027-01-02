@@ -144,14 +144,20 @@ export function trialTimeIsUp(run: Pick<RunRecord, "startedAt" | "form">, now = 
 const WAITING_MS = 60 * 60_000;
 
 /** Start was pressed on a round that was made ready behind its placard: its clock starts now. A round
- *  already under way keeps its own start. Returns when it started. */
-export async function beginTrial(clerkId: string, runId: string): Promise<{ startedAt: string }> {
+ *  already under way keeps its own start. Returns when it started. `ago`: pressed this long ago (ms) on a dead line;
+ *  never so long that its time would be up, since its answers are still to come. */
+export async function beginTrial(
+  clerkId: string,
+  runId: string,
+  ago = 0
+): Promise<{ startedAt: string }> {
   const run = await getOwnedRun(runId, clerkId);
   if (!run || run.kind !== "time-trial" || run.completedAt)
     throw new Error("Practice session is unavailable");
   if (!run.form.waiting) return { startedAt: run.startedAt };
   const { waiting: _, ...form } = run.form;
-  const startedAt = new Date().toISOString();
+  const limit = (form.sections[0]?.seconds ?? 0) * 1000;
+  const startedAt = new Date(Date.now() - Math.min(ago, limit)).toISOString();
   const { error } = await (createAdminClient() as unknown as SupabaseClient)
     .from("quiz_runs")
     .update({ form, started_at: startedAt })

@@ -15,6 +15,8 @@ const m = vi.hoisted(() => ({
   picks: vi.fn(),
   /** Called just before a sitting is saved, as another tab would act at that moment. */
   meanwhile: null as null | (() => void),
+  /** Called just before a plan is saved, which then finds another tab's. */
+  planMeanwhile: null as null | (() => void | Promise<unknown>),
 }));
 const all = () => m.sittings as SittingRecord[];
 vi.mock("server-only", () => ({}));
@@ -38,16 +40,24 @@ vi.mock("./store", async (original) => ({
   skill72Tags: async () => new Map(),
   readResponses: async () => [],
   writeResponses: async () => undefined,
+  writeMarks: async () => undefined,
   saveOpenAnswers: async () => ({ state: "saved", saved: 0 }),
   sittingsOf: async () => [...all()].sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
   sittingById: async (id: string) => all().find((s) => s.id === id) ?? null,
   findSitting: async (_: string, form: number) => all().find((s) => s.form === form) ?? null,
   savePlan: async (id: string, from: SittingPlan, to: SittingPlan) => {
+    const other = m.planMeanwhile;
+    m.planMeanwhile = null;
+    await other?.();
+    if (sat(Number(id.slice(1))).plan.rev !== from.rev) return false;
     change(id, { plan: { ...to, rev: from.rev + 1 } });
     return true;
   },
-  completeSitting: async (id: string, result: ExamResult, coins: number) =>
-    change(id, { result, coins, completedAt: result.completedAt }),
+  completeSitting: async (id: string, result: ExamResult, coins: number) => {
+    if (sat(Number(id.slice(1))).completedAt) return false;
+    change(id, { result, coins, completedAt: result.completedAt });
+    return true;
+  },
   deleteSitting: async (id: string) => {
     m.sittings = all().filter((s) => s.id !== id);
   },
@@ -144,6 +154,7 @@ beforeEach(() => {
   m.sittings = [];
   m.runs = [];
   m.meanwhile = null;
+  m.planMeanwhile = null;
   m.picks.mockReset();
 });
 
@@ -207,6 +218,39 @@ describe("an exam left until its time ran out", () => {
     await submit(99, "m1", after(MONDAY, 50));
     await submit(99, "m2", after(MONDAY, 71));
     expect(sat(99).completedAt).toBe(after(MONDAY, 71).toISOString());
+  });
+});
+
+describe("the last part handed in twice at the same moment", () => {
+  const LAST = after(MONDAY, 71);
+  beforeEach(async () => {
+    m.sittings = [running(99, MONDAY)];
+    await submit(99, "rw1", after(MONDAY, 10));
+    await submit(99, "rw2", after(MONDAY, 20));
+    await submit(99, "m1", after(MONDAY, 50));
+  });
+
+  it("the second one gets the ending too, though the first has not saved the result yet", async () => {
+    // the other one has closed the exam, and its result is still on the way
+    m.planMeanwhile = () => {
+      const { plan } = sat(99);
+      const modules = plan.modules.map((p) =>
+        p.key === "m2" ? { ...p, endedAt: LAST.toISOString() } : p
+      );
+      change("s99", { plan: { ...plan, modules, rev: plan.rev + 1 } as SittingPlan });
+    };
+    const { view } = await submit(99, "m2", LAST);
+    expect(view.stage).toBe("done");
+    expect(sat(99).completedAt).toBe(LAST.toISOString());
+  });
+
+  it("only the first is told it ended the exam, and both show the same result", async () => {
+    let first: Awaited<ReturnType<typeof submit>> | null = null;
+    m.planMeanwhile = async () => (first = await submit(99, "m2", LAST));
+    const second = await submit(99, "m2", after(MONDAY, 71.1));
+    expect(first!.finishedNow).toBe(true);
+    expect(second.finishedNow).toBe(false);
+    expect(second.view).toMatchObject({ stage: "done", result: sat(99).result });
   });
 });
 

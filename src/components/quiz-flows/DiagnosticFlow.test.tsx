@@ -77,6 +77,10 @@ it("one with an answer in it, or finished, opens without asking", () => {
   render(<DiagnosticFlow user={user} saved={run({ answered: 3 })} />);
   expect(screen.getByText("the questions")).toBeTruthy();
   cleanup();
+  // answered on another device, in a section not handed in yet
+  render(<DiagnosticFlow user={user} saved={run({ picked: { q1: { answer: "A", at: null } } })} />);
+  expect(screen.getByText("the questions")).toBeTruthy();
+  cleanup();
   render(<DiagnosticFlow user={user} saved={run({ completedAt: "2026-12-22T10:00:00Z" })} />);
   expect(screen.getByText("the questions")).toBeTruthy();
 });

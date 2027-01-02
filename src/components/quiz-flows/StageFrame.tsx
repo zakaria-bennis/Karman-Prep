@@ -44,7 +44,7 @@ export function StageFrame({
   // pinched bigger: no landscape and no blur, so Safari's memory stays small (pinched.css)
   const pinched = usePinched();
   return (
-    // data-flow-stage: the Learn pages' old top bar steps away (LearnLayout.tsx)
+    // data-flow-stage: what a stage's own rules are named through (quiz-shell.module.css, ending.module.css)
     <div
       className={`${portalFontVars} ${f.frame}`}
       data-flow-stage

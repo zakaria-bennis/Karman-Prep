@@ -95,12 +95,19 @@ export function NumericEntry({
     navigator.vibrate?.(8);
     read(key === "back" ? value.slice(0, -1) : value + key);
   };
-  // the words make the box taller: with the keys up, its foot is brought back over them
-  useEffect(() => {
-    if (note && up) box.current?.closest("[data-answer-box]")?.scrollIntoView({ block: "nearest" });
-  }, [note, up]);
   // "7/2" as it is typed: an optional minus, the top, the bar, the bottom
   const fraction = /^(-?)(\d*)\/(\d*)$/.exec(value);
+  // While the keys are up, the foot of the box stays over them: as they rise (a slow phone takes its time), and when
+  // the quiz's words or a fraction's two lines make the box taller.
+  useEffect(() => {
+    const whole = box.current?.closest("[data-answer-box]");
+    const pane = whole?.closest("[data-quiz-scroll]");
+    if (!up || !whole || !pane || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(() => whole.scrollIntoView({ block: "nearest" }));
+    sizes.observe(pane);
+    sizes.observe(whole);
+    return () => sizes.disconnect();
+  }, [up]);
   const key = (label: string, name: string, press: string, wide = false) => (
     <button
       key={press}
@@ -109,7 +116,7 @@ export function NumericEntry({
       data-wide={wide || undefined}
       aria-label={name}
       // the box keeps the cursor: a key never takes it away
-      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
       onClick={() => type(press)}
     >
       {label}
@@ -168,7 +175,8 @@ export function NumericEntry({
             placeholder={HINT}
             value={value}
             readOnly={locked}
-            aria-describedby="quiz-numeric-note"
+            aria-invalid={verdict === "wrong" || undefined}
+            aria-describedby="quiz-numeric-verdict quiz-numeric-note"
             onChange={(e) => read(e.target.value)}
           />
           {fraction && (
@@ -183,6 +191,13 @@ export function NumericEntry({
             </span>
           )}
         </div>
+        <span id="quiz-numeric-verdict" className="sr-only">
+          {verdict === "correct"
+            ? "Correct answer."
+            : verdict === "wrong"
+              ? "Your answer is wrong."
+              : ""}
+        </span>
         <p id="quiz-numeric-note" role="status" className={styles.numericNote}>
           {note}
         </p>

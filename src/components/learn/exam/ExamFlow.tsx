@@ -9,7 +9,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlowStage, Go } from "@/components/quiz-flows/FlowStage";
 import { actionExamSave, actionExamStart, type ExamActionResult } from "@/app/learn/exam-actions";
-import type { SittingView, StartInfo } from "@/lib/exams/service";
+import type { ExamAnswerInput, SittingView, StartInfo } from "@/lib/exams/service";
+import { forgetOnDevice } from "@/lib/quiz/kept-on-device";
+import { lateWords } from "@/lib/quiz/late-words";
 import { ledBackPath } from "@/lib/exams/placement";
 import { ExamBreak } from "./ExamBreak";
 import { prefersStill } from "@/lib/painting/motion";
@@ -18,8 +20,11 @@ import type { ExamStudent } from "./ExamNext";
 import { ExamModule } from "./ExamModule";
 import { ExamStart } from "./ExamStart";
 import { browserZone } from "./format";
+import { leftoverOf, sendLeftover } from "./leftover";
 import { saveOutcome } from "./save-outcome";
 import { SubmitRefused, endBreak, readExam, saveLeaving, sendSubmit } from "./send-submit";
+import { uncounted } from "./uncounted";
+import { useStageFocus } from "./use-stage-focus";
 import s from "./exam.module.css";
 
 const BACK = { href: "/learn/tests", label: "Exams" };
@@ -28,6 +33,12 @@ const BACK = { href: "/learn/tests", label: "Exams" };
  *  the exam and the clock of that moment, so one opened before is read again before it is used. */
 const opened = new Set<string>();
 
+/** How often the break asks whether Math was started on another device. */
+const BREAK_LOOK_MS = 30_000;
+/** Answers another device still had as this one handed the exam in change its result: it is read once more. A
+ *  device sends an answer three seconds after it was given, so the first look has nearly always all of them (with
+ *  only the later one, a score stood there 160 too low for 25 seconds: blind test, 2027-01-01). */
+const RESULT_LOOKS_MS = [5_000, 25_000];
 /** How long a student led back to a running exam is told why, beside its question. */
 const LED_BACK_MS = 8000;
 /** The module or the break an exam is in. */
@@ -79,6 +90,7 @@ export function ExamFlow({
         if (res.ok) {
           if (res.value) setView(res.value);
           setOld(false);
+          return true;
         } else if (res.kind === "running" && res.form) {
           // another exam is running: the student goes back to it, and never has two clocks
           going = true;
@@ -107,17 +119,104 @@ export function ExamFlow({
 
   const refresh = useCallback(() => void take(() => readExam(form)), [form, take]);
 
+  // A module handed in on another device while it is open here. The next one is never put in its place under the
+  // student's finger (an answer meant for the old question landed on the new one): it is said first.
+  const [elsewhere, setElsewhere] = useState<{
+    title: string;
+    lost: number;
+    /** It may have been this page's own Submit, whose reply was lost. */
+    own?: boolean;
+  } | null>(null);
+  /** When each answer Karman has from this page was given, by its module. */
+  const saved = useRef<{ key: string; at: Record<string, string | null | undefined> } | null>(null);
+  /** The module this page has sent in itself. A save still under way then is refused on a slow line: that is no
+   *  other device (blind test, 2027-01-01: a student with one tab was told so). */
+  const sentIn = useRef<string | null>(null);
+  /** What it sent in with that module. */
+  const sentWith = useRef<readonly ExamAnswerInput[]>([]);
+  /** It was sent because its time was up. */
+  const byClock = useRef(false);
+  /** The module whose Submit got no reply: it may have arrived all the same. */
+  const unheard = useRef<string | null>(null);
+  const shown = useRef(placeOf(view));
+  useEffect(() => void (shown.current = placeOf(view)));
+  /** The server takes no more answers for the module on screen: on to where the exam is now. */
+  const moveOn = (from: Extract<SittingView, { stage: "module" }>, sent: ExamAnswerInput[]) =>
+    void take(async () => {
+      // heard with the save that was refused: not sent, and said, once more at the next visit
+      forgetOnDevice(`${from.sittingId}:${from.module.key}`);
+      const r = await readExam(form);
+      const now = r.ok ? r.value : null;
+      // before its time was up, so not by its clock
+      const early = !!now && Date.parse(now.serverNow) < Date.parse(from.module.deadline);
+      if (now && early && placeOf(now) !== from.module.key) {
+        const had = saved.current?.key === from.module.key ? saved.current.at : {};
+        setElsewhere({ title: from.module.title, lost: uncounted(from, sent, had, now) });
+      }
+      return r;
+    });
+
   // the device's clock was set during a module or the break: the server's is read again. One answered after
   // the exam has gone on is not used: it would take the student back
   const here = placeOf(view);
+  useStageFocus(here);
   const reread = useCallback(async () => {
     const r = await readExam(form);
     const now = r.ok ? r.value : null;
     if (now) setView((shown) => (placeOf(shown) === here ? now : shown));
+    return !now || placeOf(now) === here;
   }, [form, here]);
+
+  // back on the break, which may have been ended on another device: Math is opened here too
+  const resting = here === "break";
+  useEffect(() => {
+    if (!resting) return;
+    const back = () =>
+      !document.hidden &&
+      void readExam(form)
+        .then((r) => {
+          const now = r.ok ? r.value : null;
+          if (now) setView((shown) => (shown?.stage === "break" ? now : shown));
+        })
+        .catch(() => undefined);
+    document.addEventListener("visibilitychange", back);
+    // and while it lies in sight beside that device, its time running on under a break that is over
+    const timer = setInterval(back, BREAK_LOOK_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      clearInterval(timer);
+    };
+  }, [resting, form]);
+
+  // the result as it stands once the other device was heard, and not the first one for good
+  const justEnded = here === "done" && initial?.stage !== "done";
+  const look = useRef(recount);
+  useEffect(() => void (look.current = recount));
+  useEffect(() => {
+    if (!justEnded) return;
+    const again = () => !document.hidden && look.current();
+    const timers = RESULT_LOOKS_MS.map((ms) => setTimeout(again, ms));
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", again);
+    };
+  }, [justEnded]);
 
   /** Goes on to where the exam is now, through the transition when it is over. */
   const moveTo = (next: SittingView) => {
+    // Submit pressed, and the module had been handed in elsewhere before these answers were given: they were gone
+    // without a word (blind test, 2027-01-02)
+    if (view?.stage === "module" && sentIn.current === view.module.key && !byClock.current) {
+      const { key, title } = view.module;
+      const had = saved.current?.key === key ? saved.current.at : {};
+      const lost = next.ended?.[key] ? uncounted(view, sentWith.current, had, next) : 0;
+      if (lost) {
+        forgetOnDevice(`${view.sittingId}:${key}`);
+        setElsewhere({ title, lost, own: unheard.current === key });
+        return setView(next);
+      }
+    }
     const card = document.querySelector<HTMLElement>("[data-quiz-shell]");
     if (next.stage === "done" && card && !prefersStill()) {
       setLeaving({ card, view: next });
@@ -134,7 +233,14 @@ export function ExamFlow({
 
   // read once, as the page opens
   useEffect(() => {
-    if (opened.has(page) && initial?.stage !== "done") refresh();
+    const again = opened.has(page) && initial?.stage !== "done";
+    if (initial && leftoverOf(initial).length) {
+      setOld(true);
+      void sendLeftover(initial).then((late) => {
+        setElsewhere(late);
+        refresh();
+      });
+    } else if (again) refresh();
     opened.add(page);
     if (!ledBack) return;
     // a moment later: Next's router listens to replaceState only once the whole page's effects have run, and
@@ -143,6 +249,12 @@ export function ExamFlow({
     return () => clearTimeout(plain);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // what could not be read for want of a connection is read again the moment it is back
+  useEffect(() => {
+    if (!error || (!old && view?.stage !== "break")) return;
+    window.addEventListener("online", refresh);
+    return () => window.removeEventListener("online", refresh);
+  }, [error, old, view?.stage, refresh]);
   const beside = !!why && !old && view?.stage === "module";
   useEffect(() => {
     if (!beside) return;
@@ -176,6 +288,33 @@ export function ExamFlow({
       </FlowStage>
     );
 
+  if (elsewhere && view)
+    return (
+      <FlowStage back={BACK}>
+        <section className={`${s.pane} ${s.narrow} ${s.center}`}>
+          <p className={s.lead} role="alert">
+            {elsewhere.own
+              ? `${elsewhere.title} was already submitted.`
+              : `You submitted ${elsewhere.title} on another page or device.`}
+            {lateWords(elsewhere.lost)}
+            {view.stage === "module" && " The clock of the next module is running."}
+          </p>
+          {/* read again: this page may have stood here for minutes, with the exam's clock running */}
+          <Go
+            busy={busy}
+            onClick={() => void take(() => readExam(form)).then((ok) => ok && setElsewhere(null))}
+          >
+            Continue
+          </Go>
+          {error && (
+            <p className={s.error} role="alert">
+              {error}
+            </p>
+          )}
+        </section>
+      </FlowStage>
+    );
+
   if (view?.stage === "module")
     return (
       <>
@@ -194,7 +333,21 @@ export function ExamFlow({
             });
             const outcome = saveOutcome(res);
             // Time ran out on the server: move on with what it kept.
-            if (outcome === "late") refresh();
+            if (outcome === "late") {
+              const key = view.module.key;
+              if (sentIn.current !== key) moveOn(view, answers);
+              else if (shown.current === key) {
+                // its Submit arrived and the reply did not: what was answered since then does not count, and
+                // went without a word (blind test, 2027-01-02)
+                if (unheard.current === key) sentWith.current = answers;
+                await isIn(key);
+              }
+            }
+            if (outcome === "saved")
+              saved.current = {
+                key: view.module.key,
+                at: Object.fromEntries(answers.map((a) => [a.questionId, a.answeredAt])),
+              };
             // thrown, so the module keeps its answers to save again on the next tick
             if (outcome === "retry") throw new Error("Exam answers not saved");
             if (outcome === "invalid" && !toldRefused.current) {
@@ -205,13 +358,20 @@ export function ExamFlow({
           onLeaving={(answers) =>
             saveLeaving({ sittingId: view.sittingId, module: view.module.key, answers })
           }
-          onClockMoved={reread}
+          onClockMoved={async () => void (await reread())}
+          onLook={reread}
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
+            sentIn.current = view.module.key;
+            sentWith.current = answers;
+            byClock.current = timeUp;
             const res = await sendSubmit(
               { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
               signal
-            );
+            ).catch((e: unknown) => {
+              unheard.current = view.module.key;
+              throw e;
+            });
             if (res.ok) {
               moveTo(res.value);
               if (res.value.stage === "module" && res.value.module.key === view.module.key)
@@ -237,7 +397,7 @@ export function ExamFlow({
             busy={busy}
             onResume={() => void take(() => endBreak(view.sittingId))}
             onOver={refresh}
-            onClockMoved={reread}
+            onClockMoved={async () => void (await reread())}
           />
         )}
         {view?.stage === "done" && (
@@ -245,6 +405,7 @@ export function ExamFlow({
             result={view.result}
             student={student}
             left={view.left}
+            justEnded={justEnded}
             onFix={(from) => play({ kind: "review", exam: view.form }, from)}
           />
         )}
@@ -259,7 +420,11 @@ export function ExamFlow({
             onStart={() => void take(() => actionExamStart({ form, timeZone: browserZone() }))}
           />
         )}
-        {error && view && <p className={`${s.pane} ${s.narrow} ${s.error}`}>{error}</p>}
+        {error && view && (
+          <div className={`${s.pane} ${s.narrow} ${s.error}`} role="alert">
+            {error}
+          </div>
+        )}
       </FlowStage>
     </>
   );
