@@ -210,7 +210,7 @@ export function ClassControls({
           <select
             className={ui.select}
             // a long class name must not push the button out of its column
-            style={{ width: 0, flex: 1, minWidth: 0 }}
+            style={{ width: 0, flex: "1 1 200px", minWidth: 0 }}
             value={to?.id ?? ""}
             onChange={(e) => setPick(e.target.value)}
             aria-label="Class"
@@ -280,7 +280,7 @@ export function TutorControls({
         <>
           <select
             className={ui.select}
-            style={{ width: 0, flex: 1, minWidth: 0 }}
+            style={{ width: 0, flex: "1 1 200px", minWidth: 0 }}
             value={to.id}
             onChange={(e) => setPick(e.target.value)}
             aria-label="Tutor"
