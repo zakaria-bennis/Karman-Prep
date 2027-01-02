@@ -1,0 +1,9 @@
+[
+  { "id": "wide-session-ipad", "title": "Going over mistakes on an iPad on its side", "text": ["The menu covered the Back button and the line that says which mistake you are on.", "They now sit above the menu, so both can be seen and pressed."], "picture": "wide-session-ipad.jpg" },
+  { "id": "wide-status-send", "title": "Writing to parents on an iPad on its side", "text": ["Send was far below the screen, and the menu lay over the words.", "The words, the homework and Send are all in view at once, and the words scroll in their own box."], "picture": "wide-status-send.jpg" },
+  { "id": "wide-session-half", "title": "Going over mistakes in half a laptop, beside Zoom", "text": ["The list and the tools filled half the screen, so the answers were hidden.", "The list is shorter and the tools sit in the bar below, so the question and its answers are in view."], "picture": "wide-session-half.jpg" },
+  { "id": "wide-students-half", "title": "Your students in half a laptop", "text": ["Each student took four lines, so only about four fitted on the screen.", "Each is one calm row, the scores line up, and eight fit."], "picture": "wide-students-half.jpg" },
+  { "id": "wide-homework-half", "title": "Homework in half a laptop", "text": ["Names, work and dates were stacked, so it was hard to look down the list.", "It is the same tidy table as on a whole laptop, one line for each student."], "picture": "wide-homework-half.jpg" },
+  { "id": "wide-schedule-half", "title": "Your week in half a laptop", "text": ["Each session was a tall box that was mostly empty.", "Time, name and what is owed are on one line, so more of the week fits."], "picture": "wide-schedule-half.jpg" },
+  { "id": "wide-status-sent", "title": "A message you already sent, on a laptop", "text": ["A big empty gap sat under a one line message.", "The card is only as tall as its words, and more of the view shows."], "picture": "wide-status-sent.jpg" }
+]
