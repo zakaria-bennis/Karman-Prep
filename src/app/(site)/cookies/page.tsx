@@ -103,7 +103,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function CookiesPage() {
   return (
-    <SitePage kind="lit" next="cookies" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="cookies" className={`${litFonts} rl-legal tight`}>
       <LegalFrame
         title="Cookie Policy"
         intro={
