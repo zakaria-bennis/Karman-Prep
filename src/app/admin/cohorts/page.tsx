@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClasses, satDatesAhead, tutorsList } from "@/lib/admin/portal/classes";
+import { classesFor } from "@/lib/admin/portal/seat-fits";
 import { seatsToPlace } from "@/lib/admin/portal/to-place";
+import { satDay } from "@/lib/plans/keep-pro-words";
 import {
   Chip,
   Empty,
@@ -73,7 +75,6 @@ export default async function ClassesPage({
         <Pane title="To place" action={<Chip tone="warn">Needs you</Chip>}>
           <Rows label="Paid seats waiting for a class">
             {toPlace.map((s) => {
-              const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
               return (
                 <Row
                   key={s.id}
@@ -89,6 +90,7 @@ export default async function ClassesPage({
                   detail={[
                     s.startScore ? `Typed at registration: ${s.startScore}` : "No score typed",
                     s.band,
+                    s.sat ? `${satDay(s.sat)} SAT` : null,
                     s.parent,
                     s.paidAt ? `paid ${when(s.paidAt, now)}` : null,
                   ]
@@ -97,7 +99,7 @@ export default async function ClassesPage({
                   end={
                     <PlaceSeat
                       userId={s.userId}
-                      classes={(fits.length ? fits : open).map((c) => ({
+                      classes={classesFor(s, open).map((c) => ({
                         id: c.id,
                         name: c.name,
                         left: c.seats - c.filled,

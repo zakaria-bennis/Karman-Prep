@@ -36,6 +36,7 @@ import { applications, broken, chats, newPeople, recordings, tutors } from "./ne
 import { slotWords } from "./slot";
 import { loadStartsToSet } from "./start-choices";
 import { leadWords } from "./today";
+import { classesFor } from "./seat-fits";
 import { seatsToPlace } from "./to-place";
 import { NEED_WORDS, needOf } from "./workshop-rules";
 import { workshopsToSet } from "./workshops";
@@ -299,18 +300,21 @@ async function seats(now: number): Promise<Need[]> {
   if (!waiting.length) return [];
   const open = (await listClasses(now)).filter((c) => !c.ended && c.filled < c.seats);
   return waiting.map((s) => {
-    const fits = open.filter((c) => !s.band || !c.band || c.band === s.band);
     return {
       kind: "seat",
       id: `seat:${s.id}`,
       title: s.who,
-      detail: ["Paid, no class yet", s.startScore ? `scored ${s.startScore}` : null]
+      detail: [
+        s.sat ? `Paid for the ${satDay(s.sat)} SAT, no class yet` : "Paid, no class yet",
+        s.startScore ? `scored ${s.startScore}` : null,
+      ]
         .filter(Boolean)
         .join(", "),
       at: s.paidAt ?? new Date(now).toISOString(),
       late: !!s.paidAt && now - Date.parse(s.paidAt) > 2 * DAY,
       userId: s.userId,
-      classes: (fits.length ? fits : open).map((c) => ({
+      sat: s.sat,
+      classes: classesFor(s, open).map((c) => ({
         id: c.id,
         name: c.name,
         left: c.seats - c.filled,

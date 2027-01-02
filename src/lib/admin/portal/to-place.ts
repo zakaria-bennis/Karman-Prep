@@ -24,6 +24,7 @@ import "server-only";
  */
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { latestCohortSat, programSatDate } from "@/lib/plans/cohort-sat";
+import { depositRows } from "@/lib/plans/cohort-deposits";
 import { accessDateOf } from "@/lib/plans/access-date";
 import { satDateMovesOf } from "@/lib/plans/sat-date-moves";
 import { isPurchaseAccessOpen } from "@/lib/plans/purchase-access";
@@ -39,6 +40,8 @@ export interface ToPlace {
   parent: string | null;
   startScore: number | null;
   band: string | null;
+  /** The SAT of the cohort they bought (YYYY-MM-DD); null when nothing says. */
+  sat: string | null;
   paidAt: string | null;
   userId: string | null;
   payment: string | null;
@@ -239,6 +242,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
           // the score the family typed at registration: for grouping only, never the guarantee's start
           startScore: s.start_score,
           band: bandOf(s.start_score),
+          sat: programSatDate(s.program_id),
           paidAt: s.paid_at,
           userId: u?.id ?? null,
           payment: s.payment_option,
@@ -258,6 +262,15 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
       counting
         .filter((s) => !s.clerk_user_id)
         .map((s) => `${lower(s.parent_email)}|${lower(s.student_first_name)}`)
+    );
+    // a seat bought signed in has no reservation: the cohort it was for is kept with its payment
+    const boughtFor = new Map(
+      (
+        await depositRows(
+          grants.flatMap((g) => g.source_ref ?? []),
+          db
+        )
+      ).map((d) => [d.checkout_session_id, programSatDate(d.program_id)])
     );
     const seen = new Set<string>();
     const fromGrants: ToPlace[] = [];
@@ -281,6 +294,7 @@ export async function seatsToPlace(now = new Date()): Promise<ToPlace[] | null> 
         parent: null,
         startScore: null,
         band: null,
+        sat: boughtFor.get(g.source_ref ?? "") ?? null,
         paidAt: purchase ? g.created_at : null,
         userId: u.id,
         payment: g.source,
