@@ -297,7 +297,7 @@ form last: Last name
 form phone: Phone
 form email: Email
 form button: Schedule my call
-form note: The call takes ${CALL_MINUTES} minutes. Times are in {zone}.
+form note: The call takes ${CALL_MINUTES} minutes.
 form done: We'll call you at {time} on {day}.
 form home: Back to the home page
 

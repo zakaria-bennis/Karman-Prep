@@ -37,7 +37,7 @@ export interface CallWords extends SlotWords {
   sending: string;
   /** One sentence, with {time} and {day} in it. */
   done: string;
-  /** How long the call takes and whose clock the times are on, with {zone} in it. */
+  /** How long the call takes. The times are on the visitor's own clock, which nothing needs to say (founder). */
   note: string;
   /** The one way on after a booked call: back to the site. */
   home: string;
@@ -101,16 +101,6 @@ function centralInstant(d: Date, h: number): Date {
     }).format(noon)
   );
   return new Date(noon.getTime() + (h - central) * 36e5);
-}
-
-/** "Eastern Time": the visitor's zone by name, or plain words where the browser has no name for it. */
-function zoneName(): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" }).formatToParts();
-    return parts.find((p) => p.type === "timeZoneName")?.value || "your local time";
-  } catch {
-    return "your local time";
-  }
 }
 
 /** What a signed-in visitor's account already knows, so the form starts with it filled in. */
@@ -372,7 +362,7 @@ export default function CallForm({
           timeLabel={(d, h) => otherDay(d, h) + timeLabel(d, h)}
         />
         {/* the time picked reads under the calendar, where the slot's message goes too */}
-        <p className="cf-note">{w.note.replace("{zone}", local ? zoneName() : "Central Time")}</p>
+        <p className="cf-note">{w.note}</p>
         <p className="cf-sum" aria-live="polite">
           {when}
         </p>

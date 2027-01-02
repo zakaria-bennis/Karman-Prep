@@ -46,6 +46,7 @@ export const ABOUT: ReadonlySet<string> = new Set([
   "parent/connected",
   "parent/exam-done",
   "parent/finish-setup",
+  "parent/guarantee-behind",
   "parent/guarantee-on",
   "parent/hours-low",
   "parent/late-homework",

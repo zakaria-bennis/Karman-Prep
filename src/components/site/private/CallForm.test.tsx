@@ -48,12 +48,10 @@ describe("the free-call form", () => {
     expect(field(words.last).value).toBe("O'Neil");
   });
 
-  it("says how long the call takes and whose clock the times are on", () => {
+  it("says how long the call takes, and names no time zone", () => {
     open();
-    const zone = new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" })
-      .formatToParts()
-      .find((p) => p.type === "timeZoneName")!.value;
-    expect(screen.getByText(/^The call takes 20 minutes\. Times are in/)).toHaveTextContent(zone);
+    expect(screen.getByText("The call takes 20 minutes.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/time zone|(Eastern|Central|Pacific) Time|GMT/i);
   });
 
   it("names the day of a time that falls on the next one where the visitor is", () => {
