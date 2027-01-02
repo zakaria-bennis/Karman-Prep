@@ -2,7 +2,7 @@
 // The first-visit tour (founder, 2026-12-19): the tutor does each step themself on a practice class,
 // and nothing reaches the server.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useEffect } from "react";
 
 const calls = vi.hoisted(() => ({ view: vi.fn(), one: vi.fn(), klass: vi.fn() }));
@@ -25,6 +25,7 @@ vi.mock("./tutorData", async (real) => ({
   }),
 }));
 
+import { Said } from "./keptFocus";
 import { TourRun, Welcome } from "./Tour";
 import { useTour } from "./useTour";
 
@@ -127,6 +128,37 @@ describe("the tour", () => {
     fireEvent.click(spot());
     fireEvent.click(screen.getByRole("button", { name: /Priya Nair/ }));
     expect(guide()).toHaveTextContent("Tick a weak spot");
+  });
+
+  it("says what to do next, leaves the keyboard where the tutor is, and brings it to Next", async () => {
+    render(
+      <>
+        <Toured />
+        <div data-testid="said">
+          <Said />
+        </div>
+      </>
+    );
+    const said = () => screen.getByTestId("said").textContent;
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      await act(async () => button.click());
+    };
+    await press(screen.getByRole("button", { name: /Tuesday class/ }));
+    expect(said()).toBe("Pick a student. Press Leo Martinez.");
+    await press(await screen.findByRole("button", { name: /Leo Martinez/ }));
+    expect(said()).toMatch(/^Tick a weak spot\. Press Transitions/);
+    // on the student's own piece of the page, where the weak spots are
+    expect(screen.getByRole("region", { name: "Leo" })).toContainElement(
+      document.activeElement as HTMLElement
+    );
+    const spot = screen.getByRole("button", { name: /^Transitions/ });
+    await press(spot);
+    expect(said()).toBe("Assign. Press the Assign button below.");
+    expect(spot).toHaveFocus();
+    await press(screen.getByRole("button", { name: "Assign 1 skill to Leo" }));
+    expect(said()).toBe("Assigned. It now shows in the student's Homework.");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toHaveFocus());
   });
 
   describe("on a phone", () => {
