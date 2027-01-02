@@ -265,7 +265,8 @@
 }
 .row {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) minmax(120px, 30%) 64px;
+  /* the words have the width: a bar says as much in less */
+  grid-template-columns: 40px minmax(0, 1fr) clamp(96px, 16%, 200px) 64px;
   align-items: center;
   gap: 18px;
   width: 100%;

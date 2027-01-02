@@ -20,7 +20,7 @@ vi.mock("../admin-actions", () => ({
   revokeInvite: vi.fn(),
 }));
 import { useAct } from "./act";
-import { AddTeacher, HandOn, Invited, Team } from "./Team";
+import { AddTeacher, HandOn, Invited, sorted, Team } from "./Team";
 import { Told } from "./Told";
 
 beforeEach(() => {
@@ -161,4 +161,24 @@ it("the next press is taken while the last change is still loading", async () =>
   press("Go");
   await waitFor(() => expect(calls.invite).toHaveBeenCalledTimes(2));
   await act(async () => held.forEach((done) => done()));
+});
+
+it("sorts by a column: numbers from the most, names from A, and a second press turns it round", () => {
+  const m = (name: string, classes: number, students: number) => ({
+    userId: name,
+    name,
+    email: null,
+    role: "teacher" as const,
+    you: false,
+    classes: Array.from({ length: classes }, (_, i) => ({
+      id: `${name}${i}`,
+      name: "P",
+      students: 1,
+    })),
+    students,
+  });
+  const all = [m("Cal", 1, 40), m("Ana", 3, 20), m("Ben", 2, 60)];
+  expect(sorted(all, "students", true).map((x) => x.name)).toEqual(["Ben", "Cal", "Ana"]);
+  expect(sorted(all, "classes", false).map((x) => x.name)).toEqual(["Cal", "Ben", "Ana"]);
+  expect(sorted(all, "name", false).map((x) => x.name)).toEqual(["Ana", "Ben", "Cal"]);
 });

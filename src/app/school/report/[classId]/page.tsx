@@ -17,6 +17,7 @@ import { plainTitle } from "@/lib/school/piece";
 import { loadClasses } from "@/lib/school/roster";
 import { formatLongDate } from "@/lib/school/terms";
 import { PrintBar } from "../../_portal/PrintBar";
+import { ReportTable } from "../../_portal/ReportTable";
 import { classLevel } from "../../_portal/classLevel";
 import { classTitle } from "../../_portal/classTitle";
 import { ago, short, today } from "../../_portal/dates";
@@ -142,80 +143,75 @@ export default async function ReportPage({ params }: { params: Promise<{ classId
         {n > 0 && (
           <section>
             <h2>Students</h2>
-            <div className={r.scroll}>
-              <table className={r.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th>
-                    {!end && (
-                      <>
-                        <th scope="col">Last practiced</th>
-                        <th scope="col">This week</th>
-                        <th scope="col">Right</th>
-                        <th scope="col">Skills at Silver or above</th>
-                      </>
-                    )}
-                    <th scope="col">Homework finished</th>
-                    <th scope="col">Last full-length</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((p) => {
-                    const strong = p.domains.reduce(
-                      (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
-                      0
-                    );
-                    const last = p.scored.filter((e) => inTime(e.at)).at(-1);
-                    return (
-                      <tr key={p.seatId}>
-                        <th scope="row">{p.name}</th>
-                        {!end && (
-                          <>
-                            <td>{ago(p.lastPracticedAt, now)}</td>
-                            <td>{count(p.week.answered)}</td>
-                            <td>{p.week.answered ? pct(p.week.right / p.week.answered) : ""}</td>
-                            <td>{outOf(strong, SKILLS72.length)}</td>
-                          </>
-                        )}
-                        <td>
-                          {outOf(
-                            Object.values(p.done).filter(inTime).length,
-                            Object.keys(p.done).length
-                          )}
-                        </td>
-                        <td>{last?.total ?? ""}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <ReportTable
+              columns={[
+                { label: "Name" },
+                ...(end
+                  ? []
+                  : [
+                      { label: "Last practiced", number: true },
+                      { label: "This week", number: true },
+                      { label: "Right", number: true },
+                      { label: "Skills at Silver or above", number: true },
+                    ]),
+                { label: "Homework finished", number: true },
+                { label: "Last full-length", number: true },
+              ]}
+              rows={students.map((p) => {
+                const strong = p.domains.reduce(
+                  (x, d) => x + d.skills.filter((k) => k.level >= 2).length,
+                  0
+                );
+                const last = p.scored.filter((e) => inTime(e.at)).at(-1);
+                const finished = Object.values(p.done).filter(inTime).length;
+                const given = Object.keys(p.done).length;
+                const share = p.week.answered ? p.week.right / p.week.answered : null;
+                return {
+                  id: p.seatId,
+                  cells: [
+                    { text: p.name, by: p.name },
+                    ...(end
+                      ? []
+                      : [
+                          {
+                            text: ago(p.lastPracticedAt, now),
+                            by: p.lastPracticedAt ? Date.parse(p.lastPracticedAt) : null,
+                          },
+                          { text: count(p.week.answered), by: p.week.answered },
+                          { text: share === null ? "" : pct(share), by: share },
+                          { text: outOf(strong, SKILLS72.length), by: strong },
+                        ]),
+                    {
+                      text: outOf(finished, given),
+                      by: given ? finished / given : null,
+                      bare: given === 0,
+                    },
+                    { text: last ? String(last.total) : "", by: last?.total ?? null },
+                  ],
+                };
+              })}
+            />
           </section>
         )}
 
         {n > 0 && assignments.length > 0 && (
           <section>
             <h2>Homework</h2>
-            <div className={r.scroll}>
-              <table className={r.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Work</th>
-                    <th scope="col">Due</th>
-                    <th scope="col">Finished</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {assignments.map((a) => (
-                    <tr key={a.id}>
-                      <th scope="row">{plainTitle(a.title)}</th>
-                      <td>{short(a.due_on, day)}</td>
-                      <td>{outOf(a.done, a.of)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ReportTable
+              columns={[
+                { label: "Work" },
+                { label: "Due", number: true },
+                { label: "Finished", number: true },
+              ]}
+              rows={assignments.map((a) => ({
+                id: a.id,
+                cells: [
+                  { text: plainTitle(a.title), by: plainTitle(a.title) },
+                  { text: short(a.due_on, day), by: Date.parse(a.due_on) },
+                  { text: outOf(a.done, a.of), by: a.of ? a.done / a.of : null },
+                ],
+              }))}
+            />
           </section>
         )}
 

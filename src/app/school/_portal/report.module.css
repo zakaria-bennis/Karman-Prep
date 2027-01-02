@@ -192,6 +192,24 @@
   font-weight: inherit;
 }
 
+/* a heading is pressed to sort by it; on a phone it is the words alone */
+.sort {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  pointer-events: none;
+}
+
+.sort svg,
+.printed {
+  display: none;
+}
+
 .foot {
   color: var(--soft);
   font-size: 12px;
@@ -247,6 +265,122 @@
   }
 }
 
+/* a tablet and up: the table fits its sheet, so its headings stay at the top of the window as the names go by,
+   and each sorts; numbers line up at the right of their column */
+@media screen and (min-width: 720px) {
+  .glance span,
+  .mapRow,
+  .foot,
+  .table thead th {
+    font-size: 13px;
+  }
+
+  .btn {
+    border-radius: 12px;
+    font-size: 16px;
+  }
+
+  .cells i {
+    width: 16px;
+    height: 16px;
+  }
+
+  .scroll {
+    overflow: visible;
+    background: none;
+  }
+
+  .table thead th {
+    top: 0;
+    z-index: 1;
+    padding-block: 0;
+    background: #fffdf8;
+    line-height: 1.25;
+    white-space: normal;
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  .table thead th[data-number] {
+    position: sticky;
+  }
+
+  .foot:not(.key) {
+    max-width: 75ch;
+  }
+
+  .sort {
+    min-width: 44px;
+    min-height: 44px;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .sort:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* under the words, so a column is no wider for it */
+  .sort svg {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    display: block;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+
+  .table th:not([data-number]) .sort svg {
+    right: auto;
+    left: 0;
+  }
+
+  .table th[aria-sort] {
+    color: var(--ink);
+  }
+
+  .table th[aria-sort] .sort svg {
+    opacity: 1;
+  }
+
+  .table th[aria-sort="ascending"] .sort svg {
+    transform: rotate(180deg);
+  }
+}
+
+@media screen and (min-width: 720px) and (hover: hover) and (pointer: fine) {
+  .sort:hover svg {
+    opacity: 0.6;
+  }
+
+  .table tbody tr:hover > * {
+    background: #f4efe4;
+  }
+}
+
+@media print, screen and (min-width: 720px) {
+  .table :is(th, td)[data-number] {
+    padding: 8px 0 8px 14px;
+    text-align: right;
+  }
+
+  .table thead th[data-number] {
+    padding-block: 0;
+  }
+
+  /* none of nothing says nothing */
+  .bare {
+    display: none;
+  }
+}
+
 /* the paper's own margin, whatever the browser's is set to */
 @page {
   margin: 14mm;
@@ -277,5 +411,33 @@
 
   .bar {
     display: none;
+  }
+
+  /* the headings are on every sheet, and no row or square is cut between two; a class of 35 is two sheets */
+  .sort {
+    display: none;
+  }
+
+  .printed {
+    display: inline;
+  }
+
+  .table thead th {
+    padding-bottom: 6px;
+  }
+
+  .table tbody :is(th, td),
+  .table tbody :is(th, td)[data-number] {
+    padding-block: 6px;
+  }
+
+  .table tr,
+  .mapRow,
+  .glance {
+    break-inside: avoid;
+  }
+
+  .sheet h2 {
+    break-after: avoid;
   }
 }

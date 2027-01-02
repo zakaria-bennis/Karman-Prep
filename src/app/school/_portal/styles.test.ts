@@ -159,3 +159,28 @@ it("the edge of a field is 3 to 1 on the glass it stands on", () => {
   expect(rule(css, ".frame .input")).toContain("var(--field-edge)");
   expect(rule(sheet("practice"), ".find")).toContain("var(--field-edge)");
 });
+
+it("the report's headings stay in view on a wide screen, and are words on paper", () => {
+  const css = sheet("report");
+  expect(rule(css, ".table thead th[data-number]")).toContain("position: sticky");
+  expect(rule(css, ".printed")).toContain("display: inline");
+});
+
+it("the class board's question grows with the screen, on top of the teacher's own text size", () => {
+  const css = sheet("practiceBoard");
+  expect(rule(css, ".board [data-quiz-shell]")).toMatch(
+    /var\(--quiz-text-scale, 1\) \* var\(--room\)/
+  );
+  const room = [...rule(css, ".board [data-quiz-shell]").matchAll(/--room: ([\d.]+)/g)].map(
+    (m) => +m[1]
+  );
+  expect(room).toEqual([...room].sort((a, b) => a - b));
+  expect(room.at(-1)).toBeGreaterThanOrEqual(3);
+});
+
+it("two panes come with the room for them, never with a mouse", () => {
+  for (const name of ["today", "homework", "people", "overview"])
+    expect(sheet(name)).not.toMatch(
+      /min-width: \d+px\) and \(hover: hover\) \{\s*\.[\w-]+ \{\s*grid-template-columns/
+    );
+});
