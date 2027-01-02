@@ -410,6 +410,16 @@
     padding-inline: 6px;
     font-size: 15px;
   }
+  /* a skill and what it costs, on one line */
+  .ks .ftr .ftr-fix li {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 14.5px;
+  }
+  .ks .ftr-fix span {
+    font-size: 13px;
+    white-space: nowrap;
+  }
 }
 /* the smallest phones: both tests still whole on the first screen (the questions answer the rest below) */
 @media (max-width: 640px) and (max-height: 600px) {
