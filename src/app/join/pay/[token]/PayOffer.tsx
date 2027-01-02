@@ -46,6 +46,28 @@ export interface OfferProps {
   legal: { href: string; label: string }[];
 }
 
+type Part = React.ReactNode;
+
+/** The page's six parts in order. On a wide screen what it is stands beside what it costs (pay.module.css); before
+ *  that the two boxes are not there at all, and every part follows the last. */
+function Page({ children }: { children: [Part, Part, Part, Part, Part, Part] }) {
+  const [head, offer, guarantee, price, button, legal] = children;
+  return (
+    <main className={styles.page}>
+      {head}
+      <div className={styles.what}>
+        {offer}
+        {guarantee}
+      </div>
+      <div className={styles.cost}>
+        {price}
+        {button}
+      </div>
+      {legal}
+    </main>
+  );
+}
+
 const TICK = (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
@@ -75,106 +97,102 @@ export default function PayOffer({
 
   return (
     <LinkFrame>
-      <main className={styles.page}>
+      <Page>
         <header className={styles.head}>
           <a href="/" aria-label="Karman Prep">
             <KarmanLogo tone="portal" className={styles.logo} />
           </a>
         </header>
 
-        <div className={styles.what}>
-          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-title">
-            <h1 id="pay-title">
-              {plan} for {name}
-            </h1>
-            <ul className={styles.includes}>
-              {includes.map((line) => (
-                <li key={line}>
-                  {TICK}
-                  {line}
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-title">
+          <h1 id="pay-title">
+            {plan} for {name}
+          </h1>
+          <ul className={styles.includes}>
+            {includes.map((line) => (
+              <li key={line}>
+                {TICK}
+                {line}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
+          <h2 id="pay-guarantee">Guarantee</h2>
+          <p className={styles.promise}>{guarantee.line}</p>
+          <p>{guarantee.remedy}</p>
+          <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
+            What it asks for
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+            </svg>
+          </a>
+        </section>
+
+        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
+          <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
+          <fieldset className={`${lib.pager} ${styles.terms}`}>
+            <legend className={styles.unseen}>How to pay</legend>
+            {terms.map((t) => (
+              <label key={t.term} data-on={t.term === term || undefined}>
+                <input
+                  type="radio"
+                  name="term"
+                  form="pay"
+                  value={t.term}
+                  checked={t.term === term}
+                  onChange={() => setTerm(t.term)}
+                />
+                {t.term === term && (
+                  <motion.span
+                    layoutId="pay-term"
+                    className={lib.lens}
+                    transition={
+                      still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
+                    }
+                  />
+                )}
+                <span>{t.label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <div className={styles.price} aria-live="polite">
+            <p>
+              <b>{pick.price}</b> {pick.unit}
+            </p>
+            <p>
+              <BilledNote t={pick} unseen={styles.unseen} />
+            </p>
+          </div>
+          {free ? (
+            <ol className={styles.steps}>
+              {steps.map((s) => (
+                <li key={s.when}>
+                  <b>{s.when}</b>
+                  <span>{s.what}</span>
                 </li>
               ))}
-            </ul>
-          </section>
+            </ol>
+          ) : (
+            <p>{pick.more}</p>
+          )}
+        </section>
 
-          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
-            <h2 id="pay-guarantee">Guarantee</h2>
-            <p className={styles.promise}>{guarantee.line}</p>
-            <p>{guarantee.remedy}</p>
-            <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
-              What it asks for
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-              </svg>
-            </a>
-          </section>
-        </div>
-
-        <div className={styles.cost}>
-          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
-            <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
-            <fieldset className={`${lib.pager} ${styles.terms}`}>
-              <legend className={styles.unseen}>How to pay</legend>
-              {terms.map((t) => (
-                <label key={t.term} data-on={t.term === term || undefined}>
-                  <input
-                    type="radio"
-                    name="term"
-                    form="pay"
-                    value={t.term}
-                    checked={t.term === term}
-                    onChange={() => setTerm(t.term)}
-                  />
-                  {t.term === term && (
-                    <motion.span
-                      layoutId="pay-term"
-                      className={lib.lens}
-                      transition={
-                        still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                      }
-                    />
-                  )}
-                  <span>{t.label}</span>
-                </label>
-              ))}
-            </fieldset>
-            <div className={styles.price} aria-live="polite">
-              <p>
-                <b>{pick.price}</b> {pick.unit}
-              </p>
-              <p>
-                <BilledNote t={pick} unseen={styles.unseen} />
-              </p>
-            </div>
-            {free ? (
-              <ol className={styles.steps}>
-                {steps.map((s) => (
-                  <li key={s.when}>
-                    <b>{s.when}</b>
-                    <span>{s.what}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>{pick.more}</p>
-            )}
-          </section>
-
-          <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
-            <input type="hidden" name="token" value={token} />
-            <p>
-              <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
+        <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
+          <input type="hidden" name="token" value={token} />
+          <p>
+            <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
+          </p>
+          <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
+            {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
+          </button>
+          {problem && (
+            <p className={styles.problem} role="alert">
+              {problem.say}
             </p>
-            <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
-              {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
-            </button>
-            {problem && (
-              <p className={styles.problem} role="alert">
-                {problem.say}
-              </p>
-            )}
-          </form>
-        </div>
+          )}
+        </form>
 
         <footer className={styles.legal}>
           {legal.map((l) => (
@@ -183,7 +201,7 @@ export default function PayOffer({
             </a>
           ))}
         </footer>
-      </main>
+      </Page>
     </LinkFrame>
   );
 }
