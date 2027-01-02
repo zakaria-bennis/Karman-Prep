@@ -162,7 +162,7 @@ for (const [size, look] of Object.entries(SIZES))
         if (!(await chosen.isVisible())) {
           const change = page.getByRole("button", { name: "Change" });
           if (await change.isVisible()) await change.click({ timeout: 2_000 });
-          const sat = page.getByRole("radio").nth(1);
+          const sat = page.getByRole("radio", { name: picked.month, exact: true });
           await sat.dispatchEvent("click", {}, { timeout: 2_000 });
         }
         await expect(chosen).toBeVisible({ timeout: 2_000 });
