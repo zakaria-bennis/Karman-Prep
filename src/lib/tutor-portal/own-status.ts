@@ -50,7 +50,6 @@ export async function writeOwnStatus(
         start: session.start,
         minutes: session.minutes,
         zone: view.code?.zone ?? tutor.zone,
-        tutorZone: tutor.zone,
         taught,
         homework: homeworkFor(view, taught).picks,
       };

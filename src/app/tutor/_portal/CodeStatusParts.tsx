@@ -1,8 +1,10 @@
 // The pieces round an outside tutor's status (CodeStatus.tsx): when the session was, and its homework. The note on
 // homework the words leave out is a Karman tutor's too (StatusPage.tsx).
+import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import { LENGTHS, type SessionTime } from "@/lib/tutor-portal/code-status";
+import { saysHours } from "@/lib/tutor-portal/status";
 import st from "./statuses.module.css";
 import s from "./student.module.css";
 
@@ -47,18 +49,55 @@ export function FamilyTime({ zone, at }: { zone: string | null; at: string }) {
 }
 
 /** Ticked homework that the words have no sentence of: nothing goes until they agree. */
-export function Unnamed({ skills, onAdd }: { skills: readonly string[]; onAdd: () => void }) {
+export const Unnamed = ({ skills, onAdd }: { skills: readonly string[]; onAdd: () => void }) => (
+  <Amiss
+    says={`Your words don't name this homework: ${skills.join("; ")}. Untick it, or add the sentence.`}
+    fix="Add the sentence"
+    onFix={onAdd}
+  />
+);
+
+/** Something in the words that isn't so, over Send, with the button that puts it right. */
+function Amiss({ says, fix, onFix }: { says: string; fix: string; onFix: () => void }) {
   return (
     <div className={`${st.sendBar} ${st.line}`}>
-      <Say tone="problem">
-        {`Your words don't name this homework: ${skills.join("; ")}. Untick it, or add the sentence.`}
-      </Say>
-      <button type="button" className={kit.quiet} onClick={onAdd}>
-        Add the sentence
+      <Say tone="problem">{says}</Say>
+      <button type="button" className={kit.quiet} onClick={onFix}>
+        {fix}
       </button>
     </div>
   );
 }
+
+/** The session's hours, when the tutor's own words give others or, with a time put in here, give none. Said at the
+ *  first press; the second sends the words as they are. */
+export function useAstray(own: string | null, lasts: string | null, put: boolean) {
+  const [warned, setWarned] = useState<string | null>(null);
+  const astray = own !== null && lasts && !own.includes(lasts) && (put || saysHours(own));
+  const of = `${lasts} ${own}`;
+  return { hours: astray ? lasts : null, told: warned === of, tell: () => setWarned(of) };
+}
+
+export const Astray = ({ hours, onAdd }: { hours: string; onAdd: (hours: string) => void }) => (
+  <Amiss
+    says={`Your words don't give the session's hours: ${hours}. Put them in, or press again to send it as it is.`}
+    fix="Put them in"
+    onFix={() => onAdd(hours)}
+  />
+);
+
+/** The same status was changed on another page. */
+export const Newer = ({ onChoose }: { onChoose: (theirs: boolean) => void }) => (
+  <div className={st.sendBar}>
+    <Say tone="problem">You changed this status on another page.</Say>
+    <button type="button" className={kit.quiet} onClick={() => onChoose(true)}>
+      Use those words
+    </button>
+    <button type="button" className={kit.quiet} onClick={() => onChoose(false)}>
+      Keep these
+    </button>
+  </div>
+);
 
 const two = (n: number) => String(n).padStart(2, "0");
 export const localDay = (at: Date) =>
@@ -136,3 +175,12 @@ export const NO_TIME: SessionTime = { day: "", time: "", minutes: 60 };
 
 export const flipped = (all: readonly string[], skill: string) =>
   all.includes(skill) ? all.filter((x) => x !== skill) : [...all, skill];
+
+/** After "It wasn't sent": only the words are taken back. */
+export const HOMEWORK_STAYS =
+  "The homework is still set. To take it back, open this student on the Homework page.";
+export const MISSED =
+  "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
+/** The answer was lost on its way here: pressed again, it goes once. */
+export const UNSURE =
+  "We couldn't tell if it was sent. Check the connection and press Send again today: with the same words, the parents get it only once.";

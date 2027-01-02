@@ -14,7 +14,6 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
 import { tasksOf, type Task } from "@/lib/tutor-portal/tasks";
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { AttendSheet, type AttendClass } from "./AttendSheet";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
 import { familyKey, type Go } from "./go";
@@ -43,8 +42,6 @@ export default function Today({ onGo }: { onGo: Go }) {
   const now = useClock();
   const find = useStudentById();
   const doneList = useDoneToday();
-  /** The class whose attendance is being taken. */
-  const [attend, setAttend] = useState<AttendClass | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
   const rows = useRef(new Map<string, HTMLDivElement>());
@@ -119,12 +116,6 @@ export default function Today({ onGo }: { onGo: Go }) {
 
   const start = (task: Task) => {
     switch (task.kind) {
-      case "attend":
-      case "owed":
-        return setAttend(task.session);
-      case "workshop":
-        // the press that says so is beside its pay
-        return onGo({ page: "pay" });
       case "status":
         return onGo(
           task.session.kind === "own"
@@ -240,7 +231,7 @@ export default function Today({ onGo }: { onGo: Go }) {
               line={
                 own
                   ? "Statuses to send, flagged questions and homework to set show up here."
-                  : "Attendance, statuses, messages and homework to set show up here."
+                  : "Statuses, messages and homework to set show up here."
               }
             />
           )}
@@ -269,15 +260,6 @@ export default function Today({ onGo }: { onGo: Go }) {
           )}
         </section>
       </div>
-      <AttendSheet
-        of={attend}
-        readOnly={data.readOnly}
-        onClose={() => setAttend(null)}
-        onSaved={() => {
-          const task = tasks.find((x) => x.id === `attend ${attend?.id}`);
-          if (task) complete(task);
-        }}
-      />
     </div>
   );
 }

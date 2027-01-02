@@ -1,5 +1,7 @@
 // The tutor's Assign screen as plain data (founder, 2026-12-19): the whole class or one student from
 // the list, their weak spots, and the exam to take next. Pure; read on the server by assign.ts.
+import { dayKeyIn } from "@/lib/daily-ten/day";
+import { addDayKey } from "@/lib/dates/calendar-days";
 import { SKILLS72, currentSkillId, isSkill72Id, skill72 } from "@/lib/skills/ids72";
 
 /** A skill offered as homework: one of the skills. */
@@ -16,6 +18,8 @@ export interface AssignStudent {
   clerkId: string;
   name: string;
   first: string;
+  /** Their own clock, when it is known: the day their next session is on goes by it. */
+  zone?: string | null;
   /** Their latest full-length exam (the stored form, src/lib/exams/placement.ts). */
   last: { total: number; form: number | null } | null;
   /** The score they started with: the official start, or else their first exam. */
@@ -57,6 +61,24 @@ export interface AssignView {
   students: AssignStudent[];
   /** Set for a class. */
   group: AssignGroup | null;
+}
+
+/** The day work is due to be gone over in the next session: that session's day by the student's own clock (a class: the
+ *  first of its students' days), and never the day it is given (tasks.ts). `put`: moved to tomorrow for that. */
+export function dueForNext(
+  at: string,
+  zones: readonly (string | null | undefined)[],
+  now: number,
+  /** The tutor's, for a student whose clock isn't known. */
+  mine = Intl.DateTimeFormat().resolvedOptions().timeZone
+): { day: string; put: boolean } {
+  const all = (zones.length ? zones : [mine]).map((z) => z || mine);
+  const session = all.map((z) => dayKeyIn(new Date(at), z)).sort()[0];
+  const tomorrow = all
+    .map((z) => addDayKey(dayKeyIn(new Date(now), z), 1))
+    .sort()
+    .at(-1)!;
+  return { day: session > tomorrow ? session : tomorrow, put: session < tomorrow };
 }
 
 /** The most students one list holds: every seat of a tutor plan (offer.ts maxStudents), or a Karman tutor's many. */

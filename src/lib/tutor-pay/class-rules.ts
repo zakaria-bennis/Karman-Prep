@@ -1,7 +1,6 @@
 // Whether a class is paid, and why not (founder, 2027-01-01: "One hour of class is paid like one hour of private
-// tutoring"). Pure, tested. A class was held when its tutor took the attendance, whoever came, also nobody, or said it
-// was held when nobody was in it: Zoom's record is kept for Private sessions only. ./classes.ts makes the pay; the admin's page and the tutor's page
-// say why there is none.
+// tutoring"). Pure, tested. A class was held when Zoom's record of its room shows it, or an admin says so
+// (src/lib/attendance/rooms.ts). ./classes.ts makes the pay; the admin's page and the tutor's page say why there is none.
 
 /** A class can be on each student's calendar as their own booking (api/sessions/push): it makes no pay of its own. */
 export const isClassBooking = (b: { cohort_id?: string | null; plan_tier: string }) =>
@@ -15,7 +14,7 @@ export interface ClassFacts {
   status: string;
   start: string;
   end: string;
-  /** Somebody took its attendance, or said it was held. */
+  /** It was found held, or somebody was marked at it. */
   marked: boolean;
   /** The role of whoever taught it, on its day. */
   role: string | null;
@@ -41,7 +40,7 @@ export type NoClassPay =
 export const NO_CLASS_PAY: Record<NoClassPay, string> = {
   called_off: "Called off",
   before: "Held before class pay began",
-  unmarked: "No attendance taken",
+  unmarked: "Zoom hasn't shown it was held",
   admin: "Taught by an admin",
   not_ours: "Not taught by a Karman tutor",
   school: "On a school's staff, so the site doesn't pay them",

@@ -6,6 +6,7 @@ import type { TutorFamily } from "@/lib/tutor-parent/model";
 import type { ZoomGap } from "./no-transcript";
 import type { Connection } from "@/lib/tutor-connections/health";
 import type { Payout, PayRow } from "./pay";
+import type { Stand } from "./stand";
 
 /** A Karman tutor (cohort classes and Private students) or an affiliate tutor (their own students
  *  on a code). Each sees only what applies to them. */
@@ -73,8 +74,8 @@ export interface TutorSession {
   closed?: boolean;
   /** An outside tutor's status they copied, or opened in their own email. */
   byHand?: "copy" | "mail" | null;
-  /** Attendance was taken (a class). */
-  marked: boolean;
+  /** Where it stands once it is over (a class). */
+  stand?: Stand | null;
   /** The tutor asked an admin to move it (a Private session): the time they suggest, and whether the admin
    *  left it where it is. */
   asked?: { to: string; kept: boolean };

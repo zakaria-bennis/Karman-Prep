@@ -180,7 +180,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                         : s.present !== null
                           ? `${s.present} present`
                           : Date.parse(s.at) < now
-                            ? "Attendance not recorded"
+                            ? "Who came isn't known yet"
                             : undefined
                     }
                     end={

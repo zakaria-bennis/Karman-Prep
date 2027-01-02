@@ -3,6 +3,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withClosed } from "@/lib/attendance/closed";
+import { roomStates } from "@/lib/attendance/room-read";
 import { createAdminClient } from "@/lib/supabase/server";
 import { classesMissed } from "@/lib/guarantee/make-up";
 import type { ExamResult } from "@/lib/exams/result";
@@ -16,6 +17,7 @@ import { classMembersFindings } from "./findings-server";
 import { finishedAt } from "./homework-done";
 import { glance, people } from "./load";
 import { dayIn, needed, pagesOf } from "./paged";
+import { standOf, type Stand } from "./stand";
 import type { RosterStudent } from "./types";
 import { personalZoomLinks } from "./zoom-links";
 
@@ -47,8 +49,10 @@ export interface ClassView {
     joinUrl: string | null;
     /** Past its end, its tutor has closed the room. */
     closed?: boolean;
-    /** Somebody said it was held. */
-    held: boolean;
+    /** Where it stands; null while it is not over. */
+    stand: Stand | null;
+    /** users.id of those an admin is checking on: whether they came. */
+    asking: string[];
     /** users.id to present (true) or absent (false); unmarked students are missing. */
     marks: Record<string, boolean>;
   }[];
@@ -113,7 +117,8 @@ export async function loadClassView(
     ),
     classMembersFindings(cohortId).catch(() => []),
   ]);
-  const [marks, links, away] = await Promise.all([
+  const over = sessions.filter((s) => Date.parse(s.scheduled_end) <= nowMs);
+  const [marks, links, away, states] = await Promise.all([
     attendanceOf(sessions.map((s) => s.id)),
     // a class with no meeting of its own opens on its tutor's own Zoom link, as on the first screen
     personalZoomLinks(
@@ -121,6 +126,13 @@ export async function loadClassView(
       sessions.map((s) => s.tutor_id)
     ),
     awayOf(tutorUserId),
+    roomStates(
+      d,
+      over.map((s) => ({
+        ...{ id: s.id, kind: "class" as const, tutorId: s.tutor_id },
+        ...{ start: s.scheduled_start, end: s.scheduled_end },
+      }))
+    ),
   ]);
   // a class made up at a workshop no longer counts as missed
   const absent = await classesMissed(
@@ -212,7 +224,12 @@ export async function loadClassView(
       closed: s.closed,
       status: s.status,
       joinUrl: s.zoom_join_url ?? links.get(s.tutor_id ?? "") ?? null,
-      held: !!s.held_at,
+      stand: standOf(
+        { end: s.end, held: !!s.held_at || marks.some((m) => m.session_id === s.id) },
+        states.get(s.id),
+        nowMs
+      ),
+      asking: states.get(s.id)?.asking ?? [],
       marks: Object.fromEntries(
         marks.filter((m) => m.session_id === s.id).map((m) => [m.student_user_id, m.present])
       ),

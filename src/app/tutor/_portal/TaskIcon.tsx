@@ -7,11 +7,7 @@ import hw from "@/app/dashboard/student/_portal/homework.module.css";
 export function TaskIcon({
   kind,
 }: {
-  kind:
-    | Exclude<Task["kind"], "setup" | "fix" | "owed" | "workshop">
-    | "calendar"
-    | "zoom"
-    | "payouts";
+  kind: Exclude<Task["kind"], "setup" | "fix"> | "calendar" | "zoom" | "payouts";
 }) {
   return (
     <svg
@@ -22,14 +18,6 @@ export function TaskIcon({
       height="28"
       aria-hidden="true"
     >
-      {kind === "attend" && (
-        // a register: names down the side, each with its tick
-        <>
-          <rect x="4" y="3.500" width="20" height="21" rx="4" data-fill />
-          <path d="M14.500 10h5M14.500 18h5" />
-          <path d="M8 10l1.600 1.600 2.900-3.200M8 18l1.600 1.600 2.900-3.200" data-part="" />
-        </>
-      )}
       {kind === "status" && (
         // a letter leaving its envelope: to the parents
         <>

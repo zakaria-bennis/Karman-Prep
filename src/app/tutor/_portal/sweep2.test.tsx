@@ -27,7 +27,7 @@ vi.mock("./actions", () => ({
   actionAssign: vi.fn(),
   actionAssignClass: vi.fn(),
 }));
-vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn() }));
+vi.mock("./teach-actions", () => ({ actionClassDay: vi.fn() }));
 vi.mock("./pause-actions", () => ({ actionSeeWarning: calls.seeWarning }));
 vi.mock("./plan-actions", () => ({ actionSavePlan: vi.fn() }));
 vi.mock("./own-session-actions", () => ({
@@ -135,6 +135,8 @@ describe("the class page", () => {
           start: day(w * 7),
           end: day(w * 7),
           marks: {},
+          stand: "checking",
+          asking: [],
         })),
         teach: [],
         work: [],
@@ -144,7 +146,7 @@ describe("the class page", () => {
     });
     render(<ClassPage cohortId="c-1" onGo={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Show all 6" }));
-    const rows = screen.getAllByRole("button", { name: /: take attendance$/ });
+    const rows = screen.getAllByRole("button", { name: /: An admin is checking this$/ });
     expect(rows).toHaveLength(6);
     expect(rows[4]).toHaveFocus();
   });
@@ -189,21 +191,4 @@ describe("a student's chats on Today", () => {
     await waitFor(() => expect(screen.queryByText("Maya was warned in chat")).toBeNull());
     expect(calls.seeWarning).toHaveBeenLastCalledWith({ clerkId: "c1", at: "a" });
   });
-});
-
-it("Today has a line for a workshop that waits for the tutor's word, which opens Pay", async () => {
-  const row = {
-    ...{ id: "w1", bookingId: null, who: "Workshop: Essays", hours: 1, amount: null },
-    ...{ start: new Date(2026, 11, 3, 16).toISOString(), step: "none", missed: false },
-  };
-  Object.assign(tutor, { pay: { rate: 50, payouts: null, rows: [{ ...row, sayHeld: true }] } });
-  const go = vi.fn();
-  render(<Today onGo={go} />);
-  fireEvent.click(
-    await screen.findByRole("button", {
-      name: "Open: Say your workshop was held, Workshop: Essays, Dec 3",
-    })
-  );
-  expect(go).toHaveBeenCalledWith({ page: "pay" });
-  Object.assign(tutor, { pay: null });
 });

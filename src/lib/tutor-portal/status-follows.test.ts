@@ -221,3 +221,25 @@ it("opens without Zoom's answer when that doesn't come, and gives the draft a mi
   expect(await opened).toMatchObject({ polished: false });
   expect(h.write.mock.calls[0][2]).toBe(NOW + 60_000);
 });
+
+it("does not call a session that has begun the next one", async () => {
+  db.tables.bookings.push(booking("b3", iso(-0.5)));
+  expect((await open())?.next?.id).toBe("b2");
+  move(null);
+  const last = await open();
+  expect(last?.next).toBeNull();
+  expect(last?.text).not.toContain("The next session is scheduled");
+});
+
+it("gives the tutor's own words, kept before it ended early, the hours it really had", async () => {
+  await keep(`Hi Ms. Reed,\n\n${(await open())!.text}`);
+  const row = db.tables.bookings.find((b) => b.id === "b1")!;
+  row.status_pending_at = iso(-1.8);
+  db.tables.session_ends = [{ booking_id: "b1", ended_at: iso(-1.5) }];
+  const now = await open();
+  expect(now?.text).toMatch(/^Hi Ms\. Reed,\n\nSession Duration\n\n8:30–9 PM .*\(30 minutes\)/);
+  expect(now?.changed).toContain("The session's hours are now 8:30–9 PM");
+  // kept since then, its hours are the tutor's
+  row.status_pending_at = iso(-1);
+  expect((await open())?.changed).toBeNull();
+});

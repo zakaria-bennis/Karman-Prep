@@ -24,7 +24,6 @@ vi.mock("./booking-actions", () => ({ actionCancelSession: vi.fn() }));
 vi.mock("./CalendarLine", () => ({ CalendarLine: () => null }));
 vi.mock("./MoveSession", () => ({ MoveSession: () => null, otherWeeks: () => [] }));
 vi.mock("./OwnSession", () => ({ AddSession: () => null, JoinNext: () => null }));
-vi.mock("./AttendSheet", () => ({ AttendSheet: () => null }));
 vi.mock("./tutorData", async (real) => ({
   ...(await real<typeof import("./tutorData")>()),
   useTutor: () => data.current,
@@ -69,7 +68,6 @@ const session = (kind: TutorSession["kind"]) => {
     joinUrl: null,
     status: "scheduled",
     noteSent: false,
-    marked: false,
   };
 };
 

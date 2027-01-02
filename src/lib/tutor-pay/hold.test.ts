@@ -156,7 +156,7 @@ describe("a session canceled on Cal after its status went out", () => {
     expect(told()).toEqual([
       ["pay-held", expect.stringMatching(/already sent a status.*\$40\.00 is on hold/)],
     ]);
-    await decideSessions(Date.now() + 180 * MIN);
+    await decideSessions(Date.now() + 240 * MIN);
     expect(pay()).toEqual(["held", "canceled"]);
   });
 
@@ -195,7 +195,7 @@ describe("a session canceled on Cal after its status went out", () => {
 
   it("replaces the hold of a session Zoom did not show, so deciding it cannot release it", async () => {
     await send();
-    await decideSessions(Date.now() + 180 * MIN);
+    await decideSessions(Date.now() + 240 * MIN);
     expect(pay()).toEqual(["held", "attendance"]);
     await cancelOnCal();
     expect(pay()).toEqual(["held", "canceled"]);
@@ -274,7 +274,7 @@ describe("moved on Cal to a later time, after its status went out", () => {
       h.tables.session_visits.push({
         ...{ booking_id: BOOKING, who, what: "in", at: b.scheduled_start },
       });
-    await decideSessions(Date.now() + 180 * MIN);
+    await decideSessions(Date.now() + 240 * MIN);
     expect(h.tables.session_attendance[0]).toMatchObject({ outcome: "held" });
     expect(pay()).toEqual(["approved", null]);
   });

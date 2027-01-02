@@ -50,7 +50,7 @@ import { writeStatus } from "./status-ai";
 import { firstNameOr } from "./person-name";
 import { statusFacts } from "./status-facts";
 import { inboxesOf, mailEveryone, mailMissed, missedEmails } from "./status-mail";
-import { asNextIs, asOpened, CHECK } from "./status-due";
+import { asEnded, asNextIs, asOpened, both, CHECK } from "./status-due";
 import { dueFor } from "./tasks";
 import { keepAsNote } from "./status-note";
 import {
@@ -94,10 +94,11 @@ export interface StatusDraft extends Status {
   open: number;
   /** When the session began (ISO), and the time zone its times are told in: null when they name theirs. */
   start: string;
+  zone: string;
   familyZone: string | null;
   /** When the session ended (ISO). */
   ended: string;
-  /** The day its homework is due ("2027-01-05") unless the words give another, by the tutor's own clock. */
+  /** The day its homework is due ("2027-01-05") unless the words give another, by the family's clock. */
   due: string;
   /** The kept transcript, word for word (private to the tutor and admins). */
   notes: { source: string; body: string; lines: number; speakers: string[] } | null;
@@ -260,19 +261,20 @@ export async function buildStatusDraft(
   const next = teaches
     ? await nextSession(d, bookingId, { studentId: booking.studentId, tutorId: caller.userId })
     : null;
-  // the tutor's own words stand, but for our sentence of a next session that is no more, and a due day that has passed
-  const mine =
+  const ended = await endedEarly(d, bookingId, booking);
+  // the tutor's own words stand, but for our hours and our next session that are no more, and a due day that has passed
+  const clock = { zone, zoneNamed, tutorZone: caller.zone };
+  const cut =
     own && !sent
-      ? asOpened(reuse.text, reuse.next, next, {
-          ...{ zone, zoneNamed, tutorZone: caller.zone },
-        })
+      ? asEnded(reuse.text, st?.status_pending_at, { ...booking, ...clock }, ended)
       : null;
-  const due = dueFor(next?.start ?? null, Date.now(), caller.zone);
+  const mine = cut && asOpened(cut.text, reuse!.next, next, clock);
+  const due = dueFor(next?.start ?? null, Date.now(), zone);
   const input: StatusInput = {
     first,
     tutorName: caller.name,
     start: booking.start,
-    end: (await endedEarly(d, bookingId, booking)) ?? booking.end,
+    end: ended ?? booking.end,
     zone,
     zoneNamed,
     covered,
@@ -355,6 +357,7 @@ export async function buildStatusDraft(
     overdue,
     open: openHomework.length,
     start: booking.start,
+    zone,
     ended: booking.end,
     familyZone: several ? null : family,
     due,
@@ -373,7 +376,7 @@ export async function buildStatusDraft(
     missed: sent && teaches ? await missedEmails(d, bookingId, inboxes) : [],
     edited: own,
     next,
-    changed: mine?.changed ?? null,
+    changed: mine && both(cut!.changed, mine.changed),
   };
 }
 
@@ -506,7 +509,7 @@ export async function sendStatus(
   const clock = familyClock(parents, student?.time_zone ?? null, caller.zone);
   const beside = asNextIs(asked.text, known, next, { ...clock, tutorZone: caller.zone });
   if (beside.changed) {
-    const due = dueFor(next?.start ?? null, Date.now(), caller.zone);
+    const due = dueFor(next?.start ?? null, Date.now(), clock.zone);
     const right = { text: beside.text, due, next };
     return { ok: false, error: `${beside.changed} ${CHECK}`, right };
   }

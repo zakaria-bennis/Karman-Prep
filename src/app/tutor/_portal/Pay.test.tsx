@@ -14,12 +14,7 @@ const row = (id: string, step: string) => ({
   amount: 70,
   step,
 });
-vi.mock("./workshop-actions", () => ({ actionWorkshopHeld: vi.fn() }));
 vi.mock("./payout-actions", () => ({ actionPayOut: calls.payOut }));
-vi.mock("./AttendSheet", () => ({
-  AttendSheet: ({ of, onSaved }: { of: { id: string } | null; onSaved: () => void }) =>
-    of ? <button onClick={onSaved}>sheet of {of.id}</button> : null,
-}));
 vi.mock("@/app/dashboard/student/_portal/Where", () => ({
   Where: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -33,7 +28,7 @@ vi.mock("./tutorData", async (real) => ({
       rows: [
         row("s1", "ready"),
         row("b1", "status"),
-        { ...row("k1", "none"), who: "March", why: "Take attendance to be paid", attend: true },
+        { ...row("k1", "none"), who: "March", why: "An admin is checking this" },
       ],
       payouts: calls.payouts,
     },
@@ -98,10 +93,10 @@ describe("the payouts already sent", () => {
   });
 });
 
-it("takes a class's attendance from its own row, also when the class is another tutor's now", () => {
+it("says where a class that is not in pay stands, with nothing to press", () => {
   render(<Pay onGo={go} />);
-  fireEvent.click(screen.getByRole("button", { name: /March.*Take attendance to be paid/ }));
-  expect(screen.getByText("sheet of k1")).toBeInTheDocument();
+  expect(screen.getByText("An admin is checking this")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /March/ })).toBeNull();
 });
 
 describe("Pay out", () => {
@@ -175,12 +170,4 @@ describe("Each session", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set up payouts" }));
     expect(go).toHaveBeenCalledWith({ page: "account" });
   });
-});
-
-it("says a class's attendance is saved as soon as it is, before Pay is read again", () => {
-  render(<Pay onGo={go} />);
-  fireEvent.click(screen.getByRole("button", { name: /Take attendance to be paid/ }));
-  fireEvent.click(screen.getByText("sheet of k1"));
-  expect(screen.queryByText("Take attendance to be paid")).toBeNull();
-  expect(screen.getByText("Attendance saved")).toBeInTheDocument();
 });

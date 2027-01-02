@@ -1,13 +1,14 @@
 /*
  * The tutor's Pay page: each session they taught and where its pay stands, in the words a tutor needs.
  * Pure (pay.test.ts). The rules of pay itself are in src/lib/tutor-pay/rules.ts and are not changed
- * here: a Private session's pay is made by its first status, or by the student not coming, and a class's by its
- * attendance.
+ * here: a Private session's pay is made by its first status, or by the student not coming, and a class's by
+ * Zoom's record that it was held.
  */
 import { notTaught } from "@/lib/attendance/rules";
 import { computePayout } from "@/lib/payouts/compute-amount";
 import { classMoney, classPayOf, type NoClassPay } from "@/lib/tutor-pay/class-rules";
 import { payStateOf, workshopName, type PayRecord } from "@/lib/tutor-pay/rules";
+import { STAND_WORDS, type Stand } from "./stand";
 
 export type PayStep =
   /** Taught, and its status has not gone out, which is what makes its pay. */
@@ -50,10 +51,6 @@ export interface PayRow {
   why?: string;
   /** The student didn't come: paid in full all the same. */
   missed: boolean;
-  /** A class whose attendance makes its pay: its row opens the sheet. */
-  attend?: boolean;
-  /** A workshop that is paid once its tutor says it was held: its row has the button. `id` is the workshop's. */
-  sayHeld?: boolean;
 }
 
 /** A sessions row with a pay record. */
@@ -84,17 +81,17 @@ export interface Taught {
   minutes: number;
   status: string;
   noteSent: boolean;
-  /** It is a workshop. */
-  workshop?: boolean;
   /** A class: whether it is paid (lib/tutor-pay/class-rules.ts). */
   classPay?: "pay" | NoClassPay | null;
+  /** Where it stands while nobody has found it held (./stand.ts). */
+  stand?: Stand | null;
 }
 
 /** For the tutor: what they can do about it, or who to ask. */
 const NO_CLASS_PAY: Record<NoClassPay, string> = {
   called_off: "Called off",
   before: "Held before class pay began",
-  unmarked: "Take attendance to be paid",
+  unmarked: "Not in pay yet",
   admin: "Not in pay",
   not_ours: "Not in pay",
   school: "Ask an admin",
@@ -117,7 +114,7 @@ export function taughtClasses(
     held_at?: string | null;
   }[],
   classes: readonly { id: string; name: string; tier: string }[],
-  /** The ones whose attendance was taken, besides those said to be held. Null when it couldn't be read. */
+  /** The ones somebody was marked at, besides those found held. Null when it couldn't be read. */
   marked: ReadonlySet<string> | null,
   by: {
     tutorId: string;
@@ -127,7 +124,9 @@ export function taughtClasses(
     rate: number | null;
     from: string | null;
     now: number;
-  }
+  },
+  /** Where the ones not found held stand. */
+  stands: ReadonlyMap<string, Stand | null> = new Map()
 ): Taught[] {
   const of = new Map(classes.map((c) => [c.id, c]));
   return sessions
@@ -145,6 +144,7 @@ export function taughtClasses(
         minutes: s.duration_minutes ?? 60,
         status: s.status,
         noteSent: false,
+        stand: stands.get(s.id),
         classPay:
           c?.tier !== "small_group"
             ? "not_ours"
@@ -162,9 +162,11 @@ export function taughtClasses(
 function whyNone(t: Taught, now: number): string | undefined {
   if (t.status === "no_show") return undefined;
   if (notTaught(t.status)) return "Not held";
+  if (t.classPay === "unmarked" && t.stand && t.stand !== "held" && t.stand !== "unknown")
+    return STAND_WORDS[t.stand];
   if (t.kind === "class" && t.classPay !== "pay") return NO_CLASS_PAY[t.classPay ?? "unread"];
   if (t.kind === "class" && now - Date.parse(t.end) < SOON_MS) return "In pay within the hour";
-  // sending a status, or taking a class's attendance, makes the record, so one without it is for an admin to look at
+  // sending a status, or a class found held, makes the record, so one without it is for an admin to look at
   return "No pay record, ask an admin";
 }
 
@@ -231,11 +233,6 @@ export function payRows(
       amount: step === "status" && rate !== null ? pay.payoutAmount : null,
       step,
       ...(step === "none" ? { why: whyNone(t, now) } : {}),
-      ...(t.kind === "class" && t.classPay === "unmarked"
-        ? t.workshop
-          ? { sayHeld: true }
-          : { attend: true }
-        : {}),
       missed,
     });
   }

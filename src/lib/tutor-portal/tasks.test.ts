@@ -39,7 +39,6 @@ const session = (id: string, from: number, over: Partial<TutorSession> = {}): Tu
   joinUrl: null,
   status: "completed",
   noteSent: false,
-  marked: false,
   ...over,
 });
 const empty = {
@@ -59,57 +58,16 @@ describe("today's tasks", () => {
     expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["status ten"]);
   });
 
-  it("asks for attendance once a class has begun, until someone is marked", () => {
+  it("asks nothing of a class that is over: who came is Zoom's to say", () => {
     const data = {
       ...empty,
       classes: [{ id: "k", name: "Saturday", memberIds: ["ada"], status: "active" }],
       sessions: [
-        session("past", -20, { kind: "class", cohortId: "k" }),
-        session("done", -40, { kind: "class", cohortId: "k", marked: true }),
-        session("ahead", 20, { kind: "class", cohortId: "k" }),
-        session("old", -300, { kind: "class", cohortId: "k" }),
+        session("past", -20, { kind: "class", cohortId: "k", stand: "checking" }),
+        session("old", -300, { kind: "class", cohortId: "k", stand: "unknown" }),
       ],
     };
-    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["attend past"]);
-  });
-
-  it("asks once for every class whose pay waits for its attendance, however old", () => {
-    const row = (id: string, hours: number, attend = true) => ({
-      ...{ id, bookingId: null, who: "Saturday", start: at(hours), hours: 1, amount: null },
-      ...{ step: "none" as const, missed: false, attend },
-    });
-    const data = {
-      ...empty,
-      classes: [{ id: "k", name: "Saturday", memberIds: ["ada"], status: "active" }],
-      sessions: [
-        session("past", -20, { kind: "class", cohortId: "k" }),
-        session("old", -300, { kind: "class", cohortId: "k" }),
-      ],
-      pay: {
-        rate: 50,
-        payouts: null,
-        rows: [row("past", -20), row("old", -300), row("older", -900), row("taken", -950, false)],
-      },
-    };
-    expect(tasksOf(data, NOW).map((t) => [t.kind, t.id])).toEqual([
-      ["attend", "attend past"],
-      ["owed", "attend old"],
-      ["owed", "attend older"],
-    ]);
-  });
-
-  it("asks for the word that a workshop was held for as long as its pay waits for it", () => {
-    const row = (id: string, more = {}) => ({
-      ...{ id, bookingId: null, who: `Workshop: ${id}`, start: at(-50), hours: 1, amount: null },
-      ...{ step: "none" as const, missed: false, ...more },
-    });
-    const rows = [row("waits", { sayHeld: true }), row("said")];
-    const data = {
-      ...empty,
-      sessions: [session("late", -30)],
-      pay: { rate: 50, payouts: null, rows },
-    };
-    expect(tasksOf(data, NOW).map((t) => t.id)).toEqual(["workshop waits", "status late"]);
+    expect(tasksOf(data, NOW)).toEqual([]);
   });
 
   it("asks for the status owed soonest first, and never for a session nobody came to", () => {

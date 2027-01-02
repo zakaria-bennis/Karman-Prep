@@ -15,15 +15,17 @@ import { glass } from "@/components/portal-kit/kit";
 import { draftCodeStatus, homeworkFor, startOf, timeProblem } from "@/lib/tutor-portal/code-status";
 import {
   addHomework,
+  addHours,
   homeworkIn,
   homeworkOf,
+  hoursOf,
   mailtoLink,
   MOST_HOMEWORK,
   NEXT,
   NONE_NAMED,
   withHomework,
+  withHours,
   withNext,
-  withTime,
 } from "@/lib/tutor-portal/status";
 import { dueFor } from "@/lib/tutor-portal/tasks";
 import { whyNone } from "@/lib/tutor-portal/no-transcript";
@@ -40,16 +42,22 @@ import {
 import { askOwnStatus } from "./askStatus";
 import { dayIn, useTutor } from "./tutorData";
 import {
+  Astray,
   copyNow,
   FamilyTime,
   flipped,
+  HOMEWORK_STAYS,
   localDay,
+  MISSED,
+  Newer,
   NO_TIME,
   Pills,
   SessionTimes,
   timeOf,
   unkept,
+  UNSURE,
   Unnamed,
+  useAstray,
 } from "./CodeStatusParts";
 import { NoTranscript } from "./NoTranscript";
 import { EMAIL, wentTo } from "./parentsEmail";
@@ -79,15 +87,7 @@ const MOST_WORDS = 3800;
 /** Changes are kept this long after the last one. */
 const KEEP_AFTER = 1000;
 const HOMEWORK_SET = "The homework is set.";
-/** The answer was lost on its way here: pressed again, it goes once. */
-const UNSURE =
-  "We couldn't tell if it was sent. Check the connection and press Send again today: with the same words, the parents get it only once.";
 const SENT_ALREADY = "This status has already been sent.";
-const MISSED =
-  "This session is marked as missed, so nothing was sent. If they did come, press They did come first.";
-/** After "It wasn't sent": only the words are taken back. */
-const HOMEWORK_STAYS =
-  "The homework is still set. To take it back, open this student on the Homework page.";
 const EDITS_KEPT = { ok: true, text: "Your edits are kept" };
 
 export function CodeStatus({
@@ -158,17 +158,17 @@ export function CodeStatus({
       homeworkOf(
         own ?? "",
         picked ?? (written ? homeworkIn(written) : null) ?? work.picks,
-        dueFor(next?.start ?? null, Date.now(), zoneHere()),
+        dueFor(next?.start ?? null, Date.now(), zone),
         localDay(new Date())
       ),
-    [own, picked, written, work, next]
+    [own, picked, written, work, next, zone]
   );
   const start = startOf(at);
   const draft = useMemo(
     () =>
       draftCodeStatus(
         v.code ? { ...v, code: { ...v.code, next } } : v,
-        { start, minutes: at.minutes, zone, tutorZone: zoneHere(), taught: [], homework },
+        { start, minutes: at.minutes, zone, taught: [], homework },
         name
       ),
     [v, next, start, at.minutes, zone, homework, name]
@@ -177,11 +177,12 @@ export function CodeStatus({
   const isSet = set === setting;
   /** What became of it, in words. */
   const became = useRef(HOMEWORK_SET);
-  /** The words with the session's time as it is put in here. */
-  const timed = (words: string, of = at) => {
+  /** The session's hours as they are put in here, and the words with them. */
+  const hours = (of = at) => {
     const session = lasted(of);
-    return session ? withTime(words, { ...session, zone }) : words;
+    return session && hoursOf({ ...session, zone });
   };
+  const timed = (words: string, of = at) => withHours(words, hours(of));
   const wrongTime = timeProblem(at, !!held);
   const moved = !!held && JSON.stringify(at) !== JSON.stringify(timeOf(held));
   // the written one's homework sentence always names what is ticked
@@ -189,12 +190,21 @@ export function CodeStatus({
     written &&
     withHomework(
       withNext(written, NEXT.exec(written)?.[0] ?? "", next, { zone }),
-      ...([v.first, homework, due, next] as const)
+      ...([v.first, homework, due, next, zone] as const)
     );
   const text = own ?? (base ? (moved || zone !== zoneHere() ? timed(base) : base) : draft.text);
   /** Ticked, and the words have no sentence of it: said once they are to go. */
   const unnamed = homework.length > 0 && homeworkIn(text) === null;
   const [pressed, setPressed] = useState(false);
+  const astray = useAstray(own, hours(), moved || !held);
+  /** True when something in the words keeps them here. */
+  const amiss = () => {
+    if (stop) problem(stop);
+    else if (unnamed) setPressed(true);
+    else if (astray.hours && !astray.told) astray.tell();
+    else return false;
+    return true;
+  };
   useEffect(() => {
     if (!asking || !held) return;
     let live = true;
@@ -321,7 +331,7 @@ export function CodeStatus({
     const now = flipped(homework, skill);
     setPicked(now);
     // the email's homework sentence always names what is ticked
-    setOwn((was) => was && withHomework(was, v.first, now, due, next));
+    setOwn((was) => was && withHomework(was, v.first, now, due, next, zone));
   };
 
   const skillIds = homework.map((h) => ID_OF.get(h)).filter((x): x is string => !!x);
@@ -368,8 +378,7 @@ export function CodeStatus({
 
   const when = { start: start ?? undefined, minutes: at.minutes };
   const send = async () => {
-    if (stop) return problem(stop);
-    if (unnamed) return setPressed(true);
+    if (amiss()) return;
     if (!held) remember(key, { letter });
     // what is on the screen is what goes: a transcript that comes later changes nothing
     setAsking(false);
@@ -413,8 +422,7 @@ export function CodeStatus({
   };
 
   const byHand = async (how: "copy" | "mail") => {
-    if (stop) return problem(stop);
-    if (unnamed) return setPressed(true);
+    if (amiss()) return;
     // first, inside the press: Safari allows no copy after a wait
     const copied = how === "mail" || copyNow(text);
     setAsking(false);
@@ -575,17 +583,7 @@ export function CodeStatus({
               }
             />
           )}
-          {newer && (
-            <div className={st.sendBar}>
-              <Say tone="problem">You changed this status on another page.</Say>
-              <button type="button" className={kit.quiet} onClick={() => choose(true)}>
-                Use those words
-              </button>
-              <button type="button" className={kit.quiet} onClick={() => choose(false)}>
-                Keep these
-              </button>
-            </div>
-          )}
+          {newer && <Newer onChoose={choose} />}
           <FamilyTime zone={v.code?.zone ?? null} at={start ?? next?.start ?? held?.start ?? ""} />
           <textarea
             className={st.words}
@@ -627,6 +625,9 @@ export function CodeStatus({
                 skills={homework}
                 onAdd={() => setOwn(addHomework(text, v.first, homework, due))}
               />
+            )}
+            {astray.hours && astray.told && (
+              <Astray hours={astray.hours} onAdd={(hours) => setOwn(addHours(text, hours))} />
             )}
             {still && <Say tone="done">{HOMEWORK_STAYS}</Say>}
             {none && <p className={`${s.quiet} ${st.line}`}>{NONE_NAMED}</p>}

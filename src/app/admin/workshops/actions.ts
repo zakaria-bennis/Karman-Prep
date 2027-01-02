@@ -122,8 +122,7 @@ export async function saveWorkshop(input: unknown): Promise<WorkshopResult> {
     await mustHost(v.hostId);
     const w = await find(v.which);
     const led = (await heldBy([w.id])).get(w.id);
-    if (led && led !== v.hostId)
-      throw new Refused("Its tutor said it was held, so who taught it can't change.");
+    if (led && led !== v.hostId) throw new Refused("It was held, so who taught it can't change.");
     await change(w.id, { title: v.title, host_user_id: v.hostId, join_url: v.joinUrl });
     await logAdmin(
       admin,

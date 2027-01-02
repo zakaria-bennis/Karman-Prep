@@ -42,7 +42,7 @@ const ID = "11111111-1111-4111-8111-11111111111";
 const session = (n: number, from: number, who: string, more = {}): TutorSession => ({
   ...{ id: `${ID}${n}`, kind: "private", start: iso(from), end: iso(from + 60), minutes: 60 },
   ...{ who, studentId: `u${n}`, cohortId: null, joinUrl: `https://zoom.us/j/${n}` },
-  ...{ status: "scheduled", noteSent: false, marked: false, ...more },
+  ...{ status: "scheduled", noteSent: false, ...more },
 });
 const settle = async (minutes: number) => {
   for (let i = 0; i < minutes; i += 1)
@@ -151,8 +151,9 @@ it("Today says no more once today's are over, and none on a day without any", as
 });
 
 it("the class's page tells the class being taught from the one before and the next", async () => {
-  const day = (n: number, from: number, marks = {}) => ({
+  const day = (n: number, from: number, marks = {}, stand: string | null = null) => ({
     ...{ id: ID + n, start: iso(from), end: iso(from + 60), joinUrl: null, marks },
+    ...{ stand, asking: [] },
   });
   const WEEK = 7 * 24 * 60;
   const facts = async (minute: number, sessions: object[]) => {
@@ -169,7 +170,7 @@ it("the class's page tells the class being taught from the one before and the ne
     const at = screen.getByRole("region", { name: "Tuesday at a glance" });
     return [...at.children].slice(0, 2).map((x) => [...x.children].map((y) => y.textContent));
   };
-  const all = [day(1, -WEEK, { a: true, b: false }), day(2, 0), day(3, WEEK)];
+  const all = [day(1, -WEEK, { a: true, b: false }, "held"), day(2, 0), day(3, WEEK)];
   expect(await facts(20, all)).toEqual([
     ["This class", "Now", "until 3:00 PM"],
     ["Last class", "1 of 2", "here Jan 6"],
@@ -178,9 +179,9 @@ it("the class's page tells the class being taught from the one before and the ne
     ["This class", "Now", "until 3:00 PM"],
     ["Last class", "None yet", "This is the first."],
   ]);
-  expect(await facts(70, all)).toEqual([
+  expect(await facts(70, [all[0], day(2, 0, {}, "waiting"), all[2]])).toEqual([
     ["Next class", "Jan 20", "2:00 PM to 3:00 PM"],
-    ["Last class", "Today", "Nobody is marked yet"],
+    ["Last class", "Today", "Zoom's record isn't in yet"],
   ]);
 });
 
@@ -191,7 +192,15 @@ it("the class's page keeps Start on Zoom while the class runs over", async () =>
       ...{ id: ID + "9", name: "Tuesday", members: [], teach: [], spread: null, plan: [] },
       ...{ homework: [], work: [] },
       sessions: [
-        { id: ID + "1", start: iso(0), end: iso(60), joinUrl: "https://zoom.us/j/1", marks: {} },
+        {
+          id: ID + "1",
+          start: iso(0),
+          end: iso(60),
+          joinUrl: "https://zoom.us/j/1",
+          marks: {},
+          asking: [],
+          stand: null,
+        },
       ],
     },
   });

@@ -148,3 +148,41 @@ it("the server sends none with a time still to come, and leaves the Schedule whe
   expect((await send(START)).ok).toBe(true);
   expect(row()).toMatchObject({ starts_at: START, minutes: 60 });
 });
+
+const OWN = "Session Duration\n\n11:30 AM–12:30 PM (1 hour)\n\nMy own line.";
+const mine = (text: string) => ({ text, homework: null, by: "x", n: 1 });
+
+it.each(["Hi Ms. Park,\n\n", "\n", "Hello! "])(
+  "the hours follow with words put first: %j",
+  (hi) => {
+    open(true, mine(OWN));
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: hi + OWN } });
+    put("Length", "90");
+    expect(words()).toBe(hi + OWN.replace("12:30 PM (1 hour)", "1 PM (90 minutes)"));
+    put("Started", "16:00");
+    expect(words()).toBe(hi + OWN.replace("11:30 AM–12:30 PM (1 hour)", "4–5:30 PM (90 minutes)"));
+  }
+);
+
+it("says before Send that the words don't give the new hours, and puts them in", async () => {
+  open();
+  put("Status", "Leo did well for an hour.");
+  put("Length", "90");
+  expect(screen.queryByText(/don't give the session's hours/)).toBeNull();
+  fireEvent.click(button(/^Send/));
+  expect(screen.getByText(/hours: 11:30 AM–1 PM \(90 minutes\)/)).toBeInTheDocument();
+  expect(h.mail).not.toHaveBeenCalled();
+  fireEvent.click(button("Put them in"));
+  expect(words()).toContain("Session Duration\n\n11:30 AM–1 PM (90 minutes)\n\nLeo did well");
+  fireEvent.click(button(/^Send/));
+  await waitFor(() => expect(h.mail).toHaveBeenCalledOnce());
+});
+
+it("sends the tutor's own way of saying it at the second press", async () => {
+  open();
+  put("Status", "Leo did well for an hour and a half.");
+  put("Length", "90");
+  fireEvent.click(button(/^Send/));
+  fireEvent.click(button(/^Send/));
+  await waitFor(() => expect(h.mail).toHaveBeenCalledOnce());
+});

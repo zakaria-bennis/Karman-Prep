@@ -37,7 +37,7 @@ vi.mock("./connection-actions", () => ({
   actionCheckConnections: vi.fn(async () => ({ ok: false })),
   actionAppleLink: vi.fn(),
 }));
-vi.mock("./teach-actions", () => ({ actionSaveAttendance: vi.fn(), actionKeepPro: vi.fn() }));
+vi.mock("./teach-actions", () => ({ actionKeepPro: vi.fn() }));
 vi.mock("./pause-actions", () => ({ actionSeeWarning: vi.fn() }));
 vi.mock("./own-session-actions", () => ({
   actionAddOwnSession: vi.fn(),

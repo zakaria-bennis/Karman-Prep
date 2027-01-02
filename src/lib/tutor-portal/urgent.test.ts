@@ -18,19 +18,9 @@ describe("the lines on Today", () => {
   });
 
   it("never puts one alone in a group, and never groups what is its own work", () => {
-    const lines = linesOf([
-      ...of("attend", 3),
-      ...of("status", 3),
-      ...of("flag", 1),
-      ...of("homework", 1),
-    ]);
-    expect(lines).toHaveLength(8);
+    const lines = linesOf([...of("status", 3), ...of("flag", 1), ...of("homework", 1)]);
+    expect(lines).toHaveLength(5);
     expect(lines.every((l) => l.task)).toBe(true);
-  });
-
-  it("puts older classes without attendance on one line", () => {
-    const lines = linesOf([...of("attend", 1), ...of("owed", 3), ...of("status", 1)]);
-    expect(lines.map((l) => l.id)).toEqual(["attend 0", "all owed", "status 0"]);
   });
 
   it("loses none", () => {

@@ -113,7 +113,8 @@ export async function nextSession(
     .is("cohort_id", null)
     .not("plan_tier", "in", CLASS_TIERS)
     .eq("status", "scheduled")
-    .gt("scheduled_end", new Date().toISOString())
+    // one that has begun is not the next one any more
+    .gt("scheduled_start", new Date().toISOString())
     .neq("id", bookingId)
     .order("scheduled_start")
     .limit(1);

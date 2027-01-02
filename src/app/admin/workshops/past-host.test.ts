@@ -1,5 +1,5 @@
-// Who taught a workshop can be put right after it, so its tutor can say it was held and is paid, until they have said
-// so. Invented rows.
+// Who taught a workshop can be put right after it, so they are paid, until it is found
+// held. Invented rows.
 import { beforeEach, expect, it, vi } from "vitest";
 import { memorySupabase } from "@/test/memory-supabase";
 
@@ -13,7 +13,7 @@ vi.mock("@/lib/auth/admin-guard", () => ({
   requireAdmin: async () => ({ clerkId: "admin", userId: "a1" }),
 }));
 
-import { sayHeld, unpaidWorkshops } from "@/lib/tutor-pay/workshops";
+import { payWorkshops, unpaidWorkshops } from "@/lib/tutor-pay/workshops";
 import { saveWorkshop } from "./actions";
 
 const W = "00000000-0000-4000-8000-0000000000f1";
@@ -46,12 +46,14 @@ it("one that ended with nobody, then the wrong one, is paid to who taught it, an
   ]);
   expect(await set(T1)).toMatchObject({ ok: true });
   expect(await set(T2)).toMatchObject({ ok: true });
-  expect(await sayHeld(T2, W)).toBeNull();
+  const { starts_at, ends_at } = tables.live_events[0];
+  tables.workshop_held = [{ event_id: W, led_by_user_id: T2, starts_at, ends_at }];
+  expect(await payWorkshops([W])).toBe(1);
   expect(tables.sessions).toMatchObject([{ tutor_id: T2, payout_amount: 40 }]);
   for (const other of [T1, null])
     expect(await set(other)).toEqual({
       ok: false,
-      error: "Its tutor said it was held, so who taught it can't change.",
+      error: "It was held, so who taught it can't change.",
     });
   expect(tables.live_events[0].host_user_id).toBe(T2);
   // the rest of it can still be saved

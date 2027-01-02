@@ -43,10 +43,8 @@ export interface CodeSession {
   /** ISO; null about no session, and then the status has no line of when it was. */
   start: string | null;
   minutes: number;
-  /** The clock its times are told by, the family's when it is known. */
+  /** The clock its days and hours are told by, the family's when it is known. */
   zone: string;
-  /** The tutor's, which the day the homework is due goes by. */
-  tutorZone: string;
   taught: readonly string[];
   homework: readonly string[];
 }
@@ -85,7 +83,7 @@ export function codeStatusInput(
     reviewed: 0,
     facts: statusFacts(v, now),
     homework: at.homework.filter((h) => NAMES.has(h)),
-    due: dueFor(v.code?.next?.start ?? null, now, at.tutorZone),
+    due: dueFor(v.code?.next?.start ?? null, now, at.zone),
     next: v.code?.next ?? null,
   };
 }

@@ -1,36 +1,46 @@
-// One class on its day: who was in it then, and who was marked. Members are those of the class's own time, not
-// today's: whoever left since is still in it, and whoever joined after it is not. Whoever taught it may open it too,
-// when the class has another tutor since or is closed: this day only, nothing else of the class, and its marks only until
-// they are made.
+// One class on its day: who was in it then, and what Zoom recorded of them. Members are those of the class's own time, not
+// today's: whoever left since is still in it, and whoever joined after it is not. Only the class's tutor now may open it.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { roomStates } from "@/lib/attendance/room-read";
+import type { Came } from "@/lib/attendance/rules";
 import { createAdminClient } from "@/lib/supabase/server";
 import { classesMissed } from "@/lib/guarantee/make-up";
 import { isTheirs } from "@/lib/guarantee/seats";
 import { leadsClass, type TutorCaller } from "./access";
 import { attendanceOf } from "./attendance-of";
 import { needed, neededOf } from "./paged";
-import { firstNameOr, fullNameOr } from "./person-name";
+import { fullNameOr } from "./person-name";
+import { standOf, waits, type Stand } from "./stand";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
-export interface ClassDay {
-  cohortId: string;
-  end: string;
-  /** Somebody said it was held, or took its attendance. */
-  held: boolean;
-  /** users.id of everyone who was in it. */
-  there: string[];
-  /** users.id already marked: true here, false missed. */
-  marks: Record<string, boolean>;
-  /** When they were marked, for a mark older than the seat they have now: it shows they sat there before it. */
-  keep: Record<string, string>;
-  /** The caller leads the class now: only then may they see more of it than this day. */
-  leads: boolean;
+export interface ClassDaySheet {
+  /** Null while it is not over: nobody is found missing before. */
+  stand: Stand | null;
+  /** Zoom's last word of it can still come: whoever isn't marked may yet be. */
+  waits: boolean;
+  /** When its tutor was in the room, when that is the reader. */
+  tutor: Came | null;
+  members: {
+    id: string;
+    name: string;
+    /** There, missed it, or not known. */
+    here: boolean | null;
+    /** An admin is checking whether they came. */
+    asking: boolean;
+    came: Came | null;
+    /** How many of the class's days they missed. */
+    absent: number;
+  }[];
 }
 
 /** The day, or why this tutor cannot open it, in words. Throws when it cannot be read. */
-export async function classDay(caller: TutorCaller, sessionId: string): Promise<ClassDay | string> {
+export async function classDay(
+  caller: TutorCaller,
+  sessionId: string,
+  now = Date.now()
+): Promise<ClassDaySheet | string> {
   const d = db();
   const [s] = await needed<{
     cohort_id: string | null;
@@ -46,68 +56,60 @@ export async function classDay(caller: TutorCaller, sessionId: string): Promise<
       .eq("id", sessionId)
       .limit(1)
   );
-  const leads = !!s?.cohort_id && (await leadsClass(caller, s.cohort_id));
-  const taught = caller.role === "tutor" && s?.tutor_id === caller.userId;
-  if (!s?.cohort_id || !(leads || taught)) return "This class isn't one of yours.";
+  if (!s?.cohort_id || !(await leadsClass(caller, s.cohort_id)))
+    return "This class isn't one of yours.";
   if (s.status === "cancelled") return "This class was canceled.";
-  const start = Date.parse(s.scheduled_start);
-  if (start > Date.now()) return "Attendance opens when the class begins.";
   const cohortId = s.cohort_id;
-  const [members, marked] = await Promise.all([
+  const over = Date.parse(s.scheduled_end) <= now;
+  const [members, marked, states] = await Promise.all([
     needed<{ user_id: string; joined_at: string; left_at: string | null }>(() =>
       d.from("cohort_members").select("user_id, joined_at, left_at").eq("cohort_id", cohortId)
     ),
     attendanceOf([sessionId]),
+    roomStates(
+      d,
+      over
+        ? [
+            {
+              id: sessionId,
+              kind: "class",
+              tutorId: s.tutor_id,
+              start: s.scheduled_start,
+              end: s.scheduled_end,
+            },
+          ]
+        : []
+    ),
   ]);
-  // who joined after it began was not in it: a mark would count it for them (guarantee/seats.ts)
+  const state = states.get(sessionId);
+  // who joined after it began was not in it (guarantee/seats.ts)
   const was = members.filter((m) =>
     isTheirs({ joinedAt: m.joined_at, leftAt: m.left_at }, s.scheduled_start)
   );
-  const seat = new Map(members.map((m) => [m.user_id, Date.parse(m.joined_at)]));
-  return {
-    cohortId,
-    end: s.scheduled_end,
-    held: !!s.held_at || marked.length > 0,
-    there: [...new Set([...was.map((m) => m.user_id), ...marked.map((m) => m.student_user_id)])],
-    marks: Object.fromEntries(marked.map((m) => [m.student_user_id, m.present])),
-    keep: Object.fromEntries(
-      marked.flatMap((m) =>
-        m.marked_at && Date.parse(m.marked_at) < (seat.get(m.student_user_id) ?? 0)
-          ? [[m.student_user_id, m.marked_at]]
-          : []
-      )
-    ),
-    leads,
-  };
-}
-
-export interface ClassDaySheet {
-  members: { id: string; name: string; first: string; absent: number }[];
-  marks: Record<string, boolean>;
-  held: boolean;
-}
-
-/** The day as the attendance sheet shows it. */
-export async function classDaySheet(day: ClassDay): Promise<ClassDaySheet> {
-  const d = db();
+  const there = [
+    ...new Set([...was.map((m) => m.user_id), ...marked.map((m) => m.student_user_id)]),
+  ];
   const [people, absent] = await Promise.all([
-    neededOf<{ id: string; first_name: string | null; last_name: string | null }>(
-      day.there,
-      (some) => d.from("users").select("id, first_name, last_name").in("id", some)
+    neededOf<{ id: string; first_name: string | null; last_name: string | null }>(there, (some) =>
+      d.from("users").select("id, first_name, last_name").in("id", some)
     ),
-    day.leads ? absences(day.cohortId) : new Map<string, number>(),
+    absences(cohortId),
   ]);
+  const marks = new Map(marked.map((m) => [m.student_user_id, m.present]));
   return {
+    stand: standOf({ end: s.scheduled_end, held: !!s.held_at || marked.length > 0 }, state, now),
+    waits: waits(s.scheduled_end, now),
+    tutor: s.tutor_id === caller.userId ? (state?.tutor ?? null) : null,
     members: people
       .map((p) => ({
         id: p.id,
         name: fullNameOr(p, "Student"),
-        first: firstNameOr(p, "Student"),
+        here: marks.get(p.id) ?? null,
+        asking: state?.asking.includes(p.id) ?? false,
+        came: state?.students[p.id] ?? null,
         absent: absent.get(p.id) ?? 0,
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
-    marks: day.marks,
-    held: day.held,
   };
 }
 

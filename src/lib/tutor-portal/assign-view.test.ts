@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SKILLS72 } from "@/lib/skills/ids72";
-import { groupOf, initials, weakSpots, type AssignStudent } from "./assign-view";
+import { dueForNext, groupOf, initials, weakSpots, type AssignStudent } from "./assign-view";
 
 const [A, B, C] = SKILLS72;
 
@@ -102,6 +102,27 @@ describe("the whole class", () => {
       average: null,
       finished: 0,
       taken: [],
+    });
+  });
+});
+
+describe("the day work for the next session is due", () => {
+  // 5 AM on Sunday in London, 11 PM on Saturday in Chicago
+  const AT = "2027-01-03T05:00:00Z";
+  const due = (zones: (string | null)[], now: string) =>
+    dueForNext(AT, zones, Date.parse(now), "Europe/London");
+
+  it("is that session's day for the student, and the tutor's when their clock isn't known", () => {
+    expect(due(["America/Chicago"], "2027-01-01T18:00:00Z").day).toBe("2027-01-02");
+    expect(due([null], "2027-01-01T18:00:00Z").day).toBe("2027-01-03");
+    expect(due(["Europe/London", "America/Chicago"], "2027-01-01T18:00:00Z").day).toBe(
+      "2027-01-02"
+    );
+  });
+
+  it("is never the day it is given", () => {
+    expect(due(["America/Chicago"], "2027-01-02T18:00:00Z")).toEqual({
+      ...{ day: "2027-01-03", put: true },
     });
   });
 });

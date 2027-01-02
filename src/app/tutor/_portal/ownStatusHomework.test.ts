@@ -244,7 +244,7 @@ it("stops once when the next session is another one than the page had, and leave
   vi.useRealTimers();
 });
 
-it("compares the next session by the family's clock, and the day homework is due by the tutor's", async () => {
+it("compares the next session and the day homework is due by the family's clock", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2027-01-03T12:00:00Z") });
   const had = (n: number) => ({
     ...{ id: `n${n}`, start: `2027-01-0${n}T01:00:00.000Z`, end: `2027-01-0${n}T02:00:00.000Z` },
@@ -261,7 +261,7 @@ it("compares the next session by the family's clock, and the day homework is due
   expect(r).toMatchObject({
     ok: false,
     error: expect.stringContaining("Tuesday, January 5, 6:30 to 7:30 AM."),
-    right: { text: words(5, "Monday, January 4"), next: had(5) },
+    right: { text: words(5, "Tuesday, January 5"), next: had(5) },
   });
 });
 

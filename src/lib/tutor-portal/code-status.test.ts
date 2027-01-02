@@ -33,7 +33,6 @@ const session = (taught: string[], homework: string[] = []) => ({
   start: startOf(at)!,
   minutes: 60,
   zone: ZONE,
-  tutorZone: ZONE,
   taught,
   homework,
 });
@@ -75,14 +74,18 @@ describe("an outside tutor's status", () => {
   });
 });
 
-it("names the homework's day by the tutor's clock, and the sessions' by the family's", () => {
+it("names the homework's day and the sessions' by the family's clock", () => {
   const evening = {
     ...view,
     code: { next: { id: "n1", start: "2027-01-06T01:00:00Z", end: "2027-01-06T02:00:00Z" } },
   } as StudentView;
-  const at = { ...session([A], [A]), zone: "Asia/Kolkata", tutorZone: "America/Chicago" };
+  const at = { ...session([A], [A]), zone: "Asia/Kolkata" };
   const now = Date.parse("2027-01-03T23:00:00Z");
   const { text } = draftCodeStatus(evening, at, "Priya Shah", now);
-  expect(text).toContain("due Tuesday, January 5");
+  expect(text).toContain("due Wednesday, January 6");
   expect(text).toContain("scheduled for Wednesday, January 6, from 6:30 to 7:30 AM.");
+  // a tutor to the east: for the family that session is still the evening before
+  const west = draftCodeStatus(evening, { ...at, zone: "America/Chicago" }, "Priya Shah", now).text;
+  expect(west).toContain("due Tuesday, January 5");
+  expect(west).toContain("scheduled for Tuesday, January 5, from 7 to 8 PM.");
 });

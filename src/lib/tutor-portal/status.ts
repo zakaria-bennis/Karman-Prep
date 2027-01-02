@@ -194,12 +194,14 @@ export function withHomework(
   first: string,
   skills: readonly string[],
   due: string | null = null,
-  next: StatusInput["next"] = null
+  next: StatusInput["next"] = null,
+  /** The family's clock, which says the day that session is on. */
+  zone?: string
 ): string {
   if (!HOMEWORK.test(text)) return text;
   return withReview(
     text.replace(HOMEWORK, () => homeworkSentence(first, skills, due)),
-    skills.length > 0 && dueBy(due, next)
+    skills.length > 0 && dueBy(due, next, zone)
   );
 }
 
@@ -390,17 +392,34 @@ export function withNext(text: string, was: string, next: StatusInput["next"], i
 }
 
 /** When the session was, and how long. */
-const duration = (i: Pick<StatusInput, "start" | "end"> & Zoned): string =>
+export const hoursOf = (i: Pick<StatusInput, "start" | "end"> & Zoned): string =>
   barely(i.start, i.end)
     ? fromWords(i.start, i.zone, i.zoneNamed)
     : `${timeRange(i.start, i.end, i.zone, i.zoneNamed)} (${lengthWords(i.start, i.end)})`;
 
 /** The status with its line of when the session was, if it has one, telling this time. */
-export const withTime = (text: string, i: Parameters<typeof duration>[0]): string =>
-  text.replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${duration(i)}`);
+export const withTime = (text: string, i: Parameters<typeof hoursOf>[0]): string =>
+  text.replace(/^Session Duration\n\n[^\n]+/, () => `Session Duration\n\n${hoursOf(i)}`);
+
+/** "7–8 PM (1 hour)", as only we write it, wherever it stands in the words. */
+const HOURS =
+  /\d{1,2}(?::\d\d)?(?: [AP]M)?–\d{1,2}(?::\d\d)? [AP]M \((?:1 hour|\d+ hours|\d+ minutes?)\)/;
+export const saysHours = (text: string): boolean => HOURS.test(text);
+
+/** The tutor's words with these hours in the place of ours. Nothing else is touched. */
+export const withHours = (text: string, hours: string | null): string =>
+  hours ? text.replace(HOURS, () => hours) : text;
+
+/** The same, and where the words have none of ours any more, put in over the summary as we write them. */
+export function addHours(text: string, hours: string): string {
+  if (saysHours(text)) return withHours(text, hours);
+  const said = `Session Duration\n\n${hours}\n\n`;
+  const at = text.search(/^(?:Session Summary|Next Steps)$/m);
+  return at < 0 ? said + text : text.slice(0, at) + said + text.slice(at);
+}
 
 /** The status gives no length, as its session was ended right after it began. */
-export const noLength = (text: string): boolean => /^Session Duration\n\nFrom /.test(text);
+export const noLength = (text: string): boolean => /(^|\n)Session Duration\n\nFrom /.test(text);
 
 /** A draft nobody has edited, with what may have changed since as it stands now: when the session ended, and its Next
  *  Steps (the homework, its day, the next session). */
@@ -448,7 +467,7 @@ function nextSteps(i: StatusInput): string {
 export function wrapStatus(i: StatusInput, summary: string): Status {
   const text = [
     "Session Duration",
-    duration(i),
+    hoursOf(i),
     // with nothing known there is no summary, and no heading over nothing
     summary && `Session Summary\n\n${summary}`,
     "Next Steps",
