@@ -9,13 +9,21 @@ const read = (p: string) => readFileSync(join(process.cwd(), "src", p), "utf8");
 const from = (code: string) => [...code.matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
 
 describe("the portals' loading frame", () => {
-  it("has one sheet, its own, and the loading logo", () => {
+  it("has one sheet, its own, the wide panels and the loading logo", () => {
     expect(from(read("components/portal-kit/PortalLoading.tsx"))).toEqual([
-      "react",
       "next/navigation",
       "@/components/shared/LoadingLogo",
+      "./LoadingWide",
       "./loadingShapes",
       "./portalLoading.module.css",
+    ]);
+  });
+
+  it("draws the wide screens' panels with one sheet of their own", () => {
+    expect(from(read("components/portal-kit/LoadingWide.tsx"))).toEqual([
+      "react",
+      "./loadingShapes",
+      "./loadingWide.module.css",
     ]);
   });
 

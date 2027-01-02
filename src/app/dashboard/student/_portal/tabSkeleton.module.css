@@ -24,54 +24,34 @@
   padding: calc(var(--pad, 12px) + 6px);
 }
 
-/* a phone's panels, one for each of the tab's own; a wider screen shows the tall one instead */
-.panel.panel {
-  display: none;
-}
-
-@media (max-width: 699px) {
-  .panel.panel {
-    display: block;
-  }
-
-  .wide.wide {
+/* a phone's panels, one for each of the tab's own; a wider screen has its own (loadingWide.module.css) */
+@media (min-width: 700px) {
+  .phone.phone {
     display: none;
   }
+
+  /* where the first panel starts: under the page's line, 16 and 34, and the gap */
+  .place {
+    --top: 70px;
+  }
 }
 
-/* inside a pane that is glass already: no second pane, and its own padding stands in for ours */
-.bare {
-  padding: 0;
+@media (min-width: 960px) and (hover: hover) {
+  .place {
+    --top: 66px;
+  }
 }
 
-/* the ring's place in Homework's side panel (the ring is 168 across, drawn smaller on a phone) */
+/* the ring's place in Homework's side panel */
 .ring {
-  width: 148px;
-  height: 148px;
-  margin: 10px;
+  width: 92px;
+  height: 92px;
+  margin: 6px;
 }
 
 .words {
   display: grid;
   gap: 8px;
-  justify-items: center;
+  justify-items: start;
   width: 100%;
-}
-
-@media (min-width: 960px) and (hover: hover) {
-  .tall {
-    min-height: calc(var(--win-h, 100dvh) - 140px);
-  }
-}
-
-@media (max-width: 959px) {
-  .ring {
-    width: 92px;
-    height: 92px;
-    margin: 6px;
-  }
-
-  .words {
-    justify-items: start;
-  }
 }

@@ -1,0 +1,80 @@
+/*
+ * Where a page's panels stand while it is on its way, wider than a phone (LoadingWide.tsx, loadingShapes.ts). The
+ * glass is the caller's. The panels fill the window from the page's first panel to its foot and never make it scroll.
+ * `--top`: where the first panel starts (the frame that draws this says it). `--foot`: what stays free under a panel
+ * that fills the rest: the menu's bar, or the page's own edge beside the rail.
+ */
+.wide {
+  display: none;
+}
+
+/* doubled: the page's own glass rises a little as it arrives, and these stand where they are at once */
+.panel.panel {
+  flex: none;
+  animation: none;
+  box-sizing: border-box;
+  display: block;
+  min-height: 0;
+  border-radius: 16px;
+}
+
+.panel[data-rest],
+.row[data-rest] {
+  flex: 1;
+}
+
+.row {
+  display: grid;
+  flex: none;
+  gap: var(--space, 12px) var(--apart, var(--space, 12px));
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space, 12px);
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (min-width: 700px) {
+  .wide {
+    --foot: calc(max(12px, env(safe-area-inset-bottom)) + 102px);
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: var(--space, 12px);
+    width: 100%;
+    height: calc(var(--win-h, 100dvh) - var(--top, 70px));
+    /* the page's own room under it is already in this height */
+    margin: 0 auto -200px;
+    padding-bottom: var(--foot);
+    overflow: hidden;
+  }
+
+  .wide[data-form="pad"] {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) {
+  .wide[data-form="pad"]:not([data-both]) {
+    display: none;
+  }
+
+  .wide[data-form="side"] {
+    display: flex;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .wide[data-form="pad"],
+  .wide[data-form="side"],
+  .wide[data-form="pad"]:not([data-both]) {
+    display: none;
+  }
+
+  .wide[data-form="desk"] {
+    --foot: 22px;
+    display: flex;
+  }
+}
