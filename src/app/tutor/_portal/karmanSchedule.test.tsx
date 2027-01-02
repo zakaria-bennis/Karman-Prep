@@ -2,7 +2,7 @@
 // A Private session a Karman tutor has ahead: the ask to move it can be taken back, and canceling it
 // says what is true of their calendar. Invented names only.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const calls = vi.hoisted(() => ({ back: vi.fn(), refresh: vi.fn(), start: vi.fn() }));
 const data = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
@@ -188,4 +188,21 @@ it("says of a class that is over when an admin is checking it, and asks for noth
   fireEvent.click(slot);
   expect(await screen.findByText("An admin is checking this.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /attendance/i })).toBeNull();
+});
+
+it("the box read aloud says what it is for, and with whom", async () => {
+  data.current.sessions = [session()];
+  await openIt();
+  const named = (name: string) => {
+    const box = screen.getByRole("dialog", { name });
+    // the keyboard comes to its title when a step opens
+    expect(within(box).getByRole("heading", { level: 2, name })).toHaveTextContent(/^Ada Test$/);
+  };
+  named("Session with Ada Test");
+  fireEvent.click(screen.getByRole("button", { name: "Ask to move" }));
+  named("Ask to move session with Ada Test");
+  fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+  named("Session with Ada Test");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel session" }));
+  named("Cancel session with Ada Test");
 });

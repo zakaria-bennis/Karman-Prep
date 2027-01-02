@@ -7,7 +7,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { onRow, type HomeworkItem, type HomeworkState } from "@/lib/tutor-portal/homework-list";
 import type { RosterStudent } from "@/lib/tutor-portal/types";
 import { actionCancelHomework } from "./actions";
-import { Sheet } from "./Bits";
+import { Says, Sheet } from "./Bits";
 import s from "./homework.module.css";
 import t from "./tutor.module.css";
 
@@ -254,6 +254,7 @@ export function HomeworkSheet({
     >
       {line && (
         <>
+          <Says>{`Homework for ${line.student.name}`}</Says>
           {line.items.length > 0 ? (
             <ul className={s.sets}>
               {line.items.map((x) => (

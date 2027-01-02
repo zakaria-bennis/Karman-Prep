@@ -4,9 +4,13 @@
 // choice, and a sheet that rises over the page.
 import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
@@ -168,6 +172,20 @@ const noShell = () => null;
  *  Like the student portal's sheets it is placed on the shell itself, not in the page: the page sits
  *  under the phone's bar of five, so a sheet inside it ran behind the bar. The title and the close
  *  button stay in view while the rest scrolls. */
+const Named = createContext<(words: string | null) => void>(() => {});
+
+/** What a step of a box is for, read aloud in the place of the box's title, which may be a person's name alone:
+ *  "Cancel session with Ana Ruiz". */
+export function Says({ children }: { children: string }) {
+  const name = useContext(Named);
+  // before the keyboard comes to the title, which is what reads it
+  useLayoutEffect(() => {
+    name(children);
+    return () => name(null);
+  }, [name, children]);
+  return null;
+}
+
 export function Sheet({
   open,
   title,
@@ -189,6 +207,7 @@ export function Sheet({
 }) {
   const still = useStill();
   const box = useRef<HTMLDivElement>(null);
+  const [says, setSays] = useState<string | null>(null);
   // the shell, once on the screen (none while the server draws the page, nor in a lone test)
   const shell = useSyncExternalStore(never, findShell, noShell);
   // the latest onClose, without re-running the effect: callers pass a new function on every render,
@@ -268,7 +287,7 @@ export function Sheet({
                   data-wide={wide || undefined}
                   role="dialog"
                   aria-modal="true"
-                  aria-label={title}
+                  aria-label={says ?? title}
                   initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
                   animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
                   exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
@@ -276,7 +295,9 @@ export function Sheet({
                   transition={still ? STILL : OPEN}
                 >
                   <div className={t.sheetHead}>
-                    <h2 data-start={asks || undefined}>{title}</h2>
+                    <h2 data-start={asks || undefined} aria-label={says ?? undefined}>
+                      {title}
+                    </h2>
                     <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
                       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                         <path
@@ -289,7 +310,9 @@ export function Sheet({
                     </button>
                   </div>
                   {/* the page's own tokens and marks, which the page gives its children in the shell */}
-                  <div className={`${kitRoot} ${t.sheetBody}`}>{children}</div>
+                  <div className={`${kitRoot} ${t.sheetBody}`}>
+                    <Named.Provider value={setSays}>{children}</Named.Provider>
+                  </div>
                 </motion.div>
               </motion.div>
             </>

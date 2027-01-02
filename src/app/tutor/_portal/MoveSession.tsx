@@ -13,6 +13,7 @@ import { weeksBetween } from "@/lib/tutor-portal/own-session-days";
 import { CHANGED, NOT_FOUND } from "@/lib/tutor-portal/own-session-words";
 import type { Told } from "@/lib/tutor-portal/own-session-told";
 import type { TutorSession } from "@/lib/tutor-portal/types";
+import { Says } from "./Bits";
 import { actionMoveOwnSession } from "./own-session-actions";
 import { Hears } from "./Hears";
 import { say } from "./keptFocus";
@@ -138,6 +139,7 @@ export function MoveSession({
 
   return (
     <div className={st.add}>
+      <Says>{`Move session with ${of.who}`}</Says>
       <p className={s.when}>
         Now: {dateLong(of.start)}, {clock(of.start)} to {clock(of.end)}
       </p>

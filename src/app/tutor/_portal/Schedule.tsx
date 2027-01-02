@@ -16,7 +16,7 @@ import kit from "@/components/portal-kit/kit.module.css";
 import { statusLeft } from "@/lib/tutor-portal/rules";
 import { STAND_WORDS } from "@/lib/tutor-portal/stand";
 import type { TutorSession } from "@/lib/tutor-portal/types";
-import { Empty, Head, Sheet } from "./Bits";
+import { Empty, Head, Says, Sheet } from "./Bits";
 import { AskMove, askedLine } from "./AskMove";
 import { actionCancelSession, actionTakeBackAsk } from "./booking-actions";
 import { CalendarLine } from "./CalendarLine";
@@ -425,6 +425,7 @@ function Session({
   if (sure)
     return (
       <>
+        <Says>{`Cancel session with ${of.who}`}</Says>
         <When of={of} />
         {of.kind === "own" ? (
           <>
@@ -496,6 +497,7 @@ function Session({
   const main = door || wants ? kit.quiet : kit.go;
   return (
     <>
+      {of.kind !== "class" && <Says>{`Session with ${of.who}`}</Says>}
       <When of={of} />
       {of.kind === "private" && over && <Came of={of} first={student?.first ?? of.who} />}
       {of.stand && of.stand !== "held" && <p className={s.when}>{STAND_WORDS[of.stand]}.</p>}

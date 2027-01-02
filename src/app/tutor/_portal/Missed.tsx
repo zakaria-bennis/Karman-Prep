@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { TutorSession } from "@/lib/tutor-portal/types";
+import { Says } from "./Bits";
 import { markDone, unmarkDone } from "./doneToday";
 import { Hears } from "./Hears";
 import { actionOwnNoShow } from "./own-session-actions";
@@ -27,7 +28,7 @@ export function Missed({
   onKeep,
   onDone,
 }: {
-  of: Pick<TutorSession, "id" | "status" | "start" | "end">;
+  of: Pick<TutorSession, "id" | "who" | "status" | "start" | "end">;
   student: { clerkId: string; first: string };
   /** Marked missed, or (false) as held after all. */
   onSaved: (missed: boolean) => void;
@@ -60,6 +61,7 @@ export function Missed({
 
   return (
     <>
+      <Says>{`${of.who} didn't come`}</Says>
       <When of={of} />
       {missed ? (
         <p className={s.when} role="status">
