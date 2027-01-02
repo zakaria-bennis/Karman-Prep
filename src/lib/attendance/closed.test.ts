@@ -50,6 +50,21 @@ it("is over for a class when the room its seats share was closed", async () => {
   expect(await ask([["room", "out", 61]], {}, of)).toBe(true);
 });
 
+it("is over for a class when its own room was closed, with nothing on the students' calendars", async () => {
+  const class_ = (...visits: Visit[]) =>
+    closedForGood(
+      memorySupabase({
+        bookings: [],
+        sessions: [{ id: "k", cohort_id: "c1", status: "scheduled", scheduled_start: at(0) }],
+        room_visits: visits.map(([who, what, m]) => ({ session_id: "k", who, what, at: at(m) })),
+      }).client as never,
+      { cohort: "c1", start: at(0) }
+    );
+  expect(await class_(["person", "in", 0])).toBe(false);
+  expect(await class_(["person", "in", 0], ["room", "out", 61])).toBe(true);
+  expect(await class_(["room", "out", 30], ["person", "in", 32])).toBe(false);
+});
+
 it("a page is told only of one past its end that may still be held", async () => {
   const d = memorySupabase({
     bookings: ["b1", "b2"].map((id) => ({

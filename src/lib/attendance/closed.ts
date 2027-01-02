@@ -6,6 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { runsOver } from "@/lib/bookings/join-window";
 import { endedByTutor } from "./ended";
 import { visitsOf } from "./read";
+import { visitsIn } from "./room-read";
+import type { RoomVisit } from "./room-rules";
 import { roomClosed } from "./rules";
 
 type Row = {
@@ -28,6 +30,7 @@ export async function closedForGood(
     : asked.eq("cohort_id", of.cohort).eq("scheduled_start", of.start).neq("status", "cancelled"));
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as Row[];
+  if (!("booking" in of) && (await classClosed(d, of))) return true;
   if (!rows.length) return "booking" in of;
   if ("booking" in of && (rows[0].status !== "scheduled" || rows[0].recap_email_sent)) return true;
   if ("booking" in of && (await endedByTutor(d, rows[0]))) return true;
@@ -40,6 +43,26 @@ export async function closedForGood(
     rows.flatMap((r) => visits.get(r.id) ?? []),
     rows[0].scheduled_start
   );
+}
+
+/** Whether the room of the class itself was closed after it began. */
+async function classClosed(d: SupabaseClient, of: { cohort: string; start: string }) {
+  const { data, error } = await d
+    .from("sessions")
+    .select("id")
+    .eq("cohort_id", of.cohort)
+    .eq("scheduled_start", of.start)
+    .neq("status", "cancelled");
+  if (error) throw new Error(error.message);
+  const ids = ((data ?? []) as { id: string }[]).map((c) => c.id);
+  const visits = ids.length ? await visitsIn(d, { classes: ids }, true) : new Map();
+  return ids.some((id) => {
+    const seen: readonly RoomVisit[] = visits.get(id) ?? [];
+    return roomClosed(
+      seen.map((v) => ({ who: v.who === "person" ? "student" : v.who, what: v.what, at: v.at })),
+      of.start
+    );
+  });
 }
 
 /** The sessions as a page is given them: one past its end that may still be held says whether it is over for good
