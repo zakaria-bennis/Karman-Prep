@@ -55,7 +55,7 @@ function withEmail(words: string, email: ReactNode) {
   );
 }
 
-/** A choice's own two lines: what it does, and what to know first. */
+/** A choice's own two lines: what it does, and what to know first. A phone's button says only the first. */
 function Lines({ of }: { of: string }) {
   const [[title, note]] = pairs(of);
   return (
@@ -65,6 +65,9 @@ function Lines({ of }: { of: string }) {
     </span>
   );
 }
+
+/** On a phone, what to know first stands under its button (welcome.css). */
+const Note = ({ of }: { of: string }) => <p className="tw-note">{pairs(of)[0][1]}</p>;
 
 export default async function TutorWelcomePage({
   searchParams,
@@ -136,6 +139,7 @@ export default async function TutorWelcomePage({
                 >
                   <Lines of={words.create} />
                 </LeaveButton>
+                <Note of={words.create} />
                 <LeaveButton
                   className="tw-way"
                   to={after(ROUTES.signIn, PAY)}
@@ -144,10 +148,12 @@ export default async function TutorWelcomePage({
                 >
                   <Lines of={words["have one"]} />
                 </LeaveButton>
+                <Note of={words["have one"]} />
                 <a className="tw-way" href={ROUTES.portal}>
                   <Lines of={words[`${found.as} portal`]} />
                   {ARROW}
                 </a>
+                <Note of={words[`${found.as} portal`]} />
               </div>
             ) : found.state === "confirming" ? (
               <>
