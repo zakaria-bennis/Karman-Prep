@@ -8,7 +8,7 @@ import { openPrograms } from "@/lib/reserve/programs";
 import { centralDay } from "@/lib/dates/test-day";
 import { liveWords } from "@/lib/live-words/load";
 import "../styles/plans-phone.css";
-import "../styles/plans-wide.css";
+import "../styles/private-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.private,

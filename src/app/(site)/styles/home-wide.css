@@ -82,6 +82,9 @@
 
 /* a very large screen: the title grows with it and keeps its three lines */
 @media (min-width: 1720px) {
+  .ks.page-home main {
+    --gutter: calc((100vw - 1560px) / 2);
+  }
   .ks.page-home .claim .say {
     max-width: 1020px;
   }

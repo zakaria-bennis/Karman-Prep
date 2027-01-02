@@ -43,7 +43,8 @@
   line-height: 1.1;
 }
 .ks.lit .pv-hero h1 {
-  font-size: clamp(34px, 3.5vw, 52px);
+  /* in four even lines beside the curriculum */
+  font-size: clamp(34px, 3.3vw, 47px);
   line-height: 1.08;
 }
 .ks .pv-hero .lede {
@@ -211,22 +212,17 @@
   }
 }
 @media (min-width: 1000px) {
+  /* the top of the next section's picture shows under the opening */
   .ks .pg-hero.pv-hero {
-    min-height: 100svh;
+    min-height: calc(91svh - 34px);
     padding-top: 92px;
-    padding-bottom: 20px;
+    padding-bottom: 8px;
   }
   .ks .pg-in.pv-two {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   }
   .ks .pv-trust .pv-two {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  }
-}
-/* a low laptop screen holds the whole opening */
-@media (min-width: 1000px) and (max-height: 780px) {
-  .ks.lit .pv-hero h1 {
-    font-size: 44px;
   }
 }
 /* the parent's phone: Messages (.txt, painted.css) with smaller words, as more is said here; its blue is the deeper
@@ -725,14 +721,24 @@
     min-height: 616px;
   }
 }
+@media (min-width: 641px) {
+  .ks .pv-cal {
+    min-height: 758px;
+  }
+}
+@media (min-width: 768px) {
+  .ks .pv-cal {
+    min-height: 530px;
+  }
+}
 @media (min-width: 1240px) {
   .ks .pv-cal {
-    min-height: 630px;
+    min-height: 542px;
   }
 }
 @media (min-width: 1240px) and (max-height: 780px) {
   .ks .pv-cal {
-    min-height: 560px;
+    min-height: 480px;
   }
 }
 @media (max-width: 520px) {
@@ -910,7 +916,7 @@
   font-size: 17px;
   font-weight: 600;
 }
-@media (max-width: 820px) {
+@media (max-width: 640px) {
   .ks .pls {
     grid-template-columns: minmax(0, 1fr);
     width: min(100%, 460px);

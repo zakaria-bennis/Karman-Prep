@@ -97,7 +97,6 @@
   /* only these last lines stand beside the light and dark button */
   .ks .ft .ft-fine {
     padding-right: max(0px, 76px - var(--gutter));
-    font-size: 13px;
     line-height: 1.4;
   }
 }

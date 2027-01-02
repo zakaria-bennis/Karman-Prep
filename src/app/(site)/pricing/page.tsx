@@ -8,7 +8,7 @@ import { ROUTES } from "@/components/site/routes";
 import { formatPrice, MARCH_PROGRAM, PRO_PLAN } from "@/lib/marketing/offer";
 import { liveWords } from "@/lib/live-words/load";
 import "../styles/plans-phone.css";
-import "../styles/plans-wide.css";
+import "../styles/pricing-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.pricing,
