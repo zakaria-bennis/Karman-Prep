@@ -1,0 +1,161 @@
+/* Reserve a seat, the payment page and Paid on a phone: sizes and room only. The look is reserve.css, pay.css,
+   pay-trial.css and pick.css. Loaded by the layouts of /reserve, /checkout and /private-tutoring/start. */
+@media (max-width: 640px) {
+  .ks :is(.rs-page, .rs, .co, .pp-paid, .pw) :is(button, a, label) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ks :is(.rs, .co, .pp-paid, .pw) button {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* the main button: the height a phone gives one, and the card's whole width */
+  .ks.lit :is(.rs, .co, .pp-paid, .pk, .ob-link, .rs-to-parent) .btn {
+    min-height: 56px;
+  }
+  .ks.lit :is(.rs-done > .btn, .ob-link > .btn) {
+    width: 100%;
+    justify-content: center;
+  }
+  .ks :is(.rs-sum, .co-sum span, .pp-bill dt) {
+    text-wrap: balance;
+  }
+  .ks .co .co-info {
+    margin-left: 0;
+    text-wrap: pretty;
+  }
+  /* "Send this to my parent" is as wide as the card it belongs to */
+  .ks .rs-to-parent {
+    width: 100%;
+    justify-items: stretch;
+  }
+  .ks.lit .rs-to-parent .btn {
+    justify-content: center;
+  }
+  .ks .rs-msg {
+    text-wrap: pretty;
+  }
+  /* parent or student: the card is as tall as its picture and its words, with no empty room under them */
+  .ks .rs-pick button {
+    min-height: 0;
+    padding: 18px 6px;
+    line-height: 1.25;
+  }
+  /* Back begins where the words above it begin; Change sits in its line without pushing the lines apart */
+  .ks .rs-back {
+    margin-left: -16px;
+  }
+  .ks .rs-change {
+    margin-block: -12px;
+  }
+
+  /* the payment did not load: no empty room where the card would be */
+  .ks .co:has(.co-again) .co-fields {
+    min-height: 0;
+  }
+
+  /* the promotion code: its box and its Apply stay inside the card */
+  .ks .co-sum {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks .co-sum > *,
+  .ks .co-code {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ks.lit .co .co-code input {
+    width: 0;
+  }
+
+  /* a way of paying: its price goes under its name only when large letters leave the name too little room */
+  .ks .rs-pay label {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+  .ks .rs-pay label > span {
+    flex: 1 1 7.5em;
+  }
+  .ks .rs-pay label > small {
+    flex: 0 0 100%;
+  }
+
+  /* a plan is paid: the words stand on a soft shade, so the fireworks never run through them */
+  .ks .pw::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 128px calc(-1 * var(--gutter)) -24px;
+    background: radial-gradient(
+      closest-side,
+      rgb(30 20 58 / 0.86) 45%,
+      rgb(30 20 58 / 0.6) 72%,
+      transparent
+    );
+    animation: pw-rise 0.55s var(--out) 0.35s both;
+  }
+  .ks.lit:not([data-mode="dark"]) .pw::before {
+    background: radial-gradient(
+      closest-side,
+      rgb(240 245 252 / 0.9) 45%,
+      rgb(240 245 252 / 0.62) 72%,
+      transparent
+    );
+  }
+  .ks.lit .pw .pw-go {
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    justify-content: center;
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 640px) and (max-height: 600px) {
+  .ks .pw {
+    gap: 8px;
+  }
+  .ks .pw-fox {
+    zoom: 0.7;
+  }
+  .ks .pw::before {
+    top: 84px;
+  }
+  .ks.lit .pw .pw-title {
+    font-size: 29px;
+  }
+}
+@media (max-width: 359px) {
+  .ks.lit :is(.rs, .co, .pp-paid, .pk, .ob-link, .rs-to-parent) .btn {
+    padding-inline: 16px;
+  }
+  .ks .co-code button {
+    padding-inline: 16px;
+  }
+  .ks .rs-dates {
+    gap: 8px 6px;
+  }
+}
+
+/* a small phone has no room for the two side by side with their words on one line: one under the other, the
+   picture beside the words */
+@media (max-width: 374px) {
+  .ks .rs-pick {
+    grid-template-columns: 1fr;
+  }
+  .ks .rs-pick button {
+    grid-template-columns: 58px minmax(0, 150px);
+    justify-content: center;
+    justify-items: start;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 10px;
+    font-size: 17px;
+    text-align: start;
+  }
+  .ks .rs-pick button .rs-pic {
+    width: auto;
+    height: 76px;
+    justify-self: center;
+  }
+}
