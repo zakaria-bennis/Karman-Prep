@@ -27,6 +27,7 @@
   }
   /* "Send this to my parent" is as wide as the card it belongs to */
   .ks .rs-to-parent {
+    width: 100%;
     justify-items: stretch;
   }
   .ks.lit .rs-to-parent .btn {
