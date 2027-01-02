@@ -76,6 +76,8 @@ export const WORDS = {
   doneLength: (day: string) => `Done. The new length starts on ${day}.`,
   /** Canceled on another device while the length was picked here. */
   lengthEnded: "This plan was canceled on another page, so its length didn't change.",
+  /** Beside a waiting Cohort seat: the plan then ends with it, and a plan that ends has no length to pick. */
+  lengthOneWay: "You can't go back to 12 months after this.",
   lengthWhenFree: (day: string) =>
     `Your free days stay as they are. Your first payment, on ${day}, is for the new length.`,
   doneLengthFree: (day: string) => `Done. Your first payment, on ${day}, is for the new length.`,

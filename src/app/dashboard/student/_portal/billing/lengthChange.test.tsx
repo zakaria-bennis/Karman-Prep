@@ -109,7 +109,7 @@ it("says that a waiting Cohort seat ends a shorter length, before 12 months are 
   reads(year);
   render(<OwnBilling real dark={false} fallback={null} />);
   await press(WORDS.lengthChange);
-  expect(screen.queryByText(ends)).toBeNull();
+  expect(screen.queryByText(WORDS.lengthOneWay, { exact: false })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: /every 3 months/ }));
-  expect(screen.getByText(ends)).toBeTruthy();
+  expect(screen.getByText(`${ends} ${WORDS.lengthOneWay}`)).toBeTruthy();
 });
