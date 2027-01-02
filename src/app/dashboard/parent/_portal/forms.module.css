@@ -399,6 +399,11 @@
     padding-top: 32px;
   }
 
+  /* with nothing at its right, the title stands beside the cross as every sheet's does */
+  .grip + .bookRoom:not(:has(header button)) {
+    padding-top: 0;
+  }
+
   /* the cross at the top says it */
   .rowClose.rowClose,
   .closeKey.closeKey {
