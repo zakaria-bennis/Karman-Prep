@@ -166,6 +166,7 @@
 }
 .ks .au-form .k-done h3 {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-young-serif), Georgia, serif;
   font-weight: 400;
 }

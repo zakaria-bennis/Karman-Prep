@@ -8,7 +8,7 @@
 // person signed out would only send them back, so when it fails it stays here and `stuck` says so.
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useEffect, useRef, useState } from "react";
-import { AFTER_SIGN_OUT, signOutFully } from "@/lib/auth/sign-out";
+import { AFTER_SIGN_OUT, signOutFully, stayHere } from "@/lib/auth/sign-out";
 
 /** Clerk has not loaded, or not answered, after this long: the button comes back, to be pressed again. */
 const GIVE_UP_MS = 10_000;
@@ -31,6 +31,7 @@ export function useSignOut(): {
     if (!leaving || gone.current) return;
     const giveUp = () => {
       gone.current = false;
+      stayHere();
       setLeaving(false);
       setStuck(true);
     };

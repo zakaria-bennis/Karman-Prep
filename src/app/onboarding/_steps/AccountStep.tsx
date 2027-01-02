@@ -7,17 +7,20 @@
 // Clerk does the work (components/auth/use-account-flow.ts); every word is in shared.ts. Styles:
 // ../account.css.
 import { useEffect, useRef, useState } from "react";
+import { AgreeLine } from "@/components/auth/AgreeLine";
+import { InLine } from "@/components/auth/InLine";
 import { LAST_USED, useLastWay } from "@/components/auth/last-way";
 import "@/components/auth/last-used.css";
 import { PASSWORD_RULES } from "@/components/auth/password-rules";
 import { PROVIDER_LOGO } from "@/components/auth/provider-logos";
-import { useAccountFlow } from "@/components/auth/use-account-flow";
+import { codeWait, useAccountFlow } from "@/components/auth/use-account-flow";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { Guide } from "./Guide";
 import { Progress } from "./Parts";
 import { ACCOUNT_CALLBACK, ACCOUNT_SAVED, FINDER } from "./shared";
 
 const W = FINDER.account;
+const DOUBLE_TAP_MS = 600;
 
 export function AccountStep({
   forPlan,
@@ -46,19 +49,37 @@ export function AccountStep({
   const { stage, busy, problem } = flow;
   const last = useLastWay();
   const badge = <span className="last-used">{LAST_USED}</span>;
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => codeWait.read().email ?? "");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
   const [code, setCode] = useState("");
   const card = useRef<HTMLDivElement>(null);
   const arrived = useRef(false);
+  const opened = useRef(0);
+  useEffect(() => void (opened.current = Date.now()), []);
 
   // a new stage opens with the cursor in its field. Not on arrival: on a phone the keyboard would
   // cover Google and Microsoft before they were seen
   useEffect(() => {
-    if (arrived.current) card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    const el = card.current;
+    if (arrived.current) el?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+    // the button that opened it is gone: the keyboard and a screen reader go to its title
+    else el?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
     arrived.current = true;
   }, [stage]);
+
+  // a field to put right has the cursor
+  useEffect(() => {
+    if (problem === "email" || problem === "noEmail" || problem === "code" || problem === "short")
+      card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+  }, [problem]);
+
+  // asking for a new code switched its button off, and the cursor went nowhere: the code is typed next
+  useEffect(() => {
+    if (!flow.sentAgain) return;
+    setCode("");
+    card.current?.querySelector<HTMLInputElement>(".rs-pill input")?.focus();
+  }, [flow.sentAgain]);
 
   const say =
     stage === "code"
@@ -102,7 +123,7 @@ export function AccountStep({
         <div className="ob-card rs-start ob-acct" key={stage} ref={card}>
           {stage === "start" && (
             <>
-              <h1>{forPlan ? W.planTitle : W.title}</h1>
+              <h1 tabIndex={-1}>{forPlan ? W.planTitle : W.title}</h1>
               <div className="ob-opts ob-sso">
                 {(last === "microsoft"
                   ? (["microsoft", "google"] as const)
@@ -128,6 +149,8 @@ export function AccountStep({
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
+                  // the second tap of a double tap on the button that opened this step: nobody has typed yet
+                  if (!email && Date.now() - opened.current < DOUBLE_TAP_MS) return;
                   void flow.submitEmail(email);
                 }}
               >
@@ -135,7 +158,7 @@ export function AccountStep({
                   <label
                     className="rs-pill"
                     data-filled={email ? true : undefined}
-                    data-bad={problem === "email" ? true : undefined}
+                    data-bad={problem === "email" || problem === "noEmail" ? true : undefined}
                   >
                     <span>{W.email}</span>
                     <input
@@ -146,9 +169,12 @@ export function AccountStep({
                       autoCapitalize="none"
                       spellCheck={false}
                       value={email}
-                      aria-invalid={problem === "email" || undefined}
+                      aria-invalid={problem === "email" || problem === "noEmail" || undefined}
                       aria-describedby={problem ? "ob-acct-msg" : undefined}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (problem === "noEmail" && e.target.value.trim()) flow.clearProblem();
+                      }}
                     />
                   </label>
                   {trouble}
@@ -157,6 +183,7 @@ export function AccountStep({
                 <div id="clerk-captcha" />
                 {go(W.emailGo, "email")}
               </form>
+              <AgreeLine className="ob-agree" />
             </>
           )}
           {stage === "password" && (
@@ -233,7 +260,7 @@ export function AccountStep({
                 <label
                   className="rs-pill ob-code"
                   data-filled={code ? true : undefined}
-                  data-bad={problem === "code" ? true : undefined}
+                  data-bad={problem === "code" || problem === "short" ? true : undefined}
                 >
                   <span>{W.code.field}</span>
                   <input
@@ -244,7 +271,7 @@ export function AccountStep({
                     autoComplete="one-time-code"
                     maxLength={6}
                     value={code}
-                    aria-invalid={problem === "code" || undefined}
+                    aria-invalid={problem === "code" || problem === "short" || undefined}
                     aria-describedby={problem ? "ob-acct-msg" : undefined}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
@@ -289,6 +316,7 @@ export function AccountStep({
             </form>
           )}
         </div>
+        <InLine className="ob-in-line" />
       </div>
     </>
   );

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
-import { CACHE_PATH, patchWorkerSource } from "../../../scripts/build/patch-cf-worker.mjs";
+import { CACHE_PATH, UNREADABLE, patchWorkerSource } from "../../../scripts/build/patch-cf-worker.mjs";
 import { SHARED_CACHE_PATH } from "@/lib/cache/shared";
 
 const dir = mkdtempSync(path.join(tmpdir(), "kp-worker-"));
@@ -38,6 +38,16 @@ describe("the Worker's front door", () => {
       expect(res.status).toBe(404);
       expect(await res.text()).toBe("");
     }
+  });
+
+  it("sends an address nobody can read to the page for what we do not have", async () => {
+    const worker = await patchedWorker();
+    for (const p of ["/pricing%", "/%E0%A4%A", "/%"]) {
+      const res = await worker.fetch(new Request("https://karmanprep.com" + p), {}, {});
+      expect(await res.text()).toBe("app " + UNREADABLE);
+    }
+    const fine = await worker.fetch(new Request("https://karmanprep.com/caf%C3%A9"), {}, {});
+    expect(await fine.text()).toBe("app /caf%C3%A9");
   });
 
   it("passes every other path to the app, and keeps the cron handler", async () => {

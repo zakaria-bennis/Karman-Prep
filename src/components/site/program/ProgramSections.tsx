@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 import AskFirst, { type First } from "@/components/site/AskFirst";
 import { Arrow, Btn } from "@/components/site/parts";
 import TimeLeft from "./TimeLeft";
+import { ON_PHONE } from "./on-phone";
 import OpeningScreens from "./OpeningScreens";
 import ParentPortal from "./ParentPortal";
 import StartSwitch from "./StartSwitch";
@@ -53,7 +54,7 @@ export function programWords(cohorts: readonly OpenProgram[]) {
 
 /** The opening's first screen (OpeningScreens.tsx): bare on a phone, in the laptop on the rest. */
 const FIRST: readonly First[] = [
-  { src: "/site/program/open-homework-phone", on: "(max-width: 620px)" },
+  { src: "/site/program/open-homework-phone", on: "(max-width: 620px)", narrow: ON_PHONE },
   { src: "/site/tutors/macbook", on: "(min-width: 621px)" },
   { src: "/site/program/open-homework-desk", on: "(min-width: 621px)" },
 ];

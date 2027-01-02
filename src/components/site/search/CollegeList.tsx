@@ -87,6 +87,10 @@ export default function CollegeList() {
           </label>
         </div>
         <div aria-live="polite">{note ? <p className="spc-none">{note}</p> : null}</div>
+        {/* every college is a stop for the keyboard: one press goes past them all */}
+        <a className="spc-past" href="#past-colleges">
+          {W.past}
+        </a>
         <div className="spc-rows" ref={box}>
           {list.length ? (
             <table>
@@ -131,6 +135,7 @@ export default function CollegeList() {
             </table>
           ) : null}
         </div>
+        <span id="past-colleges" tabIndex={-1} />
       </div>
     </div>
   );

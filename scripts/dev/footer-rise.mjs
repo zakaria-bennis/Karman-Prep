@@ -9,12 +9,14 @@
 //   node scripts/dev/footer-rise.mjs times [--base …] [--url /] [--browser chrome|webkit] [--phone]
 //     On a computer with a graphics card: opens a window, scrolls down to the footer in real time and says how long
 //     each picture took while the word came up, how often the canvas changed its size meanwhile, and how often the page
-//     waited for the graphics card. Leave the window in front until it closes. --base https://karmanprep.com times the
+//     waited for the graphics card. Then the visitor stays, and it says how long the longest pause was in the six seconds
+//     after that (the research museum is made ready then). Leave the window in front until it closes. --base https://karmanprep.com times the
 //     site as it is now. --quick makes sure the script itself works, on a computer without a graphics card.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
+import { heldClock } from "./held-clock.mjs";
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -81,43 +83,6 @@ function prepare({ scheme, soft }) {
   });
 }
 
-/** In the page: a clock that stands still once it is held, and moves by __step. */
-function heldClock() {
-  const real = {
-    raf: window.requestAnimationFrame.bind(window),
-    caf: window.cancelAnimationFrame.bind(window),
-    now: performance.now.bind(performance),
-  };
-  let held = null;
-  let queue = new Map();
-  let id = 1e6;
-  window.requestAnimationFrame = (f) => {
-    if (held === null) return real.raf(f);
-    queue.set(++id, f);
-    return id;
-  };
-  window.cancelAnimationFrame = (n) => (queue.delete(n), real.caf(n));
-  performance.now = () => held ?? real.now();
-  window.__hold = () => (held = real.now());
-  window.__clock = () => held;
-  window.__step = (ms, left) => {
-    held += ms;
-    for (const a of document.getAnimations()) {
-      if (a.timeline !== document.timeline || a.effect?.target?.closest("[data-away]")) continue;
-      a.pause();
-      a.currentTime = Number(a.currentTime ?? 0) + ms;
-    }
-    if (left !== undefined) {
-      const h = innerHeight;
-      scrollTo(0, document.documentElement.scrollHeight - h - left * h);
-      dispatchEvent(new Event("scroll"));
-    }
-    const now = queue;
-    queue = new Map();
-    now.forEach((f) => f(held));
-  };
-}
-
 async function film(browser, name, size, out) {
   const { from, seconds, left } = SCROLLS[name];
   const page = await (await browser.newContext({ ...SIZES[size], colorScheme: scheme })).newPage();
@@ -143,6 +108,12 @@ async function film(browser, name, size, out) {
     clock += 0.5;
     await page.evaluate(() => window.__step(500));
     await page.waitForTimeout(150);
+  }
+  /* by then a graphics card has the lake ready; without one it takes longer than the film's clock says */
+  for (let i = 0; i < 600; i++) {
+    if (await page.evaluate(() => document.getElementById("ks").dataset.lake === "up")) break;
+    await page.evaluate(() => window.__step(0));
+    await page.waitForTimeout(200);
   }
   const frames = join(out, `.${name}-${size}`);
   rmSync(frames, { recursive: true, force: true });
@@ -184,7 +155,7 @@ async function film(browser, name, size, out) {
 
 /** In the page: counts what can hold a picture up. */
 function watch() {
-  window.__held = { sizes: [], waits: [] };
+  window.__held = { sizes: [], waits: [], drawn: [] };
   for (const kind of [HTMLCanvasElement]) {
     const own = Object.getOwnPropertyDescriptor(kind.prototype, "width");
     Object.defineProperty(kind.prototype, "width", {
@@ -196,6 +167,13 @@ function watch() {
     });
   }
   const gl = WebGL2RenderingContext.prototype;
+  const draw = gl.drawElements;
+  gl.drawElements = function (...a) {
+    const { drawn } = window.__held;
+    const now = document.timeline.currentTime;
+    if (this.canvas.closest?.("[data-backdrop]") && drawn.at(-1) !== now) drawn.push(now);
+    return draw.apply(this, a);
+  };
   for (const [name, list] of [
     ["readPixels", "waits"],
     ["renderbufferStorageMultisample", "sizes"],
@@ -237,12 +215,14 @@ async function times() {
       await new Promise((go) => setTimeout(go, 400));
       const t0 = performance.now();
       const gaps = [];
+      const later = [];
+      const rise = (secs + 4.5) * 1000;
       const logo = document.querySelector(".ft-lake .k-logo");
       let flat = 0;
       let last = t0;
       await new Promise((done) => {
         const step = (now) => {
-          gaps.push(now - last);
+          (now - t0 < rise ? gaps : later).push(now - last);
           last = now;
           const t = Math.min(1, (now - t0) / 1000 / secs);
           if (t < 1) scrollTo(0, from + (max - from) * (secs < 1 ? 1 - (1 - t) ** 3 : t));
@@ -251,26 +231,31 @@ async function times() {
             logo.getBoundingClientRect().top < innerHeight
           )
             flat++;
-          if (now - t0 < (secs + 4.5) * 1000) requestAnimationFrame(step);
+          if (now - t0 < rise + 6000) requestAnimationFrame(step);
           else done();
         };
         requestAnimationFrame(step);
       });
-      const { sizes, waits } = window.__held;
+      const { sizes, waits, drawn } = window.__held;
       gaps.shift();
       const sorted = [...gaps].sort((a, b) => a - b);
       const at = (q) => Math.round(sorted[Math.floor(sorted.length * q)] * 10) / 10;
       return {
         lake: document.getElementById("ks").dataset.lake,
         pictures: gaps.length,
+        "the valley drawn, times a second": Math.round(
+          (drawn.filter((t) => t > t0 && t < t0 + rise).length * 1000) / rise
+        ),
         "half of them within ms": at(0.5),
         "95 in 100 within ms": at(0.95),
         "longest ms": at(0.9999),
         "over 25 ms": gaps.filter((g) => g > 25).length,
         "over 50 ms": gaps.filter((g) => g > 50).length,
-        "canvas or picture given a new size": sizes.filter((t) => t > t0).length,
-        "waited for the graphics card": waits.filter((t) => t > t0).length,
+        "canvas or picture given a new size": sizes.filter((t) => t > t0 && t < t0 + rise).length,
+        "waited for the graphics card": waits.filter((t) => t > t0 && t < t0 + rise).length,
         "pictures with the flat logo in view": flat,
+        "longest ms, once it stands": Math.round(Math.max(0, ...later) * 10) / 10,
+        "over 50 ms, once it stands": later.filter((g) => g > 50).length,
       };
     }, seconds);
     console.log(`\n${kind}${phone ? ", phone size" : ""}: ${name}`);

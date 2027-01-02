@@ -224,8 +224,9 @@
 }
 /* it steps aside while a question bar is in its corner on a small screen, so it never covers Send (ask/ask.ts) */
 @media (max-width: 1100px) {
-  .ks[data-ask-near] .theme.theme.theme {
-    visibility: hidden;
+  .ks[data-ask-near] .theme.theme.theme:not(:focus-visible) {
+    opacity: 0; /* not hidden outright: the keyboard would pass it by */
+    pointer-events: none;
   }
 }
 /* on a phone it slides off to the right while the page moves, and back to its place when the page rests (founder,
@@ -282,10 +283,21 @@
 .ks .hd .menu i {
   display: none;
 }
-/* between the phone's menu and a full computer width there is no room for every link on one line */
-@media (max-width: 1080px) {
-  .ks .hd .nl-wide {
-    display: none;
+/* between the phone's menu and a full computer width every link fits on one line when they stand closer */
+@media (min-width: 961px) and (max-width: 1080px) {
+  .ks.ks.lit .hd nav {
+    gap: 2px;
+    font-size: 16px;
+  }
+  .ks.ks.lit .hd nav a {
+    padding-inline: 10px;
+  }
+  .ks.ks.lit .hd .nl::after {
+    left: 10px;
+    right: 10px;
+  }
+  .ks.ks.lit .hd .cta {
+    padding-inline: 18px;
   }
 }
 @media (max-width: 960px) {

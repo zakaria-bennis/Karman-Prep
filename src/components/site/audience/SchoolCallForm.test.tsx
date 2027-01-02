@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const send = vi.hoisted(() => vi.fn());
@@ -20,6 +20,7 @@ function fillStepOne() {
 
 beforeEach(() => {
   send.mockReset();
+  sessionStorage.clear();
   render(<SchoolCallForm heading="Book a call" />);
 });
 
@@ -117,5 +118,25 @@ describe("SchoolCallForm", () => {
     });
     expect(screen.getByText(/Step 1 of 2/).closest("fieldset")?.hidden).toBe(false);
     expect(document.activeElement).toBe(field(/school name/i));
+  });
+
+  it("keeps what was typed through a reload, and forgets it once sent", async () => {
+    send.mockResolvedValue({ ok: true });
+    fillStepOne();
+    fireEvent.click(next());
+    fireEvent.change(field(/your name/i), { target: { value: "Dana Reyes" } });
+    fireEvent.change(field(/work email/i), { target: { value: "dana@lakeview.org" } });
+    cleanup();
+    render(<SchoolCallForm heading="Book a call" />);
+    expect(field(/school name/i).value).toBe("Lakeview High");
+    fireEvent.click(next());
+    expect(screen.getByText(/Step 2 of 2/)).toBeTruthy();
+    expect(field(/work email/i).value).toBe("dana@lakeview.org");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /book the call/i }));
+    });
+    cleanup();
+    render(<SchoolCallForm heading="Book a call" />);
+    expect(field(/school name/i).value).toBe("");
   });
 });

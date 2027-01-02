@@ -15,7 +15,8 @@ const scene = vi.hoisted(() => ({
     this.days.push(m.day);
     this.times.push(m.time);
   },
-  size(w: number, h: number) {
+  line: { full: () => false, add() {} },
+  size([w, h]: number[]) {
     if (this.canvas) Object.assign(this.canvas, { width: w, height: h });
     this.sizes.push(w * h);
   },
@@ -30,6 +31,7 @@ import { SKY_TURN } from "@/lib/themes/sky-turn";
 import { Flight } from "./engine";
 
 let dark = false;
+let still = false;
 let ready: ReturnType<typeof vi.fn<() => void>>;
 let lost: ReturnType<typeof vi.fn<() => void>>;
 let canvas: HTMLCanvasElement;
@@ -47,13 +49,13 @@ beforeEach(async () => {
   scene.times = [];
   scene.sizes = [];
   scene.canvas = null;
-  dark = false;
+  dark = still = false;
   ready = vi.fn();
   lost = vi.fn();
   canvas = document.createElement("canvas");
   document.body.append(canvas);
   flight = new Flight(canvas, {
-    still: () => false,
+    still: () => still,
     night: () => dark,
     onReady: ready,
     onLost: lost,
@@ -125,6 +127,44 @@ it("says so when the graphics card takes the picture away, draws nothing, and co
   run(100);
   expect(scene.days.length).toBeGreaterThan(before);
   expect(ready).toHaveBeenCalledTimes(2);
+});
+
+it("slows down and ends in the one picture chosen for resting when motion is held, and sets off from it again", () => {
+  run(2000);
+  still = true;
+  flight.wake();
+  const from = scene.times.length;
+  run(1200);
+  const slowing = scene.times.slice(from);
+  const steps = slowing.slice(1).map((t, i) => t - slowing[i]);
+  /* not one leap on the way, and each step about as short as the one before or shorter */
+  expect(slowing.length).toBeGreaterThan(20);
+  expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+  expect(steps.at(-1)!).toBeLessThan(steps[1] * 0.3);
+  run(1500);
+  expect(scene.times.at(-1)).toBe(40);
+  const held = scene.times.length;
+  run(3000);
+  expect(scene.times.length).toBe(held);
+
+  still = false;
+  flight.wake();
+  run(1800);
+  const going = scene.times.slice(held);
+  expect(going[0]).toBeGreaterThanOrEqual(40);
+  expect(going[0]).toBeLessThan(40.02);
+  expect(going.at(-1)!).toBeGreaterThan(40.5);
+  for (let i = 1; i < going.length; i++) expect(going[i] - going[i - 1]).toBeLessThan(0.07);
+});
+
+it("shows the resting picture at once to someone who asked for less motion beforehand", async () => {
+  flight.dispose();
+  still = true;
+  scene.times = [];
+  flight = new Flight(canvas, { still: () => still, night: () => dark, rest: 0 });
+  await flight.start();
+  run(100);
+  expect(scene.times).toEqual([40]);
 });
 
 /** A phone: a canvas with a size, and a page three screens long under a finger. */
