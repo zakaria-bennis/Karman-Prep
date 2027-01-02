@@ -61,6 +61,7 @@ import { ClassStep } from "./_steps/ClassStep";
 import { NO_CLASS, type Classes } from "@/lib/study-plan/classes";
 import { ScoreWheel } from "./_steps/ScoreWheel";
 import { StepFrame } from "./_steps/StepFrame";
+import { sayStudent } from "./_steps/say-student";
 import { useBackKey } from "./_steps/use-back-key";
 import { AccountStep } from "./_steps/AccountStep";
 import { LEVEL_CHECK, useLevelCheckAhead } from "@/components/level-check/ahead";
@@ -102,6 +103,7 @@ export function monthsOf(dates: string[]): [string, string][] {
 
 export default function OnboardingClient({
   who = null,
+  link = null,
   parentAccount = false,
   satDates,
   signedIn,
@@ -124,6 +126,8 @@ export default function OnboardingClient({
   satDates: string[];
   /** Who this is, when we already know (a parent account, or a link that says so): then never asked. */
   who?: Role | null;
+  /** The class's or tutor's link that asked first: the answer goes back to it (lib/onboarding/link-back.ts). */
+  link?: string | null;
   /** A parent's account nothing hangs on yet: "I'm the student" makes it a student's again. */
   parentAccount?: boolean;
   /** The line for a tutor and a school, under the welcome's two cards (OtherWays.tsx). */
@@ -168,6 +172,9 @@ export default function OnboardingClient({
   const [parentBusy, startParent] = useTransition();
   // a choice was just tapped and the flow is about to move on
   const [picking, setPicking] = useState(false);
+  const onItsWay = useRef(0);
+  /** Back was pressed before the tap had moved the flow on. */
+  const undone = useRef(false);
   // an answer lights up only in the moment it is tapped: coming back to a question, nothing is
   // picked for the visitor (founder, 2026-11-25)
   const lit = picking || parentBusy;
@@ -365,12 +372,19 @@ export default function OnboardingClient({
     while (told.includes(STEPS[to])) to += 1;
     return to;
   };
+  const onTo = (to: number) => (link ? window.location.assign(link) : move(to));
   const be = (who: Role, to: number) =>
     startParent(async () => {
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(to);
       await becoming.current;
-      if (who === "student" && !isParent.current) return move(to);
+      if (who === "student" && !isParent.current) {
+        // Kept on the account at once, so no other page asks again; nothing waits for it. Not a server action: while
+        // one is on its way Next holds the page's history, and the browser's Back lost the question before
+        becoming.current = sayStudent();
+        if (link) await becoming.current;
+        return undone.current ? undefined : onTo(to);
+      }
       // a request that never reached the server fails like a refused one, not with the error screen
       const ask = who === "parent" ? startParentAccountAction : startStudentAccountAction;
       const result = await ask().catch(() => ({ error: RESERVE.errors.server }));
@@ -384,15 +398,26 @@ export default function OnboardingClient({
         return;
       }
       setGiven((isParent.current = who === "parent"));
-      move(to);
+      // Back was pressed meanwhile: the question stays, and the other card turns the account round
+      if (!undone.current) onTo(to);
     });
   /** A tapped choice: it shows as picked for a moment, then the flow moves on. */
-  const pick = (apply: () => void, who?: Role) => {
+  const pick = (apply: () => void, who?: Role, to = step + 1) => {
     if (picking || parentBusy) return;
     apply();
     setBad("");
     setPicking(true);
-    window.setTimeout(() => (who ? be(who, step + 1) : move(onward())), 200);
+    undone.current = false;
+    onItsWay.current = window.setTimeout(() => (who ? be(who, to) : move(onward())), 200);
+  };
+  /** Back, in the moment between a tap and the next question: the tap is taken back, and the question stays. */
+  const unpick = () => {
+    window.clearTimeout(onItsWay.current);
+    undone.current = true;
+    setPicking(false);
+    if (at !== "hello" && at !== "role") return;
+    setRole(null);
+    setSure(who !== null);
   };
   function next() {
     if (!answered[at]) return;
@@ -419,8 +444,8 @@ export default function OnboardingClient({
   };
   useBackKey({
     ready,
-    depth: landing || made ? 0 : step + (account ? 1 : 0),
-    onBack: account ? closeAccount : back,
+    depth: landing || made ? 0 : step + (account || lit ? 1 : 0),
+    onBack: account ? closeAccount : lit ? unpick : back,
   });
 
   /** Signed in: opens the plan's next step. Signed out: the answers are already kept, so the account
@@ -632,17 +657,18 @@ export default function OnboardingClient({
                         role="radio"
                         aria-checked={lit && role === r}
                         key={r}
-                        onClick={() => {
-                          if (picking || parentBusy) return;
-                          setRole(r);
-                          setSure(true);
-                          setChose(true);
-                          setBad("");
-                          setPicking(true);
-                          const to = STEPS.indexOf("month");
-                          // the tap is the answer: the first question follows by itself
-                          window.setTimeout(() => be(r, to), 200);
-                        }}
+                        // the tap is the answer: the first question follows by itself
+                        onClick={() =>
+                          pick(
+                            () => {
+                              setRole(r);
+                              setSure(true);
+                              setChose(true);
+                            },
+                            r,
+                            STEPS.indexOf("month")
+                          )
+                        }
                       >
                         {r === "parent" ? <ParentPicture /> : <StudentPicture />}
                         <b>{W.role[r][0]}</b>

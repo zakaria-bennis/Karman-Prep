@@ -9,7 +9,11 @@ import { readFileSync } from "node:fs";
 const saveAnswers = vi.fn(async (_: unknown) => ({ ok: true }));
 vi.mock("./answers-action", () => ({ saveAnswersAction: (a: unknown) => saveAnswers(a) }));
 const asParent = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ ok: true })));
-vi.mock("./parent-action", () => ({ startParentAccountAction: asParent }));
+const asStudent = vi.hoisted(() => vi.fn(async (): Promise<unknown> => ({ ok: true })));
+vi.mock("./parent-action", () => ({
+  startParentAccountAction: asParent,
+  startStudentAccountAction: asStudent,
+}));
 vi.mock("@/lib/analytics/client", () => ({ track: vi.fn() }));
 vi.mock("@/components/site/reserve/RolePictures", () => ({
   ParentPicture: () => null,
@@ -98,6 +102,7 @@ beforeEach(() => {
   router.prefetch.mockClear();
   startCheck.mockReset().mockResolvedValue({ ok: true, value: { id: "r1", completedAt: null } });
   fetched.mockClear();
+  asParent.mockClear();
   vi.stubGlobal("fetch", fetched);
   // jsdom cannot change pages: where the flow tries to go is written down instead
   vi.stubGlobal("location", {
@@ -223,6 +228,52 @@ describe("back signed in, the account just made", () => {
     render(<OnboardingClient satDates={["2027-03-13"]} signedIn saved call={call} />);
     expect(await screen.findByRole("button", { name: "Find my score" })).toBeInTheDocument();
     expect(went).toEqual([]);
+  });
+});
+
+describe("a new account asked who it is for", () => {
+  const said = () => fetched.mock.calls.filter(([, o]) => String(o?.body).includes("begun"));
+  const card = (name: RegExp) => screen.findByRole("radio", { name });
+  const back = () => act(() => void window.dispatchEvent(new PopStateEvent("popstate")));
+
+  it("is a student's from that answer on, so no other page asks again", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    const mine = await card(/I'm the student/);
+    expect(said()).toHaveLength(0);
+    fireEvent.click(mine);
+    await waitFor(() => expect(said()).toHaveLength(1));
+    expect(asParent).not.toHaveBeenCalled();
+  });
+
+  it.each([/I'm the student/, /I'm a parent/])(
+    "goes back to the link that asked: %s",
+    async (who) => {
+      const link = "/join/class?code=MATH7";
+      render(<OnboardingClient satDates={["2027-03-13"]} signedIn link={link} call={call} />);
+      fireEvent.click(await card(who));
+      await waitFor(() => expect(went).toEqual([link]));
+    }
+  );
+
+  it("is asked still after Back, pressed before the next question came", async () => {
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    fireEvent.click(await card(/I'm the student/));
+    back();
+    await new Promise((r) => setTimeout(r, 350));
+    expect(said()).toHaveLength(0);
+    expect(await card(/I'm a parent/)).toBeInTheDocument();
+  });
+
+  it("stays at the question when Back is pressed while the account becomes a parent's", async () => {
+    let done = (_: unknown) => {};
+    asParent.mockImplementationOnce(() => new Promise((r) => (done = r)));
+    render(<OnboardingClient satDates={["2027-03-13"]} signedIn call={call} />);
+    fireEvent.click(await card(/I'm a parent/));
+    await waitFor(() => expect(asParent).toHaveBeenCalled());
+    back();
+    await act(async () => done({ ok: true }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(await card(/I'm the student/)).toBeInTheDocument();
   });
 });
 

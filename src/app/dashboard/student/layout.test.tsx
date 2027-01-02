@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
     throw new Error(`redirect:${path}`);
   },
 }));
+import { ensureUserRow } from "@/lib/auth/ensure-user";
 import ViewAsBanner from "@/components/admin/ViewAsBanner";
 import { QuizTold } from "./_portal/QuizTold";
 import { StudentModeScript } from "./_portal/StudentModeScript";
@@ -69,6 +70,18 @@ describe("student portal boundary", () => {
     await expect(StudentDashboardLayout({ children: "student" })).rejects.toThrow(
       "redirect:/auth/sign-in"
     );
+  });
+  it("asks a new account who it is for, and makes it nobody's student unasked", async () => {
+    mock.user.mockResolvedValue({ data: null });
+    mock.plan.mockResolvedValue({ planId: "free", sources: [] });
+    await expect(StudentDashboardLayout({ children: "student" })).rejects.toThrow(
+      "redirect:/onboarding"
+    );
+    expect(ensureUserRow).not.toHaveBeenCalled();
+    // one that has paid for a plan is in, and has a record from now on
+    mock.plan.mockResolvedValue({ planId: "pro", sources: [{ kind: "purchase" }] });
+    await expect(StudentDashboardLayout({ children: "student" })).resolves.toMatchObject(LETS_IN);
+    expect(ensureUserRow).toHaveBeenCalledWith("synthetic");
   });
   it("lets a free account straight in, with no questionnaire", async () => {
     mock.user.mockResolvedValue({ data: { role: "student", onboarding_completed_at: null } });

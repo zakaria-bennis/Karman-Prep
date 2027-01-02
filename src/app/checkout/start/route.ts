@@ -18,6 +18,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { visitorOrigin } from "@/lib/checkout/origin";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { ensureUserRow } from "@/lib/auth/ensure-user";
+import { TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { NO_EMAIL, startCheckout } from "@/lib/integrations/stripe/start-checkout";
 
 /** Only these query values pass through; startCheckout validates them again. */
@@ -59,6 +61,8 @@ export async function GET(req: NextRequest) {
     const result = await startCheckout(userId, input);
     // Stripe's page, or our own payment page (a path on this site)
     if (result.ok) {
+      // a plan goes on a student's account: a new one is that from here, so the portal opens after the payment
+      if (input.plan !== TUTOR_AFFILIATE_PLAN.id) await ensureUserRow(userId);
       const to = new URL(result.url, origin);
       // back from a bank payment that failed: the new payment page says so (checkout/pay)
       if (searchParams.get("retry") === "bank" && to.origin === origin)

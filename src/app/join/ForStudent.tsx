@@ -19,6 +19,12 @@ export async function notStudent(
   return role === "tutor" || role === "affiliate_tutor" ? { who: "tutor", clerkId } : null;
 }
 
+/** A new account with no record yet: it is asked who it is for before anything takes it for a student's. */
+export async function unasked(userId: string): Promise<boolean> {
+  const { clerkId } = await resolveEffectiveClerkId(userId);
+  return (await resolveEffectiveRole(clerkId)) === null;
+}
+
 export function ForStudent({
   who,
   own = false,

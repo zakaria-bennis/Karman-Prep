@@ -5,11 +5,16 @@ import { expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ view: {} as unknown, family: false }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => ({ userId: "user_kai" }) }));
-vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: vi.fn() }));
+const made = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth/ensure-user", () => ({ ensureUserRow: made }));
+vi.mock("@/lib/reserve/buyer", () => ({
+  reserveProfile: async () => ({ email: "new@example.com" }),
+}));
 vi.mock("@/lib/supabase/queries/admin", () => ({
   resolveEffectiveClerkId: async (clerkId: string) => ({ clerkId }),
 }));
-const me = { id: "kai", role: "student", first_name: null, email: "kai@example.com" };
+const kai = { id: "kai", role: "student", first_name: null, email: "kai@example.com" };
+let me: typeof kai | null = kai;
 vi.mock("@/lib/school/db", () => ({
   untypedAdmin: () => ({
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: me }) }) }) }),
@@ -54,4 +59,13 @@ it("says who the link is for, also to a brother or sister already connected", as
 it("says nothing of it when no name was typed, or once the link is over", async () => {
   for (const view of [open(null), { state: "used" }, { state: "expired", parentId: "mom" }])
     expect(await shown(view)).not.toContain("This link is for");
+});
+
+it("shows a new account the invite, and makes it nobody's student by looking", async () => {
+  me = null;
+  const page = await shown(open("Lea"));
+  me = kai;
+  expect(page).toContain("Connect");
+  expect(page).toContain("signed in as new@example.com");
+  expect(made).not.toHaveBeenCalled();
 });

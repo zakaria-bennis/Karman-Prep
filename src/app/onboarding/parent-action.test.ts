@@ -22,6 +22,9 @@ vi.mock("@/lib/parent/account", () => ({
   },
 }));
 
+vi.mock("@/lib/auth/ensure-user", () => ({
+  ensureUserRow: async (clerkId: string) => void s.became.push(`record:${clerkId}`),
+}));
 vi.mock("@/lib/parent/back-to-student", () => ({
   becomeStudent: async (clerkId: string) => {
     s.became.push(`student:${clerkId}`);
@@ -34,9 +37,12 @@ import { startParentAccountAction, startStudentAccountAction } from "./parent-ac
 describe("startStudentAccountAction", () => {
   it("takes the wrong card back, says so when it is too late, and is refused while viewing", async () => {
     expect(await startStudentAccountAction()).toEqual({ ok: true });
+    // a new account has no record until this answer
+    expect(s.became).toEqual(["record:admin_real", "student:admin_real"]);
+    s.became = [];
     s.unused = false;
     expect(await startStudentAccountAction()).toHaveProperty("error");
-    expect(s.became).toEqual(["student:admin_real", "student:admin_real"]);
+    expect(s.became).toEqual(["record:admin_real", "student:admin_real"]);
     s.viewing = true;
     expect(await startStudentAccountAction()).toHaveProperty("error");
     expect(s.became).toHaveLength(2);
