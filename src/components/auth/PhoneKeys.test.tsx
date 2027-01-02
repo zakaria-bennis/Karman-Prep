@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { PhoneKeys, toView } from "./PhoneKeys";
+import { PhoneKeys } from "./PhoneKeys";
+import { toView } from "./watch-keys";
 
 const view = Object.assign(new EventTarget(), {
   height: 540,
@@ -35,7 +36,7 @@ it("scrolls only as far as the field and its button need", () => {
   expect(toView(-40, 60, 12, 258)).toBe(-52);
 });
 
-it("names the return key, and marks the page only while the keyboard is up over a field", () => {
+it("names the return key, and marks the page only while the keyboard is up over a field", async () => {
   const { container, unmount } = render(
     <>
       <PhoneKeys />
@@ -54,6 +55,11 @@ it("names the return key, and marks the page only while the keyboard is up over 
     });
   // jsdom gives nothing a size: every field counts as drawn here
   for (const el of [email, password]) el.getClientRects = () => [1] as unknown as DOMRectList;
+
+  // tapped before the watching had loaded: it is taken up all the same
+  act(() => email.focus());
+  await vi.waitFor(() => expect(email.enterKeyHint).toBe("next"));
+  act(() => email.blur());
 
   keys(270);
   expect(document.documentElement.dataset.keys).toBeUndefined();
