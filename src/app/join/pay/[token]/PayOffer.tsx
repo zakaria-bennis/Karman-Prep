@@ -46,6 +46,28 @@ export interface OfferProps {
   legal: { href: string; label: string }[];
 }
 
+type Part = React.ReactNode;
+
+/** The page's six parts in order. On a wide screen what it is stands beside what it costs (pay.module.css); before
+ *  that the two boxes are not there at all, and every part follows the last. */
+function Page({ children }: { children: [Part, Part, Part, Part, Part, Part] }) {
+  const [head, offer, guarantee, price, button, legal] = children;
+  return (
+    <main className={styles.page}>
+      {head}
+      <div className={styles.what}>
+        {offer}
+        {guarantee}
+      </div>
+      <div className={styles.cost}>
+        {price}
+        {button}
+      </div>
+      {legal}
+    </main>
+  );
+}
+
 const TICK = (
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
     <circle cx="12" cy="12" r="10" />
@@ -75,7 +97,7 @@ export default function PayOffer({
 
   return (
     <LinkFrame>
-      <main className={styles.page}>
+      <Page>
         <header className={styles.head}>
           <a href="/" aria-label="Karman Prep">
             <KarmanLogo tone="portal" className={styles.logo} />
@@ -179,7 +201,7 @@ export default function PayOffer({
             </a>
           ))}
         </footer>
-      </main>
+      </Page>
     </LinkFrame>
   );
 }

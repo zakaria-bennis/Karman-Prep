@@ -234,10 +234,11 @@ function Preview({
       close.current();
     };
     const away = (e: Event) => {
-      const on = e.target as Node;
-      if (panel.current?.contains(on)) return;
+      // a resize comes from the window, which is in no piece of the page
+      const on = e.target instanceof Node ? e.target : null;
+      if (on && panel.current?.contains(on)) return;
       // its own button answers for itself
-      if (e.type === "pointerdown" && row.contains(on)) return;
+      if (on && e.type === "pointerdown" && row.contains(on)) return;
       close.current();
     };
     document.addEventListener("keydown", key, true);

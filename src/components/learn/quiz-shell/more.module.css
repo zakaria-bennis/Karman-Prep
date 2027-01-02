@@ -322,3 +322,38 @@
   line-height: 1.5;
   text-align: center;
 }
+/* On a phone the menu lies over the question itself: it is as wide as the page, so no slice of a line shows beside
+   it, and its glass is solid, so no word is read through it. */
+@media (max-width: 699.98px) {
+  .menu[class][class] {
+    width: min(480px, calc(100vw - 24px));
+    background-color: var(--quiz-bg);
+  }
+  /* Report a problem: a fingertip for each reason, all of it on one left edge, and Send always in sight */
+  .reasons {
+    gap: 8px;
+    margin: 6px 8px 12px;
+  }
+  .reason {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 12px;
+  }
+  .text {
+    width: calc(100% - 16px);
+    height: 64px;
+    margin: 0 8px;
+    font-size: 1rem;
+    resize: none;
+  }
+  .actions {
+    position: sticky;
+    bottom: -8px;
+    gap: 8px;
+    margin: 4px -8px -8px;
+    padding: 8px 16px 12px;
+    background:
+      linear-gradient(var(--quiz-sheet), var(--quiz-sheet)),
+      linear-gradient(var(--quiz-sheet), var(--quiz-sheet)) var(--quiz-bg);
+  }
+}

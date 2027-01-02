@@ -107,7 +107,7 @@ export function Quiz() {
         </Row>
         <button
           type="button"
-          className={styles.fold}
+          className={`${styles.fold} ${styles.forKeys}`}
           aria-expanded={keys}
           onClick={() => setKeys(!keys)}
         >

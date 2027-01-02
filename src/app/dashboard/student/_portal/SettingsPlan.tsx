@@ -132,6 +132,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   // one with Private hours of their own tops them up here, whoever gives them Karman
   const sellsHours = sells || planId.startsWith("private");
   const line = state ? planStateLine(state) : null;
+  // what stands under the plan waits for the plan: drawn at once, it was pushed down the page as the rest came in
+  const [billed, setBilled] = useState(false);
+  const whole = !real || !!problem || (!!state && (!state.renewing || billed));
   // the founder's Cohort sentence asks for a call: said first, above the card, and the call is a row
   // on the card's glass (it reads on any sky), only with that sentence. Every other notice keeps its
   // place below.
@@ -189,7 +192,13 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state?.renewing ? (
         // Karman's own billing page holds the plan, its next payment, card, receipts and cancel;
         // the Plan card stands in while it loads, or if Stripe's side cannot be read
-        <OwnBilling real={!!real} dark={dark} fallback={planCard} extra={wayOn} />
+        <OwnBilling
+          real={!!real}
+          dark={dark}
+          fallback={planCard}
+          extra={wayOn}
+          onRead={() => setBilled(true)}
+        />
       ) : (
         planCard
       )}
@@ -229,7 +238,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
           other way in (founder, 2026-12-02). Each package adds its hours to what is left. A Cohort
           student cannot buy them (founder, 2026-12-02), so sees none of this: the server's own check
           (cohort-now.ts) decides, so the offer and checkout agree. */}
-      {!state?.testing &&
+      {whole &&
+        !state?.testing &&
         sellsHours &&
         (real ? state?.hoursOffered === true : planId !== "cohort") && (
           <Group title="Private hours">
@@ -279,7 +289,8 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {said && !saidFirst && <Say tone="problem">{said}</Say>}
 
       {/* nothing to bill and no receipt to ask for on the Free plan */}
-      {state &&
+      {whole &&
+        state &&
         (state.hasBilling ||
           !!state.receipts?.length ||
           // the Pro a school or a tutor gives has no bill of theirs
@@ -317,7 +328,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
         )}
 
       {/* report a problem, contact support, delete my account: for every student, on every plan */}
-      <Help />
+      {whole && <Help />}
     </>
   );
 }

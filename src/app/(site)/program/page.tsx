@@ -58,7 +58,7 @@ export default async function ProgramPage() {
   await liveWords();
   const cohorts = openPrograms(new Date());
   return (
-    <SitePage kind="lit" next="program" className={`${litFonts} ${fraunces.variable}`}>
+    <SitePage kind="lit" next="program" className={`sells ${litFonts} ${fraunces.variable}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(course(cohorts[0]))} />
       <ProgramSections cohorts={cohorts} />
     </SitePage>

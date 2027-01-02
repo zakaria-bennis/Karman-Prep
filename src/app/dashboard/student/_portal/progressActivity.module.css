@@ -594,17 +594,23 @@
 
 /* a phone: the six and the streak under them fit one screen */
 @media (max-width: 599px) {
+  .stats {
+    gap: 8px;
+  }
+
   .stat {
+    grid-template-rows: auto auto auto 26px;
     padding: 6px 8px;
   }
 
   .tick {
-    min-height: 14px;
+    min-height: 0;
     line-height: 14px;
   }
 
   .value {
     font-size: 24px;
+    white-space: normal;
   }
 }
 
@@ -639,6 +645,11 @@
 
   .grid {
     gap: 4px;
+  }
+
+  .day {
+    aspect-ratio: auto;
+    height: 44px;
   }
 
   .detail {
@@ -679,11 +690,22 @@
   }
 
   .calendar header button[aria-label] {
-    width: 36px;
+    width: 40px;
+  }
+
+  .stats {
+    padding: 8px;
+  }
+
+  .stats .cells {
+    gap: 6px;
+  }
+
+  .stat {
+    padding: 6px 4px;
   }
 
   .name {
-    font-size: 12px;
     letter-spacing: -0.01em;
   }
 
@@ -695,6 +717,6 @@
   .value small,
   .stats[data-beside] .value small {
     margin-left: 0;
-    font-size: 11.5px;
+    letter-spacing: -0.02em;
   }
 }

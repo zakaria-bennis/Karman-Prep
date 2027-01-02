@@ -13,6 +13,7 @@ import { seatOpening } from "@/lib/plans/cohort-deposits";
 import { opensWhen } from "@/lib/plans/opening-words";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
+import "@/app/onboarding/wide.css";
 
 export const metadata = {
   title: { absolute: "Karman Prep: Your seat" },

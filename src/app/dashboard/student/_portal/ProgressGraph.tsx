@@ -408,6 +408,7 @@ export function Graph({
                   runs through the words */}
               <text
                 className={styles.goalName}
+                data-crowded={!spot || undefined}
                 x={goalAtStart ? pad.left + 4 : width - pad.right}
                 y={y(goal.value) + (goalBelow && y(goal.value) + 24 < floor ? 17 : -7)}
                 textAnchor={goalAtStart ? "start" : "end"}

@@ -135,7 +135,8 @@ export function SkillLesson({
     };
   }, [id]);
 
-  if (now?.id !== id) return <div className={s.waiting} aria-busy="true" />;
+  if (now?.id !== id)
+    return <div className={s.waiting} data-under={underFilm || undefined} aria-busy="true" />;
   if (now.failed || failed)
     return <Say tone="problem">This didn&rsquo;t load. Try again in a moment.</Say>;
   const { data, play } = now;
