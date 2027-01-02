@@ -382,6 +382,43 @@ describe("a module handed in on another device while it is open here", () => {
     }
   });
 
+  // one device on a bad line: Submit arrived, its reply did not, and the student answered on
+  it("names no other device when this page's own Submit got no reply", async () => {
+    const said =
+      "Section 1, Module 1 was already submitted. 1 answer on this device came after that and does not count. The clock of the next module is running.";
+    const next = {
+      ...moduleAt("2026-12-12T15:21:00.000Z", "rw2"),
+      ended: { rw1: "2026-12-12T15:15:00.000Z" },
+    };
+    const before = { questionId: "a", answer: "B", answeredAt: "2026-12-12T15:10:00.000Z" };
+    const after = { questionId: "b", answer: "C", answeredAt: "2026-12-12T15:16:00.000Z" };
+    const unheard = async () => {
+      n += 1; // a page opened anew
+      show(open("2026-12-12T15:32:00.000Z"));
+      sendSubmit.mockRejectedValueOnce(new Error("Failed to fetch"));
+      await act(async () => void (await submit.run(false, [before]).catch(() => undefined)));
+      expect(screen.queryByRole("alert")).toBeNull();
+      actions.actionExamState.mockResolvedValue({ ok: true, value: next });
+    };
+    // the next answer is refused
+    await unheard();
+    actions.actionExamSave.mockResolvedValue(late);
+    await act(async () => void (await submit.save([before, after])));
+    expect(screen.getByRole("alert").textContent).toBe(said);
+    cleanup();
+    // or Submit is pressed again
+    await unheard();
+    sendSubmit.mockResolvedValue({ ok: true, value: next });
+    await act(async () => void (await submit.run(false, [before, after])));
+    expect(screen.getByRole("alert").textContent).toBe(said);
+    cleanup();
+    // nothing answered since: nothing to say
+    await unheard();
+    await act(async () => void (await submit.save([before])));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText(/^module rw2/)).toBeTruthy();
+  });
+
   it("never says so of the module this page sent in itself", async () => {
     show(open("2026-12-12T15:32:00.000Z"));
     sendSubmit.mockResolvedValue({ ok: true, value: moduleAt(LATER, "rw2") });

@@ -121,14 +121,23 @@ export function ExamFlow({
 
   // A module handed in on another device while it is open here. The next one is never put in its place under the
   // student's finger (an answer meant for the old question landed on the new one): it is said first.
-  const [elsewhere, setElsewhere] = useState<{ title: string; lost: number } | null>(null);
+  const [elsewhere, setElsewhere] = useState<{
+    title: string;
+    lost: number;
+    /** It may have been this page's own Submit, whose reply was lost. */
+    own?: boolean;
+  } | null>(null);
   /** When each answer Karman has from this page was given, by its module. */
   const saved = useRef<{ key: string; at: Record<string, string | null | undefined> } | null>(null);
   /** The module this page has sent in itself. A save still under way then is refused on a slow line: that is no
    *  other device (blind test, 2027-01-01: a student with one tab was told so). */
   const sentIn = useRef<string | null>(null);
-  /** What it sent in with that module by a press of Submit. */
+  /** What it sent in with that module. */
   const sentWith = useRef<readonly ExamAnswerInput[]>([]);
+  /** It was sent because its time was up. */
+  const byClock = useRef(false);
+  /** The module whose Submit got no reply: it may have arrived all the same. */
+  const unheard = useRef<string | null>(null);
   const shown = useRef(placeOf(view));
   useEffect(() => void (shown.current = placeOf(view)));
   /** The server takes no more answers for the module on screen: on to where the exam is now. */
@@ -198,13 +207,13 @@ export function ExamFlow({
   const moveTo = (next: SittingView) => {
     // Submit pressed, and the module had been handed in elsewhere before these answers were given: they were gone
     // without a word (blind test, 2027-01-02)
-    if (view?.stage === "module" && sentIn.current === view.module.key) {
+    if (view?.stage === "module" && sentIn.current === view.module.key && !byClock.current) {
       const { key, title } = view.module;
       const had = saved.current?.key === key ? saved.current.at : {};
       const lost = next.ended?.[key] ? uncounted(view, sentWith.current, had, next) : 0;
       if (lost) {
         forgetOnDevice(`${view.sittingId}:${key}`);
-        setElsewhere({ title, lost });
+        setElsewhere({ title, lost, own: unheard.current === key });
         return setView(next);
       }
     }
@@ -284,7 +293,9 @@ export function ExamFlow({
       <FlowStage back={BACK}>
         <section className={`${s.pane} ${s.narrow} ${s.center}`}>
           <p className={s.lead} role="alert">
-            You submitted {elsewhere.title} on another page or device.
+            {elsewhere.own
+              ? `${elsewhere.title} was already submitted.`
+              : `You submitted ${elsewhere.title} on another page or device.`}
             {lateWords(elsewhere.lost)}
             {view.stage === "module" && " The clock of the next module is running."}
           </p>
@@ -325,7 +336,12 @@ export function ExamFlow({
             if (outcome === "late") {
               const key = view.module.key;
               if (sentIn.current !== key) moveOn(view, answers);
-              else if (shown.current === key) await isIn(key);
+              else if (shown.current === key) {
+                // its Submit arrived and the reply did not: what was answered since then does not count, and
+                // went without a word (blind test, 2027-01-02)
+                if (unheard.current === key) sentWith.current = answers;
+                await isIn(key);
+              }
             }
             if (outcome === "saved")
               saved.current = {
@@ -347,11 +363,15 @@ export function ExamFlow({
           onAsk={() => isIn(view.module.key)}
           onSubmit={async (answers, timeUp, signal) => {
             sentIn.current = view.module.key;
-            sentWith.current = timeUp ? [] : answers;
+            sentWith.current = answers;
+            byClock.current = timeUp;
             const res = await sendSubmit(
               { sittingId: view.sittingId, module: view.module.key, answers, timeUp },
               signal
-            );
+            ).catch((e: unknown) => {
+              unheard.current = view.module.key;
+              throw e;
+            });
             if (res.ok) {
               moveTo(res.value);
               if (res.value.stage === "module" && res.value.module.key === view.module.key)
