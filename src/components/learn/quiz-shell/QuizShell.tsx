@@ -182,7 +182,7 @@ export function QuizShell(props: QuizShellProps) {
     reduced,
     closeCalculator: () => setCalcOpen(false),
   });
-  const { ref: body, panes } = usePanes(layout, asideTurn);
+  const { ref: body, panes } = usePanes(layout, asideTurn, q?.subject === "math");
   useCalculatorUnder(layout === "medium" && calcOpen, () => setCalcOpen(false));
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */

@@ -178,3 +178,8 @@
     opacity: 1;
   }
 }
+
+/* a caption of two lines breaks in the middle, and leaves no word alone */
+[data-quiz-shell]:not([data-layout="compact"]) figcaption {
+  text-wrap: balance;
+}

@@ -12,14 +12,25 @@ export const TWO_PANES_ROOM = 840;
 /** What the explanation leaves the question (quiz-shell.module.css, .area[data-aside] .frame). */
 const BESIDE_EXPLANATION = 0.6;
 
-export function panesFor(layout: QuizLayout, width: number | null, explained: boolean): QuizLayout {
+/** From this width a picture and a few words keep a pane each beside the explanation: they are short, and read calmer
+ *  there than one under the other. */
+const PICTURE_BESIDE_EXPLANATION = 1200;
+
+export function panesFor(
+  layout: QuizLayout,
+  width: number | null,
+  explained: boolean,
+  /** What stands beside the question is a picture, not a passage to read. */
+  picture = false
+): QuizLayout {
   if (layout !== "wide" || width === null) return layout;
+  if (explained && picture && width >= PICTURE_BESIDE_EXPLANATION) return "wide";
   const room = explained ? width * BESIDE_EXPLANATION : width;
   return room >= TWO_PANES_ROOM ? "wide" : "medium";
 }
 
 /** The layout the question's panes are drawn in, and the ref of the box they share. */
-export function usePanes(layout: QuizLayout, explained: boolean) {
+export function usePanes(layout: QuizLayout, explained: boolean, picture: boolean) {
   const [width, setWidth] = useState<number | null>(null);
   const ref = useCallback((box: HTMLElement | null) => {
     // older browsers and test pages have no ResizeObserver: there the layout alone decides
@@ -30,5 +41,5 @@ export function usePanes(layout: QuizLayout, explained: boolean) {
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
-  return { ref, panes: panesFor(layout, width, explained) };
+  return { ref, panes: panesFor(layout, width, explained, picture) };
 }
