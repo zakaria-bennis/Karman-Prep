@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addDailyBank } from "./support/daily-bank";
 import { asStudent, LOCAL_CI, rest, seedStudent } from "./support/own-student";
 
 // The main ways to practice, from the page they start on to their ending, on a laptop, an iPad and a phone:
@@ -137,10 +138,15 @@ test.describe("practice, from start to end", () => {
       };
 
       played("the Daily 10", async (page, student) => {
-        await page.goto("/dashboard/student");
-        await press(page, "Start the Daily 10");
-        await press(page, "Start Daily 10");
-        await answerAll(page, student, 10);
+        const takeOut = await addDailyBank();
+        try {
+          await page.goto("/dashboard/student");
+          await press(page, "Start the Daily 10");
+          await press(page, "Start Daily 10");
+          await answerAll(page, student, 10);
+        } finally {
+          await takeOut();
+        }
       });
 
       played("a skill set", async (page, student) => {
