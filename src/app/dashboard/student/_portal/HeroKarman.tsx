@@ -12,10 +12,14 @@ import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { Fox } from "@/components/portal/Fox";
 import { RESTING } from "@/components/portal/karman/face";
 import { useStill } from "@/lib/painting/useStill";
+import { slowLine } from "./slowLine";
 import styles from "./heroKarman.module.css";
 
 export const HERO_STILL = "/scenes/hero/karman-still.webp";
 export const HERO_FLIGHT = "/scenes/hero/karman-flight.webp";
+
+/** How long the page has the line to itself before the film is asked for. */
+export const FILM_AFTER_MS = 3000;
 
 /** Half of the mask, with its eyehole; the other half is this one turned over. */
 const HALF =
@@ -28,17 +32,22 @@ export function HeroKarman() {
   const [here, setHere] = useState(false);
   const [moving, setMoving] = useState(false);
   useEffect(() => {
-    if (!here || still) return;
-    // fetched and decoded out of sight, so the still gives way to it without a blink
+    // the film is 1.3 MB, six seconds of a slow phone's whole line: it is left out there
+    if (!here || still || slowLine()) return;
     let left = false;
-    const film = new Image();
-    film.src = HERO_FLIGHT;
-    film.decode().then(
-      () => !left && setMoving(true),
-      () => {} // it could not be had: he flies on as the still
-    );
+    // and it waits everywhere until the page has had its first seconds
+    const later = setTimeout(() => {
+      // fetched and decoded out of sight, so the still gives way to it without a blink
+      const film = new Image();
+      film.src = HERO_FLIGHT;
+      film.decode().then(
+        () => !left && setMoving(true),
+        () => {} // it could not be had: he flies on as the still
+      );
+    }, FILM_AFTER_MS);
     return () => {
       left = true;
+      clearTimeout(later);
     };
   }, [here, still]);
   return (

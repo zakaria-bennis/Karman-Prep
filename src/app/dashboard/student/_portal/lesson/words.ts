@@ -134,9 +134,9 @@ export function piecesOf(text: string): Piece[] {
   return out;
 }
 
-/** 0 to n-1 in an order that looks mixed and is always the same for the same text. Never the order they
- *  came in, when there are two or more. */
-export function mixed(n: number, seed: string): number[] {
+/** 0 to n-1 in an order that looks mixed and is always the same for the same text: the places of choices, of which the
+ *  first is right. Any order may come out. Never the order they came in would put the right one of two always second. */
+export function scattered(n: number, seed: string): number[] {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
   const next = () => {
@@ -149,6 +149,12 @@ export function mixed(n: number, seed: string): number[] {
     const j = Math.floor(next() * (i + 1));
     [out[i], out[j]] = [out[j], out[i]];
   }
+  return out;
+}
+
+/** The same for pieces that stand in the right order: never the order they came in, when there are two or more. */
+export function mixed(n: number, seed: string): number[] {
+  const out = scattered(n, seed);
   if (n > 1 && out.every((v, i) => v === i)) out.push(out.shift()!);
   return out;
 }

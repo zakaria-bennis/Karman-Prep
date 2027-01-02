@@ -163,6 +163,16 @@
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
 }
 
+/* a wrong one is crossed too: red and green alone look the same to some */
+.dots i:not([data-right]) {
+  background:
+    linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 8px 8px
+      no-repeat,
+    linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%) center / 8px 8px
+      no-repeat,
+    #c9402d;
+}
+
 .dots i[data-right] {
   background: #3dbf86;
 }

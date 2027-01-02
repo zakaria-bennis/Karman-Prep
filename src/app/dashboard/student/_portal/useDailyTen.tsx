@@ -24,5 +24,11 @@ export function useDailyTen() {
     if (dailyLocked(data)) return askUpgrade("questions");
     play({ kind: "daily" });
   };
-  return { layer, start };
+  // done today: it opens again to look back, and is not called a start
+  const word = data?.today.dailyDone
+    ? "See today\u2019s Daily 10"
+    : data?.begun?.daily
+      ? "Keep going with Daily 10"
+      : "Start Daily 10";
+  return { layer, start, word };
 }

@@ -9,9 +9,11 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { actionSatDates, actionSaveSatDates } from "@/lib/portal/sat-dates-actions";
+import DidntLoad from "./DidntLoad";
 import { usePortalData } from "./portalData";
 import { Group, Say } from "./settingsControls";
 import { dayName, designSatDates, satChecklist, setSetting, useSettings } from "./settingsStore";
+import kit from "@/components/portal-kit/kit.module.css";
 import own from "./satDates.module.css";
 
 type Said = { tone: "done" | "problem"; text: string } | null;
@@ -24,30 +26,55 @@ export function SatDates() {
   // how Pro follows the dates: the one move that is theirs, or how long it stays open and who can keep it going
   const [pro, setPro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The dates they chose before: until those are here nothing is drawn as not chosen, and a tick would save over them. */
+  const [read, setRead] = useState<"waits" | "failed" | "here">(real ? "waits" : "here");
+  const [reads, setReads] = useState(0);
   /** The dates as last ticked, while a save is under way: a tick made meanwhile is saved right after it. */
   const wanted = useRef<string[] | null>(null);
+  /** While the one move is theirs: the date a later one spends it from. The server says it, also while none is
+   *  ticked: after a refresh this page knew of no date, and the later one ticked then spent the move unasked. */
+  const from = useRef<string | null>(null);
+  const [ask, setAsk] = useState<{ day: string; next: string } | null>(null);
 
   useEffect(() => {
     if (!real) return;
     let live = true;
+    // a list already here stays when a later read fails
+    const unread = (was: typeof read) => (was === "here" ? was : "failed");
     actionSatDates({})
       .then((r) => {
         if (!live) return;
-        if (!r.ok) return setSaid({ tone: "problem", text: r.error });
+        if (!r.ok) return setRead(unread);
+        setRead("here");
         setChosen(r.chosen);
         setPro(r.pro);
+        from.current = r.movesFrom;
         setSetting("testDate", r.next);
       })
-      .catch(() => live && setSaid({ tone: "problem", text: "Your dates didn't load." }));
+      .catch(() => live && setRead(unread));
     return () => {
       live = false;
     };
-  }, [real]);
+  }, [real, reads]);
 
-  const list = satChecklist(real ? real.satDates : designSatDates(), chosen);
+  // a date of their own that College Board's list has not (a school's test day) keeps its row once it is taken off
+  const had = useRef(new Set<string>());
+  for (const day of chosen) had.current.add(day);
+  const list = satChecklist([...(real ? real.satDates : designSatDates()), ...had.current], chosen);
+
+  // the one later move Private students have is spent by a tap on a date, and nothing gives it back: said first
+  const tap = (day: string) => {
+    if (list.fixed.has(day)) return;
+    const now = wanted.current ?? chosen;
+    const then = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
+    const next = satChecklist(then, then).next;
+    if (next && from.current && next > from.current) return setAsk({ day, next });
+    void tick(day);
+  };
 
   const tick = async (day: string) => {
     if (list.fixed.has(day)) return;
+    setAsk(null);
     let was = chosen;
     const now = wanted.current ?? chosen;
     let next = now.includes(day) ? now.filter((d) => d !== day) : [...now, day];
@@ -70,6 +97,7 @@ export function SatDates() {
         }
         was = r.chosen;
         setPro(r.pro);
+        from.current = r.movesFrom;
         setSetting("testDate", r.next);
         if (wanted.current === next) return setChosen(r.chosen);
         next = wanted.current;
@@ -80,9 +108,21 @@ export function SatDates() {
     }
   };
 
+  if (read === "failed")
+    return (
+      <Group title="Test dates">
+        <DidntLoad
+          inline
+          onRetry={() => {
+            setRead("waits");
+            setReads((n) => n + 1);
+          }}
+        />
+      </Group>
+    );
   return (
     <Group title="Test dates">
-      <div className={own.list} aria-busy={busy || undefined}>
+      <div className={own.list} aria-busy={busy || read === "waits" || undefined}>
         {list.dates.map((day) => {
           const on = list.ticked.has(day);
           return (
@@ -90,8 +130,8 @@ export function SatDates() {
               <input
                 type="checkbox"
                 checked={on}
-                disabled={list.fixed.has(day)}
-                onChange={() => void tick(day)}
+                disabled={list.fixed.has(day) || read === "waits"}
+                onChange={() => tap(day)}
               />
               <span>{dayName(day)}</span>
               {day === list.next ? <em className={own.next}>Next</em> : <em />}
@@ -99,7 +139,21 @@ export function SatDates() {
           );
         })}
       </div>
-      {pro && <Say tone="note">{pro}</Say>}
+      {ask && (
+        <div className={own.ask} role="group" aria-label="Move your SAT date">
+          <p role="alert">
+            Moving to {dayName(ask.next)} uses your one move. After that, your tutor or Karman
+            support has to agree.
+          </p>
+          <button type="button" className={kit.go} onClick={() => void tick(ask.day)}>
+            Move my date
+          </button>
+          <button type="button" className={kit.quiet} onClick={() => setAsk(null)}>
+            Keep my date
+          </button>
+        </div>
+      )}
+      {pro && !ask && <Say tone="note">{pro}</Say>}
       {said && <Say tone={said.tone}>{said.text}</Say>}
     </Group>
   );

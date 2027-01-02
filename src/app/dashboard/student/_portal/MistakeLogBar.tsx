@@ -18,6 +18,7 @@ import {
 } from "./mistakeLogData";
 import styles from "./mistakeLogBar.module.css";
 import { SECTIONS, SKILLS, type Section } from "./skills72";
+import { usesKeys } from "./keepFocus";
 
 export type Filter = { span: Span; shown: Shown; sift: Sift };
 
@@ -171,6 +172,18 @@ export function MistakeLogBar({
     if (!open) return;
     // Escape closes the menu and goes no further, so it does not also close what is open beside it
     const key = (e: KeyboardEvent) => {
+      // the arrows go through the open menu's choices, from its button too
+      const way = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      const pop = root.current?.querySelector("[data-popover]");
+      if (way && pop && root.current?.contains(document.activeElement)) {
+        e.preventDefault();
+        const all = [...pop.querySelectorAll<HTMLElement>("button")];
+        const at = all.indexOf(document.activeElement as HTMLElement);
+        all[
+          at < 0 ? (way > 0 ? 0 : all.length - 1) : (at + way + all.length) % all.length
+        ]?.focus();
+        return;
+      }
       if (e.key !== "Escape") return;
       e.stopPropagation();
       setOpen(null);
@@ -243,6 +256,9 @@ export function MistakeLogBar({
                 aria-pressed={shown === name}
                 onClick={() => {
                   onFilter({ ...filter, shown: name });
+                  // the choice goes away with its menu: the keyboard goes back to the menu's button
+                  if (usesKeys())
+                    root.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
                   setOpen(null);
                 }}
               >

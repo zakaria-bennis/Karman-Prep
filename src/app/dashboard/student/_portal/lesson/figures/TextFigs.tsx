@@ -35,7 +35,7 @@ function openAt(text: string, pos: number): string {
   return `${last?.b ? "**" : ""}${last?.u ? "<u>" : ""}${last?.i ? "<i>" : ""}`;
 }
 
-type Piece = { text: string; mark?: number };
+type Piece = { text: string; mark?: number; dot?: string };
 
 /** The text cut around the marks, in order: plain pieces, and marked ones with their mark's index.
  *  Each mark takes the first place its exact text appears that no other mark holds; a mark whose
@@ -64,6 +64,13 @@ function markPieces(text: string, finds: string[]): Piece[] {
     at = x.to;
   }
   if (at < text.length) cut(at, text.length);
+  // a period or a comma right after the marked words stays with them: the note stood between the two
+  pieces.forEach((p, i) => {
+    const dot = i > 0 && pieces[i - 1].mark !== undefined && /^[.,;:!?]+/.exec(p.text)?.[0];
+    if (!dot) return;
+    pieces[i - 1].dot = dot;
+    p.text = p.text.slice(dot.length);
+  });
   return pieces;
 }
 
@@ -110,6 +117,7 @@ export function PassageFig({ fig }: { fig: PassageFigure }) {
               <LessonText text={p.text} />
             </mark>
           )}
+          {p.dot}
           {m.note && (
             <span
               className={cx(s.tag, s[m.tone], glow && t.ghost)}

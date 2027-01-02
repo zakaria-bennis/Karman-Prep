@@ -91,6 +91,40 @@ function dayMarks(student: Student, from: number): { day: number; label: string 
 
 /** Round numbers to mark up the side, in steps that suit the range shown (1, 2 or 5 times a power of
  *  ten), never finer than `finest` and never outside `least` to `most`. */
+/** The end and the side of the goal's line where the graph runs through none of the goal's words; null when it
+ *  runs through all four. */
+export function goalSpot(
+  points: readonly { day: number; value: number }[],
+  goal: { value: number; label: string },
+  plot: {
+    x: (day: number) => number;
+    y: (value: number) => number;
+    left: number;
+    right: number;
+    floor: number;
+  }
+): { start: boolean; below: boolean } | null {
+  const wide = goal.label.length * 7.4 + 8;
+  const line = plot.y(goal.value);
+  for (const start of [true, false])
+    for (const below of [false, true]) {
+      if (below && line + 24 >= plot.floor) continue;
+      const [x0, x1] = start ? [plot.left, plot.left + wide] : [plot.right - wide, plot.right];
+      const [y0, y1] = below ? [line + 3, line + 22] : [line - 20, line - 3];
+      const through = points.slice(1).some((p, i) => {
+        const a = [plot.x(points[i].day), plot.y(points[i].value)];
+        const b = [plot.x(p.day), plot.y(p.value)];
+        if (b[0] < x0 || a[0] > x1) return false;
+        const at = (x: number) =>
+          b[0] === a[0] ? a[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
+        const [p0, p1] = [at(Math.max(x0, a[0])), at(Math.min(x1, b[0]))];
+        return Math.min(p0, p1) < y1 && Math.max(p0, p1) > y0;
+      });
+      if (!through) return { start, below };
+    }
+  return null;
+}
+
 export function niceMarks(
   values: number[],
   { least = -Infinity, most = Infinity, finest = 1 } = {}
@@ -122,6 +156,7 @@ export function Graph({
   format = String,
   marked = [],
   goal,
+  stops,
   flip = false,
   open = false,
   label,
@@ -142,6 +177,9 @@ export function Graph({
   marked?: Dot[];
   /** A level to aim at, drawn as a dashed line across the graph with its name at the right. */
   goal?: { value: number; label: string };
+  /** The only days that can be pointed at, when the points between them are drawn and not known (the score between two
+   *  exams): the dot then stands on the number said. */
+  stops?: readonly number[];
   /** Draws the graph upside down, the lowest value at the top: for a number that is better when it
    *  is smaller (pacing), so that getting better rises. */
   flip?: boolean;
@@ -197,10 +235,14 @@ export function Graph({
   // where the goal's name goes: the end of the graph where the line is farther from the goal, and
   // the side of the goal line away from the line there (but never down among the dates)
   const ends = [points[0].value, points[points.length - 1].value];
-  const goalAtStart = goal
-    ? Math.abs(ends[0] - goal.value) > Math.abs(ends[1] - goal.value)
-    : false;
-  const goalBelow = goal ? y(ends[goalAtStart ? 0 : 1]) < y(goal.value) : false;
+  const spot =
+    goal && goalSpot(points, goal, { x, y, left: pad.left, right: width - pad.right, floor });
+  const goalAtStart = spot
+    ? spot.start
+    : goal
+      ? Math.abs(ends[0] - goal.value) > Math.abs(ends[1] - goal.value)
+      : false;
+  const goalBelow = spot ? spot.below : goal ? y(ends[goalAtStart ? 0 : 1]) < y(goal.value) : false;
   // an exam's score stands over its point. The first, at the graph's left edge, is moved in to fit, and
   // over a line that climbs from there it would lie on the line: it goes under the point, or, down among
   // the dates, is left out
@@ -209,8 +251,30 @@ export function Graph({
     const climbs = points.some(
       (p) => p.day > mark.day && x(p.day) <= pad.left + 40 && y(p.value) < top
     );
+    // at the foot of a dip the line comes down and climbs away on both sides of it: under the point is clear
+    const low = (side: -1 | 1) =>
+      points.some((p) => {
+        const off = (x(p.day) - x(mark.day)) * side;
+        return off > 0 && off <= 20 && y(p.value) < top - 8;
+      });
+    if (low(-1) && low(1) && top + 21 <= floor - 4) return top + 21;
     if (x(mark.day) >= pad.left + 16 || !climbs) return top - 11;
     return top + 21 <= floor - 4 ? top + 21 : null;
+  };
+  /** Where its words stand against the point: in the middle, or on the side the line does not come down from or climb
+   *  away to, which went through them. */
+  const scoreSide = (mark: Dot): "start" | "middle" | "end" => {
+    /** How high the line stands where the words would end, on one side. */
+    const above = (side: -1 | 1) => {
+      const at = x(mark.day) + side * 14;
+      const i = points.findIndex((p) => x(p.day) >= at);
+      const [p, q] = [points[i - 1], points[i]];
+      if (!p || !q) return false;
+      const t = (at - x(p.day)) / (x(q.day) - x(p.day));
+      return y(p.value) + (y(q.value) - y(p.value)) * t < y(mark.value) - 6;
+    };
+    if ((scoreY(mark) ?? 0) > y(mark.value)) return "middle";
+    return above(-1) ? "start" : above(1) && x(mark.day) >= pad.left + 40 ? "end" : "middle";
   };
   // up the side, a mark is written only if it clears the one above it by 16 pixels: on a low graph
   // every second one is left as a line alone, and the top mark is always written
@@ -225,23 +289,33 @@ export function Graph({
   // name only as many days as fit: about 62 pixels each
   const skip = Math.max(1, Math.ceil((days.length * 62) / inner));
 
+  /** The places of the days that can be pointed at, and the one nearest a day. */
+  const places = stops && points.flatMap((p, i) => (stops.includes(p.day) ? [i] : []));
+  const near = (day: number) =>
+    (places ?? []).reduce(
+      (best, i) => (Math.abs(points[i].day - day) < Math.abs(points[best].day - day) ? i : best),
+      points.length - 1
+    );
   const find = (e: PointerEvent<HTMLDivElement>) => {
     const left = e.currentTarget.getBoundingClientRect().left;
     const day = from + ((e.clientX - left - pad.left) / inner) * (student.days - from);
     // the points stand evenly, a day or a week apart, so the nearest one is found by counting
     const step = points.length > 1 ? points[1].day - points[0].day : 1;
+    if (stops) return setAt(near(day));
     setAt(Math.min(points.length - 1, Math.max(0, Math.round((day - points[0].day) / step))));
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const last = points.length - 1;
     const here = at ?? last;
+    const before = places ? (places.findLast((i) => i < here) ?? here) : here - 1;
+    const after = places ? (places.find((i) => i > here) ?? here) : here + 1;
     const to =
       e.key === "ArrowLeft"
-        ? Math.max(0, here - 1)
+        ? Math.max(0, before)
         : e.key === "ArrowRight"
-          ? Math.min(last, here + 1)
+          ? Math.min(last, after)
           : e.key === "Home"
-            ? 0
+            ? (places?.[0] ?? 0)
             : e.key === "End"
               ? last
               : null;
@@ -374,9 +448,13 @@ export function Graph({
               {marked.length <= 6 && scoreY(mark) !== null && (
                 <text
                   className={styles.examScore}
-                  x={Math.max(pad.left + 16, x(mark.day))}
+                  x={
+                    scoreSide(mark) === "middle"
+                      ? Math.max(pad.left + 16, x(mark.day))
+                      : x(mark.day) + (scoreSide(mark) === "start" ? 1 : -1)
+                  }
                   y={scoreY(mark) ?? undefined}
-                  textAnchor="middle"
+                  textAnchor={scoreSide(mark)}
                 >
                   {format(mark.value)}
                 </text>

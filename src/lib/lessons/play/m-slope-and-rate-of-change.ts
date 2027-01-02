@@ -47,7 +47,7 @@ const parts: Part[] = [
         ask: "Build it for $(1, 2)$ and $(4, 8)$: the top, then the bottom.",
         tiles: ["$8 - 2$", "over", "$4 - 1$", "$2 - 4$"],
         use: 3,
-        no: "$y$ goes on top. The $y$ values are 2 and 8.",
+        no: "$y$ on top, $x$ below, and both of them second point minus first.",
         why: "6 up over 3 across. The slope is 2.",
       },
       {
@@ -56,10 +56,12 @@ const parts: Part[] = [
         text: "$(-2, 7)$ and $(4, -2)$",
         lines: [
           {
-            say: "The change in $y$",
+            say: "The change in $y$, second point minus first",
             show: "$-2 - 7 = -9$",
             wrong: ["$7 - (-2) = 9$"],
-            no: ["That is first minus second. Go second minus first, as you will on the bottom."],
+            no: [
+              "That works only with first minus second on the bottom too. Here, go second minus first.",
+            ],
           },
           {
             say: "The change in $x$",

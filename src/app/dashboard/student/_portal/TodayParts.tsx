@@ -2,11 +2,13 @@
 // What Today has that a class's Homework does not (founder, 2026-12-22): the next workshop, with its
 // Register button, when the exam is due, and the way back to a level check
 // left half way.
+import { joinOnce } from "./openMeeting";
 import kit from "@/components/portal-kit/kit.module.css";
 import lib from "./library.module.css";
 import styles from "./todayParts.module.css";
 import type { Begun } from "@/lib/portal/begun";
 import { isLocked } from "@/lib/portal/locks";
+import { addDays } from "@/lib/dates/calendar-days";
 import { waitingLines } from "@/lib/portal/placement-pending";
 import { LEVEL_CHECK } from "@/lib/student/quiz-routes";
 import { cut } from "./homeworkMotion";
@@ -61,7 +63,13 @@ function Spot({ workshop }: { workshop: Workshop }) {
       {inIt === null ? (
         <SpotUnread className={kit.quiet} />
       ) : join ? (
-        <a className={kit.go} href={join} target="_blank" rel="noopener noreferrer">
+        <a
+          className={kit.go}
+          href={join}
+          onClick={joinOnce}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Join
         </a>
       ) : (
@@ -134,14 +142,38 @@ export function MoreEndless({
   );
 }
 
-/** "Due Saturday 4d 13h", under the exam's name. */
+/** "Opens Sunday", under the exam's name while its clock runs: the clock alone did not say what it counts to. */
+export function ExamOpens({ at, now }: { at: number; now: number }) {
+  const day = new Date(at);
+  return (
+    <p className={styles.due}>
+      <span>
+        Opens{" "}
+        {day.toLocaleDateString(
+          "en-US",
+          at - now >= 6 * 86_400_000 ? { month: "short", day: "numeric" } : { weekday: "long" }
+        )}
+      </span>
+    </p>
+  );
+}
+
+/** Under the name of an exam that is started and not handed in. */
+export const ExamRuns = () => (
+  <p className={styles.due}>
+    <span>Its clock is running</span>
+  </p>
+);
+
+/** "Due Saturday 4d 13h", under the exam's name: the time left runs to the end of that day, since an exam taken
+ *  on the day it is due is on time. */
 export function ExamDue({ due, now }: { due: Date; now: number }) {
-  const t = cut(due.getTime() - now);
+  const t = cut(addDays(due, 1).getTime() - now);
   return (
     <p className={styles.due}>
       <span>
         Due{" "}
-        {t.days >= 6
+        {t.days >= 7
           ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" })
           : due.toLocaleDateString("en-US", { weekday: "long" })}
       </span>{" "}

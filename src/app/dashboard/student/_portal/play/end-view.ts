@@ -111,7 +111,7 @@ export type ChallengeResultView = {
 };
 
 /** A step onto something with a name: the day's next task, or the next skill. */
-export type NextStep = { name: string; minutes?: number; go(): void };
+export type NextStep = { name: string; minutes?: number; lesson?: boolean; go(): void };
 
 /** What the ending's buttons do. The player passes only the ones that apply. */
 export type EndActions = {

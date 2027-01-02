@@ -18,7 +18,15 @@ import { CardMark } from "./cards/CardMark";
 import lib from "./library.module.css";
 import type { Found } from "./progressBreakdowns";
 import { dateOf, type Student } from "./progressData";
-import { isWhole, MODES, wordsOf, type Asked, type Listed, type Session } from "./mistakeLogData";
+import {
+  isWhole,
+  MODES,
+  numbered,
+  wordsOf,
+  type Asked,
+  type Listed,
+  type Session,
+} from "./mistakeLogData";
 import calc from "./mistakeLogCalculator.module.css";
 import styles from "./mistakeLog.module.css";
 import { clock, minSecWords, timeOfDay } from "./progressStats";
@@ -196,7 +204,7 @@ function Strip({ asked, onOpen }: { asked: Listed[]; onOpen: (q: Listed) => void
           key={q.id}
           type="button"
           data-right={q.right}
-          aria-label={`Question ${q.number}, ${q.right ? "correct" : "missed"}`}
+          aria-label={`${numbered(q)}, ${q.right ? "correct" : "missed"}`}
           onClick={() => onOpen(q)}
         />
       ))}
@@ -397,7 +405,7 @@ export function SessionQuestions({
           <QuestionRow
             key={q.id}
             q={q}
-            name={`Question ${q.number}`}
+            name={numbered(q)}
             small={session.mode === "skill" ? undefined : q.found.skill.name}
             marked={markOf(q)}
             flags={flags}
@@ -471,7 +479,7 @@ export function QuestionView({
       {ways.back && <BackIn back={ways.back} />}
       <header className={styles.qhead}>
         <div className={styles.head}>
-          {!named && <h2>Question {q.number}</h2>}
+          {!named && <h2>{numbered(q)}</h2>}
           <p className={styles.when}>
             {q.mode === "skill" ? MODES.skill : q.sessionName}, {dayName(student, q.day)}
             {/* admins only: a question the generator made (checked on the server) */}
@@ -536,9 +544,11 @@ export function QuestionView({
           {ways.close && <Close close={ways.close} />}
         </div>
       </header>
-      <p className={styles.verdict} data-right={q.right}>
+      {/* spoken when a step brings another question: the keyboard stays on the step's button */}
+      <p className={styles.verdict} data-right={q.right} role="status">
+        <span className="sr-only">{numbered(q)}. </span>
         <Mark right={q.right} />
-        <b>{q.right ? "Correct" : "Missed"}</b>
+        <b>{q.right ? "Correct" : whole && leftBlank(whole) ? "No answer" : "Missed"}</b>
         <span>{minSecWords(q.seconds)}</span>
         {q.fixed && (
           <span className={styles.since}>
@@ -561,6 +571,9 @@ export function QuestionView({
     </>
   );
 }
+
+/** An exam takes a question with no answer; a choice question said "Missed" and showed no choice as theirs. */
+const leftBlank = (q: Asked) => (q.sample.typed ? !q.sample.typed.given : q.picked < 0);
 
 /** The question itself, the answers and the explanation. */
 function QuestionBody({ q, ask, after }: { q: Asked; ask?: AskAbout; after?: ReactNode }) {

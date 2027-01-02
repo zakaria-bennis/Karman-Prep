@@ -4,6 +4,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { moveBegins } from "@/lib/student/moving";
 import { useBackSteps } from "../backSteps";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
 
@@ -143,4 +144,52 @@ it("a step left behind does not pass for the quiz's own under what is opened in 
   render(<Quiz onBack={onBack} />);
   await back();
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("what lies over another closes alone, and the one under it still has its step", async () => {
+  const under = vi.fn();
+  const over = vi.fn();
+  render(<Quiz onBack={under} />);
+  const top = render(<Quiz onBack={() => (over(), top.unmount())} />);
+  await settle();
+  await back();
+  expect(over).toHaveBeenCalledTimes(1);
+  expect(under).not.toHaveBeenCalled();
+  expect(onIt()).toBe(true);
+  await back();
+  expect(under).toHaveBeenCalledTimes(1);
+  expect(at()).toBe(`?page=library${page}`);
+});
+
+it("closed by its own button over another, it takes nothing from it", async () => {
+  const under = vi.fn();
+  render(<Quiz onBack={under} />);
+  const top = render(<Quiz onBack={() => {}} />);
+  top.unmount();
+  await settle();
+  expect(onIt()).toBe(true);
+  await back();
+  expect(under).toHaveBeenCalledTimes(1);
+});
+
+it("the page stays where it is scrolled to while it is up, and finds its place again after", async () => {
+  const quiz = render(<Quiz onBack={() => quiz.unmount()} />);
+  expect(window.history.scrollRestoration).toBe("manual");
+  await back();
+  expect(window.history.scrollRestoration).toBe("auto");
+});
+
+it("takes no step back while the student is on the way to another page: that would drop the move", async () => {
+  const quiz = render(<Quiz onBack={() => {}} />);
+  const back = vi.spyOn(window.history, "back");
+  moveBegins("/learn/strategy/rw-transitions");
+  quiz.unmount();
+  await settle();
+  expect(back).not.toHaveBeenCalled();
+  moveBegins(window.location.href);
+  const next = render(<Quiz onBack={() => {}} />);
+  next.unmount();
+  await settle();
+  expect(back).toHaveBeenCalledTimes(1);
+  back.mockRestore();
 });

@@ -22,7 +22,9 @@
 @media (min-width: 960px) and (hover: hover) {
   /* named twice to outweigh .library's own grid on the same box, as .settings[data-rail] did */
   .settings.settings {
-    grid-template-columns: minmax(280px, 340px) minmax(0, 560px);
+    /* the folders are as wide whichever one is open: on Guarantee they drew in and back out */
+    --folders: clamp(280px, 24vw, 340px);
+    grid-template-columns: var(--folders) minmax(0, 560px);
     align-items: start;
     /* in line with the page's title, at the left */
     justify-content: start;
@@ -30,9 +32,16 @@
     gap: 20px;
   }
 
+  /* the folders stay while a long folder is read */
+  .settings .sets {
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+
   /* a pane that asks for the rest of the screen (data-wide: the Guarantee advertisement's report) */
   .settings.settings:has([data-wide]) {
-    grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+    grid-template-columns: var(--folders) minmax(0, 1fr);
   }
 
   /* the open folder, before the screen is known (data-here): marked as it will be (aria-current) */
@@ -52,6 +61,19 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+
+/* a choice that did not save: in view wherever the folder is scrolled to */
+.unsaved {
+  position: sticky;
+  z-index: 3;
+  top: 12px;
+}
+
+@media (max-width: 1023px) {
+  .unsaved {
+    top: 76px;
+  }
 }
 
 /* ---- the student ---- */
@@ -487,6 +509,8 @@
   border: 0;
   border-radius: 10px;
   background: var(--tray);
+  /* an edge the eye finds: the tray alone stood out 1.3 to 1 from the page */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 55%, transparent);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
@@ -655,6 +679,11 @@
   line-height: 1.4;
 }
 
+/* the keyboard is led to the words, which are no button */
+.sure p:focus {
+  outline: none;
+}
+
 .sure .wide {
   grid-column: 1 / -1;
 }
@@ -678,6 +707,8 @@
    any sky in both modes (2026-12-16: a pale strip over the sunset was unreadable). Inside a card it
    is a soft tray. It is always drawn: the entrance only moves it, never hides it. */
 .say {
+  /* scrolled to (Say), it stands clear of the phone's bar and the heading */
+  scroll-margin: 90px 0 112px;
   display: flex;
   align-items: flex-start;
   gap: 8px;

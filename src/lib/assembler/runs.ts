@@ -27,6 +27,7 @@ import { inHandInTurn } from "./hand-in-turn";
 import { assertAnswerPace, assertTrialPace } from "./pace-guard";
 import { isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
+import { assertWhole } from "./whole-hand-in";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -601,6 +602,14 @@ async function gradeSection(
   const asked = sectionQuestionIds(run, index);
   const answers = answersToGrade(asked, input, picks);
   const mistakeSet = isMistakeSet(run);
+  const snapshots = snapshotMap(run);
+  if (countsAtHandIn(run))
+    assertWhole(
+      run,
+      asked.filter((id) => snapshots.has(id)),
+      (id) => answered.has(id) || !!answers[id],
+      input.seconds
+    );
   // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
   // an answer, and it is then graded whole
   const begun = asked.filter((id) => answers[id]).length;
@@ -610,7 +619,6 @@ async function gradeSection(
         run.kind === "time-trial" ? assertTrialPace(clerkId) : assertAnswerPace(clerkId),
       ])
     : [null];
-  const snapshots = snapshotMap(run);
   const now = new Date().toISOString();
   const per = Math.round(input.seconds / Math.max(1, asked.length));
   // A round opened when the plan had more questions left is graded on those that still fit, the ones the

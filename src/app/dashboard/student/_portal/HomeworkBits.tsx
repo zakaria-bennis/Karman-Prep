@@ -13,12 +13,13 @@ import { KINDS, SORTS, type Work } from "./homeworkData";
 import { calm, stir, useClock } from "./homeworkMotion";
 import { SCENES, sceneOf, type ExamSceneEntry } from "./exam-scenes/scenes";
 import { BIG, LeadStart, TIME } from "./LeadStart";
-import { DAILY_MINUTES } from "./nextTask";
+import { DAILY_MINUTES } from "@/lib/study-plan/minutes";
 import { Clock, SceneBanner } from "./SceneBanner";
 import banner from "./sceneBanner.module.css";
 import { StartArrow } from "./StartArrow";
 import { SortIcon } from "./SortIcon";
-import { ExamDue } from "./TodayParts";
+import { begunWords } from "./todayWords";
+import { ExamDue, ExamOpens as OpensOn, ExamRuns } from "./TodayParts";
 import styles from "./homework.module.css";
 import { askUpgrade } from "./upgradeStore";
 import { usePortalData } from "./portalData";
@@ -26,6 +27,7 @@ import type { Begun } from "@/lib/portal/begun";
 import type { RealWork } from "@/lib/portal/homework";
 import { openTrialOffer } from "./trial/offerStore";
 import { FULL_LENGTH_TESTS } from "@/lib/student/quiz-routes";
+import { examPath, formOfShown } from "@/lib/exams/placement";
 import { about } from "@/lib/study-plan/summary";
 import { useStill } from "@/lib/painting/useStill";
 import { useLockedWord } from "./lockedWord";
@@ -54,7 +56,6 @@ export function Item({
   midway?: boolean;
   onStart?: (id: string) => void;
 }) {
-  const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[work.state];
   // a signed-in student's piece with nowhere to go yet (scheduled by the tutor, not unlocked) waits:
   // no Start, so it can never be played through as if it were done (PR 309 review)
   const portal = usePortalData();
@@ -73,12 +74,15 @@ export function Item({
   const waits = real && !here && (!task || planned);
   const open = (work.state === "todo" || work.state === "missing") && !waits;
   const done = work.state === "done";
+  // what could not be opened was not missed: no mark of blame
+  const sign = waits && work.state === "missing" ? "todo" : work.state;
+  const state = { todo: "", done: "Done", missing: "Missing", closed: "Closed" }[sign];
   return (
     <li data-in>
       <div
         className={styles.work}
         data-kind={work.kind}
-        data-state={work.state}
+        data-state={sign}
         data-small={small || undefined}
         data-work={work.id}
         onPointerEnter={(e) => e.pointerType === "mouse" && stir(e.currentTarget)}
@@ -86,7 +90,7 @@ export function Item({
         <SortIcon sort={work.sort} />
         <span>
           <b>{work.name}</b>
-          {!small && <small>{begun ? `${begun.answered} of ${begun.total}` : work.much}</small>}
+          {!small && <small>{begun ? begunWords(work.much, begun) : work.much}</small>}
           <span className={styles.said}>
             {SORTS[work.sort]}, {KINDS[work.kind]}
             {state && `, ${state}`}
@@ -98,7 +102,7 @@ export function Item({
           className={styles.sign}
           fill="none"
           stroke="currentColor"
-          data-sign={work.state}
+          data-sign={sign}
           viewBox="0 0 24 24"
           width="22"
           height="22"
@@ -106,16 +110,16 @@ export function Item({
         >
           {/* in the day's list a finished piece says Review and needs no check beside it; in the
               week's small pieces, which have no button, the check is how it says it is done */}
-          {(work.state === "todo" || (work.state === "done" && small)) && (
+          {(sign === "todo" || (sign === "done" && small)) && (
             <path
               d="M5.500 12.500l4.200 4.200L18.500 8"
               pathLength={1}
               strokeDasharray="1"
-              strokeDashoffset={work.state === "todo" ? 1 : 0}
+              strokeDashoffset={sign === "todo" ? 1 : 0}
               data-check
             />
           )}
-          {work.state === "missing" && (
+          {sign === "missing" && (
             <>
               <circle cx="12" cy="12" r="10" data-disc />
               <path d="M12 6.500v7M12 17.200v.300" />
@@ -128,6 +132,10 @@ export function Item({
             </>
           )}
         </svg>
+        {/* a lock alone did not say why: a plan's task moved on to the next day, a class's ran out of time */}
+        {work.state === "closed" && !small && (
+          <span className={styles.waits}>{task ? "Carried over" : "Closed"}</span>
+        )}
         {waits && !small && work.state !== "done" && work.state !== "closed" && (
           <span className={styles.waits}>{planned ? "Coming up" : "Not open yet"}</span>
         )}
@@ -300,8 +308,11 @@ export function ExamBanner({
   scene = sceneOf(number, SCENES),
   hold,
   character,
+  running = false,
 }: {
   character: boolean;
+  /** Started and not handed in: its clock runs, and the one thing to do is to go back to it, straight in. */
+  running?: boolean;
   /** On a study plan: the day it is due. It can be started before then too. */
   due?: Date;
   /** The week's three exams are used: when the next one opens, whatever else says it may start. */
@@ -322,11 +333,11 @@ export function ExamBanner({
   const now = useClock();
   const { face, outfit } = useEquipped();
   const real = usePortalData() !== null;
-  const early = due !== undefined && now < due.getTime();
+  const early = !running && due !== undefined && now < due.getTime();
   const holdAt = hold ? Date.parse(hold.at) : 0;
-  const held = !forced && now < holdAt && opens <= holdAt;
-  const open = !early && !held && (forced || (now >= opens && now < closes));
-  const over = !forced && now >= closes;
+  const held = !running && !forced && now < holdAt && opens <= holdAt;
+  const open = !early && !held && (forced || running || (now >= opens && now < closes));
+  const over = !running && !forced && now >= closes;
   const start = useRef<HTMLButtonElement>(null);
   // the button pops up when the exam opens
   useEffect(() => {
@@ -363,7 +374,9 @@ export function ExamBanner({
             <span className={banner.long}>{name}</span>
             <span className={banner.short}>{short}</span>
           </h2>
+          {running && <ExamRuns />}
           {early && <ExamDue due={due} now={now} />}
+          {!early && !held && !over && !open && <OpensOn at={opens} now={now} />}
         </>
       }
     >
@@ -388,10 +401,13 @@ export function ExamBanner({
             type="button"
             className={kit.go}
             onClick={() => {
-              if (real) window.location.assign(FULL_LENGTH_TESTS.path);
+              if (real)
+                window.location.assign(
+                  running ? examPath(formOfShown(number)) : FULL_LENGTH_TESTS.path
+                );
             }}
           >
-            Start exam
+            {running ? "Back to the exam" : "Start exam"}
           </button>
         </div>
       ) : (

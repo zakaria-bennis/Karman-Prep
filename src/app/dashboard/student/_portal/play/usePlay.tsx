@@ -4,6 +4,7 @@
 // background (preloadPlay, called once the portal is on screen), so Start does not wait for them.
 // Start calls the activity's start action itself, at once (openActivity.ts), so the questions are on
 // their way even while the layer's code is still loading (sub-second starts, 2026-12-04).
+import { dropSecondTap } from "../secondTap";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -21,6 +22,7 @@ import type { Kept } from "./resume";
 import type { Begun } from "@/lib/portal/begun";
 import { useClerkWho, waitsForClerk } from "./useClerkWho";
 import { PlayWait, PlayWaitBack } from "../LazyWait";
+import { forgetDailyMix } from "./dailyMix";
 import { forgetWarm } from "./warm";
 import { useFreshPage } from "../useFreshPage";
 
@@ -35,8 +37,8 @@ const LazyPlayLayer = dynamic(() => load().then((m) => m.PlayLayer), {
 });
 
 /** Fetches the player's code ahead of the first Start. Safe to call more than once. */
-export function preloadPlay() {
-  load().then(
+export function preloadPlay(): Promise<unknown> {
+  return load().then(
     (m) => (ready = m.PlayLayer),
     () => {
       // fetched again on the first Start
@@ -165,12 +167,17 @@ export function usePlay(
   const kind = now?.request.kind ?? "demo";
   const shut = (finished: boolean, at?: Begun, blank?: boolean) => {
     release();
-    // what was made ready was for the student as they were before this
-    if (finished) forgetWarm();
+    // what was made ready was for the student as they were before this: also when it is left part way, since one
+    // brought back after a refresh was read by the page under it, and Start then opened it an answer short
+    if (finished || at?.answered) {
+      forgetWarm();
+      forgetDailyMix();
+    }
     setNow(null);
     // left part way: what they answered is kept, and Start takes it up again. A time trial has said so
     // already, in the question it asks before it lets them go.
     if (!finished && at?.answered && KEPT.has(kind)) say("Your progress is saved.");
+    dropSecondTap();
     onClosed?.(finished, at, blank);
   };
   // a tough set's next step is its skill's lesson, opened over the page the set was started from

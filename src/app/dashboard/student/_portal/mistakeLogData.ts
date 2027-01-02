@@ -199,16 +199,40 @@ export type RealAnswer = Omit<
 > & { skill: string };
 
 /** The newest set on a skill, with its answers. A set says itself which skill it was started for, whatever its
- *  questions are filed under; an older one is known by the questions that are filed under the skill. */
-export function lastSetOn(skill: string, sittings: readonly RealSitting[]): RealSitting | null {
+ *  questions are filed under; an older one is known by the questions that are filed under the skill. `begun`: how many
+ *  are answered in the one still going on, which is no last set yet. */
+export function lastSetOn(
+  skill: string,
+  sittings: readonly RealSitting[],
+  begun = 0
+): RealSitting | null {
   for (const s of sittings) {
     if (s.mode !== "skill") continue;
-    if (s.setOn === skill) return s;
+    if (s.setOn === skill) {
+      // only the newest can be the one going on
+      const going = begun > 0 && s.asked.length <= begun;
+      begun = 0;
+      if (going) continue;
+      return s;
+    }
     const asked = s.setOn ? [] : s.asked.filter((q) => q.skill === skill);
     if (asked.length) return { ...s, asked };
   }
   return null;
 }
+
+/** A full-length exam numbers its questions in each module: its 69th is module 1's 15th in Math. The answer's name
+ *  holds the module and the place (lib/portal/mistakes.ts). */
+const examPlace = (id: string): Pick<Listed, "place"> => {
+  const at = id.startsWith("e:") ? Number(id.slice(id.lastIndexOf(":") + 1)) : NaN;
+  return Number.isInteger(at)
+    ? { place: { module: Math.floor(at / 100) % 2 ? 2 : 1, number: (at % 100) + 1 } }
+    : {};
+};
+
+/** What a question is called: "Question 15, module 1" in an exam, "Question 3" anywhere else. */
+export const numbered = (q: Pick<Listed, "number" | "place">): string =>
+  q.place ? `Question ${q.place.number}, module ${q.place.module}` : `Question ${q.number}`;
 
 /** A real student's sittings, newest first, in the page's own shape. `skills` are the student's own
  *  (useSkills), so each skill shows their real level, not the design page's stand-in. `mistakes`: whether a
@@ -241,6 +265,7 @@ export function fromReal(
             {
               ...q,
               number: i + 1,
+              ...examPlace(q.id),
               day: s.day,
               mode: s.mode,
               session: s.id,

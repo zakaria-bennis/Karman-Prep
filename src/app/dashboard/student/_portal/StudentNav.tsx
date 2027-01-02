@@ -302,7 +302,7 @@ export function StudentNav({
           </b>
         </span>
         <span className={styles.word}>
-          {who}
+          <span>{who}</span>
           <small>{planName}</small>
         </span>
       </button>

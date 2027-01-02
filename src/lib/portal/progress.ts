@@ -11,6 +11,7 @@ import { activeSeconds } from "@/lib/student/progress";
 import { dayKey, streaks } from "@/lib/student/streak";
 import { endOfDayIn, KARMAN_ZONE } from "@/lib/dates/test-day";
 import { addDayKey } from "@/lib/dates/calendar-days";
+import { proficientEachDay, type MoveRun } from "@/lib/skills/moves";
 import { examDays, predictionOf, type ScoredExam } from "./predicted";
 
 export interface ProgressAnswer {
@@ -45,8 +46,10 @@ export interface ProgressInput {
   bursts: readonly string[];
   /** The test date the student entered (YYYY-MM-DD), if any. */
   testDate: string | null;
-  /** Platinum skills (of all the skills) from the answers up to a moment; the last day uses `proficientNow`. */
-  proficientAt: (answers: readonly ProgressAnswer[], atMs: number) => number;
+  /** The finished runs with the levels they moved: each day's Platinum skills are today's, walked back through them.
+   *  Worked out from the answers of the past instead, by another rule than today's, the whole difference stood as
+   *  "12 skills improved" on today, every day (found 2027-01-01). */
+  moves: readonly MoveRun[];
   /** Platinum skills today, as the Library counts them. */
   proficientNow: number;
 }
@@ -139,18 +142,9 @@ export function buildStudent(input: ProgressInput): Student {
     l.correct += e.right ?? 0;
   }
 
-  // Platinum skills at the end of each day, worked out again only on days with answers
-  let upTo = 0;
-  let count = 0;
-  for (const l of log) {
-    // the last moment of that day where the student is (not 23:59 UTC, which is still the afternoon there)
-    const end = endOfDayIn(addDayKey(today, l.day - days), zone).getTime() - 1;
-    const before = upTo;
-    while (upTo < answers.length && indexOf(answers[upTo].at) <= l.day) upTo++;
-    if (upTo > before) count = input.proficientAt(answers.slice(0, upTo), end);
-    l.proficient = count;
-  }
-  if (log.length) log[log.length - 1].proficient = input.proficientNow;
+  // Platinum skills at the end of each day
+  const proficient = proficientEachDay(input.moves, input.proficientNow, today, log.length, zone);
+  log.forEach((l, i) => void (l.proficient = proficient[i]));
 
   const testIn =
     input.testDate && input.testDate >= today ? between(today, input.testDate.slice(0, 10)) : null;

@@ -574,9 +574,14 @@
 /* with notes under them, the words sit in even columns */
 .noted {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  /* as wide as a long word: it lay over the word beside it */
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
   align-items: start;
   gap: 10px 8px;
+}
+
+.noted .chip {
+  white-space: nowrap;
 }
 
 .word {

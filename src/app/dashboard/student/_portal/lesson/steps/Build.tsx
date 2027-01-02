@@ -4,11 +4,11 @@
 // into the line; a tap on one in the line brings it back. When the line is full it answers by itself: right,
 // and it closes up into one piece; wrong, and what does not belong falls back out.
 import { motion } from "framer-motion";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuildStep } from "@/lib/lessons/steps";
 import { LessonText } from "../LessonText";
 import { mixed } from "../words";
-import { HOLD, SHAKE, Tile, feel, useLater, useNumberKeys, useSprings } from "./kit";
+import { HOLD, SHAKE, Tile, feel, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -24,14 +24,28 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
   const [line, setLine] = useState<number[]>([]);
   const [bad, setBad] = useState(false);
   const [done, setDone] = useState(false);
+  // what the eye sees in the line, for who listens: how full it is, and what fell out of it
+  const [heard, setHeard] = useState("");
   // two tiles that read the same are the same tile
   const same = (a: number, b: number) => step.tiles[a] === step.tiles[b];
 
+  // a piece that is laid takes the keyboard's place with it: the keyboard goes on to the next piece in the tray
+  const tray = useRef<HTMLDivElement>(null);
+  const held = useRef(false);
+  useEffect(() => {
+    if (!held.current || bad) return;
+    held.current = false;
+    if (!done) tray.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [line, bad, done]);
+
   const add = (tile: number) => {
     if (done || bad || line.includes(tile)) return;
+    held.current = !!tray.current?.contains(document.activeElement);
     const next = [...line, tile];
     setLine(next);
+    setHeard(`${next.length} of ${step.use} placed`);
     if (next.length < step.use) return;
+    setHeard("");
     if (answers.some((a) => a.every((t, i) => same(t, next[i])))) {
       feel(true);
       setDone(true);
@@ -50,9 +64,14 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
         })
       );
       setLine(next.slice(0, keep));
+      setHeard(keep ? `Your answer keeps the first ${keep}` : "Your answer is empty again");
     });
   };
-  const back = (tile: number) => !done && !bad && setLine((l) => l.filter((t) => t !== tile));
+  const back = (tile: number) => {
+    if (done || bad) return;
+    setHeard("");
+    setLine((l) => l.filter((t) => t !== tile));
+  };
   useNumberKeys((i) => order[i] !== undefined && add(order[i]), !done);
 
   return (
@@ -82,6 +101,7 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
               layout="position"
               transition={slide}
               className={s.set}
+              aria-label={spoken(step.tiles[line[i]])}
               disabled={done || bad}
               onClick={() => back(line[i])}
             >
@@ -90,7 +110,10 @@ export function Build({ step, right, wrong }: StepProps<BuildStep>) {
           )
         )}
       </motion.div>
-      <div className={s.tray} role="group" aria-label="Pieces">
+      <p className="sr-only" role="status">
+        {heard}
+      </p>
+      <div ref={tray} className={s.tray} role="group" aria-label="Pieces">
         {order.map((t, i) => (
           <Tile
             key={t}

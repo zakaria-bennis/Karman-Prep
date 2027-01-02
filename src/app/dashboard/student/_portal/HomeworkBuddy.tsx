@@ -15,7 +15,17 @@ import { useEffect, useRef, useState } from "react";
 import { animalIn } from "@/components/portal/animals/AnimalArt";
 import { Dressed, type Acting } from "./accessories";
 import { useEquipped, type Equipped } from "./equipped";
-import { CLASS, type HomeworkDay } from "./homeworkData";
+import {
+  beginsAt,
+  doorEarly,
+  doorShuts,
+  endsAt,
+  lessonDay,
+  lessonWord,
+  type HomeworkDay,
+} from "./homeworkData";
+import { openMeeting } from "./openMeeting";
+import { useFreshPage } from "./useFreshPage";
 import { calm, cut, two, useClock } from "./homeworkMotion";
 import styles from "./homework.module.css";
 
@@ -186,16 +196,18 @@ export function Buddy({
   );
 }
 
-const when = (day: HomeworkDay) => day.classAt ?? new Date(day.date).setHours(CLASS.hour, 0, 0, 0);
 const countdown = (ms: number) => {
   const t = cut(ms);
   return t.days > 0
-    ? `${t.days}d ${two(t.hours)}h ${two(t.minutes)}m ${two(t.seconds)}s`
+    ? // a day or more away: with the seconds too it ran out of its card
+      `${t.days}d ${two(t.hours)}h ${two(t.minutes)}m`
     : `${two(t.hours)}h ${two(t.minutes)}m ${two(t.seconds)}s`;
 };
-/** A class's meeting link if it is a safe web address (https), else null. */
+/** A class's meeting link if it is a safe web address (https), or a workshop's own way in (workshopJoin,
+ *  student/calendar.ts), else null. */
 const safeLink = (url: string | null | undefined): string | null => {
   if (!url) return null;
+  if (url.startsWith("/api/workshops/")) return url;
   try {
     return new URL(url).protocol === "https:" ? url : null;
   } catch {
@@ -203,9 +215,9 @@ const safeLink = (url: string | null | undefined): string | null => {
   }
 };
 
-/** Whether the class's door is open: from a little before it begins until it ends. */
+/** Whether the class's door is open: from a little before it begins until it is over. */
 const doorOpen = (day: HomeworkDay, now: number) =>
-  now >= when(day) - CLASS.early * MIN && now < when(day) + (day.session ?? CLASS.minutes) * MIN;
+  now >= beginsAt(day) - doorEarly(day) * MIN && now < doorShuts(day);
 
 function Board() {
   return (
@@ -240,26 +252,56 @@ const chalk = (root: Element | null) => {
   return () => tl.kill();
 };
 
+const NO_LINK = "No Zoom link yet";
+/** Who adds it: a workshop's is ours. */
+const askFor = (day: HomeworkDay) => (day.workshop ? "Look again soon." : "Ask your tutor.");
+
 export function ClassButton({ day }: { day: HomeworkDay }) {
   const now = useClock();
   const ref = useRef<HTMLButtonElement>(null);
   const [going, setGoing] = useState<false | "open" | "early" | "none">(false);
   const live = doorOpen(day, now);
-  const word = day.session ? "session" : "class";
+  const word = lessonWord(day).toLowerCase();
   const link = safeLink(day.classJoin);
   useEffect(() => chalk(ref.current), []);
+  // back from the session itself: its tutor may have ended it, and "Join now" stood until its planned end
+  const fresh = useFreshPage();
+  useEffect(() => {
+    if (!live || !day.classAt) return;
+    const look = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) fresh();
+    };
+    document.addEventListener("visibilitychange", look);
+    // a page left open beside the session: its tutor can end it early, a class's hour is fixed. Never under a window
+    const often = day.session
+      ? window.setInterval(() => !document.querySelector('[aria-modal="true"]') && look(), 2 * MIN)
+      : undefined;
+    return () => {
+      document.removeEventListener("visibilitychange", look);
+      window.clearInterval(often);
+    };
+  }, [live, day.classAt, day.session, fresh]);
   useEffect(() => {
     if (!going) return;
-    const timer = window.setTimeout(() => setGoing(false), 1800);
+    const timer = window.setTimeout(() => setGoing(false), 3600);
     return () => window.clearTimeout(timer);
   }, [going]);
+  // over, and the page is a moment behind: for that moment it said "Next class, opens in 00h 00m 00s"
+  if (now >= doorShuts(day)) return null;
   return (
     <button
       ref={ref}
       type="button"
       className={styles.classButton}
       data-live={live || undefined}
-      aria-label={`Join ${word}, ${day.class}`}
+      // days before, it cannot be joined yet: a screen reader is told what it is and when it opens
+      aria-label={
+        live
+          ? link
+            ? `Join ${word}, ${day.class}`
+            : `${NO_LINK}, ${word} at ${day.class}. Look again`
+          : `Next ${word}, ${day.from === 0 ? "today" : lessonDay(day)}, ${day.class}. Opens ${doorEarly(day)} min before.`
+      }
       onPointerEnter={() =>
         !calm() &&
         gsap.fromTo(
@@ -268,11 +310,12 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
           { rotate: 0, duration: 0.8, ease: "elastic.out(1, 0.3)" }
         )
       }
-      // pressing it opens the class's Zoom room once the door is open; before then, or with no link
-      // yet, it says so plainly and opens nothing
+      // pressing it opens the class's Zoom room once the door is open; before then it says so plainly and opens
+      // nothing. With no link yet it never says "Join now": a press looks for the link again
       onClick={() => {
-        if (live && link) window.open(link, "_blank", "noopener,noreferrer");
+        if (live && link) openMeeting(link);
         setGoing(!live ? "early" : link ? "open" : "none");
+        if (live && !link) fresh();
         if (!calm())
           gsap.fromTo(
             ref.current,
@@ -283,33 +326,45 @@ export function ClassButton({ day }: { day: HomeworkDay }) {
     >
       <Board />
       <span>
-        <small>{live ? `${day.session ? "Session" : "Class"} is live` : `Next ${word}`}</small>
+        <small>
+          {!live
+            ? `Next ${word}`
+            : `${lessonWord(day)} ${now < beginsAt(day) ? "starts soon" : now < endsAt(day) ? "is live" : "may still be on"}`}
+        </small>
         <b>
-          {day.from === 0 ? "Today" : day.date.toLocaleDateString("en-US", { weekday: "long" })},{" "}
-          <span>{day.class}</span>
+          {lessonDay(day)}, <span>{day.class}</span>
         </b>
         {/* read out when a press says something, never every second of the count */}
-        <em aria-live={going ? "polite" : "off"} suppressHydrationWarning>
+        <em
+          aria-live={going ? "polite" : "off"}
+          data-words={(live && !link) || undefined}
+          suppressHydrationWarning
+        >
           {going === "open"
             ? "Opening Zoom"
             : going === "none"
-              ? "Link not ready yet"
+              ? `Still no Zoom link. ${askFor(day)}`
               : going === "early"
-                ? `Opens ${CLASS.early} minutes before`
+                ? `Opens ${doorEarly(day)} min before`
                 : live
-                  ? "Join now"
-                  : countdown(when(day) - CLASS.early * MIN - now)}
+                  ? link
+                    ? "Join now"
+                    : `${NO_LINK}. ${askFor(day)}`
+                  : `Opens in ${countdown(beginsAt(day) - doorEarly(day) * MIN - now)}`}
         </em>
       </span>
-      <svg
-        className={styles.joinArrow}
-        viewBox="0 0 24 24"
-        width="22"
-        height="22"
-        aria-hidden="true"
-      >
-        <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
-      </svg>
+      {/* the arrow says that a press leads somewhere, which it does once the door is open */}
+      {live && link && (
+        <svg
+          className={styles.joinArrow}
+          viewBox="0 0 24 24"
+          width="22"
+          height="22"
+          aria-hidden="true"
+        >
+          <path d="M5 12h13M12.500 6.500L18 12l-5.500 5.500" />
+        </svg>
+      )}
     </button>
   );
 }
