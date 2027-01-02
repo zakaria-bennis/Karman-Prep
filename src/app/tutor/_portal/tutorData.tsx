@@ -42,6 +42,9 @@ export function useStudentById(): (id: string | null) => RosterStudent | undefin
 const DAY = 86_400_000;
 /** A session's door opens ten minutes before it: Start on Zoom becomes the main button. */
 export const DOOR_MS = DOOR_MINUTES * 60_000;
+/** From then until its end, the way into it is the page's yellow button: on Today, its card on Schedule, the class's. */
+export const doorOpen = (of: { start: string; end: string }, now: number) =>
+  Date.parse(of.end) > now && Date.parse(of.start) - now < DOOR_MS;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
 /** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */

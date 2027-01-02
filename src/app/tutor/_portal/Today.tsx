@@ -2,7 +2,8 @@
 
 // Today, a tutor's home (design A of 2026-12-30, chosen by the founder).
 //   The banner     the next session on the painted place its student sees for it, and the skills to teach
-//                  (NextBanner.tsx). Join Meeting is on it; a press anywhere else opens the student's page.
+//                  (NextBanner.tsx). Join Meeting is on it, yellow from ten minutes before; a press anywhere else
+//                  opens the student's page.
 //   Sessions       at the left: the rest of today's, each with Join at its right (TodaySessions.tsx)
 //   Most urgent    at the right: at most five lines, the most pressing first (Urgent.tsx,
 //                  src/lib/tutor-portal/tasks.ts), and students who are slipping
@@ -17,7 +18,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
 import { familyKey, type Go } from "./go";
-import { Join } from "./Join";
+import { Join, joinable } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
@@ -25,7 +26,7 @@ import { PlanFailed, planFailed } from "./PlanFailed";
 import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
-import { useStudentById, useTutor } from "./tutorData";
+import { doorOpen, useStudentById, useTutor } from "./tutorData";
 import { useWhen } from "./useWhen";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
@@ -79,6 +80,10 @@ export default function Today({ onGo }: { onGo: Go }) {
   const readClasses = useMemo(() => (next?.cohortId ? [next.cohortId] : []), [next]);
   const found = useFindings(readStudents, readClasses);
   const connections = useConnections().all;
+  // the founder, 2027-01-02: from ten minutes before it until its end Join Meeting is the yellow button, and Most
+  // urgent's first line gives its own up
+  const joining =
+    !!next && joinable(next, connections) && doorOpen(next, mounted ? now : Date.parse(data.now));
   const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
 
   /** Its check is drawn and it slips away. */
@@ -179,7 +184,7 @@ export default function Today({ onGo }: { onGo: Go }) {
           lessons={next ? (teach(next)?.slice(0, 3) ?? null) : []}
           open={open}
         >
-          {next && <Join of={next} onGo={onGo} banner />}
+          {next && <Join of={next} onGo={onGo} banner main={joining} />}
         </NextBanner>
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
@@ -197,7 +202,7 @@ export default function Today({ onGo }: { onGo: Go }) {
           ) : tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
-              bright={!data.readOnly && !failed}
+              bright={!data.readOnly && !failed && !joining}
               now={minute}
               busy={busy}
               problem={problem}

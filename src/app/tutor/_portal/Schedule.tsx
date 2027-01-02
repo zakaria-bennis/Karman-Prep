@@ -35,7 +35,7 @@ import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStillHeld } from "./useStillHeld";
 import { useWhen } from "./useWhen";
-import { DOOR_MS, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
+import { dateLong, doorOpen, hoursOf, useStudentById, useTutor } from "./tutorData";
 import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
 import t from "./tutor.module.css";
@@ -354,7 +354,7 @@ function Session({
   const [error, setError] = useState<string | null>(null);
   const over = Date.parse(of.end) <= now;
   const held = useStillHeld([of], now).length > 0;
-  const door = !over && Date.parse(of.start) - now < DOOR_MS;
+  const door = doorOpen(of, now);
   const ahead = Date.parse(of.start) > now;
   /** Its tutor ended it, and the time it was booked for is not past: Start makes it stand again. */
   const back =

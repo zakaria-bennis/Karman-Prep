@@ -179,7 +179,15 @@
   transition:
     transform 0.15s var(--out),
     background-color var(--t-ui, 0.2s) var(--out),
+    border-color var(--t-ui, 0.2s) var(--out),
     color var(--t-ui, 0.2s) var(--out);
+}
+
+/* from ten minutes before the session until its end: the main button's yellow, in the same size and place */
+.today .pill.main {
+  border-color: var(--go, var(--brand-go-light));
+  background-color: var(--go, var(--brand-go-light));
+  color: var(--on-go, var(--brand-on-go));
 }
 
 /* always white, as the pill is: the picture under it is dark by day too */
@@ -470,9 +478,13 @@
     text-underline-offset: 6px;
   }
 
-  .today .pill:hover:not(:disabled) {
+  .today .pill:hover:not(:disabled, .main) {
     background: #fff;
     color: #15102e;
+  }
+
+  .today .pill.main:hover:not(:disabled) {
+    filter: brightness(1.08);
   }
 
   .today .session .who:hover:not(:disabled),
