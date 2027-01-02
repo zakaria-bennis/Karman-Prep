@@ -42,6 +42,8 @@ const CSS = `
 .sky-row>:active{transform:scale(.97)}
 .sky :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 @media (max-width:640px){.sky-row{width:100%}.sky-row>*{flex:1 1 100%;justify-content:center;text-align:center}}
+/* on an iPad and a computer: the logo is where the site's own bar has it, and as large, and the words stand under it */
+@media (min-width:641px){.sky{padding:22px clamp(18px,5vw,80px) 40px}.sky-home .k-logo{height:clamp(42px,3.68vw,53px)}.sky main{margin-top:clamp(28px,13vh,170px)}.sky-karman{width:clamp(150px,13vw,190px);margin-left:-20px}}
 @media (max-height:520px){.sky main{margin-top:12px;gap:12px}.sky-karman,.sky-karman svg{width:96px!important}.sky h1{font-size:34px}}
 @media (prefers-reduced-motion:reduce){.sky-row>*{transition:none}}
 `;

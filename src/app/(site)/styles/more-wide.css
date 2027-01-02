@@ -334,3 +334,10 @@
     transform: none;
   }
 }
+
+/* ---------- schools: a finger has the whole height of each row beside the map ---------- */
+@media (min-width: 641px) and (any-pointer: coarse) {
+  .ks.tight .pm-row {
+    min-height: 44px;
+  }
+}

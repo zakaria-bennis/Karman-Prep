@@ -48,3 +48,14 @@
     grid-column: 1 / -1;
   }
 }
+/* in the walked hall: an iPad on its side reads at a laptop's size, and a finger finds the link to a study */
+@media (min-width: 1000px) and (min-height: 700px) and (min-aspect-ratio: 112/100) {
+  .ks.tight .gl[data-walk] li p:not(.gl-src) {
+    font-size: clamp(16px, min(1.25vw, 2.25svh), 19px);
+  }
+}
+@media (min-width: 641px) and (any-pointer: coarse) {
+  .ks.tight .gl[data-walk] .gl-src a {
+    padding-block: 12px;
+  }
+}
