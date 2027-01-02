@@ -581,6 +581,25 @@
   }
 }
 
+/* a large tablet on its side has the height for days a finger hits, 44 and more */
+@media (min-width: 1200px) and (min-height: 940px) and (any-pointer: coarse) {
+  .calendar[data-own] .grid {
+    height: clamp(300px, calc(var(--win-h, 100dvh) - 525px - var(--bar, 0px)), 100cqi);
+  }
+}
+
+/* a large tablet held up: a day is wider than tall, so the whole month stands above the menu */
+@media (min-width: 960px) and (max-width: 1199px) and (min-height: 1200px) {
+  .calendar[data-own] .day {
+    aspect-ratio: auto;
+    height: 44px;
+  }
+
+  .calendar[data-own] .detail {
+    min-height: 56px;
+  }
+}
+
 /* the small line appears from its start to today */
 @keyframes uncover {
   from {

@@ -557,6 +557,13 @@
   }
 }
 
+/* a tablet held up: the card takes the height there is, its two buttons where the thumbs are */
+@media (min-width: 700px) and (max-width: 959px) {
+  .pile {
+    min-height: clamp(380px, calc(var(--win-h, 100dvh) - 480px), 640px);
+  }
+}
+
 @media (max-width: 520px) {
   .stage [data-place] {
     --view: var(--view-phone);

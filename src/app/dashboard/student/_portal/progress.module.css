@@ -633,6 +633,20 @@
   }
 }
 
+/* a tablet held up: the graph takes the height under it, down to the menu */
+@media (min-width: 700px) and (max-width: 959px) {
+  .graph {
+    min-height: max(270px, calc(var(--win-h, 100dvh) - 720px));
+  }
+}
+
+/* held up, the calendar and the streak under it end above the menu */
+@media (min-width: 960px) and (max-width: 1199px) and (min-height: 1200px) {
+  .score[data-wide] {
+    height: 626px;
+  }
+}
+
 /* with room, a parent's: the score in the middle, the skills at its left, the calendar at its right */
 @media (min-width: 1200px) and (hover: hover) {
   .progress:not([data-single]) {
