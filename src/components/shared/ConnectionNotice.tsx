@@ -27,6 +27,7 @@ const WORDS: Record<"offline" | "back", string> = {
 const CSS = `
 .kp-conn{position:fixed;z-index:90;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 12px;border-radius:999px;background:var(--foreground,#10182b);color:var(--background,#fff);font:600 14px/1 var(--font-hanken),var(--font-plex-sans),system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .16s ease-out,transform .16s ease-out}
 @media (max-width:699px),(max-height:500px){.kp-conn{top:calc(env(safe-area-inset-top,0px) + 76px)}}
+@media (max-width:699px){.kp-conn{min-height:44px;padding:0 16px 0 12px;border-radius:16px;background:#1e223a;color:#fdf6e6;box-shadow:inset 0 0 0 1px rgb(255 255 255/.12),0 8px 24px -12px rgb(0 0 0/.5);font-size:16px}}
 @media (max-width:699px),(max-height:500px){body:has([data-notice-low]) .kp-conn{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 84px);transform:translate(-50%,8px)}body:has([data-notice-low="above-note"]) .kp-conn{bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 156px)}body:has([data-notice-low]) .kp-conn[data-show]{transform:translate(-50%,0)}}
 .kp-conn[data-show]{opacity:1;transform:translate(-50%,0);transition:opacity .22s cubic-bezier(.23,1,.32,1),transform .22s cubic-bezier(.23,1,.32,1)}
 .kp-conn svg{width:16px;height:16px;flex:none}
