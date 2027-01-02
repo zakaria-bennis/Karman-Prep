@@ -261,6 +261,7 @@ describe("a new account asked who it is for", () => {
     await waitFor(() => expect(asParent).toHaveBeenCalled());
     back();
     await act(async () => done({ ok: true }));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
     expect(await card(/I'm the student/)).toBeInTheDocument();
   });
 });
