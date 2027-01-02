@@ -24,9 +24,6 @@ export interface LibraryPlace {
 
 export const LIBRARY: LibraryPlace = { section: null, folders: false, domain: null, skill: null };
 
-/** What the Library writes in the address. */
-export const PLACE_KEYS = ["subject", "view", "domain", "skill"] as const;
-
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, "-");
 const find = <T extends string>(names: readonly T[], asked: string | null) =>
   asked === null ? undefined : names.find((n) => slug(n) === asked);
