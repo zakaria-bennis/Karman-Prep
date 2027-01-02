@@ -33,6 +33,26 @@ export const installmentSoon = (p: {
   foot: ASK,
 });
 
+/** A payment that had been declined went through. */
+export const paymentThrough = (p: {
+  student: string | null;
+  what: string;
+  amount: string;
+  url: string;
+}): Mail => ({
+  subject: p.student
+    ? `Your payment for ${p.student}'s ${p.what} went through`
+    : "Your payment went through",
+  peek: "There's nothing left to do.",
+  picture: "lake-day",
+  title: p.student ? "The payment went through" : "Your payment went through",
+  body: [
+    `The ${p.amount} for ${p.student ? `${p.student}'s` : "your"} ${p.what} is paid. The plan is on, and there's nothing left to do.`,
+    { button: "Open the plan", href: p.url },
+  ],
+  foot: ASK,
+});
+
 /** A week before a 3-month plan renews. */
 export const renewsSoon = (p: {
   student: string | null;

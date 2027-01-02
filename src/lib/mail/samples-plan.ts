@@ -21,6 +21,14 @@ const BOTH: Row[] = (["student", "parent"] as const).flatMap((to): Row[] => {
     [
       to,
       "Money",
+      "payment-through",
+      "A payment that was declined goes through",
+      "mail/payment-through.ts",
+      news.paymentThrough({ ...about, student, amount: "$300" }),
+    ],
+    [
+      to,
+      "Money",
       "plan-canceled",
       "Whoever pays cancels Pro",
       "mail/plan-told.ts",

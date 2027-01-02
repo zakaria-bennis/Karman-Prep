@@ -15,6 +15,7 @@ import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { heldBy } from "./holds";
 import { markPaidInFull } from "@/lib/plans/cohort-deposits";
 import * as mails from "@/lib/mail/billing";
+import { installmentThrough } from "@/lib/mail/payment-through";
 import { refundTold } from "@/lib/mail/plan-told";
 import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -201,7 +202,8 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
     // a plan that ended early, or whose deposit was refunded, stays off: a late "paid" for an older
     // installment, sent again or out of order, must not turn it back on (installments-ended.ts)
     const { endedEarly } = await import("./installments-ended");
-    const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
+    const ended = await endedEarly(plan);
+    const resumed = !ended && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
     // the whole price is in: the seat opens as one paid in full does (plans/cohort-opening.ts)
     if (invoices.filter((i) => i.amount_paid > 0).length >= MARCH_PROGRAM.installments.count)
@@ -217,6 +219,7 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
         resumed,
       })
     );
+    if (!ended) await installmentThrough(invoice, plan, buyer);
     return;
   }
   if (action === "pause") await setCohortPaused(plan.deposit, true);

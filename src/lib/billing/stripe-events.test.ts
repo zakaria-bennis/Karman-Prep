@@ -86,6 +86,8 @@ const mails = vi.hoisted(() => ({
   refunded: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/mail/billing", () => mails);
+const through = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
+vi.mock("@/lib/mail/payment-through", () => ({ installmentThrough: through }));
 const told = vi.hoisted(() => ({ refund: vi.fn(async (_: Record<string, unknown>) => {}) }));
 vi.mock("@/lib/mail/plan-told", () => ({ refundTold: told.refund }));
 const renewed = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
@@ -258,12 +260,16 @@ describe("a cohort installment", () => {
     expect(alerts.sent[0].lines).toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
+    expect(through).toHaveBeenCalledWith(invoice(), expect.anything(), expect.anything());
   });
 
   it("a late 'paid' for an older installment never turns a plan canceled early back on", async () => {
     ended.early.mockResolvedValueOnce(true);
+    through.mockClear();
     await onInstallmentInvoice(invoice(), true);
     expect(db.writes).toHaveLength(0);
+    // nor says to the family that it is on
+    expect(through).not.toHaveBeenCalled();
     expect(alerts.sent[0].lines).not.toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
