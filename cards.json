@@ -1,0 +1,65 @@
+[
+  {
+    "id": "phone-scholarship",
+    "title": "The scholarship button on Pricing",
+    "text": [
+      "The gold button carried two layers of words, one of them tiny.",
+      "The button says one thing, and \"One student per cohort wins it\" stands beside it as quiet text."
+    ],
+    "picture": "phone-scholarship.jpg"
+  },
+  {
+    "id": "phone-footer",
+    "title": "The links at the bottom of every page",
+    "text": [
+      "The links were close together and hard to tap, and the last lines were very small.",
+      "Every link is as tall as a finger needs, the small print is larger, and the whole is no taller than before."
+    ],
+    "picture": "phone-footer.jpg"
+  },
+  {
+    "id": "phone-menu",
+    "title": "The menu on a small phone",
+    "text": [
+      "On the smallest phones, the menu's yellow button broke into two lines and was cut off at the bottom.",
+      "The whole menu fits, and the button's words stand in one line."
+    ],
+    "picture": "phone-menu.jpg"
+  },
+  {
+    "id": "phone-button",
+    "title": "The main buttons",
+    "text": [
+      "On small phones, long buttons broke into two lines.",
+      "The main buttons fill the width, with their words on one line in the middle. On Pricing they keep their own width."
+    ],
+    "picture": "phone-button.jpg"
+  },
+  {
+    "id": "phone-award",
+    "title": "The scholarship card",
+    "text": [
+      "The fox was cut off at the bottom, and the light and dark button sat on top of the card.",
+      "The whole card fits on one screen, fox and medal too, and the light and dark button waits until it closes."
+    ],
+    "picture": "phone-award.jpg"
+  },
+  {
+    "id": "phone-gaps",
+    "title": "Free practice test, the empty space",
+    "text": [
+      "There was a big empty stretch between one part of the page and the next.",
+      "The gaps are the same size as on your other pages, and the titles are no longer washed out under the top bar."
+    ],
+    "picture": "phone-gaps.jpg"
+  },
+  {
+    "id": "phone-calendar",
+    "title": "The sample calendar on Private tutoring",
+    "text": [
+      "There was an empty block under Confirm, and the calendar sometimes never appeared if you scrolled down quickly.",
+      "The card ends close under the calendar. In every check so far the calendar appears, even after a fast scroll."
+    ],
+    "picture": "phone-calendar.jpg"
+  }
+]
