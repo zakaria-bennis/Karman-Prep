@@ -24,6 +24,21 @@
   padding: calc(var(--pad, 12px) + 6px);
 }
 
+/* a phone's panels, one for each of the tab's own; a wider screen shows the tall one instead */
+.panel.panel {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .panel.panel {
+    display: block;
+  }
+
+  .wide.wide {
+    display: none;
+  }
+}
+
 /* inside a pane that is glass already: no second pane, and its own padding stands in for ours */
 .bare {
   padding: 0;

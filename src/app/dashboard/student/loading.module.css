@@ -13,14 +13,21 @@
   max-width: 460px;
   height: 72px;
   margin: 0 auto;
-  border-radius: 24px;
+  border-radius: 20px;
 }
 
 .title {
   display: block;
-  width: 150px;
-  height: 44px;
-  border-radius: 14px;
+  box-sizing: border-box;
+  width: var(--name, 92px);
+  height: 34px;
+}
+
+/* the Library's own name is written on its picture */
+@media (max-width: 699px) {
+  .title[data-none] {
+    visibility: hidden;
+  }
 }
 
 @media (min-width: 960px) and (hover: hover) {
@@ -38,5 +45,6 @@
   .title {
     width: 190px;
     height: 56px;
+    border-radius: 14px;
   }
 }

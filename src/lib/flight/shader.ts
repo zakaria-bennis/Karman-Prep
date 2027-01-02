@@ -500,7 +500,8 @@ void main() {
 
   vec4 cl = clouds(ro, rd, tend, jit);
   col = col * (1. - cl.a) + cl.rgb;
-  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them. Not in the
+  /* birds: two loose flocks flying on ahead, by day, below the clouds; hills hide them. Each has a body, a fanned
+     tail and wings that bend at the wrist, quick on the way down and folded on the way up (as lib/valley/birds.ts). Not in the
      portals' world (2026-12-10, tidy): nothing flits behind the cards */
 #ifndef WORLD
   float fly = smoothstep(.27, .36, P) * (1. - smoothstep(.9, .99, P)) * (1. - NIGHT) * smoothstep(-.05, .05, SUN.y);
@@ -510,14 +511,17 @@ void main() {
       float fk = float(k), size = mix(.036, .02, fk), far = mix(.5, 1.5, fk);
       vec2 c0 = vec2((.55 * sin(uTime * .045 + fk * 2.4) + .2 * sin(uTime * .017 + fk)) * min(1., uRes.x / uRes.y), .34 + .2 * fk + .08 * sin(uTime * .06 + fk * 4.));
       for (int i = 0; i < 5; i++) {
-        float fi = float(i), rank = floor((fi + 1.) * .5), side = mod(fi, 2.) * 2. - 1.;
-        vec2 c = c0 + vec2(side * rank * 2.7, -rank * 1.25) * size + .25 * size * vec2(sin(uTime * .7 + fi * 2.1), cos(uTime * .53 + fi * 1.3));
+        float fi = float(i), a = fi * 2.4 + fk, r = sqrt(fi + .3);
+        vec2 c = c0 + vec2(cos(a) * 1.9, sin(a) * .8) * r * size + .25 * size * vec2(sin(uTime * .37 + fi * 2.1), cos(uTime * .53 + fi * 1.3));
         vec2 q = (uv - c) / size;
-        q.x = abs(q.x);
-        float beat = sin(uTime * (3.4 + fk) + fi * 1.9 + fk * 2.);
-        float lift = q.x * (1.3 - .9 * q.x) * (.25 + .6 * beat) + .22 * sin(min(q.x, 1.) * 3.14159);
-        float wing = abs(q.y - lift) - .13 * (1. - .85 * q.x);
-        float body = length(vec2(q.x * 2.2, q.y + .04)) - .2;
+        float bank = .18 * sin(uTime * .23 + fi * .4 + fk * 2.); q = mat2(cos(bank), sin(bank), -sin(bank), cos(bank)) * q; q.x = abs(q.x);
+        float beat = fract(uTime * (2.4 + .4 * fk) + fi * .37), dn = step(beat, .38), way = mix((beat - .38) / .62, beat / .38, dn), sw = sin(3.14159 * way);
+        float work = smoothstep(-.5, .05, sin(uTime * .83 + fi * 1.9 + fk) + .35 * sin(uTime * .47 + fi * 4.));
+        float arm = mix(.13, .10 + .46 * cos(3.14159 * way) * (dn * 2. - 1.), work), hand = arm + mix(-.2, mix(-.95, .2, dn) * sw, work);
+        vec2 wr = vec2(cos(arm), sin(arm)) * .42, tip = wr + vec2(cos(hand), sin(hand)) * mix(.5, mix(.38, .54, dn), work);
+        float h1 = clamp(dot(q, wr) / dot(wr, wr), 0., 1.), h2 = clamp(dot(q - wr, tip - wr) / dot(tip - wr, tip - wr), 0., 1.);
+        float wing = min(length(q - wr * h1) - mix(.075, .06, h1), length(q - wr - (tip - wr) * h2) - .06 * (1. - h2 * .95));
+        float body = min(length(q * vec2(1., .85) + vec2(0., .01)) - .1, max(abs(q.y + .13) - .07, q.x - .06 - (.0 - q.y) * .25));
         ink = max(ink, smoothstep(.06, -.04, min(wing, body)) * step(q.x, 1.) * step(far, tend));
       }
     }
