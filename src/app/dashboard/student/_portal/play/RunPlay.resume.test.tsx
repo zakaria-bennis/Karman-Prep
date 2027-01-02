@@ -130,6 +130,12 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+/** Only a round with every answer is handed in before its time is up. */
+const answerBoth = () =>
+  act(async () => {
+    shell.props.onSelectAnswer!("q1", "B");
+    shell.props.onSelectAnswer!("q2", "A");
+  });
 
 describe("a time trial's clock", () => {
   it("counts down from the server's start, read through the device's offset", () => {
@@ -172,11 +178,33 @@ describe("a time trial's clock", () => {
     expect(h.onExit).not.toHaveBeenCalled();
   });
 
-  it("Finish pressed by the student is theirs to press, answered or not", async () => {
+  const said = () => shell.props.feedback?.props.text ?? null;
+  it("handed in early with a question empty: it says how many are left, and goes on", async () => {
     runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
-    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...handlers()} />);
+    const h = handlers();
+    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...h} />);
     await act(async () => shell.props.onFinish());
-    expect(runs.submit).toHaveBeenCalledOnce();
+    expect(said()).toBe("2 questions are left. Answer them all to hand this in.");
+    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    await act(async () => shell.props.onFinish());
+    expect(said()).toBe("1 question is left. Answer it to hand this in.");
+    expect(runs.submit).not.toHaveBeenCalled();
+    await act(async () => shell.props.onNavigate(1));
+    expect(said()).toBeNull();
+    await act(async () => shell.props.onSelectAnswer!("q2", "C"));
+    await act(async () => shell.props.onFinish());
+    expect(runs.submit.mock.calls[0][0].answers).toEqual({ q1: "B", q2: "C" });
+    expect(h.onFinished).toHaveBeenCalledOnce();
+  });
+
+  it("a question emptied on another device is said too, and the round goes on", async () => {
+    runs.submit.mockResolvedValue({ ok: false, error: "x", left: 1, passing: true });
+    const h = handlers();
+    render(<RunPlay view={trial(new Date().toISOString())} seed="s" {...h} />);
+    await answerBoth();
+    await act(async () => shell.props.onFinish());
+    expect(said()).toBe("1 question is left. Answer it to hand this in.");
+    expect(h.onError).not.toHaveBeenCalled();
   });
 });
 
@@ -280,6 +308,7 @@ describe("a time trial's bars", () => {
     await pass(10);
     draw();
     await pass(5);
+    await answerBoth();
     await act(async () => shell.props.onFinish());
     expect(onOpenTimes).toHaveBeenCalledOnce();
     expect(onOpenTimes.mock.calls[0][0]).toEqual({ q1: 120_000, q2: 60_000 });
@@ -317,6 +346,7 @@ describe("the time saved with a time trial's answers, after a reload", () => {
     await pass(20);
     await reload(30);
     await pass(5);
+    await answerBoth();
     await act(async () => shell.props.onFinish());
     expect(sent()).toEqual({ q1: 70, q2: 25 });
     // handed in: nothing of the round is kept
@@ -335,6 +365,7 @@ describe("the time saved with a time trial's answers, after a reload", () => {
     await pass(8);
     await reload(0, false);
     await pass(6);
+    await answerBoth();
     await act(async () => shell.props.onFinish());
     expect(sent()).toEqual({ q1: 46, q2: 20 });
   });
@@ -374,13 +405,13 @@ describe("a time trial's answers (reliability A10)", () => {
     const at = "2026-12-08T18:01:00+00:00";
     const view = {
       ...(trial(new Date().toISOString()) as object),
-      picked: { q1: { answer: "C", at } },
+      picked: { q1: { answer: "C", at }, q2: { answer: "D", at } },
     };
     render(<RunPlay view={view as never} seed="s" {...handlers()} />);
     await act(async () => shell.props.onFinish());
     expect(runs.submit.mock.calls[0][0]).toMatchObject({
-      answers: { q1: "C" },
-      given: { q1: at },
+      answers: { q1: "C", q2: "D" },
+      given: { q1: at, q2: at },
     });
   });
 });
@@ -392,7 +423,7 @@ describe("a time trial's round that does not get through", () => {
   const open = async (h = handlers(), secondsAgo = 0) => {
     const startedAt = new Date(Date.now() - secondsAgo * 1000).toISOString();
     render(<RunPlay view={trial(startedAt)} seed="s" {...h} />);
-    await act(async () => shell.props.onSelectAnswer!("q1", "B"));
+    await answerBoth();
     return h;
   };
   beforeEach(() => void vi.useFakeTimers());
@@ -414,7 +445,7 @@ describe("a time trial's round that does not get through", () => {
     runs.submit.mockImplementation(async () => ({ ok: true, value: { completedAt: "x" } }));
     await act(async () => shell.props.onFinish());
     expect(runs.submit).toHaveBeenCalledTimes(2);
-    expect(runs.submit.mock.calls[1][0].answers).toEqual({ q1: "B" });
+    expect(runs.submit.mock.calls[1][0].answers).toEqual({ q1: "B", q2: "A" });
     expect(said()).toBeNull();
     expect(h.onFinished).toHaveBeenCalledOnce();
   });
@@ -441,7 +472,7 @@ describe("a time trial's round that does not get through", () => {
     runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
     await pass(SEND_AGAIN_MS);
     expect(runs.submit).toHaveBeenCalledTimes(3);
-    expect(runs.submit.mock.calls[2][0].answers).toEqual({ q1: "B" });
+    expect(runs.submit.mock.calls[2][0].answers).toEqual({ q1: "B", q2: "A" });
     expect(h.onFinished).toHaveBeenCalledOnce();
   });
 
@@ -464,8 +495,8 @@ describe("a time trial's round that does not get through", () => {
     runs.submit.mockResolvedValue({ ok: true, value: { completedAt: "x" } });
     await pass(SUBMIT_GIVES_UP_MS + SEND_AGAIN_MS);
     expect(runs.submit.mock.calls.map(([sent]) => sent.answers)).toEqual([
-      { q1: "B" },
-      { q1: "C" },
+      { q1: "B", q2: "A" },
+      { q1: "C", q2: "A" },
     ]);
     expect(h.onFinished).toHaveBeenCalledOnce();
   });

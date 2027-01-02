@@ -38,6 +38,7 @@ import {
 import { actionUseSecondChance } from "@/app/learn/play-actions";
 import { askFrom, checkWorkFrom } from "@/components/learn/quiz-shell/explain/send-ask";
 import { useRemixHere } from "@/components/learn/remix/useRemixHere";
+import { leftToAnswer } from "@/lib/play/left-to-answer";
 import { practiceOver } from "../classPractice";
 import { usePortalData } from "../portalData";
 import { takeNew, useGenerated } from "./useGenerated";
@@ -463,6 +464,8 @@ function TimedPlay({
   const [sending, setSending] = useState(false);
   // the round did not get through: said where Submit was pressed, until the student moves on
   const [missed, setMissed] = useState(false);
+  // Submit was pressed with this many questions still empty: half of it is never handed in
+  const [left, setLeft] = useState(0);
   const leave = () => {
     const id = section.questions[index]?.id;
     const now = performance.now();
@@ -534,6 +537,8 @@ function TimedPlay({
   async function finish(timeUp: boolean) {
     if (busy.current && !timeUp) return;
     let round = asItStands();
+    const empty = section.questions.filter((q) => !round.answers[q.id]?.trim()).length;
+    if (!timeUp && empty) return setLeft(empty);
     handed.current = round;
     if (timeUp) over.current = true;
     if (busy.current) return;
@@ -559,12 +564,14 @@ function TimedPlay({
     setSending(true);
     setMissed(false);
     const unsaved = answers.unsent() > 0;
+    setLeft(0);
     try {
       const done = await handIn(() => handed.current ?? round, {
         timeUp: () => over.current,
         here: () => onScreen.current,
         onMissed: () => setMissed(true),
       });
+      if (!done.ok && done.left) return setLeft(done.left);
       if (!done.ok) return onScreen.current ? onError(done.error, done.limit) : undefined;
       clearWorkspaces(attemptKey);
       answers.forget();
@@ -609,6 +616,7 @@ function TimedPlay({
       onNavigate={(next) => {
         leave();
         setMissed(false);
+        setLeft(0);
         setIndex(next);
       }}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
@@ -616,7 +624,7 @@ function TimedPlay({
       onCheck={look}
       onFinish={(why) => void finish(why === "time")}
       submitting={sending}
-      feedback={<QuizAlert text={missed ? NOT_SENT : null} />}
+      feedback={<QuizAlert text={missed ? NOT_SENT : left ? leftToAnswer(left) : null} />}
       onExit={onExit}
       onToggleBookmark={(id, on) => actionSetBookmark({ questionId: id, on })}
       onRemoveTutorFlag={(id) => actionRemoveTutorFlag({ questionId: id })}

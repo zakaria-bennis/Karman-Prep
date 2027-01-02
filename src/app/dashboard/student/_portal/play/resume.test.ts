@@ -5,13 +5,11 @@ import {
   KEEP_MS,
   forget,
   dayOf,
-  forgetLocal,
   loadLocal,
   putBack,
   recall,
   remember,
   saveLocal,
-  strategyKey,
   take,
 } from "./resume";
 import { firstLook, resetFirstLook } from "./resumeLook";
@@ -80,7 +78,7 @@ describe("letting it go", () => {
     sessionStorage.setItem(
       "karman-play-open",
       JSON.stringify({
-        v: 3,
+        v: 2,
         who: "user_a",
         request: daily,
         reopen: { kind: "run" },
@@ -97,7 +95,7 @@ describe("a kept request in a shape this version does not know", () => {
   const keep = (request: unknown, reopen: unknown = run) =>
     sessionStorage.setItem(
       "karman-play-open",
-      JSON.stringify({ v: 3, who: "user_a", request, reopen, at: 1000, day: dayOf(1000) })
+      JSON.stringify({ v: 2, who: "user_a", request, reopen, at: 1000, day: dayOf(1000) })
     );
   it.each([
     [
@@ -163,15 +161,14 @@ describe("taking it to reopen", () => {
   it("keeps a local play's answers while it reopens", () => {
     const strategy = {
       kind: "strategy" as const,
-      keep: "abcd1234",
       skillId: "k",
       skill: "K",
       questions: [{ text: "t", choices: ["a", "b", "c", "d"], right: 1, why: "w" }],
     };
     remember("user_a", strategy, { kind: "local", key: "abcd1234" }, 1000);
-    saveLocal("abcd1234", { answers: { q1: "B" }, index: 1, sitting: "s" });
+    saveLocal("abcd1234", { answers: { q1: "B" }, index: 1 });
     take("user_a", 2000);
-    expect(loadLocal("abcd1234")).toEqual({ answers: { q1: "B" }, index: 1, sitting: "s" });
+    expect(loadLocal("abcd1234")).toEqual({ answers: { q1: "B" }, index: 1 });
   });
   it("put back as it was when it could not be reached", () => {
     remember("user_a", daily, run, 1000);
@@ -182,31 +179,13 @@ describe("taking it to reopen", () => {
 });
 
 describe("a local play's answers", () => {
-  const state = { answers: { q1: "B" }, index: 1, sitting: "s" };
-  it("stay when the quiz is left or the tab is gone, until it is finished", () => {
-    saveLocal("abcd1234", state, 1000);
+  it("survive a reload under the play's key, and go when the play is forgotten", () => {
+    const strategy = { kind: "strategy" as const, skillId: "k", skill: "K", questions: [] };
+    remember("user_a", strategy, { kind: "local", key: "abcd1234" }, 1000);
+    saveLocal("abcd1234", { answers: { q1: "B" }, index: 1 });
+    expect(loadLocal("abcd1234")).toEqual({ answers: { q1: "B" }, index: 1 });
     forget();
-    sessionStorage.clear();
-    expect(loadLocal("abcd1234", 2000)).toEqual(state);
-    forgetLocal("abcd1234");
-    const again = loadLocal("abcd1234", 2000);
-    expect(again).toMatchObject({ answers: {}, index: 0 });
-    // the next time through has no crossed-out choices from this one
-    expect(again.sitting).not.toBe("s");
-  });
-  it("go after half a day", () => {
-    saveLocal("abcd1234", state, 1000);
-    expect(loadLocal("abcd1234", 1000 + KEEP_MS).index).toBe(0);
-  });
-  it("are kept apart by student, skill and questions", () => {
-    const keys = [
-      strategyKey("user_a", "k", [{ text: "t" }]),
-      strategyKey("user_b", "k", [{ text: "t" }]),
-      strategyKey("user_a", "l", [{ text: "t" }]),
-      strategyKey("user_a", "k", [{ text: "u" }]),
-    ];
-    expect(new Set(keys).size).toBe(4);
-    for (const key of keys) expect(key).toMatch(/^[0-9a-f]{8}$/);
+    expect(loadLocal("abcd1234")).toEqual({ answers: {}, index: 0 });
   });
 });
 

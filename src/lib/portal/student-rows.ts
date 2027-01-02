@@ -8,6 +8,7 @@ import "server-only";
  * worked out from, are tried twice. Lists that can pass the database's 1,000 rows are paged.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fresh } from "@/lib/db/fresh";
 import { readAll, readAllCounted } from "@/lib/db/read-all";
 import { twice } from "@/lib/db/twice";
 import type { ExamResult } from "@/lib/exams/result";
@@ -25,6 +26,7 @@ import {
   type ExamRow,
   type QuizRow,
 } from "@/lib/study-plan/answers";
+import type { MoveRun } from "@/lib/skills/moves";
 import type { Focus, StoredDay } from "@/lib/study-plan/engine";
 import type { PlanRunRow } from "@/lib/study-plan/store";
 import { OWN_SESSION_COLUMNS, type OwnSessionRow } from "@/lib/tutor-portal/own-sessions";
@@ -33,6 +35,8 @@ import { quiet } from "./safe-reads";
 
 /** A quiz, finished or not. Of its large form and result, only the few values the portal needs. */
 export type RunRow = PlanRunRow & {
+  /** The levels a Daily 10 or domain quiz moved (`moved` is a skill set's one). */
+  moves?: MoveRun["moves"];
   id: string;
   kind: string;
   run_key: string;
@@ -58,7 +62,7 @@ const RUN_COLUMNS = [
   "rescued:form->play->>rescued, rescue_counted:result->play->>rescued",
   "mode:form->play->>mode, skill:form->play->>skillId",
   "scope_skill:form->play->scope->>skillId, skills:form->play->scope->skillIds",
-  "trial:result->trial, moved:result->play->level, tested:result->tested72",
+  "trial:result->trial, moved:result->play->level, moves:result->play->moves, tested:result->tested72",
 ].join(", ");
 
 /** A finished full-length exam. */
@@ -172,7 +176,7 @@ export function startStudentRows(
           count: number | null;
         }>
     );
-  const read = quiet(examsEnded.then((again) => (again ? sittings() : firstRead)));
+  const read = quiet(examsEnded.then((again) => (again ? fresh(sittings) : firstRead)));
   const answersRead = quiet(examAnswers());
   const anyEnded = examsEnded.catch(() => false);
   return {
@@ -217,7 +221,7 @@ export function startStudentRows(
     sittings: read,
     exams: quiet(read.then((all) => all.filter((s): s is ExamSitting => s.completed_at !== null))),
     // every question of those exams, answered or left blank
-    examAnswers: quiet(anyEnded.then((again) => (again ? examAnswers() : answersRead))),
+    examAnswers: quiet(anyEnded.then((again) => (again ? fresh(examAnswers) : answersRead))),
     challenges: quiet(
       readAllCounted<ChallengeRow & ChallengeAnswerRow & { subject: string }>(
         (from, to, count) =>

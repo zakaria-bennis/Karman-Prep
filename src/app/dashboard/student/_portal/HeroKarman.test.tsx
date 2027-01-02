@@ -10,11 +10,12 @@ const now = vi.hoisted(() => ({ pinched: false, calm: false }));
 vi.mock("@/components/learn/quiz-shell/use-pinched", () => ({ usePinched: () => now.pinched }));
 vi.mock("@/lib/painting/useStill", () => ({ useStill: () => now.calm }));
 const { Fox } = await import("@/components/portal/Fox");
-const { HeroKarman, HERO_FLIGHT, HERO_STILL } = await import("./HeroKarman");
+const { HeroKarman, HERO_FLIGHT, HERO_STILL, FILM_AFTER_MS } = await import("./HeroKarman");
 
 const asked: string[] = [];
 let arrives = true;
 beforeEach(() => {
+  vi.useFakeTimers();
   asked.length = 0;
   arrives = true;
   vi.stubGlobal(
@@ -30,12 +31,14 @@ beforeEach(() => {
 afterEach(() => {
   now.pinched = now.calm = false;
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
-const show = async () => {
+const show = async (wait = true) => {
   const { container } = render(<HeroKarman />);
   const body = container.querySelector("img")!;
   await act(async () => void fireEvent.load(body));
+  if (wait) await act(async () => void vi.advanceTimersByTime(FILM_AFTER_MS));
   return { karman: container.firstElementChild!, body };
 };
 
@@ -68,6 +71,20 @@ it("asked for less motion, the moving picture is never even fetched", async () =
   const { body } = await show();
   expect(asked).toEqual([]);
   expect(body.getAttribute("src")).toBe(HERO_STILL);
+});
+
+it("his film waits for the page's first seconds, and never comes on a slow line or a data saver", async () => {
+  await show(false);
+  expect(asked).toEqual([]);
+  await act(async () => void vi.advanceTimersByTime(FILM_AFTER_MS));
+  expect(asked).toEqual([HERO_FLIGHT]);
+  for (const connection of [{ effectiveType: "3g" }, { saveData: true }]) {
+    asked.length = 0;
+    vi.stubGlobal("navigator", { connection });
+    const { body } = await show();
+    expect(asked).toEqual([]);
+    expect(body.getAttribute("src")).toBe(HERO_STILL);
+  }
 });
 
 it("pinched bigger, he holds still", async () => {

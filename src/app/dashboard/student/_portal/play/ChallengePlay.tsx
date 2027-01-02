@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ANSWERED_ELSEWHERE, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
+import { usePlayViewer } from "./playViewer";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
 import type { StudentQuizReview } from "@/types/quiz";
@@ -53,7 +54,9 @@ export function ChallengePlay({
   const [done, setDone] = useState<ChallengeDone | null>(null);
   const busy = useRef(false);
   useReadyEnd(index >= questions.length - 1);
-  const attemptKey = `challenge-${today.day}`;
+  // each student's own: on a shared computer the next one found the last one's answer picked, and their clock running
+  const viewer = usePlayViewer();
+  const attemptKey = `challenge-${today.day}${viewer ? `-${viewer}` : ""}`;
   const unsent = useUnsent(attemptKey);
   const held = useHeldAnswer();
   const pickKept = usePickedKept(attemptKey, questions[index]?.id);
@@ -149,7 +152,7 @@ export function ChallengePlay({
       sentId={held.id}
       onSubmit={submit}
       onFinish={() => {
-        // today's answers from an earlier visit too, so the ending shows each question in the
+        // today's answers from an earlier visit are among them, so the ending shows each question in the
         // letters the student saw (the seed is theirs for good) and Review holds both
         const all = reviews;
         const every = today.questions.map((q) => q.question);

@@ -102,6 +102,23 @@ describe("the first-run tour", () => {
     expect(localStorage.getItem(TOUR_KEY)).toBe("1");
   });
 
+  it("a double tap on Next goes one step, and no step is missed", () => {
+    show(true);
+    settle();
+    const tap = (detail: number) =>
+      fireEvent.click(screen.getByRole("button", { name: WORDS.next }), {
+        detail,
+        clientX: 50,
+        clientY: 50,
+      });
+    tap(1);
+    tap(2);
+    expect(title()).toBe("Progress");
+    tap(1);
+    tap(2);
+    expect(title()).toBe("Mistake Log");
+  });
+
   it("runs once, until Settings asks for it again", () => {
     const first = show(false);
     settle();

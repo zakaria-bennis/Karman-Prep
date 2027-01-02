@@ -5,7 +5,7 @@
 // a skill with none yet says so. Start opens the quiz over the page; its ending's Done goes back.
 import gsap from "gsap";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { QuizWorld } from "@/components/learn/quiz-shell/QuizWorld";
 import { portalFontVars } from "@/components/portal/fonts";
 import kit from "@/components/portal-kit/kit.module.css";
@@ -14,11 +14,10 @@ import { strategyNameFor, strategyQuizFor, type StrategyQuestion } from "@/lib/l
 import { skill72 } from "@/lib/skills/ids72";
 import { Compass } from "./Compass";
 import { ResumeIfKept } from "./ResumeIfKept";
-import { loadLocal, strategyKey } from "./resume";
 import { usePlay } from "./usePlay";
-import { usePlayViewer } from "./playViewer";
 import { PageBar } from "@/components/portal-kit/PageBar";
 import { hasEarlierPage } from "@/lib/navigation/earlier-page";
+import { readLeft } from "./strategyLeft";
 import s from "./strategy.module.css";
 
 export function StrategyStart({ skillId }: { skillId: string }) {
@@ -28,15 +27,22 @@ export function StrategyStart({ skillId }: { skillId: string }) {
   const [name, setName] = useState<string | null>(null);
   const start = useRef<HTMLButtonElement>(null);
   const page = useRef<HTMLDivElement>(null);
-  const { layer, play } = usePlay(undefined, () => setLeft((n) => n + 1));
-  const viewer = usePlayViewer();
-  // read again each time the quiz is closed: left half way, it goes on where it was
-  const [left, setLeft] = useState(0);
-  const keep = quiz?.length ? strategyKey(viewer, skillId, quiz) : null;
-  const begun = useMemo(
-    () => !!keep && left >= 0 && Object.keys(loadLocal(keep).answers).length > 0,
-    [keep, left]
-  );
+  const { layer, play, playing: current } = usePlay();
+  // left halfway: how many are answered, read again when the quiz over this page is left
+  const [answered, setAnswered] = useState(0);
+  const playing = !!current;
+  // one that a reload brought back was closed: it is not this page's own player
+  const [closed, setClosed] = useState(0);
+  useEffect(() => {
+    if (!quiz?.length || playing) return;
+    let live = true;
+    void readLeft(skillId, quiz).then(
+      (left) => live && setAnswered(left?.answers.filter(Boolean).length ?? 0)
+    );
+    return () => {
+      live = false;
+    };
+  }, [skillId, quiz, playing, closed]);
 
   useEffect(() => {
     let live = true;
@@ -87,7 +93,9 @@ export function StrategyStart({ skillId }: { skillId: string }) {
         ) : (
           <>
             <p data-rise>
-              {quiz.length} {quiz.length === 1 ? "question" : "questions"}
+              {answered > 0
+                ? `${answered} of ${quiz.length} done`
+                : `${quiz.length} ${quiz.length === 1 ? "question" : "questions"}`}
             </p>
             <button
               ref={start}
@@ -100,7 +108,6 @@ export function StrategyStart({ skillId }: { skillId: string }) {
                     kind: "strategy",
                     skillId,
                     skill: skill?.name ?? "Strategy",
-                    keep: keep!,
                     questions: quiz.map((q) => ({
                       text: q.text,
                       passage: q.passage,
@@ -114,13 +121,13 @@ export function StrategyStart({ skillId }: { skillId: string }) {
                 )
               }
             >
-              {begun ? "Keep going" : "Start"}
+              {answered > 0 ? "Keep going" : "Start"}
             </button>
           </>
         )}
       </section>
       {layer}
-      <ResumeIfKept onClosed={() => setLeft((n) => n + 1)} />
+      <ResumeIfKept onClosed={() => setClosed((n) => n + 1)} />
     </div>
   );
 }

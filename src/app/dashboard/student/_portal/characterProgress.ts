@@ -24,7 +24,8 @@ const proficient = (domains: Domain[]) =>
 export function withProgress(c: Character, f: Facts): Character {
   const all = [...f.skills["Reading and Writing"], ...f.skills.Math];
   const first = f.exams[0]?.score;
-  const last = f.exams[f.exams.length - 1]?.score;
+  // the highest since: a goal once reached is not taken back by a lower exam after it
+  const top = Math.max(...f.exams.map((e) => e.score));
   const best = all
     .map((d) => ({
       n: d.skills.filter((s) => s.level >= STRONG_LEVEL).length,
@@ -44,7 +45,7 @@ export function withProgress(c: Character, f: Facts): Character {
     Cinder: f.counts.lookedBack,
     Barley: f.counts.heldTop,
     Reed: f.exams.length,
-    Willow: first !== undefined && last !== undefined ? Math.max(0, last - first) : 0,
+    Willow: first !== undefined ? top - first : 0,
     Flint: f.exams.length,
   };
   if (c.name === "Rowan" && best) return { ...c, done: Math.min(best.n, best.of), of: best.of };

@@ -8,6 +8,10 @@ import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import type { StudentQuizQuestion, StudentQuizReview } from "@/types/quiz";
 import { loadLocal, saveLocal } from "./resume";
+import { signOf, type Left } from "@/lib/student/strategy-left";
+import { clearWorkspaces } from "@/lib/quiz/workspace";
+import { dropLeft, keepLeft } from "./strategyLeft";
+import { usePlayViewer } from "./playViewer";
 import { useReadyEnd } from "./useReadyEnd";
 
 /** One made-up or lesson question: its words, four choices, the right one, why. */
@@ -79,6 +83,8 @@ export function LocalPlay({
   topic,
   seed,
   playKey,
+  leftAs,
+  left,
   onFinished,
   onProgress,
   onExit,
@@ -87,10 +93,13 @@ export function LocalPlay({
   section: string;
   topic: string;
   seed?: string;
-  /** Kept on this device (a strategy quiz, play/resume.ts): its answers and place are there again after
-   *  Exit, Back or a reload, until it is finished.
+  /** Kept for this tab (a strategy quiz, play/resume.ts): its answers and place survive a reload.
    *  Without one (a made-up play) nothing is kept. */
   playKey?: string;
+  /** A strategy quiz's skill: left halfway, it is kept with the account until it is finished (strategyLeft.ts). */
+  leftAs?: string;
+  /** Where it was left. */
+  left?: Left | null;
   /** Which were right, and the letter chosen for each (null when skipped), first to last. */
   onFinished(right: boolean[], answers: (string | null)[]): void;
   /** How many of its questions are answered. */
@@ -104,9 +113,19 @@ export function LocalPlay({
     () => made.map((m, i) => toQuestion(m, i, key, topic)),
     [made, key, topic]
   );
-  const [kept] = useState(() =>
-    playKey ? loadLocal(playKey) : { answers: {} as Record<string, string>, index: 0, sitting: key }
-  );
+  const [kept] = useState(() => {
+    const here = playKey ? loadLocal(playKey) : { answers: {} as Record<string, string>, index: 0 };
+    if (!left || Object.keys(here.answers).length) return here;
+    const answers: Record<string, string> = {};
+    left.answers.forEach((a, i) => a && (answers[questions[i].id] = a));
+    return { answers, index: left.index };
+  });
+  // one left halfway goes on with its clock too, which started again at zero beside answers that were kept
+  // (each student's own, on a shared computer)
+  const viewer = usePlayViewer();
+  const attemptKey = leftAs
+    ? `strategy-${leftAs}-${signOf(made)}${viewer ? `-${viewer}` : ""}`
+    : `local-${key}`;
   const [index, setIndex] = useState(() => Math.min(kept.index, Math.max(0, made.length - 1)));
   const [reviews, setReviews] = useState<Record<string, StudentQuizReview>>(() => {
     const out: Record<string, StudentQuizReview> = {};
@@ -120,8 +139,10 @@ export function LocalPlay({
     if (!playKey) return;
     const answers: Record<string, string> = {};
     for (const [id, r] of Object.entries(reviews)) answers[id] = r.studentAnswer as string;
-    saveLocal(playKey, { answers, index, sitting: kept.sitting });
-  }, [playKey, reviews, index, kept.sitting]);
+    saveLocal(playKey, { answers, index });
+    if (leftAs)
+      keepLeft(leftAs, made, { answers: questions.map((q) => answers[q.id] ?? null), index });
+  }, [playKey, leftAs, made, questions, reviews, index]);
   const answered = Object.keys(reviews).length;
   useReadyEnd(made.length - answered <= 1);
   const tell = useRef(onProgress);
@@ -134,7 +155,7 @@ export function LocalPlay({
       mode={modeFor("skill", { hasTutor: false })}
       questions={questions}
       total={questions.length}
-      attemptKey={`local-${kept.sitting}`}
+      attemptKey={attemptKey}
       index={index}
       section={section}
       topic={topic}
@@ -149,12 +170,16 @@ export function LocalPlay({
         if (!m) return;
         setReviews((r) => ({ ...r, [id]: graded(m, answer) }));
       }}
-      onFinish={() =>
+      onFinish={() => {
+        if (leftAs) {
+          dropLeft(leftAs, made);
+          clearWorkspaces(attemptKey);
+        }
         onFinished(
           questions.map((q) => reviews[q.id]?.isCorrect === true),
           questions.map((q) => (reviews[q.id]?.studentAnswer as string | undefined) ?? null)
-        )
-      }
+        );
+      }}
     />
   );
 }

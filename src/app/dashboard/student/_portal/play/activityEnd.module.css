@@ -77,7 +77,9 @@
   overflow: visible;
 }
 
-.fill {
+/* twice: it also wears the day's ring (homework.module.css), whose color and motion give way here, whichever of the two
+   files the build puts last */
+.fill.fill {
   stroke: var(--ring);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ring) 70%, transparent));
   transition: none;
@@ -124,7 +126,7 @@
 }
 
 /* ---- right: the answers ---- */
-.main {
+.main.main {
   gap: 14px;
 }
 

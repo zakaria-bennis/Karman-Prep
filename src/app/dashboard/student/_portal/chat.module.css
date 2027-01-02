@@ -919,8 +919,9 @@
   }
 }
 
-/* a phone: the open chat has the screen between the title and the bottom bar */
-@media (max-width: 959px) {
+/* a phone, and a tablet on its side: the open chat has the screen between the title and the bottom bar. A wide touch
+   screen had neither this nor the computer's height, and the message box stood below the screen */
+@media (max-width: 959px), (hover: none) {
   .chat[data-open] .pane,
   .chat[data-alone] .pane {
     height: calc(var(--win-h, 100dvh) - 190px - env(safe-area-inset-bottom, 0px));

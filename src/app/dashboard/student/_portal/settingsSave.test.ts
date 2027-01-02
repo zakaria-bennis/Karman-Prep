@@ -122,4 +122,28 @@ describe("a failed save after review (2026-12-09)", () => {
     });
     expect(tries).toBe(2);
   });
+
+  it("goes out when the line is back, and Settings stops saying it did not save", async () => {
+    vi.useFakeTimers();
+    let down = true;
+    const sent: Record<string, unknown>[] = [];
+    saveSettingsWith(async (patch) => {
+      if (down) throw new TypeError("Load failed");
+      sent.push(patch);
+      return { ok: true };
+    });
+    const { result } = renderHook(() => useSettingsFailed());
+    setSetting("extraTime", 1.5);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20000);
+    });
+    expect(result.current).toBe(true);
+    down = false;
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(sent).toEqual([expect.objectContaining({ extraTime: 1.5 })]);
+    expect(result.current).toBe(false);
+  });
 });

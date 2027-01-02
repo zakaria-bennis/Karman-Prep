@@ -99,6 +99,14 @@ const MIDDLE = 4;
 /** The quizzes with a clock running. */
 const TIMED = ["time-trial", "diagnostic"];
 
+/** Newest first. A time trial or a level check handed in whole gives all its answers one time: the later place in the
+ *  set is then the newer one. By time alone they came in whatever order the database had them, and the plan's reading
+ *  of a skill changed between two openings with nothing new. */
+const newestFirst = (a: QuizRow, b: QuizRow) =>
+  Date.parse(b.answered_at) - Date.parse(a.answered_at) ||
+  a.run_id.localeCompare(b.run_id) ||
+  b.ordinal - a.ordinal;
+
 /** What was picked, and what was left crossed out at the end. */
 export function pathOf(kept: ExamPath): Path {
   const out = new Set<string>();
@@ -142,6 +150,9 @@ function readAnswerRows(db: SupabaseClient, clerkId: string, since: string): Ans
         .eq("student_id", clerkId)
         .gte("answered_at", since)
         .order("answered_at", { ascending: false })
+        // a set handed in at once has one time for every answer: the same ones are read each time
+        .order("run_id", { ascending: true })
+        .order("ordinal", { ascending: false })
         .limit(MOST)
     ),
     exam: all<ExamRow>(
@@ -152,6 +163,9 @@ function readAnswerRows(db: SupabaseClient, clerkId: string, since: string): Ans
         .gte("exam_sittings.completed_at", since)
         .eq("trial", false)
         .not("is_correct", "is", null)
+        .order("sitting_id", { ascending: true })
+        .order("module", { ascending: true })
+        .order("position", { ascending: true })
         .limit(MOST)
     ),
   };
@@ -166,6 +180,8 @@ function readExtras(db: SupabaseClient, clerkId: string, since: string) {
       .eq("student_id", clerkId)
       .gte("updated_at", since)
       .order("updated_at", { ascending: false })
+      .order("run_id", { ascending: true })
+      .order("question_id", { ascending: true })
       .limit(MOST),
     keptPaceNorms(),
     db
@@ -174,6 +190,8 @@ function readExtras(db: SupabaseClient, clerkId: string, since: string) {
       .eq("student_id", clerkId)
       .gte("answered_at", since)
       .not("is_correct", "is", null)
+      .order("answered_at", { ascending: false })
+      .order("remix_id", { ascending: true })
       .limit(MOST),
   ]);
 }
@@ -199,7 +217,7 @@ export async function loadPlanAnswers(
   const finishedAt = (r: ExamRow) => one(r.exam_sittings)?.completed_at ?? "";
   const quizRows = quiz
     .filter((r) => Date.parse(r.answered_at) >= from)
-    .sort((a, b) => Date.parse(b.answered_at) - Date.parse(a.answered_at))
+    .sort(newestFirst)
     .slice(0, MOST);
   const examRows = exam
     .filter((r) => !r.trial && r.is_correct !== null && Date.parse(finishedAt(r)) >= from)

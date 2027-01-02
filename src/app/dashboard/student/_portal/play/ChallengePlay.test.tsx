@@ -25,6 +25,7 @@ const answer = vi.hoisted(() => vi.fn());
 import { playNet } from "@/test/play-net";
 import { ANSWERED_ELSEWHERE, NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { ChallengePlay } from "./ChallengePlay";
+import { PlayViewer } from "./playViewer";
 
 const NOW = Date.parse("2026-12-08T18:00:00Z");
 const today = {
@@ -99,4 +100,18 @@ it("says so when the question had its answer from another device", async () => {
   answer.mockResolvedValue({ ok: true, value: { review, done: null } });
   await act(async () => void (await shell.props.onSubmit("q1", "A")));
   expect(shell.props.feedback.props.text).toBe(ANSWERED_ELSEWHERE);
+});
+
+it("keeps each student's work apart on a shared computer", () => {
+  const play = (who: string) =>
+    render(
+      <PlayViewer who={who}>
+        <ChallengePlay today={today} onFinished={vi.fn()} onExit={vi.fn()} onError={vi.fn()} />
+      </PlayViewer>
+    );
+  play("a");
+  const first = (shell.props as unknown as { attemptKey: string }).attemptKey;
+  cleanup();
+  play("b");
+  expect((shell.props as unknown as { attemptKey: string }).attemptKey).not.toBe(first);
 });

@@ -11,6 +11,7 @@ import { useQuizUp } from "./play/quizUp";
 import { usePortalData } from "./portalData";
 import Said from "./Said";
 import Upgrade from "./Upgrade";
+import { OfferBack } from "./OfferBack";
 import type { StudentClaim } from "@/lib/parent/invites";
 
 export function ShellOverlays({
@@ -41,6 +42,7 @@ export function ShellOverlays({
   return (
     <>
       <Upgrade />
+      <OfferBack />
       <Said still={still} />
       {real && <ResumeIfKept />}
       <Suspense>

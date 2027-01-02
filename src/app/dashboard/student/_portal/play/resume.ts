@@ -18,7 +18,7 @@ import { scopeSchema, trialScopeSchema } from "@/lib/play/scope-schema";
 import { KEPT_KEY as KEY } from "./resumeLook";
 import type { PlayRequest } from "./usePlay";
 
-const VERSION = 3;
+const VERSION = 2;
 /** Older than this, a kept activity is let go: a tab can stay open for weeks. */
 export const KEEP_MS = 12 * 60 * 60 * 1000;
 
@@ -29,7 +29,7 @@ export type Reopen =
   /** Today's challenge: asked for again; the server knows which of its two are answered. */
   | { kind: "challenge" }
   /** Played in the browser only (a lesson's strategy quiz): its questions are in the request, and
-   *  its answers and place are kept under `key` (loadLocal below). */
+   *  its answers and place are kept under `key` (localPlayState below). */
   | { kind: "local"; key: string };
 
 export type Kept = {
@@ -89,7 +89,6 @@ const requestSchema = z.discriminatedUnion("kind", [
     skillId: id,
     skill: z.string(),
     questions: z.array(localQuestion).min(1).max(20),
-    keep: z.string().regex(/^[0-9a-f]{8}$/),
   }),
 ]);
 const reopenSchema = z.discriminatedUnion("kind", [
@@ -125,10 +124,19 @@ export function remember(who: string, request: PlayRequest, reopen: Reopen, now 
   }
 }
 
-/** Lets the activity go (ended, closed, or left). */
+/** Lets the activity go (ended, closed, or left). Its local answers go with it. */
 export function forget() {
+  const s = store();
+  if (!s) return;
   try {
-    store()?.removeItem(KEY);
+    const raw = s.getItem(KEY);
+    const kept = raw ? (JSON.parse(raw) as Partial<Kept>) : null;
+    if (kept?.reopen?.kind === "local") s.removeItem(LOCAL + kept.reopen.key);
+  } catch {
+    /* unreadable: removed below */
+  }
+  try {
+    s.removeItem(KEY);
   } catch {
     /* nothing kept */
   }
@@ -166,13 +174,13 @@ export function recall(who: string | null | undefined, now = Date.now()): Kept |
   return { ...kept, request: overTheWorld(kept.request) };
 }
 
-/** Reads the kept activity back to reopen it, and clears the mark at once:
+/** Reads the kept activity back to reopen it, and clears the mark at once (its local answers stay):
  *  it is written again only once the activity is on screen (PlayLayer), so a reopen that crashes
  *  the page lands on the portal on the next load instead of crashing again. */
 export function take(who: string | null | undefined, now = Date.now()): Kept | null {
   waiting = false;
   const kept = recall(who, now);
-  if (kept) forget();
+  if (kept) release();
   return kept;
 }
 
@@ -191,6 +199,15 @@ export function putBack(kept: Kept) {
 let waiting = false;
 export const waitingToReopen = () => waiting;
 
+/** Clears the mark only, keeping a local play's answers (it is being reopened). */
+function release() {
+  try {
+    store()?.removeItem(KEY);
+  } catch {
+    /* nothing kept */
+  }
+}
+
 /** A reopened activity always has the moving landscape behind it. The Homework card's challenge
  *  plays see-through (`noWorld`) over the card's own city, which a reload does not bring back: kept
  *  see-through, whatever page lies under the layer would show behind the question (founder,
@@ -202,70 +219,25 @@ function overTheWorld(request: PlayRequest): PlayRequest {
 
 const LOCAL = "karman-play-local:";
 
-/** The device's own storage: a local play is nowhere else, so leaving it, or a tab that died, keeps it. */
-function device(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-/** What a lesson's strategy quiz is kept under: this student's, and these questions'. */
-export function strategyKey(
-  who: string | undefined,
-  skillId: string,
-  questions: readonly { text: string }[]
-): string {
-  let hash = 0x811c9dc5;
-  for (const c of [who ?? "", skillId, ...questions.map((q) => q.text)].join("\n"))
-    hash = Math.imul(hash ^ c.codePointAt(0)!, 0x01000193);
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
-
 /** A local play's answers (each question's letter, by question id) and the question on screen. */
-export type LocalState = {
-  answers: Record<string, string>;
-  index: number;
-  /** This time through it: crossed-out choices and the rest of a question's state are kept under it
-   *  (src/lib/quiz/workspace.ts), so the next time through begins clean. */
-  sitting: string;
-};
-const freshSitting = () => Math.random().toString(16).slice(2, 10).padEnd(8, "0");
+export type LocalState = { answers: Record<string, string>; index: number };
 
-/** Left half way, it goes on where it was, until it is finished or half a day has passed. */
-export function loadLocal(key: string, now = Date.now()): LocalState {
+export function loadLocal(key: string): LocalState {
   try {
-    const raw = device()?.getItem(LOCAL + key);
-    const kept = raw ? (JSON.parse(raw) as LocalState & { at: number }) : null;
-    if (
-      kept &&
-      now - kept.at < KEEP_MS &&
-      typeof kept.index === "number" &&
-      typeof kept.sitting === "string" &&
-      kept.answers &&
-      typeof kept.answers === "object"
-    )
-      return { answers: kept.answers, index: kept.index, sitting: kept.sitting };
+    const raw = store()?.getItem(LOCAL + key);
+    const kept = raw ? (JSON.parse(raw) as LocalState) : null;
+    if (kept && typeof kept.index === "number" && kept.answers && typeof kept.answers === "object")
+      return kept;
   } catch {
     /* unreadable: starts again */
   }
-  return { answers: {}, index: 0, sitting: freshSitting() };
+  return { answers: {}, index: 0 };
 }
 
-export function saveLocal(key: string, state: LocalState, now = Date.now()) {
+export function saveLocal(key: string, state: LocalState) {
   try {
-    device()?.setItem(LOCAL + key, JSON.stringify({ ...state, at: now }));
+    store()?.setItem(LOCAL + key, JSON.stringify(state));
   } catch {
     /* full storage: kept for this page only */
-  }
-}
-
-/** It reached its ending. */
-export function forgetLocal(key: string) {
-  try {
-    device()?.removeItem(LOCAL + key);
-  } catch {
-    /* nothing kept */
   }
 }

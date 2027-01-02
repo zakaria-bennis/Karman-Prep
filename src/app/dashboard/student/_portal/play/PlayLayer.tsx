@@ -3,14 +3,12 @@
 // A start page (the skill page, the Daily 10's, endless's, a time trial's, the challenge card, a
 // lesson's compass) calls `play(request, from)`; this layer covers the portal and:
 //   placard  a time trial, endless and the Daily 10 open under their placard (Placard.tsx), over the quiz,
-//            blurred, while the questions load behind it: its Start is the start (founder, 2026-12-22)
+//            blurred, while the questions load: its Start is the start (founder, 2026-12-22)
 //   opens    anything else: the Start button's glass grows into the whole screen while the questions are fetched
-//            (something new, not a mirror of the ending's transition: founder, 2026-11-20)
 //   plays    the activity on the real quiz screen (RunPlay, ChallengePlay, LocalPlay)
 //   ends     the last question is carried into the ending (ActivityEnd), which banks nothing itself:
 //            the server banked the coins when the run finished
-// Done closes it and asks the portal to read the student again, so levels and coins are current.
-// With less motion asked for, nothing animates.
+// Done closes it and asks the portal to read the student again. With less motion asked for, nothing animates.
 import gsap from "gsap";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { portalFontVars } from "@/components/portal/fonts";
@@ -47,7 +45,7 @@ import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { RemixPlay } from "@/components/learn/remix/RemixPlay";
 import { LocalPlay } from "./LocalPlay";
 import { openActivity, reopenActivity, reopenRun, type Opened, type Opening } from "./openActivity";
-import { forget, forgetLocal, putBack, remember, type Kept } from "./resume";
+import { forget, putBack, remember, type Kept } from "./resume";
 import { bankStrategy } from "./strategy-coins";
 import { leaveStepBehind, useBackCloses } from "./backCloses";
 import { placardOf, PlacardOver, type PlacardOf } from "./Placard";
@@ -300,7 +298,6 @@ export function PlayLayer({
   );
 
   const finish = (opened: Opened, end: EndView) => {
-    if (opened.kind === "local" && opened.key) forgetLocal(opened.key);
     setCard(quiz.current?.querySelector<HTMLElement>("[data-quiz-shell]") ?? null);
     // the first task finished today keeps the streak: its ending says so, whatever it was
     const did = end.answered ?? end.total;
@@ -535,6 +532,8 @@ export function PlayLayer({
         topic={opened.title}
         seed={opened.seed}
         playKey={opened.key}
+        left={opened.left}
+        leftAs={request.kind === "strategy" ? request.skillId : undefined}
         onProgress={progress}
         onExit={close}
         onFinished={(right, answers) => {

@@ -61,9 +61,12 @@ export function useBackSteps({
       leaving.current = true;
       return window.history.go(open.length - from.length);
     }
-    if (open.length > from.length && starts(from, open))
+    if (open.length > from.length && starts(from, open)) {
       for (let n = from.length + 1; n <= open.length; n++)
         window.history.pushState(marked(owner, open.slice(0, n)), "");
+      // it opens at its top, whatever was scrolled before; Back finds the place that was left
+      window.scrollTo({ top: 0 });
+    }
     // the next question, or another chat, takes the place of the one before
     else window.history.replaceState(marked(owner, open), "");
     at.current = open;

@@ -8,7 +8,7 @@ const t = vi.hoisted(() => ({ workshops: [] as unknown[], planId: "pro" }));
 const spot = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: refresh }) }));
 vi.mock("./portalData", () => ({
   usePortalData: () => ({ workshops: t.workshops, planId: t.planId }),
 }));
@@ -33,8 +33,16 @@ const made = (n: number, title: string, teacher: string | null = "Zaynab") =>
     "America/Chicago"
   );
 
-afterEach(() => void vi.useRealTimers());
+let device: string;
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 beforeEach(() => {
+  device = "America/Chicago";
+  vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockImplementation(
+    () => ({ timeZone: device }) as Intl.ResolvedDateTimeFormatOptions
+  );
   // a topic of neither side alone belongs to both, and was listed twice for it
   t.workshops = [1, 2, 3, 4, 5, 6, 7].map((n) => made(n, `Pacing ${n}`));
 });
@@ -49,6 +57,12 @@ it("lists the next five, each once, with its topic, its time and its teacher", (
   expect(within(rows[0]).getByText("Jan")).toBeInTheDocument();
   expect(within(rows[0]).getByText(/^Tuesday, 5:00/)).toBeInTheDocument();
   expect(within(rows[0]).getByText("Taught by Zaynab")).toBeInTheDocument();
+});
+
+it("says its hour where the student is now, as their class does, and not where the account was made", () => {
+  device = "America/New_York";
+  render(<NextWorkshop where="side" />);
+  expect(screen.getByText(/Tuesday, January 1, 6:00/)).toBeInTheDocument();
 });
 
 it("shows the next one on Today, and one with no teacher yet without a teacher's line", () => {
@@ -137,7 +151,11 @@ it("a press the moment it opens joins, and never gives up the spot", () => {
   fireEvent.click(screen.getByRole("button", { name: "You're in" }));
   expect(opened.mock.calls[0][0]).toBe("https://zoom.example/w");
   expect(spot).not.toHaveBeenCalled();
-  expect(screen.getByRole("link", { name: "Join" })).toBeInTheDocument();
+  const join = screen.getByRole("link", { name: "Join" });
+  // the second tap of a double tap opens no second tab, later a press does (fireEvent answers false when it was held)
+  expect(fireEvent.click(join)).toBe(false);
+  vi.setSystemTime(Date.parse("2999-01-01T22:30:09Z"));
+  expect(fireEvent.click(join)).toBe(true);
 });
 
 it.each([

@@ -435,7 +435,6 @@ describe("a strategy quiz's coins", () => {
     skillId: "k",
     skill: "K",
     questions: [],
-    keep: "abcd1234",
   };
   const paid = { ok: true, value: { coins: 12, lines: [], walletBefore: 5, multiplier: 1 } };
   const play = async () => {
