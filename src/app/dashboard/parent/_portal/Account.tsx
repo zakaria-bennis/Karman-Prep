@@ -234,7 +234,6 @@ function Plan() {
           note={[
             b.classWords,
             `${childWaitsLine(child.cohortOpens)}.`,
-            "Its Guarantee page opens here then too.",
             b.paysSeat && !b.toCome && CANCEL_SEAT,
           ]
             .filter(Boolean)
@@ -387,7 +386,7 @@ function Student({ id, name }: { id: string; name: string }) {
           <Say>
             You stop seeing {name}&rsquo;s practice until you connect again.{" "}
             {pays
-              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : "goes on until you cancel it"}. You find it here, under "Plans you pay for".`
+              ? `You pay for their ${PRO_PLAN.name}, and it ${child.billing.endsAt ? `ends on ${longDay(child.billing.endsAt)}` : child.billing.once ? "doesn't renew" : "goes on until you cancel it"}. You find it here, under "Plans you pay for".`
               : "A plan you pay for goes on until you cancel it."}{" "}
             {child?.id === id && child.billing.toCome ? "The Cohort payments go on too. " : ""}
             {child?.id === id && child.hours ? "Private hours stay theirs to use. " : ""}

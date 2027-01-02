@@ -4,10 +4,12 @@ import { stripe } from "@/lib/integrations/stripe/client";
 import { formatPrice } from "@/lib/marketing/offer";
 
 /** Stripe's own sum for it, in cents: less than the plan's price with a code, or when a Cohort seat ends the plan inside
- *  the time it would pay for. Null without an answer. */
-export async function nextCents(subscriptionId: string): Promise<number | null> {
+ *  the time it would pay for. `until`: as if the plan ended then. Null without an answer. */
+export async function nextCents(subscriptionId: string, until?: string): Promise<number | null> {
   try {
-    return (await stripe.invoices.createPreview({ subscription: subscriptionId })).amount_due;
+    const ends = until && { subscription_details: { cancel_at: Date.parse(until) / 1000 } };
+    return (await stripe.invoices.createPreview({ subscription: subscriptionId, ...(ends || {}) }))
+      .amount_due;
   } catch (e) {
     console.error("[billing] the next payment's amount was not read", e);
     return null;

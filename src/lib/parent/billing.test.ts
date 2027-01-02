@@ -4,6 +4,8 @@ import { FIRST_COHORT } from "@/lib/marketing/offer";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+const ends = vi.hoisted(() => ({ seat: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock("@/lib/checkout/pro-until-cohort", () => ({ seatEndsYear: ends.seat }));
 const mayCreate = { value: false };
 vi.mock("@/lib/billing-portal/stripe", () => ({
   isPayer: vi.fn(),
@@ -12,7 +14,7 @@ vi.mock("@/lib/billing-portal/stripe", () => ({
 }));
 
 import type { UntypedAdmin } from "@/lib/school/db";
-import { billingSource, paymentName } from "./billing";
+import { seatEndOf, billingSource, paymentName } from "./billing";
 
 type Rows = Record<string, unknown>[];
 /** `failing` could not be read. A database that answers each table with the rows given, whatever is asked of it. */
@@ -57,6 +59,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
       paysSeat: false,
       proCustomer: "cus_live",
@@ -81,6 +84,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
       paysSeat: false,
       proCustomer: "cus_1",
@@ -103,6 +107,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
       paysSeat: true,
       proCustomer: null,
@@ -126,6 +131,25 @@ describe("billingSource", () => {
     expect(await endsAt({ cancel_at_period_end: true })).toBe(end);
     expect(await endsAt({ cancel_at: "2027-02-15T06:00:00Z" })).toBe("2027-02-15T06:00:00Z");
     expect(await endsAt({ status: "canceled", cancel_at_period_end: true })).toBeNull();
+  });
+
+  it("gives the day a Cohort seat ends a 12-month plan, unless the family canceled it for an earlier one", async () => {
+    const seat = "2027-02-15T06:00:00Z";
+    ends.seat.mockResolvedValue(seat);
+    const year = { billing_term: "year", created_at: "2027-01-02T04:00:00Z" };
+    expect(await seatEndOf("kid", { ...year, cancel_at: "2028-01-02T04:00:00Z" })).toBe(seat);
+    expect(await seatEndOf("kid", { ...year, cancel_at: null })).toBe(seat);
+    expect(await seatEndOf("kid", { ...year, cancel_at: "2027-01-05T04:00:00Z" })).toBeNull();
+    expect(await seatEndOf("kid", { ...year, billing_term: "month" })).toBeNull();
+    const plan = { ...year, status: "active", stripe_customer_id: "cus_1" };
+    const row = { ...plan, cancel_at: "2028-01-02T04:00:00Z" };
+    const read = await billingSource(
+      db({ subscriptions: [row] }).client,
+      "kid",
+      PAT,
+      async () => true
+    );
+    expect([read.endsAt, read.once]).toEqual([seat, true]);
   });
 
   it("names the seat with payments to come to its payer only: its card is not the Pro plan's", async () => {
@@ -169,6 +193,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
     });
     // Pro still running, or its payment failing, comes first: it is what the parent must see to
@@ -180,6 +205,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
     });
     // a refunded seat does not take the place of the plan before it
@@ -246,6 +272,7 @@ describe("billingSource", () => {
       toCome: null,
       seatId: null,
       endsAt: null,
+      once: false,
       classWords: null,
       paysSeat: false,
       proCustomer: null,

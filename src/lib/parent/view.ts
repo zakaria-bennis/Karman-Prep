@@ -160,6 +160,8 @@ export interface ChildView {
     seatId?: string;
     /** The last day of a plan that was canceled or never renews. */
     endsAt?: string | null;
+    /** The plan is 12 months, paid once. */
+    once?: true;
   };
   /** A child on Free: the page where this parent can start Pro for them (/join/pay). Null while their school or an
    *  outside tutor gives them Karman (school/offers.ts). */

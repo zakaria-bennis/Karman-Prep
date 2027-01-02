@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import kit from "@/components/portal-kit/kit.module.css";
 import { planPrice, type BillingView } from "@/lib/portal/billing-model";
+import { dayMark, sayDays } from "@/lib/dates/reader-day";
 import { WORDS } from "./words";
 
 vi.mock("server-only", () => ({}));
@@ -387,12 +388,12 @@ describe("own billing page", () => {
     expect(screen.queryByText(/Practice/)).toBeNull();
   });
 
-  it("says the day the payment page and the emails say: Karman's day, not UTC's", async () => {
-    // 8:30 in the evening of January 3 in Austin
-    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, renewsOn: "2027-01-04T02:30:00Z" } });
+  it("says the day the payment page says, in the reader's own zone", async () => {
+    // January 3 in Austin, January 4 in London: the two pages named two days for one payment (2027-01-02)
+    const at = "2027-01-04T02:30:00Z";
+    m.details.mockResolvedValue({ ok: true, view: { ...VIEW, renewsOn: at } });
     show();
-    expect(await screen.findByText("January 3, 2027")).toBeTruthy();
-    expect(screen.queryByText("January 4, 2027")).toBeNull();
+    expect(await screen.findByText(`${sayDays(dayMark(new Date(at)))}, 2027`)).toBeTruthy();
   });
 
   it("in the free days: says nothing is paid yet, and a new length is the plan's at once", async () => {

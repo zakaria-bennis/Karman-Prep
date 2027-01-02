@@ -107,6 +107,17 @@ it("says the next payment with its amount, also for 12 months still in their fre
   ]);
 });
 
+it("a paid 12-month plan ends on the day a Cohort seat opens", async () => {
+  const was = ROWS.subscriptions;
+  const end = "2028-01-02T00:00:00Z";
+  const dates = { current_period_end: end, cancel_at: end, billing_term: "year" };
+  ROWS.subscriptions = [plan("year", "kid1", "cus_me", dates)];
+  const seat = async () => "2027-02-15T06:00:00Z";
+  const [p] = await stillPaying(me, [], db(), async () => ["cus_me"], undefined, seat);
+  ROWS.subscriptions = was;
+  expect([p.ends, p.at, p.amount]).toEqual([true, "2027-02-15T06:00:00Z", null]);
+});
+
 it("names the price of the new length when a change waits for the next payment", async () => {
   stripeSub.metadata = { term: "quarter", next_term: "month" };
   expect(await nextPaymentOf("sub_1", 199)).toBe(formatPrice(PRO_TERMS[0].price));

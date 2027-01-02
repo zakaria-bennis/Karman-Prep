@@ -125,9 +125,11 @@ export interface BillingView {
   nextTerm?: BillingTerm;
   /** The next payment, while the plan renews. */
   renewsOn: string | null;
-  /** What that payment will be, in cents, when it is less than the price: a Cohort seat ends the plan before the time it
-   *  would pay for is over. */
+  /** What that payment will be, in cents, beside a Cohort seat that ends the plan; on a canceled plan, what it would be
+   *  if it is kept. */
   nextCents?: number;
+  /** It is less than the price, because the seat ends the plan before the time it would pay for is over. */
+  nextIsLast?: true;
   /** The last day of paid time, once the plan is set to end. */
   endsOn: string | null;
   /** A canceled plan that is kept again still ends on this day, when a waiting Cohort seat opens. */
@@ -200,6 +202,7 @@ export function billingView(
     nextTerm?: BillingTerm | null;
     stays?: BillingView["stays"];
     nextCents?: number | null;
+    nextIsLast?: boolean;
     keptUntil?: string | null;
   }
 ): BillingView {
@@ -212,7 +215,8 @@ export function billingView(
     status: row.status,
     ...(stripeSide.nextTerm && !ends ? { nextTerm: stripeSide.nextTerm } : {}),
     renewsOn: ends ? null : row.current_period_end,
-    ...(stripeSide.nextCents && !ends ? { nextCents: stripeSide.nextCents } : {}),
+    ...(stripeSide.nextCents ? { nextCents: stripeSide.nextCents } : {}),
+    ...(stripeSide.nextIsLast ? { nextIsLast: true } : {}),
     endsOn: ends,
     ...(stripeSide.keptUntil && ends ? { keptUntil: stripeSide.keptUntil } : {}),
     ...(row.cohort_ends_at ? { cohortEndsOn: row.cohort_ends_at } : {}),
