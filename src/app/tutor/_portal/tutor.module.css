@@ -500,6 +500,19 @@ a.row:active {
     white-space: nowrap;
   }
 
+  /* a quiet button on the painting: on glass of its own its words can be read by day too. Twice, to be stronger
+     than the button's own rule (kit.module.css .quiet) */
+  .onSky.onSky {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
+  .headEnd > span {
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
   /* a choice between the page's views is as wide as what it changes */
   .page > .seg {
     display: flex;
@@ -509,6 +522,13 @@ a.row:active {
   .page > .seg button {
     flex: 1 1 auto;
     padding: 0 8px;
+  }
+
+  /* the tallest sheet leaves a strip of the page over it: pressing there closes it too */
+  .sheet {
+    max-height: calc(
+      100dvh - max(56px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))
+    );
   }
 
   /* a sheet: its handle, which pulls it down, and a close button a thumb can't miss */

@@ -13,6 +13,7 @@ import { actionSetAway } from "./away-actions";
 import { Sheet } from "./Bits";
 import s from "./schedule.module.css";
 import st from "./statuses.module.css";
+import t from "./tutor.module.css";
 import { useTutor } from "./tutorData";
 import { useQuietRefresh } from "./useQuietRefresh";
 
@@ -50,7 +51,7 @@ export function Away({ of }: { of: RosterStudent }) {
       {!readOnly && (
         <button
           type="button"
-          className={kit.quiet}
+          className={`${kit.quiet} ${t.onSky}`}
           disabled={busy}
           onClick={() => (of.away ? void save(null) : setOpen(true))}
         >

@@ -168,7 +168,12 @@ function Class({
     <div className={t.page}>
       <Head title={view.name} back={back}>
         {room && (
-          <a className={toMark ? kit.quiet : kit.go} href={room} target="_blank" rel="noreferrer">
+          <a
+            className={toMark ? `${kit.quiet} ${t.onSky}` : kit.go}
+            href={room}
+            target="_blank"
+            rel="noreferrer"
+          >
             Start on Zoom
           </a>
         )}

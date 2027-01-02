@@ -306,7 +306,7 @@ function Teach({
         )}
         {wide && <ToolButtons tools={tools} place={list} />}
         {!(last && open) && (
-          <button type="button" className={kit.quiet} onClick={end}>
+          <button type="button" className={`${kit.quiet} ${t.onSky}`} onClick={end}>
             {on ? "End session" : "Done"}
           </button>
         )}

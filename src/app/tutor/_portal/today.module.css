@@ -670,18 +670,24 @@
   }
 }
 
-/* the same for a row with "Late" on the narrowest phones, where it stood over the name */
+/* the narrowest phones: beside its button a name broke at every word, so the words have the row, with "Late" at
+   its end, and the button is as wide as the row under them */
 @media (max-width: 379px) {
-  .today .task:has(> .left) {
+  .today .task {
     flex-wrap: wrap;
+    gap: 12px;
   }
 
-  .today .task:has(> .left) > span {
-    flex: 1 1 calc(100% - 60px);
+  .today .task > span {
+    flex: 1 1 calc(100% - 110px);
   }
 
-  .task > .left {
-    margin-left: auto;
+  .today .task .taskGo {
+    flex: 1 1 100%;
+  }
+
+  .taskGo > :is(a, button) {
+    flex: 1 1 0;
   }
 }
 

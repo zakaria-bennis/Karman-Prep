@@ -59,7 +59,11 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
     <div className={t.page}>
       <Head title={of.who} back={back}>
         {(missed || !sent) && !data.readOnly && (
-          <button type="button" className={kit.quiet} onClick={() => setMissing(true)}>
+          <button
+            type="button"
+            className={`${kit.quiet} ${t.onSky}`}
+            onClick={() => setMissing(true)}
+          >
             {missed ? "They did come" : "Didn't come"}
           </button>
         )}

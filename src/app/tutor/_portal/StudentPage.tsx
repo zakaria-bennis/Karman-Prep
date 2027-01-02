@@ -309,7 +309,7 @@ function Actions({ of, onGo }: { of: RosterStudent; onGo: Go }) {
       {kind === "staff" && (
         <button
           type="button"
-          className={kit.quiet}
+          className={`${kit.quiet} ${t.onSky}`}
           onClick={() => onGo({ page: "chat", chatWith: of.clerkId })}
         >
           Message

@@ -497,3 +497,16 @@ textarea.words:read-only {
     justify-self: start;
   }
 }
+
+/* the narrowest phones have no room for both on a line */
+@media (max-width: 379px) {
+  .mine em {
+    grid-row: 3;
+    grid-column: 2 / 4;
+  }
+
+  .mine > :first-child,
+  .mine svg {
+    grid-row: 1 / span 3;
+  }
+}
