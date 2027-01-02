@@ -102,11 +102,12 @@
     gap: 2px;
     padding-inline: 4px 8px;
   }
-  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"] [aria-haspopup="dialog"] {
-    gap: 4px;
-    padding-inline: 0;
-    white-space: nowrap;
-  }
+}
+/* on the last question "Review" is a wider button, and the count gives up its own side room before its one line */
+[data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"] [aria-haspopup="dialog"] {
+  gap: 4px;
+  padding-inline: 0;
+  white-space: nowrap;
 }
 
 /* ---- sheets ---- */
