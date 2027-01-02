@@ -5,12 +5,14 @@ import { NO_START, UNKNOWN_START } from "./official-start";
 import {
   claimOf,
   openLines,
+  parentStatusOf,
   resultOf,
   statusOf,
   viewOf,
   type FinalReport,
   type GuaranteeRead,
 } from "./claim-rules";
+import { alertsOf } from "@/app/dashboard/parent/_portal/Guarantee";
 import { CLAIM_WORDS, freeInstead, outcomesFor, todoFor, whyFor } from "./claim-words";
 
 const DAY = 86_400_000;
@@ -327,6 +329,17 @@ describe("a program that is over", () => {
   });
 });
 
+describe("a guarantee that ended with work still late", () => {
+  it("tells the parent of both and asks for neither", () => {
+    const req = (key: string, state: string) => ({ key, state, say: `${key}.` });
+    const p = { requirements: [req("tests", "missed"), req("practice", "warn")] };
+    const says = (q: object) =>
+      alertsOf(q as never, { plan: "cohort", name: "Maya" }).map((a) => a.say);
+    expect(says(p)).toEqual(["tests.", "practice."]);
+    expect(says({ requirements: [p.requirements[1]] })[0]).toContain("It still counts.");
+  });
+});
+
 describe("the page", () => {
   it("counts classes out of 16, tests out of nine and practice as a percent", () => {
     const v = viewOf(cohort(1));
@@ -336,6 +349,28 @@ describe("the page", () => {
       { key: "practice", count: 95, of: 90, done: true },
     ]);
     expect(v).toMatchObject({ start: 1180, target: 1340, satDay: SAT, afterSat: true, why: null });
+  });
+
+  it("counts the same to the parent as to the student, halfway and at the end", () => {
+    const r = privately();
+    const now = FIRST + 36 * DAY;
+    const half = {
+      ...r,
+      counts: {
+        ...r.counts,
+        ...{ now, held: r.counts.held.slice(0, 6), until: null },
+        exams: r.counts.exams.filter((x) => Date.parse(x.at as string) < now).slice(1),
+      },
+      report: null,
+    };
+    for (const of of [half, cohort(1), cohort()]) {
+      const seen = Object.fromEntries(
+        parentStatusOf(of).requirements.map((q) => [q.key, q.value] as const)
+      );
+      for (const g of viewOf(of).gauges.filter((x) => x.key !== "practice"))
+        expect(seen[g.key]).toBe(`${g.count} of ${g.of}`);
+    }
+    expect(parentStatusOf(half).requirements[1]).toMatchObject({ value: "6 of 10", state: "ok" });
   });
 
   it("counts Private's own sessions, and says the last day for the SAT", () => {

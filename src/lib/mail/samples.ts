@@ -503,6 +503,7 @@ const rows: Row[] = [
       student: "Maya",
       what: "a session with Theo",
       day: "Tuesday",
+      group: false,
       url: URL,
     }),
   ],
@@ -566,7 +567,7 @@ const rows: Row[] = [
     "scores-out",
     "Scores are released",
     "mail/runs/parent.ts",
-    parent.scoresOut({ student: "Maya", url: URL, claimBy: "May 5" }),
+    parent.scoresOut({ student: "Maya", url: URL, report: true, claimBy: "May 5" }),
   ],
   [
     "parent",

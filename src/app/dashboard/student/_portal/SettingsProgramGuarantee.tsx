@@ -183,12 +183,12 @@ function Standing({ v, real, again }: { v: GuaranteeView; real: boolean; again: 
       </Group>
     );
   const lost = v.state === "lost";
-  // the start's own line says it already
+  // the start's own line says it already. Once it has ended, no work brings it back
   const behind = v.behind.filter((b) => b.key !== "baseline");
   const needs = behind.length > 0 && (
     <Group title={lost ? "Guarantee ended" : "Needs attention"}>
       {behind.map((b) => (
-        <Row key={b.key} name={b.say} note={todoFor(b, v.plan) ?? undefined} />
+        <Row key={b.key} name={b.say} note={(!lost && todoFor(b, v.plan)) || undefined} />
       ))}
       {lost && <Say tone="problem">{W.lost}</Say>}
     </Group>

@@ -1,10 +1,9 @@
-// An in-memory stand-in for the Supabase client, for tests that count how many requests a flow makes
-// and how many of them wait on each other (speed pass, 2026-12-03). It answers the PostgREST calls the
-// quiz flows use (select with columns, JSON paths and embeds, the usual filters, insert, update,
-// upsert, counts) from plain arrays of rows, and keeps the Data API's 1,000-row cap. With `latencyMs`
-// each request waits that long, at most `slots` at a time (a Cloudflare Worker opens six connections
-// at once), so a flow's time shows how many rounds it waits for. No network.
-
+// An in-memory stand-in for the Supabase client, for tests that count how many requests a flow makes and
+// how many of them wait on each other. It answers the PostgREST calls the quiz flows use (select with
+// columns, JSON paths and embeds, the usual filters, insert, update, upsert, counts) from plain arrays of
+// rows, and keeps the Data API's 1,000-row cap. With `latencyMs` each request waits that long, at most
+// `slots` at a time (a Cloudflare Worker opens six connections at once), so a flow's time shows how many
+// rounds it waits for. No network.
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
 
@@ -60,6 +59,7 @@ const EMBEDS: Record<string, Join> = {
       { table, many: true, local: "id", remote },
     ])
   ),
+  "session_move_asks.bookings": oneOf("bookings", "booking_id"),
   "chat_messages.chat_channels": oneOf("chat_channels", "channel_id"),
   "users.student_settings": {
     table: "student_settings",

@@ -53,6 +53,8 @@ export interface ClassRow {
   filled: number;
   tutor: string | null;
   band: string | null;
+  /** The SAT it ends on (YYYY-MM-DD). */
+  sat: string | null;
   startsOn: string | null;
   held: number;
   total: number;
@@ -112,6 +114,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       filled: members.filter((m) => m.cohort_id === c.id).length,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
       band: bandInName(c.name),
+      sat: c.sat_date?.slice(0, 10) ?? null,
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,
       held: mine.filter((s) => Date.parse(s.scheduled_start) < now).length,
       total: mine.length,

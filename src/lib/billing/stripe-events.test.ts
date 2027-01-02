@@ -63,6 +63,7 @@ const stripe = vi.hoisted(() => ({
   subscriptions: { retrieve: vi.fn(), cancel: vi.fn(async () => ({})) },
   invoices: { list: vi.fn(async () => ({ data: [{}, {}] })) },
   paymentIntents: { retrieve: vi.fn() },
+  refunds: { list: vi.fn(async () => ({ data: [] as unknown[] })) },
   checkout: { sessions: { list: vi.fn(async () => ({ data: [{ id: "cs_deposit" }] })) } },
   invoicePayments: { list: vi.fn() },
   subscriptionSchedules: {
@@ -85,6 +86,8 @@ const mails = vi.hoisted(() => ({
   refunded: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/mail/billing", () => mails);
+const through = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
+vi.mock("@/lib/mail/payment-through", () => ({ installmentThrough: through }));
 const told = vi.hoisted(() => ({ refund: vi.fn(async (_: Record<string, unknown>) => {}) }));
 vi.mock("@/lib/mail/plan-told", () => ({ refundTold: told.refund }));
 const renewed = vi.hoisted(() => vi.fn(async (..._: unknown[]) => {}));
@@ -109,6 +112,7 @@ vi.mock("./alerts", () => ({
   }),
 }));
 
+import { studentRefunded } from "@/lib/mail/plan-news";
 import {
   alertCheckoutSale,
   onBankPaymentFailed,
@@ -256,12 +260,16 @@ describe("a cohort installment", () => {
     expect(alerts.sent[0].lines).toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
+    expect(through).toHaveBeenCalledWith(invoice(), expect.anything(), expect.anything());
   });
 
   it("a late 'paid' for an older installment never turns a plan canceled early back on", async () => {
     ended.early.mockResolvedValueOnce(true);
+    through.mockClear();
     await onInstallmentInvoice(invoice(), true);
     expect(db.writes).toHaveLength(0);
+    // nor says to the family that it is on
+    expect(through).not.toHaveBeenCalled();
     expect(alerts.sent[0].lines).not.toContain(
       "The Cohort plan was paused for this payment. It is back on."
     );
@@ -319,6 +327,10 @@ describe("a refund", () => {
     expect(lines).toContain("Tuesday, January 5 at 4:00 PM CST");
     expect(lines).toContain("Tuesday, January 12 at 4:00 PM CST");
     expect(lines.join("\n")).toContain("still booked. Nothing was canceled.");
+    // the founder is asked for what the tutor is told to wait for (mail/plan-news.ts)
+    expect(lines.join("\n")).toContain("The tutor leaves them until you write");
+    const tutor = studentRefunded({ student: "Pat", what: "Private 10", chat: false, url: "/" });
+    expect(tutor.body.join("\n")).toContain("leave it as it is until we write to you");
     expect(db.bookingsWhere).toEqual([
       "student_id=uuid_1",
       "plan_tier=private",
@@ -378,6 +390,20 @@ describe("a refund", () => {
     await onRefund(charge(9500, 9500));
     expect(stripe.subscriptionSchedules.cancel).toHaveBeenCalledWith("sub_sched_1");
     expect(db.writes.map((w) => w.table)).toEqual(["plan_grants", "seat_reservations"]);
+  });
+
+  it("the scholarship gives a Cohort's money back, and its student keeps the Cohort", async () => {
+    stripe.paymentIntents.retrieve.mockResolvedValue({
+      metadata: { userId: "user_1", planId: "cohort", term: "installments" },
+    });
+    const refund = { amount: 9500, status: "succeeded", metadata: { kind: "cohort_scholarship" } };
+    stripe.refunds.list.mockResolvedValueOnce({ data: [refund] });
+    await onRefund(charge(9500, 9500));
+    expect(db.writes).toEqual([]);
+    expect(told.refund).not.toHaveBeenCalled();
+    expect(alerts.sent[0].lines[1]).toBe(
+      "It is the scholarship, so the Cohort stays on the account."
+    );
   });
 
   it("a plan let go of its schedule: what it left behind is canceled too", async () => {

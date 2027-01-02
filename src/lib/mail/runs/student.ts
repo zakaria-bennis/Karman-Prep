@@ -3,12 +3,10 @@ import "server-only";
 import { addDayKey, daysBetween, dayStart } from "@/lib/dates/calendar-days";
 import { examName, isPlacement } from "@/lib/exams/placement";
 import type { ExamResult } from "@/lib/exams/result";
-import { settingsHref } from "@/lib/portal/settings-rules";
 import { MARCH_PROGRAM } from "@/lib/marketing/offer";
 import { closedClassSeats } from "@/lib/plans/class-seat";
 import { TOP_LEVEL } from "@/lib/play/mastery";
 import { predictedScore } from "@/lib/progress-glance/levels";
-import { appUrl } from "@/lib/reserve/notify";
 import { SCORES_OUT } from "@/lib/sat-scores-out";
 import { skill72 } from "@/lib/skills/ids72";
 import { CHALLENGE_MINUTES } from "@/lib/study-plan/minutes";
@@ -618,30 +616,6 @@ export const satDone: Reader = async (run) =>
     const out = SCORES_OUT[date];
     return to(p, `sat:${date}`, say.satDone({ first: first(p), out: out ? dayOf(out) : null }));
   });
-
-/** Everyone whose SAT's scores come out today, from ten in the morning. */
-export async function scoresToday(run: Run) {
-  const tests = Object.entries(SCORES_OUT).filter(([, out]) => out === today(run.now, null));
-  const all = [];
-  for (const [date, out] of tests)
-    all.push(
-      ...(await satIn(run, -daysBetween(dayStart(date), dayStart(out)), 10, 18)).filter(
-        (x) => x.date === date
-      )
-    );
-  return all;
-}
-export const scoresOut: Reader = async (run) =>
-  (await scoresToday(run)).map(({ p, date }) =>
-    to(
-      p,
-      `sat:${date}`,
-      say.scoresOut({
-        first: first(p),
-        url: `${appUrl()}${settingsHref("sat")}`,
-      })
-    )
-  );
 
 export const parentAsked: Reader = async ({ db, now, since }) => {
   const asked = await pages<{ id: string; student_user_id: string; claimed_by_user_id: string }>(

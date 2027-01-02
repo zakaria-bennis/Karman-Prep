@@ -213,13 +213,13 @@ type Unsent = Booking & { status_draft: unknown };
 async function news(
   run: Run,
   kind: "booked" | "moved" | "canceled",
-  list: readonly { b: Booking; about: string; was?: string | null }[]
+  list: readonly { b: Booking; about: string; was?: string | null; asked?: boolean }[]
 ): Promise<DueLater[]> {
   const who = await people(
     run.db,
     list.flatMap(({ b }) => [b.student_id, b.tutor_id])
   );
-  return list.flatMap(({ b, about, was }) => {
+  return list.flatMap(({ b, about, was, asked }) => {
     const p = who.get(b.tutor_id);
     const s = who.get(b.student_id);
     if (!p?.email || !s) return [];
@@ -234,6 +234,7 @@ async function news(
           student: nameOf(s, "A student"),
           session: sessionAt(new Date(b.scheduled_start), new Date(b.scheduled_end), p.time_zone),
           was: was ? momentAt(new Date(was), p.time_zone) : undefined,
+          asked,
           teach: teach.length
             ? teach
                 .slice(0, 2)
@@ -266,19 +267,24 @@ export const booked: LateReader = async (run) => {
   );
 };
 
-/** Moves and cancels by the student or the family; a tutor who did it themselves knows. */
+/** Moves and cancels. A tutor cancels a session themselves, so they know of that one; a move they asked for is made
+ *  by Karman (bookings/move-asks.ts), so they are told of it as well. */
 async function changes(run: Run, kind: "move" | "cancel") {
-  const made = await pages<{ id: string; booking_id: string; from_start: string | null }>(
-    (from, to) =>
-      run.db
-        .from("booking_changes")
-        .select("id, booking_id, from_start, created_at")
-        .eq("kind", kind)
-        .eq("by_tutor", false)
-        .gte("created_at", run.since)
-        .order("created_at")
-        .order("id")
-        .range(from, to)
+  const made = await pages<{
+    id: string;
+    booking_id: string;
+    from_start: string | null;
+    by_tutor: boolean;
+  }>((from, to) =>
+    run.db
+      .from("booking_changes")
+      .select("id, booking_id, from_start, by_tutor, created_at")
+      .eq("kind", kind)
+      .in("by_tutor", kind === "move" ? [true, false] : [false])
+      .gte("created_at", run.since)
+      .order("created_at")
+      .order("id")
+      .range(from, to)
   );
   if (!made.length) return [];
   const all = await rowsOf<Booking>([...new Set(made.map((m) => m.booking_id))], (part, from, to) =>
@@ -288,12 +294,54 @@ async function changes(run: Run, kind: "move" | "cancel") {
   const last = new Map(made.map((m) => [m.booking_id, m]));
   return all.flatMap((b) => {
     const m = last.get(b.id);
-    return m ? [{ b, about: `change:${m.id}`, was: kind === "move" ? m.from_start : null }] : [];
+    if (!m) return [];
+    const was = kind === "move" ? m.from_start : null;
+    return [{ b, about: `change:${m.id}`, was, asked: kind === "move" && m.by_tutor }];
   });
 }
 export const moved: LateReader = async (run) => news(run, "moved", await changes(run, "move"));
 export const canceled: LateReader = async (run) =>
   news(run, "canceled", await changes(run, "cancel"));
+
+/** A move they asked for that was not made: the session keeps its time. */
+export const moveKept: Reader = async ({ db, since, now }) => {
+  const kept = await pages<{
+    id: string;
+    to_start: string;
+    from_start: string;
+    booking: Booking & { status: string };
+  }>((from, to) =>
+    db
+      .from("session_move_asks")
+      .select(`id, from_start, to_start, booking:bookings!inner (${BOOKING}, status)`)
+      .eq("outcome", "kept")
+      .gte("settled_at", since)
+      .order("id")
+      .range(from, to)
+  );
+  // one canceled, begun or moved since is no longer what they asked about
+  const still = kept.filter(
+    ({ booking: b, from_start }) =>
+      b.status === "scheduled" &&
+      Date.parse(b.scheduled_start) > now.getTime() &&
+      Date.parse(b.scheduled_start) === Date.parse(from_start)
+  );
+  const who = await people(
+    db,
+    still.flatMap(({ booking: b }) => [b.student_id, b.tutor_id])
+  );
+  return still.flatMap(({ id, to_start, booking: b }) => {
+    const [p, s] = [who.get(b.tutor_id), who.get(b.student_id)];
+    if (!p || !s) return [];
+    const mail = say.moveKept({
+      student: nameOf(s, "your student"),
+      session: sessionAt(new Date(b.scheduled_start), new Date(b.scheduled_end), p.time_zone),
+      to: momentAt(new Date(to_start), p.time_zone),
+      url: links.tutor("?page=schedule"),
+    });
+    return [to(p, `ask:${id}`, mail)];
+  });
+};
 
 /** Sunday evening, the sessions and classes of the seven days ahead. */
 export const weekAhead: Reader = async ({ db, now }) => {

@@ -14,6 +14,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { carryOutMove } from "./move";
 import { checkMove, FALLBACK_ZONE, zoneOr } from "./rules";
 import { dropLock, takeLock } from "./state";
+import { teachesThen } from "./teaches";
 
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
@@ -224,6 +225,10 @@ export async function moveAsAsked(askId: string, to: string, by: string): Promis
       others: [],
     });
     if (!verdict.ok) return { ok: false, error: verdict.message };
+    const minutes =
+      (Date.parse(booking.scheduled_end) - Date.parse(booking.scheduled_start)) / 60_000;
+    if (await teachesThen(d, booking.tutor_id, Date.parse(ask.to_start), minutes))
+      return { ok: false, error: "The tutor teaches a class or workshop then, so nothing moved." };
     const done = await carryOutMove(d, {
       booking: { ...booking, cal_booking_uid: booking.cal_booking_uid },
       newStart: new Date(ask.to_start).toISOString(),

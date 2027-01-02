@@ -4,7 +4,7 @@
  * student or the parent, and never says more than we know. Pure.
  */
 import { LEVEL_NAMES, TOP_LEVEL } from "@/lib/play/mastery";
-import { PRO_PLAN } from "@/lib/marketing/offer";
+import { GUARANTEE, PRO_PLAN } from "@/lib/marketing/offer";
 import { ASK, capital, type Mail } from "./mail";
 import type { EmailRow } from "./look";
 import type { Session } from "./student";
@@ -240,18 +240,30 @@ export const missedSession = (p: {
   student: string;
   what: string;
   day: string;
+  /** A class, for its whole group: one is made up at a workshop. A private session has used its hour. */
+  group: boolean;
   url: string;
 }): Mail => ({
   subject: `${p.student} missed ${p.what}`,
-  peek: "You can ask for a new time in Chat.",
+  peek: p.group ? "How to make it up." : "The hour counts as used.",
   picture: "river-night",
   title: `${p.student} wasn't at ${p.what}`,
   body: [
-    `It was on ${p.day}. If you knew about it, there's nothing to do. If not, you can ask for a new time in Chat.`,
-    { button: "Ask for a new time", href: p.url },
+    `It was on ${p.day}, and ${
+      p.group
+        ? `a class isn't held twice. ${CAN_MAKE_UP}`
+        : "the hour counts as used. If something went wrong, tell us in Chat."
+    }`,
+    { button: p.group ? "See the schedule" : "Open Chat", href: p.url },
   ],
   foot: "You can turn these alerts off in Account.",
 });
+
+/** One class is made up this way (GUARANTEE.classMakeUpsAllowed). */
+const CAN_MAKE_UP =
+  GUARANTEE.classMakeUpsAllowed === 1
+    ? "One missed class can be made up: join a live workshop from the Library, and it counts."
+    : `Up to ${GUARANTEE.classMakeUpsAllowed} missed classes can be made up by joining live workshops from the Library.`;
 
 /** A session booked, moved or canceled for their student: the parent's copy of the student's email. */
 export const sessionNews = (p: {
@@ -386,18 +398,22 @@ export const satWeek = (p: { student: string; day: string; url: string }): Mail 
 export const scoresOut = (p: {
   student: string;
   url: string;
-  /** The last day to send it for the guarantee, "May 5"; null without one. */
+  /** Their portal takes the report, for the guarantee. */
+  report: boolean;
+  /** The last day to send it, "May 5"; null when there is none to say. */
   claimBy: string | null;
 }): Mail => ({
   subject: `${p.student}'s SAT score is out`,
-  peek: "Here's what to do with it.",
+  peek: p.report ? "Here's what to do with it." : "Here's where to find it.",
   picture: "clouds-day",
   title: "The score is out",
   body: [
     `It's in ${p.student}'s College Board account. Let them be the one to tell you.`,
-    p.claimBy
-      ? `Then have them add the score report in their portal, under Settings, Guarantee, by ${p.claimBy}. If the score did not reach the target, ${p.student} sends the claim there, and we email you the decision.`
-      : "Then have them add the score report in their portal, under Settings, My SAT, so the plan starts from the real number.",
+    ...(p.report
+      ? [
+          `Then have them add the score report in their portal, under Settings, Guarantee${p.claimBy ? `, by ${p.claimBy}` : ""}. If the score did not reach the target, ${p.student} sends the claim there, and we email you the decision.`,
+        ]
+      : []),
     { button: `See ${p.student}'s progress`, href: p.url },
   ],
   foot: ASK,

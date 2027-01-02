@@ -12,6 +12,7 @@ const t = vi.hoisted(() => ({
   payer: null as { email: string; manageUrl: string } | null,
   post: vi.fn(async (_: { id: string; to: string | null; about: string; mail: unknown }) => true),
   alert: vi.fn(async (_k: string, _t: string, _x: { subject: string; lines: string[] }) => {}),
+  through: vi.fn(async (..._: unknown[]) => {}),
   next: {} as Record<string, string>,
   off: false,
 }));
@@ -28,6 +29,7 @@ vi.mock("@/lib/mail/post", () => ({
   mailsOn: async () => ({ has: () => !t.off }),
   post: t.post,
 }));
+vi.mock("@/lib/mail/payment-through", () => ({ renewalThrough: t.through }));
 vi.mock("@/lib/checkout/parent-pay", () => ({ parentPayer: async () => t.payer }));
 vi.mock("@/lib/integrations/stripe/client", () => ({
   stripe: { subscriptions: { retrieve: async () => ({ metadata: t.next }) } },
@@ -75,6 +77,7 @@ const person = (id: string, first: string, role = "student") => ({
 
 beforeEach(() => {
   t.post.mockClear();
+  t.through.mockClear();
   t.alert.mockClear();
   t.payer = null;
   t.next = {};
@@ -133,8 +136,11 @@ describe("a renewing payment that failed", () => {
   });
   it("is quiet for a first payment, and for one paid at the first try", async () => {
     await onRenewalInvoice(invoice({ billing_reason: "subscription_create" }), "sub_one1", false);
+    expect(t.through).not.toHaveBeenCalled();
     await onRenewalInvoice(invoice(), "sub_one1", true);
     expect(t.alert).not.toHaveBeenCalled();
+    // one paid by hand after a decline counts as the first try too: whoever was told of it is looked up
+    expect(t.through).toHaveBeenCalledOnce();
   });
 });
 

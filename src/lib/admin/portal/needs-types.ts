@@ -232,6 +232,8 @@ export type Need = Base &
     | {
         kind: "seat";
         userId: string | null;
+        /** The SAT of the cohort they bought (YYYY-MM-DD); null when nothing says. */
+        sat: string | null;
         classes: Array<{ id: string; name: string; left: number }>;
       }
     | {

@@ -1,7 +1,7 @@
 // One weekly test missed (founder, 2026-12-31): it can be made up the week after, and ends the guarantee if it is not.
 import { expect, it } from "vitest";
 import { todoFor } from "@/lib/guarantee/claim-words";
-import { promiseStatus } from "./promise";
+import { examDone, promiseStatus } from "./promise";
 
 const DAY = 86_400_000;
 // a Monday, 5 pm Central; the SAT is in the ninth week
@@ -81,4 +81,26 @@ it("gives the last week's test the days that are left before the SAT, if any", (
   });
   // the SAT is ten days past the ninth week: one test is enough
   expect(tests(64, without(8), [], "2027-03-18").makeUp).toEqual({ by: "2027-03-14", tests: 1 });
+});
+
+it("tells Today the same week: one a Sunday to Saturday is not one a week of the class", () => {
+  // the class meets Mondays; exams on Thursday the 7th, Sunday the 10th and Tuesday the 19th
+  const exams = [3, 6, 15].map((d) => ({ at: at(d) }));
+  const today = (day: number, cohort = true) =>
+    examDone(
+      {
+        now: FIRST + day * DAY,
+        firstAt: at(0),
+        satDay: "2027-03-06",
+        exams: exams.filter((e) => Date.parse(e.at) <= FIRST + day * DAY),
+      },
+      cohort
+    );
+  expect(today(6)).toBe(true);
+  // Sunday the 17th: nothing since the second class
+  expect(today(12)).toBe(false);
+  // a second one is still needed to make that week up, where the plan allows it
+  expect(today(15.1)).toBe(false);
+  expect(today(15.1, false)).toBe(true);
+  expect(today(-1)).toBeNull();
 });

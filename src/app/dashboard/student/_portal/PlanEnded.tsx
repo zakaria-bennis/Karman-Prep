@@ -3,7 +3,6 @@
 // after Pro, their own or one that came with a school or a tutor; after a Cohort, what they keep and what comes next.
 import Link from "next/link";
 import { useState } from "react";
-import { ROUTES } from "@/components/site/routes";
 import kit from "@/components/portal-kit/kit.module.css";
 import { formatLongDate } from "@/lib/school/terms";
 import type { PlanEndWord } from "@/lib/portal/plan-word";
@@ -60,7 +59,7 @@ export function PlanEnded() {
             {!data?.noGuarantee && (
               <li>
                 Didn&rsquo;t gain what we guarantee?{" "}
-                <Link href={ROUTES.guarantee}>See what you get back</Link>.
+                <Link href={settingsHref("guarantee")}>See what you get back</Link>.
               </li>
             )}
           </ul>

@@ -368,7 +368,7 @@ function SeatBody({ need, onGone }: { need: Of<"seat">; onGone: Done }) {
   if (!need.classes.length)
     return (
       <div className={op.buttons}>
-        <Link className={kit.go} href="/admin/cohorts">
+        <Link className={kit.go} href={`/admin/cohorts${need.sat ? `?sat=${need.sat}` : ""}`}>
           Make a class
         </Link>
       </div>

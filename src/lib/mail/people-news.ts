@@ -26,6 +26,19 @@ export const tutorGiven = (p: {
   foot: ASK,
 });
 
+/** To the tutor of the class a student was placed in. */
+export const classJoined = (p: { student: string; className: string; url: string }): Mail => ({
+  subject: `${p.student} is in ${p.className} now`,
+  peek: "They are on your list.",
+  picture: "lake-day",
+  title: `${p.student} joined your class`,
+  body: [
+    `${p.student} is in ${p.className} now. Their work and their scores are on their page.`,
+    { button: `Open ${p.student}'s page`, href: p.url },
+  ],
+  foot: ASK,
+});
+
 /** To the tutor they had. */
 export const studentLeft = (p: {
   student: string;

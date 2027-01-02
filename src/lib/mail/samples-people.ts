@@ -5,6 +5,7 @@ import {
   chatPaused,
   requestDeclined,
   seatEnded,
+  classJoined,
   studentLeft,
   tutorGiven,
 } from "./people-news";
@@ -55,6 +56,14 @@ export const PEOPLE_ROWS: Row[] = [
     "The student they pay for is deleted",
     DELETED,
     accountDeletedPayer({ student, stillOpen: true }),
+  ],
+  [
+    "tutor",
+    "Karman tutors",
+    "class-joined",
+    "You place a student in their class",
+    FROM,
+    classJoined({ student, className: "Cohort 1200 to 1400", url: URL }),
   ],
   [
     "tutor",

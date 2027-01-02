@@ -458,7 +458,7 @@ export const missedClass: Reader = async ({ db, now, since }) => {
           tutor: session.tutor?.first_name?.trim() || "your tutor",
           day: dayOf(start, p.time_zone),
           today: today(new Date(start), p.time_zone) === today(now, p.time_zone),
-          url: links.student("chat"),
+          url: links.student("library"),
         }),
       },
     ];

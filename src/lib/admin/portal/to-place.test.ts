@@ -29,6 +29,7 @@ function table(name: string) {
 }
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({ from: table }) }));
 
+import { NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { seatsToPlace } from "./to-place";
 
 const NOW = new Date("2026-12-02T12:00:00Z");
@@ -89,6 +90,19 @@ describe("To place", () => {
     ];
     m.tables.users = [user(1, "2026-11-07"), user(2, "2026-11-07"), user(3), user(4)];
     expect((await seatsToPlace(NOW))?.map((s) => s.id)).toEqual(["grant:g1"]);
+  });
+
+  it("says which SAT each was paid for: by its reservation, or by what was kept with the payment", async () => {
+    const [may, june] = NEXT_PROGRAMS;
+    m.tables.seat_reservations = [seat("s1", { program_id: may.id })];
+    m.tables.plan_grants = [grant(1, { source_ref: "cs_1" }), grant(2, { source_ref: "cs_2" })];
+    m.tables.users = [user(1), user(2)];
+    m.tables.cohort_deposits = [{ checkout_session_id: "cs_1", program_id: june.id }];
+    expect((await seatsToPlace(NOW))?.map((s) => [s.id, s.sat])).toEqual([
+      ["s1", may.satDate],
+      ["grant:g1", june.satDate],
+      ["grant:g2", null],
+    ]);
   });
 
   it("MEDIUM 3: a paid seat leaves the list once its student is in a running class", async () => {

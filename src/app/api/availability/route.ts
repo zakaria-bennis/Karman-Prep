@@ -13,6 +13,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { bookingFor } from "@/lib/bookings/family";
 import { ownTutorEventTypes } from "@/lib/bookings/state";
+import { runsInto, teachesBetween } from "@/lib/bookings/teaches";
 import { createAdminClient } from "@/lib/supabase/server";
 import { getAvailability, CalAdapterError } from "@/lib/integrations/cal";
 import { canSelfBook, getActiveSubscription } from "@/lib/supabase/queries/bookings";
@@ -59,12 +60,21 @@ export async function GET(req: NextRequest) {
   if (!day.test(dateFrom) || !day.test(dateTo) || !(span >= 0) || span > 93 * 86_400_000)
     return NextResponse.json({ error: "Invalid dates" }, { status: 400 });
   // only the student's own tutor's calendar: the number is never passed on as sent
-  if (!(await ownTutorEventTypes(db, who.studentUuid)).has(eventTypeId))
-    return NextResponse.json({ error: "Not your tutor's calendar" }, { status: 403 });
+  const tutorId = (await ownTutorEventTypes(db, who.studentUuid)).get(eventTypeId);
+  if (!tutorId) return NextResponse.json({ error: "Not your tutor's calendar" }, { status: 403 });
 
   try {
-    const slots = await getAvailability({ eventTypeId, dateFrom, dateTo, timeZone });
-    return NextResponse.json({ slots });
+    const [slots, taught] = await Promise.all([
+      getAvailability({ eventTypeId, dateFrom, dateTo, timeZone }),
+      teachesBetween(db, tutorId, dateFrom, dateTo).catch((e) => {
+        // the booking itself asks again, and refuses an hour that is taught
+        console.error("[api/availability]", e);
+        return [];
+      }),
+    ]);
+    return NextResponse.json({
+      slots: slots.filter((s) => !runsInto(taught, Date.parse(s.start))),
+    });
   } catch (err) {
     const isAdapter = err instanceof CalAdapterError;
     console.error("[api/availability]", isAdapter ? err.toString() : err);

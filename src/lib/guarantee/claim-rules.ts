@@ -310,6 +310,20 @@ export function statusOf(r: GuaranteeRead): PromiseStatus {
   };
 }
 
+/** The same for a parent, whose page counts toward the same numbers as the student's (viewOf): the sessions of the
+ *  package and the tests until the SAT, never only the ones so far. */
+export function parentStatusOf(r: GuaranteeRead): PromiseStatus {
+  const status = statusOf(r);
+  const gauges = gaugesOf(countsAt(r), status.requirements);
+  return {
+    ...status,
+    requirements: status.requirements.map((q) => {
+      const g = q.key === "practice" ? null : gauges.find((x) => x.key === q.key);
+      return g?.count ? { ...q, value: `${g.count} of ${g.of}` } : q;
+    }),
+  };
+}
+
 export function viewOf(r: GuaranteeRead): GuaranteeView {
   const { start, purchase } = r;
   const counts = countsAt(r);

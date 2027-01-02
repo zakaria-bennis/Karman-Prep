@@ -91,7 +91,7 @@ export const TUTOR_ROWS: Row[] = [
     "tutor",
     "Karman tutors",
     "tutor-moved",
-    "A student moves a session",
+    "A student moves a session, or you do when they ask",
     "mail/runs/tutor.ts",
     tutor.sessionNews({
       kind: "moved",
@@ -108,6 +108,19 @@ export const TUTOR_ROWS: Row[] = [
     "A student cancels",
     "mail/runs/tutor.ts",
     tutor.sessionNews({ kind: "canceled", student: "Maya", session: at, url: URL }),
+  ],
+  [
+    "tutor",
+    "Karman tutors",
+    "move-kept",
+    "They ask to move a session, and you leave it",
+    "mail/runs/tutor.ts",
+    tutor.moveKept({
+      student: "Maya",
+      session: at,
+      to: "Monday, January 4, 4:00 PM",
+      url: URL,
+    }),
   ],
   [
     "tutor",

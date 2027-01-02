@@ -26,16 +26,18 @@ A mistake of ours (charged twice, charged after cancelling) is always paid back 
 
 ## 2. A guarantee claim
 
-- **Pro:** it arrives by itself. Open **Admin, Claims, Pro claims**. The portal has already counted the work. Check
-  both score reports in the **Score reports** tab, then press **Refund** or **Pay**, or refuse it and write why. The amount comes
-  from Stripe. You type nothing.
-- **Cohort and Private:** it comes by email to guarantee@karmanprep.com, and you check it by hand:
-  1. Both score reports, as PDFs from the student's own College Board account.
-  2. The list of what the student had to do, on **karmanprep.com/guarantee**, against the **Guarantee** tab in **Admin, Claims**.
-  3. The result against the target. The same page says what that result earns.
-  4. Ask the family which one they choose: the money, or the free cohort or sessions.
+Every claim arrives by itself in **Admin, Claims, Guarantee claims**. The portal has already counted the work.
 
-## 3. Send the money (everything but a Pro claim)
+- **Pro:** check both score reports in the **Score reports** tab, then approve it, or refuse it and write why. Approving
+  adds free Pro. No money goes back, except to a student who started under the earlier rules and chooses it: the claim
+  says so.
+- **Cohort and Private:** the claim shows both scores, the target and what the student did. Check the reports in the
+  **Score reports** tab and ask the family which one they choose: the money, or the free cohort or sessions. Then approve
+  it with that choice, or refuse it and write why. If they chose the money, send it yourself as in step 3.
+- A claim that comes by email to guarantee@karmanprep.com: answer with the way to send it from the portal (Settings,
+  Guarantee), so both reports and the counts are kept with it.
+
+## 3. Send the money
 
 1. Sign in at **dashboard.stripe.com** and search the parent's email.
 2. Open the payment, press **Refund**, and type the amount. It goes back to the card or bank they paid with.

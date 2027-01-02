@@ -56,6 +56,9 @@ export interface RealHomework {
   examOpensOn: string | null;
   /** The week's three exams are used: when the next one opens (exam-hold.ts). */
   examOpens?: ExamOpens | null;
+  /** Whether the week's exam is done, as the guarantee counts its weeks (guarantee/exam-week.ts); null for a plan
+   *  without one, while no week runs, or unread. */
+  examDone?: boolean | null;
   /** The exam (its stored form) that is started and not handed in: its clock runs (exam-hold.ts). */
   examRuns?: number | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
@@ -233,7 +236,7 @@ export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, now
     failed = true;
     return none;
   };
-  const [homework, cohort, reviews, starts] = await Promise.all([
+  const [homework, cohort, reviews, starts, examDone] = await Promise.all([
     ctx.hasTutor
       ? loadStudentHomework({ userId: ctx.userId, clerkId: ctx.clerkId }, { nowMs }).catch(() =>
           lost(null)
@@ -262,14 +265,20 @@ export async function homeworkReads(db: SupabaseClient, ctx: StudentContext, now
           new Date(nowMs + 15 * 24 * 3_600_000)
         ).catch(() => null)
       : null,
+    hasSessions(ctx.plan.id)
+      ? // loaded only here: it leads back to this file
+        import("@/lib/guarantee/exam-week")
+          .then((m) => m.examDoneOf({ id: ctx.userId, clerkId: ctx.clerkId }, ctx.plan.id, nowMs))
+          .catch(() => null)
+      : null,
   ]);
   if (homework?.failed) failed = true;
-  return { items: homework?.items ?? [], cohort, reviews, starts, failed };
+  return { items: homework?.items ?? [], cohort, reviews, starts, examDone, failed };
 }
 
 /** The Homework page, from its reads and what the rest of the page worked out. */
 export function homeworkOf(
-  { items, cohort, reviews, starts, failed }: Awaited<ReturnType<typeof homeworkReads>>,
+  { items, cohort, reviews, starts, examDone, failed }: Awaited<ReturnType<typeof homeworkReads>>,
   calendar: CalendarData | null,
   done: { dailyDone: boolean; challengeDone: boolean },
   studentDays: number,
@@ -312,6 +321,7 @@ export function homeworkOf(
     weekNow,
     weeks: running ? COHORT_WEEKS : null,
     examOpensOn: held?.opensOn ?? null,
+    examDone,
     failed,
   };
 }

@@ -46,6 +46,7 @@ import { canSelfBook, getActiveSubscription, insertBooking } from "@/lib/supabas
 import { assignTokenToBooking } from "@/lib/supabase/queries/tokens";
 import { SESSION_MINUTES, checkBook, isPack, refusal, zoneOr } from "@/lib/bookings/rules";
 import { dropLock, loadStudentBookings, othersOf, ownTutor, takeLock } from "@/lib/bookings/state";
+import { teachesThen } from "@/lib/bookings/teaches";
 import { calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { createBookingBodySchema } from "../schemas";
 
@@ -128,6 +129,7 @@ export async function POST(req: NextRequest) {
       others: othersOf(state),
     });
     if (!verdict.ok) return refuse(verdict);
+    if (await teachesThen(db, tutor.uuid, Date.parse(body.start))) return say(409, SAY.taken);
 
     const student = await attendee(db, who);
     const attendeeName =

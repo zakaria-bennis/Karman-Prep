@@ -199,15 +199,19 @@ export const sessionNews = (p: {
   was?: string;
   /** What to teach, from the student's own page; null when it isn't known yet. */
   teach?: string | null;
+  /** Moved by Karman because the tutor asked, not by the family. */
+  asked?: boolean;
   url: string;
 }): Mail => {
   const said = { booked: "booked you", moved: "moved your session", canceled: "canceled" }[p.kind];
+  const title = p.asked ? `Your session with ${p.student} has moved` : `${p.student} ${said}`;
   return {
-    subject: `${p.student} ${said}: ${p.session.day}`,
+    subject: `${title}: ${p.session.day}`,
     peek: p.kind === "canceled" ? "That time is open again." : `${p.session.time}.`,
     picture: p.kind === "canceled" ? "river-night" : "lake-day",
-    title: `${p.student} ${said}`,
+    title,
     body: [
+      p.asked && "You asked for another time, and it is moved.",
       { session: { ...p.session, who: `With ${p.student}`, was: p.was } },
       p.kind !== "canceled" && p.teach && `Worth teaching: ${p.teach}.`,
       p.kind === "canceled"
@@ -216,6 +220,25 @@ export const sessionNews = (p: {
     ],
   };
 };
+
+/** The tutor asked to move a session, and it was left where it is. */
+export const moveKept = (p: {
+  student: string;
+  session: Session;
+  /** The time they suggested. */
+  to: string;
+  url: string;
+}): Mail => ({
+  subject: `Your session with ${p.student} stays on ${p.session.day}`,
+  peek: "You asked to move it.",
+  picture: "lake-day",
+  title: `Your session with ${p.student} stays where it is`,
+  body: [
+    `You asked to move it to ${p.to}. It keeps the time it has:`,
+    { session: { ...p.session, who: `With ${p.student}` } },
+    { button: "Open my schedule", href: p.url },
+  ],
+});
 
 export const weekAhead = (p: {
   first: string | null;

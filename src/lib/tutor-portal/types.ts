@@ -45,6 +45,8 @@ export interface RosterStudent {
   slipFrom: string | null;
   /** The tutor marked them as away: the day they are back (YYYY-MM-DD). Never slipping until then. */
   away: string | null;
+  /** Their guarantee has no starting score yet (no-start.ts). */
+  noStart?: boolean;
   /** Their next session with this tutor (ISO): Private, or an outside tutor's own. */
   nextAt: string | null;
   testDate: string | null;

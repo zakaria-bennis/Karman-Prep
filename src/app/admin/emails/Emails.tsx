@@ -10,7 +10,9 @@ import type { EmailGroup, SwitchedEmail, TimedEmail } from "@/lib/admin/portal/e
 import PageTabs from "../_portal/PageTabs";
 import { Follows, OpenList, OpenRow, usePress, useSwitches } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
+import AllOn from "./AllOn";
 import { seeEmail, sendMeEmail, switchEmail } from "./actions";
+import { turnAllOn } from "./all-on-action";
 import e from "./emails.module.css";
 
 const TABS = [
@@ -44,6 +46,12 @@ export default function Emails({
     ];
     return `${all.filter((m) => !!on[m.id] && !("held" in m && m.held)).length} of ${all.length} on`;
   };
+  const off = [...groups.flatMap((g) => g.emails), ...timed].filter((m) => !on[m.id]);
+  /** One save for all of them: each switch shows at once, and goes back if it is refused. */
+  const turnAll = () => {
+    let save: ReturnType<typeof turnAllOn> | undefined;
+    for (const m of off) flip(m.id, true, () => (save ??= turnAllOn()));
+  };
   return (
     <div className={ui.stack}>
       <PageTabs
@@ -54,6 +62,11 @@ export default function Emails({
       <p className={e.count} aria-live="polite">
         {count(to)}
       </p>
+      <AllOn
+        off={off.length}
+        held={off.filter((m) => "held" in m && m.held).length}
+        turn={turnAll}
+      />
       {problem && <Say tone="problem">{problem}</Say>}
       {timed.some((m) => m.to === to) && (
         <Panel title="By the clock">

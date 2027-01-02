@@ -2,10 +2,18 @@ import "server-only";
 /* Who hears that who they work with changed: a Private student's tutor, a tutor's list, a paused chat. */
 import { tutorOf } from "@/lib/chat/extras";
 import { stillTeaches } from "@/lib/supabase/queries/chat";
+import { closedClassSeats } from "@/lib/plans/class-seat";
 import { getPlan } from "@/lib/plans/resolve";
 import { affiliateRanAt } from "@/lib/tutor-affiliate/rules";
 import { tutorPlanStoppedAt } from "@/lib/tutor-affiliate/stopped";
-import { chatPaused, requestDeclined, seatEnded, studentLeft, tutorGiven } from "../people-news";
+import {
+  classJoined as joinedClass,
+  chatPaused,
+  requestDeclined,
+  seatEnded,
+  studentLeft,
+  tutorGiven,
+} from "../people-news";
 import {
   links,
   nameOf,
@@ -122,6 +130,48 @@ export const parentTutor: Reader = async (run) => {
         })
       )
     );
+  });
+};
+
+/** The tutor of a class a student was placed in, once for each time they are placed. One whose seat is closed
+ *  (refunded or not paid) is not in it. */
+export const classJoined: Reader = async (run) => {
+  const placed = await pages<{
+    user_id: string;
+    joined_at: string;
+    cohort: {
+      id: string;
+      name: string;
+      tutor_user_id: string | null;
+      archived_at: string | null;
+    } | null;
+  }>((from, to) =>
+    run.db
+      .from("cohort_members")
+      .select(
+        "user_id, joined_at, cohort:cohorts!cohort_members_cohort_id_fkey (id, name, tutor_user_id, archived_at)"
+      )
+      .gte("joined_at", run.since)
+      .is("left_at", null)
+      .order("cohort_id")
+      .order("user_id")
+      .range(from, to)
+  );
+  const open = placed.filter((m) => m.cohort?.tutor_user_id && !m.cohort.archived_at);
+  const them = await people(
+    run.db,
+    open.flatMap((m) => [m.user_id, m.cohort!.tutor_user_id!])
+  );
+  const closed = await closedClassSeats(open.flatMap((m) => them.get(m.user_id)?.clerk_id ?? []));
+  return open.flatMap((m) => {
+    const [s, t] = [them.get(m.user_id), them.get(m.cohort!.tutor_user_id!)];
+    if (!s || !t || closed.has(s.clerk_id)) return [];
+    const mail = joinedClass({
+      student: nameOf(s, "A student"),
+      className: m.cohort!.name,
+      url: links.tutor(`?student=${encodeURIComponent(s.clerk_id)}`),
+    });
+    return [to(t, `joined:${m.cohort!.id}:${m.user_id}:${m.joined_at}`, mail)];
   });
 };
 

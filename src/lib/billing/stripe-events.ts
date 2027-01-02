@@ -15,6 +15,7 @@ import { HOURS_KIND } from "@/lib/schedule/hours-shared";
 import { heldBy } from "./holds";
 import { markPaidInFull } from "@/lib/plans/cohort-deposits";
 import * as mails from "@/lib/mail/billing";
+import { installmentThrough } from "@/lib/mail/payment-through";
 import { refundTold } from "@/lib/mail/plan-told";
 import { appUrl } from "@/lib/reserve/notify";
 import { hoursStillPaid } from "@/lib/bookings/rules";
@@ -28,6 +29,7 @@ import {
   saleText,
   type Buyer,
 } from "./alert-text";
+import { scholarshipPart } from "@/lib/scholarship/payout";
 import { alertOnce, buyerOf } from "./alerts";
 import { buyerWhat, emailBuyerBankFailed, payAgainUrl } from "./buyer-email";
 import { bankFailureRule, installmentRule, refundRule, type PaidFor } from "./rules";
@@ -200,7 +202,8 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
     // a plan that ended early, or whose deposit was refunded, stays off: a late "paid" for an older
     // installment, sent again or out of order, must not turn it back on (installments-ended.ts)
     const { endedEarly } = await import("./installments-ended");
-    const resumed = !(await endedEarly(plan)) && (await setCohortPaused(plan.deposit, false)) > 0;
+    const ended = await endedEarly(plan);
+    const resumed = !ended && (await setCohortPaused(plan.deposit, false)) > 0;
     const { data: invoices } = await stripe.invoices.list({ subscription: subId, status: "paid" });
     // the whole price is in: the seat opens as one paid in full does (plans/cohort-opening.ts)
     if (invoices.filter((i) => i.amount_paid > 0).length >= MARCH_PROGRAM.installments.count)
@@ -216,6 +219,7 @@ export async function onInstallmentInvoice(invoice: Stripe.Invoice, paid: boolea
         resumed,
       })
     );
+    if (!ended) await installmentThrough(invoice, plan, buyer);
     return;
   }
   if (action === "pause") await setCohortPaused(plan.deposit, true);
@@ -441,6 +445,14 @@ export async function payerFor(bought: Bought, charge: Stripe.Charge): Promise<B
     : buyerOf(buyerId ?? userId, phone);
 }
 
+/** How much of a Cohort payment's refund is the scholarship. That money goes back after the class, and its student
+ *  keeps the Cohort. */
+async function scholarshipIn(charge: Stripe.Charge, planId: string): Promise<number> {
+  if (planId !== MARCH_PROGRAM.planId || charge.amount_refunded < charge.amount) return 0;
+  const { data } = await stripe.refunds.list({ charge: charge.id, limit: 100 });
+  return scholarshipPart(data);
+}
+
 /** A charge was refunded, in full or in part: the plan is taken back or kept (refundRule), and the
  *  founder is told either way. */
 export async function onRefund(charge: Stripe.Charge, before = 0) {
@@ -450,7 +462,12 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
   if (!bought) return;
   const { paidFor, what, planId, userId, subscriptionId, checkoutSession } = bought;
   if (paidFor === "hours") return onHoursRefund(charge, piId, userId, before);
-  const action = refundRule({ paidFor, amount: charge.amount, refunded: charge.amount_refunded });
+  const prize = await scholarshipIn(charge, planId);
+  const action = refundRule({
+    paidFor,
+    amount: charge.amount,
+    refunded: charge.amount_refunded - prize,
+  });
   if (action === "end-subscription" && subscriptionId) await endSubscription(subscriptionId);
   const gaveNothing =
     (action === "remove-grant" || action === "remove-grant-and-stop-installments") &&
@@ -468,6 +485,7 @@ export async function onRefund(charge: Stripe.Charge, before = 0) {
       refunded: money(charge.amount_refunded),
       buyer,
       removed: action !== "keep",
+      ...(prize ? { effect: "It is the scholarship, so the Cohort stays on the account." } : {}),
       ...(gaveNothing
         ? { effect: "Nothing on the account came from this payment, so nothing was taken back." }
         : {}),

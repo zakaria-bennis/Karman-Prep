@@ -29,11 +29,11 @@ const TUTOR_PLAN = "tutor-affiliate";
 const PARENT_ACCOUNT = "/dashboard/parent?page=account";
 
 /** The cohort's installments: who pays, and for whom. */
-interface CohortPayer {
+export interface CohortPayer {
   userId: string | null;
   reservationId: string | null;
 }
-async function cohortStudent(plan: CohortPayer): Promise<string> {
+export async function cohortStudent(plan: CohortPayer): Promise<string> {
   if (plan.userId) return name((await userBy(plan.userId))?.first_name);
   if (!plan.reservationId) return name(null);
   const seat = await one<{ student_first_name: string | null }>(

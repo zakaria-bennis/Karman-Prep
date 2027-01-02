@@ -49,6 +49,7 @@ function Change({ session, next = false }: { session: SessionView; next?: boolea
   const { ask } = useParent();
   const { thread, letters, writesTo, firstName } = useChild();
   const look = next ? styles.glassBtn : kit.quiet;
+  if (session.own) return null;
   if (session.kind !== "1:1" && toldMissing([...thread, ...letters], session))
     return <span className={styles.told}>You told {writesTo ?? SUPPORT}</span>;
   if (session.kind !== "1:1")
@@ -144,16 +145,18 @@ export function Schedule() {
   const [shown, setShown] = useState(MOST);
   const [next, ...later] = child.upcoming;
   const list = tab === "upcoming" ? later : child.past;
-  const what = child.private ? "Sessions" : "Classes";
+  const own = [next, ...child.past].some((s) => s?.own);
+  const what = child.private || own ? "Sessions" : "Classes";
   if (child.failed.includes("sessions")) return <DidntLoad />;
 
   // nothing to come is said once, in the list with the way to book (founder, 2026-12-30)
   // once there have been classes, the last may be over: no next one is promised
-  const nothing = child.private
-    ? "Nothing booked"
-    : child.past.some((s) => s.kind === "Class")
-      ? "No classes coming up"
-      : `${child.firstName}'s next class shows here`;
+  const nothing =
+    child.private || own
+      ? "Nothing booked"
+      : child.past.some((s) => s.kind === "Class")
+        ? "No classes coming up"
+        : `${child.firstName}'s next class shows here`;
   const sessions = (
     <Piece
       title={what}
@@ -229,7 +232,11 @@ export function Schedule() {
       data-hours={child.hours || child.failed.includes("hours") ? "" : undefined}
     >
       {next ? (
-        <NextSession big session={next} actions={<Change session={next} next />} />
+        <NextSession
+          big
+          session={next}
+          actions={next.own ? undefined : <Change session={next} next />}
+        />
       ) : (
         sessions
       )}

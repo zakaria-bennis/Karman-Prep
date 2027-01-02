@@ -128,7 +128,7 @@ describe("homeworkOf: what is booked", () => {
       { kind: "cohort", start: "2027-01-04T00:00:00Z", end: "2027-01-04T02:00:00Z" },
     ];
     const { classes } = homeworkOf(
-      { items: [], cohort: null, reviews: [], starts: null, failed: false },
+      { items: [], cohort: null, reviews: [], starts: null, examDone: null, failed: false },
       { booked, timeZone: "America/New_York" } as unknown as CalendarData,
       { dailyDone: false, challengeDone: false },
       3,
@@ -210,7 +210,7 @@ it("a Domain quiz and a section's time trial open over the page, in their sectio
 describe("a cohort's week", () => {
   const at = (sat_date: string) => {
     const { weekNow, weeks } = homeworkOf(
-      { items: [], cohort: { sat_date }, reviews: [], starts: null, failed: false },
+      { items: [], cohort: { sat_date }, reviews: [], starts: null, examDone: null, failed: false },
       null,
       { dailyDone: false, challengeDone: false },
       100,

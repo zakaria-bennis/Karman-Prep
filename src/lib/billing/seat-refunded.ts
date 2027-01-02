@@ -5,6 +5,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { stripe } from "@/lib/integrations/stripe/client";
 import { createAdminClient } from "@/lib/supabase/server";
+import { scholarshipPart } from "@/lib/scholarship/payout";
 import { notAtStripe } from "./rules";
 
 /** `at`: when the money went back; null when nothing says (the grant's own end is then the best there is). */
@@ -41,7 +42,9 @@ export async function seatRefund(sourceRef: string): Promise<SeatRefund | null> 
     const pi = session.payment_intent;
     const charge = pi && typeof pi !== "string" ? pi.latest_charge : null;
     if (!charge || typeof charge === "string") return null;
-    const back = charge.refunded || charge.amount_refunded >= charge.amount;
+    // the scholarship gives the money back after the class: its student keeps the Cohort
+    const prize = scholarshipPart(charge.refunds?.data ?? []);
+    const back = charge.amount_refunded - prize >= charge.amount;
     return back ? { at: lastRefund(charge) } : null;
   } catch (e) {
     if (notAtStripe(e)) return { at: null };

@@ -38,6 +38,7 @@ import {
   takeLock,
   type BookingLock,
 } from "@/lib/bookings/state";
+import { teachesThen } from "@/lib/bookings/teaches";
 import { already, calSays, refuse, say, SAY, shownBooking } from "../replies";
 import { rescheduleBookingBodySchema } from "../schemas";
 
@@ -106,6 +107,9 @@ export async function POST(req: NextRequest) {
       others: othersOf(state, booking.id),
     });
     if (!verdict.ok) return refuse(verdict);
+    const minutes = (Date.parse(booking.scheduled_end) - start) / 60_000;
+    if (await teachesThen(db, booking.tutor_id, Date.parse(body.newStart), minutes))
+      return say(409, SAY.taken);
     const done = await carryOutMove(db, {
       booking: { ...booking, cal_booking_uid: booking.cal_booking_uid },
       newStart: body.newStart,

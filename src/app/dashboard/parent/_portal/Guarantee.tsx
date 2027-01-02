@@ -68,11 +68,13 @@ export function alertsOf(
   { plan, name }: { plan: PromisePlan; name: string },
   skip: Requirement["key"] | null = null
 ): { say: string; tone: Tone }[] {
+  // once it has ended, no work brings it back
+  const over = p.requirements.some((r) => r.state === "missed");
   return (["missed", "warn"] as const).flatMap((state) =>
     p.requirements
       .filter((r) => r.state === state && r.say && r.key !== skip)
       .map((r) => ({
-        say: [r.say, todoFor(r, plan, name)].filter(Boolean).join(" "),
+        say: [r.say, over ? null : todoFor(r, plan, name)].filter(Boolean).join(" "),
         tone: REQ[state].tone,
       }))
   );

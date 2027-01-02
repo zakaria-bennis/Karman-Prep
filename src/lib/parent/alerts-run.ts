@@ -68,13 +68,13 @@ export function alertMode(env: Record<string, string | undefined>): "send" | "dr
   return env.PARENT_ALERTS === "on" ? "send" : "dry-run";
 }
 
-/** "Thursday, January 7", in Central time as the site's other dates are. */
-const dayOf = (at: string) =>
+/** "Thursday, January 7", where the student is. */
+const dayOf = (at: string, timeZone: string) =>
   new Date(at).toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
-    timeZone: "America/Chicago",
+    timeZone,
   });
 const appUrl = () =>
   (process.env.NEXT_PUBLIC_APP_URL || "https://karmanprep.com").replace(/\/$/, "");
@@ -102,7 +102,7 @@ export function pickAlerts(
         mail: lateHomework({
           student: name,
           work: h.title,
-          due: dayOf(`${h.dueOn}T12:00:00Z`),
+          due: dayOf(`${h.dueOn}T12:00:00Z`, "UTC"),
           url,
         }),
       });
@@ -117,8 +117,9 @@ export function pickAlerts(
         mail: missedSession({
           student: name,
           what: s.kind === "1:1" ? "a 1:1 session" : "class",
-          day: dayOf(s.startsAt),
-          url: `${url}&page=chat`,
+          day: dayOf(s.startsAt, safeTimeZone(link.student.timeZone)),
+          group: s.kind !== "1:1",
+          url: `${url}&page=${s.kind === "1:1" ? "chat" : "schedule"}`,
         }),
       });
     }

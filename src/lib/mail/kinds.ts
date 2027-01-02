@@ -28,7 +28,6 @@ export const MIXED: Readonly<Record<string, string>> = {
   "tutor/tutor-plan-ended": "Start again whenever you like.",
   "student/seat-ended":
     "Your account is now on the Free plan, with 50 practice questions in total.",
-  "student/scores-out": "If you want to take it again, your plan starts from your real score.",
 };
 
 export const ABOUT: ReadonlySet<string> = new Set([
@@ -58,6 +57,7 @@ export const ABOUT: ReadonlySet<string> = new Set([
   "parent/own-moved",
   "parent/paid-twice",
   "parent/payment-coming",
+  "parent/payment-through",
   "parent/plan-back",
   "parent/plan-canceled",
   "parent/plan-ended",
@@ -103,6 +103,7 @@ export const ABOUT: ReadonlySet<string> = new Set([
   "student/own-moved",
   "student/parent-asked",
   "student/payment-coming",
+  "student/payment-through",
   "student/plan-back",
   "student/plan-canceled",
   "student/plan-closed",
@@ -139,8 +140,10 @@ export const ABOUT: ReadonlySet<string> = new Set([
   "tutor/class-given",
   "tutor/class-gone",
   "tutor/class-handed",
+  "tutor/class-joined",
   "tutor/class-moved",
   "tutor/class-off",
+  "tutor/move-kept",
   "tutor/new-student",
   "tutor/paid",
   "tutor/school-call",

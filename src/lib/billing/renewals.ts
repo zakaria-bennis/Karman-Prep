@@ -6,6 +6,7 @@ import { ENDS_WITH_COHORT } from "@/lib/checkout/renewing";
 import { subscriptionRow } from "@/lib/integrations/stripe/subscription-row";
 import { renewalDeclined } from "@/lib/mail/billing";
 import { day } from "@/lib/mail/money-kit";
+import { renewalThrough } from "@/lib/mail/payment-through";
 import { canceledTold } from "@/lib/mail/plan-told";
 import { PRO_PLAN, TUTOR_AFFILIATE_PLAN } from "@/lib/marketing/offer";
 import { yearPlanRunning } from "@/lib/portal/billing-model";
@@ -65,6 +66,8 @@ async function paymentOf(subId: string): Promise<Payment | null> {
  *  page itself, so nobody is told of it. */
 export async function onRenewalInvoice(invoice: Stripe.Invoice, subId: string, paid: boolean) {
   if (invoice.billing_reason === "subscription_create") return;
+  // before the count: a payment made by hand on Stripe's page after a decline adds no attempt to it
+  if (paid) await renewalThrough(invoice, subId);
   // paid at the first try: nothing had failed
   if (paid && (invoice.attempt_count ?? 0) < 2) return;
   if (!paid) await renewalDeclined(invoice, subId);

@@ -1,3 +1,4 @@
+import { drawMail } from "@/lib/mail/mail";
 import { describe, expect, it, vi } from "vitest";
 import { changeLabel, noteTimeline, sendMessageInput, weekStats } from "./messages-model";
 import {
@@ -87,6 +88,24 @@ describe("parent alerts", () => {
     expect(all.map((a) => a.kind)).toEqual(["late_homework", "missed_session"]);
     expect(pickAlerts(link, facts, { lateHomework: false, missedSession: false }, now)).toEqual([]);
     expect(isAlertTick(new Date("2026-11-12T15:30:00Z"))).toBe(false);
+  });
+
+  it("a missed private session says the hour is used, and a missed class how it is made up", () => {
+    const at = (kind: string) =>
+      pickAlerts(
+        { ...link, student: { ...link.student, timeZone: "Asia/Dubai" } },
+        { lateHomework: [], missedSessions: [{ ...facts.missedSessions[0], kind }] },
+        { lateHomework: false, missedSession: true },
+        now
+      ).map((a) => drawMail(a.mail).text)[0];
+    const session = at("1:1");
+    expect(session).toContain("the hour counts as used");
+    expect(session).toContain("page=chat");
+    // 2 am on the 12th in Dubai, still the 11th in Chicago
+    expect(session).toContain("Thursday, November 12");
+    const group = at("class");
+    expect(group).toContain("One missed class can be made up");
+    expect(group).not.toMatch(/new time|hour/);
   });
 
   it("homework due today is not late while it is still today where the student is", () => {

@@ -10,6 +10,7 @@ import { CHECK_VERSION, runScoreReportCheck } from "./pdf-check";
 import { looksLikePdf, readPdfFacts } from "./pdf-read";
 import { APPROVE_BLOCK_MESSAGES, canApprove } from "./ranking";
 import { PayoutBlockedError, runScholarshipRefund, type RefundProgress } from "./payout";
+import { cohortPayments } from "./payments";
 import { getPrivateFileStore, scholarshipReportKey, type PrivateFileStore } from "./storage";
 import {
   addEvent,
@@ -300,7 +301,7 @@ function progressColumns(p: RefundProgress): Record<string, unknown> {
 }
 
 /**
- * The Stripe step: refund the cohort payment (test mode only). What is left of the claim's
+ * The Stripe step: refund what was paid for the cohort (payout.ts). What is left of the claim's
  * share is the merit bonus, due by bank transfer. With nothing left, the claim is paid.
  */
 export async function payClaim(
@@ -322,19 +323,21 @@ export async function payClaim(
   if (!locked) throw new ScholarshipError("The refund is already done or running for this claim.");
   await addEvent(claimId, "payout_started", adminUserId, { attempt: locked.payout_attempts });
 
-  const student = await getUserById(claim.user_id);
   try {
+    const [student, cohort] = await Promise.all([
+      getUserById(claim.user_id),
+      getCohort(claim.cohort_id),
+    ]);
     const split = await runScholarshipRefund({
       stripe,
       claim: {
         id: claim.id,
-        cohortId: claim.cohort_id,
         userId: claim.user_id,
         clerkId: student?.clerkId ?? "",
         stripePaymentIntentId: claim.stripe_payment_intent_id,
-        stripeRefundId: claim.stripe_refund_id,
-        refundAmountCents: claim.refund_amount_cents,
       },
+      findPayments: async () =>
+        student && cohort ? await cohortPayments(student.clerkId, cohort) : [],
       shareCents: claim.award_cents,
       cohortPriceCents: COHORT_SCHOLARSHIP.refund * 100,
       paymentIntentOverride: paymentIntentOverride ?? null,
