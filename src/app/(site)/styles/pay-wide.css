@@ -1,10 +1,6 @@
 /* Reserving a seat, the payment page and what follows on an iPad, a laptop and a large screen: sizes and room
    only. The look is reserve.css, pay.css, pay-trial.css and pick.css; a phone has pay-phone.css. */
 @media (min-width: 641px) {
-  /* a question with one field: the card is as wide as what is typed, not as the screen allows */
-  .ks .rs {
-    width: min(100%, 560px);
-  }
   /* what a payment is made with stands closer together, so the button is reached sooner */
   .ks.lit .co .co-go {
     min-height: 56px;
@@ -84,8 +80,15 @@
 /* an iPad held upright: one column. The name of what is bought and its price share a line, and so do the email and
    the phone, so the card and its button come up */
 @media (min-width: 641px) and (max-width: 839px) {
+  .ks .rs-page:has(.co) {
+    padding-top: 92px;
+  }
   .ks .co > * {
-    padding: 28px;
+    padding: 26px 28px;
+  }
+  .ks .co-bill {
+    gap: 10px;
+    padding-top: 14px;
   }
   .ks .co-sum {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -193,6 +196,16 @@
   }
   .ks .co-pay {
     gap: 13px;
+  }
+  /* the trial's steps, closer, so the last words of the bill have room under them */
+  .ks .co-steps {
+    gap: 12px;
+  }
+  .ks .co-steps li:not(:last-child)::after {
+    bottom: -11px;
+  }
+  .ks .co-steps span {
+    line-height: 1.32;
   }
   /* paid: the receipt and the way on in one look */
   .ks .rs-page:has(.pp-paid) {
