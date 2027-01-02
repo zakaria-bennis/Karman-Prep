@@ -589,6 +589,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 role={p.role}
                 student={student}
                 retakes={p.retakes}
+                school={p.school}
               />
               {p.role !== "admin" && p.email && (
                 <DeletePerson

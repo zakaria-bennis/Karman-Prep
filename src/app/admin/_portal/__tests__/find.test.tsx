@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { FakeAnswer, FakeOp } from "@/test/fake-supabase";
 
-const m = vi.hoisted(() => ({ answer: (() => ({})) as (op: FakeOp) => FakeAnswer }));
+const m = vi.hoisted(() => ({
+  answer: (() => ({})) as (op: FakeOp) => FakeAnswer,
+  asked: [] as string[][],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-guard", () => ({
   AdminRequiredError: class extends Error {},
@@ -19,6 +22,8 @@ vi.mock("@/lib/supabase/server", async () => {
         from: (t: string) => {
           const c = f.client.from(t) as Record<string, unknown>;
           for (const k of ["or", "range"]) c[k] = () => c;
+          const filter = c.filter as (...a: string[]) => unknown;
+          c.filter = (...a: string[]) => (m.asked.push([t, a[2]]), filter.apply(c, a));
           return c;
         },
       };
@@ -92,6 +97,15 @@ it("says what a school's teacher is, and tells two classes of one name apart", a
     "Longrun class, SAT Mar 13",
     "Longrun class, SAT May 1",
   ]);
+});
+
+it("looks for a school by each word, so a comma left out finds it all the same", async () => {
+  m.asked.length = 0;
+  await findEverything({ q: "science technology" });
+  const school = m.asked.filter(([t]) => t === "schools").map(([, p]) => p);
+  expect(school).toHaveLength(2);
+  const name = "Academy of Science, Technology and Arts";
+  for (const p of school) expect(name).toMatch(new RegExp(p, "i"));
 });
 
 it("lists eight people, and leads to the others", async () => {

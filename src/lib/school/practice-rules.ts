@@ -3,6 +3,8 @@
  * and which question the class got wrong most. Pure, and safe in the browser.
  */
 
+import { foldName } from "@/lib/admin/find-name";
+
 /** What a teacher can start: the minutes, and the questions that fit in them. */
 export const PRACTICE_LENGTHS = [
   { minutes: 10, questions: 7 },
@@ -74,9 +76,8 @@ export interface Placed {
 
 /** Whether a name is the one looked for: every word typed starts a word of it, accents or not. */
 export function isNamed(name: string, asked: string): boolean {
-  const plain = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const words = plain(name).split(/[\s-]+/);
-  return plain(asked)
+  const words = foldName(name).split(/[\s-]+/);
+  return foldName(asked)
     .split(/[\s-]+/)
     .filter(Boolean)
     .every((w) => words.some((x) => x.startsWith(w)));

@@ -42,7 +42,6 @@ export async function findEverything(
   const words = nameWords(v.data.q);
   if (!words.length) return { ok: true, found: [] };
   const db = adb();
-  const called = namePattern(words.join(" "));
   // every word is somewhere in the name or the email, in any order, as on the People page
   let people = db
     .from("users")
@@ -54,6 +53,15 @@ export async function findEverything(
     people = people.or(nameFilter(w));
     leads = leads.or(filterIn(["name", "email"], w));
     applied = applied.or(filterIn(["name", "email"], w));
+  }
+  // a school, a class or a workshop: every word too, so a comma left out finds it all the same
+  let schoolsNamed = db.from("schools").select("id, name");
+  let classesNamed = db.from("cohorts").select("id, name, status");
+  let workshopsNamed = db.from("live_events").select("id, title, starts_at").eq("kind", "workshop");
+  for (const w of words.map(namePattern)) {
+    schoolsNamed = schoolsNamed.filter("name", "imatch", w);
+    classesNamed = classesNamed.filter("name", "imatch", w);
+    workshopsNamed = workshopsNamed.filter("title", "imatch", w);
   }
   let down = false;
   const got = async <T>(query: PromiseLike<{ data: unknown; error: unknown }>): Promise<T[]> => {
@@ -76,20 +84,10 @@ export async function findEverything(
     got<{ id: string; name: string; email: string; status: ApplyStatus }>(
       applied.order("created_at", { ascending: false }).limit(FEW)
     ),
-    got<{ id: string; name: string }>(
-      db.from("schools").select("id, name").filter("name", "imatch", called).limit(FEW)
-    ),
-    got<{ id: string; name: string; status: string }>(
-      db.from("cohorts").select("id, name, status").filter("name", "imatch", called).limit(FEW)
-    ),
+    got<{ id: string; name: string }>(schoolsNamed.limit(FEW)),
+    got<{ id: string; name: string; status: string }>(classesNamed.limit(FEW)),
     got<{ id: string; title: string; starts_at: string }>(
-      db
-        .from("live_events")
-        .select("id, title, starts_at")
-        .eq("kind", "workshop")
-        .filter("title", "imatch", called)
-        .order("starts_at", { ascending: false })
-        .limit(FEW)
+      workshopsNamed.order("starts_at", { ascending: false }).limit(FEW)
     ),
   ]);
   // "nothing by that name" is only said when every list was read

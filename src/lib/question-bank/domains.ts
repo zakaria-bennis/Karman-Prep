@@ -25,3 +25,9 @@ export const CLUSTER_BY_DOMAIN: Record<SATDomain, string> = {
   expression_ideas: "Expression of Ideas",
   conventions: "Standard English Conventions",
 };
+
+/** A question's subject as people read it. */
+export const SUBJECT_LABEL: Readonly<Record<string, string>> = {
+  math: "Math",
+  reading: "Reading and Writing",
+};
