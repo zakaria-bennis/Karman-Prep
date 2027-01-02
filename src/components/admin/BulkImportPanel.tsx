@@ -18,11 +18,9 @@ import { cn } from "@/lib/utils";
 import { STATUS_WORD } from "@/lib/admin/question-list";
 import type { Subject } from "@/data/curriculum";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
-import {
-  CSV_HEADERS as SHARED_CSV_HEADERS,
-  parseCsv as sharedParseCsv,
-  toBulkRows as sharedToBulkRows,
-} from "@/lib/question-bank/csv-parser";
+import { bulkImportRowSchema } from "@/app/admin/schemas";
+import { CSV_HEADERS as SHARED_CSV_HEADERS } from "@/lib/question-bank/csv-parser";
+import { readQuestions } from "@/lib/question-bank/read-file";
 
 /** "1 question", "12 questions". */
 export const manyQuestions = (n: number) =>
@@ -92,11 +90,6 @@ function buildCsvTemplate(topicCluster: string): string {
   ].join("\n");
 }
 
-// Re-exported from the shared module so consumers that imported
-// `parseCsv` / `toBulkRows` from this file keep working unchanged.
-export const parseCsv = sharedParseCsv;
-export const toBulkRows = sharedToBulkRows;
-
 export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<BulkImportRow[] | null>(null);
@@ -109,16 +102,7 @@ export default function BulkImportPanel({ nodeId, subject, topicCluster }: Props
     setResult(null);
     const text = await file.text();
     try {
-      let rows: BulkImportRow[];
-      if (file.name.endsWith(".json")) {
-        const data = JSON.parse(text);
-        if (!Array.isArray(data)) throw new Error("JSON must be an array of question objects");
-        rows = data as BulkImportRow[];
-      } else {
-        rows = toBulkRows(parseCsv(text));
-      }
-      if (rows.length === 0) throw new Error("No rows found");
-      setPreview(rows);
+      setPreview(readQuestions(text, file.name.endsWith(".json"), bulkImportRowSchema, false));
     } catch (err) {
       setParseError(err instanceof Error ? err.message : "Parse error");
       setPreview(null);

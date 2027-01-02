@@ -54,13 +54,27 @@ export const CSV_HEADERS = [
 /** Minimal CSV parser. Handles quoted fields with commas, doubled
  *  quotes inside quoted fields (`""` → `"`), CRLF line endings,
  *  blank lines, and trailing whitespace per cell. */
-export function parseCsv(text: string): Record<string, string>[] {
+export const parseCsv = (text: string): Record<string, string>[] =>
+  csvLines(text).map((l) => l.cells);
+
+/** The same, each with the line of the file it begins on. */
+export function csvLines(text: string): { cells: Record<string, string>; line: number }[] {
   const rows: string[][] = [];
+  const lines: number[] = [];
+  let line = 1;
+  let began = 1;
+  const keep = (r: string[]) => {
+    if (r.some((v) => v.trim() !== "")) {
+      rows.push(r);
+      lines.push(began);
+    }
+  };
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
+    if (c === "\n" || (c === "\r" && text[i + 1] !== "\n")) line++;
     if (inQuotes) {
       if (c === '"' && text[i + 1] === '"') {
         field += '"';
@@ -73,26 +87,30 @@ export function parseCsv(text: string): Record<string, string>[] {
         row.push(field);
         field = "";
       } else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i++;
+        if (c === "\r" && text[i + 1] === "\n") {
+          i++;
+          line++;
+        }
         row.push(field);
         field = "";
-        if (row.some((v) => v.trim() !== "")) rows.push(row);
+        keep(row);
         row = [];
+        began = line;
       } else field += c;
     }
   }
   if (field !== "" || row.length) {
     row.push(field);
-    if (row.some((v) => v.trim() !== "")) rows.push(row);
+    keep(row);
   }
   if (rows.length === 0) return [];
   const headers = rows[0].map((h) => h.trim());
-  return rows.slice(1).map((r) => {
+  return rows.slice(1).map((r, n) => {
     const obj: Record<string, string> = {};
     headers.forEach((h, i) => {
       obj[h] = (r[i] ?? "").trim();
     });
-    return obj;
+    return { cells: obj, line: lines[n + 1] };
   });
 }
 

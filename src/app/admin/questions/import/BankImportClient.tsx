@@ -14,14 +14,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useDraft } from "@/app/admin/_portal/draft";
 import { STATUS_WORD } from "@/lib/admin/question-list";
-import {
-  CSV_HEADERS,
-  parseCsv,
-  toBulkRows,
-  ImportResultBanner,
-  manyQuestions,
-} from "@/components/admin/BulkImportPanel";
+import { CSV_HEADERS, ImportResultBanner, manyQuestions } from "@/components/admin/BulkImportPanel";
 import { WbPill } from "@/components/admin/workbench";
+import { readQuestions } from "@/lib/question-bank/read-file";
 import { bulkImportRowSchema } from "@/app/admin/schemas";
 import { actionBulkImport, type BulkImportRow, type BulkImportResult } from "@/app/admin/actions";
 
@@ -80,32 +75,8 @@ export default function BankImportClient() {
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
 
-  function parseRows(text: string, isJson: boolean): BulkImportRow[] {
-    let rows: BulkImportRow[];
-    if (isJson) {
-      const data = JSON.parse(text);
-      if (!Array.isArray(data)) throw new Error("JSON must be an array of question objects");
-      rows = data as BulkImportRow[];
-    } else {
-      rows = toBulkRows(parseCsv(text));
-    }
-    if (rows.length === 0) throw new Error("No rows found");
-    const missingDomain = rows.findIndex((r) => !r.domain?.trim());
-    if (missingDomain >= 0) {
-      throw new Error(
-        `Row ${missingDomain + 2} has no domain. Every row needs one of the 8 SAT domains.`
-      );
-    }
-    // what the import itself will refuse is said now, and where
-    rows.forEach((row, i) => {
-      const wrong = bulkImportRowSchema.safeParse(row).error?.issues[0]?.path.join(" ");
-      if (wrong !== undefined)
-        throw new Error(
-          `Row ${i + (isJson ? 1 : 2)}: ${wrong || "this row"} is missing or not right.`
-        );
-    });
-    return rows;
-  }
+  const parseRows = (text: string, isJson: boolean) =>
+    readQuestions(text, isJson, bulkImportRowSchema, true);
 
   async function handleFile(file: File) {
     setParseError(null);

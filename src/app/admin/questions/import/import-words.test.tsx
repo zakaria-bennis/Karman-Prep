@@ -6,15 +6,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ import: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/app/admin/actions", () => ({ actionBulkImport: m.import }));
 import { memorySupabase } from "@/test/memory-supabase";
 import { NO_STUDENT, reachOf } from "@/lib/admin/reach";
+import { bulkImportRows } from "@/lib/question-bank/bulk-import";
 import { importQuestion } from "@/lib/question-bank/import-core";
 import BankImportClient from "./BankImportClient";
 
 const ROW = {
   question_text: "What is 2?",
   correct_answer: "A",
+  choice_a: "2",
+  choice_b: "3",
+  choice_c: "4",
+  choice_d: "5",
   domain: "algebra",
   difficulty: "4",
   explanation_text: "It is 2.",
@@ -72,6 +78,49 @@ it("names the row and the field that the import would refuse, before anything is
   paste([ROW, { ...ROW, difficulty: undefined }]);
   expect(screen.getByText("Row 2: difficulty is missing or not right.")).toBeTruthy();
   expect(screen.queryByText(/^Preview/)).toBeNull();
+});
+
+it.each([
+  [[ROW, { ...ROW, domain: "" }], "Row 2 has no domain. Every row needs one of the 8 SAT domains."],
+  [
+    [ROW, { ...ROW, choice_b: undefined }],
+    "Row 2: choice_b is empty. A question with answers A to D needs all four.",
+  ],
+  [[{ ...ROW, correct_answer: "F" }], 'Row 1: the correct answer "F" is not A, B, C or D.'],
+])("names an answer that is missing or none of the four, and its row", (rows, said) => {
+  render(<BankImportClient />);
+  paste(rows);
+  expect(screen.getByRole("alert")).toHaveTextContent(said);
+  expect(screen.queryByText(/^Preview/)).toBeNull();
+});
+
+it("takes a level written as a number, and says broken JSON in plain words", () => {
+  render(<BankImportClient />);
+  paste([{ ...ROW, difficulty: 2 }]);
+  expect(screen.getByText("Preview: 1 question")).toBeTruthy();
+  fireEvent.change(box(), { target: { value: '[{"question_text": "What' } });
+  press("Parse pasted CSV");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "This JSON is not whole. A quote, a comma or a bracket is missing or in the wrong place."
+  );
+});
+
+it("calls a CSV's row by its line in the file, over blank lines and a question of two lines", () => {
+  render(<BankImportClient />);
+  press("Paste CSV");
+  const head = "question_text,choice_a,choice_b,choice_c,choice_d,correct_answer,domain";
+  const value = [head, "", '"Two', 'lines",1,2,3,4,A,algebra', "Next,1,,3,4,A,algebra"].join("\n");
+  fireEvent.change(box(), { target: { value } });
+  press("Parse pasted CSV");
+  expect(screen.getByRole("alert")).toHaveTextContent("Row 5: choice_b is empty.");
+});
+
+it("the import itself refuses the same, by the same row", async () => {
+  const bad = { ...ROW, choice_b: "", row: 7 };
+  expect(await bulkImportRows(null, null, [bad])).toMatchObject({
+    inserted: 0,
+    errors: [{ row: 7, message: expect.stringContaining("choice_b is empty") }],
+  });
 });
 
 it("keeps what he pasted for when he comes back", () => {

@@ -165,6 +165,8 @@ export const bulkImportRowSchema = z.object({
   import_flag_reason: z.string().optional(),
   image_url: z.string().optional(),
   image_alt: z.string().optional(),
+  /** Its place in the file. */
+  row: z.number().int().positive().optional(),
 });
 
 export const bulkImportInputSchema = z.object({
