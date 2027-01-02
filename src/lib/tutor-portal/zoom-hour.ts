@@ -1,8 +1,9 @@
-// The hourly job's part for tutors: a payout that was cut short, then the pay of the classes and workshops held, then what became of each session that ended, then its transcript, then whether each
+// The hourly job's part for tutors: a payout that was cut short, then which classes and workshops were held and their pay, then what became of each session that ended, then its transcript, then whether each
 // Zoom is still set up as it must be, then the sessions' recordings (off until SESSION_RECORDINGS=on). One after
 // the other, so they do not ask Zoom for the same tutor at once. Server only; never throws.
 import "server-only";
 import { decideSessions } from "@/lib/attendance/decide";
+import { decideRooms } from "@/lib/attendance/rooms";
 import { recordingsHour } from "@/lib/recordings/hour";
 import { payClassesHour } from "@/lib/tutor-pay/classes";
 import { tellStuckPayouts } from "@/lib/tutor-pay/stuck";
@@ -18,6 +19,8 @@ const END_MS = 14 * 60_000;
 export async function zoomHour() {
   const began = Date.now();
   const payoutsCutShort = await tellStuckPayouts();
+  // which classes and workshops were held, by Zoom, before their pay is made
+  const roomsDecided = await decideRooms();
   const classesPaid = await payClassesHour();
   const workshopsPaid = await payWorkshopsHour();
   // before the transcripts: a session nobody taught is asked for no status
@@ -34,5 +37,13 @@ export async function zoomHour() {
   clearTimeout(late);
   const zooms = await checkZooms();
   await recordingsHour(began + END_MS);
-  return { payoutsCutShort, classesPaid, workshopsPaid, decided, transcripts: await read, zooms };
+  return {
+    payoutsCutShort,
+    classesPaid,
+    workshopsPaid,
+    roomsDecided,
+    decided,
+    transcripts: await read,
+    zooms,
+  };
 }

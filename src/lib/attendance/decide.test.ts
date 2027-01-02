@@ -17,7 +17,8 @@ import { keepVisit } from "./record";
 type Row = Record<string, unknown>;
 const START = Date.parse("2027-01-05T22:00:00Z");
 const at = (m: number) => new Date(START + m * 60_000).toISOString();
-const LATER = START + 100 * 60_000;
+/** After Zoom's last word can have come. */
+const LATER = START + 200 * 60_000;
 let t: Record<string, Row[]>;
 
 const booking = (o: Row = {}): Row => ({
@@ -151,6 +152,24 @@ describe("who is charged, who is paid, who is told", () => {
     await ended(60);
     await decideSessions(LATER);
     expect(await stands()).toEqual({ used: 0, pay: [], shows: "unclear", today: ["unclear"] });
+  });
+
+  it("Zoom's word that they came was lost, and that they left was not: nobody is charged by a guess", async () => {
+    await joined("Elena Ruiz", 0);
+    await left("Wyatt Cole", 61);
+    await ended(62);
+    await decideSessions(LATER);
+    expect(await stands()).toEqual({ used: 0, pay: [], shows: "unclear", today: ["unclear"] });
+  });
+
+  it("nobody has missed it while a message of Zoom's can still come", async () => {
+    await joined("Elena Ruiz", 0);
+    await ended(60);
+    await decideSessions(START + 180 * 60_000);
+    expect(t.session_attendance).toEqual([]);
+    await joined("Wyatt Cole", 3);
+    await decideSessions(LATER);
+    expect(t.bookings[0].status).toBe("completed");
   });
 
   it("no record at all, as in a tutor's own Zoom: the same", async () => {

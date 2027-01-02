@@ -81,6 +81,6 @@ it("sends a tutor on a school's staff to Karman, and not to try again", async ()
   t.start.mockResolvedValue({ url: null });
   open();
   fireEvent.click(await screen.findByRole("button", { name: "Finish setup" }, slow));
-  expect(await screen.findByText("Ask Karman about your payouts.")).toBeInTheDocument();
+  expect(await screen.findByText("Ask an admin about your payouts.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Finish setup" })).toBeEnabled();
 }, 20_000);

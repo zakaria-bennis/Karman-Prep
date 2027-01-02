@@ -245,7 +245,7 @@ describe("the button on the tutor's Pay", () => {
   it("is not there for somebody on a school's staff: the site doesn't pay them", async () => {
     tables.school_members = [{ user_id: "t1" }];
     const [row] = await rows();
-    expect(row).toMatchObject({ why: "Ask Karman" });
+    expect(row).toMatchObject({ why: "Ask an admin" });
     expect(row.sayHeld).toBeUndefined();
   });
 

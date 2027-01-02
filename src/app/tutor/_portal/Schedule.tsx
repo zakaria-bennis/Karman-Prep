@@ -4,7 +4,7 @@
 // one column a day, today lifted, each session tinted by its sort. Arrows step from week to week.
 // Pressing a session opens what can be done about it: the student's page or the class, Zoom, a message, its
 // status or its attendance once held, and canceling. A Karman tutor's students book the times open on
-// their calendar, and the tutor asks Karman to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
+// their calendar, and the tutor asks an admin to move one (AskMove.tsx); an outside tutor adds and moves their own here (OwnSession.tsx, MoveSession.tsx). On a phone the days stack, and an
 // empty day is left out.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { arrive } from "@/app/dashboard/student/_portal/homeworkMotion";
@@ -367,7 +367,7 @@ function Session({
   /** The weeks after it are canceled too. */
   const [following, setFollowing] = useState(false);
   const [moving, setMoving] = useState(false);
-  /** What they asked Karman, once asked here too. */
+  /** What they asked an admin, once asked here too. */
   const [asked, setAsked] = useState(of.asked);
   const [missing, setMissing] = useState(false);
   // sent from this page a moment ago, before the sessions are read again

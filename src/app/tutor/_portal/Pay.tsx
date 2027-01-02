@@ -31,11 +31,11 @@ const WHY: Record<string, string> = {
   no_eligible_sessions: "Nothing to pay out yet.",
   zero_amount: "Nothing to pay out yet.",
   payout_failed:
-    "The money is in your Stripe balance, but Stripe couldn't send it to your bank. Karman has been told.",
+    "The money is in your Stripe balance, but Stripe couldn't send it to your bank. An admin has been told.",
   payout_unclear:
-    "Stripe didn't say whether the money left for your bank. Karman has been told and is checking.",
+    "Stripe didn't say whether the money left for your bank. An admin has been told and is checking.",
   // on a school's staff too (lib/tutor-pay/school-staff.ts)
-  school_staff: "Ask Karman about this payout.",
+  school_staff: "Ask an admin about this payout.",
   viewing: "You're viewing as this tutor, so nothing can be changed.",
 };
 

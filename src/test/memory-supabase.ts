@@ -66,7 +66,10 @@ const UNIQUE: Record<string, string[]> = {
   workshop_held: ["event_id"],
   sessions: ["workshop_id"],
   job_runs: ["name"],
+  room_outcomes: ["session_id", "event_id", "student_user_id"],
 };
+/** Whose unique keys take two missing values for the same (unique nulls not distinct). */
+const NULLS_SAME = new Set(["room_visits", "room_outcomes"]);
 
 /** One select item ("col", "alias:col->a->>b"): its name and value. */
 function column(row: Row, item: string): [string, unknown] {
@@ -262,7 +265,13 @@ export function memorySupabase(tables: Tables, options: MemoryOptions = {}) {
         for (const input of list) {
           const existing = keys
             ? // as in Postgres, a missing value is never the same as another
-              all.find((r) => keys.every((k) => input[k] != null && r[k] === input[k]))
+              all.find((r) =>
+                keys.every((k) =>
+                  NULLS_SAME.has(table)
+                    ? (r[k] ?? null) === (input[k] ?? null)
+                    : input[k] != null && r[k] === input[k]
+                )
+              )
             : action === "insert" && input.id
               ? all.find((r) => r.id === input.id)
               : undefined;

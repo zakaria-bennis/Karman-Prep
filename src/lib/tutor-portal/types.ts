@@ -75,7 +75,7 @@ export interface TutorSession {
   byHand?: "copy" | "mail" | null;
   /** Attendance was taken (a class). */
   marked: boolean;
-  /** The tutor asked Karman to move it (a Private session): the time they suggest, and whether Karman
+  /** The tutor asked an admin to move it (a Private session): the time they suggest, and whether the admin
    *  left it where it is. */
   asked?: { to: string; kept: boolean };
   /** Who was there and when, by Zoom (a Private session that is over). */

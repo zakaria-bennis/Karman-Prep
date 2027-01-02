@@ -60,8 +60,8 @@ export function Payouts({ of }: { of: Payout[] | null }) {
           )}
           {of.some((p) => p.state === "stopped") && (
             <Say tone="problem">
-              A payout hasn&apos;t reached your bank. Check your bank in Account, then write to
-              Karman support.
+              A payout hasn&apos;t reached your bank. Check your bank in Account, then tell an
+              admin.
             </Say>
           )}
           <dl>

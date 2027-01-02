@@ -9,10 +9,12 @@
 /** How long a tutor waits, from the start, before a student who never comes has missed the session. */
 export const WAIT_MINUTES = 15;
 /** Clocks differ a little, and a line can drop for a moment. */
-const GRACE_MINUTES = 2;
+export const GRACE_MINUTES = 2;
 /** Someone seen this long before the start was on their way to this session. */
-const EARLY_MINUTES = 60;
+export const EARLY_MINUTES = 60;
 const MIN = 60_000;
+/** A message Zoom could not hand over is sent again up to about two hours later. Until then nobody is found missing. */
+export const LAST_WORD_MS = 130 * MIN;
 /** A tutor may begin a session this long before its time. */
 export const DOOR_MINUTES = 10;
 
@@ -35,7 +37,9 @@ export type Why =
   | "never_let_in"
   | "left_before"
   | "never_together"
-  | "status_sent";
+  | "status_sent"
+  | "another_led"
+  | "not_seen";
 
 export const WHY: Record<Why, string> = {
   no_record: "Zoom has no record of it",
@@ -45,9 +49,11 @@ export const WHY: Record<Why, string> = {
   left_before: "The student left before it began",
   never_together: "They were there at different times",
   status_sent: "The tutor sent a status, but Zoom says the student never came",
+  another_led: "Someone else led it",
+  not_seen: "Zoom doesn't say whether they came",
 };
 
-type Stay = { from: number; to: number };
+export type Stay = { from: number; to: number };
 
 /** One person's time in the room, on however many devices: from the first that came to the last that left. A
  *  stay with no end ends when the room closed, or with the session. */
@@ -76,7 +82,7 @@ function stays(visits: readonly Visit[], who: Visit["who"], end: number): Stay[]
   return out;
 }
 
-const minutesIn = (list: readonly Stay[], from: number, to: number) =>
+export const minutesIn = (list: readonly Stay[], from: number, to: number) =>
   list.reduce((n, s) => n + Math.max(0, Math.min(s.to, to) - Math.max(s.from, from)), 0) / MIN;
 
 /** When someone came and when they last left, and how late they were, in whole minutes. */
@@ -92,10 +98,10 @@ export interface Times {
   other?: Came | null;
 }
 
-type Slot = { start: string; end: string };
+export type Slot = { start: string; end: string };
 
 /** The stays that belong to the session: a room opened and closed before the start counts for nothing. */
-function within(visits: readonly Visit[], who: Visit["who"], { start, end }: Slot): Stay[] {
+export function within(visits: readonly Visit[], who: Visit["who"], { start, end }: Slot): Stay[] {
   const [a, b] = [Date.parse(start), Date.parse(end)];
   return stays(visits, who, b).filter((s) => s.to > a && s.from < b);
 }
@@ -150,6 +156,14 @@ export function judge(
     return student.length || waited ? { outcome: "tutor_absent", why: null } : unclear("no_record");
   if (waited) return unclear("never_let_in");
   if (seen("student", false)) return unclear("left_before");
+  // they left it, so they were there: the word of their coming was lost
+  const left = (v: Visit) => v.who === "student" && v.what === "out";
+  if (
+    visits.some(
+      (v) => left(v) && Date.parse(v.at) >= end && Date.parse(v.at) <= end + EARLY_MINUTES * MIN
+    )
+  )
+    return unclear("not_seen");
   const wait = start + WAIT_MINUTES * MIN;
   const onTime = tutor[0].from <= start + GRACE_MINUTES * MIN;
   if (!onTime || minutesIn(tutor, start, wait) < WAIT_MINUTES - GRACE_MINUTES)

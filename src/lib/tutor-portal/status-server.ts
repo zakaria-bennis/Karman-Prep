@@ -591,7 +591,7 @@ export async function sendStatus(
       await d.from("bookings").update({ recap_sent_at: now }).eq("id", bookingId);
       return {
         ok: false,
-        error: "The email went out, but the portal copy wasn't saved. Tell Karman.",
+        error: "The email went out, but the portal copy wasn't saved. Tell an admin.",
       };
     }
     return release("The status wasn't saved. Try again.");
@@ -685,7 +685,7 @@ export async function sendStatus(
   if (bookingError || sessionError)
     return {
       ok: false,
-      error: "The status went out, but the session wasn't marked for pay. Tell Karman.",
+      error: "The status went out, but the session wasn't marked for pay. Tell an admin.",
     };
   return {
     ...{ ok: true, sent, ...(missed.length > 0 && { missed }) },

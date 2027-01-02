@@ -95,14 +95,14 @@ describe("a tutor's pay, session by session", () => {
     const why = (over: object) => payRows([taught(over)], [], 40, true, NOW)[0].why;
     const aClass = (classPay: Taught["classPay"]) => why({ kind: "class", classPay });
     expect(aClass("unmarked")).toBe("Take attendance to be paid");
-    expect(aClass("no_rate")).toBe("No rate yet, ask Karman");
+    expect(aClass("no_rate")).toBe("No rate yet, ask an admin");
     expect(aClass("before")).toBe("Held before class pay began");
     expect(aClass("unread")).toBe("Not in pay yet");
     // marked and over: the hourly job makes it, and after that something is wrong
     const end = new Date(NOW - 30 * 60_000).toISOString();
     expect(why({ kind: "class", classPay: "pay", end })).toBe("In pay within the hour");
-    expect(aClass("pay")).toBe("No pay record, ask Karman");
-    expect(why({ noteSent: true })).toBe("No pay record, ask Karman");
+    expect(aClass("pay")).toBe("No pay record, ask an admin");
+    expect(why({ noteSent: true })).toBe("No pay record, ask an admin");
     expect(why({ status: "not_held" })).toBe("Not held");
     // a missed one is paid once its record is made, and one still owed a status says so
     expect(why({ status: "no_show" })).toBeUndefined();

@@ -94,7 +94,7 @@ export default function Account({
     try {
       const { url } = await job();
       if (url) return window.location.assign(url);
-      setError({ at: "pay", text: "Ask Karman about your payouts." });
+      setError({ at: "pay", text: "Ask an admin about your payouts." });
       setBusy(null);
     } catch {
       setError({ at: "pay", text: "Stripe didn't open. Try again in a moment." });
