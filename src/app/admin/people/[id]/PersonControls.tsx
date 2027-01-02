@@ -24,7 +24,6 @@ import {
 import { placing, takingOut } from "../../cohorts/placing";
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
 import type { BillingTerm } from "@/lib/integrations/stripe/prices";
-import { PRO_DEFAULT_TERM } from "@/lib/marketing/offer";
 import { LongLine, LongText, tooLong } from "../../_portal/long";
 
 type Given = { plan: "practice" | "pro"; endsOn: string; reason: string };
@@ -54,7 +53,9 @@ export function PlanControls({
   // open on its own when words he typed came back
   const [opened, setOpen] = useState<boolean | null>(null);
   const open = opened ?? typed;
-  const [term, setTerm] = useState<BillingTerm>(subscription?.term ?? PRO_DEFAULT_TERM);
+  // picked only where there is a subscription, so it begins at that one's own term
+  const [picked, setTerm] = useState<BillingTerm | null>(null);
+  const term = picked ?? subscription?.term ?? "month";
   return (
     <div className={ui.stack}>
       <div className={ui.actions}>
