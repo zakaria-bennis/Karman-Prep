@@ -74,7 +74,7 @@ export default async function MoneyPage({
         tabs={TABS.map(([k, label]) => [hrefOf(k), label] as const)}
       />
       {tab !== "pay" && (
-        <p className={ui.note}>
+        <p className={`${ui.note} ${ui.onSky}`}>
           {tab === "growth"
             ? "Students and customers are real accounts only. Visits and steps count everyone but admins."
             : "Test accounts are left out here. People shows them too."}

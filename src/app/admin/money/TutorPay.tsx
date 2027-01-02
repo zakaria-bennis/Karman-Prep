@@ -177,7 +177,7 @@ export default async function TutorPay({ now }: { now: number }) {
         </div>
       )}
 
-      <p className={ui.note}>
+      <p className={`${ui.note} ${ui.onSky}`}>
         {d.needsApproval
           ? "A session is ready once its status has gone to the parents. Nothing is paid until you approve it and the tutor presses Pay out."
           : "A session can be paid out by its tutor once its status has gone to the parents."}{" "}

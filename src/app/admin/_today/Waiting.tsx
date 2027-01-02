@@ -20,7 +20,7 @@ import type { NextUp } from "@/lib/admin/portal/today";
 import { useStill } from "@/lib/painting/useStill";
 import { DayTile, Follows, OpenList, OpenRow, op } from "../_portal/opens";
 import ui from "../_portal/admin.module.css";
-import { Avatar } from "../_portal/ui";
+import { Avatar, soft } from "../_portal/ui";
 import { unsettleNeed } from "../today-actions";
 import NeedBody from "./NeedBody";
 import type { Gone } from "./settle";
@@ -411,7 +411,7 @@ function ComingUp({ next }: { next: NextUp[] }) {
               <small>
                 {n.what}, {time(n.at)}
               </small>
-              <b>{n.title}</b>
+              <b>{soft(n.title)}</b>
               {i === 0 && (
                 <em suppressHydrationWarning>
                   {c.days
@@ -451,6 +451,17 @@ function Finished({ lines }: { lines: DoneLine[] }) {
   if (!lines.length) return null;
   return (
     <div className={t.finished}>
+      <button
+        type="button"
+        className={t.completed}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        Done today <b>{lines.length}</b>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M6.500 9.500L12 15l5.500-5.500" />
+        </svg>
+      </button>
       <AnimatePresence initial={false}>
         {open && (
           <motion.ul
@@ -468,17 +479,6 @@ function Finished({ lines }: { lines: DoneLine[] }) {
           </motion.ul>
         )}
       </AnimatePresence>
-      <button
-        type="button"
-        className={t.completed}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        Done today <b>{lines.length}</b>
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M6.500 14.500L12 9l5.500 5.500" />
-        </svg>
-      </button>
     </div>
   );
 }

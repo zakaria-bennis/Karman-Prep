@@ -4,7 +4,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ schools: [] as object[], flags: [] as object[] }));
+const m = vi.hoisted(() => ({
+  schools: [] as object[],
+  people: [] as object[],
+  flags: [] as object[],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
@@ -15,7 +19,7 @@ vi.mock("../_portal/SearchBox", () => ({ default: () => null }));
 vi.mock("@/lib/admin/portal/guard", () => ({ adminPage: async () => undefined }));
 vi.mock("@/lib/admin/portal/people", async (actual) => ({
   ...(await actual<object>()),
-  listPeople: async () => ({ people: [], counts: { all: 9, tutor: 5 } }),
+  listPeople: async () => ({ people: m.people, counts: { all: 9, tutor: 5 } }),
 }));
 vi.mock("@/lib/admin/school-requests", () => ({
   loadSchoolRequests: async () => ({ rows: [] }),
@@ -47,6 +51,7 @@ import PeoplePage from "./page";
 const none = { searchParams: Promise.resolve({}) };
 beforeEach(() => {
   m.schools = [];
+  m.people = [];
   m.flags = [];
 });
 afterEach(cleanup);
@@ -54,6 +59,22 @@ afterEach(cleanup);
 it("says that school staff are counted with the tutors", async () => {
   render(await PeoplePage(none));
   expect(screen.getByRole("link", { name: /^Tutors and school staff\s*5$/ })).toBeTruthy();
+});
+
+it("says what a person's date is, and breaks a long email where it reads best", async () => {
+  m.people = [
+    {
+      id: "u1",
+      name: "Maya Reed",
+      email: "maya.reed@example.test",
+      role: "student",
+      plan: "Free",
+      createdAt: "2026-02-03T18:00:00Z",
+    },
+  ];
+  const { container } = render(await PeoplePage(none));
+  expect(container).toHaveTextContent(/Joined Feb 3/);
+  expect(container.querySelector("li")!.innerHTML).toContain("maya.reed@<wbr>example<wbr>.test");
 });
 
 it("counts the schools that are open, and says how many are closed", async () => {

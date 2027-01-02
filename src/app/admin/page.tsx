@@ -25,9 +25,10 @@ export default async function TodayPage() {
     <div className={t.page}>
       <Suspense fallback={<WaitingSoon />}>
         <NeedsHim now={now} />
-      </Suspense>
-      <Suspense fallback={<div className={`${glass} ${t.daysSoon}`} aria-hidden="true" />}>
-        <TheDays now={now} />
+        {/* they come under the list once it is there: drawn sooner, they jumped as its height changed */}
+        <Suspense fallback={<div className={`${glass} ${t.daysSoon}`} aria-hidden="true" />}>
+          <TheDays now={now} />
+        </Suspense>
       </Suspense>
     </div>
   );
@@ -69,7 +70,7 @@ async function TheDays({ now }: { now: number }) {
 /** The shape of the first screen while it is read. */
 function WaitingSoon() {
   return (
-    <div className={`${t.today} ${t.todaySoon}`} role="status" aria-label="Loading">
+    <div className={t.today} role="status" aria-label="Loading">
       <div className={`${glass} ${t.side}`}>
         <span className={t.ringSoon} />
       </div>

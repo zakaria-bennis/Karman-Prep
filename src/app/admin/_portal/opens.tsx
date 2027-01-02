@@ -19,6 +19,7 @@ import {
 import { finish } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import { useStill } from "@/lib/painting/useStill";
+import { soft } from "./ui";
 import op from "./opens.module.css";
 
 export { op };
@@ -129,7 +130,7 @@ export function OpenRow({
         >
           {lead}
           <span className={op.words}>
-            <b>{title}</b>
+            <b>{soft(title)}</b>
             {detail ? <small>{detail}</small> : null}
           </span>
           {end ? <span className={op.end}>{end}</span> : null}

@@ -37,6 +37,11 @@
   .main {
     padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px + 32px);
   }
+
+  /* and what the keyboard reaches stops above it, never behind it */
+  :global(html):has(.main) {
+    scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px + 16px);
+  }
 }
 
 /* thirteen rows are the longest rail there is: on a short screen they draw closer, so the rail never runs
