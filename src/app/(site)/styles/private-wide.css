@@ -77,18 +77,14 @@
     font-size: 13px;
   }
   /* the free call: the fields and the button in one column, the day and the time beside them, as on a laptop */
-  .ks .cf,
-  .ks form.cf {
+  .ks .cf.cf {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 540px;
     gap: 16px;
   }
-  .ks .cf-fields {
-    grid-area: 1 / 1;
-  }
   .ks .cf-end {
-    grid-area: 2 / 1;
+    grid-row: 2;
   }
   .ks .cf-when {
     grid-area: 1 / 2 / span 2;
@@ -99,13 +95,11 @@
   .ks .cf-when .sp-times[data-quarters] {
     max-height: none;
   }
-  .ks.lit .cf-end .btn {
-    gap: 8px;
+  .ks .cf-end .btn {
     padding-inline: 14px;
     white-space: nowrap;
   }
   .ks .cf-when .sp-times[data-quarters] button {
     font-size: 14px;
-    letter-spacing: -0.01em;
   }
 }
