@@ -55,11 +55,18 @@ async function paint(
   sheet: HTMLCanvasElement,
   chosen: Skill[],
   all: Skill[],
-  font: string
+  font: string,
+  /** Closed, or other cards picked since: the rest is not drawn. */
+  gone: () => boolean
 ): Promise<Blob | null> {
   const cards: (HTMLCanvasElement | HTMLImageElement)[] = [];
   // one at a time: they share the one canvas
-  for (const skill of chosen) cards.push(await drawn(engine, sheet, skill));
+  for (const skill of chosen) {
+    // a breath between two cards, so a press or a pull is answered while they are drawn
+    await new Promise((next) => setTimeout(next, 16));
+    if (gone()) return null;
+    cards.push(await drawn(engine, sheet, skill));
+  }
   const c = document.createElement("canvas");
   c.width = WIDTH;
   c.height = HEIGHT;
@@ -159,7 +166,8 @@ export function ShareCards({
       now?.sheet ?? document.createElement("canvas"),
       cards,
       all.current,
-      font
+      font,
+      () => gone
     )
       .then((blob) => {
         if (gone) return;
