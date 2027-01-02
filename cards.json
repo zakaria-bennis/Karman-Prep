@@ -1,73 +1,10 @@
 [
   {
-    "id": "wide-terms-laptop",
-    "title": "Terms, privacy, refunds, cookies: the contents stay beside the text, on a laptop",
-    "text": [
-      "Once you scrolled, there was no way to jump to another part.",
-      "The list of parts stays on the left and shows where you are. Press one to go there."
-    ],
-    "picture": "terms-laptop.jpg"
-  },
-  {
-    "id": "wide-privacy-ipad",
-    "title": "The same pages on an iPad: a way back to the contents",
-    "text": [
-      "On an iPad you had to scroll all the way up to find another part.",
-      "A Contents button waits in the top bar once you have scrolled past the list."
-    ],
-    "picture": "privacy-ipad.jpg"
-  },
-  {
-    "id": "wide-research-ipad",
-    "title": "The research, read as a page, on an iPad",
-    "text": [
-      "One picture filled the whole screen, and its lines of text ran too long.",
-      "Each picture stands beside its study, so two studies fit on a screen."
-    ],
-    "picture": "research-ipad.jpg"
-  },
-  {
-    "id": "wide-week-ipad",
-    "title": "What that looks like in a week, on an iPad",
-    "text": [
-      "Everything was one thin column, with half the screen empty.",
-      "Two parts stand side by side, and the links are easy to press with a finger."
-    ],
-    "picture": "week-ipad.jpg"
-  },
-  {
-    "id": "wide-call-ipad",
-    "title": "Schedule a free call, on an iPad",
-    "text": [
-      "The fields and a very wide button hung at the bottom, under the calendar.",
-      "The fields and the button stand beside the calendar, all on one screen."
-    ],
-    "picture": "call-ipad.jpg"
-  },
-  {
-    "id": "wide-scores-ipad",
-    "title": "College SAT scores, on an iPad",
-    "text": [
-      "Your score took half the screen, and the list of colleges started below it.",
-      "Your score stands beside the list, so you see your place in it at once."
-    ],
-    "picture": "scores-ipad.jpg"
-  },
-  {
-    "id": "wide-guarantee-ipad",
-    "title": "The guarantee, on an iPad",
-    "text": [
-      "What we do and what the student does were stacked, with an empty right side.",
-      "They stand side by side, and so do the words and pictures below."
-    ],
-    "picture": "guarantee-ipad.jpg"
-  },
-  {
     "id": "wide-about-ipad",
     "title": "About: the first screen, on an iPad",
     "text": [
       "A tall, half-empty card, and your photo small above its words.",
-      "The card is one line high, and your photo is large with its words beside it."
+      "Your photo is large with its words beside it, as on a laptop. The card is as tall as what it says."
     ],
     "picture": "about-ipad.jpg"
   },
@@ -76,52 +13,61 @@
     "title": "About: the team, on an iPad",
     "text": [
       "Five tutors in an uneven grid, then three very wide cards.",
-      "The five stand in one row, and the three cards share one row."
+      "The five stand in one row, and the three cards are the same size in one row."
     ],
     "picture": "team-ipad.jpg"
-  },
-  {
-    "id": "wide-how-laptop",
-    "title": "About: how we teach, on a laptop",
-    "text": [
-      "A wide heading pushed the three pictures off the screen.",
-      "The heading and its words stand side by side, with the pictures right under them."
-    ],
-    "picture": "how-laptop.jpg"
   },
   {
     "id": "wide-school-ipad",
     "title": "What your school gets, on an iPad",
     "text": [
       "Three short lists ran down a whole screen.",
-      "They stand in three columns, and the map comes into view."
+      "Students, teachers and school leaders stand side by side, as on a laptop, and the map comes into view."
     ],
     "picture": "school-ipad.jpg"
   },
   {
-    "id": "wide-start-ipad",
-    "title": "How your school gets started, on an iPad",
+    "id": "wide-guarantee-ipad",
+    "title": "The guarantee, on an iPad",
     "text": [
-      "Four steps in very long lines pushed the form down.",
-      "The steps stand two by two, and the whole form fits on the screen."
+      "What we do and what your student does stood one under the other.",
+      "The two sides of the promise stand side by side, as on a laptop."
     ],
-    "picture": "start-ipad.jpg"
+    "picture": "guarantee-ipad.jpg"
+  },
+  {
+    "id": "wide-scores-ipad",
+    "title": "College SAT scores, on an iPad",
+    "text": [
+      "Your score took up half the screen before the list began.",
+      "The slider and its words stand beside your score, so the list starts higher. Nothing moves while you slide."
+    ],
+    "picture": "scores-ipad.jpg"
   },
   {
     "id": "wide-tutors-laptop",
     "title": "For tutors: what your students get, on a laptop",
     "text": [
-      "The two cards started and ended at different heights.",
-      "They are the same height and start on the same line."
+      "Two cards of different heights, starting at different lines.",
+      "The title is one line, and the two cards start and end together."
     ],
     "picture": "tutors-laptop.jpg"
+  },
+  {
+    "id": "wide-terms-laptop",
+    "title": "Terms, privacy, refunds, cookies, on a laptop",
+    "text": [
+      "Once you scrolled, there was no way to jump to another part.",
+      "The contents stay beside the text and show where you are. Press one to go there."
+    ],
+    "picture": "terms-laptop.jpg"
   },
   {
     "id": "wide-faq-laptop",
     "title": "FAQ, on a laptop",
     "text": [
-      "The link to talk to a person was below the screen, and the box to ask in had a different color.",
-      "All six questions and that link fit on one screen, and the box matches them."
+      "The box to ask in had a color of its own, and the link to a person was cut off below.",
+      "The box has the color of its page, and the link is in view. Every row is as tall as it was."
     ],
     "picture": "faq-laptop.jpg"
   }
