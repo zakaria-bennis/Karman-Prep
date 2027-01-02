@@ -1,6 +1,7 @@
 [
-  { "id": "phone-shared-bar", "title": "The bar at the bottom", "text": ["The names under the pictures were very small in every portal.", "They are a quarter larger, and the bar is no taller than before."], "picture": "shared-bar.jpg" },
-  { "id": "phone-shared-loading", "title": "While a page loads", "text": ["The gray shapes stood in other places and sizes than the real page, so everything jumped when it came.", "Each page now waits in its own shape, and the real page lands exactly on it."], "picture": "shared-loading.jpg" },
-  { "id": "phone-shared-buttons", "title": "Two buttons under each other", "text": ["On invite pages the two buttons had different widths and a ragged right edge.", "Both fill the card, each on one line."], "picture": "shared-buttons.jpg" },
-  { "id": "phone-shared-offline", "title": "When the connection drops", "text": ["The message was a bright white block over a dark page.", "It is dark glass, like every other message in Karman."], "picture": "shared-offline.jpg" }
+  {"id": "phone-shared-bar", "title": "The bar at the bottom", "text": ["The names under the pictures were very small in every portal.", "They are a quarter larger, and the bar is no taller than before."], "picture": "shared-bar.jpg"},
+  {"id": "phone-shared-loading", "title": "While a page loads", "text": ["The gray shapes stood in other places and sizes than the real page, so everything jumped when it came.", "Each page now waits in its own shape, and the real page lands exactly on it."], "picture": "shared-loading.jpg"},
+  {"id": "phone-shared-buttons", "title": "Two buttons under each other", "text": ["On invite pages the two buttons had different widths and a ragged right edge.", "Both fill the card, each on one line."], "picture": "shared-buttons.jpg"},
+  {"id": "phone-shared-offline", "title": "When the connection drops", "text": ["The message was a bright white block over a dark page.", "It is dark glass, like every other message in Karman."], "picture": "shared-offline.jpg"},
+  {"id": "phone-shared-main-button", "title": "The main button, website and portals", "text": ["The yellow is the same, but the website's button is fully round and the portals' button has softly rounded corners.", "Nothing is changed yet: this one is a question for you. Should both have the portals' corners?"], "picture": "shared-main-button.jpg"}
 ]
