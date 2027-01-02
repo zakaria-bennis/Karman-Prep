@@ -4,6 +4,8 @@ import { litFonts } from "@/components/site/home/fonts";
 import { planBullets } from "@/components/site/deal/pricing-data";
 import Notice from "@/components/site/reserve/Notice";
 import Paid from "@/components/site/reserve/Paid";
+import { cancelSeatBefore, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
+import { programStartDay } from "@/lib/plans/cohort-opening";
 import PayStage from "@/components/site/reserve/PayStage";
 import SendToParent from "@/components/site/reserve/SendToParent";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
@@ -114,6 +116,7 @@ export default async function ReservePayPage({
             }}
             notice={pay.retried ? RESERVE.payPage.bankFailed : undefined}
             info={ends}
+            cancel={`${cancelSeatBefore(programStartDay(seat.program_id), !deposit)} ${HOW_TO_CANCEL}`}
             paid={paid}
             // the student's own page, never the parent's, who came by the seat's own link; gone once paid
             below={

@@ -130,6 +130,10 @@ export function openingOf(
   };
 }
 
+/** When a seat paid for now would open, by how it is paid and its first class day. */
+export const seatOpeningNow = (startDay: string | null, full: boolean, now = new Date()) =>
+  openingOf({ paidInFull: full, monthWhenFull: true, startDay, opensAt: null }, now);
+
 /** The day (ISO) an open seat's Pro opened: its opening, or when it was paid if that came later. */
 export function openedAt(seat: DepositSeat | undefined, paidAt: string, now: Date): string {
   const kept = seat?.opensAt ? new Date(seat.opensAt) : null;

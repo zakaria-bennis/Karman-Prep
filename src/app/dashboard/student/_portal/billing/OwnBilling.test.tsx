@@ -142,7 +142,7 @@ describe("own billing page", () => {
   );
 
   it("says before and after a cancel that Pro from a school or tutor stays, else what it does to the guarantee", async () => {
-    const stays = { from: "school", until: "2027-12-31T00:00:00Z" };
+    const stays = { from: "school", until: "2027-12-31" };
     const line = "The Pro from your school stays on until December 31, 2027.";
     m.details.mockResolvedValue({ ok: true, view: { ...VIEW, stays } });
     m.cancel.mockResolvedValue({ ok: true, endsOn: VIEW.renewsOn });

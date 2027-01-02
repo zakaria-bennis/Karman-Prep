@@ -3,12 +3,9 @@
 // Our own checkout (founder, 2026-11-26), for a reserved cohort seat (/reserve/pay) and for a renewing
 // plan (/checkout/pay). It is laid out the way Stripe's own checkout page is, in Karman's glass, type
 // and colours, on the landscape:
-//   - left, what is being bought: its name, the price, the lines of the bill with a subtotal, a
-//     promotion code, and what it includes.
-//   - right, the payment, top to bottom: the one-tap ways (Apple Pay, Google Pay, Link) in the shape of
-//     our buttons with their own logos; "Or"; contact information (the account's email, and a mobile
-//     number, filled in when we have it); the payment method as one list (card, bank, then the rest
-//     under "More"); and the pay button.
+//   - left, what is being bought: its name, the price, the bill, a promotion code, and what it includes.
+//   - right, the payment: the one-tap ways (Apple Pay, Google Pay, Link) with their own logos; "Or"; contact
+//     information; the payment method as one list; and the pay button.
 // Stripe draws the one-tap buttons and the list of ways inside frames of its own, so card and bank
 // details never touch this site; everything else here is ours. The buttons and the list are two
 // checkouts for the same purchase (why: createReservationCheckoutSession), so a promotion code is put
@@ -90,6 +87,8 @@ export interface PayStageProps {
   legal: Record<"terms" | "privacy", { href: string; label: string }>;
   /** A problem above the payment, such as "your bank payment didn't go through": said in red. */
   notice?: string;
+  /** What comes back if they cancel before it starts (plans/cancel-words.ts). */
+  cancel?: string | null;
   /** Something to read before paying, such as a plan this payment ends: plain text, not a problem. */
   info?: string | null;
   /** A plan that starts with free days: nothing is due today. `steps` are the trial as a short
@@ -599,6 +598,7 @@ export default function PayStage(p: PayStageProps) {
           {ready ? null : <i className="co-wait" role="status" aria-label={W.loading} />}
           {/* above every way to pay: the one-tap buttons finish the purchase on their own */}
           {p.info ? <p className="co-info">{p.info}</p> : null}
+          {p.cancel ? <p className="co-info">{p.cancel}</p> : null}
           <div className="co-fast" data-off={oneTap ? undefined : ""}>
             <div className="co-express" ref={express} />
             <p className="co-or">

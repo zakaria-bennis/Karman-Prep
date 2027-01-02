@@ -11,12 +11,9 @@ const before = (seat: SeatWaits) => (seat.full ? FULL_OPENS : DEPOSIT_OPENS).bef
 export const opensWhen = (seat: SeatWaits, words: string = before(seat)) =>
   seat.at ? `on ${openingDay(seat.at)}, ${words}` : words;
 
-/** What becomes of the deposit, as the Refunds page has it. */
-export const DEPOSIT_BACK = "The deposit is refunded in full if you cancel before the first class.";
-
 /** Before paying for the seat. `fullNow`: paid in full, it would open today. */
 export const seatPayWords = (seat: SeatWaits, fullNow = false) =>
-  `Everything in Pro opens ${opensWhen(seat)}.${seat.full ? "" : ` Pay in full and it opens ${fullNow ? "right away" : "one month before"}. ${DEPOSIT_BACK}`}`;
+  `Everything in Pro opens ${opensWhen(seat)}.${seat.full ? "" : ` Pay in full and it opens ${fullNow ? "right away" : "one month before"}.`}`;
 
 /** Said to the student, in their portal: the bar on the Free plan, and Settings' plan. */
 export const seatWaitsLine = (seat: SeatWaits) =>

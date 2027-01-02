@@ -198,6 +198,9 @@ export const FULL_OPENS = {
   monthsBefore: 1,
   before: "one month before the first class",
 } as const;
+/** Canceled from the day Pro opens until the first class or session, this much is kept; earlier, nothing (founder,
+ *  2027-01-01: "Keep $95 once Pro has opened"). The words: plans/cancel-words.ts. */
+export const CANCEL_KEEPS = MARCH_PROGRAM.depositAmount;
 /** Said after either: a seat paid for later than its day opens at once. */
 export const OPENS_NOW = "or right away if that day has passed";
 

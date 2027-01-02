@@ -5,6 +5,7 @@ import SitePage from "@/components/site/SitePage";
 import { litFonts } from "@/components/site/home/fonts";
 import Paid from "@/components/site/reserve/Paid";
 import { planBullets, privatePack } from "@/components/site/deal/pricing-data";
+import { CANCEL_PRIVATE, HOW_TO_CANCEL } from "@/lib/plans/cancel-words";
 import PayStage from "@/components/site/reserve/PayStage";
 import ReaderDays from "@/components/site/reserve/ReaderDays";
 import PayTrouble from "@/components/site/reserve/PayTrouble";
@@ -190,6 +191,7 @@ export default async function PlanPayPage({
             promo
             notice={retry === "bank" ? RESERVE.payPage.bankFailed : undefined}
             info={[pay.added, pay.ends].filter(Boolean).join(" ") || null}
+            cancel={isPackage(spec.planId) ? `${CANCEL_PRIVATE} ${HOW_TO_CANCEL}` : null}
             trial={
               trialOn && term
                 ? {

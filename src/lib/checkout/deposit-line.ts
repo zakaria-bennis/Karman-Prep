@@ -5,7 +5,7 @@
  */
 import { GIVEN_PRO } from "@/lib/marketing/offer";
 import { getPlan } from "@/lib/plans";
-import { openingOf, programStartDay } from "@/lib/plans/cohort-opening";
+import { openingOf, programStartDay, seatOpeningNow } from "@/lib/plans/cohort-opening";
 import { proFromTutor } from "@/lib/plans/plan-data";
 import {
   ifStaysUntilLine,
@@ -30,16 +30,7 @@ export async function seatOpensLine(input: {
   unsure?: boolean;
   now?: Date;
 }): Promise<string | null> {
-  const openingIf = (paidInFull: boolean) =>
-    openingOf(
-      {
-        paidInFull,
-        monthWhenFull: true,
-        startDay: input.startDay,
-        opensAt: null,
-      },
-      input.now ?? new Date()
-    );
+  const openingIf = (full: boolean) => seatOpeningNow(input.startDay, full, input.now);
   const opening = openingIf(input.full);
   if (opening.open) return null;
   // a failed read says nothing of a plan rather than stop the payment

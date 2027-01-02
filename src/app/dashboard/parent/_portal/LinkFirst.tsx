@@ -7,7 +7,7 @@
 // has been asked (paying connects nobody; the student says yes in their Settings), and billing for
 // the parent who paid. The linking rules and their abuse limits are in src/lib/parent
 // (student-invites.ts, invites.ts).
-import { cancelSeat } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/later-words";
 import { useSearchParams } from "next/navigation";
 import { PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { useState, useTransition } from "react";
@@ -148,7 +148,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
         </p>
         {seat.billingId && <SeatReceipts id={seat.billingId} />}
         {seat.billingId && <SeatBilling id={seat.billingId} />}
-        {seat.billingId && <p className={styles.small}>{cancelSeat(!!seat.toCome)}</p>}
+        {seat.billingId && <p className={styles.small}>{CANCEL_SEAT}</p>}
       </Piece>
     );
   return (
@@ -196,7 +196,7 @@ export function SeatLink({ seat }: { seat: Seat }) {
       )}
       {seat.billingId && <SeatReceipts id={seat.billingId} />}
       {seat.billingId && <SeatBilling id={seat.billingId} />}
-      {seat.billingId && <p className={styles.small}>{cancelSeat(!!seat.toCome)}</p>}
+      {seat.billingId && <p className={styles.small}>{CANCEL_SEAT}</p>}
     </Piece>
   );
 }

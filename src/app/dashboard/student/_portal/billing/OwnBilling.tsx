@@ -467,13 +467,16 @@ export function OwnBilling({
               onChanged={async (nextTerm) => {
                 // in the free days the plan itself has changed by now (next-term.ts), not only what comes next
                 const free = nextTerm && view.status === "trialing";
-                setView(
-                  await fresh(
-                    free
-                      ? { ...view, term: nextTerm, price: planPrice("pro", nextTerm) }
-                      : { ...view, nextTerm }
-                  )
-                );
+                const worked = free
+                  ? {
+                      ...view,
+                      term: nextTerm,
+                      price: planPrice("pro", nextTerm),
+                      nextCents: undefined,
+                    }
+                  : { ...view, nextTerm };
+                const read = await fresh(worked);
+                setView(free && read.term !== nextTerm ? worked : read);
                 if (free) return setSaid({ tone: "done", text: WORDS.doneLengthFree(day) });
                 setSaid({
                   tone: "done",

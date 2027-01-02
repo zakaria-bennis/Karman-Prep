@@ -2,7 +2,6 @@
 // which days, and how much each. Pure.
 import { installmentDates } from "@/lib/admin/money/ledger";
 import { CONTACT, MARCH_PROGRAM as MP, formatPrice } from "@/lib/marketing/offer";
-import { DEPOSIT_BACK } from "@/lib/plans/opening-words";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 
 const W = RESERVE.payPage;
@@ -40,7 +39,6 @@ export function stillToCome(paidAt: string | null, programId: string | null, now
   return `${many} of ${formatPrice(MP.installments.amount)} to come, ${daysWords(ahead)}.`;
 }
 
-/** For the family that pays, wherever the portal shows the seat (2027-01-01: nothing said how). `deposit`: payments are
- *  still to come after it. */
-export const cancelSeat = (deposit: boolean) =>
-  `To cancel the seat, email ${CONTACT.billing}.${deposit ? ` ${DEPOSIT_BACK}` : ""}`;
+/** For the family that pays, wherever the portal shows the seat (2027-01-01: nothing said how). What comes back is
+ *  said before paying and in the receipt (plans/cancel-words.ts): a seat keeps the terms it was sold with. */
+export const CANCEL_SEAT = `To cancel the seat, email ${CONTACT.billing}.`;

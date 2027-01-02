@@ -35,7 +35,7 @@ import {
   dailyEmailTimeLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { Said } from "./Said";
-import { cancelSeat } from "@/lib/reserve/later-words";
+import { CANCEL_SEAT } from "@/lib/reserve/later-words";
 import { childWaitsLine } from "@/lib/plans/opening-words";
 import { MAX_PARENTS, childLabels } from "@/lib/parent/view";
 import {
@@ -235,14 +235,14 @@ function Plan() {
             b.classWords,
             `${childWaitsLine(child.cohortOpens)}.`,
             "Its Guarantee page opens here then too.",
-            b.paysSeat && !b.toCome && cancelSeat(false),
+            b.paysSeat && !b.toCome && CANCEL_SEAT,
           ]
             .filter(Boolean)
             .join(" ")}
         />
       )}
       {b.toCome && !child.paused && (
-        <Row name="Cohort payments" note={`${b.toCome} ${cancelSeat(true)}`} />
+        <Row name="Cohort payments" note={`${b.toCome} ${CANCEL_SEAT}`} />
       )}
       {/* the seat's own card: the Pro plan's rows above, or another payer's, never open it */}
       {b.seatId && (b.toCome || child.paused) && (own || !b.canManage) && (
