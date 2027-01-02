@@ -461,17 +461,37 @@
 }
 
 @media (max-width: 560px) {
-  /* in reach from the start: taller than a small phone, the card opened at its foot, where the button was, and its
-     title was never seen */
+  /* taller than a small phone, the card opened at its foot, where the button was, and its title was never seen: its
+     title and its button stay, and the four tiles scroll between them */
+  .intro[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .intro > :not(ul, .peek) {
+    flex: none;
+  }
+  .intro > ul {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: 18px;
+  }
+  /* it takes the first focus as the card opens; there is nothing in it to press */
+  .intro.intro > ul:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
   .intro > button {
-    position: sticky;
-    z-index: 1;
-    bottom: 0;
     border-radius: 14px;
-    box-shadow: 0 0 0 10px var(--card);
+  }
+  /* "Full-length" stays in one piece on the narrowest phones */
+  .intro .title {
+    font-size: clamp(26px, 7.6vw, 38px);
   }
   .intro {
-    padding: 24px 18px 20px;
+    padding: 20px 18px 18px;
   }
   .peek {
     right: 14px;
@@ -485,7 +505,7 @@
   }
   .intro .tiles {
     gap: 10px;
-    margin: 14px 0 18px;
+    margin: 8px 0 14px;
   }
   .tile {
     padding: 12px 10px 14px;

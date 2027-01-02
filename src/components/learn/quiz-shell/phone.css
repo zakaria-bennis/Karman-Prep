@@ -23,7 +23,7 @@
 }
 [data-quiz-shell][data-layout="compact"]:not(:has([data-answer-keys]))
   [data-quiz-pane]
-  div:has(> [aria-label^="Question"]) {
+  div:has(> [aria-label^="Question"]:not([role="region"])) {
   margin-bottom: 12px;
   padding-bottom: 6px;
 }
