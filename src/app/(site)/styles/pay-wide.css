@@ -145,6 +145,11 @@
     box-shadow: none;
     gap: 16px;
   }
+  /* with a keyboard on the screen the bill scrolls too, so the promotion code can come up above it */
+  html[data-keys] .ks .co-sum {
+    position: relative;
+    top: auto;
+  }
   .ks .co-incl {
     display: grid;
     gap: 8px;
