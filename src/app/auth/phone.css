@@ -105,6 +105,38 @@
   }
 }
 
+/* Safari with its bars showing: the picture gives up a little height, and the last line is on the screen too */
+@media (max-width: 640px) {
+  .ks .cb .cb-agree {
+    text-wrap: balance;
+  }
+}
+@media (max-width: 640px) and (min-height: 621px) and (max-height: 720px) {
+  .ks .cb {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .ks.lit .cb[data-page="up"]:not([data-email]) .cb-hello {
+    min-height: calc(42svh - 88px);
+  }
+  .ks.lit .cb[data-page="up"][data-email]:has(.cl-signUp-start) .cb-hello {
+    min-height: calc(33svh - 88px);
+  }
+  .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
+    min-height: calc(40svh - 84px);
+  }
+  /* its title comes up to the cabin's door, so the shade under the words begins there */
+  .ks .cb.cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start))::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--shade) / 0.76),
+      rgb(var(--shade) / 0.68) calc(108px + 1.4 * var(--hello)),
+      rgb(var(--shade) / 0.2) 32%,
+      rgb(var(--shade) / 0.82) 40%,
+      rgb(var(--shade) / 0.7)
+    );
+  }
+}
+
 /* a small phone: the whole form on one screen, its button included */
 @media (max-width: 640px) and (max-height: 620px) {
   .ks .cb {
