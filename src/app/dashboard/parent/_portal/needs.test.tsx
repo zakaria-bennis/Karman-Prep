@@ -74,6 +74,24 @@ describe("Home's one line", () => {
     expect(attentionOf(calm, [seat, seat])?.say).toBe("2 seats wait for their students");
     expect(attentionOf(calm, [{ ...seat, path: null }])).toBeNull();
   });
+  it("gives the last day to make up a weekly test, and then says the guarantee has ended", () => {
+    const quiet = { letters: [], hours: null, guaranteed: true, start: "in" as const };
+    const test = { key: "tests" as const, name: "Weekly tests", value: "2 of 3", count: 2 };
+    const missed = "No full-length test was completed for the week of January 18.";
+    const warn = {
+      ...test,
+      state: "warn" as const,
+      say: missed,
+      makeUp: { by: "2027-01-31", tests: 2 },
+    };
+    const open = { state: "attention" as const, requirements: [warn], missing: [missed] };
+    expect(says({ ...quiet, promise: open })).toBe(
+      "A missed weekly test must be made up by January 31."
+    );
+    const lost = { ...test, state: "missed" as const, say: missed };
+    const ended = { state: "lost" as const, requirements: [lost], missing: [missed] };
+    expect(says({ ...quiet, promise: ended })).toBe("The score guarantee has ended.");
+  });
   it("says who wrote: the tutor by name, and the team as Karman support", () => {
     const letter = (from: "parent" | "tutor", kind: "message" | "status" = "message") => ({
       id: from,

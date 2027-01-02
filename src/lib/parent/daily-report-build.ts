@@ -182,7 +182,8 @@ export function buildDailyReport(
 }
 
 /*
- * Who gets the daily report: the Cohort, Private tutoring and Pro plans (founder, 2026-11-11).
+ * Who gets the daily report: the Cohort, Private tutoring and Pro plans (founder, 2026-11-11), and Pro from an
+ * outside tutor's code, whose parents have the whole parent portal (founder, 2026-12-31).
  * Plan ids come from `getPlan` (src/lib/plans); older rows still carry a `subscriptions.tier`
  * (the names guarantee.ts reads), so an active one of those counts too.
  */
@@ -201,8 +202,11 @@ const LIVE_STATUSES = new Set(["active", "trialing"]);
 
 export function hasDailyReport(
   planIds: readonly string[],
-  legacy: { tier: string | null; status: string | null } | null = null
+  legacy: { tier: string | null; status: string | null } | null = null,
+  /** Their Pro comes from an outside tutor's code (proFromTutor, plans/plan-data.ts). */
+  fromTutor: boolean = false
 ): boolean {
+  if (fromTutor) return true;
   if (planIds.some((id) => (DAILY_REPORT_PLAN_IDS as readonly string[]).includes(id))) return true;
   return !!legacy?.tier && LEGACY_TIERS.has(legacy.tier) && LIVE_STATUSES.has(legacy.status ?? "");
 }

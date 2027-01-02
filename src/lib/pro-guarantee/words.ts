@@ -159,6 +159,9 @@ export const PRO_WORDS = {
     submitted: "Claim received. We check the score report and answer by email.",
     paid: `Approved. Your account has ${PRO_FREE} of Pro on us, after any Pro you already paid for. Good luck on the next SAT.`,
     refused: "Not approved: {reason}",
+    /** Under a refused claim: the two ways on. */
+    again: `If you believe this is an error, write to ${G.claimEmail}. If you have another score report, upload it here and send your claim again.`,
+    sendAgain: "Send claim again",
     errors: {
       signin: "Sign in again to send your claim.",
       save: "That didn't send. Try again in a moment.",
@@ -174,6 +177,7 @@ export const PRO_WORDS = {
     "sat-late": `That SAT was taken more than ${G.satAfterProDays} days after your Pro plan ended.`,
     "sent-late": `That score report was sent more than ${GUARANTEE.claimDays} days after the test.`,
     kept: "You reached your target. Well done.",
+    answered: "A claim for this score report has already been answered.",
     claimed: "A claim was already sent.",
   } satisfies Record<ClaimRefusal, string>,
 } as const;

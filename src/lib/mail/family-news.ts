@@ -73,6 +73,8 @@ export const claimAnswered = (p: {
   student: string;
   answer: { gives: string } | { reason: string };
   url: string;
+  /** What the button says, when it does not open the plan they pay for. */
+  open?: string;
 }): Mail => {
   const yes = "gives" in p.answer;
   return {
@@ -90,7 +92,7 @@ export const claimAnswered = (p: {
         : "We checked the score report and the claim. This is the reason:",
       "gives" in p.answer ? capital(p.answer.gives) : { quote: p.answer.reason, from: SUPPORT },
       !yes && "If you think we got it wrong, reply to this email and tell us.",
-      { button: "Open the plan", href: p.url },
+      { button: p.open ?? "Open the plan", href: p.url },
     ],
     foot: ASK,
   };

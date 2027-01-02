@@ -54,14 +54,6 @@
   padding-top: 6px;
 }
 
-.selects {
-  display: grid;
-  /* one under the other where a zone's name would be cut */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
-  gap: 10px;
-}
-
-.selects label,
 .code label {
   display: grid;
   gap: 6px;
@@ -70,9 +62,9 @@
   color: var(--soft);
 }
 
-.selects select {
+.time {
   min-height: 44px;
-  min-width: 0;
+  min-width: 128px;
   padding: 0 10px;
   border: 0;
   border-radius: 12px;
@@ -253,13 +245,8 @@
   }
 }
 
-.account :is(.payments, .stack, .selects) {
+.account :is(.payments, .stack) {
   padding-bottom: 10px;
-}
-
-/* the names over the two lists keep off the line above them */
-.account .selects {
-  padding-top: 10px;
 }
 
 /* a sentence or a full-width button on a group's own glass keeps off its edges */

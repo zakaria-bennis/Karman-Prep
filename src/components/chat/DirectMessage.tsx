@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Image as ImageIcon, Send, X } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { PHOTO_ERROR, preparePhoto } from "@/lib/chat/photo";
+import { glide } from "@/lib/painting/motion";
 
 interface Props {
   /** Other party's Clerk id — passed to /api/chat/dm send + read. */
@@ -143,7 +144,7 @@ export function DirectMessage({
             requestAnimationFrame(() => {
               scrollRef.current?.scrollTo({
                 top: scrollRef.current.scrollHeight,
-                behavior: "smooth",
+                behavior: glide(),
               });
             });
           } catch (err) {
@@ -205,7 +206,7 @@ export function DirectMessage({
         console.error("[DirectMessage] post-send refetch failed:", err);
       }
       requestAnimationFrame(() => {
-        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: glide() });
       });
     } catch (err) {
       setSendError((err as Error).message ?? "Network error");

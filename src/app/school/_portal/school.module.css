@@ -41,6 +41,12 @@
   color: inherit;
 }
 
+/* stronger than the Settings' own `.field input`, so the order of the style files does not decide */
+.frame label input {
+  font-weight: inherit;
+  color: inherit;
+}
+
 /* ---- the frame's bar on a phone: the student's bar places each picture itself; here they share
    the width evenly ---- */
 @media not ((min-width: 960px) and (hover: hover)) {
@@ -194,7 +200,7 @@
 }
 
 /* a button that says a class's name takes a second line when the name is long */
-.frame .onSky {
+.frame.frame .onSky {
   max-width: 100%;
   padding-block: 8px;
   background: var(--glass);
@@ -211,7 +217,7 @@
 
 /* a class's settings: a word, and on a phone its picture, beside the class's name; Assign goes to its plus only
    beside a long one */
-.gear svg {
+.frame .gear svg {
   display: none;
   fill: none;
   stroke: currentColor;
@@ -220,12 +226,12 @@
 }
 
 @media (max-width: 719px) {
-  .frame .gear {
+  .frame.frame .gear {
     width: 44px;
     padding: 0;
   }
 
-  .gear svg {
+  .frame .gear svg {
     display: block;
   }
 
@@ -512,7 +518,7 @@
 .done circle + circle {
   stroke: var(--ink);
   stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--v));
+  stroke-dashoffset: calc((1 - var(--v)) * 1px); /* Firefox wants a length here */
   animation: sweep 0.7s var(--out) both;
 }
 

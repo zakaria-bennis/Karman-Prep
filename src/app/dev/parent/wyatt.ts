@@ -235,6 +235,8 @@ export function wyattView(asked: string | undefined): ParentView {
     pro: null,
     start: "in",
     startWhy: null,
+    promisePlan: "cohort",
+    claim: null,
     promise: promiseStatus({
       plan: "cohort",
       now,
@@ -255,9 +257,9 @@ export function wyattView(asked: string | undefined): ParentView {
     children: [{ id: "wyatt", firstName: "Wyatt", name: "Wyatt", hours: "closed" }],
     child,
     seats: [],
+    timeZone: "America/Chicago",
     settings: {
       dailyTime: null,
-      zone: "America/Chicago",
       alerts: { lateHomework: false, missedSession: false },
       mailsOff: [],
     },

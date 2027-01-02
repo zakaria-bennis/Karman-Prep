@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { Fox } from "@/components/portal/Fox";
 import { RESTING } from "@/components/portal/karman/face";
-import { calm } from "./homeworkMotion";
+import { useStill } from "@/lib/painting/useStill";
 import styles from "./heroKarman.module.css";
 
 export const HERO_STILL = "/scenes/hero/karman-still.webp";
@@ -24,10 +24,11 @@ const BROW = "M-46 -36C-34 -45 -13 -45.500 .2 -38.500L.2 -36.300C-13 -42.800 -33
 
 export function HeroKarman() {
   const pinched = usePinched();
+  const still = useStill();
   const [here, setHere] = useState(false);
   const [moving, setMoving] = useState(false);
   useEffect(() => {
-    if (!here || calm()) return;
+    if (!here || still) return;
     // fetched and decoded out of sight, so the still gives way to it without a blink
     let left = false;
     const film = new Image();
@@ -39,13 +40,13 @@ export function HeroKarman() {
     return () => {
       left = true;
     };
-  }, [here]);
+  }, [here, still]);
   return (
     <span className={styles.karman} data-here={here || undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element -- a moving picture, already at its size */}
       <img
         className={styles.body}
-        src={moving && !pinched ? HERO_FLIGHT : HERO_STILL}
+        src={moving && !pinched && !still ? HERO_FLIGHT : HERO_STILL}
         alt=""
         width={720}
         height={574}

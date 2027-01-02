@@ -6,6 +6,7 @@
 import { GIVEN_PRO } from "@/lib/marketing/offer";
 import { getPlan } from "@/lib/plans";
 import { openingOf, programStartDay } from "@/lib/plans/cohort-opening";
+import { proFromTutor } from "@/lib/plans/plan-data";
 import {
   ifStaysUntilLine,
   proUntilClaimLine,
@@ -87,7 +88,8 @@ export async function givenProLine(
   name: string | null = null
 ): Promise<string | null> {
   const plan = await getPlan(studentClerkId, undefined, undefined, {}).catch(() => null);
-  return plan?.planIds.includes(GIVEN_PRO.id)
-    ? `${name ? `${name} already has` : "You already have"} ${GIVEN_PRO.name} from ${name ? "their" : "your"} tutor or school. ${GIVEN_PRO.without}`
-    : null;
+  if (!plan?.planIds.includes(GIVEN_PRO.id)) return null;
+  const giver = proFromTutor(plan) ? "tutor" : "school";
+  const has = name ? `${name} already has` : "You already have";
+  return `${has} ${GIVEN_PRO.name} from ${name ? "their" : "your"} ${giver}. ${GIVEN_PRO.without[giver]}`;
 }

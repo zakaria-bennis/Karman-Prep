@@ -142,6 +142,7 @@ export const APP_ROUTES: readonly string[] = [
   "/api/webhooks/stripe-connect",
   "/api/webhooks/tutor-zoom",
   "/api/webhooks/zoom",
+  "/api/workshops/[id]/join",
   "/apple-icon.png",
   "/auth/sign-in/[[...sign-in]]",
   "/auth/sign-up/[[...sign-up]]",

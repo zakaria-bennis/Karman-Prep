@@ -28,7 +28,7 @@ export type Held = {
 export type Ease = "back" | "out" | "io";
 export type Act<P extends Held> = {
   seconds: number;
-  /** The moment that shows the feeling best: what a student who asked for less motion sees, held still. */
+  /** The moment that shows the feeling best: the tests tell the feelings apart at it. */
   held: number;
   /** When it starts, how long it takes, the pose, and how it arrives ("back" goes a little past and settles). */
   keys: [at: number, takes: number, pose: Partial<P>, ease?: Ease][];
@@ -103,7 +103,7 @@ export type Blow = {
 export type Animal<P extends Held = Held> = {
   rest: P;
   acts: Record<Feeling, Act<P>>;
-  /** What never shows when a feeling is held still: things that only make sense in flight. */
+  /** What never shows at rest with less motion: things that only make sense in flight. */
   still?: Partial<P>;
   /** What sets its own loose parts swinging, how stiff they are and how soon they calm. */
   loose: { push(by: Held): number; stiff: number; calm: number }[];

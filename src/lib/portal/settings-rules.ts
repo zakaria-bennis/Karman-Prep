@@ -115,7 +115,7 @@ export function planStateLine(state: PlanState, timeZone?: string): string | nul
         ? `Provided by your school until ${formatLongDate(schoolProDay(state.endsAt))}`
         : "Provided by your school";
     case "tutor-affiliate":
-      return "From your tutor";
+      return "Provided by your tutor";
     case "tester":
       return "Picked with the testing switch";
     // a purchase stops at noon UTC the day after the SAT (purchase-access.ts): its last day is the SAT's

@@ -263,7 +263,7 @@ describe("paying for Pro with Pro from a tutor or a school", () => {
     expect(await givenProLine(STUDENT)).toBeNull();
     m.planIds = ["practice"];
     expect(await givenProLine(STUDENT)).toMatch(
-      /^You already have Pro from your tutor or school\. Live/
+      /^You already have Pro from your school\. Live workshops, the parent portal/
     );
   });
 });

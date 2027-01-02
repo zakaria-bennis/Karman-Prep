@@ -10,16 +10,14 @@
   --glass: rgba(255, 253, 248, 0.6);
   --line: color-mix(in srgb, currentColor 16%, transparent);
   --field: rgba(255, 253, 248, 0.6);
-  --on-a: #fffdf8;
 }
 .ks.lit[data-mode="dark"] :is(.co, .pp-paid) {
   --glass: rgba(22, 22, 40, 0.68);
   --field: rgba(255, 250, 243, 0.08);
-  --on-a: #1d1a22;
 }
 .ks .co {
   /* the payment page's one accent is the button's own color (founder, 2026-12-21) */
-  --a: var(--brand-go-dark, #f9b548);
+  --a: var(--go);
   width: min(100%, 1120px);
   padding: 0;
   gap: 0;
@@ -87,7 +85,6 @@
 .ks.lit .co-price .num {
   font-size: clamp(44px, 4.6vw, 62px);
   line-height: 1;
-  color: var(--a);
 }
 .ks .co-bill {
   display: grid;
@@ -179,7 +176,7 @@
   padding: 0 20px;
   border-radius: 999px;
   background: var(--a);
-  color: var(--on-a);
+  color: var(--on-go);
   font-size: 16px;
   font-weight: 600;
   transition:
@@ -537,7 +534,6 @@
 .ks.lit .pp-bill .pp-total .num {
   font-size: clamp(32px, 3.4vw, 44px);
   line-height: 1;
-  color: var(--a);
 }
 .ks .pp-paid .pp-bill {
   width: 100%;

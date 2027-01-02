@@ -17,6 +17,7 @@ import "server-only";
  *   plan      getPlan (subscriptions.plan_id + plan_grants), then subscriptions.tier
  */
 import { getPlan } from "@/lib/plans";
+import { proFromTutor } from "@/lib/plans/plan-data";
 import { pickSubscription } from "@/lib/billing/subscription-pick";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
@@ -91,13 +92,11 @@ async function familyNotes(
 /** Whether this child's plan includes the daily report. Unreadable plans count as not. */
 export async function childHasDailyReport(child: Child): Promise<boolean> {
   const supabase = untypedAdmin();
-  const [planIds, legacy] = await Promise.all([
-    getPlan(child.clerkId)
-      .then((p) => p.planIds as string[])
-      .catch((error: unknown) => {
-        console.error("[parent] plan could not be read for the daily report", error);
-        return [] as string[];
-      }),
+  const [plan, legacy] = await Promise.all([
+    getPlan(child.clerkId).catch((error: unknown) => {
+      console.error("[parent] plan could not be read for the daily report", error);
+      return null;
+    }),
     // a family can hold more than one row (an ended plan, then a new one): the shared pick rule
     supabase
       .from("subscriptions")
@@ -108,7 +107,7 @@ export async function childHasDailyReport(child: Child): Promise<boolean> {
         pickSubscription((data ?? []) as { tier: string | null; status: string | null }[])
       ),
   ]);
-  return hasDailyReport(planIds, legacy);
+  return hasDailyReport(plan?.planIds ?? [], legacy, proFromTutor(plan));
 }
 
 export interface DailyReportPage {

@@ -11,7 +11,7 @@ const db = vi.hoisted(() => ({
   planIds: [] as string[],
   /** a Cohort seat that has not opened yet */
   cohortOpens: null as null | { at: string; full: boolean },
-  hidden: async (): Promise<Set<string>> => new Set(),
+  hidden: async (): Promise<Map<string, string>> => new Map(),
 }));
 const stripe = vi.hoisted(() => ({
   create: vi.fn(),
@@ -77,7 +77,7 @@ beforeEach(() => {
   db.planId = "free";
   db.planIds = [];
   db.cohortOpens = null;
-  db.hidden = async () => new Set();
+  db.hidden = async () => new Map();
   stripe.create.mockResolvedValue({ url: "https://checkout.stripe.com/c/1" });
 });
 
@@ -258,11 +258,11 @@ describe("who hears before the first payment", () => {
   });
 });
 
-it("sells nothing from a student's link while their school's time runs, or when that can't be read", async () => {
+it("sells nothing from a student's link while their school or tutor gives them Pro, or when that can't be read", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   db.planId = "practice";
-  db.hidden = async () => new Set([OWEN.id]);
-  expect(await payStudent(token)).toMatchObject({ school: true });
+  db.hidden = async () => new Map([[OWEN.id, "school"]]);
+  expect(await payStudent(token)).toMatchObject({ giver: "school" });
   expect(await startParentPay(token, "month", SITE)).toEqual({ ok: false, reason: "has-plan" });
   db.hidden = async () => Promise.reject(new Error("down"));
   await expect(startParentPay(token, "month", SITE)).rejects.toThrow("could not be read");
@@ -277,6 +277,6 @@ it("sells nothing from a student's link while their school's time runs, or when 
     "https://billing.stripe.com/x"
   );
   // the school's time is over
-  db.hidden = async () => new Set();
+  db.hidden = async () => new Map();
   expect(await startParentPay(token, "month", SITE)).toMatchObject({ ok: true });
 });

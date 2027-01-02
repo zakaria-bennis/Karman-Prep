@@ -58,6 +58,8 @@ const satDateRow = z.object({ sat_test_date: z.string().regex(SAT_DATE_PATTERN).
 const classOf = z.object({ tier: z.string().nullable(), sat_date: z.string().nullable() });
 /** A membership's class: PostgREST returns the joined row as an object, or as a one-row array. */
 const classRow = z.object({
+  joined_at: z.string().nullish(),
+  left_at: z.string().nullish(),
   cohort: z
     .union([classOf, z.array(classOf)])
     .nullable()
@@ -309,9 +311,10 @@ export function supabasePlanDataSource(
           ? readAccount(() =>
               db
                 .from("cohort_members")
-                .select("cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)")
+                .select(
+                  "joined_at, left_at, cohort:cohorts!cohort_members_cohort_id_fkey (tier, sat_date)"
+                )
                 .eq("user_id", idRow.parse(me).id)
-                .is("left_at", null)
             )
           : none,
         sessions.length
@@ -339,12 +342,14 @@ export function supabasePlanDataSource(
           ref: ref(s) ?? `reservation:${s.id}`,
           programId: s.program_id,
         });
+      const seated = z
+        .array(classRow)
+        .parse(classes ?? [])
+        .filter((m) => m.cohort?.tier === COHORT_TIER)
+        .sort((a, b) => (a.joined_at ?? "").localeCompare(b.joined_at ?? ""));
       return cohortSatsOf({
-        classSatDates: z
-          .array(classRow)
-          .parse(classes ?? [])
-          .filter((m) => m.cohort?.tier === COHORT_TIER)
-          .map((m) => m.cohort?.sat_date),
+        classSatDates: seated.filter((m) => !m.left_at).map((m) => m.cohort?.sat_date),
+        seatedSatDates: seated.map((m) => m.cohort?.sat_date),
         seats: [
           ...z
             .array(seatRow)

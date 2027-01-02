@@ -3,7 +3,7 @@
 // "pops up, just kind of like how Acely does it"). `from` says what opened it, for the counts.
 import { useSyncExternalStore } from "react";
 
-export type TrialOfferFrom = "bar" | "lock" | "tour" | "first-visit";
+export type TrialOfferFrom = "bar" | "lock" | "tour" | "first-visit" | "workshops";
 
 let open: TrialOfferFrom | null = null;
 const heard = new Set<() => void>();

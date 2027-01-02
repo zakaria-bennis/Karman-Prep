@@ -7,6 +7,8 @@
    lifts a hair. Nothing follows the cursor across the page, nothing moves until the cursor is near, and
    everything settles back when it leaves. Off entirely with reduced motion. Browser only. */
 
+import { prefersStill } from "@/lib/painting/motion";
+
 const GLINT =
   ".btn, .gx-promise .big, .i-big, .iphone, .badge b, .i-facts dt, .plan.program .price b";
 
@@ -24,7 +26,7 @@ type Near = { el: HTMLElement; reach: number; kind: string; cur: number; nx: num
 
 /** Starts the layer for the page that is on screen now. Returns a cleanup. */
 export function startAlive(root: ParentNode = document): () => void {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return () => {};
+  if (prefersStill()) return () => {};
   const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   const offs: (() => void)[] = [];
   const on = <K extends keyof WindowEventMap>(
@@ -151,5 +153,11 @@ export function startAlive(root: ParentNode = document): () => void {
     offs.forEach((off) => off());
     cancelAnimationFrame(raf);
     cancelAnimationFrame(praf);
+    // nothing is left leaning, lit or shifted
+    for (const { el } of items) {
+      for (const v of ["--near", "--nx", "--ny"]) el.style.removeProperty(v);
+      for (const v of ["--px", "--py"])
+        (el.firstElementChild as HTMLElement | null)?.style.removeProperty(v);
+    }
   };
 }

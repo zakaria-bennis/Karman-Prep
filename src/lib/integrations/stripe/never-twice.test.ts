@@ -24,7 +24,10 @@ vi.mock("@clerk/nextjs/server", () => ({
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/analytics/server", () => ({ trackServer: vi.fn() }));
 vi.mock("@/lib/plans", () => ({ getPlan: async () => ({ planId: "free", sources: [] }) }));
-vi.mock("@/lib/plans/cohort-deposits", () => ({ classStartDay: async () => "2027-03-01" }));
+vi.mock("@/lib/plans/cohort-deposits", () => ({
+  classStartDay: async () => "2027-03-01",
+  firstSessionOf: async () => null,
+}));
 vi.mock("@/lib/checkout/private-hours", () => ({ hoursToUse: async () => null }));
 vi.mock("@/lib/checkout/package-rules", () => ({
   holdsCohort: async () => false,

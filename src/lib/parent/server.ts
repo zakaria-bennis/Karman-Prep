@@ -23,6 +23,7 @@ import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { listSchoolHomeworkForStudent } from "@/lib/school/homework";
 import { resolveEffectiveClerkId, resolveEffectiveRole } from "@/lib/supabase/queries/admin";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
+import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
 import { withClassAttendance } from "./promise";
 
 export interface Child {
@@ -138,6 +139,8 @@ export interface SessionGlance {
   startsAt: string;
   with: string | null;
   status: string;
+  /** A missed class that a workshop made up: it counts as attended for the guarantee. */
+  madeUp?: boolean;
   /** Who was there and when, by Zoom (a 1:1 session that is over). */
   came?: Times;
   /** A 1:1 session's recording; a class's is never shown (lib/recordings). */
@@ -323,7 +326,10 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
       .in("cohort_id", [...been.keys()])
       .order("scheduled_start", { ascending: true })
       .then(read);
-    const marks = await attendanceOf(supabase, child.id).then(read);
+    const [marks, workshops] = await Promise.all([
+      attendanceOf(supabase, child.id).then(read),
+      workshopsJoined(supabase, [child.id]),
+    ]);
     const marked = new Set(((marks ?? []) as { session_id: string }[]).map((m) => m.session_id));
     // theirs: held while they were in the class, or marked for them (placed again in a class they left, only the
     // later day is kept). A class held before they joined was never theirs to miss or to attend (2027-01-01)
@@ -342,6 +348,10 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         .map((c) => ({ ...c, status: c.status ?? "scheduled" })),
       (marks ?? []) as { session_id: string; present: boolean }[]
     );
+    const made = madeUp(
+      mine.filter((s) => s.status === "no_show").map((s) => s.scheduled_start),
+      workshops.get(child.id) ?? []
+    );
     for (const s of mine) {
       all.push({
         id: s.id,
@@ -349,6 +359,7 @@ export async function sessionsFor(supabase: Admin, child: Child, now: Date) {
         startsAt: s.scheduled_start,
         with: pick(s.tutor)?.first_name ?? null,
         status: s.status,
+        ...(s.status === "no_show" && made.has(s.scheduled_start) ? { madeUp: true } : {}),
         endsAt: sessionEnd(s.scheduled_start, s.scheduled_end, s.duration_minutes),
       });
     }

@@ -4,6 +4,7 @@
 // picked, counted up to.
 // Everything it shows comes in as props, so the site's facts and words stay on the server.
 import { useEffect, useRef, useState } from "react";
+import { onStill, prefersStill } from "@/lib/painting/motion";
 
 /** A number that counts from its last value to the new one. */
 function Ticker({ value, prefix = "" }: { value: number; prefix?: string }) {
@@ -11,7 +12,7 @@ function Ticker({ value, prefix = "" }: { value: number; prefix?: string }) {
   const from = useRef(value);
   useEffect(() => {
     const start = from.current;
-    if (start === value || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (start === value || prefersStill()) {
       from.current = value;
       setShown(value);
       return;
@@ -26,7 +27,12 @@ function Ticker({ value, prefix = "" }: { value: number; prefix?: string }) {
       else from.current = value;
     };
     raf = requestAnimationFrame(step);
+    const off = onStill(() => {
+      cancelAnimationFrame(raf);
+      setShown(value);
+    });
     return () => {
+      off();
       cancelAnimationFrame(raf);
       from.current = value;
     };

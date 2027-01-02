@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { NO_STANDING } from "@/lib/pro-guarantee/rules";
-import { barOf, railOf } from "./nav";
+import { barOf, pageOf, railOf } from "./nav";
 
 // the facts railOf reads, for a child with no tutor, no notes and no daily report unless set
 const child = (over: Partial<Parameters<typeof railOf>[0] & object> = {}) => ({
   guaranteed: false,
+  promise: null,
   pro: null,
   private: false,
   tutor: null,
@@ -22,6 +23,12 @@ describe("the parent menu", () => {
 
   it("shows the Guarantee page for a guaranteed child", () => {
     expect(railOf(child({ guaranteed: true }))).toContain("guarantee");
+  });
+
+  it("keeps the Guarantee page once the plan has ended, for the claim and the email that answers it", () => {
+    const ended = child({ promise: { state: "on-track", requirements: [], missing: [] } });
+    expect(railOf(ended)).toEqual(["home", "progress", "guarantee", "account"]);
+    expect(pageOf("guarantee", ended)).toBe("guarantee");
   });
 
   it("shows Schedule for every taught plan: a Private child's sessions, a Cohort child's classes", () => {

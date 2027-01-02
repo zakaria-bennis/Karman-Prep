@@ -9,7 +9,7 @@ const plan = vi.hoisted(() => ({ actionPlanState: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {}, CARD_METHODS: [], PAY_WAYS: [] }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
-const me = vi.hoisted(() => ({ inSchool: false }));
+const me = vi.hoisted(() => ({ inSchool: false, proFromTutor: false }));
 vi.mock("./portalData", () => ({ usePortalData: () => ({ real: true, ...me }) }));
 vi.mock("@/lib/portal/settings-plan-actions", () => plan);
 vi.mock("./billing/SeatPayments", () => ({ SeatPayments: () => null }));
@@ -79,6 +79,19 @@ describe("Private hours on the Plan screen", () => {
     await screen.findByText("Delete my account");
     expect(screen.queryByText("Private hours")).not.toBeInTheDocument();
     me.inSchool = false;
+  });
+
+  it("on an outside tutor's code: no Upgrade, no packages, no plans to compare and no bill", async () => {
+    me.proFromTutor = true;
+    plan.actionPlanState.mockResolvedValue(
+      state({ planId: "practice", source: "tutor-affiliate", hoursOffered: true })
+    );
+    pane();
+    expect(await screen.findByText("Provided by your tutor")).toBeInTheDocument();
+    for (const sold of ["Upgrade", "Private hours", "Every plan", "Billing"])
+      expect(screen.queryByText(sold)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\$/);
+    me.proFromTutor = false;
   });
 
   it("on the Cohort: no packages and no date notice", async () => {

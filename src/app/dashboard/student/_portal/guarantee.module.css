@@ -109,7 +109,8 @@
   }
 }
 
-.rings {
+/* the group sets a list's padding to nothing, so this says it louder */
+ul.rings {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -151,15 +152,11 @@
   stroke: var(--tray);
 }
 
-/* the filled arc carries a soft glow of its own color (founder, 2026-12-19) */
+/* the filled arc carries a soft glow of its own color (founder, 2026-12-19), and keeps that color when it is
+   complete (founder, 2026-12-31) */
 .ring circle:last-child {
   stroke: var(--go);
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--go) 60%, transparent));
-}
-
-.rings li[data-done] circle:last-child {
-  stroke: #23a26d;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, #23a26d 60%, transparent));
 }
 
 .ring b {
@@ -190,11 +187,26 @@
   gap: 12px;
   min-height: 48px;
   margin: 0;
+  padding: 8px 0;
   color: var(--ink);
   font-weight: 700;
 }
 
 .then output {
+  text-align: right;
   color: var(--soft);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---- the Cohort's and Private's (SettingsProgramGuarantee.tsx) ---- */
+/* the rings' own height, so nothing below them jumps when the counts come in */
+.wait {
+  min-height: 320px;
+}
+
+.terms {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

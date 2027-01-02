@@ -27,11 +27,11 @@ const on = (days: number | null) => ({
 
 it("asks for the score report only where the guarantee can be reached", () => {
   data.now = on(null);
-  render(<Guarantee />);
+  render(<Guarantee plan="practice" />);
   expect(screen.getByText("Upload")).toBeInTheDocument();
   cleanup();
   data.now = on(30);
-  render(<Guarantee />);
+  render(<Guarantee plan="practice" />);
   expect(screen.queryByText("Upload")).toBeNull();
   expect(screen.getByText(PRO_WORDS.cohortFirst)).toBeInTheDocument();
 });

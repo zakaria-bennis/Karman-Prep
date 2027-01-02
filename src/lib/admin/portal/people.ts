@@ -17,6 +17,7 @@ import {
   type SubscriptionInfo,
 } from "@/lib/admin/plans";
 import { purchaseCharges, subscriptionCharges, type Charge } from "@/lib/admin/money/ledger";
+import { lateBuyers } from "@/lib/guarantee/late-buyers";
 import { salesOf, type GrantRow, type RefundRow, type SeatRow } from "@/lib/admin/money/load";
 import { readAll } from "@/lib/db/read-all";
 import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
@@ -195,6 +196,8 @@ export interface Person {
   /** No live start because an admin voided it: the family sees "In review" until an admin sets one. */
   startVoided: boolean;
   guarantee: GuaranteeStatus | null;
+  /** A Cohort paid for after its first class, which has no guarantee. */
+  noGuarantee: boolean;
   answered: number;
   lastActive: string | null;
   family: Array<{ id: string; name: string; role: string; email: string | null }>;
@@ -404,7 +407,9 @@ export async function loadPerson(id: string): Promise<Person | null> {
   const exams = examDays(scoreMap.get(clerkId) ?? [], now);
   const predicted = predictionOf(exams, now).now;
   const guaranteed = ["cohort", "private-10", "private-20"].includes(plan.planId);
-  const startChoices = guaranteed && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
+  const late = plan.planId === "cohort" && (await lateBuyers(db, [clerkId])).has(clerkId);
+  const startChoices =
+    guaranteed && !late && clerkId ? await startChoicesFor({ clerk: clerkId }) : [];
 
   const otherIds = [
     ...links.map((l) => (l.parent_user_id === id ? l.student_user_id : l.parent_user_id)),
@@ -458,9 +463,11 @@ export async function loadPerson(id: string): Promise<Person | null> {
     startUnknown: official.unknown,
     startVoided: official.voided,
     startChoices,
-    guarantee: guaranteed
-      ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
-      : null,
+    noGuarantee: late,
+    guarantee:
+      guaranteed && !late
+        ? guaranteeFor(plan.planId, official.start?.score ?? null, predicted)
+        : null,
     answered,
     lastActive: lastRun[0]?.started_at ?? null,
     family: links.map((l) => {

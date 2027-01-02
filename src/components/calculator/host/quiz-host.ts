@@ -23,7 +23,7 @@ export interface QuizMountOptions {
   element: HTMLElement; // shadow host inside CalculatorWindow
   frame: HTMLElement; // CalculatorWindow frame; receives DOM focus on a touch open (OI-7)
   chromeSlot: HTMLElement;
-  reducedMotion: boolean; // !useQuizAnimations() (AN-13)
+  reducedMotion: boolean; // useShellMotion().reduced (AN-13)
   announceReset: boolean; // OI-3: true only when the window stayed open across the question change
   // The student's settings from the previous question's calculator (owner decision, 2026-10-21);
   // absent or null on the page's first calculator, which keeps the defaults.

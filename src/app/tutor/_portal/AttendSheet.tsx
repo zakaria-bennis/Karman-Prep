@@ -3,6 +3,7 @@
 // Who came to a class: everyone is down as here, so the tutor presses only those who missed it, then
 // Save. Opened from Today, the class's page and Schedule.
 import { useState } from "react";
+import { isTheirs } from "@/lib/guarantee/seats";
 import { CLASSES_MAY_MISS } from "@/lib/marketing/offer";
 import kit from "@/components/portal-kit/kit.module.css";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
@@ -15,7 +16,7 @@ export interface AttendClass {
   id: string;
   start: string;
   name: string;
-  members: { id: string; name: string; first: string; absent?: number }[];
+  members: { id: string; name: string; first: string; absent?: number; joinedAt?: string }[];
   /** users.id already marked: true here, false missed. */
   marks?: Record<string, boolean>;
 }
@@ -53,8 +54,12 @@ function Who({
   onClose: () => void;
   onSaved: (missed: string[]) => void;
 }) {
+  // who joined after this class is not asked about: it does not count for them (guarantee/seats.ts). One marked already can be changed
+  const members = of.members.filter(
+    (m) => of.marks?.[m.id] !== undefined || isTheirs({ joinedAt: m.joinedAt ?? null }, of.start)
+  );
   const [missed, setMissed] = useState(
-    () => new Set(of.members.filter((m) => of.marks?.[m.id] === false).map((m) => m.id))
+    () => new Set(members.filter((m) => of.marks?.[m.id] === false).map((m) => m.id))
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +83,7 @@ function Who({
     <>
       <p className={s.sheetLine}>Press anyone who missed it.</p>
       <ul className={s.register}>
-        {of.members.map((m) => {
+        {members.map((m) => {
           const out = missed.has(m.id);
           const gone = (m.absent ?? 0) + (out && of.marks?.[m.id] !== false ? 1 : 0);
           return (

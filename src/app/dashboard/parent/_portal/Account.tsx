@@ -11,10 +11,10 @@
 //   StillPaying  a running plan they pay for whose student is not connected
 //   Students   every child connected, a link to send a new one, a code from a student's invite
 //   Parents    who else follows the open child (up to four)
-//   Updates    the daily email's time and zone, and the instant alerts
+//   Updates    the daily email's time, and the instant alerts
 //   You        name, ways to sign in, light or dark, support, delete, sign out (portal-kit/You.tsx)
 // A child on Free has one button the others do not: Get Pro, to the page a student's own link opens. While a
-// child's school's time runs, nothing is for sale for them (school/offers.ts).
+// child's school or outside tutor gives them Karman, nothing is for sale for them (school/offers.ts).
 import { PARENT_CHOICES, type ParentChoice } from "@/lib/mail/parent-choices";
 import { CHECKOUT_NOTICES } from "@/lib/checkout/notices";
 import { useSearchParams } from "next/navigation";
@@ -32,9 +32,7 @@ import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import {
   DAILY_EMAIL_TIMES,
   DEFAULT_DAILY_EMAIL_TIME,
-  DAILY_EMAIL_ZONES,
   dailyEmailTimeLabel,
-  timeZoneLabel,
 } from "@/lib/parent/daily-email-schedule";
 import { Said } from "./Said";
 import { cancelSeat } from "@/lib/reserve/later-words";
@@ -175,7 +173,7 @@ function Plan() {
     <>
       {b.payments.length > 0 && <p className={styles.small}>Payments</p>}
       {paymentRows(b.payments)}
-      {b.canManage ? (
+      {b.canManage && (
         <button
           type="button"
           className={`${kit.quiet} ${styles.fill}`}
@@ -191,7 +189,7 @@ function Plan() {
         >
           Card and invoices
         </button>
-      ) : null}
+      )}
       {help}
     </>
   );
@@ -251,7 +249,7 @@ function Plan() {
         <SeatBilling id={b.seatId} label="Card for the Cohort payments" />
       )}
       {child.proUntil && <p className={styles.small}>{child.proUntil}</p>}
-      {child.guaranteed && <Row name="Score guarantee" note="Included" />}
+      {child.guaranteed && !child.late && <Row name="Score guarantee" note="Included" />}
       {child.hours && (
         <Row
           name="Hours left"
@@ -514,23 +512,16 @@ function Updates() {
   const [time, setTime] = useState<string>(data.settings.dailyTime ?? "off");
   // switched off and on again, it goes back to the time they had
   const [had, setHad] = useState<string>(data.settings.dailyTime ?? DEFAULT_DAILY_EMAIL_TIME);
-  const [zone, setZone] = useState(data.settings.zone);
   const [alerts, setAlerts] = useState(data.settings.alerts);
   const [off, setOff] = useState<readonly ParentChoice[]>(data.settings.mailsOff);
-  const zones: string[] = (DAILY_EMAIL_ZONES as readonly string[]).includes(zone)
-    ? [...DAILY_EMAIL_ZONES]
-    : [zone, ...DAILY_EMAIL_ZONES];
   // a save that fails puts the control back, so it never shows a setting that was not kept
-  const saveEmail = async (next: { time: string; zone: string }) => {
-    const before = { time, zone };
-    const r = await saveDailyEmailAction(next).catch(failed);
+  const saveEmail = async (next: string) => {
+    const before = time;
+    const r = await saveDailyEmailAction({ time: next }).catch(failed);
     say(r.text, r.ok);
     // Account opened again starts from the page's data, so that must hold what was saved
     if (r.ok) refresh();
-    else {
-      setTime(before.time);
-      setZone(before.zone);
-    }
+    else setTime(before);
   };
   const saveAlerts = async (next: typeof alerts) => {
     const before = alerts;
@@ -568,48 +559,29 @@ function Updates() {
               onChange={(on) => {
                 const next = on ? had : "off";
                 setTime(next);
-                void saveEmail({ time: next, zone });
+                void saveEmail(next);
               }}
             />
           </Row>
           {time !== "off" && (
-            <div className={styles.selects}>
-              <label>
-                <span>Time</span>
-                <select
-                  className={list.select}
-                  value={time}
-                  onChange={(e) => {
-                    setTime(e.target.value);
-                    setHad(e.target.value);
-                    void saveEmail({ time: e.target.value, zone });
-                  }}
-                >
-                  {DAILY_EMAIL_TIMES.map((t) => (
-                    <option key={t} value={t}>
-                      {dailyEmailTimeLabel(t)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>Time zone</span>
-                <select
-                  className={list.select}
-                  value={zone}
-                  onChange={(e) => {
-                    setZone(e.target.value);
-                    void saveEmail({ time, zone: e.target.value });
-                  }}
-                >
-                  {zones.map((z) => (
-                    <option key={z} value={z}>
-                      {timeZoneLabel(z)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <Row name="Time">
+              <select
+                className={`${list.select} ${styles.time}`}
+                aria-label="Time of the daily email"
+                value={time}
+                onChange={(e) => {
+                  setTime(e.target.value);
+                  setHad(e.target.value);
+                  void saveEmail(e.target.value);
+                }}
+              >
+                {DAILY_EMAIL_TIMES.map((t) => (
+                  <option key={t} value={t}>
+                    {dailyEmailTimeLabel(t)}
+                  </option>
+                ))}
+              </select>
+            </Row>
           )}
         </>
       )}

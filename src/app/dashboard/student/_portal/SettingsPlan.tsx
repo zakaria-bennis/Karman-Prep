@@ -18,7 +18,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CONTACT, PRIVATE_PACKAGES, PRO_PLAN } from "@/lib/marketing/offer";
 import { findStripePrice, priceLabel, type BillingTerm } from "@/lib/integrations/stripe/prices";
-import { DEFAULT_TERM, TERM_CHOICES, checkoutHref, offersPro } from "@/lib/portal/locks";
+import { DEFAULT_TERM, TERM_CHOICES, checkoutHref, giverOf, offersPro } from "@/lib/portal/locks";
 import { actionPlanState } from "@/lib/portal/settings-plan-actions";
 import { planStateLine, readChoice, type PlanState } from "@/lib/portal/settings-rules";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
@@ -128,9 +128,9 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
   // a student already paying for Pro is never offered it again
   const canUpgrade = !!state && !state.renewing && offersPro(planId);
   const offer = choice && canUpgrade ? choice : null;
-  // a student in a school's class is sold nothing here; only what they came to buy themselves is offered
-  const sells = !real?.inSchool;
-  // one with Private hours of their own tops them up here, in a school's class or not
+  // one whose school or tutor gives them Karman is sold nothing here; only what they came to buy themselves is offered
+  const sells = !giverOf(real);
+  // one with Private hours of their own tops them up here, whoever gives them Karman
   const sellsHours = sells || planId.startsWith("private");
   const line = state ? planStateLine(state) : null;
   // the founder's Cohort sentence asks for a call: said first, above the card, and the call is a row
@@ -284,7 +284,7 @@ export function PlanPane({ plan, onGo, dark }: PaneProps) {
       {state &&
         (state.hasBilling ||
           !!state.receipts?.length ||
-          // the Pro a school gives has no bill of theirs
+          // the Pro a school or a tutor gives has no bill of theirs
           (planId !== "free" && (sells || planId !== "practice"))) && (
           <Group title="Billing">
             {state.receipts?.map((r) => (

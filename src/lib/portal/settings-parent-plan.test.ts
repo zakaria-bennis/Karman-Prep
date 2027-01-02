@@ -1,4 +1,5 @@
-// Only Pro, Cohort and Private come with a parent portal (founder, 2026-12-05). The lock is only on
+// Pro, Cohort and Private come with a parent portal (founder, 2026-12-05), and so does Pro from an outside tutor's code
+// (founder, 2026-12-31). The lock is only on
 // MAKING an invite from Settings, on the server, whatever the screen shows. A yes to an adult already
 // waiting (for example a parent who paid for the seat) is never locked: a lock must never stop a sale.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,11 +11,11 @@ const student = {
   clerkId: "user_student",
   role: "student",
 };
-const plan = { id: "practice" as string };
+const plan = { id: "practice" as string, from: "school" };
 const createInvite = vi.fn(async () => ({ ok: true, token: "t".repeat(43), code: "K7Q2MP4X" }));
 const confirmInvite = vi.fn(async () => "linked");
 const declineInvite = vi.fn(async () => undefined);
-const getPlan = vi.fn(async () => ({ planId: plan.id }));
+const getPlan = vi.fn(async () => ({ planId: plan.id, sources: [{ kind: plan.from }] }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -44,9 +45,14 @@ const { actionAnswerParentClaim, actionParentInviteLink } = await import("./sett
 beforeEach(() => {
   vi.clearAllMocks();
   plan.id = "practice";
+  plan.from = "school";
 });
 
 describe("which plans have a parent portal", () => {
+  it("is Pro from an outside tutor too", () => {
+    expect(planHasParentPortal("practice", true)).toBe(true);
+  });
+
   it("is Pro, Cohort and both Private packages only", () => {
     for (const id of ["pro", "cohort", "private-10", "private-20"] as const)
       expect(planHasParentPortal(id)).toBe(true);
@@ -67,6 +73,14 @@ describe("a parent's invite, by plan", () => {
     const made = await actionParentInviteLink();
     expect(made.ok).toBe(true);
     expect(createInvite).toHaveBeenCalledWith(student.id);
+  });
+
+  it("makes one on Pro from an outside tutor's code, and not once the code gives nothing", async () => {
+    plan.from = "tutor-affiliate";
+    expect((await actionParentInviteLink()).ok).toBe(true);
+    expect(createInvite).toHaveBeenCalledWith(student.id);
+    plan.id = "free";
+    expect(await actionParentInviteLink()).toEqual({ ok: false, error: PARENT_PLAN_PROBLEM });
   });
 
   it("refuses when the plan cannot be read", async () => {
