@@ -458,9 +458,7 @@
   height: auto;
   overflow: visible;
 }
-.ks
-  .rs-pic
-  :is(.rs-pic-child, .rs-pic-wave, .rs-pic-tassel, .rs-pic-lock, .rs-pic-nuzzle, .rs-pic-glint) {
+.ks .rs-pic :is(.rs-pic-child, .rs-pic-wave, .rs-pic-tassel, .rs-pic-lock, .rs-pic-nuzzle) {
   transform-box: fill-box;
   transition: transform 0.6s var(--spring);
 }
@@ -480,10 +478,6 @@
 .ks .rs-pic-lock {
   transform-origin: 0% 0%;
   animation: rs-sway 4.4s ease-in-out infinite reverse;
-}
-.ks .rs-pic-glint {
-  transform-origin: 50% 50%;
-  animation: rs-glint 2.8s ease-in-out infinite;
 }
 .ks .rs-pick button[data-on] .rs-pic-child {
   transform: rotate(-1deg);
@@ -513,17 +507,6 @@
   }
   50% {
     transform: rotate(4deg);
-  }
-}
-@keyframes rs-glint {
-  0%,
-  100% {
-    transform: scale(0.7);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 1;
   }
 }
 @keyframes rs-wave {
