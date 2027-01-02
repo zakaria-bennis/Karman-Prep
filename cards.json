@@ -34,5 +34,59 @@
       "Both fit side by side."
     ],
     "picture": "small-phone.jpg"
+  },
+  {
+    "id": "phone-daily-library",
+    "title": "Library: today's two tasks as two lines",
+    "text": [
+      "Two tall boxes, mostly empty, with the names broken over two lines.",
+      "Two short rows: the name, what it is, and Start."
+    ],
+    "picture": "library.jpg"
+  },
+  {
+    "id": "phone-daily-lesson",
+    "title": "Lessons: every answer shows whole",
+    "text": [
+      "The last answer was cut in half, above an empty strip.",
+      "All the answers show whole."
+    ],
+    "picture": "lesson.jpg"
+  },
+  {
+    "id": "phone-daily-flashcards",
+    "title": "Flashcards: one line in each button",
+    "text": [
+      "Each button held two lines of small words.",
+      "One line in each button. How many cards are back sits under it."
+    ],
+    "picture": "flashcards.jpg"
+  },
+  {
+    "id": "phone-daily-progress",
+    "title": "Progress: the score and its graph on one screen",
+    "text": [
+      "The foot of the graph was hidden behind the menu, and two buttons held two lines each.",
+      "The score, the two sections and the whole graph fit, and each button is one line."
+    ],
+    "picture": "progress.jpg"
+  },
+  {
+    "id": "phone-daily-pacing",
+    "title": "Pacing: nothing written over the line",
+    "text": [
+      "\"Your goal\" was printed on top of the line, and neither could be read.",
+      "The dashed line stays, and the goal is said once, above the graph."
+    ],
+    "picture": "pacing.jpg"
+  },
+  {
+    "id": "phone-daily-mistakes",
+    "title": "Mistake Log: shorter rows, more in view",
+    "text": [
+      "Each mistake took three small lines, and only two showed whole.",
+      "Two lines each: three show whole and a fourth begins. The mistake set on top is shorter."
+    ],
+    "picture": "mistakes.jpg"
   }
 ]
