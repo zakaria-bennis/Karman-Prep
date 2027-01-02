@@ -8,12 +8,15 @@
  *   npx tsx scripts/generator/load.ts --target production --math --skills all --top-up-to 900 --batch gen-math-r2
  *   # Reading and Writing: load checked items from the workflow's output (JSON Lines)
  *   npx tsx scripts/generator/load.ts --target production --rw-file out/rw.jsonl --batch gen-rw-1
+ *   # Math: load finished, checked questions from a JSON array (src/lib/generator/math-file.ts); one bad
+ *   # record refuses the whole file. Only builds and checks unless --write is given.
+ *   npx tsx scripts/generator/load.ts --target local --math-file out/math.json --batch gen-math-file-1 --write
  *   # Undo a batch (questions nobody has answered are deleted; answered ones are hidden)
  *   npx tsx scripts/generator/load.ts --target production --remove-batch gen-math-1
  *
  * --target local writes to the overnight local database (Docker); --target production writes
  * to the live bank with the main folder's .env.local (the founder approved live writes tonight).
- * --dry-run builds and checks everything and writes nothing.
+ * --dry-run builds and checks everything and writes nothing; --math-file does so without being asked.
  *
  * Before any write it backs up: the full rows of every generated question already stored, the
  * table counts, and the whole batch about to be written (with the ids it will use), in
@@ -29,11 +32,13 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { buildItem, isItem } from "@/lib/generator/math/core/build";
+import { parseMathFile } from "@/lib/generator/math-file";
 import { templatesFor } from "@/lib/generator/math/registry";
 import { HIDE, insertQuestions, withIds } from "@/lib/generator/persist";
 import {
   batchManifestSha,
   fingerprint,
+  freshOnly,
   fromMathItem,
   rowsFor,
   type StorableQuestion,
@@ -260,26 +265,13 @@ function rwQuestions(
   seen: { stable: Set<string>; prints: Set<string> },
   originals: Set<string>
 ) {
-  const questions: StorableQuestion[] = [];
-  let skipped = 0;
-  for (const line of readFileSync(file, "utf8").split("\n")) {
-    if (!line.trim()) continue;
-    const q = JSON.parse(line) as StorableQuestion;
-    const print = fingerprint(q);
-    if (
-      q.kind !== "rw-helper" ||
-      seen.stable.has(q.stableId) ||
-      seen.prints.has(print) ||
-      originals.has(print)
-    ) {
-      skipped++;
-      continue;
-    }
-    seen.stable.add(q.stableId);
-    seen.prints.add(print);
-    questions.push(q);
-  }
-  return { questions, skipped };
+  const read = readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line) as StorableQuestion);
+  const helpers = read.filter((q) => q.kind === "rw-helper");
+  const made = freshOnly(helpers, seen, originals);
+  return { questions: made.questions, skipped: made.skipped + read.length - helpers.length };
 }
 
 async function removeBatch(db: SupabaseClient, batch: string, dryRun: boolean) {
@@ -314,7 +306,8 @@ async function main() {
   const target = arg("target");
   if (!target) throw new Error("--target local|production is required");
   const db = client(target);
-  const dryRun = flag("dry-run");
+  // a file of Math questions only builds and checks unless --write says otherwise
+  const dryRun = flag("dry-run") || (arg("math-file") !== undefined && !flag("write"));
 
   const removing = arg("remove-batch");
   if (removing) return removeBatch(db, removing, dryRun);
@@ -322,6 +315,11 @@ async function main() {
   const batch = arg("batch");
   if (!batch || !/^[a-z0-9-]{3,60}$/.test(batch))
     throw new Error("--batch name (a-z, 0-9, dashes) is required");
+  // Read and checked before anything is asked of the database.
+  const mathPath = arg("math-file");
+  if (mathPath && (flag("math") || arg("rw-file")))
+    throw new Error("use --math-file alone, without --math or --rw-file");
+  const mathFile = mathPath ? parseMathFile(readFileSync(mathPath, "utf8"), batch) : null;
   const maxDb = Number(arg("max-db-mb", target === "production" ? "400" : "100000"));
 
   const probe = await db.from("quiz_questions").select("id, origin, generator").limit(1);
@@ -360,8 +358,14 @@ async function main() {
     console.log(
       `read ${questions.length} Reading and Writing questions (${made.skipped} duplicates or invalid skipped)`
     );
+  } else if (mathFile) {
+    const made = freshOnly(mathFile, seen, originals);
+    questions = made.questions;
+    console.log(
+      `read ${questions.length} Math questions from the file (${made.skipped} already stored, skipped)`
+    );
   } else {
-    throw new Error("--math or --rw-file is required");
+    throw new Error("--math, --math-file or --rw-file is required");
   }
   if (!questions.length) return console.log("nothing to load");
 

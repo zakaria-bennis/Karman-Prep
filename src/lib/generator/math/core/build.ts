@@ -12,7 +12,7 @@
  * and a tip. Nothing here touches the database.
  */
 import { checkSpec } from "@/lib/figures/engine/checks";
-import { parseFigureSpec } from "@/lib/figures/engine/spec";
+import { parseFigureSpec, type FigureSpec } from "@/lib/figures/engine/spec";
 import { parseNumericAnswer } from "@/lib/numeric-answer";
 import { F, Frac } from "./frac";
 import { renderIssues } from "./render";
@@ -177,7 +177,7 @@ export function sprKeyOf(value: Sym): string {
 }
 
 /** The SAT accepts a typed answer of at most 5 characters (6 with a minus sign). */
-function fitsAnswerBox(key: string): boolean {
+export function fitsAnswerBox(key: string): boolean {
   const limit = key.startsWith("-") ? 6 : 5;
   return key.length <= limit && parseNumericAnswer(key) !== null;
 }
@@ -293,6 +293,22 @@ function failures(draft: Draft, template: Template): string[] {
   return out;
 }
 
+/** A figure as the figure engine reads it, and what is wrong with it; null is no figure. */
+export function figureIssues(figure: unknown): { spec: FigureSpec | null; problems: string[] } {
+  if (figure === null) return { spec: null, problems: [] };
+  const parsed = parseFigureSpec(figure);
+  if (!parsed.ok) return { spec: null, problems: parsed.errors.map((e) => `figure: ${e}`) };
+  // A generated figure has no printed original, so the transcription comparison
+  // (missing_label) does not apply; thinned tick numbers are only cosmetic.
+  const issues = checkSpec(parsed.spec, []).filter(
+    (issue) => issue.code !== "missing_label" && issue.code !== "crowded_ticks"
+  );
+  return {
+    spec: parsed.spec,
+    problems: issues.map((issue) => `figure check: ${issue.code}: ${issue.detail}`),
+  };
+}
+
 /** One finished item, or the reasons every attempt failed. */
 export function buildItem(template: Template, seed: number): MathItem | BuildFailure {
   const reasons: string[] = [];
@@ -366,20 +382,8 @@ export function buildItem(template: Template, seed: number): MathItem | BuildFai
         .slice(0, 2);
     }
 
-    let figure = draft.figure ?? null;
-    if (figure) {
-      const parsed = parseFigureSpec(figure);
-      if (!parsed.ok) problems.push(...parsed.errors.map((e) => `figure: ${e}`));
-      else {
-        figure = parsed.spec;
-        // A generated figure has no printed original, so the transcription comparison
-        // (missing_label) does not apply; thinned tick numbers are only cosmetic.
-        const issues = checkSpec(parsed.spec, []).filter(
-          (issue) => issue.code !== "missing_label" && issue.code !== "crowded_ticks"
-        );
-        problems.push(...issues.map((issue) => `figure check: ${issue.code}: ${issue.detail}`));
-      }
-    }
+    const { spec: figure, problems: figureProblems } = figureIssues(draft.figure ?? null);
+    problems.push(...figureProblems);
 
     const explanation = composeExplanation(draft, wrong, draft.format === "spr" ? key : null);
     const texts = [draft.stem, explanation, draft.hint, ...choices.map((c) => c.text)];
