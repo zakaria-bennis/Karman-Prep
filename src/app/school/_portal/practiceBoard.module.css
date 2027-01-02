@@ -98,3 +98,70 @@
     display: none;
   }
 }
+
+/* Read from the back row: from an iPad on its side and up, the question grows with the screen, and its column
+   with it. More, Text size still makes it larger on top of this. A passage stands beside its question, each in
+   half the screen, so those two grow less. */
+@media (min-width: 960px) {
+  .board [data-quiz-shell] {
+    --room: 1.35;
+    --beside: 1.1;
+    --asked: calc(var(--quiz-text-scale, 1) * var(--room));
+    --read: calc(var(--quiz-text-scale, 1) * var(--beside));
+  }
+  .board [data-quiz-page] {
+    --quiz-text-scale: var(--asked);
+  }
+  .board [data-quiz-page="left"],
+  .board [data-quiz-page="right"] {
+    --quiz-text-scale: var(--read);
+  }
+  .board [data-quiz-page="one"] [data-quiz-column] {
+    max-width: calc(44rem * var(--room));
+  }
+  .board [data-choice-badge] {
+    width: calc(30px * var(--quiz-text-scale));
+    height: calc(30px * var(--quiz-text-scale));
+    font-size: calc(0.9rem * var(--quiz-text-scale));
+  }
+  /* the letter and the words are larger, so the card needs less air to keep all four on a laptop's screen */
+  .board [data-ink-choice] > button {
+    align-items: center;
+    padding-block: 8px;
+  }
+  .board [data-quiz-column] input {
+    font-size: calc(1rem * var(--quiz-text-scale));
+  }
+  /* how many picked it, which the class reads too */
+  .board [data-ink-choice] > [role="img"] b {
+    min-width: 56px;
+    font-size: calc(24px * var(--quiz-text-scale));
+  }
+  .board [data-ink-choice]:has(> [role="img"]) {
+    padding-right: calc(56px * var(--quiz-text-scale));
+  }
+}
+@media (min-width: 1200px) {
+  .board [data-quiz-shell] {
+    --room: 1.55;
+    --beside: 1.2;
+  }
+}
+@media (min-width: 1400px) {
+  .board [data-quiz-shell] {
+    --room: 1.8;
+    --beside: 1.35;
+  }
+}
+@media (min-width: 1800px) {
+  .board [data-quiz-shell] {
+    --room: 2.25;
+    --beside: 1.7;
+  }
+}
+@media (min-width: 2400px) {
+  .board [data-quiz-shell] {
+    --room: 3;
+    --beside: 2.25;
+  }
+}

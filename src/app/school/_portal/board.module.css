@@ -235,6 +235,21 @@
   --q-dot: clamp(28px, 2.2vw, 44px);
 }
 
+/* the back row reads it: a short question fills the sheet it stands on, and a long one is as large as still
+   keeps it beside its choices */
+@media (min-width: 720px) {
+  .teach[data-short] {
+    --q: clamp(20px, 2.7vw, 68px);
+    --q-dot: clamp(36px, 3.8vw, 96px);
+    --q-letter: clamp(18px, 2vw, 50px);
+    --q-word: clamp(16px, 1.6vw, 40px);
+  }
+
+  .teach[data-long] {
+    --q: clamp(16px, 1.5vw, 38px);
+  }
+}
+
 /* always in reach, however long the question is */
 .teach > button {
   position: sticky;
@@ -273,5 +288,13 @@
 @media (max-width: 719px) {
   .column li small {
     font-size: 13px;
+  }
+}
+
+/* the minutes are read from the back row too */
+@media (min-width: 720px) {
+  .column li small {
+    font-size: 0.85em;
+    font-weight: 600;
   }
 }
