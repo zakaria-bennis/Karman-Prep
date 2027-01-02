@@ -505,6 +505,7 @@ describe("a workshop", () => {
     expect(w).toMatchObject({ what: "workshop", student: "Workshop: Commas", led: "Sam Hale" });
     await settleSession(w.bookingId, "held");
     expect(paid()).toMatchObject([{ tutor_id: "t2" }]);
+    expect(t.live_events[0].host_user_id).toBe("t2");
   });
 
   it("with nobody set to lead it is paid once somebody is", async () => {

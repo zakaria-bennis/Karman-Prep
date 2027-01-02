@@ -287,6 +287,9 @@ async function held(
         ends_at: r.end,
       });
       if (error && error.code !== TAKEN) throw new Error(error.message);
+      // whoever led it is who it says taught it
+      if (ledBy !== r.tutorId)
+        must(await d.from("live_events").update({ host_user_id: ledBy }).eq("id", r.id));
     }
   }
   if (r.kind === "class") {

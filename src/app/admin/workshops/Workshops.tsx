@@ -313,7 +313,7 @@ function Ahead({ event: e, hosts }: { event: AdminWorkshop; hosts: Host[] }) {
   );
 }
 
-/** Who taught one that is over: only they can say it was held, which pays them. Once they have, it stays. */
+/** Who taught one that is over: they are paid once Zoom shows it was held, or an admin says so. From then on it stays. */
 function TaughtBy({
   event: e,
   hosts,
@@ -327,7 +327,7 @@ function TaughtBy({
   const [host, setHost] = useState(e.hostId ?? "");
   const [done, setDone] = useState(false);
   const { busy, problem, press } = usePress();
-  if (held) return <p className={op.quote}>{e.hostName ?? "Its tutor"} said it was held.</p>;
+  if (held) return <p className={op.quote}>It was held.</p>;
   // someone who no longer teaches is still who it says
   const all =
     e.hostId && !hosts.some((h) => h.id === e.hostId)

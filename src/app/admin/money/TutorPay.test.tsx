@@ -31,13 +31,13 @@ it("lists a class with no pay, and why", async () => {
       name: "March",
       tutorId: "t",
       at: "2027-02-09T23:30:00Z",
-      why: "No attendance taken",
+      why: "Zoom hasn't shown it was held",
     },
   ];
   await page();
   expect(screen.getByText("Classes and workshops not in pay")).toBeInTheDocument();
   expect(screen.getByText("March")).toBeInTheDocument();
-  expect(screen.getByText("No attendance taken")).toBeInTheDocument();
+  expect(screen.getByText("Zoom hasn't shown it was held")).toBeInTheDocument();
   expect(screen.queryByText(/Classes are not in pay yet/)).toBeNull();
 });
 
@@ -121,13 +121,13 @@ it("lists a workshop with no pay by its topic, and why", async () => {
       name: "Workshop: Grammar",
       tutorId: "t",
       at: "2027-02-07T23:00:00Z",
-      why: "Nobody said it was held",
+      why: "Zoom hasn't shown it was held",
     },
   ];
   await page();
   expect(screen.getByText("Classes and workshops not in pay")).toBeInTheDocument();
   expect(screen.getByText("Workshop: Grammar")).toBeInTheDocument();
-  expect(screen.getByText("Nobody said it was held")).toBeInTheDocument();
+  expect(screen.getByText("Zoom hasn't shown it was held")).toBeInTheDocument();
 });
 
 it("says on held pay why the site held it", async () => {

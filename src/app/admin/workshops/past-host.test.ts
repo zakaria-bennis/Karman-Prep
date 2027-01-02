@@ -53,7 +53,7 @@ it("one that ended with nobody, then the wrong one, is paid to who taught it, an
   for (const other of [T1, null])
     expect(await set(other)).toEqual({
       ok: false,
-      error: "Its tutor said it was held, so who taught it can't change.",
+      error: "It was held, so who taught it can't change.",
     });
   expect(tables.live_events[0].host_user_id).toBe(T2);
   // the rest of it can still be saved

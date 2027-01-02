@@ -150,8 +150,8 @@ export default async function TutorPay({ now }: { now: number }) {
               )}
               {tutor.sessions.length === 0 ? (
                 <Empty title="No pay yet">
-                  A session shows here once its status has gone out, a class once its attendance is
-                  taken, and a workshop once its tutor says it was held.
+                  A session shows here once its status has gone out, and a class or workshop once
+                  Zoom shows it was held.
                 </Empty>
               ) : (
                 <Rows label={`${tutor.name}'s sessions`}>
@@ -191,8 +191,8 @@ export default async function TutorPay({ now }: { now: number }) {
 
       <p className={ui.note}>
         {d.needsApproval
-          ? "A session is ready once its status has gone to the parents, a class once its attendance is taken, and a workshop once its tutor says it was held. Nothing is paid until you approve it and the tutor presses Pay out."
-          : "A session can be paid out by its tutor once its status has gone to the parents, a class once its attendance is taken, and a workshop once its tutor says it was held."}{" "}
+          ? "A session is ready once its status has gone to the parents, and a class or workshop once Zoom shows it was held. Nothing is paid until you approve it and the tutor presses Pay out."
+          : "A session can be paid out by its tutor once its status has gone to the parents, and a class or workshop once Zoom shows it was held."}{" "}
         A new rate prices statuses sent, and classes and workshops that begin from then on.
       </p>
     </div>

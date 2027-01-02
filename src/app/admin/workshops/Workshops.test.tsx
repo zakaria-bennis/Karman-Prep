@@ -51,9 +51,9 @@ it("opens the one it was sent to, and saves who taught it", async () => {
   expect(h.refresh).toHaveBeenCalled();
 });
 
-it("keeps who taught it once they said it was held", () => {
+it("keeps who taught it once it was found held", () => {
   page({ hostId: "t1", hostName: "Ana" }, ["w1"]);
-  expect(screen.getByText("Ana said it was held.")).toBeInTheDocument();
+  expect(screen.getByText("It was held.")).toBeInTheDocument();
   expect(screen.queryByLabelText("Taught by")).toBeNull();
 });
 
