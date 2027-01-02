@@ -16,23 +16,59 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("@/lib/integrations/stripe/client", () => ({ stripe: {} }));
 
+import { PortalDataProvider } from "./portalData";
 import SkillPage, { type OpenSkill } from "./SkillPage";
 import { buildSkills } from "./skills72";
+import { SKILLS72 } from "@/lib/skills/ids72";
 
 const { name: domain, skills } = buildSkills({})["Math"][0];
 const skill: OpenSkill = { ...skills[0], domain };
 const upTo = (standing: Partial<OpenSkill>) =>
-  /Up to<\/small><b>.*?(\d+)<\/b>/.exec(
+  /Up to<\/small><b>.*?(\d+)</.exec(
     renderToStaticMarkup(<SkillPage skill={{ ...skill, ...standing }} drawn />)
   )?.[1];
 
-it.each([
-  [
-    "reads as Not started, as after a time trial that paid its first try",
-    { level: 0, tried: false },
-  ],
-  ["is In progress", { level: 0, tried: true }],
-  ["has a level", { level: 2, tried: true }],
-])("promises only the set's own coins for a skill that %s", (_, standing) => {
-  expect(upTo(standing)).toBe("120");
+it("promises the most a set can pay: eight hard right answers, the finish and the level up", () => {
+  expect(upTo({ level: 0, tried: false })).toBe("154");
+  expect(upTo({ level: 0, tried: true })).toBe("154");
+  // stronger skills pay less an answer, and Platinum has no level to gain
+  expect(upTo({ level: 2, tried: true })).toBe("140");
+  expect(upTo({ level: 4, tried: true })).toBe("66");
+});
+
+it("counts the multiplier in: a set at the top once paid 414 under a promise of 120", () => {
+  const html = renderToStaticMarkup(
+    <PortalDataProvider
+      data={
+        {
+          planId: "pro",
+          skills: {},
+          reinforce: [],
+          student: { sittings: [] },
+          rewards: { multiplier: { now: 3, top: 3, held: 1 } },
+        } as never
+      }
+    >
+      <SkillPage skill={{ ...skill, level: 0 }} drawn />
+    </PortalDataProvider>
+  );
+  expect(html).toMatch(/Up to<\/small><b>.*?462</);
+});
+
+it("a set half done says Keep going on the skill's page too", () => {
+  const draw = (begun: object) =>
+    renderToStaticMarkup(
+      <PortalDataProvider
+        data={
+          { planId: "pro", skills: {}, reinforce: [], begun, student: { sittings: [] } } as never
+        }
+      >
+        <SkillPage skill={skill} drawn />
+      </PortalDataProvider>
+    );
+  const id = SKILLS72.find((s) => s.name === skill.name)!.id;
+  expect(draw({})).toContain("Start skill set");
+  const half = draw({ [`set:${id}`]: { answered: 1, total: 8 } });
+  expect(half).toContain("Keep going");
+  expect(half).not.toContain("Start skill set");
 });

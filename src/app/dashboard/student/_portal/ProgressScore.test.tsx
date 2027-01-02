@@ -18,15 +18,19 @@ vi.mock("./ProgressSpans", () => ({ Spans: () => null }));
 vi.mock("./ProgressGraph", async (actual) => ({
   ...(await actual<typeof import("./ProgressGraph")>()),
   // the graph's spoken text for each day, as a list to read
-  Graph: ({ points, say }: { points: unknown[]; say: (i: number) => string }) => (
+  Graph: ({ points, say }: { points: { value: number }[]; say: (i: number) => string }) => (
     <ol data-testid="spoken">
-      {points.map((_, i) => (
-        <li key={i}>{say(i)}</li>
+      {points.map((p, i) => (
+        <li key={i} data-value={p.value}>
+          {say(i)}
+        </li>
       ))}
     </ol>
   ),
 }));
-vi.mock("./useDailyTen", () => ({ useDailyTen: () => ({ layer: null, start: vi.fn() }) }));
+vi.mock("./useDailyTen", () => ({
+  useDailyTen: () => ({ layer: null, start: vi.fn(), word: "Start Daily 10" }),
+}));
 vi.mock("./upgradeStore", () => ({ askUpgrade: vi.fn() }));
 
 import ProgressScore from "./ProgressScore";
@@ -48,14 +52,14 @@ const real = (exams: Student["exams"]): Student => ({
   })) as unknown as Student["log"],
 });
 
-const show = (student: Student) => {
+const show = (student: Student, wanted: string | null = null) => {
   m.student = student;
   return render(
     <ProgressScore
       student={"weeks3" as never}
       answered={150}
       free={false}
-      wanted={null}
+      wanted={wanted as never}
       onSpan={vi.fn()}
     />
   );
@@ -126,6 +130,24 @@ describe("the predicted score on a real account", () => {
     );
     expect(new Set(says.slice(10))).toEqual(new Set(["1240. Reading and Writing 610, Math 630."]));
     expect(screen.getByText(/all time|past/).textContent).toBe("+180 all time");
+  });
+
+  it("a span that opens between two exams draws from the score held then straight to the next", () => {
+    const exam = (day: number, total: number) => ({
+      day,
+      score: total,
+      rw: total / 2,
+      math: total / 2,
+    });
+    show(real([exam(2, 1000), exam(18, 1200)] as never), "7D");
+    const drawn = within(screen.getByTestId("spoken"))
+      .getAllByRole("listitem")
+      .map((li) => Number(li.dataset.value));
+    expect(drawn[0]).toBe(1000);
+    const steps = drawn.slice(1).map((v, k) => v - drawn[k]);
+    // no cliff from the held score up to the line of before
+    expect(Math.max(...steps)).toBeLessThan(60);
+    expect(drawn.at(-1)).toBe(1200);
   });
 
   it("one exam, with only a total: the waiting screen, no score", () => {

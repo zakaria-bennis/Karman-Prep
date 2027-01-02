@@ -3,6 +3,7 @@
 // Upgrade when tapped"). A Start button checks `isLocked` first (useDailyTen.tsx).
 import { useSyncExternalStore } from "react";
 import type { Locked } from "@/lib/portal/locks";
+import { dropSecondTap } from "./secondTap";
 
 let asked: Locked | null = null;
 const heard = new Set<() => void>();
@@ -10,11 +11,13 @@ const tell = () => heard.forEach((l) => l());
 
 export function askUpgrade(why: Locked) {
   asked = why;
+  dropSecondTap();
   tell();
 }
 
 export function closeUpgrade() {
   asked = null;
+  dropSecondTap();
   tell();
 }
 

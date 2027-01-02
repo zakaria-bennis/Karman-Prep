@@ -208,10 +208,34 @@ describe("a mistake set", { timeout: 30_000 }, () => {
     expect((await getUsage(STUDENT, undefined)).questionsAnswered).toBe(14);
   });
 
-  it("handed in with questions left blank, counts only what was answered", async () => {
+  it("is not handed in with questions left empty: it says how many, and goes on with every answer", async () => {
+    const view = await start();
+    keep(view, 4);
+    const ids = idsOf(view);
+    expect(await handIn(view, { [ids[0]]: "A" })).toMatchObject({
+      ok: false,
+      left: 6,
+      error: "6 questions are left. Answer them all to hand this in.",
+    });
+    expect(db.tables.quiz_run_responses.filter((r) => r.run_id === view.id)).toHaveLength(0);
+    const again = await start();
+    expect(again).toMatchObject({ id: view.id, completedAt: null });
+    expect(Object.keys(again.picked ?? {})).toHaveLength(4);
+    const done = await handIn(view, Object.fromEntries(ids.slice(4).map((id) => [id, "nothing"])));
+    expect(done.ok && done.value.result).toMatchObject({ total: 10, answered: 10 });
+  });
+
+  it("with a question no longer there to answer, counts only what was answered", async () => {
     const view = await start();
     const [first] = idsOf(view);
-    const done = await handIn(view, { [first]: "nothing" });
+    const run = db.tables.quiz_runs.find((r) => r.id === view.id) as Record<string, unknown>;
+    const whole = run.snapshots as object[];
+    // by its id alone, however a snapshot is kept
+    run.snapshots = whole.filter((s) => JSON.stringify(s).includes(`"${first}"`));
+    expect(run.snapshots).toHaveLength(1);
+    expect((await handIn(view, { [first]: "nothing" })).ok).toBe(true);
+    run.snapshots = whole;
+    const done = await actionResumeRun({ runId: view.id });
     if (!done.ok) throw new Error(done.error);
     expect(done.value.result).toMatchObject({ total: 10, answered: 1 });
     // its ending shows all ten

@@ -186,7 +186,7 @@
 
 /* a link to join, once it opens: the main action, in the logo's yellow (a saved spot above stays green:
    it marks a state, not an action) */
-a.join {
+.row a.join {
   background: var(--brand-go);
   color: var(--brand-on-go);
   text-decoration: none;

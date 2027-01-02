@@ -13,7 +13,7 @@ import KeptLight from "./KeptLight";
  *  no layout is there to say. */
 type Tone = "app" | "site" | "device";
 
-const NIGHT = `--sky:#16213c;--ink:#fff;--still:url(/places/clouds/still-night.webp)`;
+const NIGHT = `--sky:#16213c;--ink:#fff;--still:url(/places/clouds/still-night.webp);--veil:linear-gradient(270deg,rgb(13 19 40/.84),rgb(13 19 40/.74) 50%,transparent 88%)`;
 const logo = (tone: "dark" | "light") => {
   const { ink, shade, tip } = LOGO_TONES[tone];
   return `--kl-ink:${ink};--kl-shade:${shade};--kl-tip:${tip}`;
@@ -24,7 +24,7 @@ const CSS = `
 .sky{--sky:#a9c6da;--ink:#12203a;--still:url(/places/clouds/still-day.webp);position:fixed;inset:0;z-index:70;overflow-y:auto;box-sizing:border-box;padding:clamp(20px,3vw,40px) clamp(20px,4vw,56px);background:var(--sky);color:var(--ink);font:500 18px/1.5 SkySans,system-ui,sans-serif}
 :root.dark .sky[data-tone="app"]{${NIGHT}}
 @media (prefers-color-scheme:dark){.sky[data-tone="device"]{${NIGHT}}}
-.sky::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--still) center/cover no-repeat;transform:scaleX(-1)}
+.sky::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--veil,linear-gradient(transparent,transparent)),var(--still) center/cover no-repeat;transform:scaleX(-1)}
 .sky[data-tone="dark"]{${NIGHT}}
 .sky[data-tone="dark"] .k-logo{${logo("dark")}}
 .sky[data-tone="light"] .k-logo{${logo("light")}}

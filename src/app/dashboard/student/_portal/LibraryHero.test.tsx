@@ -57,9 +57,11 @@ beforeEach(() => {
 });
 
 it("starts the study plan's set in one press, as hard as the plan wants it", () => {
-  show();
-  expect(screen.getByText(/From your study plan, \d+ min/)).toBeInTheDocument();
-  expect(screen.getByText(/Needs practice, \d+ min/)).toBeInTheDocument();
+  const { container } = show();
+  const signs = [...container.querySelectorAll("[data-side]")].map((side) => side.textContent);
+  expect(signs.some((words) => /From your study plan, \d+ min/.test(words!))).toBe(true);
+  // nothing was ever answered here, so nobody can say it needs practice
+  expect(signs.some((words) => /Not started, \d+ min/.test(words!))).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Start Percentages" }));
   expect(play).toHaveBeenCalledWith(
     { kind: "set", skillId: planned.id, skill: "Percentages", aim: "easier" },

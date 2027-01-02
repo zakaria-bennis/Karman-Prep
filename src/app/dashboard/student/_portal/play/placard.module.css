@@ -452,3 +452,11 @@
     opacity: 0;
   }
 }
+
+/* the narrowest phones: the name stands clear of the cross */
+@media (max-width: 359px) {
+  .placard h2 {
+    padding-inline: 20px;
+    font-size: 32px;
+  }
+}

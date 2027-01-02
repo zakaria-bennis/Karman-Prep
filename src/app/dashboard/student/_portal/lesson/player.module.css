@@ -549,6 +549,19 @@
   }
 }
 
+/* a short screen has none to keep empty for what has not been said yet: the answers were cut in half over a blank
+   strip (found 2027-01-01) */
+@media (max-height: 620px) {
+  .said:empty {
+    min-height: 0;
+  }
+
+  .foot:has(> .said:empty) {
+    min-height: 0;
+    row-gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .layer {
     animation: none;

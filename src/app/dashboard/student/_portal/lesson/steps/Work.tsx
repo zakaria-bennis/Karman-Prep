@@ -7,8 +7,8 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { WorkStep } from "@/lib/lessons/steps";
 import { Figure } from "../figures/Figure";
 import { LessonText } from "../LessonText";
-import { mixed } from "../words";
-import { HOLD, SHAKE, feel, useLater, useNumberKeys, useSprings } from "./kit";
+import { scattered } from "../words";
+import { HOLD, SHAKE, feel, inWords, spoken, useLater, useNumberKeys, useSprings } from "./kit";
 import type { StepProps } from "./kit";
 import s from "./steps.module.css";
 
@@ -32,7 +32,7 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
     const line = step.lines[n];
     return line?.wrong ? [line.show, ...line.wrong] : [];
   }, [step.lines, n]);
-  const order = useMemo(() => mixed(choices.length, choices.join()), [choices]);
+  const order = useMemo(() => scattered(choices.length, choices.join()), [choices]);
 
   const next = () => {
     setOut([]);
@@ -52,10 +52,20 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
       foot.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
   }, [n, still]);
 
+  // the keyboard goes with the work: to the first of the next line's answers, whichever was pressed
+  const group = useRef<HTMLDivElement>(null);
+  const along = useRef(false);
+  useEffect(() => {
+    if (!asks || !along.current) return;
+    along.current = false;
+    group.current?.querySelector("button")?.focus({ preventScroll: true });
+  }, [n, asks]);
+
   const pick = (c: number) => {
     if (!asks || bad !== null || out.includes(c)) return;
     if (c === 0) {
       feel(true);
+      along.current = !!group.current?.contains(document.activeElement);
       say("");
       return next();
     }
@@ -104,7 +114,14 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
         })}
       </ol>
       {asks && (
-        <div className={s.options} data-short="" role="group" aria-label="The next line" key={n}>
+        <div
+          className={s.options}
+          data-short=""
+          role="group"
+          aria-label="The next line"
+          ref={group}
+          key={n}
+        >
           {order.map((c, i) => (
             <motion.button
               key={c}
@@ -113,6 +130,7 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
               layoutId={c === 0 ? `${id}${n}` : undefined}
               layout="position"
               data-tile={i + 1}
+              aria-label={spoken(choices[c])}
               data-state={c === bad ? "wrong" : out.includes(c) ? "out" : undefined}
               disabled={out.includes(c)}
               onClick={() => pick(c)}
@@ -128,6 +146,10 @@ export function Work({ step, right, wrong, say }: StepProps<WorkStep>) {
           ))}
         </div>
       )}
+      {/* for who listens: the line that is done, and what the next one is */}
+      <p className="sr-only" role="status">
+        {n > 0 && asks && bad === null && !out.length && `Right. Next: ${inWords(now.say)}`}
+      </p>
       <div ref={foot} />
     </>
   );

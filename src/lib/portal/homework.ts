@@ -25,7 +25,12 @@ import { getsReviewSets } from "./review-set-rules";
 import { studentSets } from "./review-sets";
 
 /** A piece of work on its day: days from today (0 today, less than 0 past), and where it opens. */
-export type RealWork = Work & { from: number; href: string | null };
+export type RealWork = Work & {
+  from: number;
+  href: string | null;
+  /** Done: the day it was done, in days from today. It can be before its due day. */
+  doneFrom?: number;
+};
 
 export interface RealHomework {
   work: RealWork[];
@@ -38,6 +43,8 @@ export interface RealHomework {
     /** A session one to one, booked or an outside tutor's own, drawn on the student's own clock: how long
      *  it is. A class has none. */
     minutes?: number;
+    /** When it ends. */
+    ends?: number;
   }[];
   dailyDone: boolean;
   challengeDone: boolean;
@@ -49,6 +56,8 @@ export interface RealHomework {
   examOpensOn: string | null;
   /** The week's three exams are used: when the next one opens (exam-hold.ts). */
   examOpens?: ExamOpens | null;
+  /** The exam (its stored form) that is started and not handed in: its clock runs (exam-hold.ts). */
+  examRuns?: number | null;
   /** The student's own study plan (src/lib/study-plan): no tutor sets this work. The day the next
    *  full-length exam is due (YYYY-MM-DD), which one it is (its stored form; null when it is not known
    *  or every exam is taken), and the names of the week's focus skills. */
@@ -117,6 +126,9 @@ export function workOf(
     ...(className ? { className } : {}),
     state,
     from,
+    ...(state === "done" && item.completedAt
+      ? { doneFrom: between(todayKey, dayKey(item.completedAt, zone)) }
+      : {}),
     // a mistake set, a Domain quiz and a time trial open over the page, never by a link
     ...(item.classWork
       ? { href: null, classWork: item.classWork }
@@ -132,10 +144,19 @@ export function workOf(
  * Open work a teacher or a tutor set, also on Today, with the day it is due in its line ("8 questions, due
  * Friday"). It is set days ahead, so on the day a student looks there is often nothing due: Today said
  * "Nothing due" while work waited. Work due today is there already. A school's missed work leads, then the
- * soonest due.
+ * soonest due. What was done today stays on Today too, whatever its day: done before its due day it was gone after a
+ * reload, and "Completed" never counted it (found 2027-01-01).
  */
-export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: string): RealWork[] {
-  return items
+export function waitingToday(
+  items: readonly StudentHomeworkItem[],
+  todayKey: string,
+  zone?: string
+): RealWork[] {
+  const done = items.flatMap((i) => {
+    const work = i.state === "done" && i.source !== "trial" ? workOf(i, todayKey, zone) : null;
+    return work && work.doneFrom === 0 && work.from !== 0 ? { ...work, from: 0, waits: true } : [];
+  });
+  const open = items
     .filter((i) => i.state === "open" && i.source !== "trial")
     .flatMap((i) => {
       const due = i.dueAt ? dayKey(i.dueAt) : i.dueOn;
@@ -155,6 +176,7 @@ export function waitingToday(items: readonly StudentHomeworkItem[], todayKey: st
           : [capital(dueWords(due, todayKey)), i.from].filter(Boolean).join(", "),
       };
     });
+  return [...open, ...done];
 }
 
 /** A sent review set as Homework shows it: Mixed work, due on the Friday of its week. */
@@ -182,8 +204,9 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Chicago",
 });
 
+/** Never none: no minutes means a class (homeworkData.ts), and one ended at once would stand as a long one. */
 const minutesOf = ({ start, end }: { start: string; end: string }) =>
-  Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+  Math.max(1, Math.round((Date.parse(end) - Date.parse(start)) / 60_000));
 
 /** An outside tutor's sessions with this student, as Homework shows them (tutor_own_sessions). */
 export const sessionsOf = (
@@ -197,6 +220,7 @@ export const sessionsOf = (
     at: Date.parse(s.start),
     joinUrl: s.join,
     minutes: minutesOf(s),
+    ends: Date.parse(s.end),
   }));
 
 /** What Homework reads for itself. Never rejects: a part that fails is told in `failed`. Started as soon
@@ -259,7 +283,7 @@ export function homeworkOf(
 
   const work = [
     ...items.map((i) => workOf(i, today, zone)),
-    ...waitingToday(items, today),
+    ...waitingToday(items, today, zone),
     // the curated review sets the tutor sent, due on the Friday of their week
     ...reviews.map((r) => reviewWorkOf(r, today)),
   ].filter((w): w is RealWork => w !== null);
@@ -270,23 +294,23 @@ export function homeworkOf(
       time: timeFormat.format(new Date(b.start)),
       at: Date.parse(b.start),
       joinUrl: b.joinUrl ?? null,
+      ends: Date.parse(b.end),
       // a Private student's hour is a session, never a class
       ...(b.kind === "private" ? { minutes: minutesOf(b) } : {}),
     }))
     .sort((a, b) => a.at - b.at);
-  // a cohort's nine weeks end on its SAT
-  const weekNow = cohort
-    ? Math.max(
-        1,
-        Math.min(COHORT_WEEKS, COHORT_WEEKS - Math.floor(between(today, cohort.sat_date) / 7))
-      )
+  // a cohort's nine weeks end on its SAT. Zero or less before the first one (the class that starts next week is in
+  // week 1, not 2), and past the SAT it counts no more: "Week 9 of 9" stood under "Your Cohort is over"
+  const running = cohort && cohort.sat_date >= today ? cohort : null;
+  const weekNow = running
+    ? COHORT_WEEKS - Math.floor(between(today, running.sat_date) / 7)
     : Math.floor(studentDays / 7) + 1;
   return {
     work,
     classes,
     ...done,
     weekNow,
-    weeks: cohort ? COHORT_WEEKS : null,
+    weeks: running ? COHORT_WEEKS : null,
     examOpensOn: held?.opensOn ?? null,
     failed,
   };

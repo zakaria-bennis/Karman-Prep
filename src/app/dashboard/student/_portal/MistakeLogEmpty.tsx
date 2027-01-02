@@ -63,11 +63,14 @@ export function LogEmpty({
     <div className={styles.none}>
       <h2>
         No {WHAT[shown]} {older ? "in your latest work" : WHEN[span]}
+        {/* there may be others: the subject or the activity chosen leaves them out */}
+        {sifted && " for what you picked"}
       </h2>
-      {next
-        ? button(SEE[next], () => onSpan(next))
-        : sifted
-          ? button("Show all subjects and activities", onEverything)
+      {next ? button(SEE[next], () => onSpan(next)) : null}
+      {sifted
+        ? button("Show all subjects and activities", onEverything)
+        : next
+          ? null
           : shown === "Bookmarks" &&
             last &&
             button(`Bookmark one from your last ${last.mode === "exam" ? "exam" : "set"}`, onLast)}

@@ -2,7 +2,8 @@ import { expect, it, vi } from "vitest";
 import type { TaskType } from "@/lib/study-plan/engine";
 import { withBegun, workOfTask } from "@/lib/study-plan/work";
 import { keyOf, startOf } from "./homeworkStart";
-import { stepTo, tasksLeft } from "./nextTask";
+import { minutesOf, stepTo, tasksLeft } from "./nextTask";
+import { taskMinutes } from "@/lib/study-plan/minutes";
 
 vi.mock("server-only", () => ({}));
 
@@ -38,6 +39,9 @@ it("leaves out what cannot be started: locked, done, or asking for questions Fre
   expect(names({ out: true, work: withBegun(waits, begun) })).toContain("Percentages");
   const free = { "set:m-percentages": { answered: 3, total: 8 } };
   expect(names({ out: true, work: withBegun(plan, free) })).not.toContain("Percentages");
+  // with questions left, one begun is open on Today as it is in the Library, also where the plan waits for Pro
+  expect(names({ work: waits })).not.toContain("Percentages");
+  expect(names({ work: withBegun(waits, free) })).toContain("Percentages");
   // a class's piece with nowhere to go yet
   const waiting = { ...plan[1], task: undefined, href: null };
   expect(names({ work: [waiting] })).toEqual(["Challenge", "Daily 10"]);
@@ -98,4 +102,28 @@ it("starts a Domain quiz and a section's time trial set as homework over the pag
     kind: "trial",
     scope: { kind: "section", section: "Math" },
   });
+});
+
+it("counts a piece as long as the Library, the plan and the emails do", () => {
+  // Today said "About 30 minutes" over a Challenge, a Daily 10 and two lessons that add up to 45
+  for (const w of plan) expect(minutesOf(w)).toBe(w.task && taskMinutes(w.task));
+  const day = tasksLeft({
+    dailyDone: false,
+    challengeDone: false,
+    work: [work("lesson", "rw-main-idea"), work("set", "m-percentages")],
+  });
+  expect(day.map((t) => t.minutes)).toEqual([5, 15, 10, 15]);
+});
+
+it("a skill a tutor set starts its set, and is known by that set when half done", () => {
+  const given = {
+    ...plan[1],
+    task: undefined,
+    href: "/dashboard/student?page=library&skill=m-percentages",
+  };
+  expect(startOf(given, true)).toMatchObject({ kind: "set", skillId: "m-percentages" });
+  expect(keyOf(startOf(given, true))).toBe("set:m-percentages");
+  // done, its link leads to what it gave
+  expect(startOf({ ...given, state: "done" }, true)).toBeNull();
+  expect(startOf({ ...given, href: "/learn/tests" }, true)).toBeNull();
 });

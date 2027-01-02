@@ -1,4 +1,4 @@
-import type { Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 // The portal fills the whole screen of a phone, under the status bar and round the home line, so
@@ -9,6 +9,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
 };
+
+/** As the portal's own page (app/dashboard/student/page.tsx): each page's name goes over it. */
+export const metadata: Metadata = { title: "Your portal" };
 
 export default function ShellLayout({ children }: { children: ReactNode }) {
   return children;

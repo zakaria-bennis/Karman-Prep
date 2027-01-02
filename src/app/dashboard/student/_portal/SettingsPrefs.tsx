@@ -64,17 +64,21 @@ export function Look({ dark, onDark }: PaneProps) {
 }
 
 const SHORTCUTS: readonly [string, string][] = [
-  ["Enter", "Check, then next"],
+  ["A B C D", "Pick an answer"],
+  ["X", "Cross out the answer in focus"],
+  ["Enter", "Submit, then next"],
   ["← →", "Back and next"],
-  ["C", "Calculator, when you type the answer"],
-  ["R", "Reference"],
-  ["X", "Cross out answers"],
-  ["H", "Highlighter"],
   ["P", "Pencil"],
   ["E", "Eraser"],
+  ["H", "Highlighter"],
+  ["C", "Calculator, when you type the answer"],
+  ["R", "Reference sheet"],
+  ["Esc", "Close a menu, then put the pencil away"],
   ["S", "Bookmark"],
+  ["⌘ or Ctrl Z", "Undo ink"],
+  ["⌘ or Ctrl Shift Z", "Redo ink"],
   ["+ −", "Text size"],
-  ["?", "This list"],
+  ["?", "The full list, in a quiz"],
 ];
 
 export function Quiz() {

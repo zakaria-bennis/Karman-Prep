@@ -56,7 +56,7 @@ export function takeDailyMix(who: string | null | undefined): Promise<MixResult>
   return read;
 }
 
-/** Forget the kept read (tests). */
+/** Forgets the kept read: answers were given since (usePlay.tsx). */
 export function forgetDailyMix(): void {
   held = null;
 }
