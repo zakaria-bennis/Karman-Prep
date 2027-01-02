@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
 import { accountEmail } from "@/lib/auth/account-email";
+import { becomeStudent } from "@/lib/parent/back-to-student";
 import { accountName } from "@/lib/moderation/names";
 import { clientAddress } from "@/lib/security/rate-limit";
 
@@ -65,6 +66,10 @@ export async function POST(req: NextRequest) {
     if (role === "tutor" && existing?.role !== "tutor") {
       return NextResponse.json({ error: "Tutor access requires approval" }, { status: 403 });
     }
+
+    // "I'm the student", said on this device for an account another device made a parent's: a student's again while
+    // nothing hangs on it, else it stays as it is.
+    if (role === "student" && existing?.role === "parent") await becomeStudent(userId);
 
     // Ignore an existing Clerk identity atomically, including concurrent
     // syncs or staff approval. Never demote or overwrite an existing role.

@@ -176,6 +176,11 @@
 .ks .rs-pill[data-bad] {
   box-shadow: inset 0 0 0 2.5px #c2452f;
 }
+.ks .rs-pill[data-bad]:focus-within {
+  box-shadow:
+    inset 0 0 0 2.5px #c2452f,
+    0 0 0 4px rgb(194 69 47 / 0.35);
+}
 .ks .rs-msg {
   margin: 0 0 0 22px;
   font-size: 14.5px;
@@ -199,6 +204,8 @@
 }
 .ks .rs-note {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere; /* the student's name in it can be one long word */
   font-size: 15.5px;
   font-weight: 600;
   line-height: 1.45;
@@ -253,7 +260,7 @@
 }
 .ks .rs-pick button:focus-visible,
 .ks .rs-back:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -306,7 +313,7 @@
   cursor: pointer;
 }
 .ks :is(.rs-dates, .rs-pay) label:has(input:focus-visible) {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 .ks .rs-dates b {
@@ -570,7 +577,7 @@
   text-underline-offset: 4px;
 }
 .ks .rs-change:focus-visible {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 .ks .rs-opening {

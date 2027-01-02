@@ -98,7 +98,8 @@ export async function sendMeEmail(input: unknown): Promise<Done> {
       if (error) throw new Error(error.message);
       const to = (data as { email: string | null } | null)?.email;
       if (!to) return { ok: false, error: "Your account has no email address." };
-      if (!(await sendMail(to, sampleOf(id).mail)))
+      // one that advertises may always be seen by whoever decides about it
+      if (!(await sendMail(to, { ...sampleOf(id).mail, offer: undefined })))
         return { ok: false, error: "Email is not set up here, so nothing was sent." };
       return { ok: true, message: `Sent to ${to}.` };
     },

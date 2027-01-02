@@ -23,7 +23,7 @@ vi.mock("@/lib/school/db", async () => {
     }),
   };
 });
-import { remove, removeFilesOfTutor } from "./store";
+import { listApplications, remove, removeFilesOfTutor } from "./store";
 
 const by = (op: FakeOp, column: string) => op.filters.some((f) => f[1] === column);
 
@@ -57,4 +57,11 @@ it("a file that did not go is said, and so is one storage left without an error"
   // and the row stays, so it can be tried again
   await expect(remove("a1")).rejects.toThrow(/still there/);
   expect(t.ops.some((o) => o.action === "delete")).toBe(false);
+});
+
+it("lists every application, past the database's own limit of a thousand", async () => {
+  const all = Array.from({ length: 1300 }, (_, i) => ({ id: `a${i}` }));
+  let page = 0;
+  t.answer = () => ({ data: all.slice(page * 1000, ++page * 1000), count: all.length });
+  expect(await listApplications()).toHaveLength(1300);
 });

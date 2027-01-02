@@ -7,6 +7,9 @@ import type { RunForm, RunRecord } from "@/lib/assembler/run-types";
 import type { PlayForm } from "@/lib/play/types";
 import { currentSkillId } from "@/lib/skills/ids72";
 
+/** How many the level check asks, for one that is not made ready yet. */
+const LEVEL_CHECK_QUESTIONS = 22;
+
 /** How far into it they are. */
 export type Begun = {
   answered: number;
@@ -60,8 +63,10 @@ function keyOf(r: OpenRunRow, today: string): string | null {
 }
 
 /** `rows` newest first: the newest open run of a kind is the one Start opens. One made ready ahead of
- *  its press holds no answers, so it is not something the student began. */
-export function begunOf(rows: readonly OpenRunRow[], today: string): BegunMap {
+ *  its press holds no answers, so it is not something the student began. Only the level check is told of all the
+ *  same while there is no score yet (`unscored`), made ready or not: it was offered once, at the end of the questions
+ *  after the sign-up, and whoever closed the page before that found no way to it again. */
+export function begunOf(rows: readonly OpenRunRow[], today: string, unscored = false): BegunMap {
   const out: Record<string, Begun> = {};
   const seen = new Set<string>();
   for (const r of rows) {
@@ -80,9 +85,12 @@ export function begunOf(rows: readonly OpenRunRow[], today: string): BegunMap {
     };
     // a mistake set with every answer in still waits to be handed in, until one of them is graded
     const waits = isMistakeSet(run) && !r.quiz_run_responses?.length;
-    if (answered === 0 || (answered >= total && !waits)) continue;
+    const offered = unscored && key === "level-check" && total > 0;
+    if ((answered === 0 && !offered) || (answered >= total && !waits)) continue;
     const finishes = mayFinish(run, answered);
     out[key] = { answered, total, ...(finishes ? { finishes: true as const } : {}) };
   }
+  if (unscored && !seen.has("level-check"))
+    out["level-check"] = { answered: 0, total: LEVEL_CHECK_QUESTIONS };
   return out;
 }

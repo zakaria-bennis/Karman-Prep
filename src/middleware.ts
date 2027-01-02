@@ -194,9 +194,29 @@ export const karmanAuth = async (auth: ClerkMiddlewareAuth, request: NextRequest
   if (isPublicRoute(request)) {
     return NextResponse.next();
   }
+  return (await openPageSignedOut(auth, request)) ?? (await guarded(auth));
+};
+
+const guarded = async (auth: ClerkMiddlewareAuth) => {
   await auth.protect();
   return NextResponse.next();
 };
+
+/** A page still open after its sign-in ended (signed out in another tab, or run out) asks for more by itself, and
+ *  Clerk answers anything that is not a whole page with "not found": the open page turned into "This page does not
+ *  exist". It is sent to sign in instead, and back to where it was after. Nothing is let through here; an address
+ *  under /api keeps Clerk's own answer. */
+async function openPageSignedOut(auth: ClerkMiddlewareAuth, request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const action = request.headers.has("next-action");
+  const more = request.method === "GET" && request.headers.get("sec-fetch-dest") === "empty";
+  if ((!action && !more) || /^\/(api|trpc)(\/|$)/.test(pathname)) return null;
+  if ((await auth()).userId) return null;
+  const to = `${ROUTES.signIn}?redirect_url=${encodeURIComponent(pathname + search)}`;
+  return action
+    ? new NextResponse(null, { status: 401, headers: { "x-action-redirect": `${to};push` } })
+    : NextResponse.redirect(new URL(to, request.url), 307);
+}
 
 /** Real middleware — Clerk auth + maintenance gate. */
 /** Only karmanprep.com may present a Clerk session in production (Clerk's production guide:
@@ -205,10 +225,26 @@ export const karmanAuth = async (auth: ClerkMiddlewareAuth, request: NextRequest
 const AUTHORIZED_PARTIES =
   process.env.NODE_ENV === "production" ? ["https://karmanprep.com"] : undefined;
 
-const realMiddleware = clerkMiddleware(karmanAuth, {
+const withClerk = clerkMiddleware(karmanAuth, {
   ...KARMAN_AUTH_ROUTES,
   authorizedParties: AUTHORIZED_PARTIES,
 });
+
+/** Clerk's word of who is signed in, carried back from its own address in a cookie and meant to be read once. Clerk
+ *  never takes it away: it was read again on every page after, and the next person at a shared computer, signed in
+ *  with the right password, was signed out again by what it said of the one before. So it goes once it was read. */
+const READ_ONCE = ["__clerk_handshake", "__clerk_handshake_nonce"];
+
+async function realMiddleware(request: NextRequest, event: NextFetchEvent) {
+  const answer = await withClerk(request, event);
+  for (const name of READ_ONCE)
+    if (request.cookies.has(name)) {
+      const gone = `${name}=; Path=/; Max-Age=0`;
+      answer?.headers.append("set-cookie", gone);
+      answer?.headers.append("set-cookie", `${gone}; Domain=${request.nextUrl.hostname}`);
+    }
+  return answer;
+}
 
 /** After launch: one address (www goes to karmanprep.com), the retired coming-soon page goes home,
  *  marketing pages skip Clerk, and so does an address the app surely does not have, so a signed-out

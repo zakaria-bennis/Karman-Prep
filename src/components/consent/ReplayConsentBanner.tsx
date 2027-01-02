@@ -28,7 +28,7 @@
 // ============================================================
 
 import { Fox } from "@/components/portal/Fox";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { POSTHOG, onPublicPages } from "@/lib/posthog/rules";
 import { usePathname } from "next/navigation";
 import "./consent.css";
@@ -55,6 +55,8 @@ const NO_CARD = [
   "/onboarding",
   "/reserve",
   "/call",
+  // one screen with its message box at the foot, where the card would lie
+  "/contact",
   "/private-tutoring/start",
   "/auth",
   "/join",
@@ -96,6 +98,9 @@ function openingSeen(): boolean {
   return window.scrollY >= far || room < far;
 }
 
+/** Tells this browser's other tabs that the card was answered; the answer itself is the server's cookie. */
+const ANSWERED = "karman:consent-answered";
+
 interface Props {
   /** Whether the banner should render. Server-rendered to avoid
    *  a flash of the banner for visitors who don't need it. */
@@ -110,6 +115,8 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
   const [submitting, setSubmitting] = useState(false);
   const [seen, setSeen] = useState(openingSeen);
   const pathname = usePathname();
+  /** Where the keyboard was before it came to the card: it goes back there once the card is answered. */
+  const before = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!show || seen) return;
@@ -127,9 +134,34 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     };
   }, [show, seen]);
 
+  // answered in another tab: it goes here too
+  useEffect(() => {
+    const other = (e: StorageEvent) => {
+      if (e.key === ANSWERED) setDismissed(true);
+    };
+    window.addEventListener("storage", other);
+    return () => window.removeEventListener("storage", other);
+  }, []);
+
+  // the card lies over the foot of the screen: whatever the keyboard goes to stops above it
+  const cardRef = useRef<HTMLDivElement>(null);
+  const standing = show && seen && !dismissed && !cardHiddenOn(pathname);
+  useEffect(() => {
+    if (!standing || !cardRef.current) return;
+    const page = document.documentElement.style;
+    page.scrollPaddingBottom = `${cardRef.current.offsetHeight + 24}px`;
+    // and what it went to before the card came is moved out from under it (site/live/in-sight.ts)
+    dispatchEvent(new Event("karman:covered"));
+    return () => {
+      page.scrollPaddingBottom = "";
+    };
+  }, [standing]);
+
   if (!show || !seen || dismissed || cardHiddenOn(pathname)) return null;
 
   async function submit(choice: "yes" | "no") {
+    // pressed with the keyboard: the buttons are switched off as it saves, which drops the place on the page
+    const byKeys = !!document.activeElement?.matches(".kc :focus-visible");
     setSubmitting(true);
     try {
       const res = await fetch("/api/consent", {
@@ -149,9 +181,20 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
     }
     // Our own visit counter (src/components/analytics) starts now if they allowed it.
     window.dispatchEvent(new Event("karman:consent"));
+    try {
+      window.localStorage.setItem(ANSWERED, String(Date.now()));
+    } catch {
+      // storage refused: the other tabs show the answer after a reload
+    }
     // The cookie takes its bite and the card drops away; reduced motion skips straight to gone.
     setLeaving(true);
-    setTimeout(() => setDismissed(true), prefersStill() ? 0 : 380);
+    setTimeout(
+      () => {
+        if (byKeys) before.current?.focus({ preventScroll: true });
+        setDismissed(true);
+      },
+      prefersStill() ? 0 : 380
+    );
   }
 
   return (
@@ -160,6 +203,11 @@ export default function ReplayConsentBanner({ show, privacyHref = "/cookies" }: 
       aria-labelledby="replay-consent-title"
       aria-describedby="replay-consent-body"
       className="kc"
+      ref={cardRef}
+      onFocus={(e) => {
+        const from = e.relatedTarget;
+        if (from instanceof HTMLElement && !e.currentTarget.contains(from)) before.current = from;
+      }}
       data-leaving={leaving ? "" : undefined}
     >
       <div className="kc-top">

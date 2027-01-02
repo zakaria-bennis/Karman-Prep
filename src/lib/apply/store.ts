@@ -2,6 +2,7 @@ import "server-only";
 // Applications to teach: the row, and the resume and video in the private bucket. The files never pass
 // through our server: the browser sends each one straight to storage with a link made here, good for one
 // place only. Migration: 20261224090100_tutor_applications.sql.
+import { readAllCounted } from "@/lib/db/read-all";
 import { exactly } from "@/lib/db/exact-email";
 import { wouldWipe } from "@/lib/admin/changed";
 import { untypedAdmin } from "@/lib/school/db";
@@ -120,14 +121,18 @@ export async function submit(
 
 /* ---------- the admin's side: every caller has checked the role ---------- */
 
+/** Every application, the newest first: the page counts its tabs from this list, so it is never cut short. */
 export async function listApplications(): Promise<Application[]> {
-  const { data, error } = await untypedAdmin()
-    .from(TABLE)
-    .select(COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  if (error) throw new Error(`applications: ${error.message}`);
-  return (data ?? []) as Application[];
+  const db = untypedAdmin();
+  return readAllCounted<Application>((from, to, count) =>
+    db
+      .from(TABLE)
+      .select(COLUMNS, count)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to)
+      .returns<Application[]>()
+  );
 }
 
 export async function getApplication(id: string): Promise<Application | null> {

@@ -5,7 +5,13 @@ const parent = vi.hoisted(() => vi.fn(async () => {}));
 const student = vi.hoisted(() => vi.fn(async () => {}));
 const sessions = vi.hoisted(() => vi.fn(async () => {}));
 const updates = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/lib/mail/stops", () => ({ stopUpdates: updates }));
+const resume = vi.hoisted(() => vi.fn(async () => {}));
+const stopped = vi.hoisted(() => vi.fn(async (): Promise<"all" | string[]> => []));
+vi.mock("@/lib/mail/stops", () => ({
+  stopUpdates: updates,
+  resumeUpdates: resume,
+  stoppedBy: stopped,
+}));
 vi.mock("@/lib/session-reminders/settings", () => ({ stopSessionReminders: sessions }));
 vi.mock("@/lib/parent/daily-email-settings", () => ({ saveDailyEmailChoice: parent }));
 vi.mock("@/lib/student-email/settings", () => ({ stopStudentEmail: student }));
@@ -71,6 +77,33 @@ it("gives mail apps their own unsubscribe button", () => {
 
 it("one link stops every progress email", async () => {
   const done = await post(link("updates"));
-  expect(await done.text()).toContain("booked sessions");
+  expect(await done.text()).toContain("payments, sessions");
   expect(updates).toHaveBeenCalledWith(ID);
+});
+
+it("says the progress emails are off already, and turns them back on", async () => {
+  expect(await (await GET(new Request(link("updates")))).text()).toContain(
+    "Stop news and reminders?"
+  );
+  stopped.mockResolvedValueOnce("all");
+  const page = await (await GET(new Request(link("updates")))).text();
+  expect(page).toContain("News and reminders are off");
+  expect(page).toContain("Turn them back on");
+  const back = await POST(
+    new Request(link("updates"), { method: "POST", body: new URLSearchParams({ on: "1" }) })
+  );
+  expect(await back.text()).toContain("back on");
+  expect(resume).toHaveBeenCalledWith(ID);
+  expect(updates).not.toHaveBeenCalled();
+});
+
+it("a mail app's own button stops them, whatever it posts", async () => {
+  await POST(
+    new Request(link("updates"), {
+      method: "POST",
+      body: new URLSearchParams({ "List-Unsubscribe": "One-Click" }),
+    })
+  );
+  expect(updates).toHaveBeenCalledWith(ID);
+  expect(resume).not.toHaveBeenCalled();
 });

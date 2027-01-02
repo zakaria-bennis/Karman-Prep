@@ -30,6 +30,7 @@ let waiting: ((clerk: WhoClerk) => void)[] = [];
 /** Clerk's answer (or NOBODY). Called from an effect, never while a page draws. */
 export function tellWho(next: Who) {
   now = next;
+  if (next.isLoaded) window.karmanWhose?.(next.user?.id ?? null);
   if (next.clerk) {
     const clerk = next.clerk;
     const asked = waiting;
