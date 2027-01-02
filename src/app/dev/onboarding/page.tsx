@@ -15,10 +15,13 @@ import OnboardingClient from "@/app/onboarding/OnboardingClient";
 import { centralDay } from "@/lib/dates/test-day";
 import { upcomingSatDates } from "@/lib/dates/upcoming-sat-dates";
 import { section } from "@/lib/marketing/site-copy";
+import { PhoneKeys } from "@/components/auth/PhoneKeys";
 import "@/app/(site)/site-styles";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/class-wheel.css";
 import "@/app/onboarding/account.css";
+import "@/app/onboarding/phone.css";
+import "@/app/onboarding/wide.css";
 
 export const metadata: Metadata = {
   title: "Plan-finder, signed out (dev)",
@@ -36,6 +39,7 @@ export default async function OnboardingDevPage({
   const now = Date.now();
   return (
     <SitePage kind="lit" bare noTheme drive="steps" className={litFonts}>
+      <PhoneKeys />
       <OnboardingClient
         satDates={upcomingSatDates([], now)}
         signedIn={false}

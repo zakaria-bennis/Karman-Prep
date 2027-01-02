@@ -1,0 +1,113 @@
+/* The sign-in and Get started pages on an iPad, a laptop and a large screen: sizes and room only. The look is
+   cabin.css and cabin-fields.css; a phone has phone.css. */
+@media (min-width: 641px) {
+  /* every pill on one line with the next: Clerk's card stands a pixel up and to the left of ours */
+  .ks .cb .cl-card {
+    margin: 0;
+  }
+  /* the places for a word about waiting keep no room while they are empty */
+  .ks .cb .cb-form > :is(.cb-late, .cb-in-line, .cb-sr):empty {
+    position: absolute;
+  }
+  /* "or" in the middle between the pills above it and the one under it */
+  .ks .cb:not([data-email]) :is(.cl-signIn-start, .cl-signUp-start) .cl-dividerRow {
+    margin-bottom: 9px;
+  }
+
+  /* the small ways on are as tall as a finger, in the same room */
+  .ks .cb :is(.cl-formResendCodeLink, .cl-formFieldAction, .cl-backRow a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-block: -11px;
+  }
+  .ks .cb .cl-backRow a {
+    min-width: 88px;
+    margin-block: 0;
+  }
+  .ks .cb .cl-identityPreviewEditButton {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -14px -14px -14px -12px;
+  }
+  .ks .cb .cb-agree a {
+    padding-block: 13px;
+  }
+
+  /* the password's name stands in its field: said once. "Forgot password?" keeps its place at the right */
+  .ks .cb .cl-formFieldLabelRow:has(> .cl-formFieldAction) {
+    justify-content: flex-end;
+  }
+  .ks .cb .cl-formFieldLabelRow:has(> .cl-formFieldAction) > .cl-formFieldLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* the other ways in, one under the other, the same distance apart and in the same letters */
+  .ks .cb .cl-alternativeMethods {
+    gap: 11px;
+  }
+  .ks .cb .cl-alternativeMethodsBlockButtonText {
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .ks .cb .cl-alternativeMethodsBlockButtonArrow {
+    display: none;
+  }
+}
+
+/* a window lying down: the words stand beside the picture */
+@media (min-width: 760px) and (orientation: landscape) {
+  /* a later step (a password, a code) has its own title in the middle: the hello stands over it, and needs no
+     room kept for a third line */
+  .ks.lit .cb:has(.cl-card:not(.cl-signIn-start, .cl-signUp-start)) .cb-hello {
+    min-height: 0;
+    margin-bottom: 4px;
+    font-size: 38px;
+    line-height: 1.14;
+    text-align: center;
+  }
+  /* the keyboard is on the screen: the hello has been read, and the field and its button need the room */
+  html[data-keys] .ks.lit .cb .cb-hello {
+    min-height: 0;
+  }
+  /* so do the password's rules: two beside each other, and none while the email is being put right */
+  html[data-keys] .ks .cb .cb-pw:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  html[data-keys] .ks .cb .cb-pw li:first-child {
+    grid-column: 1 / -1;
+  }
+  html[data-keys] .ks .cb:has(.cl-formField__emailAddress input:focus) .cb-pw {
+    display: none;
+  }
+}
+/* a low window: the password's rules two beside each other, so the small print is still on the screen */
+@media (min-width: 760px) and (max-height: 760px) and (orientation: landscape) {
+  .ks .cb .cb-pw:not([hidden]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ks .cb .cb-pw li:first-child {
+    grid-column: 1 / -1;
+  }
+}
+/* a low window: five ways in and the way to the other page, all in one look */
+@media (min-width: 760px) and (max-height: 760px) and (orientation: landscape) {
+  .ks.lit .cb:has(.cl-alternativeMethods) .cb-hello {
+    font-size: 30px;
+  }
+  .ks .cb:has(.cl-alternativeMethods) .cb-in {
+    gap: 8px;
+  }
+  .ks .cb:has(.cl-alternativeMethods) :is(.cl-main, .cl-alternativeMethods, .cl-socialButtons) {
+    gap: 9px;
+  }
+}

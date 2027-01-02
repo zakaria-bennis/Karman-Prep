@@ -4,6 +4,7 @@ import "@/app/(site)/site-styles";
 import "./cabin.css";
 import "./cabin-fields.css";
 import "./phone.css";
+import "./wide.css";
 import { PhoneKeys } from "@/components/auth/PhoneKeys";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {

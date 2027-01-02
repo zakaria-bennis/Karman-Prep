@@ -82,95 +82,99 @@ export default function PayOffer({
           </a>
         </header>
 
-        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-title">
-          <h1 id="pay-title">
-            {plan} for {name}
-          </h1>
-          <ul className={styles.includes}>
-            {includes.map((line) => (
-              <li key={line}>
-                {TICK}
-                {line}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
-          <h2 id="pay-guarantee">Guarantee</h2>
-          <p className={styles.promise}>{guarantee.line}</p>
-          <p>{guarantee.remedy}</p>
-          <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
-            What it asks for
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
-            </svg>
-          </a>
-        </section>
-
-        <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
-          <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
-          <fieldset className={`${lib.pager} ${styles.terms}`}>
-            <legend className={styles.unseen}>How to pay</legend>
-            {terms.map((t) => (
-              <label key={t.term} data-on={t.term === term || undefined}>
-                <input
-                  type="radio"
-                  name="term"
-                  form="pay"
-                  value={t.term}
-                  checked={t.term === term}
-                  onChange={() => setTerm(t.term)}
-                />
-                {t.term === term && (
-                  <motion.span
-                    layoutId="pay-term"
-                    className={lib.lens}
-                    transition={
-                      still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
-                    }
-                  />
-                )}
-                <span>{t.label}</span>
-              </label>
-            ))}
-          </fieldset>
-          <div className={styles.price} aria-live="polite">
-            <p>
-              <b>{pick.price}</b> {pick.unit}
-            </p>
-            <p>
-              <BilledNote t={pick} unseen={styles.unseen} />
-            </p>
-          </div>
-          {free ? (
-            <ol className={styles.steps}>
-              {steps.map((s) => (
-                <li key={s.when}>
-                  <b>{s.when}</b>
-                  <span>{s.what}</span>
+        <div className={styles.what}>
+          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-title">
+            <h1 id="pay-title">
+              {plan} for {name}
+            </h1>
+            <ul className={styles.includes}>
+              {includes.map((line) => (
+                <li key={line}>
+                  {TICK}
+                  {line}
                 </li>
               ))}
-            </ol>
-          ) : (
-            <p>{pick.more}</p>
-          )}
-        </section>
+            </ul>
+          </section>
 
-        <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
-          <input type="hidden" name="token" value={token} />
-          <p>
-            <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
-          </p>
-          <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
-            {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
-          </button>
-          {problem && (
-            <p className={styles.problem} role="alert">
-              {problem.say}
+          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-guarantee">
+            <h2 id="pay-guarantee">Guarantee</h2>
+            <p className={styles.promise}>{guarantee.line}</p>
+            <p>{guarantee.remedy}</p>
+            <a className={styles.link} href={guarantee.href} target="_blank" rel="noreferrer">
+              What it asks for
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+              </svg>
+            </a>
+          </section>
+        </div>
+
+        <div className={styles.cost}>
+          <section className={`${glass} ${styles.piece}`} aria-labelledby="pay-price">
+            <h2 id="pay-price">{free ? `${PRO_TRIAL.days} days free` : "Price"}</h2>
+            <fieldset className={`${lib.pager} ${styles.terms}`}>
+              <legend className={styles.unseen}>How to pay</legend>
+              {terms.map((t) => (
+                <label key={t.term} data-on={t.term === term || undefined}>
+                  <input
+                    type="radio"
+                    name="term"
+                    form="pay"
+                    value={t.term}
+                    checked={t.term === term}
+                    onChange={() => setTerm(t.term)}
+                  />
+                  {t.term === term && (
+                    <motion.span
+                      layoutId="pay-term"
+                      className={lib.lens}
+                      transition={
+                        still ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 34 }
+                      }
+                    />
+                  )}
+                  <span>{t.label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <div className={styles.price} aria-live="polite">
+              <p>
+                <b>{pick.price}</b> {pick.unit}
+              </p>
+              <p>
+                <BilledNote t={pick} unseen={styles.unseen} />
+              </p>
+            </div>
+            {free ? (
+              <ol className={styles.steps}>
+                {steps.map((s) => (
+                  <li key={s.when}>
+                    <b>{s.when}</b>
+                    <span>{s.what}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p>{pick.more}</p>
+            )}
+          </section>
+
+          <form id="pay" action={pay} className={`${glass} ${styles.bar}`}>
+            <input type="hidden" name="token" value={token} />
+            <p>
+              <b>{free ? "$0" : formatPrice(pick.due)}</b> {TRIAL_WORDS.today}
             </p>
-          )}
-        </form>
+            <button type="submit" className={kit.go} aria-busy={busy || undefined} disabled={busy}>
+              {free ? "Start the free trial" : `Pay ${formatPrice(pick.due)}`}
+            </button>
+            {problem && (
+              <p className={styles.problem} role="alert">
+                {problem.say}
+              </p>
+            )}
+          </form>
+        </div>
 
         <footer className={styles.legal}>
           {legal.map((l) => (

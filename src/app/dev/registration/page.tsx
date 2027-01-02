@@ -16,6 +16,7 @@ import RegistrationFlight from "@/components/site/reserve/RegistrationFlight";
 import "@/app/(site)/site-styles";
 import "@/app/onboarding/intake.css";
 import "@/app/onboarding/seat-entry.css";
+import "@/app/onboarding/wide.css";
 import { placementDue } from "@/lib/exams/placement-due";
 import { MARCH_PROGRAM, NEXT_PROGRAMS } from "@/lib/marketing/offer";
 import { opensOn } from "@/lib/plans/cohort-opening";

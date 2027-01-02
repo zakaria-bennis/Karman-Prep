@@ -1,6 +1,6 @@
 /*
- * The parent's payment page (PayOffer.tsx): one column of the portal's glass over the live landscape, at a
- * phone's width first. DESIGN.md: type 13, 16 and 20, the serif for the page's name, the promise and the
+ * The parent's payment page (PayOffer.tsx): the portal's glass over the live landscape, at a
+ * phone's width first: one column, and two side by side from 840. DESIGN.md: type 13, 16 and 20, the serif for the page's name, the promise and the
  * price; spacing 4 to 40; the button is the kit's own.
  */
 .page {
@@ -53,6 +53,12 @@
   padding: 24px;
 }
 
+/* what it is, and what it costs: two columns on a wide screen (below), one under the other before that */
+.what,
+.cost {
+  display: contents;
+}
+
 /* the three pieces come up one after another. Drawn by the stylesheet, not by a script: the offer is
    there to read before the page's scripts are, and without them */
 @media (prefers-reduced-motion: no-preference) {
@@ -60,11 +66,11 @@
     animation: pay-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  .piece:nth-of-type(2) {
+  .what .piece + .piece {
     animation-delay: 0.07s;
   }
 
-  .piece:nth-of-type(3) {
+  .cost .piece {
     animation-delay: 0.14s;
   }
 }
@@ -282,8 +288,79 @@
   }
 }
 
+/* an iPad held upright: one column, as wide as the screen's margins allow, so the price comes up */
 @media (min-width: 700px) {
+  .page {
+    width: min(680px, 100% - 48px);
+  }
+
   .piece {
-    padding: 32px;
+    padding: 28px;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 839px) {
+  .includes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 24px;
+  }
+}
+
+/* from here two columns with one top: what it is on the left, what it costs and the button on the right, all in
+   one look */
+@media (min-width: 840px) {
+  .page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    column-gap: 16px;
+    width: min(1040px, 100% - 48px);
+  }
+
+  .head,
+  .legal {
+    grid-column: 1 / -1;
+  }
+
+  .what,
+  .cost {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+  }
+}
+
+/* a low window: a laptop with its browser bars, an iPad on its side */
+@media (min-width: 840px) and (max-height: 840px) {
+  .page {
+    padding-block: 8px;
+  }
+
+  .head {
+    padding: 0;
+  }
+
+  .piece {
+    gap: 12px;
+    padding: 20px 24px;
+  }
+
+  .piece h1 {
+    font-size: 30px;
+  }
+
+  .includes {
+    gap: 8px;
+  }
+
+  .promise {
+    font-size: 24px;
+  }
+
+  .price b {
+    font-size: 48px;
+  }
+
+  .steps li {
+    padding: 9px 0;
   }
 }
