@@ -64,6 +64,9 @@ async function takeModule(page: Page, title: string, size: number, blank: number
       // only one answer area is left, so an answer never lands on the question that is leaving
       await expect(choices.or(typed)).toHaveCount(1, { timeout: 30_000 });
       await expect(choices.or(typed)).toBeVisible({ timeout: 30_000 });
+      // looked at, as a person does: Next in the first 0.4 s of a question is a double tap, and is dropped on
+      // purpose so that none is skipped unseen (PrimaryAction.tsx)
+      await page.waitForTimeout(500);
       if (n !== blank) {
         if (await choices.isVisible())
           await press(page, choices.getByRole("radio").first(), `question ${n + 1}'s first answer`);
