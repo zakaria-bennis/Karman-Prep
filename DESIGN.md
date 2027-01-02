@@ -301,8 +301,8 @@ The marketing pages (`src/app/(site)/`, styles in `src/app/(site)/styles/`) keep
 painting; this section records it as the code has it. **The home page layout, the top bar and the
 background are being redesigned (PR 413, PR 403): record, do not restyle.**
 
-- **Accent:** `--go` on `.ks.lit` (`painted.css`): `#2449b8` by day, gold `#e7cf9a` at night
-  (`relit.css`). Gold, never orange (founder, 2026-11-25).
+- **Accent:** the same yellow as the portals, `--brand-go-light` by day and `--brand-go-dark` at night
+  (section 2).
 - **Hero button, one per page, on the painting:** `.ks.lit .btn` (`painted.css`, about line 415). 70 tall,
   padding `0 32px 0 38px`, fully round, `--go` fill, cream words, 700 at `clamp(20px, 1.6vw, 23px)`.
   Founder pick 2026-11-10: it keeps its size and fill. Its light ring plays once when the page arrives and
