@@ -64,7 +64,8 @@ export const SCREENS = [
   parent("Home", "/dashboard/parent"),
   parent("Progress", "/dashboard/parent?page=progress"),
   parent("Guarantee", "/dashboard/parent?page=guarantee"),
-  parent("Schedule", "/dashboard/parent?page=schedule"),
+  // their child has classes; the other parent's has none, and their Schedule is Home
+  by("parent", "dev_seed_parent_maya")("Schedule", "/dashboard/parent?page=schedule"),
   parent("Chat", "/dashboard/parent?page=chat"),
   parent("Account", "/dashboard/parent?page=account"),
   tutor("Today", "/tutor"),
