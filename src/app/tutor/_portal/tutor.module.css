@@ -85,7 +85,7 @@
   backdrop-filter: var(--frost);
 }
 
-.headEnd > span {
+.headEnd > span:not(:has(button, input)) {
   background-image: linear-gradient(var(--glass), var(--glass));
   -webkit-backdrop-filter: var(--frost);
   backdrop-filter: var(--frost);

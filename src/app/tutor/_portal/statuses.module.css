@@ -513,36 +513,6 @@ textarea.words:read-only {
   }
 }
 
-/* ---- an outside tutor's list on a wide screen (OwnStatuses.tsx): what to send beside what is done, so how each
-   stands is near its name; one alone runs in two columns ---- */
-@media (min-width: 960px) {
-  .own:has(> header ~ header) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
-  }
-
-  .own:has(> header ~ header) > ul {
-    align-self: start;
-    grid-row: 2;
-  }
-
-  .own > ul ~ header {
-    grid-area: 1 / 2;
-  }
-
-  .own:not(:has(> header ~ header)) > ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
-  }
-}
-
-/* the words of a status stay within a line the eye can follow back */
-@media (min-width: 1280px) {
-  .write {
-    grid-template-columns: minmax(0, 680px) minmax(300px, 640px);
-  }
-}
-
 /* read or written, its lines end where the eye can still follow them back, and the paper goes on to the edge */
 @media (min-width: 700px) {
   textarea.words {

@@ -238,13 +238,3 @@
     padding-top: 2px;
   }
 }
-
-/* over the list, the card is as wide as the page, and its buttons as wide as their words */
-@media (min-width: 700px) and (max-width: 959px) {
-  .ready > :is(a, button),
-  .payouts > :is(a, button) {
-    justify-self: start;
-    width: auto;
-    min-width: 200px;
-  }
-}

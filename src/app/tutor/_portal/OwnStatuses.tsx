@@ -192,7 +192,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
   return (
     <div className={t.page}>
       <Head title="Statuses" />
-      <section className={`${glass} ${s.panel} ${st.own}`} aria-label="Statuses" aria-busy={!known}>
+      <section className={`${glass} ${s.panel}`} aria-label="Statuses" aria-busy={!known}>
         {known && write.length === 0 && done.length === 0 ? (
           <Empty
             title="No statuses yet"

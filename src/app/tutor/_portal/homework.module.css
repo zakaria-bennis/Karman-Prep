@@ -422,14 +422,6 @@
   }
 }
 
-/* the two folders share a line while there is room for both */
-@media (min-width: 700px) and (max-width: 1099px) {
-  .folders:has(> :nth-child(2)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-
 /* half a laptop's screen, and the smallest tablet upright: the same columns, closer together */
 @media (min-width: 700px) and (max-width: 799px) {
   .list.list {
@@ -437,7 +429,7 @@
   }
 
   .row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 88px 44px 84px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 298px) 82px 40px 64px;
     gap: 12px;
   }
 }

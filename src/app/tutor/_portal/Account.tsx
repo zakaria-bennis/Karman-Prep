@@ -125,7 +125,7 @@ export default function Account({
   const calEmpty = !!acct?.cal.pick && acct.cal.types.length === 0;
 
   return (
-    <div className={`${t.page} ${s.page}`}>
+    <div className={t.page}>
       <Head title="Account" />
       <div className={`${lib.library} ${settings.settings} ${s.account}`}>
         <div className={settings.side}>
@@ -167,96 +167,92 @@ export default function Account({
         </div>
         {staff && (
           <div className={settings.pane}>
-            <div className={s.half}>
-              <You />
-              <Group title="Booking">
-                <Row
-                  name="Cal.com"
-                  note={
-                    failed
-                      ? "This didn't load. Check the connection and try again."
-                      : calDone
-                        ? (acct.cal.title ?? "Connected")
-                        : calEmpty
-                          ? "No event to book was found in your Cal.com. Make one there, then connect again."
-                          : "Students book the times open on your calendar"
-                  }
-                >
-                  {!acct ? (
-                    waiting
-                  ) : !acct.cal.connected || calEmpty ? (
-                    <a
-                      className={kit.go}
-                      // while an admin only views as the tutor there is nothing to connect
-                      href={data.readOnly ? undefined : "/api/cal/oauth/start"}
-                      // without an href a screen reader reads plain text: still a link, disabled
-                      role={data.readOnly ? "link" : undefined}
-                      aria-disabled={data.readOnly || undefined}
-                    >
-                      Connect
-                    </a>
-                  ) : calDone ? (
-                    <b>Open for booking</b>
-                  ) : null}
-                </Row>
-                {acct?.cal.connected && acct.cal.types.length > 0 && (
-                  <fieldset className={s.events} disabled={busy !== null || data.readOnly}>
-                    <legend>Which event is the Karman session?</legend>
-                    <Pick
-                      label="Which event is the Karman session?"
-                      value={null}
-                      options={acct.cal.types.map((e) => ({ value: String(e.id), label: e.title }))}
-                      onChange={(v) => v && void pick(Number(v))}
-                    />
-                  </fieldset>
+            <You />
+            <Group title="Booking">
+              <Row
+                name="Cal.com"
+                note={
+                  failed
+                    ? "This didn't load. Check the connection and try again."
+                    : calDone
+                      ? (acct.cal.title ?? "Connected")
+                      : calEmpty
+                        ? "No event to book was found in your Cal.com. Make one there, then connect again."
+                        : "Students book the times open on your calendar"
+                }
+              >
+                {!acct ? (
+                  waiting
+                ) : !acct.cal.connected || calEmpty ? (
+                  <a
+                    className={kit.go}
+                    // while an admin only views as the tutor there is nothing to connect
+                    href={data.readOnly ? undefined : "/api/cal/oauth/start"}
+                    // without an href a screen reader reads plain text: still a link, disabled
+                    role={data.readOnly ? "link" : undefined}
+                    aria-disabled={data.readOnly || undefined}
+                  >
+                    Connect
+                  </a>
+                ) : calDone ? (
+                  <b>Open for booking</b>
+                ) : null}
+              </Row>
+              {acct?.cal.connected && acct.cal.types.length > 0 && (
+                <fieldset className={s.events} disabled={busy !== null || data.readOnly}>
+                  <legend>Which event is the Karman session?</legend>
+                  <Pick
+                    label="Which event is the Karman session?"
+                    value={null}
+                    options={acct.cal.types.map((e) => ({ value: String(e.id), label: e.title }))}
+                    onChange={(v) => v && void pick(Number(v))}
+                  />
+                </fieldset>
+              )}
+              {notice.cal && <Say tone="problem">{notice.cal}</Say>}
+              {error?.at === "cal" && <Say tone="problem">{error.text}</Say>}
+            </Group>
+            <Group title="Payouts">
+              <Row
+                name="Stripe"
+                note={
+                  failed
+                    ? "This didn't load. Check the connection and try again."
+                    : acct?.payouts.enabled
+                      ? "Your bank is set up"
+                      : "Pays you to your bank"
+                }
+              >
+                {!acct ? (
+                  waiting
+                ) : acct.payouts.enabled ? (
+                  <button
+                    type="button"
+                    className={kit.quiet}
+                    disabled={busy !== null || data.readOnly}
+                    onClick={() => void open("dash", actionGetExpressDashboardLink)}
+                  >
+                    {busy === "dash" ? "Opening" : "Open Stripe"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={calDone ? kit.go : kit.quiet}
+                    disabled={busy !== null || data.readOnly}
+                    onClick={() => void open("start", actionStartOnboarding)}
+                  >
+                    {busy === "start"
+                      ? "Opening"
+                      : acct.payouts.account
+                        ? "Finish setup"
+                        : "Set up payouts"}
+                  </button>
                 )}
-                {notice.cal && <Say tone="problem">{notice.cal}</Say>}
-                {error?.at === "cal" && <Say tone="problem">{error.text}</Say>}
-              </Group>
-              <Group title="Payouts">
-                <Row
-                  name="Stripe"
-                  note={
-                    failed
-                      ? "This didn't load. Check the connection and try again."
-                      : acct?.payouts.enabled
-                        ? "Your bank is set up"
-                        : "Pays you to your bank"
-                  }
-                >
-                  {!acct ? (
-                    waiting
-                  ) : acct.payouts.enabled ? (
-                    <button
-                      type="button"
-                      className={kit.quiet}
-                      disabled={busy !== null || data.readOnly}
-                      onClick={() => void open("dash", actionGetExpressDashboardLink)}
-                    >
-                      {busy === "dash" ? "Opening" : "Open Stripe"}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={calDone ? kit.go : kit.quiet}
-                      disabled={busy !== null || data.readOnly}
-                      onClick={() => void open("start", actionStartOnboarding)}
-                    >
-                      {busy === "start"
-                        ? "Opening"
-                        : acct.payouts.account
-                          ? "Finish setup"
-                          : "Set up payouts"}
-                    </button>
-                  )}
-                </Row>
-                {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
-              </Group>
-            </div>
-            <div className={s.half}>
-              <Connections notice={notice.link} here={toLinks} onGo={onGo} />
-              <AccountLinks />
-            </div>
+              </Row>
+              {error?.at === "pay" && <Say tone="problem">{error.text}</Say>}
+            </Group>
+            <Connections notice={notice.link} here={toLinks} onGo={onGo} />
+            <AccountLinks />
           </div>
         )}
         {!staff && (

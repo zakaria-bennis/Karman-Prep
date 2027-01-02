@@ -312,50 +312,26 @@
 
   /* a score is a number: its digits end under each other */
   .names > :nth-child(3) {
+    padding-right: 12px;
     text-align: right;
   }
 
   .score {
     display: flex;
+    padding-right: 12px;
     align-items: center;
     justify-content: flex-end;
-  }
-
-  .group .row {
-    min-height: 56px;
   }
 
   /* back from a student, the list is as it was left: nothing comes in again */
   .page[data-back] :is(.group, .group li) {
     animation: none;
   }
-
-  /* the bar is as long as it needs to be read, not as the screen is wide */
-  .seats {
-    grid-template-columns: auto minmax(80px, 320px) auto minmax(20px, 1fr);
-    min-height: 56px;
-    padding-block: 8px;
-  }
-
-  .seats > :last-child {
-    justify-self: end;
-  }
-}
-
-@media (min-width: 700px) and (hover: hover) and (pointer: fine) {
-  .group ul {
-    gap: 4px;
-  }
-
-  .group .row {
-    min-height: 52px;
-    padding-block: 6px;
-  }
 }
 
 @media (min-width: 700px) and (max-width: 899px) {
   .group {
-    --cols: 36px minmax(0, 1fr) 76px 72px minmax(136px, 0.9fr) 20px;
+    --cols: 36px minmax(0, 1fr) 76px 64px 212px 20px;
     padding: 12px;
   }
 
