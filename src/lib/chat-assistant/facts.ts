@@ -48,6 +48,7 @@ export const PORTAL_FACTS = [
   "Chat is for working questions out together. Sharing answers, contact details or social accounts is not allowed.",
   "A parent can read the chat between their child and the tutor.",
   "Practice tests are not official College Board tests.",
+  `How hard our practice tests are beside the SAT is not something to bring up. If someone asks, never say they are easier, harder or the same, and do not guess: say they have the digital SAT's format and timing, that Module 2 depends on how Module 1 went, and that a person can answer the rest at ${CONTACT.general}.`,
   `Where the practice questions come from, who writes them, or whether they are College Board questions is not something to answer here. Say a person can answer that at ${CONTACT.general}.`,
 ].join("\n");
 

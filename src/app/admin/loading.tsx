@@ -7,9 +7,15 @@
 // a pane of glass, gets the rows alone.
 import { usePathname } from "next/navigation";
 import { PageLoading } from "@/components/portal-kit/PortalLoading";
+import { shapeOf } from "@/components/portal-kit/loadingShapes";
 import { isOldTool } from "./_portal/nav";
 
 export default function Loading() {
   const pathname = usePathname() ?? "/admin";
-  return <PageLoading kind={isOldTool(pathname) ? "sheet" : "page"} />;
+  const place = pathname.split("/")[2] ?? "today";
+  return isOldTool(pathname) ? (
+    <PageLoading kind="sheet" />
+  ) : (
+    <PageLoading shape={shapeOf("admin", place)} />
+  );
 }

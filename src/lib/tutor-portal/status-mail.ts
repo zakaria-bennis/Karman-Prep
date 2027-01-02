@@ -6,6 +6,7 @@ import "server-only";
  * When it can't be told whether any went, the words are kept there too ("unsure"): they may be what the parents have.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { withAddress } from "@/lib/mail/kinds";
 import { EMAIL_ON, FROM, resend } from "@/lib/integrations/resend/client";
 import type { TutorCaller } from "./access";
 import { sendFromLinkedMail } from "./links";
@@ -76,7 +77,7 @@ export async function mailStatus(
         from: `${caller.name} via Karman <${FROM}>`,
         to: [to.email],
         subject: status.subject,
-        text: status.text,
+        text: withAddress(status.text),
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
       once

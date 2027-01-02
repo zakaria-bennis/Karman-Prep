@@ -17,9 +17,22 @@ export function portalFor(account: { role: string | null; schoolMember: boolean 
   return PORTALS.student;
 }
 
+/** An address nothing can read, or a sign-in page itself, which nobody signed in has any use for. Either would also stop
+ *  Clerk's own form: it reads the address bar by itself. */
+export function unreadable(next: string | null | undefined): boolean {
+  if (!next) return false;
+  try {
+    // a lone "%" is a fine address to a browser and breaks the server that reads it
+    const path = decodeURIComponent(new URL(next, "https://karmanprep.com").pathname);
+    return !path || path.startsWith("/auth/");
+  } catch {
+    return true;
+  }
+}
+
 /** A redirect target taken from the address bar is only followed inside this site. */
 export function safeNext(next: string | null | undefined, fallback = "/portal"): string {
-  if (!next) return fallback;
+  if (!next || unreadable(next)) return fallback;
   try {
     const url = new URL(next, "https://karmanprep.com");
     if (url.origin !== "https://karmanprep.com") return fallback;

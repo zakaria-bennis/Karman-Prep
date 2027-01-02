@@ -57,6 +57,7 @@ import {
   QUESTION_BANK as QB,
   TRACK_RECORD as TR,
   TUTOR_AFFILIATE_PLAN as TA,
+  PRO_TRIAL,
   TUTOR_TRIAL,
   formatPrice as $,
 } from "./offer";
@@ -163,7 +164,7 @@ headline: ${UP_TO.private}, or your money back
 text: Go to class, take the practice tests and keep up with your weekly practice. If your score doesn't go up as much as your plan's guarantee, you get your money back.
 stamp unit: points
 stamp ring: or your money back
-outcomes: Up ${G.bands[0].private} points or more = You got what you came for. | Up ${G.bands[0].private / 2} to ${G.bands[0].private - 10} points = You get half of your money back. We order the small coffee. | Up less than ${G.bands[0].private / 2} points = You get all of your money back. We make our coffee at home.
+outcomes: All the points we guaranteed = You got what you came for. | Half the points or more = You get half of your money back. We order the small coffee. | Less than half the points = You get all of your money back. We make our coffee at home.
 link: The guarantee, in full
 
 ## 12 Tutors
@@ -179,6 +180,7 @@ send: Send
 typing: Karman is typing
 busy: That's as many questions as we can answer for now. Try again later, or email us and a person will reply:
 broke: Our assistant couldn't answer just now. Email us and a person will reply.
+offline: You're offline. Ask again once you're back online.
 note: Please leave out personal details.
 opener: I have an ${OPEN_START} and I swim most weeknights. Which plan fits, and what if my score doesn't go up? = ${P10.name}. You get ${P10.hours} one-on-one sessions and book them around swimming. From an ${OPEN_START}, we guarantee +${OPEN_GAIN} points. If you go to your sessions, take the practice tests and practice each week but still fall short, you choose: money back or ${PRIVATE_BONUS[P10.id].freeSessions} free sessions.
 
@@ -246,10 +248,10 @@ week: Mon = M Quadratic graphs | Tue = S Session 4:30\u00a0PM | Wed = M Percenta
 ## 35 Private: trust
 headline: You know what happened in each session
 points: An update within 24 hours = What the tutor taught, what's improving and what comes next, after each session. | Directly message your tutor anytime = In the portal's chat, between sessions. | A recording and a recap = Watch any session again, or read the short version.
-alt: A sample text conversation on a parent's phone, with Elena, Wyatt's tutor, the day after a session.
-tutor: Elena
+alt: A sample text conversation on a parent's phone, with Jordan, Wyatt's tutor, the day after a session.
+tutor: Jordan
 when: Today 9:41 AM
-texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Thursday. | parent = Thank you! He has a school test on Wednesday. Can the homework be lighter? | tutor = Yes, one short set before Thursday is enough.
+texts: tutor = Hi! Wyatt did well in yesterday's session. | tutor = He can now read a quadratic graph and explain each step out loud. | tutor = Percentages still trip him up, so we'll start there on Friday. | parent = Thank you! He has a school test on Thursday. Can the homework be lighter? | tutor = Yes, one short set before Friday is enough.
 
 ## 32 Private: booking
 headline: Sessions around your schedule
@@ -295,6 +297,7 @@ form last: Last name
 form phone: Phone
 form email: Email
 form button: Schedule my call
+form note: The call takes ${CALL_MINUTES} minutes.
 form done: We'll call you at {time} on {day}.
 form home: Back to the home page
 
@@ -367,6 +370,7 @@ pro bullets: ${QB.verifiedCount} SAT questions | ${W(QB.proTests)} full-length p
 pro bullets for a parent: A predicted SAT score, updated as they practice | Adaptive daily quizzes based on their weaknesses | A parent portal to follow their progress
 pro button: Start ${PRO.name}
 pro line: ${PRO_CARD_LINE}
+pro trial: New to ${PRO.name}? Your first ${PRO_TRIAL.days} days are free.
 cohort line: ${UP_TO.cohort}, or your money back.
 cohort lead: Everything in ${PRO.name}, plus
 cohort bullets: A group of ${w(CLASS)} at your student's level | ${MP.totalClasses} hours of live class | A full practice test every week | A cohort chat, answered by a tutor every day | A report for you every day
@@ -375,7 +379,7 @@ cohort note: or ${SPLIT}
 cohort button: Reserve a seat
 sat: Select your SAT date
 starts: Classes start the week of
-closes: Enrollment closes
+closes: Registration closes
 save: Save
 a session: a session
 private button: Buy {plan}
@@ -383,7 +387,7 @@ link: The guarantee, in full
 award badge: scholarship
 award badge sub: One student per cohort wins it
 award name: The Summit Scholarship
-award sub: {amount} awarded to the top student of every cohort.
+award sub: {amount} awarded to the top student of the cohort.
 award refund: Your full program, refunded
 award bonus: Extra, for your student's hard work
 award how: Send us the score report within one month of scores coming out. | Within ${SCH.payWithinDays} days of approval, the program price is refunded to the original payment method and the bonus goes to the parent who paid, by bank transfer. | Open to the class that starts ${FIRST_COHORT.startLabel}.
@@ -394,7 +398,7 @@ included: Included in {plan}.
 
 ## 61 About: opening
 headline: SAT prep where parents can see everything
-text: Karman prints every rule of its guarantee where you can read it, and shows parents and tutors every answer a student gives. No black box. No "just trust us."
+text: Karman prints every rule of its guarantee where you can read it, and shows parents every practice day, score and session. No black box. No "just trust us."
 button: Get your study plan
 second button: See how we teach
 stat: +${TR.averageGain}
@@ -564,7 +568,7 @@ cookies: Cookie Policy = What we keep in your browser.
 
 ## 141 Schools: a class in the portal
 headline: See how a whole class is doing
-class: Period 2 SAT Prep
+class: Period 3 SAT Prep
 
 ## 142 Tutors: the portal's screens
 opening: A student's page in the tutor portal: a predicted 1430, the SAT date, this week's practice, the next session with a button to join it, and the next lesson. | The tutor portal on a phone: today's next session and what is most urgent, then the students, the schedule and the statuses to parents.
@@ -652,6 +656,7 @@ form error phone: Add a phone number we can reach you on, with the area code.
 form error slot: Pick a day and a time for the call.
 form error network: ${WORDS.FORM_NETWORK}
 form error server: ${WORDS.formServer(CONTACT.general)}
+form error many: ${WORDS.formMany(CONTACT.general)}
 pricing pro button: Start ${PRO.name}
 `;
 

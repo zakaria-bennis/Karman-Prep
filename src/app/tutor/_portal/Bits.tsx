@@ -2,7 +2,7 @@
 
 // Small pieces every tutor page uses: the page's name on the sky, an empty state, one sliding
 // choice, and a sheet that rises over the page.
-import { AnimatePresence, motion, useDragControls, useIsPresent } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import {
   createContext,
   useContext,
@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import { Empty as KitEmpty, kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { PageBar } from "@/components/portal-kit/PageBar";
+import { SheetPhone } from "@/components/portal-kit/SheetPhone";
 import { useBackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -172,10 +173,6 @@ const noShell = () => null;
 /** A phone, where a sheet rises from the foot of the screen and is pulled down to close. */
 const isPhone = () => !!window.matchMedia?.("(max-width: 699px)").matches;
 const noPhone = () => false;
-/** Pulled this far (px) or flicked this fast (px a second), a sheet closes; less, and it goes back up. */
-const PULLED = 90;
-const FLICKED = 500;
-
 /** How a sheet comes and goes: on a phone by sliding alone, which the slowest one draws smoothly. */
 const GROWS = {
   variants: {
@@ -188,7 +185,7 @@ const RISES = {
   variants: {
     away: { opacity: 0, y: 40 },
     here: { opacity: 1, y: 0 },
-    gone: (pulled: { current: boolean }) => ({ opacity: 0, y: pulled.current ? 420 : 40 }),
+    gone: { opacity: 0, y: 40 },
   },
 };
 
@@ -235,9 +232,6 @@ export function Sheet({
   // the shell, once on the screen (none while the server draws the page, nor in a lone test)
   const shell = useSyncExternalStore(never, findShell, noShell);
   const phone = useSyncExternalStore(never, isPhone, noPhone);
-  const pull = useDragControls();
-  /** Let go low enough to close: it leaves from there, downward. */
-  const pulled = useRef(false);
   // the latest onClose, without re-running the effect: callers pass a new function on every render,
   // which used to pull focus back to the first field each time the page behind redrew
   const close = useRef(onClose);
@@ -246,7 +240,6 @@ export function Sheet({
   });
   useEffect(() => {
     if (!open) return;
-    pulled.current = false;
     const back = document.activeElement as HTMLElement | null;
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close.current();
@@ -321,27 +314,11 @@ export function Sheet({
                   initial={still ? false : "away"}
                   animate="here"
                   exit={still ? undefined : "gone"}
-                  custom={pulled}
-                  drag={phone && "y"}
-                  dragListener={false}
-                  dragControls={pull}
-                  dragConstraints={{ top: 0, bottom: 0 }}
-                  dragElastic={{ top: 0, bottom: 1 }}
-                  dragMomentum={false}
-                  onDragEnd={(_, { offset, velocity }) => {
-                    if (offset.y < PULLED && velocity.y < FLICKED) return;
-                    pulled.current = true;
-                    if (close.current() === "stay") pulled.current = false;
-                  }}
                   style={press}
                   transition={still ? STILL : OPEN}
                 >
-                  <div
-                    className={t.sheetHead}
-                    onPointerDown={(e) => {
-                      if (phone && !(e.target as HTMLElement).closest("button")) pull.start(e);
-                    }}
-                  >
+                  <SheetPhone onClose={onClose} />
+                  <div className={t.sheetHead}>
                     <h2 data-start={asks || undefined} aria-label={says ?? undefined}>
                       {title}
                     </h2>
@@ -370,7 +347,8 @@ export function Sheet({
   );
   return (
     <>
-      {open && <BackCloses onBack={() => close.current()} />}
+      {/* on a phone SheetPhone does this */}
+      {open && !phone && <BackCloses onBack={() => close.current()} />}
       {shell ? createPortal(sheet, shell) : sheet}
     </>
   );

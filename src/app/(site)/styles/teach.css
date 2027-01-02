@@ -32,7 +32,7 @@
   resize: vertical;
 }
 .ks .te-form .k-field textarea:focus {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
   border-color: var(--a);
 }
@@ -191,7 +191,7 @@
 }
 .ks :is(.tv-main, .tv-quiet, .te-file):focus-visible,
 .ks .tv:focus-visible .tv-stage {
-  outline: var(--ring-w) solid var(--a);
+  outline: var(--ring-w) solid var(--a, var(--ink));
   outline-offset: var(--ring-gap);
 }
 .ks .tv-in {

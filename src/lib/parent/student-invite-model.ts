@@ -8,9 +8,10 @@ import { countSince, DAY_MS, MAX_PARENTS_PER_STUDENT } from "./invite-core";
 
 export const STUDENT_INVITE_LIMITS = {
   /** Links one parent may make in any 24 hours (founder, 2026-12-31; it was 10). */
-  perDay: 3,
-  /** Links one parent may have waiting at once; a new one cancels the oldest beyond this. */
-  open: 3,
+  perDay: 10,
+  /** Links one parent may have waiting at once; a new one cancels the oldest beyond this. As many as a day allows: at
+   *  three, a parent of two who made each link a second time broke the first child's without a word. */
+  open: 10,
   /** Parents one student may be connected to. */
   maxParents: MAX_PARENTS_PER_STUDENT,
   /** How long a link works. */
@@ -35,8 +36,21 @@ export interface InviteRow {
   label: string | null;
 }
 
-/** What a parent types for who the link is for: a label on their own list, never shown to whoever opens it. */
+/** What a parent types for who the link is for: a label on their own list. Whoever opens the link reads its first name. */
 export const LABEL_MAX = 40;
+
+/** The longest first name an invitation shows; a longer one is cut. */
+const SHOWN_MAX = 24;
+const FIRST_NAME = /^\p{L}[\p{L}\p{M}'’\u200c\u200d-]*$/u;
+
+/** The first name an open invitation says it is for (founder, 2027-01-01: "Yes, show the first name"). One word, and
+ *  only if it is a name: an email address, a link or a note the parent typed there stays on their own list. */
+export function invitedName(label: string | null | undefined): string | null {
+  const first = (label ?? "").normalize("NFC").trim().split(/\s+/)[0];
+  if (!FIRST_NAME.test(first)) return null;
+  const letters = [...new Intl.Segmenter().segment(first)].map((l) => l.segment);
+  return letters.length > SHOWN_MAX ? `${letters.slice(0, SHOWN_MAX).join("")}…` : first;
+}
 
 /** Whether two names mean the same student on a parent's list. */
 export const sameLabel = (a: string | null | undefined, b: string | null | undefined) =>
