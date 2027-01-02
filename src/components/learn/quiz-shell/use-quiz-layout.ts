@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { QuizLayout } from "@/lib/quiz/first-layout";
 import "./first-layout.css";
+import "./phone.css";
 
 export type { QuizLayout } from "@/lib/quiz/first-layout";
 

@@ -378,6 +378,15 @@
   .tiles {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* by day the numbers were near white on a pale card */
+  :global(html:not([data-kp-mode="dark"])) .num b {
+    color: var(--ink);
+  }
+  /* the sand clock stands beside its minutes, not in an empty half of the card under them */
+  .tiles > li:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
   .leaf {
     width: 84px;
   }

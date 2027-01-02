@@ -1,0 +1,246 @@
+/* The quiz on a phone: the last turn of the screw on its room. Every rule here is inside data-layout="compact"
+   (under 700 px wide), so a tablet and a computer never read it. It is plain CSS on the shell's own data
+   attributes, in one file, so the shell's module files stay as they are. */
+
+/* ---- the question and its four answers in one look ---- */
+/* A question of two or three lines stood under 100 px of header and left its last answer under the bar: the glass
+   starts nearer the bar, and the header, the question and the answers draw together. */
+[data-quiz-shell][data-layout="compact"] {
+  --pane-pad-top: 10px;
+  --pane-pad-bottom: 20px;
+}
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"] {
+    --pane-pad-x: 12px;
+  }
+}
+/* the passage and the question keep their distance from the line between them */
+[data-layout="compact"] [data-quiz-page="one"] > [data-quiz-pane="passage"]:not(:last-child) {
+  padding-bottom: 16px;
+}
+[data-layout="compact"] [data-quiz-page="one"] > [data-quiz-pane] + [data-quiz-pane] {
+  padding-top: 8px;
+}
+[data-quiz-shell][data-layout="compact"]:not(:has([data-answer-keys]))
+  [data-quiz-pane]
+  div:has(> [aria-label^="Question"]:not([role="region"])) {
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+}
+[data-layout="compact"] [data-quiz-column] > [data-ink-block="stem"] {
+  margin-bottom: 24px;
+}
+[data-layout="compact"] [data-quiz-column] > [role="radiogroup"] {
+  gap: 8px;
+}
+[data-layout="compact"] [data-ink-choice] > [role="radio"] {
+  min-height: 52px;
+  padding-block: 10px;
+}
+
+/* ---- the top bar ---- */
+/* The calculator's button is as wide as its drawing needs, lit or not: open, its light filled half the bar. And
+   nothing on the bar moves as it opens: it keeps its height, and Exit keeps its word and its place. */
+[data-quiz-shell][data-layout="compact"] [role="toolbar"] [data-calculator-trigger] {
+  flex: none;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] {
+  min-height: 56px;
+}
+[data-quiz-shell][data-layout="compact"][data-calc]
+  [data-quiz-bar="top"]
+  [role="toolbar"]
+  > :is(button, div) {
+  min-width: clamp(33px, (100vw - 240px) / 4, 40px);
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [role="toolbar"] > div > button {
+  min-width: 100%;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] {
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 10px;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] > span {
+  font-size: 0.9rem;
+  opacity: 1;
+}
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] {
+    gap: 4px;
+    padding: 0 8px 0 7px;
+  }
+  /* with larger letters the door's drawing gives way, so the word never slides off the screen */
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] {
+    flex: 0 1 auto;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] > svg {
+    flex: 0 1 18px;
+    min-width: 0;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] > span {
+    flex: none;
+  }
+}
+
+/* ---- the foot of a timed test ---- */
+/* "Question 24 of 27" on one line on the narrowest phones: its arrow alone says Back, as in practice, and the word
+   stays for a screen reader. */
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"]
+    [data-quiz-bar="bottom"]:has([aria-haspopup="dialog"])
+    > button:first-child
+    > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"]:has([aria-haspopup="dialog"]) {
+    gap: 2px;
+    padding-inline: 4px 8px;
+  }
+}
+/* on the last question "Review" is a wider button, and the count gives up its own side room before its one line */
+[data-quiz-shell][data-layout="compact"] [data-quiz-bar="bottom"] [aria-haspopup="dialog"] {
+  gap: 4px;
+  padding-inline: 0;
+  white-space: nowrap;
+}
+
+/* ---- sheets ---- */
+/* The questions' list and the formulas come up over the question and the bar: solid glass, so nothing behind is
+   read through them. */
+[data-quiz-shell][data-layout="compact"]
+  [role="dialog"]:not([data-calculator-window], [data-calculator-window] *) {
+  background: linear-gradient(var(--quiz-sheet), var(--quiz-sheet)) var(--quiz-bg);
+}
+
+/* ---- a typed answer ---- */
+@media (max-width: 374px) {
+  /* what may be typed is read whole */
+  [data-layout="compact"] [data-answer-box] input {
+    padding-inline: 10px;
+  }
+  [data-layout="compact"] [data-answer-box] input::placeholder {
+    font-size: 1rem;
+  }
+  [data-layout="compact"] [data-answer-box] > label {
+    left: 10px;
+  }
+}
+/* brought up over the keys with its ring, not cut by them */
+[data-layout="compact"] [data-answer-box] input {
+  scroll-margin-bottom: 12px;
+}
+/* A short phone held upright: the keys are still three across like a dial, each a fingertip tall, and leave the
+   question and the answer box in sight over them. */
+@media (max-height: 620px) and (orientation: portrait) {
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-child(n) {
+    height: 44px;
+    margin-block: 0;
+    border-radius: 12px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-child(-n + 3) {
+    margin-top: 6px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-last-child(-n + 2) {
+    margin-bottom: 6px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > [data-wide] {
+    grid-column: span 2;
+  }
+  /* the question's words have what is left */
+  [data-quiz-shell][data-layout="compact"]:has([data-answer-keys])
+    [data-quiz-column]
+    > [data-ink-block="stem"] {
+    margin-bottom: 12px;
+  }
+  [data-quiz-shell][data-layout="compact"]:has([data-answer-keys])
+    [data-quiz-page]
+    > [data-quiz-pane] {
+    padding-block: 14px;
+  }
+}
+
+/* ---- the pencil's tray ---- */
+/* The whole tray is on the screen, Undo and Redo too, and the ring round the ink in hand keeps off its neighbors.
+   These stand here and not in ink.module.css: 43 lines more in that sheet, and the build cut the site's shared styles
+   another way for a hundred pages (2027-01-02, scripts/build/check-page-weight.mjs). */
+[data-layout="compact"] [aria-label="Pencil tools"] [role="radio"] > span {
+  width: 18px;
+  height: 18px;
+}
+[data-layout="compact"] [aria-label="Pencil tools"] [role="radio"][aria-checked="true"] > span {
+  transform: none;
+  box-shadow:
+    0 0 0 2px var(--quiz-sheet),
+    0 0 0 4px var(--quiz-text);
+}
+@media (max-width: 384px) {
+  [data-layout="compact"] div:has(> [aria-label="Pencil tools"]) {
+    padding-inline: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] {
+    gap: 2px;
+    padding: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] {
+    padding: 2px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] > span {
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > [data-tool] > button {
+    min-width: 40px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] [role="radio"] {
+    width: clamp(25px, calc((100vw - 194px) / 5), 32px);
+  }
+  /* "Clear all", in the inks' place with the eraser in hand */
+  [data-layout="compact"] [aria-label="Pencil tools"] > button:not([aria-label]) {
+    min-width: clamp(125px, calc(100vw - 194px), 160px);
+    padding-inline: 4px;
+  }
+  [data-layout="compact"] [aria-label="Pencil tools"] > span {
+    margin-inline: 1px;
+  }
+}
+
+/* ---- the explanation under the question ---- */
+/* its pane is as wide as the question's, and starts just under the grip */
+[data-layout="compact"] aside[data-quiz-scroll]:has([data-explanation-panel]) {
+  padding: 22px 0 12px;
+}
+
+/* ---- a table too wide for the phone ---- */
+/* Squeezed to its narrowest, a long heading stood on ten lines and its row filled the screen before the first value.
+   It already slides, so a column may be as wide as its heading, up to about half the screen. Only at the full size a
+   sliding table keeps: every smaller step is measured without this (figures/table-fit.ts), so a table that would fit
+   never stays sliding. */
+[data-layout="compact"]
+  [data-swipe-line]
+  + figure
+  table[style*="--table-pad: 16px"]
+  th[scope="col"]:not(:first-child)
+  > span {
+  display: block;
+  width: max-content;
+  max-width: 10rem;
+  margin-inline: auto;
+}
+
+@media (max-width: 374px) {
+  [data-layout="compact"] [data-swipe-line] + figure table[style*="--table-pad: 16px"] :is(th, td) {
+    padding-inline: 12px;
+  }
+}

@@ -94,3 +94,18 @@
     animation: none;
   }
 }
+/* a phone: the week is as wide as its card, and each day takes a thumb a little past its own square */
+@media (max-width: 699.98px) {
+  .days {
+    gap: 4px;
+    max-width: none;
+  }
+  .days button {
+    position: relative;
+  }
+  .days button::after {
+    content: "";
+    position: absolute;
+    inset: -7px -2px;
+  }
+}
