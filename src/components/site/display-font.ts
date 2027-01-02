@@ -8,4 +8,7 @@ export const fraunces = localFont({
   style: "italic",
   variable: "--font-fraunces",
   display: "swap",
+  // not fetched ahead: it shares a style file with the site's other faces, so every page of the site would carry its
+  // 23 KB for a plan name only three of them show (phone speed, 2027-01-02)
+  preload: false,
 });

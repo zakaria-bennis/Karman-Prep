@@ -12,7 +12,7 @@ import "@/components/site/deal/plan-cards.css";
 import "@/components/site/deal/plan-world.css";
 import PlanCards from "@/components/site/deal/PlanCards";
 import type { PriceProps } from "@/components/site/deal/pricing-data";
-import { hanken } from "@/components/site/hanken-font";
+import { hanken } from "@/components/portal/fonts";
 import { fraunces, usePlanFonts, youngSerif } from "./plan-fonts";
 import { Sheet } from "./Sheet";
 
