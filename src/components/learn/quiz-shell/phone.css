@@ -110,13 +110,13 @@
 @media (max-width: 374px) {
   /* what may be typed is read whole */
   [data-layout="compact"] [data-answer-box] input {
-    padding-inline: 12px;
+    padding-inline: 10px;
   }
   [data-layout="compact"] [data-answer-box] input::placeholder {
     font-size: 1rem;
   }
   [data-layout="compact"] [data-answer-box] > label {
-    left: 12px;
+    left: 10px;
   }
 }
 /* brought up over the keys with its ring, not cut by them */
