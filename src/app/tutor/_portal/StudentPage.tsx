@@ -16,7 +16,7 @@ import { CardMark } from "@/app/dashboard/student/_portal/cards/CardMark";
 import { SECTIONS } from "@/app/dashboard/student/_portal/skills72";
 import { SKILLS72 } from "@/lib/skills/ids72";
 import { toTeach } from "@/lib/tutor-portal/brief";
-import type { StudentView } from "@/lib/tutor-portal/types";
+import type { RosterStudent, StudentView } from "@/lib/tutor-portal/types";
 import { ASSIGN_MAX } from "@/lib/tutor-portal/assign-view";
 import Assign from "./Assign";
 import { Away } from "./Away";
@@ -263,8 +263,11 @@ function One({
   if (got.state === "loading")
     return (
       <div className={t.page}>
-        <Head title={known?.name ?? "Student"} back={back} />
-        <div className={`${glass} ${s.facts}`} aria-hidden="true" />
+        <Head title={known?.name ?? "Student"} back={back}>
+          {known && <Actions of={known} onGo={onGo} />}
+        </Head>
+        <div className={`${glass} ${s.facts}`} data-student aria-hidden="true" />
+        <div className={`${t.seg} ${s.choice}`} aria-hidden="true" />
         <Blank />
       </div>
     );
@@ -294,6 +297,25 @@ function One({
       statuses={statuses}
       assigning={assigning}
     />
+  );
+}
+
+/** How they are doing and what can be done about it: known from the list, so it stands while the page is read. */
+function Actions({ of, onGo }: { of: RosterStudent; onGo: Go }) {
+  const { kind } = useTutor();
+  return (
+    <>
+      <Away of={of} />
+      {kind === "staff" && (
+        <button
+          type="button"
+          className={kit.quiet}
+          onClick={() => onGo({ page: "chat", chatWith: of.clerkId })}
+        >
+          Message
+        </button>
+      )}
+    </>
   );
 }
 
@@ -352,16 +374,7 @@ function Open({
   return (
     <div className={t.page}>
       <Head title={v.name} back={back}>
-        {known && <Away of={known} />}
-        {data.kind === "staff" && (
-          <button
-            type="button"
-            className={kit.quiet}
-            onClick={() => onGo({ page: "chat", chatWith: v.clerkId })}
-          >
-            Message
-          </button>
-        )}
+        {known && <Actions of={known} onGo={onGo} />}
       </Head>
       <Dishonesty clerkId={v.clerkId} cohortId={v.cohortId} />
       {data.kind === "staff" && <ChatPause clerkId={v.clerkId} />}

@@ -113,3 +113,26 @@
   color: inherit;
   font: 700 18px/1.2 var(--font-sans);
 }
+
+@media (max-width: 699px) {
+  .name,
+  .card .lines,
+  .all h3,
+  .q {
+    font-size: 16px;
+  }
+
+  .dismissed,
+  .what span,
+  .times span {
+    font-size: 13px;
+  }
+
+  .times .took {
+    font-size: 16px;
+  }
+
+  .actions > button {
+    flex: 1 1 auto;
+  }
+}

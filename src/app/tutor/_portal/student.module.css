@@ -161,6 +161,11 @@
   }
 }
 
+/* where the choice of view will be, on a phone, before the page is read */
+.choice.choice {
+  display: none;
+}
+
 /* a panel's glass, before its words are read */
 .blank {
   min-height: 420px;
@@ -680,6 +685,57 @@
 
   .picks button {
     grid-area: 1 / 2 / 3 / 3;
+  }
+
+  /* before they are read: as tall as a class's facts, and a student's, come to */
+  .facts[aria-hidden] {
+    min-height: 210px;
+  }
+
+  .facts[aria-hidden][data-student] {
+    min-height: 291px;
+  }
+
+  .choice.choice {
+    display: block;
+    min-height: 52px;
+  }
+
+  .panel > header:not(:has(button)) {
+    min-height: 28px;
+  }
+
+  /* the first thing to press has its own row; the rest share the next, or stack */
+  .go > * {
+    flex: 1 1 auto;
+  }
+
+  .go > :first-child {
+    flex-basis: 100%;
+  }
+
+  .join {
+    margin: 6px 0 0;
+  }
+
+  .facts .fact > .join > :is(a, button) {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .join > :is(a, button)::before {
+    content: none;
+  }
+
+  .total > p {
+    font-size: 13px;
+  }
+
+  .pairs > div {
+    font-size: 13px;
   }
 }
 

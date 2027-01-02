@@ -4,7 +4,6 @@
 // the ones that went out. Pressing one opens it to write or send (CodeStatus.tsx, over the student's own
 // page). A letter about no session is listed with the ones that went (OwnLetter.tsx). A Karman tutor's are in Chat (Statuses.tsx).
 import { useState, type ReactNode } from "react";
-import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import kit from "@/components/portal-kit/kit.module.css";
 import { glass } from "@/components/portal-kit/kit";
 import { statusLeft } from "@/lib/tutor-portal/rules";
@@ -19,6 +18,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import { sessionWhen } from "./Statuses";
 import { Blank } from "./TeachList";
 import { dateLong, Face, useStudentById, useTutor } from "./tutorData";
+import { useWhen } from "./useWhen";
 import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStudentView } from "./useStudentView";
@@ -109,7 +109,8 @@ function One({ of, onGo }: { of: TutorSession; onGo: Go }) {
 
 /** "Mon, Dec 21 · 5 to 6 PM"; on a phone the day alone, which is all the row has room for. */
 function When({ of }: { of: TutorSession }) {
-  const [day, hours] = sessionWhen(of.start, of.end).split(" · ");
+  const { own } = useWhen();
+  const [day, hours] = sessionWhen(own(of.start), own(of.end)).split(" · ");
   return (
     <span>
       {day}
@@ -121,7 +122,7 @@ function When({ of }: { of: TutorSession }) {
 export default function OwnStatuses({ open, onGo }: { open: string | null; onGo: Go }) {
   const data = useTutor();
   const { sessions, letters = [], students, readOnly } = data;
-  const mounted = useMounted();
+  const { known, now, own } = useWhen();
   const [add, setAdd] = useState(false);
   // none can be written or read while the plan is off, as on Homework
   if (planOff(data))
@@ -137,7 +138,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
   if (chosen) return <One key={chosen.id} of={chosen} onGo={onGo} />;
   const letter = open ? letters.find((x) => x.id === open) : undefined;
   if (letter) return <OwnLetter key={letter.id} of={letter} onGo={onGo} />;
-  const { write, sent } = ownStatuses(sessions, mounted ? Date.now() : 0);
+  const { write, sent } = ownStatuses(sessions, known ? now : 0);
   interface Row {
     id: string;
     who: string;
@@ -157,7 +158,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
           who: students.find((y) => y.id === x.studentId)?.name ?? "Student",
           at: x.at,
         },
-        ...{ when: <span>{dateLong(x.at)}</span>, word: "Written" },
+        ...{ when: <span>{dateLong(own(x.at))}</span>, word: "Written" },
       })
     ),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -187,8 +188,8 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
   return (
     <div className={t.page}>
       <Head title="Statuses" />
-      <section className={`${glass} ${s.panel}`} aria-label="Statuses" aria-busy={!mounted}>
-        {mounted && write.length === 0 && done.length === 0 ? (
+      <section className={`${glass} ${s.panel}`} aria-label="Statuses" aria-busy={!known}>
+        {known && write.length === 0 && done.length === 0 ? (
           <Empty
             title="No statuses yet"
             line="After a session on your Schedule, its email to the parents is written here."
@@ -209,7 +210,7 @@ export default function OwnStatuses({ open, onGo }: { open: string | null; onGo:
                 {list(write.map((x) => row(x, "Ready to review")))}
               </>
             )}
-            {mounted && done.length > 0 && (
+            {known && done.length > 0 && (
               <>
                 <header>
                   <h2>Done</h2>

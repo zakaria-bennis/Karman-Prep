@@ -141,7 +141,10 @@ describe("Students", () => {
 });
 
 describe("Schedule", () => {
-  it("opens on today on a phone, and stays at the top on a wide screen", async () => {
+  it("opens on a today that is screens down on a phone, and stays at the top on a wide screen", async () => {
+    const down = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({ top: window.innerHeight + 400 } as DOMRect);
     render(<Schedule onGo={() => {}} />);
     await new Promise((r) => setTimeout(r, 40));
     expect(calls.scroll).not.toHaveBeenCalled();
@@ -149,6 +152,13 @@ describe("Schedule", () => {
     media(true);
     render(<Schedule onGo={() => {}} />);
     await waitFor(() => expect(calls.scroll).toHaveBeenCalledTimes(1));
+    cleanup();
+    // already in view, with the page's name over it
+    down.mockReturnValue({ top: 200 } as DOMRect);
+    render(<Schedule onGo={() => {}} />);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(calls.scroll).toHaveBeenCalledTimes(1);
+    down.mockRestore();
   });
 
   it("reads a Private session from Zoom, with nothing to press", async () => {

@@ -211,6 +211,13 @@
   }
 }
 
+@media (max-width: 699px) {
+  /* a group with nothing to press beside its name needs no more height than the name */
+  .group > header:not(:has(button)) {
+    min-height: 28px;
+  }
+}
+
 /* a very narrow phone: the seats go under the code, which is never cut */
 @media (max-width: 379px) {
   .seats {

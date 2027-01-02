@@ -135,3 +135,18 @@
 :global(:root[data-kp-still]) :is(.panel, .open) {
   animation: none;
 }
+
+@media (max-width: 699px) {
+  .steps h3,
+  .picks.picks button {
+    font-size: 16px;
+  }
+
+  .main.main {
+    justify-self: stretch;
+  }
+
+  .foot > :is(a, button) {
+    flex: 1 1 auto;
+  }
+}

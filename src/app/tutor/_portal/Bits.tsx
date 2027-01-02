@@ -2,7 +2,7 @@
 
 // Small pieces every tutor page uses: the page's name on the sky, an empty state, one sliding
 // choice, and a sheet that rises over the page.
-import { AnimatePresence, motion, useIsPresent } from "framer-motion";
+import { AnimatePresence, motion, useDragControls, useIsPresent } from "framer-motion";
 import {
   useEffect,
   useId,
@@ -165,6 +165,28 @@ function Leaves({ children }: { children: (press?: { pointerEvents: "none" }) =>
 const never = () => () => {};
 const findShell = () => document.querySelector(".kp-shell");
 const noShell = () => null;
+/** A phone, where a sheet rises from the foot of the screen and is pulled down to close. */
+const isPhone = () => !!window.matchMedia?.("(max-width: 699px)").matches;
+const noPhone = () => false;
+/** Pulled this far (px) or flicked this fast (px a second), a sheet closes; less, and it goes back up. */
+const PULLED = 90;
+const FLICKED = 500;
+
+/** How a sheet comes and goes: on a phone by sliding alone, which the slowest one draws smoothly. */
+const GROWS = {
+  variants: {
+    away: { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" },
+    here: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+    gone: { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" },
+  },
+};
+const RISES = {
+  variants: {
+    away: { opacity: 0, y: 40 },
+    here: { opacity: 1, y: 0 },
+    gone: (pulled: { current: boolean }) => ({ opacity: 0, y: pulled.current ? 420 : 40 }),
+  },
+};
 
 /** A sheet over the page. Escape, Back or a press outside closes it; focus goes into it and comes back.
  *  Like the student portal's sheets it is placed on the shell itself, not in the page: the page sits
@@ -193,6 +215,10 @@ export function Sheet({
   const box = useRef<HTMLDivElement>(null);
   // the shell, once on the screen (none while the server draws the page, nor in a lone test)
   const shell = useSyncExternalStore(never, findShell, noShell);
+  const phone = useSyncExternalStore(never, isPhone, noPhone);
+  const pull = useDragControls();
+  /** Let go low enough to close: it leaves from there, downward. */
+  const pulled = useRef(false);
   // the latest onClose, without re-running the effect: callers pass a new function on every render,
   // which used to pull focus back to the first field each time the page behind redrew
   const close = useRef(onClose);
@@ -201,6 +227,7 @@ export function Sheet({
   });
   useEffect(() => {
     if (!open) return;
+    pulled.current = false;
     const back = document.activeElement as HTMLElement | null;
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close.current();
@@ -271,13 +298,31 @@ export function Sheet({
                   role="dialog"
                   aria-modal="true"
                   aria-label={title}
-                  initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
+                  {...(phone ? RISES : GROWS)}
+                  initial={still ? false : "away"}
+                  animate="here"
+                  exit={still ? undefined : "gone"}
+                  custom={pulled}
+                  drag={phone && "y"}
+                  dragListener={false}
+                  dragControls={pull}
+                  dragConstraints={{ top: 0, bottom: 0 }}
+                  dragElastic={{ top: 0, bottom: 1 }}
+                  dragMomentum={false}
+                  onDragEnd={(_, { offset, velocity }) => {
+                    if (offset.y < PULLED && velocity.y < FLICKED) return;
+                    pulled.current = true;
+                    if (close.current() === "stay") pulled.current = false;
+                  }}
                   style={press}
                   transition={still ? STILL : OPEN}
                 >
-                  <div className={t.sheetHead}>
+                  <div
+                    className={t.sheetHead}
+                    onPointerDown={(e) => {
+                      if (phone && !(e.target as HTMLElement).closest("button")) pull.start(e);
+                    }}
+                  >
                     <h2 data-start={asks || undefined}>{title}</h2>
                     <button type="button" className={t.x} aria-label="Close" onClick={onClose}>
                       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

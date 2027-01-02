@@ -456,8 +456,83 @@ a.row:active {
 /* a muted sentence (a date in a span stays small): on a phone a grey sentence is 15 px; times and chips keep 13 px
    (founder, 2026-12-02, from the UX audit) */
 @media (max-width: 699px) {
-  p.mute {
-    font-size: 15px;
+  p.mute,
+  .error,
+  .full,
+  .page {
+    font-size: 16px;
+  }
+
+  /* a long name goes on under itself: cut short, two could read the same */
+  .rowText b,
+  .rowText span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* a long name before this page's own sends that one to the next line, whole */
+  .head [data-page-bar][data-whole] {
+    flex-wrap: wrap;
+    padding-left: 8px;
+  }
+
+  .head [data-page-bar][data-whole] > :first-child {
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 34px;
+    padding-left: 0;
+    line-height: 20px;
+    white-space: normal;
+  }
+
+  .head [data-page-bar][data-whole] > h1 {
+    flex: 1 1 min-content;
+    overflow-wrap: break-word;
+  }
+
+  /* what can be done on a page inside another has the next row to itself, edge to edge */
+  .head:has(> [data-page-bar]) > .headEnd {
+    flex: 1 1 100%;
+  }
+
+  .head:has(> [data-page-bar]) > .headEnd > :is(a, button) {
+    flex: 1 1 0;
+    white-space: nowrap;
+  }
+
+  /* a choice between the page's views is as wide as what it changes */
+  .page > .seg {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .page > .seg button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+
+  /* a sheet: its handle, which pulls it down, and a close button a thumb can't miss */
+  .sheetHead {
+    position: relative;
+    padding: 20px 8px 4px 16px;
+    touch-action: none;
+  }
+
+  .sheetHead::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+
+  .x {
+    flex: none;
+    width: 44px;
+    height: 44px;
   }
 }
 

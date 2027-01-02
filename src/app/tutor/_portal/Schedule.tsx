@@ -35,7 +35,8 @@ import { StartZoom } from "./StartZoom";
 import { remembered } from "./statusMemory";
 import { useQuietRefresh } from "./useQuietRefresh";
 import { useStillHeld } from "./useStillHeld";
-import { DOOR_MS, clock, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
+import { useWhen } from "./useWhen";
+import { DOOR_MS, dateLong, hoursOf, useStudentById, useTutor } from "./tutorData";
 import { zoneHere } from "./useFits";
 import s from "./schedule.module.css";
 import t from "./tutor.module.css";
@@ -44,6 +45,9 @@ import t from "./tutor.module.css";
  *  outside tutor, to the last session they set. */
 const FIRST = -13;
 const AHEAD = 4;
+
+/** On a phone: the menu at the foot of the screen, and room over it for today's first session (px). */
+const IN_VIEW = 220;
 
 /** The Sunday a day's week begins on. */
 const sundayOf = (at: number | string) => {
@@ -78,7 +82,10 @@ type Wants = "status" | "attendance" | null;
 export default function Schedule({ onGo }: { onGo: Go }) {
   const data = useTutor();
   const mounted = useMounted();
-  const [week, setWeek] = useState(keptWeek);
+  const { known, own, clock } = useWhen();
+  const [left, setWeek] = useState(keptWeek);
+  // the browser alone knows the week it was left at
+  const week = mounted ? left : 0;
   const turnTo = (to: number) => {
     setWeek(to);
     const at = sundayOf(Date.now());
@@ -91,32 +98,38 @@ export default function Schedule({ onGo }: { onGo: Go }) {
   const [gone, setGone] = useState<string[]>([]);
   const [taken, setTaken] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
-  const own = data.kind === "affiliate";
+  const outside = data.kind === "affiliate";
   const off = planOff(data);
-  const mayAdd = own && !off && !data.readOnly && data.students.length > 0;
+  const mayAdd = outside && !off && !data.readOnly && data.students.length > 0;
   const [adding, setAdding] = useState(false);
   /** Marked "didn't come" here (or that taken back), before the next read. */
   const [came, setCame] = useState<Record<string, boolean>>({});
-  // on a phone the days stack, and today can be screens down: the page opens on it
+  // on a phone the days stack, and today can be screens down: then the page opens on it. A week whose today is
+  // already in view stays where it is, with the page's name over it
   useEffect(() => {
     if (!mounted || !window.matchMedia?.("(max-width: 959px)").matches) return;
-    const id = requestAnimationFrame(() =>
-      body.current?.querySelector("[data-today]")?.scrollIntoView({ block: "start" })
-    );
+    const id = requestAnimationFrame(() => {
+      const today = body.current?.querySelector("[data-today]");
+      const clear = window.innerHeight - IN_VIEW;
+      if (today && today.getBoundingClientRect().top > clear)
+        today.scrollIntoView({ block: "start" });
+    });
     return () => cancelAnimationFrame(id);
   }, [mounted]);
-  if (!mounted)
+  if (!known)
     return (
       <div className={t.page}>
         <Head title="Schedule" />
         <section className={`${glass} ${s.board} ${s.blank}`} aria-busy="true" />
       </div>
     );
-  const now = Date.now();
-  const sunday = sundayOf(now);
+  const now = mounted ? Date.now() : Date.parse(data.now);
+  // the days are laid out by the tutor's own clock (useWhen.ts)
+  const here = Date.parse(own(new Date(now).toISOString()));
+  const sunday = sundayOf(here);
   sunday.setDate(sunday.getDate() + week * 7);
   const last = data.sessions.reduce(
-    (n, x) => (gone.includes(x.id) ? n : Math.max(n, weeksFrom(now, x.start))),
+    (n, x) => (gone.includes(x.id) ? n : Math.max(n, weeksFrom(here, own(x.start)))),
     AHEAD
   );
   // by the calendar, not by adding hours: a day is 23 or 25 hours long twice a year
@@ -125,10 +138,12 @@ export default function Schedule({ onGo }: { onGo: Go }) {
     d.setDate(d.getDate() + i);
     return d;
   });
-  const today = new Date(now).toDateString();
+  const today = new Date(here).toDateString();
   const on = (d: Date) =>
     data.sessions
-      .filter((x) => !gone.includes(x.id) && new Date(x.start).toDateString() === d.toDateString())
+      .filter(
+        (x) => !gone.includes(x.id) && new Date(own(x.start)).toDateString() === d.toDateString()
+      )
       .map((x) => (x.id in came ? { ...x, status: came[x.id] ? "scheduled" : "no_show" } : x));
   const all = days.flatMap(on);
   const minutes = all.reduce((n, x) => n + x.minutes, 0);
@@ -248,7 +263,7 @@ export default function Schedule({ onGo }: { onGo: Go }) {
             );
           })}
         </div>
-        {all.length === 0 && own && !off && data.students.length === 0 ? (
+        {all.length === 0 && outside && !off && data.students.length === 0 ? (
           <Empty
             title="No students yet"
             line="Once a student is on your code, you can add sessions with them here."
@@ -261,13 +276,13 @@ export default function Schedule({ onGo }: { onGo: Go }) {
           <Empty
             title={week === 0 ? "Nothing booked this week" : "Nothing booked"}
             line={
-              own
+              outside
                 ? "Sessions you add show here, and in your student's portal."
                 : "Students book the times open on your calendar, and they show here."
             }
           />
         ) : null}
-        {own && <CalendarLine onGo={onGo} />}
+        {outside && <CalendarLine onGo={onGo} />}
       </section>
       <Sheet open={open !== null} title={open?.who ?? "Session"} onClose={() => setOpen(null)}>
         {open && (

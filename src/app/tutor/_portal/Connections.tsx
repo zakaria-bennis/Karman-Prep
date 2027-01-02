@@ -72,8 +72,7 @@ export function Connections({
   useEffect(() => {
     if (here || back) top.current?.scrollIntoView?.({ block: "start" });
   }, [here, back]);
-  // the times are the reader's own. What went wrong is said even when the list could not be read
-  if (!mounted) return null;
+  // what went wrong is said even when the list could not be read
   const listed = all.some((c) => c.service === "zoom");
 
   const run = async (job: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
@@ -213,7 +212,8 @@ export function Connections({
           )}
         </div>
         {all.map((c) => {
-          const line = !on(c) ? BRINGS[c.service] : lineOf(c);
+          // how long ago it was seen is the reader's own clock's to say: its place is kept until then
+          const line = !on(c) ? BRINGS[c.service] : mounted ? lineOf(c) : "\u00a0";
           return (
             <section
               key={c.service}

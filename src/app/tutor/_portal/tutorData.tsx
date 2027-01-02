@@ -44,23 +44,14 @@ const DAY = 86_400_000;
 export const DOOR_MS = DOOR_MINUTES * 60_000;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
-/** The day a time falls on in a zone, as that day's own midnight in UTC. */
-const dayOf = (t: number, zone: string) =>
-  Date.parse(new Date(t).toLocaleDateString("en-CA", { timeZone: zone }));
-
-/** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. In `zone`, for the server's picture of a page
- *  (useWhen.ts); without it, on this browser's own clock. */
-export const daysFrom = (iso: string, now = Date.now(), zone?: string) =>
-  Math.round(
-    (zone
-      ? dayOf(Date.parse(iso), zone) - dayOf(now, zone)
-      : midnight(Date.parse(iso)) - midnight(now)) / DAY
-  );
+/** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */
+export const daysFrom = (iso: string, now = Date.now()) =>
+  Math.round((midnight(Date.parse(iso)) - midnight(now)) / DAY);
 
 /** The space before AM and PM is a plain one: the server's and the browser's are not the same kind. */
-export const clock = (iso: string, zone?: string) =>
+export const clock = (iso: string) =>
   new Date(iso)
-    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone })
+    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
     .replace(/\s/, " ");
 
 /** "4h 23m", "2h", "45m" */
@@ -68,14 +59,13 @@ export const hoursOf = (min: number) =>
   min >= 60 ? `${Math.floor(min / 60)}h ${min % 60 ? `${min % 60}m` : ""}`.trim() : `${min}m`;
 
 /** "Today", "Tomorrow", "Saturday" within a week, else "Dec 5". */
-export function dayWord(iso: string, now = Date.now(), zone?: string): string {
-  const d = daysFrom(iso, now, zone);
+export function dayWord(iso: string, now = Date.now()): string {
+  const d = daysFrom(iso, now);
   if (d === 0) return "Today";
   if (d === 1) return "Tomorrow";
   if (d === -1) return "Yesterday";
-  const as = (how: Intl.DateTimeFormatOptions) =>
-    new Date(iso).toLocaleDateString("en-US", { ...how, timeZone: zone });
-  return d > 1 && d < 7 ? as({ weekday: "long" }) : as({ month: "short", day: "numeric" });
+  if (d > 1 && d < 7) return new Date(iso).toLocaleDateString("en-US", { weekday: "long" });
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /** "Today at 5 PM", "Thursday at 2:30 PM". */
@@ -84,8 +74,8 @@ export const dayAt = (iso: string, now = Date.now()) =>
   `${dayWord(iso, now)} at ${clock(iso).replace(":00", "").replace(/\s/, "\u00a0")}`;
 
 /** The day word inside a sentence: "due today", "due Saturday", "due Dec 5". */
-export function dayIn(iso: string, now = Date.now(), zone?: string): string {
-  const w = dayWord(iso, now, zone);
+export function dayIn(iso: string, now = Date.now()): string {
+  const w = dayWord(iso, now);
   return ["Today", "Tomorrow", "Yesterday"].includes(w) ? w.toLowerCase() : w;
 }
 
@@ -93,9 +83,9 @@ export const dateLong = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
 /** How long ago, in a word or two: "Today", "2 days ago", "3 weeks ago", "Not yet". */
-export function ago(iso: string | null, now = Date.now(), zone?: string): string {
+export function ago(iso: string | null, now = Date.now()): string {
   if (!iso) return "Not yet";
-  const d = -daysFrom(iso, now, zone);
+  const d = -daysFrom(iso, now);
   if (d <= 0) return "Today";
   if (d === 1) return "Yesterday";
   if (d < 14) return `${d} days ago`;

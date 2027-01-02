@@ -7,6 +7,7 @@ import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { payoutYears, type Payout } from "@/lib/tutor-portal/pay";
 import { money } from "./money";
+import { useWhen } from "./useWhen";
 import s from "./pay.module.css";
 
 /** Shown before "Show all". */
@@ -18,9 +19,10 @@ const STATE = {
 } as const;
 
 export function Payouts({ of }: { of: Payout[] | null }) {
+  const { own, now: when } = useWhen();
   const [all, setAll] = useState(false);
   if (of?.length === 0) return null;
-  const now = new Date().getFullYear();
+  const now = new Date(own(new Date(when).toISOString())).getFullYear();
   return (
     <section className={`${glass} ${s.payouts}`} aria-labelledby="payouts">
       <h2 id="payouts">Payouts</h2>
@@ -30,7 +32,7 @@ export function Payouts({ of }: { of: Payout[] | null }) {
         <>
           <ul>
             {(all ? of : of.slice(0, FIRST)).map((p) => {
-              const d = new Date(p.at);
+              const d = new Date(own(p.at));
               return (
                 <li key={p.id}>
                   <span>
@@ -63,7 +65,7 @@ export function Payouts({ of }: { of: Payout[] | null }) {
             </Say>
           )}
           <dl>
-            {payoutYears(of).map((y) => (
+            {payoutYears(of.map((p) => ({ ...p, at: own(p.at) }))).map((y) => (
               <div key={y.year}>
                 <dt>Paid in {y.year}</dt>
                 <dd>{money(y.amount)}</dd>

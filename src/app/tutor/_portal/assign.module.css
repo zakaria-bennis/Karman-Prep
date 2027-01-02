@@ -614,6 +614,26 @@
   text-wrap: balance;
 }
 
+@media (max-width: 699px) {
+  /* a name is never cut: two cut short can read the same */
+  .person b,
+  .counts span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* the days to choose from are as wide as the button under them */
+  .detail [role="radiogroup"]:not(.exams) {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .detail [role="radiogroup"]:not(.exams) > button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+}
+
 /* on a phone the list and the detail are two steps; "Students" leads back to the list */
 .detail .toList {
   display: none;

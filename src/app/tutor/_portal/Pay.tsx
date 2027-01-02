@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { calm } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
-import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { PAY_STEP_WORDS, payAt, payMonths, type PayRow } from "@/lib/tutor-portal/pay";
@@ -20,6 +19,7 @@ import { Payouts } from "./Payouts";
 import { actionPayOut } from "./payout-actions";
 import { clock, useTutor } from "./tutorData";
 import { useQuietRefresh } from "./useQuietRefresh";
+import { useWhen } from "./useWhen";
 import s from "./pay.module.css";
 import t from "./tutor.module.css";
 import { onStill } from "@/lib/painting/motion";
@@ -72,7 +72,7 @@ function useRun(to: number): number {
 export default function Pay({ onGo }: { onGo: Go }) {
   const { pay, readOnly, setup } = useTutor();
   const refresh = useQuietRefresh();
-  const mounted = useMounted();
+  const { known, own } = useWhen();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: "done" | "problem"; text: string } | null>(null);
   /** Paid out on this page, before the next read. */
@@ -172,12 +172,12 @@ export default function Pay({ onGo }: { onGo: Go }) {
               </div>
             </dl>
           </section>
-          {mounted && <Payouts of={pay.payouts} />}
+          {known && <Payouts of={pay.payouts} />}
         </div>
         <section className={`${glass} ${s.sessions}`} aria-label="Sessions">
           {/* the days and months are the reader's own, so they are drawn once their clock is known */}
-          {mounted &&
-            payMonths(rows).map((m) => (
+          {known &&
+            payMonths(rows.map((r) => ({ ...r, start: own(r.start) }))).map((m) => (
               <div key={`${m.name}${m.rows[0].start}`} className={s.month}>
                 <header>
                   <h2>{m.name}</h2>
@@ -194,7 +194,7 @@ export default function Pay({ onGo }: { onGo: Go }) {
                 </ul>
               </div>
             ))}
-          {mounted && rows.length === 0 && (
+          {known && rows.length === 0 && (
             <Empty title="No sessions yet" line="Each session you teach shows here with its pay." />
           )}
         </section>

@@ -5,7 +5,6 @@
 // under their code's seats. Each has their next session. In each group the ones to look at come first:
 // slipping, then a flagged question, then the soonest session. An outside tutor whose plan is off has the names alone.
 import { useEffect, useState } from "react";
-import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Meter, Pill, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import { nameHas, plainName } from "@/lib/tutor-portal/find-name";
@@ -15,7 +14,8 @@ import { Chev, Empty, Head, SEARCH_FROM, Seg } from "./Bits";
 import { actionDishonestyRoster } from "./dishonesty-actions";
 import type { Go } from "./go";
 import { PlanOff, planOff } from "./PlanOff";
-import { Face, clock, dayWord, useTutor } from "./tutorData";
+import { Face, useTutor } from "./tutorData";
+import { useWhen } from "./useWhen";
 import s from "./students.module.css";
 import t from "./tutor.module.css";
 
@@ -48,7 +48,7 @@ function Row({
   /** "Possible academic dishonesty" on the student's page (dishonesty-actions.ts). */
   flagged: boolean;
 }) {
-  const mounted = useMounted();
+  const { known, now, clock, dayWord } = useWhen();
   const { homeworkOpen: open, homeworkLate: late } = student;
   return (
     <button type="button" className={s.row} onClick={() => onGo({ student: student.clerkId })}>
@@ -57,7 +57,7 @@ function Row({
         <b>{student.name}</b>
         {/* what the narrower lists have no column for */}
         <small className={s.under}>
-          {mounted && (next ? `${dayWord(next)}, ${clock(next)}` : "No session booked")}
+          {!known ? "\u00a0" : next ? `${dayWord(next, now)}, ${clock(next)}` : "No session booked"}
           <i>
             {late > 0
               ? `${late} homework late`
@@ -85,7 +85,7 @@ function Row({
       </span>
       <span className={s.cell} data-wide>
         <Of column="Next session" />
-        {!mounted ? "" : next ? `${dayWord(next)}, ${clock(next)}` : "None"}
+        {!known ? "" : next ? `${dayWord(next, now)}, ${clock(next)}` : "None"}
       </span>
       <span className={s.end}>
         {student.flags > 0 && <Pill>{student.flags} flagged</Pill>}
