@@ -388,6 +388,13 @@ export default function CallForm({
             {banner}
           </p>
         ) : null}
+        {/* where the calendar stands beside the button, its message shows here too (more-wide.css); the one
+            under the calendar is the one read out */}
+        {errors.slot ? (
+          <p className="cf-msg cf-near" hidden aria-hidden="true">
+            {errors.slot}
+          </p>
+        ) : null}
         <button className="btn" type="submit" aria-busy={sending || undefined}>
           <span className="lb">{sending ? w.sending : w.button}</span>
           <span className="go">

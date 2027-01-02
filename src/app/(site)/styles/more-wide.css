@@ -294,6 +294,21 @@
   }
 }
 
+/* no time picked: the message stands at the button that was pressed, not at the far foot of the calendar */
+@media (min-width: 700px) {
+  .ks.tight .pv-alone .cf-near[hidden] {
+    display: block;
+    margin: 0 0 10px;
+  }
+  .ks.tight .pv-alone .cf-when #call-slot-msg {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* ---------- college scores: on an upright iPad the score stands beside the list, as on a laptop ---------- */
 @media (min-width: 700px) and (max-width: 900px) {
   .ks.tight .sp-check {

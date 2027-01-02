@@ -123,7 +123,7 @@ export default function ResearchSections() {
                     <p>{what}</p>
                     {studies.length ? (
                       <p className="gl-behind">
-                        {week[studies.length > 1 ? "studies label" : "study label"]}
+                        <span>{week[studies.length > 1 ? "studies label" : "study label"]}</span>
                         {studies.map((key) => (
                           <a href={`#${key}`} key={key}>
                             {f[`${key} short`]}
