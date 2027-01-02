@@ -22,6 +22,7 @@ import { SCHOOLS } from "@/lib/marketing/schools";
 import { FOUNDER_AT, tutorsShown } from "@/lib/marketing/tutors";
 import { pairs, section, SITE } from "@/lib/marketing/site-copy";
 import { liveWords } from "@/lib/live-words/load";
+import "./styles/home-wide.css";
 
 /* Drawn on every visit, so words put live from the Page Studio reach the next visitor (src/lib/live-words:
    LIVE_PAGES, guarded by slots-pages.test.ts). Built once, the page would keep the words of the last

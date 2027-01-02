@@ -10,6 +10,7 @@ import { section } from "@/lib/marketing/site-copy";
 import { siteOrigin } from "@/lib/marketing/public-pages";
 import { openPrograms, type OpenProgram } from "@/lib/reserve/programs";
 import { liveWords } from "@/lib/live-words/load";
+import "../styles/program-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.program,

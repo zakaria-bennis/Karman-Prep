@@ -1,0 +1,73 @@
+/* The SAT Program page on an iPad, a laptop and a large screen, tightened and not redesigned (founder, 2027-01-02).
+   Every word, picture and price stays, in its order: only empty space goes. Only this page loads this sheet
+   (program/page.tsx); nothing here reaches a phone. */
+@media (min-width: 641px) {
+  /* each part starts with its title a little under the top bar: the room a link to it needs is kept by the scroll and
+     no longer by empty space in the page, so a part with its rows fits one screen */
+  .ks .pgm-open ~ .pg-sect:is(#portal, #guarantee, #reserve) {
+    min-height: min(100svh, 980px);
+    padding-top: clamp(56px, 8svh, 84px);
+    padding-bottom: clamp(36px, 6svh, 64px);
+    scroll-margin-top: 44px;
+  }
+  /* the next part's title stands under the opening before the page is scrolled */
+  .ks .pgm-open ~ .pg-sect#portal {
+    min-height: 0;
+  }
+  .ks .pg-in.pgm-portal-in.rv,
+  .ks .pg-in.pgm-portal-in.rv > :last-child {
+    opacity: 1;
+    transform: none;
+  }
+  .ks .pgm-pick span,
+  .ks .pgm-open .lede,
+  .ks .pgm-sees li,
+  .ks .pgm-later {
+    text-wrap: pretty;
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .ks .pg-hero.pgm-open {
+    padding-bottom: 8px;
+  }
+}
+@media (min-width: 961px) {
+  .ks .pg-hero.pgm-open {
+    min-height: calc(100svh - clamp(56px, 8svh, 84px) - 44px);
+    padding-top: clamp(88px, 11.6svh, 116px);
+    padding-bottom: 8px;
+  }
+  .ks.lit .pgm-open .lede {
+    font-size: clamp(17px, 1.25vw, 21px);
+    text-wrap: balance;
+  }
+  .ks .pgm-start {
+    gap: clamp(14px, 2.2svh, 30px);
+  }
+  .ks .pgm-pick button {
+    padding-block: clamp(7px, 1.1svh, 15px);
+  }
+  .ks .pgm-view .mac {
+    width: min(100%, calc((100svh - 210px) * 1.47));
+  }
+  /* what stands side by side starts on one line */
+  .ks .pgm-portal,
+  .ks .pg-in.pgm-deal-in,
+  .ks #reserve .pg-in.pg-two {
+    align-items: start;
+  }
+  .ks .pg-switch .pg-gain span {
+    text-wrap: balance;
+  }
+}
+/* beside the scores, the two sides of the guarantee have the room to say each thing in fewer lines */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .ks .pg-in.pgm-deal-in {
+    grid-template-columns: minmax(0, 0.58fr) minmax(0, 1.42fr);
+    gap: clamp(24px, 2.6vw, 40px);
+  }
+  .ks .pgm-deal-top,
+  .ks .pgm-deal li {
+    grid-template-columns: minmax(0, 1.9fr) 76px minmax(0, 1fr);
+  }
+}
