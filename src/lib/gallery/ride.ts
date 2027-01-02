@@ -40,7 +40,7 @@ export class Ride {
     const it = new Ride(ks, () => up());
     if (await it.walk.start()) {
       await drawn;
-      it.look();
+      await it.ahead();
       return it;
     }
     it.dispose();
@@ -55,10 +55,21 @@ export class Ride {
     this.above.bare();
   };
 
+  private get of(): string {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    return [this.ks.dataset.mode, w, h, this.stop].join();
+  }
+
+  /** The same picture while nobody waits for it. */
+  private async ahead() {
+    const { of } = this;
+    const url = await this.walk.photograph();
+    if (url) this.seen = { of, url };
+  }
+
   /** Takes the picture ahead of the fall, so that nothing has to wait for it at the end. */
   private look(): string {
-    const { clientWidth: w, clientHeight: h } = this.canvas;
-    const of = [this.ks.dataset.mode, w, h, this.stop].join();
+    const { of } = this;
     if (this.seen.of !== of) this.seen = { of, url: this.walk.picture() };
     return this.seen.url;
   }
