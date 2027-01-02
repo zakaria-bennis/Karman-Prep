@@ -246,6 +246,20 @@ describe("the plan of one question", () => {
     broken.row.desmos_strategy = "changed behind the seal";
     expect(reason(item(broken), broken)).toBe("the seal did not match before");
   });
+  it("makes a new seal for a text that was changed after its approval, only when told to", () => {
+    const broken = numeric();
+    broken.row.desmos_strategy = "changed behind the seal";
+    const p = planQuestion(item(broken), broken, "test", AT, true);
+    if (p.outcome !== "write") throw new Error(p.reason);
+    expect(p.move.stale).toBe(true);
+    expect(p.notes).toContain("gets a new seal: students are given it again");
+    expect(sealOf(p.move.to.key!.raw_model_response)).not.toBe(
+      sealOf(broken.keys[0].raw_model_response)
+    );
+    // a seal that holds is no reason to mark anything
+    const held = planQuestion(item(numeric()), numeric(), "test", AT, true);
+    expect(held.outcome === "write" && "stale" in held.move).toBe(false);
+  });
   it("repairs a choice in its own table", () => {
     const live = choices();
     const fix = repair({ field: "answer_choices[3].choice_text", old: "20", new: "\\(20\\)" });
@@ -390,6 +404,19 @@ describe("writing one question", () => {
       same(b.now, live);
     }
   });
+  it("gives a question with an old seal back to students, and can take that back", async () => {
+    const old = numeric();
+    old.row.desmos_strategy = "changed behind the seal";
+    const p = planQuestion(item(old), old, "test", AT, true);
+    if (p.outcome !== "write") throw new Error(p.reason);
+    const b = bank(old);
+    expect(unservable(b.now)).toBe("the seal differs");
+    expect((await move(b.store, p.move, { wait: 0 })).state).toBe("written");
+    expect(unservable(b.now)).toBeNull();
+    const back = await move(b.store, backwards(p.move), { partly: true, wait: 0 });
+    expect(back.state).toBe("written");
+    same(b.now, old);
+  });
   it("sees that a write went through although its answer was lost", async () => {
     for (const name of ["row", "choice", "key"]) {
       const b = bank(live, { [name]: "lose" });
@@ -482,6 +509,8 @@ describe("the command line", () => {
       expect(() => parseArgs(without(flag))).toThrow("--write needs");
     expect(() => parseArgs(["--undo", "b", "--write", "--batch", "one"])).toThrow("--ids");
     expect(() => parseArgs(["f", "--wrte"])).toThrow("no such option");
+    expect(() => parseArgs(["f", "--reseal"])).toThrow("--reseal needs");
+    expect(parseArgs(["f", "--reseal", "--ids", ID]).reseal).toBe(true);
     expect(() => parseArgs(["f", "--ids", "abc"])).toThrow();
   });
 });

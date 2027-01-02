@@ -100,7 +100,9 @@ export async function move(
   if (stands(live, m.to)) return { state: "untouched", why: "it stands so already" };
   if (partly ? !ours(live, m) : !stands(live, m.from))
     return { state: "untouched", why: "it was changed by somebody else since" };
-  const wrong = unservable(withState(live, m.to));
+  // taking back a question whose old seal did not hold leaves it as it was: given to nobody
+  const refusal = (l: Live) => (partly && m.stale ? null : unservable(l));
+  const wrong = refusal(withState(live, m.to));
   if (wrong) return { state: "untouched", why: `it would not be served: ${wrong}` };
 
   let why: string | null;
@@ -114,7 +116,7 @@ export async function move(
   for (let attempt = 0; ; attempt++) {
     try {
       const now = await store.read(m.id);
-      if (stands(now, m.to) && !unservable(now)) return { state: "written", why: "" };
+      if (stands(now, m.to) && !refusal(now)) return { state: "written", why: "" };
       if (stands(now, m.from))
         return { state: attempt ? "put back" : "untouched", why: why ?? "nothing was written" };
       why ??= "what was read back differs";

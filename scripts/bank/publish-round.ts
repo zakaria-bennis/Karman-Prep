@@ -5,10 +5,13 @@
  * own yes first.
  *
  *   npx tsx scripts/bank/publish-round.ts <explanations folder> [--sets "dec-*,old-001-rw"] [--part 1/6]
- *       [--ids a,b | --ids-file f] [--out report.json]
+ *       [--ids a,b | --ids-file f] [--reseal] [--out report.json]
  *   ... --write --batch <name> --ids-file f --backup <new folder> --live-commit <commit the site runs>
  *   npx tsx scripts/bank/publish-round.ts --undo <backup folder>
  *   ... --write --batch <name> --ids-file <backup folder>/ids.txt --live-commit <commit>
+ *
+ * --reseal, with a list of questions: their text was changed after the approval, so the seal does not
+ * hold and nobody is given them. Only for questions that were solved again as they stand now.
  *
  * What goes in and what is left alone: publish-round-core.ts. The order of the writes and why:
  * publish-round-write.ts. The sets, the command line and the backup: publish-round-files.ts. The bank and
@@ -119,7 +122,9 @@ async function carryOut(
       if (done.state === "broken") broken = m.id;
     }
     const now = await servedNow(await readLive(db, stretch));
-    const lost = stretch.filter((id) => before.has(id) && !now.has(id));
+    const lost = stretch.filter(
+      (id) => before.has(id) && !now.has(id) && !(partly && moves.find((m) => m.id === id)?.stale)
+    );
     if (lost.length) note({ lost });
     if (lost.length || broken)
       throw new Error(
@@ -186,7 +191,7 @@ async function publish(o: Options): Promise<void> {
   );
   const at = new Date().toISOString();
   const results: (Planned | Skipped)[] = items.map((item) =>
-    planQuestion(item, live.get(item.id) ?? null, o.batch ?? "dry", at)
+    planQuestion(item, live.get(item.id) ?? null, o.batch ?? "dry", at, o.reseal)
   );
   const plans = results.filter((r) => r.outcome === "write");
   const skipped = results.filter((r) => r.outcome === "skip");
