@@ -317,9 +317,22 @@
   max-width: 560px;
   padding: 12px 18px;
   border-radius: 16px;
-  background: #fffaf2;
-  color: #241d2c;
+  background: #fffaf3;
+  color: #1d1a22;
+  box-shadow:
+    0 24px 50px -24px rgb(29 26 34 / 0.55),
+    0 0 0 1px rgb(29 26 34 / 0.12);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
+}
+/* the cookie note's night (consent.css). Only the device can say it is night here: the page's own switch needs JavaScript */
+@media (prefers-color-scheme: dark) {
+  .ks .no-js {
+    background: #1c1a24;
+    color: #f4ede4;
+    box-shadow:
+      0 24px 50px -24px rgb(0 0 0 / 0.7),
+      0 0 0 1px rgb(255 255 255 / 0.1);
+  }
 }

@@ -681,6 +681,15 @@
 /* phones, and any screen higher than it is wide: the greeting is centered right under the header, the picture shows
    below it, and the ways in come after the picture, in reach of the thumb */
 @media (max-width: 759px), (orientation: portrait) {
+  /* it lies over the bright window here: on the fields' own glass */
+  .ks .cb :is(.cb-late, .cb-in-line):not(:empty) p {
+    padding: 14px 18px;
+    border-radius: 22px;
+    background: var(--pill);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+    box-shadow: inset 0 0 0 1px var(--pill-edge);
+  }
   .ks .cb {
     align-content: start;
     padding: 84px var(--gutter) max(26px, env(safe-area-inset-bottom));
