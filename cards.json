@@ -1,0 +1,74 @@
+[
+  {
+    "id": "wide-school-practice-board",
+    "title": "The question on the projector: read from the back row",
+    "text": [
+      "On a projector the question was a small column in the middle. From the back row nobody could read it.",
+      "The question and its choices are more than twice as large, and grow with the screen."
+    ],
+    "picture": "wide-school-practice-board.jpg"
+  },
+  {
+    "id": "wide-school-today-ipad",
+    "title": "Today on an iPad held sideways: the whole day at once",
+    "text": [
+      "Homework was below the edge of the screen, so a teacher had to scroll to find it.",
+      "What to teach is on the left. Who needs the teacher and the homework are on the right. Nothing to scroll."
+    ],
+    "picture": "wide-school-today-ipad.jpg"
+  },
+  {
+    "id": "wide-school-one-homework",
+    "title": "One homework on an iPad: the missed questions first",
+    "text": [
+      "The ring filled half the screen, and only a few missed questions were in view.",
+      "The ring stands at the side, and most of the missed questions are in view."
+    ],
+    "picture": "wide-school-one-homework.jpg"
+  },
+  {
+    "id": "wide-school-homework",
+    "title": "Homework on an iPad: now and past side by side",
+    "text": [
+      "The past homework ran off the bottom of the screen.",
+      "Both lists stand side by side, equally tall, and fit the screen."
+    ],
+    "picture": "wide-school-homework.jpg"
+  },
+  {
+    "id": "wide-school-class-board",
+    "title": "One question on the class board: large from the first second",
+    "text": [
+      "The question was the size of a page read at a desk.",
+      "The words are half as large again, with the choices beside them."
+    ],
+    "picture": "wide-school-class-board.jpg"
+  },
+  {
+    "id": "wide-school-board-ipad",
+    "title": "The class board on an iPad held upright",
+    "text": [
+      "The words were small for a room.",
+      "The question and its choices are larger and easy to read across a room."
+    ],
+    "picture": "wide-school-board-ipad.jpg"
+  },
+  {
+    "id": "wide-school-homework-upright",
+    "title": "One homework on an iPad held upright",
+    "text": [
+      "One button ran across the whole screen, and the top box had loose lines under the ring.",
+      "Every line stands beside the ring, and the button has a normal size."
+    ],
+    "picture": "wide-school-homework-upright.jpg"
+  },
+  {
+    "id": "wide-school-class",
+    "title": "One class: full names, and the counts at the right",
+    "text": [
+      "Some names broke onto two lines, and the counts stood next to the headings.",
+      "Each name has one line. The counts stand at the far right, as on every list."
+    ],
+    "picture": "wide-school-class.jpg"
+  }
+]
