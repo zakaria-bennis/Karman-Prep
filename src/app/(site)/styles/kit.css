@@ -266,3 +266,73 @@
 .ks [data-held~="after"]::after {
   animation-play-state: paused !important;
 }
+/* a field with a problem, with the cursor in it: its red edge and a ring round it, so the two can be told apart */
+.ks .k-field :is(input, select, textarea)[aria-invalid="true"]:focus {
+  outline-color: #b3261e;
+}
+/* whatever the keyboard goes to stops clear of the top bar */
+.ks main :where(a, button, input, select, textarea, summary, [tabindex="0"]) {
+  scroll-margin-top: 96px;
+}
+/* a wheel and a row of days settle on their middle: the room above would push them off it */
+.ks main :is(.ob-wheel, .sp-days) button {
+  scroll-margin: 0;
+}
+/* a question the keyboard was taken to is a place to read from, not a control */
+.ks [tabindex="-1"]:focus,
+.ks.ks.ks :is(h1, h2, h3, p, div)[tabindex="-1"]:focus-visible {
+  outline: 0;
+}
+/* fields and the site's question bar are drawn with shadows, which a high-contrast screen leaves out */
+@media (forced-colors: active) {
+  .ks :is(.rs-pill, .askbar-box, .k-field input, .k-field select, .k-field textarea) {
+    border: 1px solid CanvasText;
+  }
+  .ks :is(.rs-pill, .askbar-box):focus-within {
+    outline: 3px solid Highlight;
+  }
+  .ks .btn {
+    border: 1px solid ButtonText;
+  }
+  /* drawn with backgrounds, which are left out too: the menu's three lines, and what is chosen */
+  .ks.ks.lit .hd .menu i,
+  .ks.ks.lit .hd .menu::before,
+  .ks.ks.lit .hd .menu::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .ks :is(.dl-pick, .k-chips) input:checked + span,
+  .ks [role="radio"][aria-checked="true"] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+/* said only with JavaScript switched off (SitePage.tsx): at the foot of the screen, clear of the top bar */
+.ks .no-js {
+  position: fixed;
+  z-index: 40;
+  inset: auto 12px 12px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 560px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: #fffaf3;
+  color: #1d1a22;
+  box-shadow:
+    0 24px 50px -24px rgb(29 26 34 / 0.55),
+    0 0 0 1px rgb(29 26 34 / 0.12);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* the cookie note's night (consent.css). Only the device can say it is night here: the page's own switch needs JavaScript */
+@media (prefers-color-scheme: dark) {
+  .ks .no-js {
+    background: #1c1a24;
+    color: #f4ede4;
+    box-shadow:
+      0 24px 50px -24px rgb(0 0 0 / 0.7),
+      0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+}

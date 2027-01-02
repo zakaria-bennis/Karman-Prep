@@ -69,9 +69,13 @@
   aspect-ratio: 960 / 600;
 }
 .ks .pm-card[data-near] .pm-map {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 12%, #000 88%, transparent);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 12%, #000 88%, transparent);
   mask-composite: intersect;
 }
 .ks .pm-map {
@@ -126,7 +130,7 @@
 .ks .pm-edge {
   fill: none;
   stroke: var(--mark);
-  stroke-width: calc(var(--line) * 1.7);
+  stroke-width: calc(var(--line) * 1.7px);
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
   pointer-events: none;
@@ -342,10 +346,10 @@
 .ks .pm-find input::placeholder {
   color: var(--soft);
 }
-.ks .pm-find input:focus {
-  outline: none;
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink);
+/* the ring every control has (film.css), on the edge of the field */
+.ks .pm-find input:focus-visible {
+  outline: var(--ring-w) solid var(--ink);
+  outline-offset: 0;
 }
 .ks .pm-list:focus {
   outline: none;

@@ -55,3 +55,15 @@ describe("every email", () => {
     expect(drawMail(one.mail, { stop: "https://a.b/stop" }).text).toContain("https://a.b/stop");
   });
 });
+
+it("writes a student with no name in small letters inside a sentence, and with a capital at its start", () => {
+  const { text, subject } = drawMail({
+    subject: "Your student is connected",
+    peek: "P",
+    title: "You and Your student are connected",
+    body: ["Your student said yes. Now Your student can start, and Your students' tutor sees it."],
+  });
+  expect(subject).toBe("Your student is connected");
+  expect(text).toContain("You and your student are connected");
+  expect(text).toContain("Your student said yes. Now your student can start");
+});

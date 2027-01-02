@@ -12,6 +12,7 @@ import { holdLoops } from "./live/hold-loops";
 import { holdPictures, warmPictures } from "./live/by-mode";
 import { line, orb } from "./live/kit";
 import { watchPresses } from "./live/press";
+import { keepInSight } from "./live/in-sight";
 import { tuckWhileScrolling } from "./live/tuck";
 import {
   deviceStill,
@@ -82,8 +83,22 @@ export default function ShellBehaviour() {
       for (const near of ["pointerenter", "pointerdown", "focus"])
         b.addEventListener(near, () => warmPictures(ks), { signal });
     });
+    // a page reached without a full load (the sign-up questions, straight after making the account) never ran the script
+    // that sets this before the page is painted (SitePage.tsx, THEME_BOOT), so it stood dark on a light device
+    if (ks.dataset.top === undefined) {
+      let kept: string | null = null;
+      try {
+        kept = localStorage.getItem("karman-site-theme");
+      } catch {
+        /* no storage: the device decides */
+      }
+      const light = matchMedia("(prefers-color-scheme: light)").matches;
+      const mode = kept === "dark" || kept === "light" ? kept : light ? "light" : "dark";
+      if (mode !== ks.dataset.mode) setMode(mode);
+    }
     paintTheme();
     tuckWhileScrolling(ks, signal);
+    keepInSight(ks, signal);
     // until the visitor picks one, the theme follows the device, live
     const device = matchMedia("(prefers-color-scheme: light)");
     device.addEventListener(
@@ -101,6 +116,13 @@ export default function ShellBehaviour() {
       },
       { signal }
     );
+    // the choice made in another tab, at once
+    on("storage", (e) => {
+      const { key, newValue } = e as StorageEvent;
+      if (key !== "karman-site-theme" || (newValue !== "dark" && newValue !== "light")) return;
+      if (newValue !== ks.dataset.mode) setMode(newValue);
+      paintTheme();
+    });
     // Back can bring this page as it was left (the browser's page cache), with the choice it had then: read the kept
     // one again, since the page after it may have changed it
     on("pageshow", (e) => {
@@ -134,7 +156,12 @@ export default function ShellBehaviour() {
     }
 
     /* ---------- the header scrolls away with the page; once the reader is down, the opening's cue goes ---------- */
-    const runScrolled = () => ks.classList.toggle("scrolled", scrollY > 40);
+    // data-top: where the browser cannot tie the top bar's color to the scroll itself (Firefox), the color waits for
+    // this mark to go (painted.css). It used to lie over every page's heading from the start there
+    const runScrolled = () => {
+      ks.classList.toggle("scrolled", scrollY > 40);
+      ks.toggleAttribute("data-top", scrollY <= 8);
+    };
     on("scroll", runScrolled);
     runScrolled();
 
@@ -159,12 +186,35 @@ export default function ShellBehaviour() {
        links, and there is one Karman on the screen ---------- */
     const room = ks.querySelector(".ft-lake");
     if (room) {
+      let near = false;
+      // a page so short that its footer shows from the start keeps its bar: there is no scrolling up to get it back
+      const stepAside = () => ks.toggleAttribute("data-foot", near && window.scrollY > 8);
       const foot = new IntersectionObserver(
-        ([e]) => ks.toggleAttribute("data-foot", e.isIntersecting),
+        ([e]) => {
+          near = e.isIntersecting;
+          stepAside();
+        },
         { threshold: 0.75 }
       );
       foot.observe(room);
+      document.addEventListener("scroll", stepAside, { passive: true, signal });
       offs.push(() => foot.disconnect());
+    }
+
+    /* ---------- the top bar in use (data-bar): the keyboard is in it, or one of its menus is open. Then it stays at the
+       foot of the page (foot.css, edge.css). Said on the page, because CSS asking with :has() restyled all of it ---------- */
+    const bar = ks.querySelector<HTMLElement>(".hd");
+    if (bar) {
+      const used = () =>
+        ks.toggleAttribute(
+          "data-bar",
+          bar.contains(document.activeElement) || !!bar.querySelector('[aria-expanded="true"]')
+        );
+      bar.addEventListener("focusin", used, { signal });
+      bar.addEventListener("focusout", () => queueMicrotask(used), { signal });
+      const opened = new MutationObserver(used);
+      opened.observe(bar, { subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+      offs.push(() => opened.disconnect());
     }
 
     /* ---------- phone menu ---------- */
@@ -267,12 +317,16 @@ export default function ShellBehaviour() {
     const rio = new IntersectionObserver(
       (es) =>
         es.forEach((x) => {
-          if (x.isIntersecting) {
+          // a block many screens tall never shows an eighth of itself at once: a third of the screen will do
+          const seen =
+            x.intersectionRatio >= 0.12 ||
+            x.intersectionRect.height > (x.rootBounds?.height ?? window.innerHeight) / 3;
+          if (x.isIntersecting && seen) {
             x.target.classList.add("on");
             rio.unobserve(x.target);
           }
         }),
-      { threshold: 0.12 }
+      { threshold: [0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1, 0.12] }
     );
     ks.querySelectorAll(".rv").forEach((el) => rio.observe(el));
     offs.push(() => rio.disconnect());
@@ -285,6 +339,9 @@ export default function ShellBehaviour() {
       alive = startAlive(ks);
     });
     offs.push(() => alive());
+    // everything listens now: a tap made before this code came is answered (lib/perf/early-taps.ts)
+    window.__kpAwake = true;
+    window.__kpTaps?.live();
     return () => offs.forEach((off) => off());
   }, []);
   return null;
