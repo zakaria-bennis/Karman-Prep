@@ -5,9 +5,10 @@ import {
   CalculatorTableAction,
 } from "@/components/calculator/CalculatorSourceAction";
 import { useCalculator } from "@/components/calculator/CalculatorScope";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { describeChoiceTable, uprightChoiceTable } from "@/lib/question-bank/choice-table";
 import { hasFigureChoices, withSpecTables } from "@/lib/figures/engine/choice-routing";
+import { mathInWords } from "@/lib/quiz/math-words";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import MathText from "../MathText";
 import QuestionTable from "../QuestionTable";
@@ -55,6 +56,22 @@ function suffix(letter: string, s: ChoiceState): string {
   if (s.correct && s.answer === letter) return ", your answer";
   if (s.crossedOut.includes(letter)) return ", crossed out";
   return "";
+}
+
+/** Up and Down go from answer to answer, as in any group of them; they pick nothing. */
+function onArrow(e: KeyboardEvent<HTMLDivElement>) {
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  e.preventDefault();
+  all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length].focus();
+}
+
+/** An answer with typeset math in it, whole: a button's name leaves that out. */
+function nameOf(letter: string, text: string, s: ChoiceState): string | undefined {
+  const words = mathInWords(text);
+  return words === null ? undefined : `${letter} ${words}${suffix(letter, s)}`;
 }
 
 function ChoiceRow({
@@ -148,6 +165,7 @@ export function Choices({
       ref={drawRef}
       role="radiogroup"
       aria-label="Answer choices"
+      onKeyDown={onArrow}
       className={tables ? styles.tableChoices : styles.choices}
     >
       {choices.map((c) => {
@@ -177,7 +195,8 @@ export function Choices({
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  disabled={disabled || crossed}
+                  disabled={disabled}
+                  aria-disabled={crossed || undefined}
                   className={`${styles.choice} ${styles.tableChoiceButton}`}
                   onClick={pick}
                 >
@@ -241,14 +260,17 @@ export function Choices({
               type="button"
               role="radio"
               aria-checked={selected}
-              disabled={disabled || crossed}
+              aria-label={nameOf(letter, c.choice_text, state)}
+              disabled={disabled}
+              // crossed out it keeps the keyboard, so X brings it back
+              aria-disabled={crossed || undefined}
               className={`${styles.choice} ${crossed ? styles.crossed : ""} ${
                 isCorrect ? styles.correct : isWrong ? styles.wrong : ""
               }`}
               data-tall={tallMath(c.choice_text) || undefined}
               data-tools={count || undefined}
               onClick={pick}
-              whileTap={disabled || reduced || pencilOn ? undefined : { scale: 0.985 }}
+              whileTap={disabled || crossed || reduced || pencilOn ? undefined : { scale: 0.985 }}
               animate={
                 isWrong && live
                   ? { x: SHAKE }

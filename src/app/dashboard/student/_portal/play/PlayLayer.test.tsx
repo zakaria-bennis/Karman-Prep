@@ -203,7 +203,12 @@ it("leads on from an ending: closes this one, then opens the next, as the page o
   );
   await act(async () => {});
   await press("finish");
-  await press("next Percentages");
+  // pressed twice: the second press used to close what the first had opened
+  const button = screen.getByRole("button", { name: "next Percentages" });
+  await act(async () => {
+    button.click();
+    button.click();
+  });
   expect(order).toEqual(["closed", "next"]);
   cleanup();
   // started from the Library: the account knows the day
@@ -425,7 +430,12 @@ it("a time trial is a finished task from half its questions answered", () => {
 });
 
 describe("a strategy quiz's coins", () => {
-  const quiz: PlayRequest = { kind: "strategy", skillId: "k", skill: "K", questions: [] };
+  const quiz: PlayRequest = {
+    kind: "strategy",
+    skillId: "k",
+    skill: "K",
+    questions: [],
+  };
   const paid = { ok: true, value: { coins: 12, lines: [], walletBefore: 5, multiplier: 1 } };
   const play = async () => {
     render(<PlayLayer request={quiz} starting={opened("its quiz")} onClose={() => {}} />);
@@ -465,6 +475,20 @@ describe("a strategy quiz's coins", () => {
     await wait(0);
     expect(coins).toHaveBeenCalledExactlyOnceWith(sent);
     expect(open).not.toHaveBeenCalled();
+    expect(screen.getByText("12 coins")).toBeTruthy();
+  });
+
+  it("offline: sent by itself once the connection is back", async () => {
+    vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    coins.mockRejectedValue(new TypeError("Failed to fetch"));
+    await play();
+    await wait(6000);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    coins.mockReset().mockResolvedValue(paid);
+    vi.restoreAllMocks();
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await wait(0);
+    expect(coins).toHaveBeenCalledOnce();
     expect(screen.getByText("12 coins")).toBeTruthy();
   });
 
@@ -557,7 +581,7 @@ describe("under its placard", () => {
 
   it("a time trial says its level and its goal, and its clock starts on Start", async () => {
     open.mockReturnValue(run(view()));
-    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    begin.mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await act(async () => {});
     const placard = screen.getByRole("dialog", { name: "Time trial" });
@@ -579,7 +603,7 @@ describe("under its placard", () => {
   it("Start pressed before the questions are here goes on by itself when they are", async () => {
     let arrive!: (o: unknown) => void;
     open.mockReturnValue(new Promise((r) => (arrive = r)));
-    begin.mockResolvedValue({ ok: true, value: { startedAt: "" } });
+    begin.mockResolvedValue({ ok: true, value: { startedAt: new Date().toISOString() } });
     render(<PlayLayer request={trial} onClose={() => {}} />);
     await press("Start time trial");
     expect(screen.getByRole("button", { name: "One moment" })).toBeTruthy();
@@ -587,6 +611,17 @@ describe("under its placard", () => {
     await act(async () => arrive(await run(view())));
     expect(screen.getByText("playing run")).toBeTruthy();
     expect(begin).toHaveBeenCalledOnce();
+  });
+
+  it("begun on another device since this page was opened: its clock and answers, never a full one", async () => {
+    open.mockReturnValue(run(view()));
+    const startedAt = new Date(Date.now() - 120_000).toISOString();
+    begin.mockResolvedValue({ ok: true, value: { startedAt } });
+    again.mockReturnValueOnce(run(view({ startedAt, trial: { multiplier: 0.9, bar: 0.7 } })));
+    render(<PlayLayer request={trial} onClose={() => {}} />);
+    await act(async () => {});
+    await press("Start time trial");
+    expect(shownView().startedAt).toBe(startedAt);
   });
 
   it("a round whose clock is already running goes straight on", async () => {
@@ -616,12 +651,19 @@ describe("under its placard", () => {
   });
 
   it("one left half done waits for Start too: the placard never leaves by itself", async () => {
-    const half = { trial: undefined, grading: "instant", reviews: { q1: {} } };
+    const half = {
+      trial: undefined,
+      grading: "instant",
+      answered: 2,
+      reviews: { q1: { isCorrect: false }, q2: { isCorrect: true } },
+    };
     open.mockReturnValue(run(view(half)));
     render(<PlayLayer request={{ kind: "endless", scope: math }} onClose={() => {}} />);
     await act(async () => {});
     expect(screen.queryByText("playing run")).toBeNull();
-    await press("Start endless");
+    // its hearts are the ones it has left
+    expect(screen.getByRole("img", { name: "Two hearts left" })).toBeTruthy();
+    await press("Keep going");
     expect(screen.getByText("playing run")).toBeTruthy();
   });
 

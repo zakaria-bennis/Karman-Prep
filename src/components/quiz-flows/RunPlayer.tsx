@@ -4,14 +4,19 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LeaveDialog } from "@/components/learn/quiz-shell/LeaveDialog";
-import { NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
+import { ANSWERED_ELSEWHERE, NOT_SENT, QuizAlert } from "@/components/learn/quiz-shell/QuizAlert";
 import { QuizShell } from "@/components/learn/quiz-shell/QuizShell";
 import { modeFor } from "@/lib/quiz/mode";
 import { isClose } from "@/lib/quiz-session";
-import { handIn, type HandedIn } from "@/lib/quiz/hand-in";
+import { handIn, sendAnswer, type HandedIn } from "@/lib/quiz/hand-in";
+import { missedWords } from "@/lib/quiz/late-words";
+import { useElsewhere } from "@/lib/quiz/use-elsewhere";
+import { useHeldAnswer } from "@/lib/quiz/use-held-answer";
+import { usePickedKept } from "@/lib/quiz/use-picked-kept";
 import { keepAnswers, type KeptAnswers } from "@/lib/quiz/kept-answers";
 import { isFinishing, untilFinished } from "@/lib/quiz/until-finished";
 import { useQuestionTime } from "@/lib/quiz/use-question-time";
+import { useSectionClock } from "@/lib/quiz/section-clock";
 import { clearWorkspaces, sectionBegun, sectionStart } from "@/lib/quiz/workspace";
 import {
   actionFlagForTutor,
@@ -21,7 +26,6 @@ import {
   actionSetBookmark,
 } from "@/app/learn/saved-question-actions";
 import {
-  actionAnswerRunQuestion,
   actionNoteAnswerSignals,
   actionResumeRun,
   type RunActionResult,
@@ -36,6 +40,13 @@ import { useRunHints } from "./use-run-hints";
 import type { ShellUser } from "./types";
 
 type Change = LevelChange | null;
+
+/** Once the screen has been drawn as it is now; a hidden page draws nothing, and is not waited for. */
+const drawnOnce = () =>
+  new Promise<void>((done) => {
+    requestAnimationFrame(() => setTimeout(done));
+    setTimeout(done, 100);
+  });
 
 export function RunPlayer({
   user,
@@ -112,6 +123,9 @@ export function RunPlayer({
     });
     if (!next) return;
     onBegin?.(next);
+    // made ready ahead, it is here at once, and the quiz screen takes a slow phone a second to build: the button
+    // says so first
+    await drawnOnce();
     setRun(next);
   }, [call, open, onBegin]);
 
@@ -272,16 +286,20 @@ function InstantRun({
   const [after, setAfter] = useState<{ view: RunView; change: Change } | null>(null);
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const hints = useRunHints(run.id);
+  const held = useHeldAnswer();
   const questions = shown.sections[0].questions;
   const answeredIndex = questions.findIndex((q) => !shown.reviews[q.id] && !extra[q.id]);
   const currentIndex = answeredIndex === -1 ? questions.length - 1 : answeredIndex;
   const time = useQuestionTime(run.id, after ? undefined : questions[answeredIndex]?.id);
   const student = useStudentState(questions.map((q) => q.id).join(","));
 
-  function submit(questionId: string, answer: string) {
+  const pickKept = usePickedKept(run.id, questions[answeredIndex]?.id);
+
+  function submit(questionId: string, picked: string) {
+    const answer = held.answerFor(questionId, picked);
     if (after || !answer.trim()) return;
     return call(() =>
-      actionAnswerRunQuestion({
+      sendAnswer({
         runId: run.id,
         questionId,
         answer,
@@ -289,13 +307,21 @@ function InstantRun({
         usedHint: hints.used(questionId),
       })
     ).then((saved) => {
-      if (!saved) return;
+      if (!saved) {
+        held.missed(questionId, answer, () => void latest.current(questionId, answer));
+        return;
+      }
+      held.heard(questionId, answer, isClose(saved) ? undefined : saved.review.studentAnswer);
       if (isClose(saved)) return "close" as const;
       setExtra((old) => ({ ...old, [questionId]: saved.review }));
       setAfter({ view: saved.view, change: saved.change });
       if (saved.change && run.kind !== "practice-set") onChange(saved.change);
     });
   }
+  const latest = useRef(submit);
+  useEffect(() => {
+    latest.current = submit;
+  });
 
   function next() {
     if (after) {
@@ -349,6 +375,8 @@ function InstantRun({
         if (i > currentIndex) return void next();
         setReviewIndex(i === currentIndex ? null : i);
       }}
+      onSelectAnswer={pickKept}
+      sentId={held.id}
       onSubmit={(id, answer) => submit(id, answer)}
       onFinish={() => next()}
       onExit={() => router.push(exitHref)}
@@ -362,7 +390,9 @@ function InstantRun({
       }
       feedback={
         // No news during a quiz: nothing about levels is said until it is over (founder, 2026-11-17).
-        <QuizAlert text={error} />
+        <QuizAlert
+          text={error ?? (held.answeredElsewhere(questions[index]?.id) ? ANSWERED_ELSEWHERE : null)}
+        />
       }
     />
   );
@@ -428,6 +458,11 @@ function TimedRun({
   // the level check asks before every way out; the other timed runs ask at their Exit button
   const guarded = run.kind === "diagnostic";
   const guard = useLeaveGuard(guarded, exitHref);
+  // in a tab that never saw the section its clock goes on too, never from full again
+  useSectionClock(guarded && !onBreak ? attemptKey : null, () => ({
+    given: Object.values(answers.given()),
+    seconds: section.seconds ?? 60,
+  }));
   const asking = guard.asking ? (
     <LeaveDialog
       title="Leave your level check?"
@@ -457,6 +492,18 @@ function TimedRun({
   // time is up and it did not get through: said while it is sent again
   const [missed, setMissed] = useState(false);
 
+  const {
+    over: elsewhere,
+    merged,
+    look,
+  } = useElsewhere({
+    runId: run.id,
+    section: sectionIndex,
+    more: sectionIndex < run.sections.length - 1,
+    answers,
+    handingIn: () => pending || over.current === section.key,
+  });
+
   function finish(timeUp: boolean) {
     if (pending && !timeUp) return;
     // by the clock on screen, which goes on through a reload and does not run during the break
@@ -485,6 +532,32 @@ function TimedRun({
     });
   }
 
+  if (elsewhere)
+    return (
+      <FlowFrame user={user} title={run.title}>
+        <Message
+          title={elsewhere.view ? `${section.title} is done` : "This one is closed"}
+          text={
+            elsewhere.view
+              ? `You submitted ${section.title} on another page or device.${
+                  elsewhere.lost || sectionIndex === run.sections.length - 1
+                    ? missedWords(elsewhere.lost)
+                    : " Answers given here after that do not count."
+                }`
+              : "You started this again on another page or device."
+          }
+          action={{
+            label: elsewhere.view ? "Continue" : "Close",
+            onClick: () => {
+              if (!elsewhere.view) return router.push(exitHref);
+              clearWorkspaces(attemptKey);
+              answers.forget();
+              setRun(elsewhere.view);
+            },
+          }}
+        />
+      </FlowFrame>
+    );
   if (onBreak)
     return (
       <FlowFrame user={user} title={run.title} over={asking}>
@@ -518,6 +591,8 @@ function TimedRun({
       shuffleSeed={shuffleSeed}
       onNavigate={setIndex}
       onSelectAnswer={(id, answer) => answers.pick(id, answer)}
+      answers={merged}
+      onCheck={look}
       onFinish={(why) => finish(why === "time")}
       onExit={guarded ? guard.ask : () => router.push(exitHref)}
       asking={guarded ? asking : undefined}

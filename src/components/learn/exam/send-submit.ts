@@ -44,6 +44,10 @@ export const readExam = (form: number) => inTime<SittingView | null>({ form, rea
 /** Ends the break early. Asked twice it is safe: the server starts Math once. */
 export const endBreak = (sittingId: string) => inTime<SittingView>({ sittingId, endBreak: true });
 
+/** Answers of a module the exam has gone on from. Karman answers "late" and keeps those given in time. */
+export const sendSaved = (body: { sittingId: string; module: string; answers: object[] }) =>
+  inTime<{ saved: number }>({ ...body, save: true });
+
 /** What a browser lets a page still send once it is closed (64 KB), with room for the rest of the request. */
 const KEEPALIVE_MOST = 60_000;
 

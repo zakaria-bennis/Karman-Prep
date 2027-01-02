@@ -37,10 +37,14 @@ const SPACE_NOTE = `Leave out spaces. ${MIXED_NOTE}`;
 
 const orList = (ways: string[]) => ways.join(", ").replace(/, ([^,]*)$/, " or $1");
 
+/** Two points in one number, two fraction bars, or a minus anywhere but in front: no more typing mends it. */
+const NEVER = /\.\d*\.|\/.*\/|[\d.]-|--/;
+
 /** What a typed answer needs said for as long as it stands in the box. */
 export function standingNote(value: string): string | null {
   const text = value.trim();
   if (OVER_ZERO.test(text)) return ZERO_BELOW;
+  if (NEVER.test(text)) return OTHER_NOTE;
   if (!MIXED.test(text)) return null;
   const parts = /^(-?)(\d+) (\d+)\/(\d+)$/.exec(text);
   if (!text.includes("/")) return SPACE_NOTE;

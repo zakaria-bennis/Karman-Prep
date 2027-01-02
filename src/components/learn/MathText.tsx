@@ -15,16 +15,17 @@
 // and space-split compounds joined (hyphen-spacing-display.ts).
 // ============================================================
 
-import { Fragment, useContext, useMemo, type ReactNode } from "react";
+import { Fragment, useContext, useMemo, useRef, type ReactNode } from "react";
 import { CalculatorSourceAction } from "@/components/calculator/CalculatorSourceAction";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./equation-line.css";
 import { cn } from "@/lib/utils";
 import { EquationLine } from "./EquationLine";
+import { useFittedMath } from "./use-fitted-math";
 import { signedBars, stretchParens } from "./stretch-parens";
 import { parseSourceUnderlining } from "./source-underlining";
-import { readablePowers, wholeParens, withSource } from "@/lib/quiz/tidy-math";
+import { readablePowers, wholeParens, withSource, withThinSigns } from "@/lib/quiz/tidy-math";
 import { keptPieces, printedMarks, UNIT_AFTER } from "@/lib/quiz/printed-marks";
 import { parseSourceItalics } from "./source-italics";
 import { splitMathText, type MathSegment } from "./math-segments";
@@ -226,11 +227,13 @@ function renderKaTeX(latex: string, displayMode: boolean): string {
     const spaced = signedBars(stretchParens(latex));
     // what is changed for the eye stays out of the hidden source
     return withSource(
-      katex.renderToString(readablePowers(displayMode ? spaced : wholeParens(spaced)), {
-        throwOnError: false,
-        displayMode,
-        output: "htmlAndMathml",
-      }),
+      withThinSigns(
+        katex.renderToString(readablePowers(displayMode ? spaced : wholeParens(spaced)), {
+          throwOnError: false,
+          displayMode,
+          output: "htmlAndMathml",
+        })
+      ),
       spaced
     );
   } catch {
@@ -313,6 +316,8 @@ export default function MathText({
         : [],
     [calculator, shown, serializedFunctionLines, equationLines]
   );
+  const root = useRef<HTMLSpanElement>(null);
+  useFittedMath(root, shown);
   let mathOrdinal = 0;
   const sourceAction = (latex: string) => (
     <CalculatorSourceAction latex={latex} segmentIndex={mathKeys[mathOrdinal++]} stem={stem} />
@@ -381,7 +386,16 @@ export default function MathText({
         return (
           <Fragment key={i}>
             {(mark || open) && s.latex.length <= 60 ? (
-              <span data-nowrap="" style={{ whiteSpace: "nowrap" }}>
+              <span
+                data-nowrap=""
+                // a number and its unit go on the next line together, and break only where a whole line is too
+                // short for them (the largest text on a phone)
+                style={
+                  /^\s\p{L}/u.test(mark)
+                    ? { display: "inline-block", maxWidth: "100%" }
+                    : { whiteSpace: "nowrap" }
+                }
+              >
                 {open}
                 {math}
                 {mark}
@@ -443,6 +457,7 @@ export default function MathText({
   // "9(4n)+8n+3(15)=100") wrap inside a narrow choice or column instead of running past it.
   return (
     <span
+      ref={root}
       className={tall ? `${className} math-fraction-lines` : className}
       style={{ whiteSpace: "pre-wrap", overflowWrap: wholeWords ? "normal" : "anywhere" }}
     >

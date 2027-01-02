@@ -1,3 +1,4 @@
+import { blockOf, lettersIn, wordsOf } from "./blocks";
 import type { AnnotationRange, Highlight } from "../workspace";
 
 /** Text offset of (node, offset) inside `block`, counting rendered text only. */
@@ -35,7 +36,8 @@ export function rangesFromSelection(pane: HTMLElement, sel: Selection | null): A
     const end = block.contains(range.endContainer)
       ? textOffset(block, range.endContainer, range.endOffset)
       : total;
-    if (end > start) out.push({ blockId: block.getAttribute("data-ink-block")!, start, end });
+    const { id, from } = wordsOf(block);
+    if (end > start) out.push({ blockId: id, start: from + start, end: from + end });
   });
   return out;
 }
@@ -62,10 +64,19 @@ export function addHighlight(list: Highlight[], next: Highlight): Highlight[] {
   return [...list.filter((h) => !overlapping.includes(h)), merged];
 }
 
-/** A DOM Range for a stored highlight, or null if the text has changed. */
-export function domRange(pane: HTMLElement, r: AnnotationRange): Range | null {
-  const block = pane.querySelector(`[data-ink-block="${CSS.escape(r.blockId)}"]`);
-  if (!block) return null;
+/** A DOM Range for a stored highlight (the part of it in this pane), or null if it has none here or the
+ *  text has changed. */
+export function domRange(pane: HTMLElement, stored: AnnotationRange): Range | null {
+  const found = blockOf(pane, stored.blockId);
+  if (!found) return null;
+  const { block, from } = found;
+  const total = lettersIn(block);
+  const split = from > 0 || block.getAttribute("data-ink-block") !== stored.blockId;
+  const r = {
+    start: Math.max(0, stored.start - from),
+    end: split ? Math.min(total, stored.end - from) : stored.end,
+  };
+  if (r.end <= r.start) return null;
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   let offset = 0;

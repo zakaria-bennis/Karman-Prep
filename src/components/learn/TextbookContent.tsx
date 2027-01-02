@@ -15,6 +15,7 @@
 
 import { useMemo } from "react";
 import katex from "katex";
+import { withThinSigns } from "@/lib/quiz/tidy-math";
 import "katex/dist/katex.min.css";
 
 interface Props {
@@ -38,11 +39,13 @@ function escapeHtml(text: string): string {
  *  the raw input, HTML-escaped, if KaTeX can't parse it. */
 function renderToKatex(latex: string, displayMode: boolean): string {
   try {
-    return katex.renderToString(latex, {
-      throwOnError: false,
-      displayMode,
-      output: "htmlAndMathml",
-    });
+    return withThinSigns(
+      katex.renderToString(latex, {
+        throwOnError: false,
+        displayMode,
+        output: "htmlAndMathml",
+      })
+    );
   } catch {
     return escapeHtml(latex);
   }

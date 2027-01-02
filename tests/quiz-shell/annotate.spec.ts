@@ -69,32 +69,51 @@ test.describe("desktop", () => {
     await expect.poll(() => count(page)).toBe("0");
   });
 
-  test("a highlight follows its words when the layout changes", async ({ page }) => {
-    await page.goto("/?set=instant&q=rw");
-    await page.getByRole("button", { name: "Highlight" }).click();
-    await selectWord(page, "passage", "hilltop");
-    await page.setViewportSize({ width: 820, height: 1180 });
-    await page.waitForTimeout(300);
-    const word = await page.evaluate(() => {
-      const el = document.querySelector(
-        '[data-quiz-frame]:not([data-exiting]) [data-ink-block="passage"]'
-      )!;
+  /** How far the first highlight stands from a word of the passage, in pixels. */
+  const offTheWord = (page: Page, word: string) =>
+    page.evaluate((word) => {
+      const now = "[data-quiz-frame]:not([data-exiting])";
+      const el = document.querySelector(`${now} [data-ink-block="passage"]`)!;
+      const mark = document.querySelector(`${now} [data-highlights] span`)!.getBoundingClientRect();
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let t = w.nextNode() as Text | null; t; t = w.nextNode() as Text | null) {
-        const i = t.data.indexOf("hilltop");
+        const i = t.data.indexOf(word);
         if (i < 0) continue;
         const r = document.createRange();
         r.setStart(t, i);
-        r.setEnd(t, i + 7);
+        r.setEnd(t, i + word.length);
         const b = r.getBoundingClientRect();
-        return { x: b.x, y: b.y };
+        return Math.max(Math.abs(mark.x - b.x), Math.abs(mark.y - b.y));
       }
-      return null;
+      return Infinity;
+    }, word);
+
+  for (const told of [true, false])
+    test(`a highlight follows its words when the layout changes${told ? "" : ", though no change of size is told"}`, async ({
+      page,
+    }) => {
+      if (!told)
+        await page.addInitScript(() => {
+          window.ResizeObserver = class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+          };
+        });
+      await page.goto("/?set=instant&q=rw");
+      await page.getByRole("button", { name: "Highlight" }).click();
+      await selectWord(page, "passage", "hilltop");
+      await expect.poll(() => count(page)).toBe("1");
+      for (const size of [
+        { width: 820, height: 1180 },
+        { width: 390, height: 844 },
+        { width: 844, height: 390 },
+        { width: 390, height: 844 },
+      ]) {
+        await page.setViewportSize(size);
+        await expect.poll(() => offTheWord(page, "hilltop")).toBeLessThan(4);
+      }
     });
-    const mark = (await page.locator(`${CURRENT} [data-highlights] span`).first().boundingBox())!;
-    expect(Math.abs(mark.x - word!.x)).toBeLessThan(4);
-    expect(Math.abs(mark.y - word!.y)).toBeLessThan(4);
-  });
 
   test("with the pencil on, dragging draws and never opens the menu", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
@@ -111,16 +130,16 @@ test.describe("desktop", () => {
 test.describe("phone", () => {
   test.skip(({ browserName }) => browserName === "firefox", "Firefox has no mobile emulation");
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("the menu sits clear of the selection", async ({ page }) => {
+  test("the menu of a highlight sits clear of its words", async ({ page }) => {
     await page.goto("/?set=instant&q=rw");
+    await page.getByRole("button", { name: "Highlight", exact: true }).click();
     await selectWord(page, "passage", "astronomy");
-    const menu = (await page
-      .getByRole("toolbar", { name: "Highlight", exact: true })
-      .boundingBox())!;
-    const word = await page.evaluate(() => {
-      const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
-    });
-    expect(menu.y >= word.bottom - 1 || menu.y + menu.height <= word.top + 1).toBe(true);
+    await expect.poll(() => count(page)).toBe("1");
+    const mark = (await page.locator(`${CURRENT} [data-highlights] span`).first().boundingBox())!;
+    await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    const shown = page.getByRole("toolbar", { name: "Highlight", exact: true });
+    await expect(shown).toBeVisible();
+    const menu = (await shown.boundingBox())!;
+    expect(menu.y >= mark.y + mark.height - 1 || menu.y + menu.height <= mark.y + 1).toBe(true);
   });
 });
