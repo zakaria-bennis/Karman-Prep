@@ -241,9 +241,10 @@ export default function Chat({
     if (wantedName && !personOf(wanted)) meet(wanted, wantedName);
     openPerson(wanted);
   }, [wanted, wantedName, tried]);
-  // with room the chat that was open last is open again, after a reload or another page
+  // with room the chat that was open last is open again, after a reload or another page, and never in the place of one
+  // that was asked for and isn't there
   const [last] = useState(lastOpen);
-  const back = rail && !alone && !openId && !wanted && !beside ? last : null;
+  const back = rail && !alone && begins && !openId && !wanted && !beside ? last : null;
   const again = back && threads.some((t) => openKey(t) === back) ? back : undefined;
   // one begun and not yet written in is not in the list
   const fresh = back && !again && tried && peers.includes(back) ? back : null;

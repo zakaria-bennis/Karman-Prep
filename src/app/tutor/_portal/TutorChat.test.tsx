@@ -20,7 +20,9 @@ vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
     beside,
     noteOn,
     names,
+    above,
   }: {
+    above: ReactNode;
     names: ReadonlyMap<string, string>;
     openWith?: { id: string; name: string } | null;
     begins: boolean;
@@ -35,6 +37,7 @@ vi.mock("@/app/dashboard/student/_portal/lazyTabs", () => ({
       <p>{[...names.values()].join(" and ")}</p>
       {noteOn("maya_clerk")}
       {noteOn("someone_else")}
+      {above}
     </>
   ),
 }));
@@ -43,6 +46,10 @@ vi.mock("./ChatPause", () => ({
   ChatPause: ({ clerkId }: { clerkId: string }) => <p>Pause of {clerkId}</p>,
 }));
 vi.mock("./parent-actions", () => ({}));
+vi.mock("./ParentChat", async (real) => ({
+  ...(await real<typeof import("./ParentChat")>()),
+  ParentRows: () => null,
+}));
 vi.mock("./Statuses", () => ({
   default: ({ open, wide }: { open: string | null; wide: boolean }) => (
     <p>
@@ -99,9 +106,12 @@ describe("the tutor's Chat opened on one student", () => {
     expect(screen.getByText("Chat lines at 4:00 PM, open on Maya Chen")).toBeInTheDocument();
   });
 
-  it("ignores any other id", () => {
-    render(<TutorChat rail with="user_someone_else" onGo={onGo} />);
+  it("opens no other id, and says why", () => {
+    const { rerender } = render(<TutorChat rail with="user_someone_else" onGo={onGo} />);
     expect(screen.getByText("Chat lines at 4:00 PM")).toBeInTheDocument();
+    expect(screen.getByText("This student isn’t one of yours.")).toBeInTheDocument();
+    rerender(<TutorChat rail with="maya_clerk" onGo={onGo} />);
+    expect(screen.queryByText(/one of yours/)).toBeNull();
   });
 });
 
