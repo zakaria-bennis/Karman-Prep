@@ -14,6 +14,7 @@ import { PlanOff, planOff } from "./PlanOff";
 import type Mode from "./SessionMode";
 import { useTutor } from "./tutorData";
 import { useStudentView } from "./useStudentView";
+import "./sessionLooks";
 import s from "./session.module.css";
 import t from "./tutor.module.css";
 
