@@ -1,0 +1,110 @@
+[
+  {
+    "id": "phone-tutor-first-today",
+    "title": "Tutor: Today while it loads",
+    "text": [
+      "On a slow phone, Today opened as empty boxes and then jumped when the words came.",
+      "Who is next, when, and Join Meeting are there from the first moment. Nothing jumps."
+    ],
+    "picture": "first-today.jpg"
+  },
+  {
+    "id": "phone-tutor-first-schedule",
+    "title": "Tutor: Schedule while it loads",
+    "text": [
+      "On a slow phone, the whole week was one empty box.",
+      "The week and every session are there from the first moment."
+    ],
+    "picture": "first-schedule.jpg"
+  },
+  {
+    "id": "phone-tutor-first-pay",
+    "title": "Tutor: Pay while it loads",
+    "text": [
+      "On a slow phone, the list of sessions was an empty box.",
+      "The sessions are there from the first moment."
+    ],
+    "picture": "first-pay.jpg"
+  },
+  {
+    "id": "phone-tutor-today",
+    "title": "Tutor: Today",
+    "text": [
+      "Join Meeting was a small button in the corner of the card.",
+      "Join Meeting is as wide as the card, easy to press with one thumb."
+    ],
+    "picture": "today.jpg"
+  },
+  {
+    "id": "phone-tutor-student",
+    "title": "Tutor: one student's page",
+    "text": [
+      "Buttons were small and sat at different widths.",
+      "Every button fills its row, so each one is easy to press. Nothing was added or taken away."
+    ],
+    "picture": "student.jpg"
+  },
+  {
+    "id": "phone-tutor-lesson",
+    "title": "Tutor: the next lesson",
+    "text": [
+      "Start session and Set as homework were two small buttons side by side.",
+      "Start session is the big one, as wide as the card, with Set as homework under it."
+    ],
+    "picture": "lesson.jpg"
+  },
+  {
+    "id": "phone-tutor-assign",
+    "title": "Tutor: giving homework",
+    "text": [
+      "With a long name, the title broke into one letter per line and left a big empty box.",
+      "The title sits on two clean lines and the page starts higher."
+    ],
+    "picture": "assign.jpg"
+  },
+  {
+    "id": "phone-tutor-statuses",
+    "title": "Tutor: Statuses",
+    "text": [
+      "The day and Ready to review each took a line, so few students fit.",
+      "They share one line, so more students fit on the screen."
+    ],
+    "picture": "statuses.jpg"
+  },
+  {
+    "id": "phone-tutor-homework",
+    "title": "Tutor: Homework",
+    "text": [
+      "Each student took two far apart lines, with the button away from the name.",
+      "One tight row for each student, with Choose beside the name. Nearly twice as many fit."
+    ],
+    "picture": "homework.jpg"
+  },
+  {
+    "id": "phone-tutor-account",
+    "title": "Tutor: Account",
+    "text": [
+      "A long name was cut off with dots.",
+      "The whole name shows."
+    ],
+    "picture": "account.jpg"
+  },
+  {
+    "id": "phone-tutor-sheet",
+    "title": "Tutor: Add a session",
+    "text": [
+      "The sheet closed only with the X or a press outside, and Length was half a row.",
+      "It has a handle and closes when pulled down. Length fills its row."
+    ],
+    "picture": "sheet.jpg"
+  },
+  {
+    "id": "phone-tutor-narrow",
+    "title": "Tutor: Today on the smallest phones",
+    "text": [
+      "On a small phone, the Reply button stood on top of a long name.",
+      "The name has the whole row, and the button is as wide as the card under it."
+    ],
+    "picture": "narrow.jpg"
+  }
+]
