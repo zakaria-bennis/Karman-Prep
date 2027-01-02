@@ -160,7 +160,8 @@ export default function ShellBehaviour() {
     const room = ks.querySelector(".ft-lake");
     if (room) {
       const foot = new IntersectionObserver(
-        ([e]) => ks.toggleAttribute("data-foot", e.isIntersecting),
+        // the last report is the true one, when a fast scroll leaves two at once
+        (all) => ks.toggleAttribute("data-foot", all[all.length - 1].isIntersecting),
         { threshold: 0.75 }
       );
       foot.observe(room);

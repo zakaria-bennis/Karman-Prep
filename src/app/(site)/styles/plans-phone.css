@@ -49,7 +49,7 @@
   /* the calendar's card is as tall as the calendar with one session booked, so nothing under it moves when that
      happens, and no taller: it ended in an empty stretch under Confirm */
   .ks .pv-cal {
-    min-height: 836px;
+    min-height: 786px;
   }
   .ks .pv-cal input {
     text-overflow: ellipsis;
