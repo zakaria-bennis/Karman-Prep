@@ -140,7 +140,7 @@ export default function AssignSheet({
         : domain
           ? // the students' own name for it: this is the piece as they see it
             `Domain quiz: ${kit.domains.find((d) => d.id === domain)?.label}`
-          : "Domain quiz: pick an area";
+          : "Pick an area";
   const math =
     kind === "skill_practice"
       ? names.get(skill ?? "")?.math
