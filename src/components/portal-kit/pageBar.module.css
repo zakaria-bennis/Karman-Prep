@@ -135,6 +135,14 @@
   text-indent: 0;
 }
 
+/* a phone's corners are 10, 12, 16 and 24 (DESIGN.md 5) */
+@media (max-width: 699px) {
+  .bar,
+  .bar .back {
+    border-radius: 12px;
+  }
+}
+
 /* while the screen is not known both bars are drawn, and the screen's own width shows one (Heading.tsx) */
 @media not ((min-width: 960px) and (hover: hover)) {
   .bar[data-only="desk"] {
