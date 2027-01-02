@@ -1,0 +1,29 @@
+/* The company's own pages on an iPad, a laptop and a large screen (the same pages as more-phone.css: the ones that say
+   "tight"), tightened and not redesigned. Words, pictures and their order stay. Loaded by those pages alone, after the
+   site's own sheets. Everything here begins at 641px, so a phone never meets it. */
+@media (min-width: 641px) {
+  /* ---------- all of them ---------- */
+  /* one left edge down the page, the bar's own */
+  .ks.tight main .pg-in:is(.co-in, .pg-two, .sc-in, .au-tour) {
+    width: min(1296px, 100%);
+  }
+  /* a part is as tall as what it holds: on a laptop each one was a whole screen, half of it empty */
+  .ks.tight .pg-hero.pg-hero {
+    min-height: calc(100svh - 48px);
+  }
+  .ks.tight .pg-sect.pg-sect {
+    min-height: 0;
+    padding-block: clamp(48px, 7.5svh, 88px);
+    scroll-margin-top: 48px;
+  }
+  .ks.tight .nx {
+    padding-block: 24px 64px;
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .ks.tight .pg-hero.pg-hero {
+    min-height: 0;
+    padding-top: 108px;
+    padding-bottom: 40px;
+  }
+}

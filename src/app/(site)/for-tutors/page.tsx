@@ -4,6 +4,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { TUTOR_AFFILIATE_PLAN as TA } from "@/lib/marketing/offer";
+import "../styles/more-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.tutors,

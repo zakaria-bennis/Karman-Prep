@@ -3,6 +3,7 @@ import ContactSections from "@/components/site/company/ContactSections";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
+import "../styles/more-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.contact,

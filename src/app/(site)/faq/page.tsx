@@ -4,6 +4,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { jsonLd, pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { liveWords } from "@/lib/live-words/load";
+import "../styles/more-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.faq,
