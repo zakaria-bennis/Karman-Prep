@@ -145,10 +145,8 @@ export const MARCH_PROGRAM = {
 const DAYS_TO_SAT = MARCH_PROGRAM.weeks * 7 - 2;
 const dayBefore = (day: string, n: number) =>
   new Date(Date.parse(`${day}T12:00:00Z`) - n * 864e5).toISOString().slice(0, 10);
-const MONTHS =
-  "January February March April May June July August September October November December".split(
-    " "
-  );
+// prettier-ignore
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** "2027-03-01" in words: "March 1". Written out here because every website page does this as it starts, and the
  *  browser's own date tool held a slow phone for 57 ms on its first use (2027-01-02). */
 const longDay = (day: string) =>
