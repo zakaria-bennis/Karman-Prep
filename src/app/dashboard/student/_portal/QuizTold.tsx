@@ -6,6 +6,7 @@
 import { startTransition, useEffect, useState, type ReactNode } from "react";
 import { actionSawVerdicts } from "@/app/learn/question-ask-actions";
 import { AskBarOn } from "@/components/learn/quiz-shell/explain/ask-state";
+import { pageAwake } from "@/components/portal/FirstDraw";
 import { QuizGuardOff } from "@/components/learn/quiz-shell/guard-off";
 import { RemixOn } from "@/components/learn/remix/remix-on";
 import type { Verdict } from "@/lib/question-ask/doubts";
@@ -19,14 +20,24 @@ export type Told = {
   verdicts: Verdict[];
 };
 
+/** Once the page inside is awake, or three seconds after all it came with is in (a page that does not say so). */
+const pageStarted = () =>
+  new Promise<void>((done) => {
+    void pageAwake.then(done);
+    const late = () => setTimeout(done, 3000);
+    if (document.readyState === "complete") late();
+    else window.addEventListener("load", late, { once: true });
+  });
+
 export function QuizTold({ told, children }: { told: Promise<Told>; children: ReactNode }) {
   const [now, setNow] = useState<Told | null>(null);
   useEffect(() => {
     let on = true;
     told.then(
-      (t) => {
-        // never urgent: an urgent change above a page whose code is still arriving makes React take the page the
-        // server drew off the screen, for a second or more on a slow phone (phone speed, 2027-01-02)
+      async (t) => {
+        // after the page has started, and never urgent: a change above a page React has not taken over yet makes it
+        // take what the server drew off the screen and build it again (phone speed, 2027-01-02)
+        await pageStarted();
         if (on) startTransition(() => setNow(t));
       },
       () => undefined

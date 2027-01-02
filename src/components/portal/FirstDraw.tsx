@@ -4,7 +4,7 @@
 // seconds on a slow line. The server draws them now: on the owner's own clock, and in the phone's form, because which
 // form a page takes is known only from what the browser says it is.
 // Without this around it (the design pages, a tutor looking at a student's page) everything waits for the browser.
-import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
 import { behindUtc, clockIn, DEVICE_CLOCK, type OwnClock } from "@/lib/dates/own-clock";
@@ -13,6 +13,13 @@ type First = { phone: boolean; zone: string | null | undefined };
 const Ctx = createContext<First | null>(null);
 // the server has no layout effects, and says so for each one it meets
 const useBeforePaint = typeof window === "undefined" ? () => {} : useLayoutEffect;
+
+let wake = () => {};
+/** Kept once React has taken over the page (the first that asks useDrawable): until then, a change above it makes React take what the
+ *  server drew off the screen and build it again. */
+export const pageAwake = new Promise<void>((done) => {
+  wake = done;
+});
 
 export function FirstDraw({ phone, zone, children }: First & { children: ReactNode }) {
   return (
@@ -57,6 +64,8 @@ function OtherZone({ kept }: { kept: string }) {
 export function useDrawable(anyScreen = false): boolean {
   const mounted = useMounted();
   const first = useContext(Ctx);
+  // said by the page itself: what is around it wakes earlier
+  useEffect(() => wake(), []);
   return mounted || (!!first?.zone && (first.phone || anyScreen));
 }
 
