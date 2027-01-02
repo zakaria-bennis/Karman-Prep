@@ -17,6 +17,8 @@ export interface Placed {
   k: number;
   /** The middle of the words. */
   at: P;
+  /** No clear spot was left: a line or an axis number runs through the words. */
+  crossed: boolean;
 }
 
 export interface Busy {
@@ -30,6 +32,8 @@ export interface Busy {
   edge: Box;
 }
 
+/** What one line through the words costs at the least (costOf below). */
+const CROSSED = 75;
 const SIZE = 14;
 const HALF_H = SIZE * 0.42;
 const NARROW = /[ ,.:;()'|\-−/1iIjlt]/;
@@ -89,14 +93,28 @@ function costOf(at: P, hw: number, own: PlaneLabel, busy: Busy, placed: Box[]): 
   return cost;
 }
 
-export function placeLabels(labels: PlaneLabel[], busy: Busy): Placed[] {
+/** A line with a point at least every few pixels: a straight one is two points, and a steep curve has few, so the
+ *  words lay across them without touching any. */
+const dense = (ps: P[]): P[] =>
+  ps.flatMap((p, i) => {
+    const next = ps[i + 1];
+    if (!next) return [p];
+    const n = Math.max(1, Math.ceil(Math.hypot(next[0] - p[0], next[1] - p[1]) / 3));
+    return Array.from({ length: n }, (_, j): P => {
+      const t = j / n;
+      return [p[0] + (next[0] - p[0]) * t, p[1] + (next[1] - p[1]) * t];
+    });
+  });
+
+export function placeLabels(labels: PlaneLabel[], drawn: Busy): Placed[] {
+  const busy = { ...drawn, strokes: drawn.strokes.map((s) => ({ ...s, ps: dense(s.ps) })) };
   const placed: Box[] = [];
   const out: Placed[] = [];
   const first = [...labels].sort((a, b) => Number(!a.dot) - Number(!b.dot) || a.k - b.k);
   for (const l of first) {
     const hw = halfOf(l.text);
     const spots = l.dot
-      ? around(l.dot, hw, 7)
+      ? [...around(l.dot, hw, 7), ...around(l.dot, hw, 5)]
       : // from the far end of the line back to its start: the end is where the eye leaves it
         [...(l.along ?? [])].reverse().flatMap((p) => around(p, hw, 4));
     let best: P | null = null;
@@ -107,7 +125,7 @@ export function placeLabels(labels: PlaneLabel[], busy: Busy): Placed[] {
     });
     if (!best) continue;
     placed.push(boxAt(best, hw, 1));
-    out.push({ k: l.k, at: best });
+    out.push({ k: l.k, at: best, crossed: least > CROSSED });
   }
   return out;
 }

@@ -402,7 +402,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
               }}
             >
               {t === "upcoming" ? "Upcoming" : "Past"}
-              {t === "upcoming" && <i>{rest.length}</i>}
+              {t === "upcoming" && <i>{upcoming.length}</i>}
             </button>
           ))}
         </div>
@@ -410,7 +410,7 @@ export default function Schedule({ onGo }: { onGo: (page: "homework" | "chat") =
           <p className={rows.blank}>
             {tab === "upcoming"
               ? next
-                ? "Nothing else booked"
+                ? "That is the one above. Nothing else is booked."
                 : "No sessions booked"
               : "No past sessions yet"}
           </p>

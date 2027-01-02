@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 type ShellProps = {
   clockHeldAt?: number;
+  index: number;
+  total: number;
   reviews: object;
   feedback: ReactElement<{ text: string | null }>;
   onSubmit(id: string, answer: string): Promise<unknown>;
@@ -21,8 +23,12 @@ vi.mock("@/components/learn/quiz-shell/QuizShell", () => ({
 const answer = vi.hoisted(() => vi.fn());
 vi.mock("@/app/learn/play-actions", () => ({ actionAnswerChallenge: answer }));
 
+const say = vi.hoisted(() => vi.fn());
+vi.mock("../say", () => ({ say }));
+
 import { NOT_SENT } from "@/components/learn/quiz-shell/QuizAlert";
 import { ChallengePlay } from "./ChallengePlay";
+import { PlayViewer } from "./playViewer";
 
 const NOW = Date.parse("2026-12-08T18:00:00Z");
 const today = {
@@ -76,11 +82,30 @@ it("counts both of the day's questions when one was answered before it was opene
   render(
     <ChallengePlay today={reopened} onFinished={onFinished} onExit={vi.fn()} onError={vi.fn()} />
   );
-  answer.mockResolvedValue({ ok: true, value: { review: { isCorrect: false }, done: null } });
+  // the one left is the second of two, not the first of one
+  expect([shell.props.index, shell.props.total]).toEqual([1, 2]);
+  const review = { isCorrect: false, studentAnswer: "D" };
+  answer.mockResolvedValue({ ok: true, value: { review, done: null } });
   await act(async () => void (await shell.props.onSubmit("q1", "A")));
+  // another tab had sent D first
+  expect(say).toHaveBeenCalledWith("You answered this one already. Your first answer counts.");
   act(() => shell.props.onFinish());
   expect(onFinished.mock.calls[0][0].answers).toEqual([
     { ok: true, skill: "Reading and Writing" },
     { ok: false, skill: "Math" },
   ]);
+});
+
+it("keeps each student's work apart on a shared computer", () => {
+  const play = (who: string) =>
+    render(
+      <PlayViewer who={who}>
+        <ChallengePlay today={today} onFinished={vi.fn()} onExit={vi.fn()} onError={vi.fn()} />
+      </PlayViewer>
+    );
+  play("a");
+  const first = (shell.props as unknown as { attemptKey: string }).attemptKey;
+  cleanup();
+  play("b");
+  expect((shell.props as unknown as { attemptKey: string }).attemptKey).not.toBe(first);
 });

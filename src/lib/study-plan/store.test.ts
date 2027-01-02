@@ -217,6 +217,40 @@ describe("the answers", () => {
   });
 });
 
+describe("answers saved in the same moment, as a time trial handed in at once", () => {
+  it("are read in one order however the database gives them, the later place first", async () => {
+    const at = "2026-12-29T18:00:00Z";
+    const set = [0, 1, 2, 3, 4].map((n) => quiz(n, { answered_at: at, is_correct: n < 3 }));
+    const places = async (given: typeof set) => {
+      const { answers } = await loadPlanAnswers(db, "c", "2026-11-01", {
+        quiz: Promise.resolve(given as unknown as QuizRow[]),
+        exam: Promise.resolve([]),
+      });
+      return answers.map((a) => a.sitting?.place);
+    };
+    expect(await places(set)).toEqual([4, 3, 2, 1, 0]);
+    expect(await places([2, 0, 4, 1, 3].map((n) => set[n]))).toEqual([4, 3, 2, 1, 0]);
+  });
+
+  it("and the read asks for it itself, for it stops at the newest thousand", async () => {
+    const asked: string[] = [];
+    const heard = {
+      from: (table: string) => {
+        const q = db.from(table) as unknown as Record<string, unknown>;
+        q.order = (column: string) => (asked.push(`${table}.${column}`), q);
+        return q;
+      },
+    } as unknown as SupabaseClient;
+    rows = {};
+    await loadPlanAnswers(heard, "c", "2026-11-01");
+    expect(asked.filter((a) => a.startsWith("quiz_run_responses."))).toEqual([
+      "quiz_run_responses.answered_at",
+      "quiz_run_responses.run_id",
+      "quiz_run_responses.ordinal",
+    ]);
+  });
+});
+
 describe("more exam answers than are looked at", () => {
   it("leave out the oldest exams, never the newest one's last module", async () => {
     const modules = ["m1", "m2", "rw1", "rw2"];

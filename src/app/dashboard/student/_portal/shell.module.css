@@ -79,6 +79,12 @@
   outline-offset: 2px;
 }
 
+/* a heading takes the focus so a screen reader says where it is; nothing to press, so no ring, which ran through the
+   words beside it */
+.shell :is(h1, h2):focus-visible {
+  outline: none;
+}
+
 .shell button {
   margin: 0;
   font: inherit;
@@ -389,6 +395,11 @@
 
   .items li[data-mid] .art {
     scale: 1.3;
+  }
+
+  /* what the keyboard reaches scrolls clear of the bar, not in under it */
+  .main :is(button, a, input, select, summary):focus-visible {
+    scroll-margin-bottom: 104px;
   }
 }
 
@@ -1031,10 +1042,13 @@
     padding-right: 10px;
   }
 
-  /* a long email or school ends in dots, inside the panel */
-  .who small {
+  /* a long name, email or school ends in dots, inside the panel */
+  .who .word > * {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .who small {
     font-size: 12px;
     font-weight: 500;
     opacity: 0.8;
@@ -1079,7 +1093,9 @@
      the icons at the top and one around the profile at the foot (founder, 2026-12-17). Open, it is one
      panel, as before. The glass is drawn behind the rail (pseudo-elements), never on the rows, so the icons
      stay exactly where they are and only the glass changes; the gap between the pills takes no pointer. */
-  .nav[data-rail] {
+  .nav.nav {
+    /* from the first paint, not from when the rail runs in the browser (data-rail): until then it was one tall
+       panel, which then fell into two */
     background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1090,14 +1106,14 @@
     animation-fill-mode: backwards;
   }
 
-  .nav[data-rail] > *,
-  .nav[data-rail][data-open] {
+  .nav.nav > *,
+  .nav.nav[data-open] {
     pointer-events: auto;
   }
 
-  .nav[data-rail]::before,
-  .nav[data-rail] .items::before,
-  .nav[data-rail] .who::before {
+  .nav.nav::before,
+  .nav.nav .items::before,
+  .nav.nav .who::before {
     content: "";
     position: absolute;
     z-index: -1;
@@ -1114,18 +1130,18 @@
   }
 
   /* open: the one panel */
-  .nav[data-rail]::before {
+  .nav.nav::before {
     inset: 0;
     opacity: 0;
   }
 
-  .nav[data-rail][data-open]::before {
+  .nav.nav[data-open]::before {
     opacity: 1;
   }
 
   /* closed: the two pills, each the closed rail's width, so a --pad of glass lies round every icon */
-  .nav[data-rail] .items::before,
-  .nav[data-rail] .who::before {
+  .nav.nav .items::before,
+  .nav.nav .who::before {
     top: calc(-1 * var(--pad));
     bottom: calc(-1 * var(--pad));
     left: calc(-1 * var(--pad));
@@ -1133,12 +1149,12 @@
     border-radius: calc(var(--r-lens) + var(--pad));
   }
 
-  .nav[data-rail] .who {
+  .nav.nav .who {
     position: relative;
   }
 
-  .nav[data-rail][data-open] .items::before,
-  .nav[data-rail][data-open] .who::before {
+  .nav.nav[data-open] .items::before,
+  .nav.nav[data-open] .who::before {
     opacity: 0;
   }
 
@@ -1146,7 +1162,9 @@
      on the page moves */
   .main {
     gap: 16px;
-    max-width: 1680px;
+    /* past this it stands in the middle; at 1680 a 1920 window had a hole at its right */
+    max-width: 1920px;
+    margin-inline: auto;
     padding: 0 16px 16px calc(12px + 72px + 16px);
   }
 
@@ -1302,5 +1320,35 @@
 @media (min-width: 960px) and (hover: hover) {
   .nav :is(.item, .who) {
     font-size: 15px;
+  }
+}
+
+/* a phone on its side: the bar is one low line, each name beside its picture, so it covers little of a page
+   that is itself only a few lines tall */
+@media (max-height: 480px) and (orientation: landscape) and (hover: none),
+  (max-height: 480px) and (orientation: landscape) and (max-width: 959px) {
+  .nav {
+    --pad: 4px;
+    --cell: 44px;
+    bottom: max(6px, env(safe-area-inset-bottom));
+    max-width: 560px;
+  }
+
+  .nav .item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .nav .art {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .items li[data-mid] .art {
+    scale: 1;
   }
 }

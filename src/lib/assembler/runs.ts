@@ -19,6 +19,7 @@ import { inHandInTurn } from "./hand-in-turn";
 import { assertAnswerPace, assertTrialPace, refuseOverPace } from "./pace-guard";
 import { isMistakeSet, mayFinish } from "./begun-run";
 import { withBlanks } from "./mistake-set-run";
+import { assertWhole } from "./whole-hand-in";
 import { PlanLimitError, assertNotProOnly, assertQuestionsLeft } from "./plan-gate";
 import { idsThatFit, saveInTurn } from "./plan-room";
 import { COUNTED_RUN_KINDS } from "@/lib/plans";
@@ -592,6 +593,13 @@ async function gradeSection(
   // with their words before anything is asked of them: what was read is what the student could see
   run = await withQuestions(run, asked);
   const snapshots = snapshotMap(run);
+  if (countsAtHandIn(run))
+    assertWhole(
+      run,
+      asked.filter((id) => snapshots.has(id)),
+      (id) => answered.has(id) || !!answers[id],
+      input.seconds
+    );
   // graded while the plan has questions left, at a pace a person could sit. A mistake set was begun once it has
   // an answer, and it is then graded whole
   const begun = asked.filter((id) => answers[id]).length;

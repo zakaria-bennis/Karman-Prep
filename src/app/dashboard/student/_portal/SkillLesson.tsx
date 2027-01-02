@@ -20,7 +20,7 @@ import { useLessons } from "./lesson/lessonStore";
 import { useSprings } from "./lesson/steps/kit";
 import { useLessonPlayer } from "./lesson/useLessonPlayer";
 import s from "./lesson/panel.module.css";
-import { Icon, Tile } from "./practice";
+import { Tile } from "./practice";
 import { Say } from "./settingsControls";
 
 type Loaded = { id: string; data: SkillLessonData | null; play: Playable | null; failed?: boolean };
@@ -48,7 +48,14 @@ function Fold({ icon, title, children }: { icon: ReactNode; title: string; child
         className={s.row}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          // the browser holds on to what is in sight below the row, and with little room threw the page past
+          // the words that just opened: for this one change it lets go
+          const page = document.documentElement.style;
+          page.setProperty("overflow-anchor", "none");
+          setTimeout(() => page.removeProperty("overflow-anchor"), 600);
+          setOpen(!open);
+        }}
       >
         {icon}
         <b>{title}</b>
@@ -135,7 +142,8 @@ export function SkillLesson({
   if (!data || !play) return <p className={s.missing}>No lesson for {name} yet</p>;
 
   const state = stateOf(play, all);
-  const done = partsDone(all);
+  // a lesson that was finished has every part done, also one finished before the parts were counted
+  const done = state === "done" ? play.parts.map((p) => p.id) : partsDone(all);
   const next = state === "done" ? -1 : play.parts.findIndex((p) => !done.includes(p.id));
   const math = data.skill.section === "Math";
   const tip = data.tip;
@@ -158,6 +166,7 @@ export function SkillLesson({
                     <Tick state={done.includes(p.id) ? "done" : i === next ? "next" : "ahead"} />
                     <span>
                       <LessonText text={p.title} />
+                      {done.includes(p.id) && <span className="sr-only">, done</span>}
                     </span>
                   </button>
                 </li>
@@ -221,7 +230,9 @@ export function SkillLesson({
           <Link className={s.row} href={strategyQuiz(id).path}>
             <Tile name="strategy" />
             <b>Strategy quiz</b>
-            <Icon name="go" size={20} />
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M9.500 6.500l5.500 5.500-5.500 5.500" />
+            </svg>
           </Link>
         )}
       </div>

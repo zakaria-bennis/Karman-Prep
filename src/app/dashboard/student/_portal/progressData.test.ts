@@ -43,6 +43,16 @@ describe("the score graph shows no made-up section scores (data audit, 2026-12-0
     expect(predict(student).at(-1)).toMatchObject({ total: 1200, rw: 610, math: 590 });
   });
 
+  it("climbs straight from one exam to the next, with no teeth from two sections rounded apart", () => {
+    const line = predict(
+      real([
+        { day: 0, score: 1140, rw: 560, math: 580 },
+        { day: 13, score: 1210, rw: 620, math: 590 },
+      ])
+    );
+    for (let i = 1; i < 14; i++) expect(line[i].total).toBeGreaterThan(line[i - 1].total);
+  });
+
   it("the made-up students on the design pages keep their split", () => {
     expect(sectionsKnown(STUDENTS.weeks3 as Student)).toBe(true);
   });

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LivePractice } from "@/lib/school/practice";
 import { readPlay } from "./play/readPlay";
-import { useQuizUp } from "./play/quizUp";
+import { useQuizOn } from "./play/quizUp";
 import { everySkill, type Found } from "./progressBreakdowns";
 import { classScope } from "@/lib/play/class-scope";
 import { skill72 } from "@/lib/skills/ids72";
@@ -75,7 +75,7 @@ export function useClassPractice(skillId: string | null): ClassPractice | null {
 
 /** Listens for a practice, and brings its page up once. */
 export function useFollowPractice(listen: boolean, hold: boolean, open: (skill: Found) => void) {
-  const quiz = useQuizUp();
+  const quiz = useQuizOn();
   const p = useSyncExternalStore(
     subscribe,
     () => now,

@@ -106,6 +106,9 @@ export function Frame({
   );
 }
 
+/** Seconds by which the last coin has landed, and some more. */
+const FLIGHT = 3;
+
 /** The coins earned, as a small chip, that fly up into the corner counter by themselves `after`
  *  seconds, a tick as each lands. */
 export function useCoins(
@@ -126,8 +129,20 @@ export function useCoins(
       return;
     }
     const timer = window.setTimeout(() => setPlay(1), after * 1000);
-    return () => window.clearTimeout(timer);
-  }, [after, corner, set.coins, set.wallet, on]);
+    // on a device that cannot draw the coins none ever lands: the counter says what was earned all the same
+    const sure = window.setTimeout(
+      () => {
+        if (set.unpaid) return;
+        setCorner(corner.current, set.wallet + set.coins);
+        setBanked(true);
+      },
+      (after + FLIGHT) * 1000
+    );
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(sure);
+    };
+  }, [after, corner, set.coins, set.wallet, set.unpaid, on]);
   const burst = (
     <CoinBurst
       className={p.burst}

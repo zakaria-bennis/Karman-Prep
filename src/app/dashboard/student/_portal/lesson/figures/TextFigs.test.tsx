@@ -24,6 +24,19 @@ function shown(el: Element): string {
 }
 
 describe("PassageFig", () => {
+  it("keeps the period with the marked words, before the note", () => {
+    const { container } = render(
+      <PassageFig
+        fig={{
+          kind: "passage",
+          text: "The weekend was full. Monday was not.",
+          marks: [{ find: "full", note: "the answer", tone: "green" }],
+        }}
+      />
+    );
+    expect(shown(container).replace(/\s/g, "")).toContain("full.theanswerMonday");
+  });
+
   it("marks each span it finds, with its note, keeps the bold, and skips a missing one", () => {
     render(
       <PassageFig

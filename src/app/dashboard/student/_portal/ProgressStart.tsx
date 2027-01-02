@@ -12,21 +12,24 @@
 // On a phone the two sit one over the other and the page does not scroll.
 import lib from "./library.module.css";
 import { GoButton, Tile } from "./practice";
+import { FREE_PLAN } from "@/lib/marketing/offer";
 import { useDailyTen } from "./useDailyTen";
 import { BEFORE_EXAM } from "./progressData";
 import styles from "./progressStart.module.css";
 
 export default function ProgressStart({ free }: { free: boolean }) {
   const daily = useDailyTen();
+  // never more than Free has: it asked for 100 questions of a student who gets 50
+  const first = free ? Math.min(BEFORE_EXAM, FREE_PLAN.questionLimit) : BEFORE_EXAM;
   const steps = [
     {
       name: "First answers",
       gives: "Your stats fill in",
     },
     {
-      name: `${BEFORE_EXAM} questions`,
+      name: `${first} questions`,
       gives: "Time for a full-length exam",
-      far: `0 of ${BEFORE_EXAM}`,
+      far: `0 of ${first}`,
     },
     {
       name: "2 full-length exams",
@@ -41,7 +44,7 @@ export default function ProgressStart({ free }: { free: boolean }) {
         <Tile name="daily" />
         <h2>Start here</h2>
         <p className={styles.big}>Daily 10</p>
-        <GoButton onDone={daily.start}>Start Daily 10</GoButton>
+        <GoButton onDone={daily.start}>{daily.word}</GoButton>
       </section>
       <section className={`${lib.glass} ${styles.path}`} aria-label="Coming up">
         <h2>Coming up</h2>

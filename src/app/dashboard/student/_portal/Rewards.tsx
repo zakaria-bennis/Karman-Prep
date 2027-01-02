@@ -26,11 +26,14 @@
 // Coins are spent only here: they appear nowhere else in the portal (founder, 2026-11-07).
 // Themes are tints of the quiz's glass (his word, 2026-11-17). Skins are off the page.
 import { motion } from "framer-motion";
+import { useSureTap } from "./useSureTap";
 import kit from "@/components/portal-kit/kit.module.css";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Face, type FaceKind } from "./characters";
 import { panel } from "./panels";
 import lib from "./library.module.css";
+import { useKeptPart } from "./useKeptPart";
+import { useTabBack } from "./useTabBack";
 import styles from "./rewards.module.css";
 import cast from "./rewardsCast.module.css";
 import { ACCESSORIES, Dressed, type Accessory, type Outfit } from "./accessories";
@@ -78,13 +81,20 @@ import { giveBack, heldNow, keepHeld, type Held } from "./rewardsHeld";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
 
-/** Sends what the character has on to be kept. Not kept: said once; the next change sends the whole
- *  outfit again. */
-const keepOutfit = (outfit: Outfit) =>
-  void actionWear({ outfit: outfit as Record<string, string> })
+const sendOutfit = (outfit: Outfit) =>
+  actionWear({ outfit: outfit as Record<string, string> })
     .then((r) => r.ok)
-    .catch(() => false)
-    .then((ok) => ok || say(NOT_SAVED));
+    .catch(() => false);
+/** Sends what the character has on to be kept, and once more by itself when that fails. */
+const keepOutfit = async (outfit: Outfit) => {
+  if (await sendOutfit(outfit)) return true;
+  await new Promise((again) => setTimeout(again, OUTFIT_AGAIN_MS));
+  // something else was put on since: that is sent by itself
+  if (getEquipped().outfit !== outfit) return true;
+  return sendOutfit(outfit);
+};
+const OUTFIT_AGAIN_MS = 2500;
+export const OUTFIT_NOT_SAVED = "That outfit wasn't saved. Put it on again in the Wardrobe.";
 
 const PAGES = ["Cards", "Box", "Coins", "Passes", "Characters"] as const;
 const count = (n: number) => n.toLocaleString("en-US");
@@ -104,7 +114,7 @@ export default function Rewards({
   onSkill: (found: Found) => void;
 }) {
   const still = useStill();
-  const [page, setPage] = useState<(typeof PAGES)[number]>("Cards");
+  const [page, setPage] = useKeptPart("rewards", PAGES);
   /* every skill card on the whole screen (""), or one of them brought close (its skill) */
   const [cards, setCards] = useState<string | null>(null);
   useTabHome("rewards", () => setCards(null));
@@ -138,6 +148,8 @@ export default function Rewards({
   const [outfit, setOutfit] = useState<Outfit>(() => getEquipped().outfit);
   // other pages show the character in the same things, and a real student's is kept
   const dressed = useRef(false);
+  /** What the character has on as the account knows it. */
+  const savedOutfit = useRef(outfit);
   /** A change of outfit that has not been sent to be kept yet. */
   const unkept = useRef<Outfit | null>(null);
   useEffect(() => {
@@ -150,7 +162,17 @@ export default function Rewards({
     unkept.current = outfit;
     const wait = window.setTimeout(() => {
       unkept.current = null;
-      keepOutfit(outfit);
+      void keepOutfit(outfit).then((ok) => {
+        if (ok) {
+          savedOutfit.current = outfit;
+          return;
+        }
+        say(OUTFIT_NOT_SAVED);
+        if (getEquipped().outfit !== outfit) return;
+        // back to what is kept, so putting it on in the Wardrobe is the same press as the first time
+        dressed.current = false;
+        setOutfit(savedOutfit.current);
+      });
     }, 600);
     return () => window.clearTimeout(wait);
   }, [outfit, real]);
@@ -158,7 +180,7 @@ export default function Rewards({
   // wait was once simply dropped, and the thing was off again at the next visit
   useEffect(
     () => () => {
-      if (unkept.current) keepOutfit(unkept.current);
+      if (unkept.current) void keepOutfit(unkept.current).then((ok) => ok || say(OUTFIT_NOT_SAVED));
     },
     []
   );
@@ -196,6 +218,10 @@ export default function Rewards({
    *  reads again what the student holds. */
   const recheck = () => {
     say(UNSURE);
+    catchUp();
+  };
+  const catchUp = () => {
+    if (!real) return;
     void actionHeld()
       .then((now) => {
         if (now.ok) hold({ coins: now.coins, owned: now.owned, passes: now.passes });
@@ -209,14 +235,16 @@ export default function Rewards({
         if (r.ok) return hold({ coins: r.coins, ...(r.owned && { owned: r.owned }) });
         undo();
         if (r.unsure) return recheck();
-        // another tab opened a box: catch up with what the student really has
-        if (r.owned) hold({ owned: r.owned });
+        // something was bought in another tab: catch up with what the student really has
+        catchUp();
         say(r.error);
       })
       .catch(() => {
         undo();
         recheck();
       });
+  // back from another tab, where coins may have been spent or won
+  useTabBack(catchUp);
   const [wardrobe, setWardrobe] = useState(false);
   // the wardrobe, the cards and a card brought close are steps of the browser's Back too: Back, or a swipe on a phone,
   // leaves each for what was under it
@@ -264,6 +292,7 @@ export default function Rewards({
   const tomorrow = paid
     ? Math.min(MULTIPLIER_CAP, Math.round((paid.now + 2 * MULTIPLIER_STEP.right) * 100) / 100)
     : multiplierFor(streak + 1);
+  const sure = useSureTap<string>();
   const buy = (pass: Pass) => {
     setCoins(coins - pass.price);
     setHeld({
@@ -351,6 +380,7 @@ export default function Rewards({
       <p className={styles.purse} data-scrolled={scrolled || undefined} aria-label="Coins held">
         <Coin size={22} />
         <b>{count(coins)}</b>
+        <span className="sr-only"> coins</span>
       </p>
       {rail !== true && (
         <>
@@ -411,7 +441,7 @@ export default function Rewards({
               </div>
               <p className={styles.steps}>
                 {paid
-                  ? `Each right challenge answer adds ${times(MULTIPLIER_STEP.right)}, up to ${times(top)}`
+                  ? `Each right challenge answer adds ${times(MULTIPLIER_STEP.right)}, a wrong one ${times(MULTIPLIER_STEP.wrong)}, up to ${times(top)}`
                   : `Each day in a row adds a step, up to ${times(top)}`}
               </p>
               <p className={styles.ends}>
@@ -513,11 +543,18 @@ export default function Rewards({
                           className={styles.price}
                           data-now
                           disabled={wait > 0 || full || coins < pass.price}
-                          aria-label={`Buy ${pass.name} for ${pass.price} coins`}
-                          onClick={() => buy(pass)}
+                          aria-label={`${sure.asked === pass.name ? "Press again to buy" : "Buy"} ${pass.name} for ${pass.price} coins`}
+                          onClick={() => sure.tap(pass.name, () => buy(pass))}
+                          onBlur={sure.drop}
                         >
-                          <Coin size={20} />
-                          {count(pass.price)}
+                          {sure.asked === pass.name ? (
+                            "Tap to buy"
+                          ) : (
+                            <>
+                              <Coin size={20} />
+                              {count(pass.price)}
+                            </>
+                          )}
                         </button>
                         <small>{wait > 0 ? `Next ${waitWords(wait)}` : pass.limit}</small>
                         <small>
@@ -550,6 +587,7 @@ export default function Rewards({
                 coins={coins}
                 onCoins={(now) => hold({ coins: now })}
                 onUnsure={recheck}
+                onRefused={catchUp}
                 passes={held}
                 real={!!real}
               />
@@ -601,7 +639,8 @@ export default function Rewards({
                 Switch to {chosen.name}
               </button>
             ) : (
-              <p className={cast.how}>{chosen.challenge}</p>
+              // earned already: its goal would read as still to do
+              !has && <p className={cast.how}>{chosen.challenge}</p>
             )}
           </div>
           <div className={cast.grid} role="group" aria-label="Characters">

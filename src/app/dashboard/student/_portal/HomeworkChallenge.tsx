@@ -14,6 +14,8 @@ import gsap from "gsap";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePinched } from "@/components/learn/quiz-shell/use-pinched";
 import { usePlay } from "./play/usePlay";
+import { BackCloses } from "./play/backCloses";
+import { dropSecondTap } from "./secondTap";
 import type { LocalQuestion } from "./play/LocalPlay";
 import { HeroFlight } from "./HomeworkHero";
 import { calm } from "./homeworkMotion";
@@ -22,7 +24,8 @@ import { about } from "@/lib/study-plan/summary";
 import { strained } from "@/lib/flight/strain";
 import { sure } from "./sure";
 import { BIG, LeadStart, TIME } from "./LeadStart";
-import { CHALLENGE, CHALLENGE_MINUTES, tookTask, useAskedTask } from "./nextTask";
+import { CHALLENGE_MINUTES } from "@/lib/study-plan/minutes";
+import { CHALLENGE, tookTask, useAskedTask } from "./nextTask";
 import type { NextStep } from "./play/end-view";
 import styles from "./homeworkChallenge.module.css";
 import { usePortalData, useStreak } from "./portalData";
@@ -230,6 +233,7 @@ export function ChallengeFlight({
       aria-modal="true"
       aria-label="Today's challenge question"
     >
+      {asks && !going && <BackCloses onBack={() => leave(false)} />}
       <div className={styles.card} data-card>
         <HeroFlight />
         {asks && (
@@ -237,7 +241,7 @@ export function ChallengeFlight({
             <span className={styles.shade} aria-hidden="true" />
             {/* the words stand in the sky at the top, and the choice at the foot, over the rooftops */}
             <h2 data-rise>Challenge question</h2>
-            <p data-rise>1 question per subject to get the ball rolling</p>
+            <p data-rise>1 question per section to get the ball rolling</p>
             <span className={styles.room} />
             <p className={styles.streak} data-rise>
               {streak > 0 ? (
@@ -252,7 +256,11 @@ export function ChallengeFlight({
               <button type="button" className={kit.go} autoFocus onClick={() => setGoing(true)}>
                 Take it on
               </button>
-              <button type="button" className={styles.later} onClick={() => leave(false)}>
+              <button
+                type="button"
+                className={styles.later}
+                onClick={() => (dropSecondTap(), leave(false))}
+              >
                 Later
               </button>
             </div>

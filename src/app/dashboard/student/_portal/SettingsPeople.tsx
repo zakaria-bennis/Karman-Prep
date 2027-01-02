@@ -7,20 +7,19 @@
 // here with the code filled in (?code= for a tutor, ?class= for a class). The design page shows
 // stand-ins.
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dismissNoticeAction, leaveTutorAction, redeemCodeAction } from "@/app/join/actions";
 import { actionPeople, type PeopleState } from "@/lib/portal/settings-people-actions";
 import {
-  actionAnswerParentClaim,
   actionConnectedParents,
   actionDisconnectParent,
-  actionParentClaims,
   actionParentInviteLink,
 } from "@/lib/portal/settings-actions";
-import type { StudentClaim } from "@/lib/parent/invites";
+import { ParentWaits } from "./ParentWaits";
 import { redeemMessage, settingsHref } from "@/lib/portal/settings-rules";
 import { actionRedeemAccessCode } from "@/lib/portal/access-code-actions";
+import { actionWhoseCode } from "@/lib/student/tutor-code-actions";
 import { planHasParentPortal } from "@/lib/parent/plan-rule";
 import type { Plan } from "./plans";
 import { seatWaitsLine } from "@/lib/plans/opening-words";
@@ -30,7 +29,9 @@ import { SchoolClass } from "./SchoolClass";
 import { OVERDUE } from "./trial/words";
 import { Group, Row, Say } from "./settingsControls";
 import kit from "@/components/portal-kit/kit.module.css";
+import { useTypedEarly } from "@/components/portal-kit/useTypedEarly";
 import styles from "./settings.module.css";
+import { useFreshPage } from "./useFreshPage";
 
 /** A call that threw (the network): the words Settings already uses for a failed change. */
 const AGAIN = "That didn't work. Try again.";
@@ -147,10 +148,8 @@ function ParentLocked() {
 }
 
 /** Invite a parent: a fresh link and code, sent from the student's own email. The code shows only
- *  right after it is made (the database keeps a hash). An adult who opens the invite, or a parent on
- *  the student's paid seat, waits here for the student's yes, with their name and email shown,
- *  before they can see anything. */
-function Parent({ onChange }: { onChange: () => void }) {
+ *  right after it is made (the database keeps a hash). */
+function Parent({ onMade }: { onMade: () => void }) {
   const real = usePortalData() !== null;
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -158,20 +157,6 @@ function Parent({ onChange }: { onChange: () => void }) {
   /** The invite made here: its link and code. Kept so Copy link gives the one that was sent, since a new one
    *  cancels it. */
   const [made, setMade] = useState<{ link: string; code: string } | null>(null);
-  const [claims, setClaims] = useState<StudentClaim[]>([]);
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    if (!real) return;
-    let live = true;
-    // a failed read is said: a parent waiting for a yes must not look like nobody asked
-    const unread = () => live && setSaid({ tone: "problem", text: LOAD });
-    actionParentClaims()
-      .then((r) => (r.ok ? live && setClaims(r.claims) : unread()))
-      .catch(unread);
-    return () => {
-      live = false;
-    };
-  }, [real, round]);
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
   const make = async () => {
     setSaid(null);
@@ -184,7 +169,7 @@ function Parent({ onChange }: { onChange: () => void }) {
     }
     const invite = { link: r.link, code: r.code };
     setMade(invite);
-    setRound((n) => n + 1);
+    onMade();
     return invite;
   };
   const copy = async () => {
@@ -214,51 +199,8 @@ function Parent({ onChange }: { onChange: () => void }) {
       text: "Your email app opens with the invite. If it doesn't, press Copy link and send it yourself. When your parent opens it, come back here to confirm them.",
     });
   };
-  const answer = async (claim: StudentClaim, yes: boolean) => {
-    if (busy) return;
-    setBusy(true);
-    const r = await actionAnswerParentClaim({
-      inviteId: claim.inviteId,
-      answer: yes ? "yes" : "no",
-    }).catch(() => null);
-    setBusy(false);
-    if (!r || !r.ok)
-      return setSaid({ tone: "problem", text: r?.error ?? "That didn't work. Try again." });
-    const name = claim.name;
-    setSaid({
-      tone: "done",
-      text: yes ? `${name} can now see your progress.` : `${name} wasn't connected.`,
-    });
-    setMade(null);
-    setRound((n) => n + 1);
-    onChange();
-  };
   return (
     <Group title="Invite a parent">
-      {claims.map((claim) => (
-        <div key={claim.inviteId}>
-          <Row name={`${claim.name} wants to connect`} note={claim.email ?? undefined} />
-          <Say>Connect so they can see your progress? Only say yes if you know them.</Say>
-          <div className={styles.pair}>
-            <button
-              type="button"
-              className={kit.quiet}
-              disabled={busy}
-              onClick={() => void answer(claim, false)}
-            >
-              Don&rsquo;t connect
-            </button>
-            <button
-              type="button"
-              className={kit.go}
-              disabled={busy}
-              onClick={() => void answer(claim, true)}
-            >
-              Connect
-            </button>
-          </div>
-        </div>
-      ))}
       <form className={styles.inline} onSubmit={(e) => void send(e)}>
         <label className={styles.field}>
           <span>Parent&rsquo;s email</span>
@@ -314,6 +256,8 @@ function CodeBox({
   go?: string;
 }) {
   const [code, setCode] = useState(start);
+  const box = useRef<HTMLInputElement>(null);
+  useTypedEarly(box, (v) => setCode(v.toUpperCase()));
   return (
     <form
       className={styles.inline}
@@ -325,6 +269,7 @@ function CodeBox({
       <label className={styles.field}>
         <span>{label}</span>
         <input
+          ref={box}
           value={code}
           maxLength={max}
           autoCapitalize="characters"
@@ -341,12 +286,15 @@ function CodeBox({
 }
 
 function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () => void }) {
-  const real = usePortalData() !== null;
+  const data = usePortalData();
+  const real = data !== null;
   const asked = useSearchParams().get("code") ?? "";
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Said>(null);
   const [sure, setSure] = useState(false);
   const [switchTo, setSwitchTo] = useState<string | null>(null);
+  /** Whose group the code opens, asked before anyone is in it. */
+  const [whose, setWhose] = useState<{ code: string; name: string } | null>(null);
   const tutor = state?.tutor ?? { state: "none" as const };
   /** Leaving the group, or its tutor's plan ending, takes nothing from a plan they have besides. */
   const other = state?.otherPlan ?? false;
@@ -357,6 +305,7 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setBusy(true);
     const r = await redeemCodeAction({ code, switchTutor }).catch(() => null);
     setBusy(false);
+    setWhose(null);
     // the network dropped: said, and the button is free again
     if (!r) return setSaid({ tone: "problem", text: AGAIN });
     const askSwitch = !r.ok && r.reason === "linked_elsewhere";
@@ -364,6 +313,57 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
     setSaid({ tone: r.ok ? "done" : askSwitch ? "note" : "problem", text: redeemMessage(r) });
     if (r.ok) onChange();
   };
+  const look = async (code: string) => {
+    setWhose(null);
+    setSwitchTo(null);
+    setSaid(null);
+    if (!real) return void join(code);
+    setBusy(true);
+    const r = await actionWhoseCode({ code }).catch(() => undefined);
+    setBusy(false);
+    if (r === undefined) return setSaid({ tone: "problem", text: AGAIN });
+    if (r) return setWhose({ code, name: r.tutorName });
+    // nobody's to join as it is: joining says why, or asks about the tutor they have
+    await join(code);
+  };
+  const enter = (
+    <>
+      <CodeBox label="Tutor code" start={asked.slice(0, 20)} max={20} busy={busy} onJoin={look} />
+      {whose && (
+        <>
+          <Say>
+            Join {whose.name}&rsquo;s group? They will see your practice, your answers and your
+            scores, and can give you homework.
+          </Say>
+          <div className={styles.pair}>
+            <button type="button" className={kit.quiet} onClick={() => setWhose(null)}>
+              Not now
+            </button>
+            <button
+              type="button"
+              className={kit.go}
+              disabled={busy}
+              onClick={() => void join(whose.code)}
+            >
+              Join the group
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+  const switching = switchTo && (
+    <div className={styles.pair}>
+      <button
+        type="button"
+        className={kit.go}
+        disabled={busy}
+        onClick={() => void join(switchTo, true)}
+      >
+        Switch groups
+      </button>
+    </div>
+  );
   const leave = async () => {
     setBusy(true);
     const r = await leaveTutorAction().catch(() => null);
@@ -405,7 +405,8 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
             <Say>
               Leave {name}&rsquo;s group?{" "}
               {other ? "Your other plan stays on." : "You move to the Free plan."} Homework they
-              gave you that isn&rsquo;t done is removed.
+              gave you that isn&rsquo;t done is removed. Any sessions you have booked together are
+              canceled.
             </Say>
             <div className={styles.pair}>
               <button type="button" className={kit.quiet} onClick={() => setSure(false)}>
@@ -422,7 +423,10 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
             </div>
           </>
         )}
+        {/* another tutor's link brought them here: joining asks whether to switch */}
+        {asked && !sure && enter}
         {said && <Say tone={said.tone}>{said.text}</Say>}
+        {switching}
       </Group>
     );
   }
@@ -452,20 +456,11 @@ function Tutor({ state, onChange }: { state: PeopleState | null; onChange: () =>
           </div>
         </>
       )}
-      <CodeBox label="Tutor code" start={asked.slice(0, 20)} max={20} busy={busy} onJoin={join} />
+      {/* a Private student has one from Karman: an empty "Tutor code" alone read as if they had none */}
+      {data?.schedule?.tutor && <Row name={data.schedule.tutor.name} note="Your Karman tutor." />}
+      {enter}
       {said && <Say tone={said.tone}>{said.text}</Say>}
-      {switchTo && (
-        <div className={styles.pair}>
-          <button
-            type="button"
-            className={kit.go}
-            disabled={busy}
-            onClick={() => void join(switchTo, true)}
-          >
-            Switch groups
-          </button>
-        </div>
-      )}
+      {switching}
     </Group>
   );
 }
@@ -501,10 +496,13 @@ export function People({ plan }: { plan?: Plan }) {
     data?.planId ?? (plan === "private" ? "private-10" : plan),
     data?.proFromTutor
   );
-  const router = useRouter();
+  const freshPage = useFreshPage();
   const [state, setState] = useState<PeopleState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [round, setRound] = useState(0);
+  /** An invite made, or a parent answered: who waits is read again. The link that was answered is used up. */
+  const [invites, setInvites] = useState(0);
+  const [answers, setAnswers] = useState(0);
   useEffect(() => {
     if (!real) return;
     let live = true;
@@ -522,12 +520,23 @@ export function People({ plan }: { plan?: Plan }) {
   /* a group or a class changes the plan: read the folder and the portal again */
   const changed = () => {
     setRound((n) => n + 1);
-    router.refresh();
+    freshPage();
   };
   return (
     <>
       <Parents round={round} />
-      {parents ? <Parent onChange={changed} /> : <ParentLocked />}
+      <ParentWaits
+        round={invites + answers}
+        onAnswer={() => {
+          setAnswers((n) => n + 1);
+          changed();
+        }}
+      />
+      {parents ? (
+        <Parent key={answers} onMade={() => setInvites((n) => n + 1)} />
+      ) : (
+        <ParentLocked />
+      )}
       {problem && <Say tone="problem">{problem}</Say>}
       {(!real || state) && (
         <>
