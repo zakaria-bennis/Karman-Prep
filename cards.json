@@ -1,0 +1,146 @@
+[
+  {
+    "id": "wide-contact-ipad",
+    "title": "Contact: room to write, on an iPad",
+    "text": [
+      "On an iPad the whole conversation sat on a small phone, with tiny fields.",
+      "It sits on a tablet as wide as the iPad allows, with a large box for the message. Same words, same room."
+    ],
+    "picture": "contact-ipad.jpg"
+  },
+  {
+    "id": "wide-contact-laptop",
+    "title": "Contact: room to write, on a laptop",
+    "text": [
+      "On a laptop you wrote to us through a phone-sized slot.",
+      "The tablet is twice as wide, name and email share a line, and the message has three lines from the start."
+    ],
+    "picture": "contact-laptop.jpg"
+  },
+  {
+    "id": "wide-terms-laptop",
+    "title": "Terms, privacy, refunds, cookies: the contents stay beside the text, on a laptop",
+    "text": [
+      "Once you scrolled, there was no way to jump to another part.",
+      "The list of parts stays on the left and shows where you are. Press one to go there."
+    ],
+    "picture": "terms-laptop.jpg"
+  },
+  {
+    "id": "wide-privacy-ipad",
+    "title": "The same pages on an iPad: a way back to the contents",
+    "text": [
+      "On an iPad you had to scroll all the way up to find another part.",
+      "A Contents button waits in the top bar once you have scrolled past the list."
+    ],
+    "picture": "privacy-ipad.jpg"
+  },
+  {
+    "id": "wide-research-ipad",
+    "title": "The research, read as a page, on an iPad",
+    "text": [
+      "One picture filled the whole screen, and its lines of text ran too long.",
+      "Each picture stands beside its study, so two studies fit on a screen."
+    ],
+    "picture": "research-ipad.jpg"
+  },
+  {
+    "id": "wide-week-ipad",
+    "title": "What that looks like in a week, on an iPad",
+    "text": [
+      "Everything was one thin column, with half the screen empty.",
+      "Two parts stand side by side, and the links are easy to press with a finger."
+    ],
+    "picture": "week-ipad.jpg"
+  },
+  {
+    "id": "wide-call-ipad",
+    "title": "Schedule a free call, on an iPad",
+    "text": [
+      "The fields and a very wide button hung at the bottom, under the calendar.",
+      "The fields and the button stand beside the calendar, all on one screen."
+    ],
+    "picture": "call-ipad.jpg"
+  },
+  {
+    "id": "wide-scores-ipad",
+    "title": "College SAT scores, on an iPad",
+    "text": [
+      "Your score took half the screen, and the list of colleges started below it.",
+      "Your score stands beside the list, so you see your place in it at once."
+    ],
+    "picture": "scores-ipad.jpg"
+  },
+  {
+    "id": "wide-guarantee-ipad",
+    "title": "The guarantee, on an iPad",
+    "text": [
+      "What we do and what the student does were stacked, with an empty right side.",
+      "They stand side by side, and so do the words and pictures below."
+    ],
+    "picture": "guarantee-ipad.jpg"
+  },
+  {
+    "id": "wide-about-ipad",
+    "title": "About: the first screen, on an iPad",
+    "text": [
+      "A tall, half-empty card, and your photo small above its words.",
+      "The card is one line high, and your photo is large with its words beside it."
+    ],
+    "picture": "about-ipad.jpg"
+  },
+  {
+    "id": "wide-team-ipad",
+    "title": "About: the team, on an iPad",
+    "text": [
+      "Five tutors in an uneven grid, then three very wide cards.",
+      "The five stand in one row, and the three cards share one row."
+    ],
+    "picture": "team-ipad.jpg"
+  },
+  {
+    "id": "wide-how-laptop",
+    "title": "About: how we teach, on a laptop",
+    "text": [
+      "A wide heading pushed the three pictures off the screen.",
+      "The heading and its words stand side by side, with the pictures right under them."
+    ],
+    "picture": "how-laptop.jpg"
+  },
+  {
+    "id": "wide-school-ipad",
+    "title": "What your school gets, on an iPad",
+    "text": [
+      "Three short lists ran down a whole screen.",
+      "They stand in three columns, and the map comes into view."
+    ],
+    "picture": "school-ipad.jpg"
+  },
+  {
+    "id": "wide-start-ipad",
+    "title": "How your school gets started, on an iPad",
+    "text": [
+      "Four steps in very long lines pushed the form down.",
+      "The steps stand two by two, and the whole form fits on the screen."
+    ],
+    "picture": "start-ipad.jpg"
+  },
+  {
+    "id": "wide-tutors-laptop",
+    "title": "For tutors: what your students get, on a laptop",
+    "text": [
+      "The two cards started and ended at different heights.",
+      "They are the same height and start on the same line."
+    ],
+    "picture": "tutors-laptop.jpg"
+  },
+  {
+    "id": "wide-faq-laptop",
+    "title": "FAQ, on a laptop",
+    "text": [
+      "The link to talk to a person was below the screen, and the box to ask in had a different color.",
+      "All six questions and that link fit on one screen, and the box matches them."
+    ],
+    "picture": "faq-laptop.jpg"
+  }
+]
