@@ -15,6 +15,7 @@ import { FINDER_PARENT } from "@/app/onboarding/_steps/shared";
 import { sameStudent } from "@/lib/reserve/same-name";
 import { seatLinkWaiting } from "@/lib/parent/view";
 import { linkWithCodeAction, openSeatBillingAction } from "../actions";
+import { ImTheStudent } from "@/components/parent/ImTheStudent";
 import { kit } from "@/components/portal-kit/kit";
 import type { ParentView } from "@/lib/parent/view";
 import { Piece } from "./bits";
@@ -262,6 +263,8 @@ export function LinkFirst() {
                 </p>
               )}
               <CodeForm />
+              {/* somebody who tapped "I'm a parent" by mistake lands here, and had no way out */}
+              {data.seats.length === 0 && <ImTheStudent next="/onboarding" className={kit.quiet} />}
             </>
           )}
         </Piece>

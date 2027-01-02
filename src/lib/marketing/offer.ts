@@ -287,10 +287,9 @@ export const GIVEN_PRO = {
   },
 } as const;
 
-/** Every question, the hard mastery pool included. Carries the Pro
- *  guarantee (PRO_GUARANTEE below). The one self-study plan families buy. Prices set 2026-12-20
- *  (founder's go-ahead on the market comparison): at or under OnePrep Pro on every term, a third
- *  under Acely. */
+/** Every question, the hard mastery pool included. Carries the Pro guarantee (PRO_GUARANTEE below). The one self-study
+ *  plan families buy. Prices set 2026-12-20 (founder's go-ahead on the market comparison): at or under OnePrep Pro on
+ *  every term, a third under Acely. */
 export const PRO_PLAN = {
   id: "pro",
   name: "Pro",
@@ -303,10 +302,9 @@ export const PRO_PLAN = {
   explanations: "video",
 } as const;
 
-/** The three ways to pay for Pro, in the order the plan picker lists them: shortest at the left,
- *  longest at the right (founder, 2026-12-22). The 3-month term is the
- *  one chosen for the family until they pick another. `months` is the time one payment covers.
- *  The year is paid once and ends by itself: nobody needs a second year of SAT prep. */
+/** The three ways to pay for Pro, in the order the plan picker lists them: shortest at the left, longest at the right
+ *  (founder, 2026-12-22). The 3-month term is the one chosen for the family until they pick another. `months` is the
+ *  time one payment covers. The year is paid once and ends by itself: nobody needs a second year of SAT prep. */
 export const PRO_TERMS = [
   { term: "month", months: 1, price: PRO_PLAN.monthly, renews: true },
   { term: "quarter", months: 3, price: PRO_PLAN.threeMonths, renews: true },
@@ -315,9 +313,8 @@ export const PRO_TERMS = [
 export type ProTerm = (typeof PRO_TERMS)[number]["term"];
 export const PRO_DEFAULT_TERM: ProTerm = "quarter";
 
-/** Pro's free trial (founder, 2026-12-20): three days of everything, then the chosen term's price.
- *  The selling pages never mention a card either way; the payment page states the amount and the
- *  day it is charged. */
+/** Pro's free trial (founder, 2026-12-20): three days of everything, then the chosen term's price. The selling pages
+ *  never mention a card either way; the payment page states the amount and the day it is charged. */
 export const PRO_TRIAL = { days: 3 } as const;
 /** The tutor plan's free start (founder, 2026-12-28): a new tutor's first 14 days, their students on Pro. */
 export const TUTOR_TRIAL = { days: 14 } as const;
@@ -654,6 +651,10 @@ export const CONTACT = {
   support: "support@karmanprep.com",
   billing: "billing@karmanprep.com",
 } as const;
+
+/** Karman's postal address, in one line ("Karman Prep, PO Box 123, Austin, TX 78701"). Filled, it stands in small letters
+ *  at the foot of every email. Empty, the emails that advertise stay off (mail/kinds.ts). */
+export const POSTAL_ADDRESS: string = "";
 
 /** Karman's own pages elsewhere. The handle is @KarmanPrep on all four (founder, 2026-11-11). */
 export const SOCIALS = {

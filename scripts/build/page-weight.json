@@ -111,7 +111,7 @@
   "/school/account": { "js": 310, "css": 89, "fonts": 101 },
   "/school/billing": { "js": 268, "css": 90, "fonts": 101 },
   "/school/board/[classId]": { "js": 425, "css": 117, "fonts": 101 },
-  "/school/board/[classId]/practice/[practiceId]": { "js": 573, "css": 133, "fonts": 101 },
+  "/school/board/[classId]/practice/[practiceId]": { "js": 573, "css": 137, "fonts": 75 },
   "/school/classes": { "js": 273, "css": 93, "fonts": 101 },
   "/school/classes/[classId]": { "js": 329, "css": 93, "fonts": 101 },
   "/school/classes/[classId]/practice": { "js": 281, "css": 91, "fonts": 101 },

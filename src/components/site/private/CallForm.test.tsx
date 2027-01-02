@@ -48,6 +48,28 @@ describe("the free-call form", () => {
     expect(field(words.last).value).toBe("O'Neil");
   });
 
+  it("says how long the call takes, and names no time zone", () => {
+    open();
+    expect(screen.getByText("The call takes 20 minutes.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/time zone|(Eastern|Central|Pacific) Time|GMT/i);
+  });
+
+  it("names the day of a time that falls on the next one where the visitor is", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    open();
+    // 9 am Central is midnight or 11 pm in Tokyo, so an afternoon there is the next morning
+    expect(
+      screen.getAllByRole("radio", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) / }).length
+    ).toBeGreaterThan(0);
+    vi.stubEnv("TZ", "America/Chicago");
+    cleanup();
+    open();
+    expect(
+      screen.queryAllByRole("radio", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+(:\d+)? [ap]m/ })
+    ).toEqual([]);
+    vi.unstubAllEnvs();
+  });
+
   it("puts everything back after a reload", () => {
     open();
     fill();
@@ -68,9 +90,24 @@ describe("the free-call form", () => {
     send.mockResolvedValueOnce({ ok: false, error: "server" });
     await press();
     expect(sessionStorage.getItem("karman-call")).toContain("maya@example.com");
+    send.mockResolvedValueOnce({ ok: false, error: "many" });
+    await press();
+    expect(screen.getByRole("alert").textContent).toMatch(/Try again tomorrow/);
     send.mockResolvedValueOnce({ ok: true });
     await press();
     expect(send).toHaveBeenLastCalledWith("call", expect.objectContaining({ name: "Maya O'Neil" }));
     expect(sessionStorage.getItem("karman-call")).toBeNull();
+  });
+
+  it("sends once however fast it is pressed", async () => {
+    open();
+    fill();
+    send.mockResolvedValue({ ok: true });
+    await act(async () => {
+      const form = document.querySelector("form.cf")!;
+      for (let i = 0; i < 20; i++)
+        form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(send).toHaveBeenCalledOnce();
   });
 });

@@ -80,7 +80,8 @@
 }
 .ks .askbar-box:focus-within {
   box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--calm) 45%, transparent),
+    0 0 0 3px var(--calm),
+    0 0 0 5px #fff,
     0 14px 30px -22px rgba(29, 26, 34, 0.7);
 }
 .ks .askbar-box input {
@@ -103,6 +104,11 @@
 .ks .askbar-box input::placeholder {
   color: #5b5b5f;
   opacity: 1;
+}
+@media (max-width: 374px) {
+  .ks .askbar-box input::placeholder {
+    font-size: 14px;
+  }
 }
 .ks .askbar-box button {
   flex: none;

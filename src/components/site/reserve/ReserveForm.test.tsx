@@ -15,7 +15,7 @@ vi.mock("@/app/(site)/reserve/actions", () => ({
 vi.mock("@/lib/analytics/client", () => ({ track: m.track }));
 vi.mock("./RolePictures", () => ({ ParentPicture: () => null, StudentPicture: () => null }));
 
-import ReserveForm from "./ReserveForm";
+import ReserveForm, { type ReserveOpen } from "./ReserveForm";
 import { payForSeat, saveEmail, saveNames } from "@/app/(site)/reserve/actions";
 import { RESERVE } from "@/lib/marketing/reserve-copy";
 import { openPrograms } from "@/lib/reserve/programs";
@@ -43,6 +43,7 @@ const firstStep = (satDate: string) => {
 };
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   window.localStorage.clear();
@@ -122,6 +123,7 @@ describe("the choices from a keyboard", () => {
     await wait(350);
     expect(program()[1].checked).toBe(true); // still the same question
     fireEvent.keyDown(program()[1], { key: "Enter" });
+    await wait(350);
     expect(screen.getByRole("heading").textContent).toBe(RESERVE.pay.headline);
     expect(screen.getByText(/The June 5 SAT\. Classes start the week of April 5\./)).toBeTruthy();
   });
@@ -132,7 +134,7 @@ describe("the choices from a keyboard", () => {
     fireEvent.keyDown(program()[1], { key: "Enter" });
     expect(new URLSearchParams(window.location.search).get("sat")).toBe(openPrograms(NOW)[1].id);
     fireEvent.click(program().at(-1)!);
-    expect(new URLSearchParams(window.location.search).get("sat")).toBe("undecided");
+    expect(new URLSearchParams(window.location.search).get("sat")).toBeNull();
   });
 
   it("takes Enter on a choice not picked yet, as a tap", async () => {
@@ -151,7 +153,8 @@ describe("the choices from a keyboard", () => {
     arrowTo(pay()[0], pay()[1]);
     await wait(300);
     expect(payForSeat).not.toHaveBeenCalled();
-    fireEvent.click(pay()[1]); // Space on the one already picked
+    // Space on the one already picked: a browser sends the key and no click
+    fireEvent.keyDown(pay()[1], { key: " " });
     await waitFor(() => expect(payForSeat).toHaveBeenCalledTimes(1));
     expect(vi.mocked(payForSeat).mock.calls[0][0]).toMatchObject({ payment: "installments" });
   });
@@ -333,5 +336,156 @@ describe("when the payment page cannot open", () => {
     fireEvent.click(screen.getByText(RESERVE.pay.full));
     expect(await screen.findByText(RESERVE.errors.server)).toBeInTheDocument();
     await waitFor(() => expect(shown).toContain(RESERVE.errors.server));
+  });
+});
+
+it("says whose seat is being paid for, to a parent coming back to it, with a way to change it", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "Sam", fullName: "Sam Doe", satDate: "2027-05-01" }}
+      open={{ ...open, who: "parent" }}
+    />
+  );
+  expect(screen.getByText("Maya's seat.")).toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole("button", { name: RESERVE.pay.change })[0]);
+  expect(screen.getByRole("heading").textContent).toBe(RESERVE.names.parent.headline);
+});
+
+/** A parent's form on the student's name, as one account. */
+const parentForm = (account = "user_a", program = "") =>
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "", fullName: "", satDate: "", account }}
+      open={{ ...open, who: "parent", name: "", student: "", phone: "", program }}
+    />
+  );
+const nameField = () => document.getElementById("rs-student") as HTMLInputElement;
+
+it("keeps a name typed and not saved yet through a reload, and never shows it to another account", () => {
+  parentForm();
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  cleanup();
+  parentForm();
+  expect(nameField()).toHaveValue("Maya");
+  cleanup();
+  parentForm("user_b");
+  expect(nameField()).toHaveValue("");
+});
+
+it("opens on the class picked last, over the one the reservation still has", () => {
+  const [first, second] = openPrograms(NOW);
+  const seat = { ...open, program: first.id };
+  const me = { who: "student" as const, firstName: "Maya", fullName: "Maya Doe", satDate: "" };
+  const shown = () =>
+    document.querySelector(".rs-card, .rs")?.textContent ?? document.body.textContent;
+  render(<ReserveForm programs={openPrograms(NOW)} me={{ ...me, account: "a" }} open={seat} />);
+  const before = shown();
+  cleanup();
+  localStorage.setItem("karman-class:a", JSON.stringify({ program: second.id }));
+  render(<ReserveForm programs={openPrograms(NOW)} me={{ ...me, account: "a" }} open={seat} />);
+  expect(shown()).not.toBe(before);
+});
+
+it("the second half of a double tap on the first question is not a press of Back", () => {
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.click(screen.getByText(RESERVE.who.parent));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(nameField()).toBeInTheDocument();
+  vi.setSystemTime(new Date(NOW.getTime() + 1000));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(nameField()).toBeNull();
+});
+
+it('a slip on "who is this" can be put right after a reload: Back leads to the question', () => {
+  localStorage.setItem("karman:known", JSON.stringify({ role: "parent" }));
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  vi.setSystemTime(new Date(Date.now() + 1000));
+  fireEvent.click(screen.getByText(RESERVE.back));
+  expect(screen.getByText(RESERVE.who.student)).toBeInTheDocument();
+});
+
+it("a student's account that said \"I'm a parent\" can still say otherwise after a reload", async () => {
+  localStorage.setItem("karman:known", JSON.stringify({ role: "parent" }));
+  vi.mocked(saveEmail).mockResolvedValue({ ok: false, error: "role" } as never);
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: null, firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  fireEvent.submit(nameField().form!);
+  expect(await screen.findByText(RESERVE.errors.role)).toBeInTheDocument();
+  expect(screen.getByText(RESERVE.who.student)).toBeInTheDocument();
+});
+
+it("a sign-in that ran out leads to sign in, and never blames the connection", async () => {
+  vi.mocked(saveEmail).mockResolvedValue({ ok: false, error: "signedOut" } as never);
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, pathname: "/reserve", search: "?sat=x", assign });
+  render(
+    <ReserveForm
+      programs={openPrograms(NOW)}
+      me={{ who: "parent", firstName: "", fullName: "", satDate: "" }}
+      open={null}
+    />
+  );
+  fireEvent.change(nameField(), { target: { value: "Maya" } });
+  fireEvent.submit(nameField().form!);
+  await waitFor(() =>
+    expect(assign).toHaveBeenCalledWith("/auth/sign-in?redirect_url=%2Freserve%3Fsat%3Dx")
+  );
+  expect(screen.queryByText(RESERVE.errors.server)).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+describe("whose name is where", () => {
+  const form = (me: object, o: ReserveOpen | null) =>
+    render(
+      <ReserveForm
+        programs={openPrograms(NOW)}
+        me={{ who: null, firstName: "", fullName: "", satDate: "2027-05-01", ...me }}
+        open={o}
+      />
+    );
+
+  it("another child typed and not saved yet is asked about again after a reload, never the one before", () => {
+    window.sessionStorage.setItem("karman-reserve:", JSON.stringify({ student: "Bo" }));
+    form({ who: "parent", fullName: "Rosa Doe" }, { ...open, who: "parent" });
+    expect(m.track.mock.calls.filter(([, e]) => e.kind === "view").at(-1)?.[1].step).toBe(
+      "student"
+    );
+    expect(document.querySelector<HTMLInputElement>("#rs-student")?.value).toBe("Bo");
+  });
+
+  it("the account's own name leaves the box when the answer to who changes", () => {
+    form({ firstName: "Sam", fullName: "Sam Doe" }, null);
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.who.student }));
+    // past the moment in which Back takes a press for the second half of a double tap
+    vi.setSystemTime(NOW.getTime() + 1000);
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.back }));
+    fireEvent.click(screen.getByRole("button", { name: RESERVE.who.parent }));
+    expect(document.querySelector<HTMLInputElement>("#rs-student")?.value).toBe("");
+  });
+
+  it("a name longer than a seat holds is asked for, not sent and refused", () => {
+    const long = `${"Maximiliana".repeat(9)} Kons`;
+    form({ who: "parent", fullName: long }, { ...open, who: "parent", name: "", phone: "" });
+    expect(document.querySelector<HTMLInputElement>("#rs-name")?.value).toBe("");
   });
 });

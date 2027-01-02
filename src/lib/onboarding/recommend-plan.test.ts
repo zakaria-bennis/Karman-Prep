@@ -85,3 +85,10 @@ describe("planSummary", () => {
     expect(planSummary("private-20").action).toBe("Buy Private 20");
   });
 });
+
+it("a cohort that ends after the SAT is never the fit, however many weeks are left", () => {
+  const nine = { weeksToTest: 9, independence: "with_checkins" as const, cohortInTime: false };
+  expect(pick({ ...nine, cohortInTime: true, goalScore: 1400 })).toBe("cohort");
+  expect(pick({ ...nine, goalScore: 1400 })).toBe("private-20");
+  expect(pick({ ...nine, goalScore: 1250 })).toBe("pro");
+});

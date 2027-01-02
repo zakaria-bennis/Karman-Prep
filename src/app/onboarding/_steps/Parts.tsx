@@ -1,8 +1,13 @@
 "use client";
 
+import { arrowKeys } from "./radio-keys";
+
 // The pieces every guided form on the landscape shares (the plan-finder and the registration flight):
 // the segmented progress with its back button, and a list of answers to pick one from. The score's wheel is
 // ScoreWheel.tsx, the frame they stand in StepFrame.tsx. Styles: app/onboarding/intake.css.
+
+/** A low screen scrolls: the site's name goes up with the questions, or their words slide over it. */
+const NAME_GOES_UP = "@media (max-height:640px){.ks .hd.hd{position:absolute}}";
 
 /** One segment for each question. Answered ones are full; the one on screen fills as it opens. */
 export function Progress({
@@ -41,6 +46,7 @@ export function Progress({
       {Array.from({ length: total }, (_, i) => (
         <i key={i} data-s={i + 1 < at ? "done" : i + 1 === at ? "now" : undefined} />
       ))}
+      <style>{NAME_GOES_UP}</style>
     </div>
   );
 }
@@ -63,7 +69,12 @@ export function Options<T extends string | number>({
   row?: boolean;
 }) {
   return (
-    <div className={row ? "ob-opts ob-row" : "ob-opts"} role="radiogroup" aria-label={label}>
+    <div
+      className={row ? "ob-opts ob-row" : "ob-opts"}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={arrowKeys}
+    >
       {options.map(([id, text]) => {
         const dated = row ? /^(.+) (\d{4})$/.exec(text) : null;
         return (

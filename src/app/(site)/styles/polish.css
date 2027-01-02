@@ -129,10 +129,7 @@
   }
 }
 /* only cards with nothing to press drift, so a button never moves under a finger (or a test's click) */
-.ks
-  :is(.pg-bill, .gua-cards li, .co-card):not(
-    :has(a, button, input, select, textarea, label)
-  ) {
+.ks :is(.pg-bill, .gua-cards li, .co-card):not(:has(a, button, input, select, textarea, label)) {
   animation: ks-drift 7s ease-in-out infinite;
 }
 .ks .gua-cards li:nth-child(2) {

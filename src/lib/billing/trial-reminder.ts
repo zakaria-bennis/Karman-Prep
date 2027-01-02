@@ -46,6 +46,8 @@ export interface TrialFacts {
   /** The plan's own price; the run puts in what Stripe will take, less any code (next-payment.ts). */
   amount: string;
   price: number;
+  /** What the payment covers: "month", "3 months". */
+  covers: string;
   url: string;
 }
 
@@ -59,10 +61,10 @@ export function reminderFor(row: TrialRow, now: Date, firstName: string | null):
   const tutor = row.plan_id === TUTOR_AFFILIATE_PLAN.id;
   const notice = (tutor ? REMIND_TUTOR_BEFORE_HOURS : REMIND_BEFORE_HOURS) * HOUR;
   if (!(ends > now.getTime() && ends <= now.getTime() + notice)) return null;
-  const price = tutor
-    ? TUTOR_AFFILIATE_PLAN.monthly
-    : PRO_TERMS.find((t) => t.term === row.billing_term)?.price;
+  const term = PRO_TERMS.find((t) => t.term === row.billing_term);
+  const price = tutor ? TUTOR_AFFILIATE_PLAN.monthly : term?.price;
   if (!price) return null;
+  const months = tutor ? 1 : (term?.months ?? 1);
   return {
     first: firstName,
     plan: tutor ? "your tutor plan" : PRO_PLAN.name,
@@ -73,6 +75,7 @@ export function reminderFor(row: TrialRow, now: Date, firstName: string | null):
     }),
     amount: formatPrice(price),
     price,
+    covers: months === 1 ? "month" : `${months} months`,
     url: `${appUrl()}${tutor ? "/tutor?page=code" : settingsHref("plan")}`,
   };
 }

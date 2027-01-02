@@ -167,6 +167,8 @@ export const RESERVE = {
     /** Which cohort is being paid for, above the two ways to pay: by its SAT and its start week, as on
      *  Pricing, since the May SAT's cohort starts in March. */
     chosen: "The {sat} SAT. Classes start {starts}.",
+    /** Above it, for a parent: whose seat it is. An unfinished one is opened again on this step. */
+    seatFor: "{name}'s seat.",
     chosenOpen: "SAT date not decided yet.",
     change: "Change",
     promise: `Covered by the guarantee: up to +${G.bands[0].cohort} points, or your money back.`,

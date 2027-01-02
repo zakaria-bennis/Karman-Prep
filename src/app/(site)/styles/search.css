@@ -193,6 +193,20 @@
 .ks .spc-list {
   padding: 18px 10px 10px;
 }
+.ks .spc-past {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ks .spc-past:focus-visible {
+  position: static;
+  clip-path: none;
+  justify-self: start;
+  display: inline-block;
+  padding: 10px 14px;
+  font-weight: 650;
+  /* the table's own head is drawn over what reaches past the line */
+  outline-offset: -3px;
+}
 .ks .spc-find {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px;
@@ -242,6 +256,15 @@
   width: 1%;
   text-align: end;
   white-space: nowrap;
+}
+/* the narrowest phones: all three columns fit */
+@media (max-width: 374px) {
+  .ks .spc-rows :is(th, td) {
+    padding-inline: 6px;
+  }
+  .ks .spc-rows :is(td, thead th:not(:first-child)) {
+    white-space: normal;
+  }
 }
 .ks .spc-rows thead th {
   position: sticky;

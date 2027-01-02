@@ -38,7 +38,7 @@ import { readDailyEmailChoice } from "./daily-email-settings";
 import { loadDailyReport, parentTimeZone, type DailyReportPage } from "./daily-report";
 import { hasDailyReport } from "./daily-report-build";
 import { claimsRefused, claimsWaiting } from "./invites";
-import { sameLabel } from "./student-invite-model";
+import { invitedName, sameLabel } from "./student-invite-model";
 import { connectedParents, listStudentInvites } from "./student-invites";
 import { parentSeats } from "./seats";
 import { sessionsFor, type Child, type ParentContext } from "./server";
@@ -84,6 +84,10 @@ async function quiet<T>(
     return empty;
   }
 }
+
+/** "Lea Haddad" and "Lea" are one child here. */
+const sameChild = (a: string | null, b: string | null) =>
+  sameLabel(a, b) || sameLabel(invitedName(a), invitedName(b));
 
 /** A link that was said no to is listed this long after it was made (it works for seven days). */
 const REFUSED_LINK_MS = 14 * 86_400_000;
@@ -203,7 +207,9 @@ export async function loadParentView(
             // asked again since: one line for the student, not two
             !invites.some((o) => o.status === "waiting" && sameLabel(o.label, i.label)) &&
             now.getTime() - Date.parse(i.createdAt) < REFUSED_LINK_MS &&
-            !ctx.children.some((c) => sameLabel(c.firstName, i.label))
+            !ctx.children.some((c) => sameChild(c.firstName, i.label)) &&
+            // a new link for them was made since
+            !invites.some((n) => sameChild(n.label, i.label) && n.createdAt > i.createdAt)
         )
         .map((i) => ({ id: i.id, name: i.label })),
     ],

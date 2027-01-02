@@ -15,8 +15,9 @@ import "server-only";
  *      (accept_student_invite in supabase/migrations/20261128120000_student_invites.sql).
  *   4. Either way they go on to the free test at a fixed address (STUDENT_INVITE_NEXT).
  *   5. The parent sees each request under the first name they typed for it, as waiting or declined,
- *      and can cancel a waiting one. The name is the parent's own label: it proves nothing and is
- *      never shown to whoever opens the link. Once a student accepts, the parent's other open
+ *      and can cancel a waiting one. The name is the parent's own label: it proves nothing. Its
+ *      first name is on the page while the link is open, for a family that mixes two links up, and
+ *      nowhere else (not in the address, the title or a preview). Once a student accepts, the parent's other open
  *      requests for that student close; a brother's or sister's stays. Either side can disconnect
  *      later.
  *
@@ -34,7 +35,8 @@ import "server-only";
  *     to the wrong adult)            the person. A stranger who does press Connect gives the parent
  *                                    sight of the stranger's own account, never anyone else's, and
  *                                    the parent sees who connected and can disconnect.
- *   Reuse after use                  One use: accepting, declining or cancelling closes the invite.
+ *   Reuse after use                  One use: accepting or cancelling closes the invite, and so does
+ *                                    a no from the student it names.
  *                                    The SQL function locks the row, so two tabs racing on one link
  *                                    cannot both connect.
  *   A link that never expires        7 days, checked in the transaction, not only on the page.
@@ -43,11 +45,11 @@ import "server-only";
  *                                    comes from the browser. Admin accounts cannot make them.
  *   A student silently re-parented   Accepting only adds a link, never removes or replaces one,
  *                                    and only by the student's own press. A student can have at
- *                                    most 4 parents, sees every one in Settings and can disconnect.
+ *                                    most 4 parents, sees every one in Account and can disconnect.
  *   Open redirects                   The page builds its own sign-up return address from the
  *                                    checked token, and after the choice always goes to
  *                                    STUDENT_INVITE_NEXT. Nothing is taken from a redirect_url.
- *   Flooding                         3 links per parent in any 24 hours; at most 3 waiting at
+ *   Flooding                         10 links per parent in any 24 hours; at most 3 waiting at
  *                                    once (a new one cancels the oldest).
  *   A leaked database or log         Only hashes are stored; a hash cannot be turned into a link.
  *   The link in the Referer header   The join page sends no referrer.
@@ -64,6 +66,7 @@ import {
   decideCreate,
   inviteStatus,
   LABEL_MAX,
+  invitedName,
   sameLabel,
   STUDENT_INVITE_LIMITS,
   type AcceptOutcome,
@@ -225,8 +228,11 @@ export type InviteView =
   | {
       state: "open";
       parent: { id: string; firstName: string; name: string; email: string | null };
+      /** The first name the parent typed for who it is for. */
+      forName: string | null;
     }
-  | { state: "connected" | "used" | "expired" | "missing" };
+  // `parentId`: whose it was, to tell a student who is connected to them already from one who is not
+  | { state: "used" | "expired" | "missing"; parentId?: string };
 
 async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
   if (!INVITE_TOKEN_PATTERN.test(token)) return null;
@@ -243,25 +249,14 @@ async function findByToken(token: string, db: Db): Promise<InviteRow | null> {
 export async function viewStudentInvite(
   token: string,
   db: Db = untypedAdmin(),
-  now = new Date(),
-  /** The signed-in account: a link that connected them says so, not that it was used (a double press). */
-  viewerId?: string
+  now = new Date()
 ): Promise<InviteView> {
   const invite = await findByToken(token, db);
   if (!invite) return { state: "missing" };
   const status = inviteStatus(invite, now);
-  if (status === "expired" || status === "cancelled") return { state: "expired" };
-  if (status !== "waiting") {
-    if (!viewerId) return { state: "used" };
-    const { data: link, error: linkError } = await db
-      .from("parent_student_links")
-      .select("parent_user_id")
-      .eq("student_user_id", viewerId)
-      .eq("parent_user_id", invite.parentUserId)
-      .maybeSingle();
-    if (linkError) throw linkError;
-    return { state: link ? "connected" : "used" };
-  }
+  if (status === "expired" || status === "cancelled")
+    return { state: "expired", parentId: invite.parentUserId };
+  if (status !== "waiting") return { state: "used", parentId: invite.parentUserId };
   const { data: p, error } = await db
     .from("users")
     .select("id, first_name, last_name, email, role")
@@ -278,6 +273,7 @@ export async function viewStudentInvite(
       name,
       email: (p.email as string | null) ?? null,
     },
+    forName: invitedName(invite.label),
   };
 }
 
@@ -303,6 +299,20 @@ export async function acceptStudentInvite(
     parentRole = (p?.role as string | null) ?? null;
     otherParents = count ?? 0;
   }
+  // connected already, by this link pressed twice or by another: that stands. An open one was for a brother or sister
+  // and waits for them: taken here it gave this child the other one's name
+  const connected = async () => {
+    if (!invite || student.role !== "student") return false;
+    const { data: had, error: unread } = await db
+      .from("parent_student_links")
+      .select("parent_user_id")
+      .eq("parent_user_id", invite.parentUserId)
+      .eq("student_user_id", student.id)
+      .maybeSingle();
+    if (unread) throw unread;
+    return Boolean(had);
+  };
+  if (await connected()) return { outcome: "linked", parentUserId: invite!.parentUserId };
   const first = decideAccept({ invite, student, parentRole, otherParents }, now);
   if (first !== "linked") return { outcome: first };
   const { data, error } = await db.rpc("accept_student_invite", {
@@ -315,6 +325,9 @@ export async function acceptStudentInvite(
     | { outcome: AcceptOutcome; linked_parent_id: string | null }
     | undefined;
   if (!row) throw new Error("accept_student_invite returned nothing");
+  // two presses at the same moment: the other one connected them
+  if (row.outcome === "closed" && (await connected()))
+    return { outcome: "linked", parentUserId: invite!.parentUserId };
   if (row.outcome === "linked" && invite) {
     await closeRequestsFor(
       { parentUserId: invite.parentUserId, studentUserId: student.id },
@@ -365,8 +378,9 @@ export async function closeRequestsFor(
       same.length
         ? db.from("student_invites").update({ student_label: null }).in("id", same)
         : null,
-      // the label did its work: nothing about the student stays on the parent's old request
-      accepted
+      // the label did its work: nothing about the student stays on the parent's old request. One who gave no name
+      // of their own yet keeps it: it is all that tells two children apart in the parent's email (runs/parent.ts)
+      accepted && (student.data?.first_name as string | null | undefined)?.trim()
         ? db.from("student_invites").update({ student_label: null }).eq("id", accepted.id)
         : null,
       // a request of this parent's that waited for this student's answer in Settings
@@ -385,7 +399,8 @@ export async function closeRequestsFor(
   }
 }
 
-/** Says no: closes the invite so it can't be used again. Only a student account can. */
+/** Says no. By the one the link was made for, it closes the invite so it can't be used again. Only a student account
+ *  can. */
 export async function declineStudentInvite(
   token: string,
   student: { id: string; role: string | null },
@@ -395,6 +410,17 @@ export async function declineStudentInvite(
   if (student.role !== "student") return false;
   const invite = await findByToken(token, db);
   if (!invite || invite.parentUserId === student.id) return false;
+  // a link made for Lea, and it is not known to be Lea who says no: nobody is told that Lea did, and the link waits
+  // for the one it was made for until it runs out
+  if (invite.label) {
+    const { data: me, error: unread } = await db
+      .from("users")
+      .select("first_name")
+      .eq("id", student.id)
+      .maybeSingle();
+    if (unread) throw unread;
+    if (!sameLabel(invitedName(me?.first_name), invitedName(invite.label))) return false;
+  }
   const { data, error } = await db
     .from("student_invites")
     .update({ declined_at: now.toISOString() })

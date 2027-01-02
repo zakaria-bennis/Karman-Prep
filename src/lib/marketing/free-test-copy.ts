@@ -53,10 +53,6 @@ export const FREE_TEST = {
         `${hours(TEST_MINUTES)}, plus a ${BREAK_MINUTES}-minute break in the middle. The clock keeps running if you leave, so pick a time when you can finish.`,
       ],
       [
-        "Is it as hard as the SAT?",
-        "It leans harder. We build it from tougher questions, so it finds the skills that are costing you points.",
-      ],
-      [
         "Can I use a calculator?",
         "Yes. A graphing calculator and the reference sheet are built into the Math section.",
       ],

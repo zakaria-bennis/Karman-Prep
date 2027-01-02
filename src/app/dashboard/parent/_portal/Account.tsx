@@ -494,10 +494,17 @@ function Parents() {
           {child.parents.map((p) => (
             <Row key={p.id} name={p.me ? `${p.name} (you)` : p.name} />
           ))}
-          {/* on Free the student has no parent portal to invite anyone to */}
-          {room && child.planId !== "free" && (
-            <Row name="Another parent" note={`${child.firstName} invites them in Account`}>
-              <AskStudent name={child.firstName} />
+          {room && (
+            <Row
+              name="Another parent"
+              note={
+                child.planId === "free"
+                  ? "They send a link from their own parent account"
+                  : `${child.firstName} invites them from their own account`
+              }
+            >
+              {/* on Free the student has no parent portal to invite anyone to */}
+              {child.planId !== "free" && <AskStudent name={child.firstName} />}
             </Row>
           )}
         </>

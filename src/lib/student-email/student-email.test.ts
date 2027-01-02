@@ -175,9 +175,27 @@ describe("when it goes out", () => {
   it("takes a few at a time, and only with an address", async () => {
     const many = [
       { ...student(0), email: null },
-      ...Array.from({ length: 20 }, (_, i) => student(i + 1)),
+      ...Array.from({ length: 100 }, (_, i) => student(i + 1)),
     ];
     const d = deps({ waiting: vi.fn(async () => many) });
     expect(await runStudentEmails(d, fourInLA, on)).toMatchObject({ sent: BATCH });
+  });
+
+  it("gets through four thousand students of one time zone before its two hours are over", async () => {
+    vi.useFakeTimers({ now: fourInLA });
+    const read = vi.fn(async () => {
+      await new Promise((go) => setTimeout(go, 1_000)); // a whole portal, on a slow day
+      return ready;
+    });
+    const d = deps({
+      waiting: vi.fn(async () => Array.from({ length: 100 }, (_, i) => student(i))),
+      read,
+    });
+    const run = runStudentEmails(d, fourInLA, on);
+    await vi.advanceTimersByTimeAsync(20_000);
+    const { sent } = await run;
+    vi.useRealTimers();
+    const runs = 120 / 2;
+    expect(sent * runs).toBeGreaterThanOrEqual(4_000);
   });
 });
