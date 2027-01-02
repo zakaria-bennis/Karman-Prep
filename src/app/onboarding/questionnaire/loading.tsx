@@ -16,10 +16,10 @@ export default function Loading() {
         <KarmanLogo tone="app" className="h-16" />
       </Link>
       <div className="relative z-10 w-full max-w-xl" role="status" aria-label="Loading">
-        <div className="mb-6 flex flex-col items-center gap-2">
+        <div className="mb-6 flex flex-col items-center gap-2 max-sm:gap-0">
           <i className={`${bar} h-4 w-28`} />
-          <i className={`${bar} h-8 w-60`} />
-          <i className={`${bar} mt-2 h-5 w-80 max-w-full`} />
+          <i className={`${bar} h-8 w-60 max-sm:mt-1`} />
+          <i className={`${bar} mt-2 h-5 w-80 max-w-full max-sm:h-10`} />
         </div>
         <div className="mb-5 flex items-center justify-center gap-2">
           {[0, 1, 2, 3].map((i) => (
