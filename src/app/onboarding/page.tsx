@@ -132,7 +132,7 @@ async function Intake({
           : null;
   // "Or book a free call first" opens the free-call form over this page (as on /call): a signed-in
   // visitor is not asked their name and email again
-  const account = signedIn ? await reserveProfile().catch(() => null) : null;
+  const account = signedIn ? await reserveProfile({ record: false }).catch(() => null) : null;
   const call = {
     // "See every plan": the Pricing page's plans, and the one a student account already has
     plans: everyPlanData(new Date(now)),

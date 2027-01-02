@@ -47,6 +47,14 @@ describe("an account that cannot be read for a moment", () => {
   });
 });
 
+describe("a new account with no record", () => {
+  it("is asked who it is for, and is not a student by opening the portal", async () => {
+    row.answer = { data: null, error: null };
+    const res = await portal(req("/portal"));
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/onboarding");
+  });
+});
+
 describe("a signed-out student opens the invite", () => {
   it("remembers it for a day, then goes to sign-up with the way back", async () => {
     const token = newInviteToken();

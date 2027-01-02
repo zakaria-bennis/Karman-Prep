@@ -370,7 +370,14 @@ export default function OnboardingClient({
       // no account yet: the choice is remembered, and the account made at the end becomes a parent's
       if (!signedIn) return move(to);
       await becoming.current;
-      if (who === "student" && !isParent.current) return move(to);
+      if (who === "student" && !isParent.current) {
+        // kept on the account at once, so no other page asks again; nothing waits for it
+        becoming.current = startStudentAccountAction().then(
+          () => {},
+          () => {}
+        );
+        return move(to);
+      }
       // a request that never reached the server fails like a refused one, not with the error screen
       const ask = who === "parent" ? startParentAccountAction : startStudentAccountAction;
       const result = await ask().catch(() => ({ error: RESERVE.errors.server }));

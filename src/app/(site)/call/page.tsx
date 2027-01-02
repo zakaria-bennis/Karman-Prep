@@ -36,7 +36,7 @@ export default async function CallPage({
   const today = centralDay();
   // a signed-in visitor (the plan-finder sends them here with an account) is not asked their name and
   // email again (founder, 2026-11-25); a visitor without an account gets the empty form
-  const account = await reserveProfile().catch(() => null);
+  const account = await reserveProfile({ record: false }).catch(() => null);
   const me: CallMe | null = account
     ? {
         first: account.firstName,

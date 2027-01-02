@@ -34,11 +34,13 @@ export async function GET(request: NextRequest) {
   if (!effective) return to(portalFor({ role: null, schoolMember: false }));
   const { clerkId } = effective;
   const db = createAdminClient() as unknown as SupabaseClient;
-  const { data: user } = await db
+  const { data: user, error: unread } = await db
     .from("users")
     .select("id, role, email, onboarding_completed_at")
     .eq("clerk_id", clerkId)
     .maybeSingle();
+  // a new account nobody has asked yet: a student or a parent? (a failed read is not "new")
+  if (!user && !unread) return to("/onboarding");
   let schoolMember = false;
   if (user?.id) {
     // read once more when it fails: a dropped read would send a teacher to the student portal
