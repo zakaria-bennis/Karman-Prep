@@ -1,0 +1,56 @@
+[
+  {
+    "id": "phone-speed-today",
+    "title": "Your student's first page",
+    "text": [
+      "On a slow phone the page showed gray boxes for more than four seconds.",
+      "The words are there after a little more than one second, and nothing moves afterwards."
+    ],
+    "picture": "today.jpg"
+  },
+  {
+    "id": "phone-speed-progress",
+    "title": "Progress",
+    "text": [
+      "Progress stood empty for almost five seconds on a slow phone.",
+      "It now arrives whole after about one second."
+    ],
+    "picture": "progress.jpg"
+  },
+  {
+    "id": "phone-speed-mistakes",
+    "title": "Mistake Log",
+    "text": [
+      "The Mistake Log showed empty frames for more than six seconds on a slow phone.",
+      "The list is there after about one and a half seconds, and the cards after two."
+    ],
+    "picture": "mistakes.jpg"
+  },
+  {
+    "id": "phone-speed-parent-home",
+    "title": "Parent's first page",
+    "text": [
+      "A parent on a slow phone waited more than four seconds for the first word about their child.",
+      "It now takes a little more than one second."
+    ],
+    "picture": "parent-home.jpg"
+  },
+  {
+    "id": "phone-speed-parent-schedule",
+    "title": "Parent's schedule",
+    "text": [
+      "The schedule stayed empty for more than four seconds on a slow phone.",
+      "The schedule is now there after a little more than one second."
+    ],
+    "picture": "parent-schedule.jpg"
+  },
+  {
+    "id": "phone-speed-free-test",
+    "title": "Free practice test",
+    "text": [
+      "The picture at the top came last, after almost three seconds.",
+      "It now comes with the words, after about one and a half seconds."
+    ],
+    "picture": "free-test.jpg"
+  }
+]
