@@ -1,0 +1,64 @@
+/*
+ * What every sheet is on a phone (SheetPhone.tsx). A portal's own sheet keeps its box, its glass and its look on
+ * a laptop; on a phone it takes this class as well: it lies on the bottom edge, as wide as the screen, with
+ * corners 24 above, clear of the home line, and its words scroll inside it while the page behind stays put.
+ * Doubled, so it wins whichever file the browser reads last.
+ */
+.grip {
+  display: none;
+}
+
+@media (max-width: 699px) {
+  .phone.phone {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
+    margin: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    overscroll-behavior: contain;
+  }
+
+  /* let go short of closing, it settles back; the finger itself is followed with no delay */
+  .phone.phone[data-settle] {
+    transition: translate 0.25s var(--out);
+  }
+
+  /* the grabber: a small bar on the sheet's upper edge. It takes no room, so nothing in the sheet moves for it */
+  .grip {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 50%;
+    display: block;
+    width: 96px;
+    height: 20px;
+    translate: -50% 0;
+    touch-action: none;
+  }
+
+  .grip::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--ink, #888) 36%, transparent);
+    translate: -50% 0;
+  }
+
+  /* nothing behind an open sheet scrolls */
+  :global(html[data-sheet-open]) {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone.phone[data-settle] {
+    transition: none;
+  }
+}

@@ -4,6 +4,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FROM, resend } from "@/lib/integrations/resend/client";
+import { withAddress } from "@/lib/mail/kinds";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { TutorCaller } from "./access";
@@ -85,7 +86,7 @@ export const mailParents = (
         from: `${caller.name.replace(/[<>",\r\n]/g, "")} via Karman <${FROM}>`,
         to: [m.email],
         subject: m.subject.replace(/[\r\n]+/g, " "),
-        text: m.text,
+        text: withAddress(m.text),
         ...(caller.email ? { replyTo: caller.email } : {}),
       },
       { idempotencyKey: `own-status:${m.once}` }

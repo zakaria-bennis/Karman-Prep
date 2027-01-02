@@ -6,12 +6,14 @@ import localFont from "next/font/local";
 import { SOCIALS } from "@/lib/marketing/offer";
 import { SITE } from "@/lib/marketing/site-copy";
 import { FILE_OF } from "@/lib/valley/village/way";
+import { EARLY_TAPS_BOOT } from "@/lib/perf/early-taps";
 import { WAY_BOOT, WAY_PLACE } from "@/lib/gallery/way";
 import { KarmanLogo } from "@/components/shared/KarmanLogo";
 import { SunMoonSwitch } from "@/components/shared/SunMoonSwitch";
 import { TEXT_SIZE_BOOT } from "./text-size";
 import AccountSpot from "./AccountSpot";
 import { hanken } from "./hanken-font";
+import { askYoungSerif } from "@/app/fonts/young-serif";
 import { Btn } from "./parts";
 import NextPages, { type NextFrom } from "./NextPages";
 import { NEXT_PAGE_RULES } from "./next-page";
@@ -67,8 +69,9 @@ const SWITCH_BOOT = `try{document.currentScript.previousElementSibling.setAttrib
 /** The theme follows the device (founder, 8 November, replacing the dark default); the switch remembers a
  *  visitor's own choice, which then wins. Runs before paint. Without scripts the page stays dark. Where the browser
  *  keeps nothing (storage blocked), reading the choice fails: the page still follows the device, where it used to
- *  stay dark whatever the device said (theme-switch.spec.ts). */
-const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.getElementById("ks").dataset.mode=m}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
+ *  stay dark whatever the device said (theme-switch.spec.ts). It also marks the page as standing at its top (data-top,
+ *  ShellBehaviour.tsx). */
+export const THEME_BOOT = `(function(){var m;try{m=localStorage.getItem("karman-site-theme")}catch(e){}try{if(m!=="dark"&&m!=="light")m=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";var k=document.getElementById("ks");k.dataset.mode=m;k.dataset.top=""}catch(e){}})();try{if(/[?&]type=impact(&|$)/.test(location.search))document.getElementById("ks").dataset.type="impact"}catch(e){}`;
 
 /** Someone already signed in is a client, not a prospect (founder, 2026-11-14): the header offers their
  *  portal in place of "Sign in" and "Get started". Clerk keeps a small readable cookie that says a session
@@ -232,6 +235,7 @@ export default function SitePage({
   className?: string;
 }) {
   const lit = kind === "home" || kind === "lit";
+  if (lit) askYoungSerif();
   /* the first photograph: the valley, or the room for a page that begins in it */
   const still = visit === "desk" ? "village/still-desk" : "still";
   return (
@@ -242,6 +246,7 @@ export default function SitePage({
       suppressHydrationWarning
     >
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script dangerouslySetInnerHTML={{ __html: EARLY_TAPS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: SIGNED_IN_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: PRESS_BOOT }} />
       <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
@@ -252,6 +257,10 @@ export default function SitePage({
       {opening}
       <noscript>
         <style>{NO_SCRIPT_REVEAL}</style>
+        <p className="no-js">
+          JavaScript is switched off in this browser. You can read this page, but to fill in a form,
+          please switch JavaScript on.
+        </p>
       </noscript>
       <a className="skip" href="#main">
         Skip to content
@@ -294,7 +303,7 @@ export default function SitePage({
         <div className="sheet" id="menu" hidden>
           <nav aria-label="Menu links">
             {MENU.map(([href, t]) => (
-              <a key={t} href={href}>
+              <a key={t} href={href} className={href === ROUTES.signIn ? "when-out" : undefined}>
                 {SITE[t]}
               </a>
             ))}

@@ -442,11 +442,114 @@ a.row:active {
   }
 }
 
+/* an empty area on a phone: no taller than its words and its button need */
+.empty {
+  display: contents;
+}
+
+@media (max-width: 699px) {
+  .tutor .empty > div {
+    padding-block: 16px 20px;
+  }
+}
+
 /* a muted sentence (a date in a span stays small): on a phone a grey sentence is 15 px; times and chips keep 13 px
    (founder, 2026-12-02, from the UX audit) */
 @media (max-width: 699px) {
-  p.mute {
-    font-size: 15px;
+  p.mute,
+  .error,
+  .full,
+  .page {
+    font-size: 16px;
+  }
+
+  /* a long name goes on under itself: cut short, two could read the same */
+  .rowText b,
+  .rowText span {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* a long name before this page's own sends that one to the next line, whole */
+  .head [data-page-bar][data-whole] {
+    flex-wrap: wrap;
+    padding-left: 8px;
+  }
+
+  .head [data-page-bar][data-whole] > :first-child {
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 34px;
+    padding-left: 0;
+    line-height: 20px;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .head [data-page-bar][data-whole] > h1 {
+    flex: 1 1 min-content;
+    overflow-wrap: break-word;
+  }
+
+  /* what can be done on a page inside another has the next row to itself, edge to edge */
+  .head:has(> [data-page-bar]) > .headEnd {
+    flex: 1 1 100%;
+  }
+
+  .head:has(> [data-page-bar]) > .headEnd > :is(a, button) {
+    flex: 1 1 0;
+    white-space: nowrap;
+  }
+
+  /* a quiet button on the painting: on glass of its own its words can be read by day too. Twice, to be stronger
+     than the button's own rule (kit.module.css .quiet) */
+  .onSky.onSky {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
+  .headEnd > span {
+    background-image: linear-gradient(var(--glass), var(--glass));
+    -webkit-backdrop-filter: var(--frost);
+    backdrop-filter: var(--frost);
+  }
+
+  /* a choice between the page's views is as wide as what it changes */
+  .page > .seg {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .page > .seg button {
+    flex: 1 1 auto;
+    padding: 0 8px;
+  }
+
+  /* the tallest sheet leaves a strip of the page over it: pressing there closes it too */
+  .sheet {
+    position: relative;
+    max-height: calc(
+      100dvh - max(56px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))
+    );
+  }
+
+  /* let go short of closing (portal-kit/SheetPhone.tsx), it settles back */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet[data-settle] {
+      transition: translate 0.25s var(--out, ease-out);
+    }
+  }
+
+  /* under the shared handle; and a close button a thumb can't miss */
+  .sheetHead {
+    padding: 20px 8px 4px 16px;
+  }
+
+  .x {
+    flex: none;
+    width: 44px;
+    height: 44px;
   }
 }
 

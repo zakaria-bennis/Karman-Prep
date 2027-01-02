@@ -47,7 +47,7 @@ const CONTENTS: LegalPart[] = [
 
 export default function RefundsPage() {
   return (
-    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal`}>
+    <SitePage kind="lit" next="refunds" className={`${litFonts} rl-legal tight`}>
       <LegalFrame
         title="Refund and cancellation information"
         intro={
@@ -111,8 +111,9 @@ export default function RefundsPage() {
             cohort: half or all of the price back, depending on the SAT score. Instead of money, the
             family can take {bonus[P10.id].freeSessions} free sessions on {P10.name} or{" "}
             {bonus[P20.id].freeSessions} on {P20.name}. You choose. A session cancelled with less
-            than {G.private.cancelHours} hours&apos; notice counts as a used session. A session
-            beyond the package is {halfOf(G.private.extraSessionPrice * 2)}.
+            than {G.private.cancelHours} hours&apos; notice counts as a used session, except for one
+            late change, which is free in each package. A session beyond the package is{" "}
+            {halfOf(G.private.extraSessionPrice * 2)}.
           </p>
         </section>
 

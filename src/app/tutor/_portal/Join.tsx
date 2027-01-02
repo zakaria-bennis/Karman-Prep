@@ -6,29 +6,37 @@
 //   an own session      its Zoom link; a class: its meeting. Either falls back on the tutor's own link.
 //   none of these       says what is missing, and opens Account, where it is added
 import kit from "@/components/portal-kit/kit.module.css";
+import type { Connection } from "@/lib/tutor-connections/health";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import type { Go } from "./go";
 import { StartZoom } from "./StartZoom";
 import { useConnections } from "./useConnections";
 import s from "./today.module.css";
 
+/** Whether there is a meeting to join, or one is made at the press. */
+export function joinable(of: TutorSession, connections: readonly Connection[]): boolean {
+  const zoom = connections.find((c) => c.service === "zoom")?.health;
+  return !!of.joinUrl || (of.kind === "private" && !!zoom && zoom !== "off");
+}
+
 export function Join({
   of,
   onGo,
   banner,
+  main,
 }: {
   of: TutorSession;
   onGo: Go;
   /** On the picture: an outlined pill that says Join Meeting. */
   banner?: boolean;
+  /** On the banner: the page's yellow button. */
+  main?: boolean;
 }) {
-  const look = banner ? s.pill : kit.quiet;
+  const look = banner ? (main ? `${s.pill} ${s.main}` : s.pill) : kit.quiet;
   const label = banner ? "Join Meeting" : "Join";
   // a row on a phone keeps its room for the name
   const add = banner ? "Add Zoom link" : "Add link";
-  const zoom = useConnections().all.find((c) => c.service === "zoom")?.health;
-  const makes = of.kind === "private" && !!zoom && zoom !== "off";
-  if (!of.joinUrl && !makes)
+  if (!joinable(of, useConnections().all))
     return (
       <button
         type="button"

@@ -24,3 +24,13 @@
     background: var(--hover);
   }
 }
+
+@media (max-width: 699px) {
+  .line {
+    font-size: 16px;
+  }
+
+  .line button {
+    font-size: 16px;
+  }
+}

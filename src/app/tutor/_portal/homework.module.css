@@ -524,6 +524,49 @@
 
   .all.all {
     width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  .narrow > button {
+    width: 100%;
+  }
+
+  .folder > button b {
+    font-size: 16px;
+  }
+
+  .folder li small,
+  .sets small,
+  .row .due,
+  .row .state,
+  .row .score {
+    font-size: 13px;
+  }
+
+  /* a student with nothing set takes two lines, with Choose beside them both. The name presses as tall as a
+     thumb, over the line under it */
+  .row .name {
+    position: relative;
+    min-height: 24px;
+  }
+
+  .row .name::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0 -14px;
+  }
+
+  .row .work {
+    min-height: 24px;
+    font-size: 16px;
+  }
+
+  .row .choose {
+    grid-area: 1 / 2 / 3 / 4;
+    align-self: center;
+    font-size: 16px;
   }
 }
 

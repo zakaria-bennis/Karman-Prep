@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ userId: "user_1" as string | null }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/dev-auth", () => ({ safeAuth: async () => auth }));
 vi.mock("@/lib/supabase/queries/admin", () => ({
   resolveEffectiveClerkId: async (id: string) => ({ clerkId: id }),
@@ -22,6 +23,13 @@ vi.mock("@/lib/supabase/server", () => ({
   },
 }));
 
+const invite = vi.hoisted(() => ({ state: "open" as string | null }));
+vi.mock("@/lib/parent/student-invites", () => ({
+  viewStudentInvite: async () => {
+    if (!invite.state) throw new Error("down");
+    return { state: invite.state };
+  },
+}));
 import { newInviteToken } from "@/lib/parent/invite-core";
 import { INVITE_COOKIE } from "@/lib/parent/invite-resume";
 import { GET as start } from "../join/student/[token]/start/route";
@@ -35,6 +43,7 @@ const params = (token: string) => ({ params: Promise.resolve({ token }) });
 
 beforeEach(() => {
   auth.userId = "user_1";
+  invite.state = "open";
   row.answer = { data: { id: "u1", role: "student" } };
 });
 
@@ -44,6 +53,14 @@ describe("an account that cannot be read for a moment", () => {
     row.answer = { data: null, error: { message: "fetch failed" } };
     const res = await portal(req("/portal"));
     expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/dashboard/student");
+  });
+});
+
+describe("a new account with no record", () => {
+  it("is asked who it is for, and is not a student by opening the portal", async () => {
+    row.answer = { data: null, error: null };
+    const res = await portal(req("/portal"));
+    expect(new URL(res.headers.get("location") ?? "").pathname).toBe("/onboarding");
   });
 });
 
@@ -79,6 +96,18 @@ describe("/portal after signing up or in", () => {
     expect(res.headers.get("set-cookie")).toMatch(
       new RegExp(`^${INVITE_COOKIE}=;.*Expires=Thu, 01 Jan 1970`)
     );
+  });
+
+  it("forgets one that is over: every way on from its page led back to it", async () => {
+    const at = async (state: string | null) => {
+      invite.state = state;
+      const res = await portal(req("/portal", newInviteToken()));
+      expect(res.headers.get("set-cookie")).toMatch(/Expires=Thu, 01 Jan 1970/);
+      return new URL(res.headers.get("location") ?? "").pathname;
+    };
+    for (const state of ["used", "expired", "missing"]) expect(await at(state)).toBe("/portal");
+    // not read: the page itself tries again
+    expect(await at(null)).toMatch(/^\/join\/student\//);
   });
 
   it("ignores and clears a tampered cookie", async () => {

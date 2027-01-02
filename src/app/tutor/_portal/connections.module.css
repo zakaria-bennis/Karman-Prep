@@ -131,3 +131,26 @@
   grid-column: 1 / -1;
   min-width: 0;
 }
+
+@media (max-width: 699px) {
+  .row > .link {
+    justify-self: stretch;
+  }
+
+  .who span {
+    font-size: 16px;
+  }
+
+  .who small,
+  .state {
+    font-size: 13px;
+  }
+
+  .small {
+    font-size: 16px;
+  }
+
+  .acts > :is(a, button) {
+    flex: 1 1 auto;
+  }
+}

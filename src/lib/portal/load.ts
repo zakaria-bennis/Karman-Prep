@@ -550,6 +550,8 @@ export async function loadPortalData(
   };
   const forPlan =
     byAccount.planAnswers ?? (ctx.ownPlan ? planAnswers(db, ctx.clerkId, rows, nowMs) : undefined);
+  // the plan starts from the level check's estimate, which is no exam
+  const scores = [...exams, ...levelCheckScores(runs, account?.diagnostic_results ?? [])];
   const [drawSittings, setWork, schedule, rewards, generatedAdmin, entry, proGuarantee] =
     await Promise.all([
       want === "now" || want === "light" ? early.sittings(want === "light") : null,
@@ -571,8 +573,7 @@ export async function loadPortalData(
                 opened: ctx.cohortOpened,
                 satDate: ctx.testDate ? ctx.testDate.slice(0, 10) : null,
                 levels: Object.fromEntries(NAMES.map((n) => [n, skills[n].level])),
-                // the plan starts from the level check's estimate, which is no exam
-                scores: [...exams, ...levelCheckScores(runs, account?.diagnostic_results ?? [])],
+                scores,
                 exams: planExams(examSittings),
                 prefs: settings?.prefs,
                 done,
@@ -612,7 +613,7 @@ export async function loadPortalData(
   const bookedUnread =
     (ctx.placedInClass || (plan !== "practice" && ctx.showCalendar)) &&
     (!calendar || calendar.unread.booked);
-  const begun = begunOf(await early.open, ownDay.day);
+  const begun = begunOf(await early.open, ownDay.day, !scores.length);
   // the class's homework took over from the plan: what they did on it stays
   const ownPieces =
     plan === "cohort" && !ctx.ownPlan ? ownDone(account, runs, begun, nowMs, zone) : [];

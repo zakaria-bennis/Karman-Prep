@@ -46,3 +46,14 @@
 .inChat q {
   max-height: 6.3em;
 }
+
+@media (max-width: 699px) {
+  :is(section, p).note,
+  :is(section, p).inChat {
+    font-size: 16px;
+  }
+
+  .note > button {
+    flex: 1 1 100%;
+  }
+}

@@ -76,6 +76,11 @@ export class Rise {
     return this.phase === "leaving" || (this.phase === "up" && this.at < RISEN);
   }
 
+  /** True once every letter stands. */
+  get up(): boolean {
+    return this.phase === "up" && this.at === RISEN;
+  }
+
   /** How far letter `i` is into its own rise, 0 to 1. */
   letter(i: number): number {
     return clamp((this.at - i * NEXT) / RISE);

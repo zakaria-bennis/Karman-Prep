@@ -6,6 +6,7 @@ import { safeAuth } from "@/lib/auth/dev-auth";
 import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
+import { parentUnused } from "@/lib/parent/back-to-student";
 import { STAFF_ROLES } from "@/lib/checkout/staff-roles";
 import type { Buyer } from "./service";
 
@@ -37,11 +38,13 @@ export async function reservingAccount(): Promise<Buyer | null> {
   return me && !me.viewing && !me.staff ? { clerkId: me.clerkId, email: me.email } : null;
 }
 
-export async function reserveProfile(): Promise<BuyerProfile | null> {
+/** `record`: make a new account's record. A page that only fills in a name leaves it: nobody was asked yet whether they
+ *  are the student. */
+export async function reserveProfile({ record = true } = {}): Promise<BuyerProfile | null> {
   const { userId } = await safeAuth();
   if (!userId) return null;
   const { clerkId, isImpersonating } = await resolveEffectiveClerkId(userId);
-  await ensureUserRow(clerkId);
+  if (record) await ensureUserRow(clerkId);
   const { data } = await untypedAdmin()
     .from("users")
     .select(
@@ -70,8 +73,11 @@ export async function reserveProfile(): Promise<BuyerProfile | null> {
     clerkId,
     email,
     who:
+      // a parent's account nothing hangs on yet may be a student who tapped the wrong card: asked again
       role === "parent"
-        ? "parent"
+        ? (await parentUnused(clerkId).catch(() => false))
+          ? null
+          : "parent"
         : role === "student" && data?.onboarding_completed_at
           ? "student"
           : null,

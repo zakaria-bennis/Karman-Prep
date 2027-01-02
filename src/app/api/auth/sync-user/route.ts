@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { syncUserBodySchema } from "../schemas";
 import { trackServer } from "@/lib/analytics/server";
 import { accountEmail } from "@/lib/auth/account-email";
+import { becomeStudent } from "@/lib/parent/back-to-student";
 import { accountName } from "@/lib/moderation/names";
 import { clientAddress } from "@/lib/security/rate-limit";
 
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    const { role } = parsed.data;
+    const { role, begun } = parsed.data;
     const email = accountEmail(clerkUser);
 
     // Mirror Clerk profile fields into Supabase so cohort lists can show
@@ -66,6 +67,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Tutor access requires approval" }, { status: 403 });
     }
 
+    // "I'm the student", said on this device for an account another device made a parent's: a student's again while
+    // nothing hangs on it, else it stays as it is.
+    if (role === "student" && existing?.role === "parent") await becomeStudent(userId);
+
     // Ignore an existing Clerk identity atomically, including concurrent
     // syncs or staff approval. Never demote or overwrite an existing role.
     const { error } = await supabase.from("users").upsert(
@@ -87,7 +92,8 @@ export async function POST(req: NextRequest) {
     }
 
     // The intake is done (OnboardingClient calls this at its end): the funnel's next step.
-    await trackServer("onboarding_done", userId, { role: existing?.role ?? role ?? "student" });
+    if (!begun)
+      await trackServer("onboarding_done", userId, { role: existing?.role ?? role ?? "student" });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[sync-user] Error:", error);

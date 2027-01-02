@@ -11,9 +11,16 @@ const from = (code: string) => [...code.matchAll(/from "([^"]+)"/g)].map((m) => 
 describe("the portals' loading frame", () => {
   it("has one sheet, its own, and the loading logo", () => {
     expect(from(read("components/portal-kit/PortalLoading.tsx"))).toEqual([
+      "react",
+      "next/navigation",
       "@/components/shared/LoadingLogo",
+      "./loadingShapes",
       "./portalLoading.module.css",
     ]);
+  });
+
+  it("reads its measures from a file with no style sheet", () => {
+    expect(from(read("components/portal-kit/loadingShapes.ts"))).toEqual([]);
   });
 
   it("brings in, with the loading logo, only that logo's own sheets", () => {
@@ -29,7 +36,12 @@ describe("the portals' loading frame", () => {
   });
 
   it.each(["dashboard/parent", "tutor", "admin"])("is all %s/loading.tsx draws", (portal) => {
-    const allowed = ["@/components/portal-kit/PortalLoading", "next/navigation", "./_portal/nav"];
+    const allowed = [
+      "@/components/portal-kit/PortalLoading",
+      "@/components/portal-kit/loadingShapes",
+      "next/navigation",
+      "./_portal/nav",
+    ];
     for (const path of from(read(`app/${portal}/loading.tsx`))) expect(allowed).toContain(path);
   });
 });

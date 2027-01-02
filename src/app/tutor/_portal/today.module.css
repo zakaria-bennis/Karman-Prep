@@ -29,9 +29,9 @@
   line-height: 1.2;
 }
 
-/* where the banner will be, before the tutor's clock is known */
-.blank {
-  min-height: 164px;
+/* a day or an hour the tutor's own clock has yet to say: its place is kept, so nothing moves when it comes */
+.today [data-wait] {
+  visibility: hidden;
 }
 
 /* ---- the banner: the session's own painted place ---- */
@@ -179,7 +179,15 @@
   transition:
     transform 0.15s var(--out),
     background-color var(--t-ui, 0.2s) var(--out),
+    border-color var(--t-ui, 0.2s) var(--out),
     color var(--t-ui, 0.2s) var(--out);
+}
+
+/* from ten minutes before the session until its end: the main button's yellow, in the same size and place */
+.today .pill.main {
+  border-color: var(--go, var(--brand-go-light));
+  background-color: var(--go, var(--brand-go-light));
+  color: var(--on-go, var(--brand-on-go));
 }
 
 /* always white, as the pill is: the picture under it is dark by day too */
@@ -347,8 +355,7 @@
     grid-template-columns: 420px minmax(0, 1fr);
   }
 
-  .today .next,
-  .blank {
+  .today .next {
     grid-column: 1 / -1;
   }
 
@@ -471,9 +478,13 @@
     text-underline-offset: 6px;
   }
 
-  .today .pill:hover:not(:disabled) {
+  .today .pill:hover:not(:disabled, .main) {
     background: #fff;
     color: #15102e;
+  }
+
+  .today .pill.main:hover:not(:disabled) {
+    filter: brightness(1.08);
   }
 
   .today .session .who:hover:not(:disabled),
@@ -619,6 +630,34 @@
   }
 }
 
+/* who is next, when, and the one thing to press, as wide as the card: a thumb finds it without looking */
+@media (max-width: 699px) {
+  .today .nextWords {
+    flex-basis: 100%;
+  }
+
+  .today .nextGo {
+    flex: 1 1 100%;
+    align-items: stretch;
+    margin: 0;
+  }
+
+  .today .pill {
+    min-height: 52px;
+    border-radius: 14px;
+  }
+
+  .nextGo > [role="status"] {
+    max-width: none;
+    text-align: left;
+  }
+
+  .today .soon b {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 @media (max-width: 619px) {
   /* the words keep the row's width; the buttons sit under them, at the right */
   .today .task[data-task="fix"] {
@@ -634,18 +673,24 @@
   }
 }
 
-/* the same for a row with "Late" on the narrowest phones, where it stood over the name */
+/* the narrowest phones: beside its button a name broke at every word, so the words have the row, with "Late" at
+   its end, and the button is as wide as the row under them */
 @media (max-width: 379px) {
-  .today .task:has(> .left) {
+  .today .task {
     flex-wrap: wrap;
+    gap: 12px;
   }
 
-  .today .task:has(> .left) > span {
-    flex: 1 1 calc(100% - 60px);
+  .today .task > span {
+    flex: 1 1 calc(100% - 110px);
   }
 
-  .task > .left {
-    margin-left: auto;
+  .today .task .taskGo {
+    flex: 1 1 100%;
+  }
+
+  .taskGo > :is(a, button) {
+    flex: 1 1 0;
   }
 }
 

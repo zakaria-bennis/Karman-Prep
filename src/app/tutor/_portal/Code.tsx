@@ -13,16 +13,16 @@ import {
   regenerateCodeAction,
   removeStudentAction,
 } from "../affiliate-actions";
-import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { Say } from "@/app/dashboard/student/_portal/settingsControls";
 import { Meter, glass } from "@/components/portal-kit/kit";
 import kit from "@/components/portal-kit/kit.module.css";
 import type { AffiliateSeats } from "@/lib/tutor-portal/types";
 import { Empty, Head, Sheet } from "./Bits";
 import type { Go } from "./go";
-import { Face, dayIn, useTutor } from "./tutorData";
+import { Face, useTutor } from "./tutorData";
 import { failedLine } from "./PlanFailed";
 import { useQuietRefresh } from "./useQuietRefresh";
+import { useWhen } from "./useWhen";
 import c from "./code.module.css";
 import p from "./pay.module.css";
 import t from "./tutor.module.css";
@@ -39,19 +39,21 @@ const UNPAID = new Set(["past_due", "unpaid"]);
 /** A share sheet nobody can have closed yet (ms). */
 const NO_SHEET = 500;
 
+type Day = (iso: string) => string;
+
 const joinLink = (code: string) => `${window.location.origin}/join/${encodeURIComponent(code)}`;
 
-function planLine({ status, active, renews, ends }: AffiliateSeats): string {
+function planLine({ status, active, renews, ends }: AffiliateSeats, day: Day): string {
   if (!status) return "No Tutor affiliate plan yet.";
   if (status === "paused")
     return "Your plan and your students' Pro are paused, because a payment is disputed at the bank.";
-  const until = renews ? dayIn(renews) : null;
+  const until = renews ? day(renews) : null;
   if (active && ends && status !== "past_due")
-    return `Canceled. Your plan and your students' Pro stay on until ${dayIn(ends)}.`;
+    return `Canceled. Your plan and your students' Pro stay on until ${day(ends)}.`;
   if (status === "trialing") return until ? `Free trial until ${until}.` : "Free trial.";
   if (UNPAID.has(status))
     return active
-      ? `Your last payment failed. ${failedLine(renews)}`
+      ? `Your last payment failed. ${failedLine(renews, day)}`
       : "Your last payment failed. Your plan and your students' Pro are paused until it's paid.";
   if (active) return until ? `Renews ${until}.` : "Active.";
   return "The plan has ended. Students are on Free until it restarts.";
@@ -60,7 +62,7 @@ function planLine({ status, active, renews, ends }: AffiliateSeats): string {
 export default function Code({ onGo }: { onGo: Go }) {
   const { seats, students, readOnly } = useTutor();
   const refresh = useQuietRefresh();
-  const mounted = useMounted();
+  const when = useWhen();
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -110,8 +112,8 @@ export default function Code({ onGo }: { onGo: Go }) {
   const plan = seats.unread
     ? "This didn't load. Check the connection and try again."
     : // the day is the reader's own, which the server can't know: it shows once the page is open
-      mounted || !(seats.renews ?? seats.ends)
-      ? planLine(seats)
+      when.known || !(seats.renews ?? seats.ends)
+      ? planLine(seats, (iso) => when.dayIn(iso, when.now))
       : "\u00a0";
 
   return (

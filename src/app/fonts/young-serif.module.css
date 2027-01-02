@@ -1,0 +1,19 @@
+/* Young Serif, and the stand-in until it is here: Arial at Young Serif's size, so no line moves when it arrives
+   (the numbers are the ones next/font works out for this file). */
+@font-face {
+  font-family: youngSerif;
+  src: url("./web/young-serif-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "youngSerif Fallback";
+  src: local(Arial);
+  ascent-override: 91.54%;
+  descent-override: 32.03%;
+  line-gap-override: 0%;
+  size-adjust: 114.27%;
+}
+.face {
+  --font-young-serif: "youngSerif", "youngSerif Fallback";
+}

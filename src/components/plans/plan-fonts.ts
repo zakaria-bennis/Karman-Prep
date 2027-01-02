@@ -5,6 +5,7 @@
 // 2026-12-31). They are fetched at a quiet moment instead, before anyone can have opened the cards.
 import localFont from "next/font/local";
 import { useEffect } from "react";
+import { youngSerif } from "@/app/fonts/young-serif";
 
 export const fraunces = localFont({
   src: "../../app/fonts/web/fraunces-latin-600-italic.woff2",
@@ -15,13 +16,7 @@ export const fraunces = localFont({
   preload: false,
 });
 
-export const youngSerif = localFont({
-  src: "../../app/fonts/web/young-serif-latin-400-normal.woff2",
-  weight: "400",
-  variable: "--font-young-serif",
-  display: "swap",
-  preload: false,
-});
+export { youngSerif };
 
 /** Has both faces in the browser before the cards open. One that fails is fetched when it is drawn. */
 export function fetchPlanFonts() {

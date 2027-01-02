@@ -2,7 +2,8 @@
 
 // Today, a tutor's home (design A of 2026-12-30, chosen by the founder).
 //   The banner     the next session on the painted place its student sees for it, and the skills to teach
-//                  (NextBanner.tsx). Join Meeting is on it; a press anywhere else opens the student's page.
+//                  (NextBanner.tsx). Join Meeting is on it, yellow from ten minutes before; a press anywhere else
+//                  opens the student's page.
 //   Sessions       at the left: the rest of today's, each with Join at its right (TodaySessions.tsx)
 //   Most urgent    at the right: at most five lines, the most pressing first (Urgent.tsx,
 //                  src/lib/tutor-portal/tasks.ts), and students who are slipping
@@ -17,7 +18,7 @@ import type { TutorSession } from "@/lib/tutor-portal/types";
 import { Empty, Head } from "./Bits";
 import { markDone, useDoneToday } from "./doneToday";
 import { familyKey, type Go } from "./go";
-import { Join } from "./Join";
+import { Join, joinable } from "./Join";
 import { NextBanner, type Lesson } from "./NextBanner";
 import { actionSeeWarning } from "./pause-actions";
 import { actionKeepPro } from "./teach-actions";
@@ -25,7 +26,8 @@ import { PlanFailed, planFailed } from "./PlanFailed";
 import { PlanOff, planOff } from "./PlanOff";
 import { TodaySessions, restOfToday } from "./TodaySessions";
 import { Slipping, Urgent } from "./Urgent";
-import { daysFrom, useStudentById, useTutor } from "./tutorData";
+import { doorOpen, useStudentById, useTutor } from "./tutorData";
+import { useWhen } from "./useWhen";
 import { useConnections } from "./useConnections";
 import { useFindings } from "./useFindings";
 import { useStillHeld } from "./useStillHeld";
@@ -47,14 +49,16 @@ export default function Today({ onGo }: { onGo: Go }) {
 
   const own = data.kind === "affiliate";
   const failed = planFailed(data);
-  const minute = Math.floor(now / 60_000) * 60_000;
+  const { known, daysFrom } = useWhen();
+  // the server draws the page whole, from the time it read it at, and the browser goes on from there
+  const minute = mounted ? Math.floor(now / 60_000) * 60_000 : Date.parse(data.now);
   const doneIds = useMemo(() => new Set(doneList.map((d) => d.id)), [doneList]);
   /** Without those the tutor ended before their hour was over. */
   const sessions = useMemo(
     () => data.sessions.filter((x) => !doneIds.has(`ended ${x.id}`)),
     [data.sessions, doneIds]
   );
-  const held = useStillHeld(sessions, now);
+  const held = useStillHeld(sessions, mounted ? now : minute);
   const heldIds = held.map((x) => x.id).join(" ");
   // one still held past its end keeps the banner, until the next has begun: then it stands in the list, with its Join
   const next = useMemo(() => {
@@ -65,8 +69,8 @@ export default function Today({ onGo }: { onGo: Go }) {
   }, [sessions, minute, heldIds]);
   const nextStudent = next?.studentId ? find(next.studentId) : undefined;
   const rest = useMemo(
-    () => restOfToday(sessions, next, minute, heldIds.split(" ")),
-    [sessions, next, minute, heldIds]
+    () => restOfToday(sessions, next, minute, heldIds.split(" "), daysFrom),
+    [sessions, next, minute, daysFrom, heldIds]
   );
   const readStudents = useMemo(() => {
     const meets = rest.flatMap((x) => find(x.studentId)?.clerkId ?? []);
@@ -76,20 +80,11 @@ export default function Today({ onGo }: { onGo: Go }) {
   const readClasses = useMemo(() => (next?.cohortId ? [next.cohortId] : []), [next]);
   const found = useFindings(readStudents, readClasses);
   const connections = useConnections().all;
+  // the founder, 2027-01-02: from ten minutes before it until its end Join Meeting is the yellow button, and Most
+  // urgent's first line gives its own up
+  const joining =
+    !!next && joinable(next, connections) && doorOpen(next, mounted ? now : Date.parse(data.now));
   const tasks = tasksOf(data, minute, connections).filter((x) => !doneIds.has(x.id));
-
-  if (!mounted)
-    return (
-      <div className={t.page}>
-        <Head title="Today" />
-        {/* the days are the tutor's own, so the words wait for their clock; the glass does not */}
-        <div className={s.today} aria-busy="true">
-          <section className={`${glass} ${s.blank}`} />
-          <section className={`${glass} ${s.panel} ${s.urgent}`} />
-          <section className={`${glass} ${s.panel} ${s.sessions}`} />
-        </div>
-      </div>
-    );
 
   /** Its check is drawn and it slips away. */
   const complete = (task: Task) => {
@@ -182,14 +177,14 @@ export default function Today({ onGo }: { onGo: Go }) {
   return (
     <div className={t.page}>
       <Head title="Today" />
-      <div className={s.today}>
+      <div className={s.today} aria-busy={!known}>
         <NextBanner
           next={next}
           now={minute}
           lessons={next ? (teach(next)?.slice(0, 3) ?? null) : []}
           open={open}
         >
-          {next && <Join of={next} onGo={onGo} banner />}
+          {next && <Join of={next} onGo={onGo} banner main={joining} />}
         </NextBanner>
 
         <section className={`${glass} ${s.panel} ${s.urgent}`} aria-labelledby="most-urgent">
@@ -207,7 +202,7 @@ export default function Today({ onGo }: { onGo: Go }) {
           ) : tasks.length > 0 ? (
             <Urgent
               tasks={tasks}
-              bright={!data.readOnly && !failed}
+              bright={!data.readOnly && !failed && !joining}
               now={minute}
               busy={busy}
               problem={problem}
@@ -256,15 +251,18 @@ export default function Today({ onGo }: { onGo: Go }) {
 
         <section className={`${glass} ${s.panel} ${s.sessions}`} aria-labelledby="sessions">
           <h2 id="sessions">Sessions</h2>
-          <TodaySessions
-            rest={rest}
-            anyToday={
-              (!!next && daysFrom(next.start, minute) <= 0) ||
-              sessions.some((x) => daysFrom(x.start, minute) === 0)
-            }
-            onGo={onGo}
-            skillOf={(x) => teach(x)?.[0]?.name}
-          />
+          {/* which of them are today's is the tutor's own clock's to say */}
+          {known && (
+            <TodaySessions
+              rest={rest}
+              anyToday={
+                (!!next && daysFrom(next.start, minute) <= 0) ||
+                sessions.some((x) => daysFrom(x.start, minute) === 0)
+              }
+              onGo={onGo}
+              skillOf={(x) => teach(x)?.[0]?.name}
+            />
+          )}
         </section>
       </div>
     </div>

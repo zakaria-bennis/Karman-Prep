@@ -76,6 +76,7 @@ export const COLLEGE_SCORES = {
   yours: "Your SAT score",
   wrong: `SAT scores run from ${SCORE.min} to ${SCORE.max}, in steps of ${SCORE.step}.`,
   search: "Find a college",
+  past: "Go past the list of colleges",
   state: "State",
   everyState: "Every state",
   columns: ["College", "Average SAT", "Admits"],

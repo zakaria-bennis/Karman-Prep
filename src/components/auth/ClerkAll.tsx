@@ -5,7 +5,13 @@
 // the parts of the page that no longer ask Clerk themselves. The look comes from the server, through the root
 // layout: read here, it would bring every theme Clerk sells to each signed-in page (9 KB as it travels).
 import { useEffect, type ReactNode } from "react";
-import { useClerk, useUser, type ClerkProvider as PublicClerkProvider } from "@clerk/nextjs";
+import { afterTheirs, isLeaving, signOutFully, signedOutNow } from "@/lib/auth/sign-out";
+import {
+  useAuth,
+  useClerk,
+  useUser,
+  type ClerkProvider as PublicClerkProvider,
+} from "@clerk/nextjs";
 // Clerk's provider for this kind of app (the App Router), by its file. The package's own way in for a "use client"
 // file is one provider for both kinds of Next.js app, and it brings the other kind's router with it: 27 KB more, as
 // it travels, on every signed-in page (measured 2026-12-29). This is the provider the root layout's server-side
@@ -26,6 +32,13 @@ function TellWho() {
     tellWho({ isLoaded, isSignedIn: Boolean(isSignedIn), user: user ?? null, clerk });
   }, [isLoaded, isSignedIn, user, clerk]);
   useEffect(() => forgetWho, []);
+  // Sign out was pressed on a page that was left before it had ended: ended here (lib/auth/sign-out.ts)
+  const { sessionId: session, userId } = useAuth();
+  useEffect(() => {
+    if (!isLoaded || window.karmanLeaves) return;
+    if (isLeaving(session)) void signOutFully(clerk, afterTheirs(), () => {});
+    else signedOutNow(userId ?? null);
+  }, [isLoaded, session, userId, clerk]);
   return null;
 }
 
@@ -44,6 +57,12 @@ export default function ClerkAll({ children, look }: { children?: ReactNode; loo
         formFieldInputPlaceholder__emailAddress: "Email address",
         formFieldInputPlaceholder__password: "Password",
         formFieldInputPlaceholder__signUpPassword: "Password",
+        // Clerk's own words name its field: "Email_address must be a valid email address."
+        unstable__errors: {
+          form_param_format_invalid__email_address:
+            "Enter an email address, like name@example.com.",
+          form_identifier_exists__email_address: "This email has an account. Sign in instead.",
+        },
         signIn: {
           start: {
             title: "Log in to Karman",

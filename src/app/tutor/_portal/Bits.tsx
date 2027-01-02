@@ -19,6 +19,7 @@ import { createPortal } from "react-dom";
 import { Empty as KitEmpty, kitRoot } from "@/components/portal-kit/kit";
 import { useStill } from "@/lib/painting/useStill";
 import { PageBar } from "@/components/portal-kit/PageBar";
+import { SheetPhone } from "@/components/portal-kit/SheetPhone";
 import { useBackCloses } from "@/app/dashboard/student/_portal/play/backCloses";
 import { OPEN, SLIDE, STILL } from "@/app/dashboard/student/_portal/shellMotion";
 import shell from "@/app/dashboard/student/_portal/shell.module.css";
@@ -85,9 +86,11 @@ export function Empty({
   children?: ReactNode;
 }) {
   return (
-    <KitEmpty title={title} action={children}>
-      {line}
-    </KitEmpty>
+    <div className={t.empty}>
+      <KitEmpty title={title} action={children}>
+        {line}
+      </KitEmpty>
+    </div>
   );
 }
 
@@ -167,6 +170,24 @@ function Leaves({ children }: { children: (press?: { pointerEvents: "none" }) =>
 const never = () => () => {};
 const findShell = () => document.querySelector(".kp-shell");
 const noShell = () => null;
+/** A phone, where a sheet rises from the foot of the screen and is pulled down to close. */
+const isPhone = () => !!window.matchMedia?.("(max-width: 699px)").matches;
+const noPhone = () => false;
+/** How a sheet comes and goes: on a phone by sliding alone, which the slowest one draws smoothly. */
+const GROWS = {
+  variants: {
+    away: { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" },
+    here: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+    gone: { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" },
+  },
+};
+const RISES = {
+  variants: {
+    away: { opacity: 0, y: 40 },
+    here: { opacity: 1, y: 0 },
+    gone: { opacity: 0, y: 40 },
+  },
+};
 
 /** A sheet over the page. Escape, Back or a press outside closes it; focus goes into it and comes back.
  *  Like the student portal's sheets it is placed on the shell itself, not in the page: the page sits
@@ -210,6 +231,7 @@ export function Sheet({
   const [says, setSays] = useState<string | null>(null);
   // the shell, once on the screen (none while the server draws the page, nor in a lone test)
   const shell = useSyncExternalStore(never, findShell, noShell);
+  const phone = useSyncExternalStore(never, isPhone, noPhone);
   // the latest onClose, without re-running the effect: callers pass a new function on every render,
   // which used to pull focus back to the first field each time the page behind redrew
   const close = useRef(onClose);
@@ -288,12 +310,14 @@ export function Sheet({
                   role="dialog"
                   aria-modal="true"
                   aria-label={says ?? title}
-                  initial={still ? false : { opacity: 0, y: 40, scale: 0.97, filter: "blur(6px)" }}
-                  animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-                  exit={still ? undefined : { opacity: 0, y: 30, scale: 0.97, filter: "blur(6px)" }}
+                  {...(phone ? RISES : GROWS)}
+                  initial={still ? false : "away"}
+                  animate="here"
+                  exit={still ? undefined : "gone"}
                   style={press}
                   transition={still ? STILL : OPEN}
                 >
+                  <SheetPhone onClose={onClose} />
                   <div className={t.sheetHead}>
                     <h2 data-start={asks || undefined} aria-label={says ?? undefined}>
                       {title}
@@ -323,7 +347,8 @@ export function Sheet({
   );
   return (
     <>
-      {open && <BackCloses onBack={() => close.current()} />}
+      {/* on a phone SheetPhone does this */}
+      {open && !phone && <BackCloses onBack={() => close.current()} />}
       {shell ? createPortal(sheet, shell) : sheet}
     </>
   );

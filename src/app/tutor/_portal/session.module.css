@@ -434,3 +434,29 @@
     flex: 1 1 auto;
   }
 }
+
+/* a phone: the portal's own sizes, and the tools stand over the question rather than on its words */
+@media (max-width: 699px) {
+  .work > .toolbar.toolbar {
+    position: static;
+  }
+
+  .toolbar.toolbar.toolbar button {
+    min-width: 44px;
+  }
+
+  .quiz.quiz,
+  .steps h2,
+  .steps h3,
+  .hint.hint,
+  .where {
+    font-size: 16px;
+  }
+
+  .steps h2 small,
+  .steps .domain small,
+  .from,
+  .paper .from {
+    font-size: 13px;
+  }
+}

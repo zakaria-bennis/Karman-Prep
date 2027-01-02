@@ -88,22 +88,22 @@ function Spot({ workshop }: { workshop: Workshop }) {
   );
 }
 
-/** A level check left half way: it leads the page, because the plan is worked out from it. It opens on
+/** A level check left half way, or ready and not begun: it leads the page, because the plan is worked out from it. It opens on
  *  the first question with no answer yet (RunPlayer.tsx). */
 export function LevelCheckLeft({ answered, total }: Begun) {
   return (
     <section className={`${lib.glass} ${styles.check}`} aria-label="Level check">
       <p>
-        <b>Finish your level check</b>
-        <span>
-          {answered} of {total}
-        </span>
+        <b>{answered ? "Finish your level check" : "Your level check is ready"}</b>
+        <span>{answered ? `${answered} of ${total}` : `${total} questions`}</span>
       </p>
-      <i aria-hidden="true">
-        <i style={{ width: `${Math.round((answered / total) * 100)}%` }} />
-      </i>
+      {answered > 0 && (
+        <i aria-hidden="true">
+          <i style={{ width: `${Math.round((answered / total) * 100)}%` }} />
+        </i>
+      )}
       <a className={kit.go} href={LEVEL_CHECK.path}>
-        Keep going
+        {answered ? "Keep going" : "Start"}
       </a>
     </section>
   );

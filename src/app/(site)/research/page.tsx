@@ -14,7 +14,7 @@ export const metadata = pageMeta(
 /* A museum the visitor walks through (founder, 2026-12-24). */
 export default function ResearchPage() {
   return (
-    <SitePage kind="lit" next="research" className={litFonts}>
+    <SitePage kind="lit" next="research" className={`${litFonts} tight`}>
       <ResearchSections />
     </SitePage>
   );

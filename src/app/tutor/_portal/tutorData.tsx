@@ -42,14 +42,20 @@ export function useStudentById(): (id: string | null) => RosterStudent | undefin
 const DAY = 86_400_000;
 /** A session's door opens ten minutes before it: Start on Zoom becomes the main button. */
 export const DOOR_MS = DOOR_MINUTES * 60_000;
+/** From then until its end, the way into it is the page's yellow button: on Today, its card on Schedule, the class's. */
+export const doorOpen = (of: { start: string; end: string }, now: number) =>
+  Date.parse(of.end) > now && Date.parse(of.start) - now < DOOR_MS;
 const midnight = (t: number) => new Date(t).setHours(0, 0, 0, 0);
 
 /** Days from today to a time: 0 today, 1 tomorrow, -1 yesterday. */
 export const daysFrom = (iso: string, now = Date.now()) =>
   Math.round((midnight(Date.parse(iso)) - midnight(now)) / DAY);
 
+/** The space before AM and PM is a plain one: the server's and the browser's are not the same kind. */
 export const clock = (iso: string) =>
-  new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  new Date(iso)
+    .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    .replace(/\s/, " ");
 
 /** "4h 23m", "2h", "45m" */
 export const hoursOf = (min: number) =>

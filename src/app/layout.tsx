@@ -5,17 +5,19 @@
 
 import { STILL_BOOT } from "@/lib/flight/carry";
 import { EARLY_FORMS_BOOT } from "@/lib/perf/early-forms";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import ClerkWhere from "@/components/auth/ClerkWhere";
 import { karmanClerkAppearance } from "@/lib/clerkAppearance";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { themeBootstrapScript, themeStyleSheet } from "@/lib/themes/palettes";
 import { deviceThemeBootstrapScript } from "@/lib/themes/device-mode";
+import { whoseBootScript } from "@/lib/auth/whose";
 import { portalModeBootScript } from "@/lib/themes/portal-mode";
 import { quizRoleStyleSheet } from "@/lib/themes/quiz-roles";
-import { ConfirmProvider } from "@/components/shared/ConfirmDialog";
 import { DeploySafety } from "@/components/shared/DeploySafety";
+import { ClearedNotice } from "@/components/shared/ClearedNotice";
+import { SigningOut } from "@/components/shared/SigningOut";
 import { ConnectionNotice } from "@/components/shared/ConnectionNotice";
 import { OfflineReady } from "@/components/shared/OfflineReady";
 import ViewAsBannerLater from "@/components/admin/ViewAsBannerLater";
@@ -25,6 +27,7 @@ import "./globals.css";
 import "./tokens.css";
 import "./no-select.css";
 import "./touch.css";
+import "./phone.css";
 import "./figure-font.css";
 import "./brand-buttons.css";
 import "./still.css";
@@ -153,6 +156,14 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+// Every page fills a phone's whole screen, round the notch and the home line, and keeps its own things clear of them
+// (env(safe-area-inset-*), which is 0 without this; phone.css does the sides). Nobody is kept from zooming in.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 // Reads nothing from the request (no cookies, no headers), so a page that reads nothing either is built
 // once and served the same to everyone: the public pages (launch checklist, "Server-side caching enabled
 // for public pages", 2026-12-10; layout-static.test.ts keeps it so). What differs per visitor is asked in
@@ -164,6 +175,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <style id="karman-account-themes" dangerouslySetInnerHTML={{ __html: themeStyleSheet() }} />
         <style id="karman-quiz-roles" dangerouslySetInnerHTML={{ __html: quizRoleStyleSheet() }} />
+        {/* what one account typed is gone before the next person's page reads it (lib/auth/whose.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: whoseBootScript() }} />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
         <script dangerouslySetInnerHTML={{ __html: deviceThemeBootstrapScript() }} />
         {/* the portal's light or dark choice, on every signed-in screen (lib/themes/portal-mode.ts) */}
@@ -180,15 +193,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <DeploySafety />
         {/* a calm word when the connection drops, and when it is back (lib/connection/online.ts) */}
         <ConnectionNotice />
+        <ClearedNotice />
+        <SigningOut />
         {/* keeps Karman's own "you're offline" page on the device (public/sw.js) */}
         <OfflineReady />
         <ClerkWhere look={karmanClerkAppearance}>
           <ThemeProvider>
-            <ConfirmProvider>
-              <ViewAsBannerLater />
-              {children}
-              <ConsentGate />
-            </ConfirmProvider>
+            <ViewAsBannerLater />
+            {children}
+            <ConsentGate />
           </ThemeProvider>
         </ClerkWhere>
       </body>

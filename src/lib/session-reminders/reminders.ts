@@ -79,7 +79,7 @@ export function reminderMail(r: Reminder, open: string): Mail {
   const day = say(first.startsAt, r.timeZone, { weekday: "long", month: "long", day: "numeric" });
   return {
     subject: reminderSubject(r),
-    peek: r.child ? day : "Bring one question you got wrong and still don't understand.",
+    peek: day,
     picture: "lake-night",
     title: r.child?.firstName ? `${r.child.firstName}, tomorrow` : "Tomorrow",
     body: [

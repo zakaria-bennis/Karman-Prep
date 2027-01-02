@@ -41,3 +41,11 @@
     order: 1;
   }
 }
+
+/* the tutor's own name is read whole on a phone */
+@media (max-width: 699px) {
+  .account > :first-child > section > b {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

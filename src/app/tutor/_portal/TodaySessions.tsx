@@ -5,7 +5,8 @@
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import type { Go } from "./go";
 import { Join } from "./Join";
-import { clock, daysFrom, useStudentById } from "./tutorData";
+import { daysFrom, useStudentById } from "./tutorData";
+import { useWhen } from "./useWhen";
 import s from "./today.module.css";
 
 /** Today's that are not over, without the one on the banner: when that one ends, the next takes its place there
@@ -15,18 +16,21 @@ export function restOfToday(
   next: TutorSession | null,
   now: number,
   /** Past their end and still being held. */
-  held: readonly string[] = []
+  held: readonly string[] = [],
+  /** The tutor's own clock (useWhen.ts). */
+  day: (iso: string, now: number) => number = daysFrom
 ): TutorSession[] {
   return all.filter(
     (x) =>
       x !== next &&
       x.status === "scheduled" &&
       (Date.parse(x.end) > now || held.includes(x.id)) &&
-      daysFrom(x.start, now) <= 0
+      day(x.start, now) <= 0
   );
 }
 
 export function SessionRow({ of, onGo, skill }: { of: TutorSession; onGo: Go; skill?: string }) {
+  const { clock } = useWhen();
   const clerk = useStudentById()(of.studentId)?.clerkId;
   // a session of a student no longer on the roster has nowhere to go: it reads, but does not press
   const to =

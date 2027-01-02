@@ -9,18 +9,21 @@ import { redirect } from "next/navigation";
 import { JoinFrame } from "@/components/portal-kit/JoinFrame";
 import { kit } from "@/components/portal-kit/kit";
 import frame from "@/components/portal-kit/joinFrame.module.css";
+import { ImTheStudent } from "@/components/parent/ImTheStudent";
 import { SwitchAccount } from "@/components/parent/SwitchAccount";
 import { safeAuth } from "@/lib/auth/dev-auth";
-import { ensureUserRow } from "@/lib/auth/ensure-user";
 import { afterInvite } from "@/lib/parent/after-invite";
+import { parentUnused } from "@/lib/parent/back-to-student";
 import { INVITE_TOKEN_PATTERN } from "@/lib/parent/invite-core";
+import { isLinkedFamily } from "@/lib/parent/messages";
 import { signUpForInvite } from "@/lib/parent/invite-resume";
 import {
   STUDENT_INVITE_LIMITS,
   STUDENT_INVITE_NEXT,
   studentInvitePath,
 } from "@/lib/parent/student-invite-model";
-import { viewStudentInvite } from "@/lib/parent/student-invites";
+import { viewStudentInvite, type InviteView } from "@/lib/parent/student-invites";
+import { reserveProfile } from "@/lib/reserve/buyer";
 import { untypedAdmin } from "@/lib/school/db";
 import { resolveEffectiveClerkId } from "@/lib/supabase/queries/admin";
 import { acceptStudentInviteAction, declineStudentInviteAction } from "./actions";
@@ -36,7 +39,7 @@ export const dynamic = "force-dynamic";
 const ERRORS: Record<string, string> = {
   closed: "This link was already used. Each link works once.",
   expired: "This link has expired. Ask your parent to send a new one.",
-  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in Settings first.`,
+  full: `Your account already has ${STUDENT_INVITE_LIMITS.maxParents} parents connected. Disconnect one in your account first, under Parent, tutor and class.`,
   missing: "This link doesn't work. Ask your parent to send a new one.",
   account: "Your account isn't ready yet. Wait a moment and try again.",
 };
@@ -59,7 +62,8 @@ export default async function JoinStudentPage({
       valid ? `${studentInvitePath(token)}/start` : signUpForInvite(token, STUDENT_INVITE_NEXT)
     );
   const { clerkId } = await resolveEffectiveClerkId(realUserId);
-  await ensureUserRow(clerkId);
+  // No record is made by looking: an adult who opened it by mistake and left was a student from then on. Connect and
+  // Don't connect make it (actions.ts)
   const supabase = untypedAdmin();
   const [{ data: me }, invite] = await Promise.all([
     supabase
@@ -67,10 +71,16 @@ export default async function JoinStudentPage({
       .select("id, role, first_name, email")
       .eq("clerk_id", clerkId)
       .maybeSingle(),
-    valid ? viewStudentInvite(token, supabase) : Promise.resolve({ state: "missing" as const }),
+    valid ? viewStudentInvite(token, supabase) : Promise.resolve<InviteView>({ state: "missing" }),
   ]);
   const own = invite.state === "open" && invite.parent.id === me?.id;
-  const student = me?.role === "student";
+  // a new account with no record yet may be the student's: the buttons say so
+  const student = !me || me.role === "student";
+  const email =
+    me?.email ?? (await reserveProfile({ record: false }).catch(() => null))?.email ?? null;
+  const signedInAs = email ? `You're signed in as ${email}.` : "";
+  const linkFor =
+    invite.state === "open" && invite.forName ? `This link is for ${invite.forName}.` : "";
   // the free test for someone new, their own portal for anyone else (after-invite.ts)
   const next = await afterInvite(clerkId);
 
@@ -94,10 +104,14 @@ export default async function JoinStudentPage({
           account there.
         </p>
         <div className={frame.actions}>
+          <Link className={kit.go} href="/portal">
+            Go to your portal
+          </Link>
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
     );
+  const unused = !student && (await parentUnused(clerkId).catch(() => false));
   if (invite.state === "open" && !student)
     return (
       <JoinFrame title="Use your student account">
@@ -106,7 +120,33 @@ export default async function JoinStudentPage({
           This is a parent, tutor or admin account. Sign in with your own student account to connect
           with {invite.parent.firstName}.
         </p>
+        {unused && (
+          <p className={frame.meta}>
+            Did you pick &ldquo;I&rsquo;m a parent&rdquo; by mistake? This account can be yours.
+          </p>
+        )}
         <div className={frame.actions}>
+          {unused && <ImTheStudent next={back} className={kit.go} />}
+          <SwitchAccount backTo={back} className={kit.quiet} />
+        </div>
+      </JoinFrame>
+    );
+  if (invite.state === "open" && me && (await isLinkedFamily(invite.parent.id, me.id)))
+    return (
+      <JoinFrame title={`You and ${invite.parent.firstName} are already connected`}>
+        {problem}
+        <p className={frame.meta}>
+          {invite.parent.name} can already see your progress. You can disconnect any time in your
+          account, under Parent, tutor and class.
+        </p>
+        <p className={frame.meta}>
+          {linkFor} {signedInAs} If the link is for your brother or sister, they open it with their
+          own account.
+        </p>
+        <div className={frame.actions}>
+          <Link className={kit.go} href={next}>
+            Continue
+          </Link>
           <SwitchAccount backTo={back} className={kit.quiet} />
         </div>
       </JoinFrame>
@@ -115,14 +155,21 @@ export default async function JoinStudentPage({
     return (
       <JoinFrame title={`${invite.parent.firstName} invited you`}>
         {problem}
+        {linkFor && <p>{linkFor}</p>}
         <p>Connect your account so they can see your progress?</p>
         <p className={frame.meta}>
           The invite is from {invite.parent.name}
-          {invite.parent.email ? ` (${invite.parent.email})` : ""}. Only connect if you know them.
+          {invite.parent.email && invite.parent.email !== invite.parent.name
+            ? ` (${invite.parent.email})`
+            : ""}
+          . Only connect if you know them.
         </p>
         <p className={frame.meta}>
           They will see your practice, scores, sessions and plan. They won&rsquo;t see your answers.
-          You can disconnect any time in Settings.
+          You can disconnect any time in your account, under Parent, tutor and class.
+        </p>
+        <p className={frame.meta}>
+          {signedInAs} If this one is for your brother or sister, leave it for them.
         </p>
         <div className={frame.actions}>
           <form action={acceptStudentInviteAction}>
@@ -141,12 +188,18 @@ export default async function JoinStudentPage({
         {next === STUDENT_INVITE_NEXT && (
           <p className={frame.meta}>Either way, your free test is next.</p>
         )}
+        <div className={frame.actions}>
+          <SwitchAccount backTo={back} className={kit.quiet} />
+        </div>
       </JoinFrame>
     );
+  // a second link for the same child closes as they connect by the first: nothing is left to ask for
+  const linked = Boolean(invite.parentId && me && (await isLinkedFamily(invite.parentId, me.id)));
+  const used = invite.state === "used" || linked;
   return (
     <JoinFrame
       title={
-        invite.state === "used"
+        used
           ? "This link was already used"
           : invite.state === "expired"
             ? "This link has expired"
@@ -154,7 +207,7 @@ export default async function JoinStudentPage({
       }
     >
       <p className={frame.meta}>
-        {invite.state === "used"
+        {linked
           ? "Each link works once. If you already connected, you’re all set."
           : "Ask your parent to send a new one."}
       </p>

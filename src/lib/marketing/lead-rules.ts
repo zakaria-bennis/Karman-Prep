@@ -10,7 +10,7 @@ export function okEmail(v: string): boolean {
 export function okPhone(v: string): boolean {
   const s = v.trim();
   const digits = s.replace(/\D/g, "").length;
-  return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15;
+  return /^\+?[\d\s().-]+$/.test(s) && digits >= 10 && digits <= 15 && /[1-9]/.test(s);
 }
 
 /** A phone number as it is typed, or as a phone or a payment provider holds it ("+15125550142"):

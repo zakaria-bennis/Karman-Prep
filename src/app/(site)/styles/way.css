@@ -68,10 +68,10 @@
 .ks[data-way="in"] .gl-stage::before {
   background: var(--way-still) center / 100% 100%;
 }
-.ks:has(.gl[data-walk]) :is(.hd, .theme, .gl-leave, .gl-say) {
+.ks[data-walking] :is(.hd, .theme, .gl-leave, .gl-say) {
   transition: opacity 0.4s ease;
 }
-.ks[data-way="in"]:has(.gl[data-walk]) :is(.hd, .theme, .gl-leave, .gl-pin) {
+.ks[data-way="in"][data-walking] :is(.hd, .theme, .gl-leave, .gl-pin) {
   animation: way-words 0.6s var(--out) both;
 }
 /* the title does not wait for the page's scripts, unless the visitor landed at one of the studies */

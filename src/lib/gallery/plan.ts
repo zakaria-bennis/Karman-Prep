@@ -18,6 +18,13 @@ export const WORKS = [
   "ai",
 ] as const;
 export type WorkKey = (typeof WORKS)[number];
+
+export type Hour = "day" | "dusk";
+/** What is seen through the open roof, by the hour. */
+export const SKY: Record<Hour, [number, number, number]> = {
+  day: [1.6, 1.75, 1.9],
+  dusk: [0.05, 0.08, 0.17],
+};
 export const STOPS = WORKS.length + 1;
 
 /** The wall's radius, and the turn from one bay to the next (hall.py: R and STEP). */

@@ -17,7 +17,7 @@ vi.mock("@/lib/supabase/server", async () => {
   const { memorySupabase } = await import("@/test/memory-supabase");
   return { createAdminClient: () => memorySupabase(t.tables).client };
 });
-import { letThrough } from "./actions";
+import { keepOut, letThrough } from "./actions";
 
 const MESSAGE = "00000000-0000-4000-8000-000000000001";
 const press = () => letThrough({ kind: "chat", id: MESSAGE });
@@ -55,4 +55,12 @@ it("is held again when the class chat did not take it", async () => {
   expect((await press()).ok).toBe(false);
   expect(saved()).toMatchObject({ moderation_status: "flagged", human_reviewed: false });
   expect((await press()).ok).toBe(true);
+});
+
+it("of two admins on one private message, only the first decides", async () => {
+  t.tables.direct_messages = [{ id: MESSAGE, sender_id: "s1", moderation_status: "flagged" }];
+  const which = { kind: "dm", id: MESSAGE };
+  const both = await Promise.all([letThrough(which), keepOut(which)]);
+  expect(both.filter((r) => r.ok)).toHaveLength(1);
+  expect(t.tables.moderation_actions).toHaveLength(1);
 });

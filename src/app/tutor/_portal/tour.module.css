@@ -175,3 +175,18 @@
     animation: none;
   }
 }
+
+@media (max-width: 699px) {
+  .veil .card.card h2,
+  .frame .guide.guide h2 {
+    font-size: 20px;
+  }
+
+  .four small {
+    font-size: 13px;
+  }
+
+  .guide p {
+    font-size: 16px;
+  }
+}

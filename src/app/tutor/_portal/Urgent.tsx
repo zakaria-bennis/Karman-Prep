@@ -14,16 +14,22 @@ import { SHOWN, linesOf, someOf, type Kind } from "@/lib/tutor-portal/urgent";
 import { Chev } from "./Bits";
 import { toNewRows } from "./keptFocus";
 import { TaskIcon } from "./TaskIcon";
-import { Face, ago, dayIn } from "./tutorData";
+import { Face, ago } from "./tutorData";
+import { useWhen, type When } from "./useWhen";
 import s from "./today.module.css";
 
+/** The rows whose line holds a day, or nothing but one. */
+const dated = (task: Task) =>
+  ["status", "parent"].includes(task.kind) || (task.kind === "flag" && !task.flag.note);
+
 /** What a task is called on its row */
-function wordsOf(task: Task, now: number): { name: string; line?: string } {
+function wordsOf(task: Task, when: When, now: number): { name: string; line?: string } {
+  const day = (iso: string) => when.dayIn(iso, now);
   switch (task.kind) {
     case "status":
       return {
         name: `Status for ${task.session.who.split(" ")[0]}'s parents`,
-        line: `Session ${dayIn(task.session.start, now)}`,
+        line: `Session ${day(task.session.start)}`,
       };
     case "paused":
     case "warned":
@@ -39,14 +45,14 @@ function wordsOf(task: Task, now: number): { name: string; line?: string } {
     case "parent":
       return {
         name: `${task.family.parent} wrote`,
-        line: `${task.family.student}'s parent, ${dayIn(task.family.waitingSince!, now)}`,
+        line: `${task.family.student}'s parent, ${day(task.family.waitingSince!)}`,
       };
     case "chat":
       return { name: `${task.student.first} wrote`, line: task.chat.last };
     case "flag":
       return {
         name: `${task.student.first} flagged a question`,
-        line: task.flag.note || ago(task.flag.at, now),
+        line: task.flag.note || when.ago(task.flag.at, now),
       };
     case "pro":
       return {
@@ -98,7 +104,8 @@ function Row({
   onDo: () => void;
   hold: (el: HTMLDivElement | null) => void;
 }) {
-  const { name, line } = wordsOf(task, now);
+  const when = useWhen();
+  const { name, line } = wordsOf(task, when, now);
   const word = task.kind === "fix" ? task.of.fix!.label : DO[task.kind];
   return (
     <li data-in>
@@ -117,7 +124,12 @@ function Row({
         <span>
           <b>{name}</b>
           {(problem ?? line) && (
-            <small role={problem ? "alert" : undefined}>{problem ?? line}</small>
+            <small
+              role={problem ? "alert" : undefined}
+              data-wait={(!when.known && dated(task)) || undefined}
+            >
+              {problem ?? line}
+            </small>
           )}
         </span>
         {task.kind === "status" && task.session.kind !== "own" && (

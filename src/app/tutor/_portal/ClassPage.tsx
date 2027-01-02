@@ -21,7 +21,7 @@ import { land } from "./keptFocus";
 import { Blank, TeachList } from "./TeachList";
 import { useClock } from "@/app/dashboard/student/_portal/homeworkMotion";
 import { useStillHeld } from "./useStillHeld";
-import { DOOR_MS, Face, clock, dayIn, dayWord, useTutor } from "./tutorData";
+import { Face, clock, dayIn, dayWord, doorOpen, useTutor } from "./tutorData";
 import { usePlan } from "./usePlan";
 import { useAssignOpen } from "./useAssignOpen";
 import s from "./student.module.css";
@@ -166,7 +166,7 @@ function Class({
   /** The one being taught now, which is neither the next nor the last. */
   const on = next && Date.parse(next.start) <= now ? next : null;
   const before = on ? held.find((x) => x !== on) : last;
-  const door = !!next && Date.parse(next.start) - now < DOOR_MS;
+  const door = !!next && doorOpen(next, now);
   /** The next one from ten minutes before it, else one still going past its end. */
   const room = (door ? next : stillHeld.at(-1))?.joinUrl;
   const planned = plan.map((p) => ID_OF.get(p.skill)).filter((x): x is string => !!x);
