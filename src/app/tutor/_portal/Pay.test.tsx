@@ -85,7 +85,7 @@ describe("the payouts already sent", () => {
     render(<Pay onGo={go} />);
     const card = screen.getByRole("region", { name: "Payouts" });
     expect(card.textContent).toContain("3 sessions, not in your bank");
-    expect(card.textContent).toContain("then write to Karman support");
+    expect(card.textContent).toContain("then tell an admin");
   });
 
   it("shows no list before the first one, and says when it can't be read", () => {
@@ -138,7 +138,7 @@ describe("Pay out", () => {
     render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Stripe didn't say whether the money left for your bank. Karman has been told and is checking."
+      "Stripe didn't say whether the money left for your bank. An admin has been told and is checking."
     );
   });
 
@@ -146,7 +146,7 @@ describe("Pay out", () => {
     calls.payOut.mockResolvedValue({ ok: false, code: "school_staff" });
     render(<Pay onGo={go} />);
     fireEvent.click(screen.getByRole("button", { name: "Pay out" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Ask Karman about this payout.");
+    expect((await screen.findByRole("alert")).textContent).toBe("Ask an admin about this payout.");
   });
 
   it("falls back to plain words when the call itself fails", async () => {

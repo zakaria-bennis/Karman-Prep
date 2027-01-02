@@ -7,7 +7,7 @@
 // sessions, from Schedule. It never costs the student: the hours go
 // back (src/lib/bookings/rules.ts), and Cal emails both.
 //
-// actionAskToMove: only Karman moves a Private session, so the tutor
+// actionAskToMove: only an admin moves a Private session, so the tutor
 // asks, with the time they suggest (src/lib/bookings/move-asks.ts).
 // actionTakeBackAsk: they take it back before he answers.
 //
@@ -149,7 +149,7 @@ export async function actionAskToMove(input: z.infer<typeof askSchema>): Promise
     from: mine.start,
     to,
   });
-  if (!asked) return { ok: false, error: "That didn't reach Karman. Try again in a minute." };
+  if (!asked) return { ok: false, error: "That wasn't sent. Try again in a minute." };
   return { ok: true, value: undefined };
 }
 
@@ -166,6 +166,6 @@ export async function actionTakeBackAsk(
   const back = await takeBackAsk(parsed.data.bookingId, caller.userId, parsed.data.to);
   if (back === null) return { ok: false, error: "That wasn't taken back. Try again in a minute." };
   return back === "answered"
-    ? { ok: false, error: "Karman answered this already. Close it and open it again." }
+    ? { ok: false, error: "An admin answered this already. Close it and open it again." }
     : { ok: true, value: back };
 }

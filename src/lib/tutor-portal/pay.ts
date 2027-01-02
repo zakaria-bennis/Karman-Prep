@@ -97,8 +97,8 @@ const NO_CLASS_PAY: Record<NoClassPay, string> = {
   unmarked: "Take attendance to be paid",
   admin: "Not in pay",
   not_ours: "Not in pay",
-  school: "Ask Karman",
-  no_rate: "No rate yet, ask Karman",
+  school: "Ask an admin",
+  no_rate: "No rate yet, ask an admin",
   unread: "Not in pay yet",
 };
 /** A class's pay is made by the hourly job at the latest. */
@@ -164,8 +164,8 @@ function whyNone(t: Taught, now: number): string | undefined {
   if (notTaught(t.status)) return "Not held";
   if (t.kind === "class" && t.classPay !== "pay") return NO_CLASS_PAY[t.classPay ?? "unread"];
   if (t.kind === "class" && now - Date.parse(t.end) < SOON_MS) return "In pay within the hour";
-  // sending a status, or taking a class's attendance, makes the record, so one without it is for Karman to look at
-  return "No pay record, ask Karman";
+  // sending a status, or taking a class's attendance, makes the record, so one without it is for an admin to look at
+  return "No pay record, ask an admin";
 }
 
 const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;

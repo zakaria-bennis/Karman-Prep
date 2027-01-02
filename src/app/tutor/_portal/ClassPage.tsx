@@ -183,7 +183,7 @@ function Class({
               ? `until ${clock(on.end)}`
               : next
                 ? `${clock(next.start)} to ${clock(next.end)}`
-                : "The dates are set by Karman."}
+                : "An admin sets the dates."}
           </p>
         </div>
         <div className={s.fact}>

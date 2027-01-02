@@ -83,9 +83,9 @@ describe("an ask to move a session", () => {
     data.current.sessions = [session({ to, kept: false })];
     calls.back.mockResolvedValue({ ok: true, value: "back" });
     await openIt();
-    expect(screen.getByText(/You asked Karman to move it/)).toBeInTheDocument();
+    expect(screen.getByText(/You asked an admin to move it/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
-    await waitFor(() => expect(screen.queryByText(/You asked Karman/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/You asked an admin/)).toBeNull());
     expect(calls.back).toHaveBeenCalledWith({ bookingId: "b1", to });
     expect(screen.getByRole("button", { name: "Ask to move" })).toBeInTheDocument();
   });
@@ -96,16 +96,16 @@ describe("an ask to move a session", () => {
     await openIt();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
     expect(await screen.findByText("You already took this back.")).toBeInTheDocument();
-    expect(screen.queryByText(/You asked Karman/)).toBeNull();
+    expect(screen.queryByText(/You asked an admin/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Take it back" })).toBeNull();
   });
 
-  it("says why when Karman answered first, and reads the page again", async () => {
+  it("says why when an admin answered first, and reads the page again", async () => {
     data.current.sessions = [session({ to, kept: false })];
-    calls.back.mockResolvedValue({ ok: false, error: "Karman answered this already." });
+    calls.back.mockResolvedValue({ ok: false, error: "An admin answered this already." });
     await openIt();
     fireEvent.click(screen.getByRole("button", { name: "Take it back" }));
-    expect(await screen.findByText("Karman answered this already.")).toBeInTheDocument();
+    expect(await screen.findByText("An admin answered this already.")).toBeInTheDocument();
     expect(calls.refresh).toHaveBeenCalled();
   });
 

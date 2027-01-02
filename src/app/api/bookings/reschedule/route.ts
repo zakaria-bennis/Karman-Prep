@@ -2,8 +2,8 @@
 // POST /api/bookings/reschedule
 //
 // Moves a booking to a new start time, by the student or a parent
-// connected to them. A Karman tutor asks Karman instead, and only the
-// founder moves it (src/lib/bookings/move-asks.ts).
+// connected to them. A Karman tutor asks an admin instead, and only an
+// admin moves it (src/lib/bookings/move-asks.ts).
 //
 // A student's move (a parent's is the same) follows the Schedule's rules (src/lib/bookings/rules.ts):
 //   · one move per session (the DB CHECK bookings_reschedule_cap, kept as
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   if (!callerUuid) return say(403, SAY.forbidden);
   const byStudent = callerUuid === found.student_id;
   if (!byStudent && !(await isParentOf(db, callerUuid, found.student_id)))
-    return callerUuid === found.tutor_id ? say(403, SAY.askKarman) : say(403, SAY.forbidden);
+    return callerUuid === found.tutor_id ? say(403, SAY.askAdmin) : say(403, SAY.forbidden);
   // the plan and the hours are the student's, whoever is asking
   const clerkId = byStudent ? userId : await clerkIdOf(db, found.student_id);
   if (!clerkId) return say(404, SAY.account);
