@@ -4,6 +4,7 @@
 // share menu, or is saved where there is none. Only cards they hold can be in it, and it says nothing else of them.
 import { useEffect, useRef, useState } from "react";
 import kit from "@/components/portal-kit/kit.module.css";
+import { show } from "@/lib/flight/hold";
 import { SheetPull } from "../SheetPull";
 import { LEVELS, type Skill } from "../skills72";
 import { CARD_FILES, cardId, cardPicture } from "./card";
@@ -146,7 +147,10 @@ export function ShareCards({
     engine.current = { sheet, made };
     const el = box.current;
     if (el && !el.open) el.showModal();
+    // the ring behind holds still: the device draws the picture, and not both
+    const shown = show({}, "front");
     return () => {
+      shown();
       made.then(
         (m) => m.dispose(),
         () => {}
@@ -239,7 +243,11 @@ export function ShareCards({
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
-        <div className={styles.picture} data-busy={(!picture && !failed) || undefined}>
+        <div
+          className={styles.picture}
+          data-busy={(!picture && !failed) || undefined}
+          data-making={(!ready && !failed) || undefined}
+        >
           {picture && (
             // eslint-disable-next-line @next/next/no-img-element -- made here, in the browser
             <img
@@ -247,6 +255,7 @@ export function ShareCards({
               alt={`My skill cards: ${chosen.join(", ")}. ${tallyOf(skills)}. karmanprep.com`}
             />
           )}
+          <p role="status">{!ready && !failed && "Making your picture"}</p>
         </div>
         <div className={styles.pick}>
           <h2>Share your cards</h2>
