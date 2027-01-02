@@ -1,0 +1,170 @@
+/*
+ * The parent portal on paper: a day's report (the page the evening email opens) on one sheet, in ink on white, and any
+ * other page as plainly. The landscape, the menu, the arrows and every button stay on the screen.
+ */
+.paperHead {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  :global(html):has(.portal),
+  :global(html):has(.portal) :global(body) {
+    background: #fff !important;
+  }
+
+  .portal.portal.portal {
+    display: block;
+    min-height: 0;
+    color: #1d1a22;
+    color-scheme: light;
+  }
+
+  /* a panel names its own inks for the glass, so each is named again here */
+  .portal.portal.portal,
+  .portal.portal.portal :is(.main, .page, .page *) {
+    --ink: #1d1a22;
+    --soft: #4a4653;
+    --track: #c9c5bd;
+    --lens-edge: #c9c5bd;
+    --tone-good: #0a5a43;
+    --tone-warn: #8a4a06;
+    --tone-bad: #a82e22;
+  }
+
+  .portal > :not(.main),
+  .portal .main > .crumbs,
+  .portal .main button,
+  .portal .next > .photo {
+    display: none !important;
+  }
+
+  .portal .main {
+    display: block;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .portal .page {
+    display: block;
+    max-width: none;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .portal .main :is(section, li, div, form) {
+    animation: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  /* each panel is a ruled box, and is never cut by the end of a sheet */
+  .portal .page section {
+    min-height: 0;
+    border: 1px solid #c9c5bd;
+    background: none !important;
+    color: #1d1a22;
+    break-inside: avoid;
+  }
+
+  /* a line is drawn in the screen's own pixels: on paper it is drawn smaller, and its panel is as tall as it is */
+  .portal .page [role="slider"] {
+    height: auto;
+    min-height: 0;
+  }
+
+  .portal .page [role="slider"] svg {
+    position: static;
+    display: block;
+    margin-inline: auto;
+    zoom: 0.62;
+  }
+
+  .portal .progressPage .pieces {
+    display: block;
+  }
+
+  /* the calendar's days are presses, so it stays on the screen */
+  .portal .progressPage .pieces > :nth-child(3) {
+    display: none;
+  }
+
+  .portal .page .next {
+    min-height: 120px;
+  }
+
+  /* bars and marks keep their color; words are left to the browser, which darkens pale ones for white paper */
+  .portal .page :is(li > i, span:has(> i), span > i, .taskState) {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .portal .progressPage .pieces > *,
+  .portal .progressPage > * {
+    margin-bottom: 12px;
+  }
+
+  /* ---- the day's report ---- */
+  .portal .paperHead {
+    display: block;
+    margin-bottom: 10px;
+    font: 750 24px/1.2 var(--font-heading);
+  }
+
+  .portal .dayPage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portal :is(.dayHead, .paperHead) {
+    grid-column: 1 / -1;
+  }
+
+  /* the work, the exam and the tutor's words at the left, what was practiced beside them, as on a wide screen */
+  .portal .daySide:has(> .dayPracticed + *) {
+    display: contents;
+  }
+
+  .portal .dayPage:has(.dayPracticed + *) > .dayWork,
+  .portal .daySide > .dayPracticed ~ * {
+    grid-column: 1;
+  }
+
+  .portal .daySide > .dayPracticed:not(:last-child) {
+    grid-column: 2;
+    grid-row: 3 / span 2;
+  }
+
+  .portal .daySide > .dayPracticed:nth-last-child(3) {
+    grid-row: 3 / span 3;
+  }
+
+  .portal .dayNav {
+    justify-content: center;
+  }
+
+  .portal .dayName {
+    font-size: 20px;
+  }
+
+  .portal .dayPage .rows li {
+    min-height: 0;
+    padding: 6px 0;
+  }
+
+  .portal .dayPage .tasks li {
+    border: 1px solid #c9c5bd;
+    background: none;
+  }
+
+  .portal .taskState[data-state="done"] circle {
+    fill: #0a5a43;
+  }
+
+  .portal .taskState[data-state="done"] path {
+    stroke: #fff;
+  }
+}

@@ -1,0 +1,410 @@
+/*
+ * The parent portal on an iPad, a laptop and a large screen. A phone never reads this sheet: every rule stands from
+ * 700 wide, and the phone's own look is in the other sheets. Three forms, by the room there is:
+ *   the bar        an iPad, or a narrow window: the phone's bar at the foot, real margins at the sides
+ *   the rail       from 960 with a mouse
+ *   two panes      from 960 on both, so an iPad on its side is laid out like a laptop
+ * --room is the height left for a page between its top line and its foot.
+ */
+
+/* ---- the page's sides, and the room a page has ---- */
+@media (min-width: 700px) {
+  .portal .main {
+    --room: calc(var(--win-h) - 120px);
+    padding-inline: 24px;
+  }
+
+  .portal .main:has(> .crumbs[data-names]) {
+    --room: calc(var(--win-h) - 192px);
+  }
+
+  /* the children's names: each as wide as it is, in one row, so a long one is never broken in two */
+  .portal .main .crumbs[data-names] .switch {
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .portal .main .switch .switchItem {
+    flex: 0 1 auto;
+    min-width: 104px;
+    padding-inline: 18px;
+  }
+
+  /* Ask and Terms: buttons that look like buttons, as on a phone */
+  .portal .more.more {
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--lens-edge);
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 960px) and (hover: hover) {
+  .portal .main {
+    --room: calc(var(--win-h) - 90px);
+    /* the closed rail's 84, then the same 24 as at the right */
+    padding-inline: 108px 24px;
+    padding-bottom: 24px;
+  }
+
+  .portal .main:has(> .crumbs[data-names]) {
+    --room: calc(var(--win-h) - 112px);
+  }
+
+  .portal .main .switch .switchItem {
+    min-width: 72px;
+  }
+}
+
+/* a finger: what was drawn for a mouse is as tall as a fingertip */
+@media (min-width: 700px) and (pointer: coarse) {
+  .portal .glassBtn,
+  .portal .told,
+  .portal .more.more {
+    min-height: 44px;
+  }
+
+  .small a {
+    padding-block: 12px;
+  }
+}
+
+/* ---- a button is as wide as its words, never as wide as the page ---- */
+@media (min-width: 700px) {
+  .portal :is(.account, .first, .dayWork, .sessions, .startFrame) .fill,
+  .portal :is(.account, .first) .piece > button,
+  .portal .code > button,
+  .portal .startFrame > button {
+    justify-self: start;
+    width: auto;
+    min-width: 176px;
+  }
+
+  .portal .sessions .fill {
+    justify-self: center;
+  }
+
+  .portal .account .stack {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---- Home: everything in one look. The two halves take the height that is left, and no more than they can fill ---- */
+@media (min-width: 700px) {
+  .portal .home {
+    display: flex;
+    flex-direction: column;
+    min-height: var(--room);
+  }
+
+  .portal .halves {
+    flex: 0 1 auto;
+    grid-template-rows: minmax(300px, 1fr) auto;
+  }
+
+  .portal .scoreNow {
+    min-height: 0;
+  }
+
+  .portal .scoreNow [role="slider"] {
+    min-height: 168px;
+  }
+}
+
+/* an iPad held upright: the score has the height that is left, so its line can be read */
+@media (min-width: 700px) and (max-width: 899px) {
+  .portal .home > .halves:not(:has(.noScore)) {
+    flex: 1 1 auto;
+    max-height: 860px;
+  }
+}
+
+/* by day a tall panel lets more of the landscape through, so the red is a shade deeper: 4.5 to 1 on it */
+@media (min-width: 700px) {
+  :global(html:not([data-kp-mode="dark"])) .portal .big .late {
+    color: #9c2a1f;
+  }
+}
+
+@media (min-width: 900px) {
+  .portal .home > .halves {
+    flex: 1 1 auto;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(min-content, 1fr);
+    max-height: 580px;
+  }
+
+  /* neither a score nor practice yet: panels as tall as their few words ask for, not tall and hollow */
+  .portal .home > .halves:has(.noScore):not(:has(li[data-top])) {
+    max-height: 400px;
+  }
+
+  .portal .practiced:has(ul) {
+    grid-template-rows: auto auto minmax(96px, 1fr);
+  }
+}
+
+/* the small iPad on its side: a shorter line and shorter bars, so the page still needs no scrolling */
+@media (min-width: 900px) and (max-height: 760px) {
+  .portal .scoreNow [role="slider"] {
+    min-height: 124px;
+  }
+
+  .portal .practiced:has(ul) {
+    grid-template-rows: auto auto minmax(52px, 1fr);
+  }
+}
+
+/* ---- nobody connected yet: the one card in the middle of the screen, its two other ways in side by side ---- */
+@media (min-width: 700px) {
+  .portal .first {
+    align-content: center;
+    justify-items: center;
+    min-height: calc(var(--room) - 24px);
+  }
+
+  .portal .firstPiece {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 8px;
+    padding: 32px;
+  }
+
+  .portal .firstPiece > :is(h2, p, form) {
+    flex: 1 1 100%;
+  }
+
+  .portal .firstPiece > .fill {
+    margin-right: 40%;
+  }
+}
+
+/* ---- Progress ---- */
+@media (min-width: 700px) {
+  .portal .progressPage > [role="group"] {
+    justify-self: center;
+    width: min(100%, 460px);
+  }
+
+  .portal .progressPage section {
+    max-width: none;
+  }
+
+  /* no line yet: its few words in the middle of their panel */
+  .portal .progressPage .pieces > :first-child:not(:has([role="slider"])) {
+    place-content: center;
+  }
+}
+
+/* an iPad on its side has a laptop's room, and its three pieces beside each other (the student's sheet asks for a
+   mouse as well) */
+@media (min-width: 960px) and (hover: none) {
+  .portal .progressPage .pieces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .portal .progressPage .pieces > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* three beside each other from 1100, with a finger or a mouse: a laptop's page enlarged to 125% has them too */
+@media (min-width: 1100px) and (max-width: 1399px), (min-width: 1100px) and (hover: none) {
+  .portal .progressPage .pieces {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .portal .progressPage .pieces > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .portal .progressPage .pieces > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .portal .progressPage .pieces > :nth-child(3) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+/* ---- Schedule: what is next and the hours at the left, every session at the right, its buttons near its day ---- */
+@media (min-width: 960px) {
+  .portal .schedule:has(> .next) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+  }
+
+  .portal .schedule[data-hours]:has(> .next) {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .portal .schedule:has(> .next) > .next {
+    min-height: clamp(290px, var(--room) - 200px, 440px);
+  }
+
+  .portal .schedule:has(> .next):not([data-hours]) > .next {
+    min-height: clamp(290px, var(--room), 520px);
+  }
+
+  .portal .schedule:has(> .next) > .sessions {
+    grid-area: 1 / 2 / -1 / 3;
+    /* the row under the left column is there only for a long list: a short one ends where that column does */
+    margin-bottom: var(--pad);
+  }
+}
+
+/* ---- Chat ---- */
+@media (min-width: 700px) and (max-width: 959px), (min-width: 700px) and (hover: none) {
+  /* no title is drawn over the bar, so the conversation has its room too */
+  .portal .chat {
+    --off: 185px;
+  }
+
+  .portal .chat[data-kids] {
+    --kids: 72px;
+  }
+}
+
+@media (min-width: 700px) {
+  /* what the tutor wrote: who and when at the left, the words beside it at the width they are read */
+  .portal .notesPiece {
+    max-width: none;
+  }
+
+  .portal .notes li {
+    grid-template-columns: 136px minmax(0, 68ch);
+    gap: 24px;
+    align-items: baseline;
+  }
+
+  .portal .notes footer {
+    order: -1;
+  }
+}
+
+@media (min-width: 700px) and (pointer: coarse) {
+  .portal .sendBtn {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+
+  .portal .write {
+    padding: 2px;
+    border-radius: 24px;
+  }
+
+  .portal .write textarea {
+    min-height: 44px;
+    padding-block: 11px;
+  }
+}
+
+/* ---- Account: one column in the middle on an iPad held upright, two from there ---- */
+@media (min-width: 700px) {
+  .portal .account.account.account {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+
+  /* the switch is 32 tall: a finger has the whole row's height round it */
+  .portal .account [role="switch"]::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+@media (min-width: 960px) {
+  .portal .account.account.account {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
+}
+
+/* ---- Guarantee: the state with nothing beside it has the page's width ---- */
+@media (min-width: 720px) {
+  .portal .grid > .module:first-child:has(+ .wide) {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+}
+
+/* ---- Day: the work, the exam and the tutor's words at the left, what was practiced as tall beside them ---- */
+@media (min-width: 960px) {
+  .portal .daySide:has(> .dayPracticed + *) {
+    display: contents;
+  }
+
+  .portal .dayPage:has(.dayPracticed + *) > .dayWork,
+  .portal .daySide > .dayPracticed ~ * {
+    grid-column: 1;
+  }
+
+  .portal .daySide > .dayPracticed:not(:last-child) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
+  .portal .daySide > .dayPracticed:nth-last-child(3) {
+    grid-row: 2 / span 3;
+  }
+}
+
+/* ---- what opens over the page ---- */
+@media (min-width: 700px) {
+  /* a calendar with nothing in it is a sentence and a button: no wider than any other */
+  .portal .sheet[data-wide]:has(.bookRoom):not(:has([aria-label="Day"])) {
+    max-width: 560px;
+  }
+
+  /* a finger cannot press Escape: the cross shows wherever there is no rail (Placard.tsx) */
+  .portal .cross {
+    position: sticky;
+    z-index: 2;
+    top: -8px;
+    display: flex;
+    justify-content: flex-end;
+    height: 44px;
+    margin: -8px -12px -36px;
+  }
+
+  /* beside the cross, not a gap below it */
+  .portal .cross + * {
+    margin-top: -16px;
+  }
+
+  .portal .cross button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: inherit;
+  }
+
+  .portal .cross svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .portal .cross ~ * .sheetTitle,
+  .portal .cross ~ .sheetTitle {
+    padding-right: 40px;
+  }
+
+  /* the calendar has a press of its own at its title's right, so it starts under the cross */
+  .portal .cross + .bookRoom:has(header button) {
+    padding-top: 32px;
+  }
+}

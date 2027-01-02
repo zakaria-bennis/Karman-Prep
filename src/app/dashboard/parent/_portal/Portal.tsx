@@ -141,6 +141,8 @@ export default function Portal({
     else window.history.pushState(null, "", url);
     firstPage.current = false;
   }, [page, child?.id]);
+  // each page names its own browser tab, as the server does for the page asked for (page.tsx)
+  useEffect(() => void (document.title = `${LABEL[page]} | Karman`), [page]);
   // an open placard is a step of its own at the same address, so Back closes it and the page under it stays. On a
   // phone the sheet takes that step itself (portal-kit/SheetPhone.tsx)
   const over = useRef(false);

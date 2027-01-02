@@ -7,16 +7,20 @@ import type { Metadata } from "next";
 import { KeepZone } from "@/components/portal/useKeepZone";
 import { requireChild, requireParentContext } from "@/lib/parent/server";
 import { loadParentView } from "@/lib/parent/view-server";
+import { LABEL, type Page } from "./_portal/nav";
 import Portal from "./_portal/Portal";
 
-export const metadata: Metadata = { title: "Parent portal" };
 export const dynamic = "force-dynamic";
 
-export default async function ParentPortalPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ child?: string; page?: string; day?: string }>;
-}) {
+type Asked = { searchParams: Promise<{ child?: string; page?: string; day?: string }> };
+
+/** The browser tab names the page that is open. */
+export async function generateMetadata({ searchParams }: Asked): Promise<Metadata> {
+  const { page = "home" } = await searchParams;
+  return { title: Object.hasOwn(LABEL, page) ? LABEL[page as Page] : LABEL.home };
+}
+
+export default async function ParentPortalPage({ searchParams }: Asked) {
   const ctx = await requireParentContext();
   const { child: asked, page, day } = await searchParams;
   // a child no longer linked (just disconnected, or an old email link) opens the first one, not a

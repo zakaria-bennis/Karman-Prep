@@ -8,7 +8,7 @@
 // are. Counts, levels and names only: never a question or an answer.
 import { TOP } from "@/components/portal-kit/levels";
 import { motion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import lib from "@/app/dashboard/student/_portal/library.module.css";
 import { Calendar } from "@/app/dashboard/student/_portal/ProgressActivity";
@@ -29,6 +29,15 @@ import styles from "./styles";
 
 const PAGES = ["Score", "Skills", "Calendar"] as const;
 type PageName = (typeof PAGES)[number];
+
+/** Room for the three pieces at once: a laptop, an iPad on its side (wide.module.css), or paper (print.module.css). */
+const ROOM = "(min-width: 960px), print";
+const roomNow = () => window.matchMedia?.(ROOM).matches ?? false;
+function onRoom(changed: () => void) {
+  const query = window.matchMedia?.(ROOM);
+  query?.addEventListener("change", changed);
+  return () => query?.removeEventListener("change", changed);
+}
 
 /** A day key at noon, for words about it ("Yesterday", "Dec 14"). */
 const noon = (day: string) => `${day}T12:00:00`;
@@ -183,6 +192,7 @@ export function Progress({
 }) {
   const child = useChild();
   const { rail, still } = useParent();
+  const all = useSyncExternalStore(onRoom, roomNow, () => false) || rail;
   const { student } = child;
   const [span, setSpan] = useState<SpanKey | null>(null);
   // the calendar counts the skills that went up on a day from the recorded moves, never from a guess
@@ -190,11 +200,11 @@ export function Progress({
     () => activity(student).map((l, i) => ({ ...l, proficient: child.proficient[i] ?? 0 })),
     [student, child.proficient]
   );
-  const show = (name: PageName) => rail || page === name;
+  const show = (name: PageName) => all || page === name;
   if (child.failed.includes("progress")) return <DidntLoad />;
   return (
     <div className={styles.progressPage}>
-      {!rail && (
+      {!all && (
         <div className={lib.pager} role="group" aria-label="Page">
           {PAGES.map((name) => (
             <button
@@ -217,7 +227,7 @@ export function Progress({
           ))}
         </div>
       )}
-      <div className={`${lib.library} ${progress.progress}`}>
+      <div className={`${lib.library} ${progress.progress} ${styles.pieces}`}>
         {show("Score") && (
           <ScorePane student={student} come wanted={span} onSpan={setSpan} waiting={<Waiting />} />
         )}

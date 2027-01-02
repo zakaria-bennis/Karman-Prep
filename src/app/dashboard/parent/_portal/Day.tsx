@@ -118,6 +118,8 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
 
   return (
     <div className={styles.dayPage}>
+      {/* on paper the sheet says whose day it is (print.module.css) */}
+      <p className={styles.paperHead}>{child.name}</p>
       <Piece className={styles.dayHead} label={dayLabel(r.day)}>
         <DayNav day={r.day} today={today} onDay={onDay} />
         {r.answered > 0 ? (
@@ -138,7 +140,7 @@ export function Day({ coming, onDay }: { coming: string | null; onDay: (day: str
 
       <div className={styles.daySide}>
         {r.skills.length > 0 && (
-          <Piece title="Practiced">
+          <Piece title="Practiced" className={styles.dayPracticed}>
             <ul className={styles.rows}>
               {r.skills.slice(0, 6).map((s) => (
                 <li key={s.label}>
