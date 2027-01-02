@@ -29,7 +29,7 @@ vi.mock("@/lib/classes/tell-tutor", () => ({
   tellTutorGiven: vi.fn(),
 }));
 
-import { setRole } from "../people/actions";
+import { setRole, takeTutorAway } from "../people/actions";
 import { bringBack, closeClass, saveClass } from "./class-actions";
 
 const CLASS = "7b0f8a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -178,5 +178,23 @@ describe("a tutor who stops being one", () => {
         "Back in the list. Theo Park is no longer a tutor. Open the class, press Change, and pick another one.",
     });
     expect(tables.cohorts[0].archived_at).toBeNull();
+  });
+
+  it("keeps a student a student while they sit in a class or have a tutor, and says how to get on", async () => {
+    tables.cohort_members[0].user_id = MAYA;
+    tables.tutor_assignments = [{ tutor_user_id: THEO, student_user_id: MAYA, ended_at: null }];
+    const grow = () => setRole({ userId: MAYA, role: "parent" });
+    expect(await grow()).toEqual({
+      ok: false,
+      error:
+        "They are still a student in Cohort. Take them out under Work, Class. Theo Park is still their tutor. Take the tutor away under Work, Class.",
+    });
+    expect(tables.users[1].role).toBe("student");
+    expect(await takeTutorAway({ userId: MAYA, tutorId: THEO })).toMatchObject({ ok: true });
+    expect(await grow()).toMatchObject({ ok: false });
+    // a class whose SAT has passed holds nobody
+    tables.cohorts[0].sat_date = "2027-03-01";
+    expect(await grow()).toMatchObject({ ok: true });
+    expect(tables.users[1].role).toBe("parent");
   });
 });

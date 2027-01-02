@@ -16,6 +16,7 @@ import {
   placeInClass,
   setRole,
   takeOutOfClass,
+  takeTutorAway,
   unlinkFamily,
 } from "../actions";
 import { placing, takingOut } from "../../cohorts/placing";
@@ -270,41 +271,63 @@ export function TutorControls({
   const others = tutors.filter((t) => t.id !== current?.id);
   const [picked, setPick] = useState(others[0]?.id ?? "");
   const to = others.find((t) => t.id === picked) ?? others[0];
-  if (others.length === 0)
-    return current ? null : <p className={ui.note}>No tutors yet. Make someone a tutor first.</p>;
+  if (others.length === 0 && !current)
+    return <p className={ui.note}>No tutors yet. Make someone a tutor first.</p>;
   return (
     <div className={ui.actions}>
-      <select
-        className={ui.select}
-        style={{ width: 0, flex: 1, minWidth: 0 }}
-        value={to.id}
-        onChange={(e) => setPick(e.target.value)}
-        aria-label="Tutor"
-      >
-        {others.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.calendar ? t.name : `${t.name} (calendar not connected)`}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        className={ui.btn}
-        data-kind="small"
-        disabled={pending}
-        onClick={async () => {
-          const yes =
-            !current ||
-            (await sure({
-              title: `Give ${name} to ${to.name}?`,
-              say: `${current.name} stops being their tutor.`,
-              yes: "Change tutor",
-            }));
-          if (yes) run(() => assignTutor({ userId, tutorId: to.id }));
-        }}
-      >
-        {current ? "Change tutor" : "Give tutor"}
-      </button>
+      {to && (
+        <>
+          <select
+            className={ui.select}
+            style={{ width: 0, flex: 1, minWidth: 0 }}
+            value={to.id}
+            onChange={(e) => setPick(e.target.value)}
+            aria-label="Tutor"
+          >
+            {others.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.calendar ? t.name : `${t.name} (calendar not connected)`}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={ui.btn}
+            data-kind="small"
+            disabled={pending}
+            onClick={async () => {
+              const yes =
+                !current ||
+                (await sure({
+                  title: `Give ${name} to ${to.name}?`,
+                  say: `${current.name} stops being their tutor.`,
+                  yes: "Change tutor",
+                }));
+              if (yes) run(() => assignTutor({ userId, tutorId: to.id }));
+            }}
+          >
+            {current ? "Change tutor" : "Give tutor"}
+          </button>
+        </>
+      )}
+      {current && (
+        <button
+          type="button"
+          className={ui.btn}
+          data-kind="small"
+          disabled={pending}
+          onClick={async () => {
+            const yes = await sure({
+              title: `Take ${current.name} away from ${name}?`,
+              say: `${name} has no tutor until you give them one.`,
+              yes: "Take the tutor away",
+            });
+            if (yes) run(() => takeTutorAway({ userId, tutorId: current.id }));
+          }}
+        >
+          Take away
+        </button>
+      )}
       {sheet}
       <Toast said={said} />
     </div>

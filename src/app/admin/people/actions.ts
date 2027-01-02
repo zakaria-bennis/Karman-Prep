@@ -16,6 +16,8 @@ import { classTutorChatClosed } from "@/lib/chat/refunded";
 import { welcomeTeam } from "@/lib/mail/welcome-team";
 import { later } from "@/lib/reserve/notify";
 import { exactly } from "@/lib/db/exact-email";
+import { cohortEnded } from "@/lib/checkout/cohort-ended";
+import { centralDay } from "@/lib/dates/test-day";
 import { effectivePlan, mapGrant, mapSubscription } from "@/lib/admin/plans";
 import type { Row } from "@/lib/admin/portal/db";
 
@@ -278,6 +280,43 @@ async function stillTeaches(userId: string): Promise<string | null> {
   return said.length ? said.join(" ") : null;
 }
 
+/** The class a student still sits in and the tutor they still have, by name, with the way on; null for neither. A
+ *  finished class holds nobody. */
+async function stillLearns(userId: string): Promise<string | null> {
+  const db = adb();
+  const [seats, given] = await Promise.all([
+    db.from("cohort_members").select("cohort_id").eq("user_id", userId).is("left_at", null),
+    db
+      .from("tutor_assignments")
+      .select("tutor_user_id")
+      .eq("student_user_id", userId)
+      .is("ended_at", null),
+  ]);
+  const unread = seats.error ?? given.error;
+  if (unread) throw new Error(unread.message);
+  const sits = ((seats.data ?? []) as Array<{ cohort_id: string }>).map((m) => m.cohort_id);
+  const tutor = ((given.data ?? []) as Array<{ tutor_user_id: string }>)[0]?.tutor_user_id;
+  const none = Promise.resolve({ data: null, error: null });
+  const [classes, teacher] = await Promise.all([
+    sits.length
+      ? db.from("cohorts").select("name, status, sat_date, ended_at, archived_at").in("id", sits)
+      : none,
+    tutor ? db.from("users").select("first_name, last_name").eq("id", tutor).maybeSingle() : none,
+  ]);
+  const failed = classes.error ?? teacher.error;
+  if (failed) throw new Error(failed.message);
+  const open = ((classes.data ?? []) as Array<{ name: string }>)
+    .filter((c) => !cohortEnded(c, centralDay()))
+    .map((c) => c.name);
+  const said = [
+    open.length &&
+      `They are still a student in ${new Intl.ListFormat("en-US").format(open)}. Take them out under Work, Class.`,
+    tutor &&
+      `${nameOf(teacher.data, "A tutor")} is still their tutor. Take the tutor away under Work, Class.`,
+  ].filter(Boolean);
+  return said.length ? said.join(" ") : null;
+}
+
 /** Changes a role. An admin cannot take away their own admin role here, and someone with a family keeps their role
  *  until it is unlinked: a link joins one parent and one student. */
 export async function setRole(input: unknown): Promise<PersonActionResult> {
@@ -299,6 +338,8 @@ export async function setRole(input: unknown): Promise<PersonActionResult> {
         .limit(1);
       if (family.error) throw new Error(family.error.message);
       if (family.data?.length) throw new Refused("Unlink their family first.");
+      const seat = me.role === "student" ? await stillLearns(userId) : null;
+      if (seat) throw new Refused(seat);
     }
     if (role !== "tutor" && role !== "admin") {
       // a tutor who leaves hands over first: their classes and students would be left with nobody
@@ -397,6 +438,58 @@ const PRIVATE: readonly string[] = ["private-10", "private-20"];
 const nameOf = (u: { first_name?: unknown; last_name?: unknown } | null | undefined, or: string) =>
   [u?.first_name, u?.last_name].filter((p) => typeof p === "string" && p).join(" ") || or;
 
+/** A tutor is not taken from a student while sessions with them are booked. */
+async function noneBooked(userId: string, tutorId: string, then: string) {
+  const db = adb();
+  const [{ data: booked, error }, { data: old }] = await Promise.all([
+    db
+      .from("bookings")
+      .select("id")
+      .eq("student_id", userId)
+      .eq("tutor_id", tutorId)
+      .eq("status", "scheduled")
+      // one still running counts too: compared by its end, not its start
+      .gt("scheduled_end", new Date().toISOString())
+      .limit(100),
+    db.from("users").select("first_name, last_name").eq("id", tutorId).maybeSingle(),
+  ]);
+  if (error) throw new Error(error.message);
+  const n = (booked ?? []).length;
+  if (n > 0)
+    throw new Refused(
+      `This student still has ${n === 1 ? "1 booked session" : `${n} booked sessions`} with ${nameOf(old, "their tutor")}. Cancel or move ${n === 1 ? "it" : "them"} first, then ${then}.`
+    );
+}
+
+const noTutorSchema = z.object({ userId: uuid, tutorId: uuid });
+
+/** Takes a student's one-to-one tutor away, with nobody in their place. */
+export async function takeTutorAway(input: unknown): Promise<PersonActionResult> {
+  return run(
+    noTutorSchema,
+    input,
+    async ({ userId, tutorId }: z.infer<typeof noTutorSchema>, admin) => {
+      await noneBooked(userId, tutorId, "take the tutor away");
+      const { data, error } = await adb()
+        .from("tutor_assignments")
+        .update({ ended_at: new Date().toISOString() })
+        .eq("student_user_id", userId)
+        .eq("tutor_user_id", tutorId)
+        .is("ended_at", null)
+        .select("id");
+      if (error) throw new Error(error.message);
+      if (data?.length)
+        await logAbout(
+          admin,
+          "tutor taken away",
+          [userId, tutorId],
+          (student, teacher) => `Took the tutor ${teacher} away from ${student}`
+        );
+      return "They have no tutor now.";
+    }
+  );
+}
+
 /** Gives a Private student their one-to-one tutor. Only a real tutor with a connected calendar can be
  *  given (the booking function accepts nothing else, migration 20261008080327). A student has one
  *  tutor at a time: the current one is ended first, and put back if the new one cannot be saved.
@@ -449,28 +542,7 @@ export async function assignTutor(input: unknown): Promise<PersonActionResult> {
           `${name} has not connected their calendar yet. They need to connect it in their tutor portal first.`
         );
       if (was) {
-        const [{ data: booked, error: bookedError }, { data: old }] = await Promise.all([
-          db
-            .from("bookings")
-            .select("id")
-            .eq("student_id", userId)
-            .eq("tutor_id", was.tutor_user_id)
-            .eq("status", "scheduled")
-            // one still running counts too: compared by its end, not its start
-            .gt("scheduled_end", new Date().toISOString())
-            .limit(100),
-          db
-            .from("users")
-            .select("first_name, last_name")
-            .eq("id", was.tutor_user_id)
-            .maybeSingle(),
-        ]);
-        if (bookedError) throw new Error(bookedError.message);
-        const n = (booked ?? []).length;
-        if (n > 0)
-          throw new Refused(
-            `This student still has ${n === 1 ? "1 booked session" : `${n} booked sessions`} with ${nameOf(old, "their tutor")}. Cancel or move ${n === 1 ? "it" : "them"} first, then change the tutor.`
-          );
+        await noneBooked(userId, was.tutor_user_id, "change the tutor");
         const ended = await db
           .from("tutor_assignments")
           .update({ ended_at: new Date().toISOString() })
