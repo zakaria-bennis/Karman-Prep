@@ -465,7 +465,7 @@ const InspectorRowView = memo(function InspectorRowView({
             <MathText text={stemLine(r.question_text)} />
           </span>
           <small>
-            {r.concept_slug ?? "(no concept)"}
+            {r.skill ?? "No skill"}
             {r.latest_category ? ` · last: ${r.latest_category}` : ""}
           </small>
         </span>

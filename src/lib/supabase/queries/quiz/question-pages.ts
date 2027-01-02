@@ -2,6 +2,8 @@
 // first and on its own (no rows come with it), so a page past the end is brought back to the last one.
 import { NONE, pageAt, type QuestionList } from "@/lib/admin/question-list";
 import { adb } from "@/lib/admin/portal/db";
+import { readByIds } from "@/lib/db/read-all";
+import { labelFromSlug } from "@/lib/question-bank/taxonomy";
 import { skill72 } from "@/lib/skills/ids72";
 import { createAdminClient } from "@/lib/supabase/server";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
@@ -92,18 +94,34 @@ async function verdicts(ids: readonly string[]): Promise<Map<string, string>> {
   );
 }
 
-/** The skill practice goes by for each of these questions, by its name. One with no tag yet is left out. */
+/** The skill of each of these questions, by its name, as every admin page shows it: the one practice goes by, or while
+ *  it has none the one it was imported with. One with neither is left out. */
 export async function skillNames(ids: readonly string[]): Promise<Map<string, string>> {
-  if (!ids.length) return new Map();
-  const { data, error } = await adb()
-    .from("question_skills72")
-    .select("question_id, skill_id")
-    .in("question_id", [...ids]);
-  if (error) throw error;
-  return new Map(
-    ((data ?? []) as { question_id: string; skill_id: string }[]).map((t) => [
-      t.question_id,
-      skill72(t.skill_id)?.name ?? t.skill_id,
-    ])
+  const read = <T>(table: string, columns: string, key: string, of: readonly string[]) =>
+    readByIds<T>(of, async (some) => {
+      const { data, error } = await adb()
+        .from(table)
+        .select(columns)
+        .in(key, [...some]);
+      if (error) throw error;
+      return (data ?? []) as T[];
+    });
+  const tags = await read<{ question_id: string; skill_id: string }>(
+    "question_skills72",
+    "question_id, skill_id",
+    "question_id",
+    ids
   );
+  const names = new Map(
+    tags.map((t) => [t.question_id, skill72(t.skill_id)?.name ?? t.skill_id] as const)
+  );
+  const bare = ids.filter((id) => !names.has(id));
+  for (const q of await read<{ id: string; concept_slug: string | null }>(
+    "quiz_questions",
+    "id, concept_slug",
+    "id",
+    bare
+  ))
+    if (q.concept_slug) names.set(q.id, labelFromSlug(q.concept_slug));
+  return names;
 }

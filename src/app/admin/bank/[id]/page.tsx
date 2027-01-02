@@ -7,7 +7,7 @@ import { adb } from "@/lib/admin/portal/db";
 import { reachOf } from "@/lib/admin/reach";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { loadExamQuestions } from "@/lib/exams/questions";
-import { skill72 } from "@/lib/skills/ids72";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import QuestionPreview from "./QuestionPreview";
 
 export const metadata: Metadata = { title: "Question" };
@@ -17,10 +17,10 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   await adminPage();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [found, flags, tag, row] = await Promise.all([
+  const [found, flags, skills, row] = await Promise.all([
     loadExamQuestions([id], { gate: false }).catch(() => new Map()),
     listQuestionFlags(id).catch(() => []),
-    adb().from("question_skills72").select("skill_id").eq("question_id", id).maybeSingle(),
+    skillNames([id]).catch(() => null),
     adb()
       .from("quiz_questions")
       .select("origin, is_live, pool, difficulty_level, archived_at, servable, publish_status")
@@ -39,7 +39,6 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     servable: boolean;
     publish_status: string;
   };
-  const skillId = (tag.data as { skill_id?: string } | null)?.skill_id ?? null;
   return (
     <QuestionPreview
       question={student}
@@ -53,7 +52,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         studentAnswer: answer.correctAnswer,
       }}
       facts={[
-        skillId ? (skill72(skillId)?.name ?? skillId) : "No skill",
+        skills ? (skills.get(id) ?? "No skill") : "The skill did not load",
         r.difficulty_level ? `Level ${r.difficulty_level}` : "No level",
         r.origin === "generated" ? "Generated" : "Real",
         reachOf(r),

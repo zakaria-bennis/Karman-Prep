@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import MathText from "@/components/learn/MathText";
 import QuestionTable from "@/components/learn/QuestionTable";
 import type { QuizQuestionWithChoices } from "@/types/quiz";
-import { CLUSTER_BY_DOMAIN, labelFromSlug, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { GraderVotesBadge } from "@/components/admin/GraderVotesBadge";
 import { MissingFigure } from "@/app/admin/bank/MissingFigure";
 import { drawnFigure } from "@/lib/figures/question-figure";
@@ -173,9 +173,7 @@ export const QuestionCard = memo(function QuestionCard({
                   {question.source_page ? `:${question.source_page}` : ""}
                 </span>
               )}
-              <span>
-                {question.concept_slug ? labelFromSlug(question.concept_slug) : "No skill"}
-              </span>
+              <span>{question.skill ?? "No skill"}</span>
               <span>·</span>
               <span>
                 {CLUSTER_BY_DOMAIN[question.domain as SATDomain] ?? question.domain ?? "No domain"}

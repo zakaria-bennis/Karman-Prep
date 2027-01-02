@@ -40,6 +40,8 @@ export interface InspectorRow {
   source_page: number | null;
   domain: string | null;
   concept_slug: string | null;
+  /** Its name, as every admin page shows it (skillNames). */
+  skill?: string | null;
   import_status: string | null;
   is_live: boolean | null;
   question_text: string;

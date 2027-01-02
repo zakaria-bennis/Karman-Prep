@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import {
   difficultyBand,
   flagInputSchema,
   likePattern,
   planSearch,
   resolveFlagInputSchema,
-  summarizeBank,
   uuidPrefixRange,
 } from "./bank";
 
@@ -69,28 +69,5 @@ describe("flag input", () => {
   it("needs both ids to resolve a flag", () => {
     expect(resolveFlagInputSchema.safeParse({ flagId: ID, questionId: ID }).success).toBe(true);
     expect(resolveFlagInputSchema.safeParse({ flagId: ID }).success).toBe(false);
-  });
-});
-
-describe("summarizeBank", () => {
-  it("counts live rows by domain and skill, and keeps archived rows out", () => {
-    const summary = summarizeBank([
-      { domain: "algebra", level: 2, skillId: "ma-skill-linear-functions", archived: false },
-      { domain: "algebra", level: 7, skillId: "ma-skill-linear-functions", archived: false },
-      { domain: "algebra", level: 3, skillId: null, archived: false },
-      { domain: "algebra", level: 6, skillId: null, archived: true },
-      { domain: "mystery", level: 9, skillId: "ma-skill-made-up", archived: false },
-    ]);
-    expect(summary).toMatchObject({ total: 4, core: 2, mastery: 1, unrated: 1, archived: 1 });
-    expect(summary.untagged).toBe(1);
-    const algebra = summary.domains.find((d) => d.id === "algebra");
-    expect(algebra).toMatchObject({ label: "Algebra", core: 2, mastery: 1 });
-    expect(summary.domains.find((d) => d.id === "mystery")?.unrated).toBe(1);
-    const linear = summary.skills.find((s) => s.id === "ma-skill-linear-functions");
-    expect(linear).toMatchObject({ label: "Linear functions", core: 1, mastery: 1 });
-    expect(summary.skills.at(-1)).toMatchObject({ id: null, label: "No skill tag", core: 1 });
-    expect(summary.skills.find((s) => s.id === "ma-skill-made-up")?.domainLabel).toBe(
-      "Unknown skill id"
-    );
   });
 });

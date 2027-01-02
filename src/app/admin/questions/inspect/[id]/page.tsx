@@ -18,6 +18,7 @@ import type { Metadata } from "next";
 import { Microscope } from "lucide-react";
 import { selectQuestionForInspection } from "@/lib/supabase/queries/quiz/findings";
 import { selectQuestionHistory } from "@/lib/supabase/queries/quiz/history";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import { selectSourceLineageForQuestion } from "@/lib/supabase/queries/quiz/source-lineage";
 import InspectorDetailClient from "./InspectorDetailClient";
 import { adminPage } from "@/lib/admin/portal/guard";
@@ -35,9 +36,10 @@ export default async function InspectorDetailPage({ params }: PageProps) {
   if (!data) notFound();
 
   const { question, findings } = data;
-  const [history, sourceLineage] = await Promise.all([
+  const [history, sourceLineage, skills] = await Promise.all([
     selectQuestionHistory(id, 25),
     selectSourceLineageForQuestion(id),
+    skillNames([id]),
   ]);
   return (
     <div className="mx-auto max-w-7xl px-5 py-8">
@@ -47,9 +49,8 @@ export default async function InspectorDetailPage({ params }: PageProps) {
         </h1>
         <p className="mt-1.5 text-sm text-[color:var(--mute)]">
           {question.source_pdf ?? "No file"} · page {question.source_page ?? "?"} ·{" "}
-          {question.domain ?? "No topic"} · {question.concept_slug ?? "no skill"} ·{" "}
-          {findings.length} open problem{findings.length === 1 ? "" : "s"} · {history.length}{" "}
-          previous edit
+          {question.domain ?? "No topic"} · {skills.get(id) ?? "no skill"} · {findings.length} open
+          problem{findings.length === 1 ? "" : "s"} · {history.length} previous edit
           {history.length === 1 ? "" : "s"}
         </p>
       </div>

@@ -1,21 +1,18 @@
 // ============================================================
 // Admin question bank: read-only data helpers for /admin/bank.
-// Reads quiz_questions, answer_choices and answer_key_entries and
-// never writes to them; the bank pages only write
+// Reads quiz_questions and never writes to it; the bank pages only write
 // question_import_flags (src/app/admin/bank/actions.ts).
-// The catalog skill is the approved tag stored in
-// answer_key_entries.raw_model_response: approved_tags, or
-// evidence.approved_tags for generated questions.
+// A question's skill is the one practice goes by (skillNames).
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Tone } from "@/components/admin/workbench";
 import { CATALOG_SKILLS, SKILL_DOMAINS } from "@/data/curriculum/skill-catalog";
-import { skill72 } from "@/lib/skills/ids72";
 import { stemLine } from "@/lib/admin/math-line";
 import { readAll as readPages, readByIds } from "@/lib/db/read-all";
 import { createAdminClient } from "@/lib/supabase/server";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 
 // ── Flags ────────────────────────────────────────────────────
 
@@ -135,89 +132,9 @@ export function likePattern(text: string): string {
   return `%${text.replace(/\*/g, "").replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-// ── Counting ─────────────────────────────────────────────────
-
-export interface BandCount {
-  core: number;
-  mastery: number;
-  unrated: number;
-}
-export interface DomainCount extends BandCount {
-  id: string | null;
-  label: string;
-}
-export interface SkillCount extends DomainCount {
-  domainLabel: string;
-}
-export interface CountRow {
-  domain: string | null;
-  level: number | null;
-  skillId: string | null;
-  archived: boolean;
-}
-
-const zero = (): BandCount => ({ core: 0, mastery: 0, unrated: 0 });
-const sum = (c: BandCount) => c.core + c.mastery + c.unrated;
-const addBand = (target: BandCount, level: number | null) => {
-  target[difficultyBand(level) ?? "unrated"] += 1;
-};
-
-/** Counts questions that are not archived, by domain and by skill, split core / mastery. */
-export function summarizeBank(rows: CountRow[]) {
-  const totals = zero();
-  const domains = new Map<string | null, DomainCount>(
-    SKILL_DOMAINS.map((d) => [d.id, { id: d.id, label: d.label, ...zero() }])
-  );
-  const skills = new Map<string | null, SkillCount>(
-    CATALOG_SKILLS.map((s) => [
-      s.id,
-      { id: s.id, label: s.label, domainLabel: s.domainLabel, ...zero() },
-    ])
-  );
-  let archived = 0;
-  for (const { domain, level, skillId, ...row } of rows) {
-    if (row.archived) {
-      archived += 1;
-      continue;
-    }
-    addBand(totals, level);
-    if (!domains.has(domain))
-      domains.set(domain, { id: domain, label: domainLabel(domain), ...zero() });
-    addBand(domains.get(domain)!, level);
-    if (!skills.has(skillId)) {
-      const group = skillId ? "Unknown skill id" : "—";
-      skills.set(skillId, {
-        id: skillId,
-        label: skillLabel(skillId),
-        domainLabel: group,
-        ...zero(),
-      });
-    }
-    addBand(skills.get(skillId)!, level);
-  }
-  // Keep the untagged row last so the catalog order stays readable.
-  const untagged = skills.get(null);
-  skills.delete(null);
-  return {
-    ...totals,
-    total: sum(totals),
-    archived,
-    untagged: untagged ? sum(untagged) : 0,
-    domains: [...domains.values()],
-    skills: untagged ? [...skills.values(), untagged] : [...skills.values()],
-  };
-}
-
-/** partial is true when fewer rows came back than the tables hold. */
-export type BankSummary = ReturnType<typeof summarizeBank> & { partial: boolean };
-
 // ── Database reads ───────────────────────────────────────────
 
 type Row = Record<string, unknown>;
-const PAGE_SIZE = 1000;
-const TAG_SELECT =
-  "question_id, tag:raw_model_response->approved_tags->>catalog_skill_id, generated_tag:raw_model_response->evidence->approved_tags->>catalog_skill_id";
-
 const db = () => createAdminClient() as unknown as SupabaseClient;
 
 function asRows(data: unknown): Row[] {
@@ -234,80 +151,6 @@ function str(row: Row, key: string): string | null {
 function num(row: Row, key: string): number | null {
   const value = row[key];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-async function countRows(client: SupabaseClient, table: string): Promise<number> {
-  const { count, error } = await client.from(table).select("id", { count: "exact", head: true });
-  if (error) throw new Error(`Could not count ${table}.`);
-  return count ?? 0;
-}
-
-/** Pages read at once. More than a few at a time can hit the database's statement timeout. */
-const PARALLEL_PAGES = 3;
-
-/** Reads every row in pages of 1000 (the API's per-request cap), a few pages at a time,
- *  retrying a page once if it fails (usually a statement timeout on a busy database). */
-async function readAll(client: SupabaseClient, table: string, columns: string, total: number) {
-  const pages = Array.from({ length: Math.ceil(total / PAGE_SIZE) }, (_, i) => i * PAGE_SIZE);
-  const readPage = async (from: number, attempt = 1): Promise<Row[]> => {
-    const { data, error } = await client
-      .from(table)
-      .select(columns)
-      .order("id", { ascending: true })
-      .range(from, from + PAGE_SIZE - 1);
-    if (error && attempt < 2) return readPage(from, attempt + 1);
-    if (error) throw new Error(`Could not read ${table}.`);
-    return asRows(data);
-  };
-  const rows: Row[] = [];
-  for (let i = 0; i < pages.length; i += PARALLEL_PAGES) {
-    const batch = await Promise.all(
-      pages.slice(i, i + PARALLEL_PAGES).map((from) => readPage(from))
-    );
-    for (const page of batch) rows.push(...page);
-  }
-  return rows;
-}
-
-function tagMap(rows: Row[]): Map<string, string> {
-  const tags = new Map<string, string>();
-  for (const row of rows) {
-    const questionId = str(row, "question_id");
-    const tag = str(row, "tag") ?? str(row, "generated_tag");
-    if (questionId && tag && !tags.has(questionId)) tags.set(questionId, tag);
-  }
-  return tags;
-}
-
-async function loadTags(client: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
-  const { data, error } = await client
-    .from("answer_key_entries")
-    .select(TAG_SELECT)
-    .in("question_id", ids);
-  if (error) throw new Error("Could not read skill tags.");
-  return tagMap(asRows(data));
-}
-
-export async function loadBankSummary(): Promise<BankSummary> {
-  const client = db();
-  const [questionTotal, keyTotal] = await Promise.all([
-    countRows(client, "quiz_questions"),
-    countRows(client, "answer_key_entries"),
-  ]);
-  const [questions, keys] = await Promise.all([
-    readAll(client, "quiz_questions", "id, domain, difficulty_level, archived_at", questionTotal),
-    readAll(client, "answer_key_entries", TAG_SELECT, keyTotal),
-  ]);
-  const tags = tagMap(keys);
-  const rows = questions.map((row) => ({
-    domain: str(row, "domain"),
-    level: num(row, "difficulty_level"),
-    skillId: tags.get(str(row, "id") ?? "") ?? null,
-    archived: str(row, "archived_at") !== null,
-  }));
-  const partial = questions.length < questionTotal || keys.length < keyTotal;
-  return { ...summarizeBank(rows), partial };
 }
 
 const SEARCH_COLUMNS = "id, question_text, domain, difficulty_level, publish_status, archived_at";
@@ -343,17 +186,13 @@ export async function searchBank(raw: string, first = SEARCH_LIMIT) {
   }
   const page = [...rows.entries()].slice(0, first);
   const ids = page.map(([id]) => id);
-  // a few at a time: their ids travel in the address of the request
-  const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) =>
-    loadTags(client, ids.slice(i * 100, (i + 1) * 100))
-  );
-  const tags = new Map((await Promise.all(parts)).flatMap((m) => [...m]));
+  const skills = await skillNames(ids);
   const hits = page.map(([id, row]) => {
     return {
       id,
       stem: stemLine(str(row, "question_text")),
       domain: str(row, "domain"),
-      skill: nameOf(tags.get(id)),
+      skill: skills.get(id) ?? null,
       level: num(row, "difficulty_level"),
       publishStatus: str(row, "publish_status"),
       archived: str(row, "archived_at") !== null,
@@ -362,81 +201,8 @@ export async function searchBank(raw: string, first = SEARCH_LIMIT) {
   return { hits, more: rows.size > first, short: plan.short };
 }
 
-const nameOf = (skillId: string | undefined) =>
-  skillId ? (skill72(skillId)?.name ?? skillLabel(skillId)) : null;
-
 export type SearchFound = Awaited<ReturnType<typeof searchBank>>;
 export type SearchHit = SearchFound["hits"][number];
-
-/** Text fields of one question, keyed by the name the page uses. */
-const QUESTION_TEXT = {
-  id: "id",
-  stem: "question_text",
-  passageIntro: "passage_intro",
-  passage: "passage",
-  passageA: "passage_a",
-  passageB: "passage_b",
-  questionType: "question_type",
-  answerFormat: "answer_format",
-  domain: "domain",
-  /** quiz_questions.skill_id, shown when it disagrees with the approved tag. */
-  rowSkillId: "skill_id",
-  correctAnswer: "correct_answer",
-  explanation: "explanation_text",
-  publishStatus: "publish_status",
-  importStatus: "import_status",
-  archivedAt: "archived_at",
-  answerKeyStatus: "answer_key_status",
-  answerCheckStatus: "answer_verification_status",
-  figureKind: "figure_kind",
-  imageUrl: "image_url",
-  createdAt: "created_at",
-  updatedAt: "updated_at",
-} as const;
-
-const QUESTION_COLUMNS = [
-  ...Object.values(QUESTION_TEXT),
-  "difficulty_level, is_live, answer_choices(letter, choice_text, is_correct)",
-].join(", ");
-
-export type BankQuestion = Record<keyof typeof QUESTION_TEXT, string | null> & {
-  id: string;
-  level: number | null;
-  /** From the approved tags. */
-  skillId: string | null;
-  isLive: boolean;
-  choices: Array<{ letter: string; text: string; isCorrect: boolean }>;
-};
-
-export async function getBankQuestion(id: string): Promise<BankQuestion | null> {
-  if (!z.guid().safeParse(id).success) return null;
-  const client = db();
-  const [{ data, error }, tags] = await Promise.all([
-    client.from("quiz_questions").select(QUESTION_COLUMNS).eq("id", id).maybeSingle(),
-    loadTags(client, [id]),
-  ]);
-  if (error) throw new Error("Could not read the question.");
-  const row = asRows([data])[0];
-  if (!row) return null;
-  const text = Object.fromEntries(
-    Object.entries(QUESTION_TEXT).map(([field, column]) => [field, str(row, column)])
-  ) as Record<keyof typeof QUESTION_TEXT, string | null>;
-  const choices = asRows(row.answer_choices)
-    .map((choice) => ({
-      letter: str(choice, "letter") ?? "?",
-      text: str(choice, "choice_text") ?? "",
-      isCorrect: choice.is_correct === true,
-    }))
-    .sort((a, b) => a.letter.localeCompare(b.letter));
-  return {
-    ...text,
-    id: text.id ?? id,
-    level: num(row, "difficulty_level"),
-    skillId: tags.get(id) ?? null,
-    isLive: row.is_live === true,
-    choices,
-  };
-}
 
 const FLAG_COLUMNS = "id, question_id, reason, note, status, created_at, resolved_at";
 

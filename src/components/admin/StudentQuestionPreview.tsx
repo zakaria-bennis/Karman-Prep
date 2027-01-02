@@ -16,7 +16,6 @@ import type { QuizQuestionWithChoices } from "@/types/quiz";
 import AsStudent from "@/app/admin/bank/AsStudent";
 import { MissingFigure } from "@/app/admin/bank/MissingFigure";
 import { holdSheet } from "@/app/admin/_portal/hold";
-import { labelFromSlug } from "@/lib/question-bank/taxonomy";
 import { toStudentQuizQuestion, toStudentQuizReview } from "@/lib/student-quiz-payload";
 
 interface Props {
@@ -66,12 +65,10 @@ export default function StudentQuestionPreview({ question, onClose }: Props) {
             <span className="text-[color:var(--mute)]">
               {question.subject === "math" ? "Math" : "Reading & Writing"}
             </span>
-            {question.concept_slug && (
+            {question.skill && (
               <>
                 <span className="text-[color:var(--mute)]">·</span>
-                <span className="text-[color:var(--mute)]">
-                  {labelFromSlug(question.concept_slug)}
-                </span>
+                <span className="text-[color:var(--mute)]">{question.skill}</span>
               </>
             )}
             <span className="text-[color:var(--mute)]">·</span>

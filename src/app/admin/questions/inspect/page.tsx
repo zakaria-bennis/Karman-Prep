@@ -23,6 +23,7 @@ import {
   selectInspectorFilterOptions,
   selectRecentActivity,
 } from "@/lib/supabase/queries/quiz/findings";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
 import InspectorClient from "./InspectorClient";
@@ -80,6 +81,8 @@ export default async function InspectorPage({ searchParams }: PageProps) {
     selectRecentActivity(24, scopeOpts),
     selectRecentActivity(168, scopeOpts),
   ]);
+
+  const skills = await skillNames(list.rows.map((r) => r.question_id));
 
   const hrefOf = (to: number) => {
     const q = new URLSearchParams();
@@ -160,7 +163,7 @@ export default async function InspectorPage({ searchParams }: PageProps) {
         // another filter or page starts with nothing ticked: a bulk action must never take a question that is
         // not on the screen
         key={hrefOf(list.page)}
-        rows={list.rows}
+        rows={list.rows.map((r) => ({ ...r, skill: skills.get(r.question_id) ?? null }))}
         filterOptions={filterOpts}
         activeFilters={filter}
         summary={summary}

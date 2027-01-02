@@ -1,7 +1,7 @@
 "use client";
 
 import { statusOf } from "@/lib/admin/question-list";
-import { CLUSTER_BY_DOMAIN, labelFromSlug, type SATDomain } from "@/lib/question-bank/taxonomy";
+import { CLUSTER_BY_DOMAIN, type SATDomain } from "@/lib/question-bank/taxonomy";
 import { cn } from "@/lib/utils";
 import type { PreviewQuestionWithLineage } from "./types";
 
@@ -17,9 +17,7 @@ export function MetadataStrip({ question: q }: { question: PreviewQuestionWithLi
         {q.source_page != null && `, page ${q.source_page}`}
       </span>
       <span className="text-[color:var(--mute)]">Skill</span>
-      <span className="min-w-0 break-all text-[color:var(--ink)]">
-        {q.skill ?? (q.concept_slug ? labelFromSlug(q.concept_slug) : "None")}
-      </span>
+      <span className="min-w-0 break-all text-[color:var(--ink)]">{q.skill ?? "None"}</span>
       <span className="text-[color:var(--mute)]">Domain</span>
       <span className="min-w-0 break-all text-[color:var(--ink)]">
         {CLUSTER_BY_DOMAIN[q.domain as SATDomain] ?? q.domain ?? "None"}

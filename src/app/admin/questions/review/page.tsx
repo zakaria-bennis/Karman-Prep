@@ -23,6 +23,7 @@ import {
   selectNeedsReviewSourcePdfs,
   selectBankQuestions,
 } from "@/lib/supabase/queries/quiz";
+import { skillNames } from "@/lib/supabase/queries/quiz/question-pages";
 import { selectRejectedQuestionCount } from "@/lib/supabase/queries/quiz/rejected";
 import { pageNumber } from "@/lib/admin/question-list";
 import { Pager } from "../Pager";
@@ -71,6 +72,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
     countNeedingReview({ flag_type: "skip" }),
     countNeedingReview({ flag_type: "partial_emit" }),
   ]);
+  const skills = await skillNames(questions.rows.map((q) => q.id));
   const counts = { flagged, bank, skip, partial_emit };
   const hrefOf = (to: number) => {
     const q = new URLSearchParams();
@@ -117,7 +119,7 @@ export default async function QuestionReviewPage({ searchParams }: PageProps) {
         // take a question that is not on the screen
         key={hrefOf(questions.page)}
         activeTab={activeTab}
-        questions={questions.rows}
+        questions={questions.rows.map((q) => ({ ...q, skill: skills.get(q.id) ?? null }))}
         sourcePdfs={sourcePdfs}
         counts={counts}
         activeFilters={{
