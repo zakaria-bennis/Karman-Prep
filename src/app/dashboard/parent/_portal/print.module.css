@@ -103,7 +103,7 @@
   }
 
   /* bars and marks keep their color; words are left to the browser, which darkens pale ones for white paper */
-  .portal .page :is(li > i, span:has(> i), span > i, .taskState) {
+  .portal .page :is(li > i, span:has(> i), span > i, [data-state]) {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -147,29 +147,29 @@
     grid-row: 3 / span 3;
   }
 
-  .portal .dayNav {
+  .portal .dayHead > div:has(> h2) {
     justify-content: center;
   }
 
-  .portal .dayName {
+  .portal .dayHead h2 {
     font-size: 20px;
   }
 
-  .portal .dayPage .rows li {
+  .portal .daySide > .dayPracticed li {
     min-height: 0;
     padding: 6px 0;
   }
 
-  .portal .dayPage .tasks li {
+  .portal .dayPage > .dayWork li {
     border: 1px solid #c9c5bd;
     background: none;
   }
 
-  .portal .taskState[data-state="done"] circle {
+  .portal .dayWork [data-state="done"] circle {
     fill: #0a5a43;
   }
 
-  .portal .taskState[data-state="done"] path {
+  .portal .dayWork [data-state="done"] path {
     stroke: #fff;
   }
 }

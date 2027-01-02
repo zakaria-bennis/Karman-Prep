@@ -23,7 +23,7 @@
     max-width: 100%;
   }
 
-  .portal .main .switch .switchItem {
+  .portal .main .switch button {
     flex: 0 1 auto;
     min-width: 104px;
     padding-inline: 18px;
@@ -61,14 +61,13 @@
     --room: calc(var(--win-h) - 112px);
   }
 
-  .portal .main .switch .switchItem {
+  .portal .main .switch button {
     min-width: 72px;
   }
 }
 
 /* a finger: what was drawn for a mouse is as tall as a fingertip */
 @media (min-width: 700px) and (pointer: coarse) {
-  .portal .glassBtn,
   .portal .told {
     min-height: 44px;
   }
@@ -124,7 +123,7 @@
 
 /* by day a tall panel lets more of the landscape through, so the red is a shade deeper: 4.5 to 1 on it */
 @media (min-width: 700px) {
-  :global(html:not([data-kp-mode="dark"])) .portal .big .late {
+  :global(html:not([data-kp-mode="dark"])) .portal section .late {
     color: #9c2a1f;
   }
 }
@@ -227,7 +226,7 @@
 
 @media (min-width: 700px) {
   /* what the tutor wrote: who and when at the left, the words beside it at the width they are read */
-  .portal .notesPiece {
+  .portal section:has(> .notes) {
     max-width: none;
   }
 
@@ -243,7 +242,7 @@
 }
 
 @media (min-width: 700px) and (pointer: coarse) {
-  .portal .sendBtn {
+  .portal .write button {
     width: 44px;
     height: 44px;
     border-radius: 22px;
@@ -271,7 +270,7 @@
 
 /* ---- Guarantee: the state with nothing beside it has the page's width ---- */
 @media (min-width: 720px) {
-  .portal .grid > .module:first-child:has(+ .wide) {
+  .portal .grid > :first-child:has(+ .wide) {
     grid-column: 1 / -1;
     min-height: 0;
   }

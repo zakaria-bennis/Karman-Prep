@@ -29,13 +29,14 @@ describe("the score now", () => {
     const { container } = render(<ScoreNow child={child} />);
     const number = container.querySelector<HTMLElement>('[data-size="score"] > span');
     expect(number?.textContent).toBe("1010");
-    expect(number?.style.minWidth).toContain("4ch");
+    expect(number?.style.minWidth).toContain("4 *");
   });
 
-  it("adds nothing where every score is as long as the next", () => {
-    scores.said = [1080, 1110];
+  it("keeps three where no score has four", () => {
+    scores.said = [880, 990];
     const { container } = render(<ScoreNow child={child} />);
-    expect(container.querySelector('[data-size="score"] > span')).toBeNull();
-    expect(container.textContent).toContain("1110");
+    const number = container.querySelector<HTMLElement>('[data-size="score"] > span');
+    expect(number?.textContent).toBe("990");
+    expect(number?.style.minWidth).toContain("3 *");
   });
 });
