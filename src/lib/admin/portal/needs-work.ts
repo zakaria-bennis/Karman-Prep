@@ -11,7 +11,7 @@ import { questionText } from "@/lib/chat/shared";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { jobsInTrouble } from "@/lib/observability/jobs";
 import { NOTE_HOURS } from "@/lib/tutor-portal/rules";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 import { GIVEN_UP, whoAndWhat, type GivenUp } from "./failed-emails";
 import { LOOK_BACK, day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
@@ -72,6 +72,7 @@ export async function tutors(now: number): Promise<Need[]> {
       )
     ).map((u) => u.id)
   );
+  const called = namesApart(who.values());
   const out: Need[] = [];
   for (const id of new Set([
     ...late.map((b) => b.tutor_id),
@@ -83,11 +84,11 @@ export async function tutors(now: number): Promise<Need[]> {
     const students = taught.filter((t) => t.tutor_user_id === id);
     const unbookable = students.length > 0 && !ready.has(id);
     if (!mine.length && !unbookable) continue;
-    const names = [...new Set(mine.map((b) => fullName(who.get(b.student_id))))];
+    const names = [...new Set(mine.map((b) => called.get(b.student_id) ?? "Someone"))];
     out.push({
       kind: "tutor",
       id: `tutor:${id}`,
-      title: fullName(u),
+      title: called.get(id) ?? fullName(u),
       detail: mine.length
         ? `${mine.length === 1 ? "A session" : `${mine.length} sessions`} not written up`
         : "Calendar not connected",
@@ -141,6 +142,7 @@ export async function chats(): Promise<Need[]> {
     "id",
     [...room, ...direct].map((m) => m.sender_id)
   );
+  const names = namesApart(who.values());
   /** All that letting it through would show: its words, the question sent with it, that it has a picture. */
   const all = (m: Held) => {
     const q = questionOf(m.question);
@@ -152,7 +154,7 @@ export async function chats(): Promise<Need[]> {
   const item = (from: "chat" | "dm") => (m: Held) => ({
     kind: "chat" as const,
     id: `chat:${m.id}`,
-    title: fullName(who.get(m.sender_id)),
+    title: names.get(m.sender_id) ?? "Someone",
     detail: from === "chat" ? "Held in a class chat" : "Held in a direct message",
     at: m.created_at,
     from,
@@ -269,6 +271,7 @@ export async function newPeople(now: number, seen: string | undefined): Promise<
   const list = (data ?? []) as Array<Person & { created_at: string }>;
   if (!list.length) return [];
   const all = count ?? list.length;
+  const names = namesApart(list);
   return [
     {
       kind: "people",
@@ -282,7 +285,12 @@ export async function newPeople(now: number, seen: string | undefined): Promise<
               .map((u) => u.first_name ?? u.email ?? "Someone")
               .join(", ") + (all > 3 ? " and more" : ""),
       at: list[0].created_at,
-      people: list.map((u) => ({ id: u.id, name: fullName(u), role: u.role, at: u.created_at })),
+      people: list.map((u) => ({
+        id: u.id,
+        name: names.get(u.id) ?? fullName(u),
+        role: u.role,
+        at: u.created_at,
+      })),
       all,
     },
   ];

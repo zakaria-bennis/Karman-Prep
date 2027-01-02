@@ -8,7 +8,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 import { day, facts, must, peopleBy } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -81,6 +81,7 @@ export async function paymentsToMove(now: number): Promise<Need[]> {
     ),
     peopleBy("clerk_id", students),
   ]);
+  const names = namesApart(who.values());
   return claims.flatMap((c): Need[] => {
     const free = grants.find((g) => g.source_ref === `pro-guarantee:${c.id}`);
     const person = who.get(c.student_clerk_id);
@@ -99,7 +100,7 @@ export async function paymentsToMove(now: number): Promise<Need[]> {
       {
         kind: "renewal",
         id: `renewal:${c.id}`,
-        title: fullName(person),
+        title: names.get(person.id) ?? fullName(person),
         detail: passed
           ? `May have paid on ${day(free.starts_at)} for their free Pro`
           : `Pays on ${day(free.starts_at)}, though their Pro is free then`,

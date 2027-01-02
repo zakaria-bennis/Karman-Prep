@@ -504,7 +504,9 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                                 {f.name}
                               </Link>
                             }
-                            detail={f.email ?? roleWord(f.role)}
+                            detail={
+                              f.email && !f.name.includes(f.email) ? f.email : roleWord(f.role)
+                            }
                             end={
                               <UnlinkButton parent={student ? f : p} student={student ? p : f} />
                             }

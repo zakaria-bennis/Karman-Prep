@@ -12,7 +12,7 @@ import {
 import { questionOf } from "@/lib/chat/extras";
 import { questionText } from "@/lib/chat/shared";
 import { openPictures } from "@/lib/chat/pictures";
-import { adb, count, fullName, rows } from "./db";
+import { adb, count, namesApart, rows } from "./db";
 
 export interface HeldMessage {
   kind: "chat" | "dm";
@@ -85,7 +85,7 @@ export async function loadHeld(kept: boolean, q?: string): Promise<HeldMessage[]
       : [],
     openPictures([...chat, ...dm]),
   ]);
-  const name = new Map(users.map((u) => [u.id, fullName(u)]));
+  const name = namesApart(users);
   const sender = (id: string) => ({
     id,
     name: name.get(id) ?? "Someone",

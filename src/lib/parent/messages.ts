@@ -6,6 +6,7 @@ import "server-only";
  * admin (requireAdmin). Parents never see question ids or answers: practice is read only as
  * counts for the week glance under each tutor note.
  */
+import { calledIn } from "@/lib/admin/portal/apart";
 import { loadPracticeActivity } from "@/lib/progress-glance/server";
 import { untypedAdmin, type UntypedAdmin } from "@/lib/school/db";
 import { DEFAULT_DAILY_EMAIL_TIME } from "./daily-email-schedule";
@@ -303,7 +304,7 @@ export async function listFamilies(): Promise<FamilySummary[]> {
     return [];
   }
   const byFamily = new Map<string, FamilySummary>();
-  for (const r of (data ?? []) as {
+  const rows = (data ?? []) as {
     parent_user_id: string;
     student_user_id: string;
     author_role: "parent" | "staff";
@@ -313,15 +314,19 @@ export async function listFamilies(): Promise<FamilySummary[]> {
     created_at: string;
     parent: One<U>;
     student: One<U>;
-  }[]) {
+  }[];
+  const who = (id: string, u: U | null) => ({ id, name: nameOf(u), email: u?.email });
+  const parentOf = calledIn(rows, (r) => who(r.parent_user_id, pick(r.parent)));
+  const studentOf = calledIn(rows, (r) => who(r.student_user_id, pick(r.student)));
+  for (const r of rows) {
     const key = `${r.parent_user_id}:${r.student_user_id}`;
     let f = byFamily.get(key);
     if (!f) {
       f = {
         parentUserId: r.parent_user_id,
         studentUserId: r.student_user_id,
-        parentName: nameOf(pick(r.parent)),
-        studentName: nameOf(pick(r.student)),
+        parentName: parentOf(r),
+        studentName: studentOf(r),
         open: 0,
         lastAt: r.created_at,
         lastFrom: r.author_role,

@@ -2,7 +2,7 @@ import "server-only";
 /* The guarantee starts an admin may set or put in place of a voided one, and the students waiting for
  * one (migration 20261208230000_guarantee_starts.sql). */
 import { PLACEMENT_FORM } from "@/lib/exams/placement";
-import { adb, fullName, rows } from "./db";
+import { adb, fullName, namesApart, rows } from "./db";
 
 export interface StartChoice {
   source: "placement" | "report";
@@ -145,6 +145,7 @@ export async function loadStartsToSet(): Promise<StartToSet[] | null> {
       db.from("seat_reservations").select("id, student_first_name").in("id", part)
     ),
   ]);
+  const names = namesApart(users);
   return list.map((x, i) => {
     const u = users.find((v) => v.clerk_id === x.student_clerk_id);
     const seat = seats.find((v) => v.id === x.reservation_id);
@@ -152,7 +153,7 @@ export async function loadStartsToSet(): Promise<StartToSet[] | null> {
       userId: u?.id ?? null,
       clerkId: x.student_clerk_id,
       seatId: x.student_clerk_id ? null : x.reservation_id,
-      name: u ? fullName(u) : (seat?.student_first_name ?? "A student"),
+      name: u ? (names.get(u.id) ?? fullName(u)) : (seat?.student_first_name ?? "A student"),
       why: x.why,
       since: x.since,
       choices: choices[i],

@@ -7,7 +7,7 @@ import { LIVE_SUBSCRIPTION_STATUSES } from "@/lib/billing/subscription-pick";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { PRO_PLAN } from "@/lib/marketing/offer";
 import { stripeDashboardUrl, stripeTestMode } from "../stripe-link";
-import { adb, fullName } from "./db";
+import { adb, fullName, namesApart } from "./db";
 import { must, peopleBy } from "./needs-read";
 import type { Need } from "./needs-types";
 import {
@@ -133,6 +133,7 @@ export async function payments(): Promise<Need[]> {
     ),
     peopleBy("clerk_id", unique(list.map(({ a }) => studentIn(a)))),
   ]);
+  const names = namesApart([...byEmail, ...byClerk.values()]);
   return list.map(({ a, unsent: buyer }): Need => {
     const typed = emailIn(a.lines);
     const person =
@@ -149,7 +150,7 @@ export async function payments(): Promise<Need[]> {
     return {
       kind: "payment",
       id: `payment:${a.id}`,
-      title: name ?? (act ? "A payment to settle" : "A payment failed"),
+      title: names.get(person?.id ?? "") ?? (act ? "A payment to settle" : "A payment failed"),
       detail: buyer ? `Email not sent: ${detail}` : capital(detail),
       at: a.at,
       late: true,

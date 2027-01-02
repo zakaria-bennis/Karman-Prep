@@ -12,6 +12,9 @@ const m = vi.hoisted(() => ({
   tutor: vi.fn(),
   out: vi.fn(),
   unlink: vi.fn(),
+  link: vi.fn(),
+  retake: vi.fn(),
+  away: vi.fn(),
   comp: vi.fn(),
   term: vi.fn(),
   start: vi.fn(),
@@ -21,11 +24,12 @@ vi.mock("../../impersonation-actions", () => ({ actionImpersonateUser: vi.fn() }
 vi.mock("../actions", () => ({
   addNote: m.note,
   assignTutor: m.tutor,
-  giveRetake: vi.fn(),
-  linkFamily: vi.fn(),
+  giveRetake: m.retake,
+  linkFamily: m.link,
   placeInClass: m.place,
   setRole: m.role,
   takeOutOfClass: m.out,
+  takeTutorAway: m.away,
   unlinkFamily: m.unlink,
 }));
 vi.mock("../plan-actions", () => ({
@@ -37,6 +41,7 @@ vi.mock("../start-actions", () => ({ actionSetStart: m.start, actionVoidStart: m
 import { sayYes } from "../../_portal/__tests__/say-yes";
 import {
   ClassControls,
+  FamilyControls,
   MoreControls,
   NoteForm,
   PlanControls,
@@ -247,3 +252,37 @@ it.each([
     await waitFor(() => expect(window.sessionStorage.length).toBe(0));
   }
 );
+
+it("gives a retake only after it was asked, with the name and how many wait", async () => {
+  render(<MoreControls userId="u" name="Maya Reed" role="student" student retakes={2} />);
+  press("Give a diagnostic retake");
+  await screen.findByText("2 are waiting already. You cannot take it back.");
+  expect(m.retake).not.toHaveBeenCalled();
+  await sayYes("Give Maya Reed one more diagnostic retake?", "Give the retake");
+  await waitFor(() => expect(m.retake).toHaveBeenCalledWith({ userId: "u" }));
+});
+
+it("links a parent only after it was asked, with both names", async () => {
+  m.link.mockResolvedValueOnce({
+    ok: false,
+    error: "Nobody was linked yet.",
+    ask: { id: "p", parent: "Ana Reed", student: "Maya Reed" },
+  });
+  render(<FamilyControls userId="u" other="parent" />);
+  fireEvent.change(screen.getByLabelText("Link a parent by email"), {
+    target: { value: "ana@example.com" },
+  });
+  press("Link");
+  await sayYes("Link Ana Reed to Maya Reed?", "Link them");
+  await waitFor(() =>
+    expect(m.link).toHaveBeenLastCalledWith({ userId: "u", email: "ana@example.com", told: "p" })
+  );
+});
+
+it("takes a tutor away after it was asked, with no other tutor to give", async () => {
+  const theo = { id: "t", name: "Theo Park" };
+  render(<TutorControls userId="u" name="Maya Reed" current={theo} tutors={[]} />);
+  press("Take away");
+  await sayYes("Take Theo Park away from Maya Reed?", "Take the tutor away");
+  await waitFor(() => expect(m.away).toHaveBeenCalledWith({ userId: "u", tutorId: "t" }));
+});

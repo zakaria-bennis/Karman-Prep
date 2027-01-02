@@ -5,7 +5,7 @@ import DidntLoad from "@/app/dashboard/student/_portal/DidntLoad";
 import { flagReasonLabel, listOpenFlags } from "@/lib/admin/bank";
 import { loadReports } from "@/lib/admin/portal/bank";
 import { loadDealtWith } from "@/lib/admin/portal/reports";
-import { adb, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, fullName, namesApart, rows } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { readByIds } from "@/lib/db/read-all";
 import { First } from "../../_portal/First";
@@ -29,15 +29,13 @@ export default async function ReportsPage() {
   ]);
   const now = Date.now();
   const told = [...new Set((reports ?? []).flatMap((r) => (r.who ? [r.who] : [])))];
-  const names = new Map(
-    (
-      await readByIds(told, (some) =>
-        rows<{ clerk_id: string } & Parameters<typeof fullName>[0]>(
-          adb().from("users").select("clerk_id, first_name, last_name, email").in("clerk_id", some)
-        )
-      )
-    ).map((u) => [u.clerk_id, fullName(u)])
+  const people = await readByIds(told, (some) =>
+    rows<{ id: string; clerk_id: string } & Parameters<typeof fullName>[0]>(
+      adb().from("users").select("id, clerk_id, first_name, last_name, email").in("clerk_id", some)
+    )
   );
+  const apart = namesApart(people);
+  const names = new Map(people.map((u) => [u.clerk_id, apart.get(u.id)]));
   const of = (kind: "student" | "generated") =>
     (reports ?? [])
       .filter((r) => r.kind === kind)

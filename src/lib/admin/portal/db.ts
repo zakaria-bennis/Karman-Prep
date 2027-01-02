@@ -8,7 +8,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isErased } from "@/lib/account/erased";
 import { createAdminClient } from "@/lib/supabase/server";
-import { tellApart } from "./apart";
+import { toldApart } from "./apart";
 
 export type Row = Record<string, unknown>;
 
@@ -50,9 +50,5 @@ export function fullName(
 }
 
 /** What each of these people is called on one page, by their id, however many of its lists they are in. */
-export function namesApart(people: Iterable<Parameters<typeof fullName>[0] & { id: string }>) {
-  const each = new Map([...people].map((p) => [p.id, p]));
-  const named = [...each.values()].map((p) => ({ id: p.id, name: fullName(p), email: p.email }));
-  const told = tellApart(named, (p) => (typeof p.email === "string" ? p.email : null));
-  return new Map(told.map((p) => [p.id, p.name]));
-}
+export const namesApart = (people: Iterable<Parameters<typeof fullName>[0] & { id: string }>) =>
+  toldApart([...people].map((p) => ({ id: p.id, name: fullName(p), email: p.email })));

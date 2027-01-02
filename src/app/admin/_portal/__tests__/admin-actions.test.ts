@@ -59,6 +59,7 @@ vi.mock("@/lib/admin/portal/db", async () => {
       return Array.isArray(r.data) ? r.data : [];
     },
     fullName: (u: { first_name?: string | null } | null) => u?.first_name ?? "Someone",
+    namesApart: () => new Map(),
   };
 });
 vi.mock("@/lib/admin/money/snapshot", () => ({

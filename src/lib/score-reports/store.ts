@@ -383,6 +383,7 @@ export interface ReportForAdmin extends ReportForStudent {
   studentClerkId: string | null;
   reservationId: string | null;
   studentName: string | null;
+  studentEmail: string | null;
   readName: string | null;
   fileName: string;
   verdict: Verdict | null;
@@ -421,7 +422,7 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
   const seatIds = [...new Set(rows.map((r) => r.reservation_id).filter(Boolean))] as string[];
   const [users, seats, links] = await Promise.all([
     clerkIds.length
-      ? db().from("users").select("clerk_id, first_name, last_name").in("clerk_id", clerkIds)
+      ? db().from("users").select("clerk_id, first_name, last_name, email").in("clerk_id", clerkIds)
       : { data: [] },
     seatIds.length
       ? db().from("seat_reservations").select("id, student_first_name").in("id", seatIds)
@@ -435,14 +436,18 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
           )
       : { data: [] },
   ]);
-  const nameOf = new Map(
+  const byClerk = new Map(
     (
       (users.data ?? []) as {
         clerk_id: string;
         first_name: string | null;
         last_name: string | null;
+        email: string | null;
       }[]
-    ).map((u) => [u.clerk_id, [u.first_name, u.last_name].filter(Boolean).join(" ") || null])
+    ).map((u) => [
+      u.clerk_id,
+      { name: [u.first_name, u.last_name].filter(Boolean).join(" ") || null, email: u.email },
+    ])
   );
   const seatName = new Map(
     ((seats.data ?? []) as { id: string; student_first_name: string | null }[]).map((s) => [
@@ -464,8 +469,9 @@ export async function adminReports(): Promise<ReportForAdmin[]> {
         studentClerkId: r.student_clerk_id,
         reservationId: r.reservation_id,
         studentName:
-          (r.student_clerk_id ? nameOf.get(r.student_clerk_id) : null) ??
+          (r.student_clerk_id ? byClerk.get(r.student_clerk_id)?.name : null) ??
           (r.reservation_id ? (seatName.get(r.reservation_id) ?? null) : null),
+        studentEmail: byClerk.get(r.student_clerk_id ?? "")?.email ?? null,
         readName: r.read_name,
         fileName: r.file_name,
         verdict: r.verdict,

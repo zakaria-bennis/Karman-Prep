@@ -6,7 +6,7 @@ import { guaranteeFor, type GuaranteeStatus } from "@/lib/parent/guarantee";
 import { loadScoredExams } from "@/lib/portal/exam-scores";
 import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
-import { adb, fullName, rows } from "./db";
+import { adb, fullName, namesApart, rows } from "./db";
 import { loadOfficialStarts, startStanding, type StartState } from "@/lib/guarantee/official-start";
 
 export interface Guaranteed {
@@ -68,6 +68,7 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
       async (some) => [...(await lateBuyers(db, some))]
     ).then((all) => new Set(all)),
   ]);
+  const names = namesApart(users);
   const seen = new Set<string>();
   const out: Guaranteed[] = [];
   for (const g of grants) {
@@ -76,7 +77,7 @@ export async function loadGuaranteed(): Promise<Guaranteed[]> {
     seen.add(u.id);
     out.push({
       id: u.id,
-      name: fullName(u),
+      name: names.get(u.id) ?? fullName(u),
       plan:
         g.plan_id === "cohort"
           ? "Cohort"

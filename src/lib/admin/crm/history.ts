@@ -63,6 +63,9 @@ const ON_ACCOUNT: Record<string, RegExp | null> = {
   "placed in class": /^(Placed in|Left) a cohort$/,
   "taken out of class": /^Left a cohort$/,
   "tutor given": null,
+  "tutor taken away": null,
+  "family linked": /^Linked to /,
+  "family unlinked": null,
   "retake given": null,
 };
 /** The line is written just after the act; the two clocks may differ a little. */
@@ -142,7 +145,9 @@ const NOT_THEIRS: ReadonlySet<EventKind> = new Set([
 
 /** When they last did something themselves; null when nothing shows it. */
 export function lastSeen(events: readonly CrmEvent[], now: number): string | null {
-  const theirs = events.filter((e) => !NOT_THEIRS.has(e.kind) && Date.parse(e.at) <= now);
+  const theirs = events.filter(
+    (e) => !e.byOthers && !NOT_THEIRS.has(e.kind) && Date.parse(e.at) <= now
+  );
   return theirs.reduce<string | null>(
     (last, e) => (!last || Date.parse(e.at) > Date.parse(last) ? e.at : last),
     null

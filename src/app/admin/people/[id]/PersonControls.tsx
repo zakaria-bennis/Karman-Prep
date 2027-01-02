@@ -18,6 +18,7 @@ import {
   takeOutOfClass,
   takeTutorAway,
   unlinkFamily,
+  type LinkAsk,
 } from "../actions";
 import { placing, takingOut } from "../../cohorts/placing";
 import { actionChangePlan, actionCompPlan, actionEndComp } from "../plan-actions";
@@ -335,19 +336,32 @@ export function TutorControls({
 }
 
 export function FamilyControls({ userId, other }: { userId: string; other: "parent" | "student" }) {
-  const { run, pending, said } = useAction();
+  const { run, pending, said, clear } = useAction();
+  const { sure, sheet } = useSure();
   const [email, setEmail] = useState("");
+  /** `told`: the person he was asked about. Nobody is linked before that. */
+  const link = (told?: string) =>
+    run(
+      () => linkFamily({ userId, email, told }),
+      async (r) => {
+        if (r.ok) return setEmail("");
+        const { ask } = r as { ask?: LinkAsk };
+        if (!ask) return;
+        clear();
+        const yes = await sure({
+          title: `Link ${ask.parent} to ${ask.student}?`,
+          say: `${ask.parent} gets to see ${ask.student}'s work and scores.`,
+          yes: "Link them",
+        });
+        if (yes) link(ask.id);
+      }
+    );
   return (
     <form
       className={ui.actions}
       onSubmit={(e) => {
         e.preventDefault();
-        run(
-          () => linkFamily({ userId, email }),
-          (r) => {
-            if (r.ok) setEmail("");
-          }
-        );
+        link();
       }}
     >
       <input
@@ -362,6 +376,7 @@ export function FamilyControls({ userId, other }: { userId: string; other: "pare
       <button className={ui.btn} data-kind="small" disabled={pending || !email}>
         Link
       </button>
+      {sheet}
       <Toast said={said} />
     </form>
   );
@@ -506,7 +521,14 @@ export function MoreControls({
             className={ui.btn}
             data-kind="small"
             disabled={pending}
-            onClick={() => run(() => giveRetake({ userId }))}
+            onClick={async () => {
+              const yes = await sure({
+                title: `Give ${name} one more diagnostic retake?`,
+                say: `${retakes > 0 ? `${retakes} ${retakes === 1 ? "is" : "are"} waiting already. ` : ""}You cannot take it back.`,
+                yes: "Give the retake",
+              });
+              if (yes) run(() => giveRetake({ userId }));
+            }}
           >
             Give a diagnostic retake
           </button>

@@ -153,46 +153,70 @@ const linkSchema = z.object({
   userId: uuid,
   /** The other person, found by email. */
   email: z.string().trim().toLowerCase().email("Type the other person's email."),
+  /** Who he was told that is, by users.id. Without it nobody is linked: he is asked first. */
+  told: uuid.optional(),
 });
 
-/** Links a parent and a student. Works from either one's page. */
-export async function linkFamily(input: unknown): Promise<PersonActionResult> {
-  return run(linkSchema, input, async ({ userId, email }: z.infer<typeof linkSchema>, admin) => {
-    const db = adb();
-    const [{ data: me }, { data: other }] = await Promise.all([
-      db.from("users").select("id, role, email, clerk_id").eq("id", userId).maybeSingle(),
-      db
-        .from("users")
-        .select("id, role, first_name, clerk_id")
-        .ilike("email", exactly(email))
-        .maybeSingle(),
-    ]);
-    if (!me) throw new Refused("That person was not found.");
-    if (!other) throw new Refused("Nobody has an account with that email yet.");
-    const pair =
-      me.role === "parent" && other.role === "student"
-        ? { parent_user_id: me.id, student_user_id: other.id }
-        : me.role === "student" && other.role === "parent"
-          ? { parent_user_id: other.id, student_user_id: me.id }
-          : null;
-    if (!pair) throw new Refused("A link joins one parent and one student.");
-    // a parent reads a child's work from here on: both are who their email says
-    for (const [who, address] of [
-      [other.clerk_id, email],
-      [me.clerk_id, me.email],
-    ] as const)
-      if (!(await provenEmail(who, address))) throw new Refused(notProven(address));
-    const { error } = await db.from("parent_student_links").insert(pair);
-    if (error && error.code !== "23505") throw new Error(error.message);
-    if (error) return "Already linked.";
-    await logAbout(
-      admin,
-      "family linked",
-      [pair.parent_user_id, pair.student_user_id],
-      (parent, student) => `Linked ${parent} as a parent of ${student}`
-    );
-    return "Linked.";
-  });
+/** Who a link would join, for the question. */
+export interface LinkAsk {
+  id: string;
+  parent: string;
+  student: string;
+}
+
+/** What the two are called, told apart when they share a name. */
+const pairNames = (a: Row, b: Row) => {
+  const names = namesApart([a, b] as Array<{ id: string }>);
+  return (who: unknown) => names.get(String(who)) ?? "Someone";
+};
+const WHO = "id, role, first_name, last_name, email, clerk_id";
+
+/** Links a parent and a student. Works from either one's page. The first press only answers with `ask`: who it is. */
+export async function linkFamily(input: unknown): Promise<PersonActionResult & { ask?: LinkAsk }> {
+  let ask: LinkAsk | undefined;
+  const r = await run(
+    linkSchema,
+    input,
+    async ({ userId, email, told }: z.infer<typeof linkSchema>, admin) => {
+      const db = adb();
+      const [{ data: me }, { data: other }] = await Promise.all([
+        db.from("users").select(WHO).eq("id", userId).maybeSingle(),
+        db.from("users").select(WHO).ilike("email", exactly(email)).maybeSingle(),
+      ]);
+      if (!me) throw new Refused("That person was not found.");
+      if (!other) throw new Refused("Nobody has an account with that email yet.");
+      const pair =
+        me.role === "parent" && other.role === "student"
+          ? { parent_user_id: me.id, student_user_id: other.id }
+          : me.role === "student" && other.role === "parent"
+            ? { parent_user_id: other.id, student_user_id: me.id }
+            : null;
+      if (!pair) throw new Refused("A link joins one parent and one student.");
+      // a parent reads a child's work from here on: both are who their email says
+      for (const [who, address] of [
+        [other.clerk_id, email],
+        [me.clerk_id, me.email],
+      ] as const)
+        if (!(await provenEmail(who, address))) throw new Refused(notProven(address));
+      const called = pairNames(me, other);
+      const [parent, student] = [called(pair.parent_user_id), called(pair.student_user_id)];
+      if (told !== other.id) {
+        ask = { id: String(other.id), parent, student };
+        throw new Refused("Nobody was linked yet.");
+      }
+      const { error } = await db.from("parent_student_links").insert(pair);
+      if (error && error.code !== "23505") throw new Error(error.message);
+      if (error) return `${parent} is linked to ${student} already.`;
+      await logAbout(
+        admin,
+        "family linked",
+        [pair.parent_user_id, pair.student_user_id],
+        (parent, student) => `Linked ${parent} as a parent of ${student}`
+      );
+      return `${parent} is linked to ${student}.`;
+    }
+  );
+  return ask ? { ...r, ask } : r;
 }
 
 const unlinkSchema = z.object({ parentId: uuid, studentId: uuid });
@@ -209,6 +233,8 @@ export async function unlinkFamily(input: unknown): Promise<PersonActionResult> 
         .eq("student_user_id", studentId)
         .select("parent_user_id");
       if (error) throw new Error(error.message);
+      const both = await adb().from("users").select(WHO).in("id", [parentId, studentId]);
+      const called = namesApart((both.data ?? []) as Array<{ id: string }>);
       if (data?.length)
         await logAbout(
           admin,
@@ -216,7 +242,7 @@ export async function unlinkFamily(input: unknown): Promise<PersonActionResult> 
           [parentId, studentId],
           (parent, student) => `Unlinked ${parent} from ${student}`
         );
-      return "Unlinked.";
+      return `${called.get(parentId) ?? "The parent"} is not linked to ${called.get(studentId) ?? "the student"} any more.`;
     }
   );
 }
@@ -305,7 +331,8 @@ async function stillLearns(userId: string): Promise<string | null> {
   ]);
   const failed = classes.error ?? teacher.error;
   if (failed) throw new Error(failed.message);
-  const open = ((classes.data ?? []) as Array<{ name: string }>)
+  type Sat = { name: string } & Parameters<typeof cohortEnded>[0];
+  const open = ((classes.data ?? []) as Sat[])
     .filter((c) => !cohortEnded(c, centralDay()))
     .map((c) => c.name);
   const said = [

@@ -13,7 +13,7 @@ import { didSince } from "./activity";
 import { answersPerDay } from "./answers-per-day";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { endOfCentralDay } from "@/lib/dates/test-day";
-import { adb, DAY, fullName, rows } from "./db";
+import { adb, DAY, fullName, namesApart, rows } from "./db";
 import { leadWords } from "./today";
 
 export const DAYS_BACK = 14;
@@ -177,6 +177,8 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
   // a made-up student's sessions are no business; one whose name could not be read stays
   const taught = (booked ?? []).filter((b) => isReal(people.get(b.student_id)?.clerk_id ?? null));
 
+  const names = namesApart([...people.values(), ...[...joined.values()].flatMap((d) => d.rows)]);
+  const called = (u: Person | undefined) => names.get(u?.id ?? "") ?? fullName(u);
   const items: DayItem[] = [
     ...charges.map((c): DayItem => {
       const u = people.get(c.userId);
@@ -184,7 +186,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       return {
         at: new Date(c.at).toISOString(),
         kind: "money",
-        title: u ? fullName(u) : "Someone",
+        title: called(u),
         detail: KIND[c.kind] ? `${plan}, ${KIND[c.kind]}` : plan,
         worth: c.amount,
         charge: c.kind,
@@ -207,7 +209,7 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
         (u): DayItem => ({
           at: u.created_at,
           kind: "person",
-          title: fullName(u),
+          title: called(u),
           detail: `New ${u.role.replace("_", " ")}`,
           href: `/admin/people/${u.id}`,
         })
@@ -227,8 +229,8 @@ export async function loadDays(now = Date.now()): Promise<AdminDay[]> {
       (b): DayItem => ({
         at: b.scheduled_start,
         kind: "session",
-        title: fullName(people.get(b.student_id)),
-        detail: b.tutor_id ? `Session with ${fullName(people.get(b.tutor_id))}` : "Session",
+        title: called(people.get(b.student_id)),
+        detail: b.tutor_id ? `Session with ${called(people.get(b.tutor_id))}` : "Session",
         href: `/admin/people/${b.student_id}`,
       })
     ),

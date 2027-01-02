@@ -10,6 +10,7 @@ import { z } from "zod";
 import { settleSession } from "@/lib/attendance/decide";
 import { keepWhereItIs, moveAsAsked } from "@/lib/bookings/move-asks";
 import { AdminRequiredError, requireAdmin, type AdminUser } from "@/lib/auth/admin-guard";
+import { calledIn, ofProClaim } from "@/lib/admin/portal/apart";
 import { SETTLED, logAdmin, unsettle } from "@/lib/admin/portal/activity";
 import { adminClaims } from "@/lib/pro-guarantee/store";
 import { actionReviewReport } from "@/lib/score-reports/actions";
@@ -272,11 +273,12 @@ export async function proClaimToDecide(raw: unknown): Promise<ProClaimToDecide |
   if (!v.success) return null;
   try {
     await requireAdmin();
-    const claim = (await adminClaims()).find((c) => c.id === v.data.claimId);
+    const claims = await adminClaims();
+    const claim = claims.find((c) => c.id === v.data.claimId);
     if (!claim || claim.status !== "submitted") return null;
     return {
       id: claim.id,
-      who: claim.studentName ?? claim.email ?? "this student",
+      who: calledIn(claims, ofProClaim)(claim),
     };
   } catch (err) {
     if (!(err instanceof AdminRequiredError)) console.error("[admin] claim:", err);

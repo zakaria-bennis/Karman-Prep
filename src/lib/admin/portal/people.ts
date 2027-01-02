@@ -29,7 +29,7 @@ import { examDays, predictionOf, type ScoredExam } from "@/lib/portal/predicted"
 import { whyGiven } from "./act-log";
 import { tellApart } from "./apart";
 import { listClasses } from "./classes";
-import { adb, fullName, rows, type Row } from "./db";
+import { adb, fullName, namesApart, rows, type Row } from "./db";
 import { openSchoolRoles, schoolStaff, schoolWord } from "./school-staff";
 import {
   loadOfficialStart,
@@ -481,6 +481,8 @@ export async function loadPerson(id: string): Promise<Person | null> {
         .in("id", [...new Set(otherIds)])
     ))
       others.set(o.id, o);
+  const names = namesApart(others.values());
+  const called = (who: string) => names.get(who) ?? "Someone";
 
   return {
     id,
@@ -529,7 +531,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
       const other = others.get(l.parent_user_id === id ? l.student_user_id : l.parent_user_id);
       return {
         id: other?.id ?? "",
-        name: fullName(other),
+        name: other ? called(other.id) : "Someone",
         role: other?.role ?? "",
         email: other?.email ?? null,
       };
@@ -544,7 +546,7 @@ export async function loadPerson(id: string): Promise<Person | null> {
     tutor: assignment[0]
       ? {
           id: assignment[0].tutor_user_id,
-          name: fullName(others.get(assignment[0].tutor_user_id)),
+          name: called(assignment[0].tutor_user_id),
         }
       : null,
     sessions: sessions.map((s) => ({
@@ -557,11 +559,11 @@ export async function loadPerson(id: string): Promise<Person | null> {
       id: n.id,
       body: n.body,
       at: n.created_at,
-      author: n.author_user_id ? fullName(others.get(n.author_user_id)) : "Admin",
+      author: n.author_user_id ? called(n.author_user_id) : "Admin",
     })),
     students: taught.map((t) => ({
       id: t.student_user_id,
-      name: fullName(others.get(t.student_user_id)),
+      name: called(t.student_user_id),
     })),
     retakes: Number(u.diagnostic_retakes_remaining ?? 0),
     school: theirs ? { name: theirs.name, admin: theirs.admin, closed: !!theirs.closed_at } : null,

@@ -112,6 +112,8 @@ export async function waitingForTutor(): Promise<NoTutorYet[]> {
         since: g.created_at,
       });
   }
+  for (const [id, name] of namesApart([...byClerk.values(), ...byId.values()]))
+    if (found.has(id)) found.get(id)!.name = name;
   const ids = [...found.keys()];
   if (!ids.length) return [];
   const [assignments, bookings] = await Promise.all([

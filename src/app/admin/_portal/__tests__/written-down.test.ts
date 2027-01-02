@@ -401,9 +401,15 @@ describe("every act is written down once, and a log that fails leaves it done", 
 
   it("family linked", async () => {
     tia.role = "parent";
-    expect(await people.linkFamily({ userId: MAYA, email: "tia@example.com" })).toMatchObject({
-      message: "Linked.",
+    const link = (told?: string) =>
+      people.linkFamily({ userId: MAYA, email: "tia@example.com", told });
+    // the first press only asks, with both names
+    expect(await link()).toMatchObject({
+      ok: false,
+      ask: { id: TIA, parent: "Tia West", student: "Maya Reed" },
     });
+    expect(lines()).toEqual([]);
+    expect(await link(TIA)).toMatchObject({ message: "Tia West is linked to Maya Reed." });
     expect(lines()[0]).toMatchObject({
       action: "family linked",
       subject: `person:${TIA}:${MAYA}`,

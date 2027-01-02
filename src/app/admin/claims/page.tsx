@@ -4,6 +4,7 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { calledIn, ofClaim, ofProClaim, ofReport } from "@/lib/admin/portal/apart";
 import { adb, count } from "@/lib/admin/portal/db";
 import { adminPage } from "@/lib/admin/portal/guard";
 import { listClaimsForAdmin } from "@/lib/scholarship/queries";
@@ -88,6 +89,9 @@ export default async function ClaimsPage({
   const proWaiting = [...proClaims, ...(programClaims ?? [])].filter(
     (c) => c.status === "submitted"
   );
+  const claimOf = calledIn(claims, ofClaim);
+  const reportOf = calledIn(reports, ofReport);
+  const proOf = calledIn(proClaims, ofProClaim);
   const waiting = claims.filter((c) => c.status === "submitted");
 
   return (
@@ -145,7 +149,7 @@ export default async function ClaimsPage({
                   <Row
                     key={c.id}
                     href={`/admin/scholarship/${c.id}`}
-                    title={c.studentName}
+                    title={claimOf(c)}
                     detail={[
                       c.cohortName,
                       (c.extracted_total_score ?? c.declared_total_score)
@@ -179,10 +183,10 @@ export default async function ClaimsPage({
                   title={
                     r.link ? (
                       <a className={ui.link} href={r.link} target="_blank" rel="noreferrer">
-                        {r.studentName ?? r.readName ?? "A student"}
+                        {reportOf(r)}
                       </a>
                     ) : (
-                      (r.studentName ?? r.readName ?? "A student")
+                      reportOf(r)
                     )
                   }
                   detail={[
@@ -241,7 +245,7 @@ export default async function ClaimsPage({
                 return (
                   <Fragment key={c.id}>
                     <Row
-                      title={c.studentName ?? c.email ?? "A student"}
+                      title={proOf(c)}
                       detail={[
                         `${c.startScore} to ${c.finalScore} (target ${c.target ?? "none"})`,
                         c.finalScore === c.finalRead
@@ -263,7 +267,7 @@ export default async function ClaimsPage({
                       <li className={ui.rowUnder}>
                         <ProClaimDecision
                           id={c.id}
-                          who={c.studentName ?? c.email ?? "this student"}
+                          who={proOf(c)}
                           earlier={proRulesFor(c.startDay).earlier}
                           paid={c.paid && { ...c.paid, through: day(c.paid.through) }}
                         />

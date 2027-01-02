@@ -21,6 +21,7 @@ export const ONLY_KEPT = [
   "family linked",
   "family unlinked",
   "taken out of class",
+  "tutor taken away",
   "retake given",
   "plan given",
   "plan ended",
@@ -64,6 +65,9 @@ const LISTED: ReadonlySet<string> = new Set([
   "plan given",
   "plan ended",
   "taken out of class",
+  "tutor taken away",
+  "family linked",
+  "family unlinked",
 ] satisfies OnlyKept[]);
 const KEPT: ReadonlySet<string> = new Set(ONLY_KEPT);
 

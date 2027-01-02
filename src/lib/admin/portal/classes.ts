@@ -12,7 +12,7 @@ import { predictionOf, type ScoredExam } from "@/lib/portal/predicted";
 import { cohortEnded } from "@/lib/checkout/cohort-ended";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
 import { classLabels, tellApart } from "./apart";
-import { adb, fullName, rows } from "./db";
+import { adb, fullName, namesApart, rows } from "./db";
 import { schoolStaff } from "./school-staff";
 import { madeUp, workshopsJoined } from "@/lib/guarantee/make-up";
 import { lateBuyers } from "@/lib/guarantee/late-buyers";
@@ -122,17 +122,15 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
   const tutorIds = [
     ...new Set(classes.map((c) => c.tutor_user_id).filter((x): x is string => !!x)),
   ];
-  const tutors = new Map(
-    (
-      await readByIds(tutorIds, (some) =>
-        rows<{
-          id: string;
-          first_name: string | null;
-          last_name: string | null;
-          email: string | null;
-        }>(db.from("users").select("id, first_name, last_name, email").in("id", some))
-      )
-    ).map((t) => [t.id, fullName(t)])
+  const tutors = namesApart(
+    await readByIds(tutorIds, (some) =>
+      rows<{
+        id: string;
+        first_name: string | null;
+        last_name: string | null;
+        email: string | null;
+      }>(db.from("users").select("id, first_name, last_name, email").in("id", some))
+    )
   );
   const list = classes.map((c) => {
     const mine = sessions.filter((s) => s.cohort_id === c.id && s.status !== "cancelled");
@@ -263,6 +261,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
   }
   const recorded = held.filter((s) => marked.has(s.id) || Array.isArray(s.zoom_attended_emails));
   const byId = new Map(users.map((u) => [u.id, u]));
+  const names = namesApart(users);
   const row = all.find((r) => r.id === id)!;
   return {
     row,
@@ -296,7 +295,7 @@ export async function loadClass(id: string, now = Date.now()): Promise<ClassDeta
       const predicted = predictionOf((u && scores.get(u.clerk_id)) ?? [], now).now;
       return {
         id: m.user_id,
-        name: fullName(u),
+        name: names.get(m.user_id) ?? fullName(u),
         email: u?.email ?? null,
         joinedAt: m.joined_at,
         predicted,

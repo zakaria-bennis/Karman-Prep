@@ -378,7 +378,12 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
           ev.push({ at: seat.joinedAt, kind: "school", title: `Got a seat at ${school.name}` });
         }
         if (seat.removedAt) {
-          ev.push({ at: seat.removedAt, kind: "school", title: `Seat at ${school.name} removed` });
+          ev.push({
+            at: seat.removedAt,
+            kind: "school",
+            title: `Seat at ${school.name} removed`,
+            byOthers: true,
+          });
         }
         c.links.push({ label: `${school.name} (school)`, href: "/admin/schools" });
       }
@@ -387,7 +392,12 @@ export function buildContacts(raw: CrmRaw, now: Date): Contact[] {
         if (!school) continue;
         schoolStatuses.push(school.standing);
         if (m.createdAt) {
-          ev.push({ at: m.createdAt, kind: "school", title: `Joined ${school.name} as ${m.role}` });
+          ev.push({
+            at: m.createdAt,
+            kind: "school",
+            title: `Joined ${school.name} as ${m.role}`,
+            ...(m.role === "admin" && { byOthers: true as const }),
+          });
         }
         c.links.push({ label: `${school.name} (school)`, href: "/admin/schools" });
         pay.push({
@@ -583,8 +593,11 @@ function addGrant(g: GrantInfo, ev: CrmEvent[], pay: CrmPayment[]) {
     at: g.startsAt,
     kind: g.source === "purchase" ? "purchase" : "school",
     title: (GRANT_TITLE[g.source] ?? GRANT_TITLE.admin)(plan),
+    // a plan from a school or a code follows from a join, which is its own line
+    ...(g.source !== "purchase" && { byOthers: true as const }),
   });
-  if (g.revokedAt) ev.push({ at: g.revokedAt, kind: "purchase", title: `${plan} withdrawn` });
+  if (g.revokedAt)
+    ev.push({ at: g.revokedAt, kind: "purchase", title: `${plan} withdrawn`, byOthers: true });
   if (g.source !== "purchase") return;
   pay.push({
     at: g.startsAt,

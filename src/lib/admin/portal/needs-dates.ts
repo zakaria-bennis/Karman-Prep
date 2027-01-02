@@ -8,7 +8,7 @@ import { CALL_BACK, SCHOOL_CALL_SOURCE } from "@/lib/marketing/school-call";
 import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { between } from "@/lib/portal/progress";
 import { SOON_DAYS } from "@/lib/school/ending";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 import { day, facts, must, peopleBy, type Person } from "./needs-read";
 import type { Need } from "./needs-types";
 
@@ -132,6 +132,7 @@ export async function followUps(now: number): Promise<Need[]> {
       )
     ),
   ]);
+  const names = namesApart([...byId.values(), ...byEmail]);
   return due.flatMap((t): Need[] => {
     const asked = leads.filter((l) => l.email === t.contact_key);
     if (t.title.startsWith(CALL_BACK) && asked.some((l) => l.source === SCHOOL_CALL_SOURCE))
@@ -145,7 +146,7 @@ export async function followUps(now: number): Promise<Need[]> {
       {
         kind: "task",
         id: `task:${t.id}`,
-        title: user ? fullName(user) : (lead?.name ?? t.contact_key),
+        title: user ? (names.get(user.id) ?? fullName(user)) : (lead?.name ?? t.contact_key),
         detail: t.title,
         at: `${t.due_on}T12:00:00.000Z`,
         late,

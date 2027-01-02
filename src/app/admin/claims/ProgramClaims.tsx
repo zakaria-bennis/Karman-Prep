@@ -1,6 +1,7 @@
 // The Cohort's and Private's guarantee claims, under Pro's (/admin/claims?tab=pro): each with what was counted
 // when it was sent, and the decision under it.
 import { Fragment } from "react";
+import { calledIn, ofProgramClaim } from "@/lib/admin/portal/apart";
 import { monthsInWords } from "@/lib/marketing/number-words";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import { CHOICES } from "@/lib/guarantee/claim-rules";
@@ -18,9 +19,8 @@ const STAGE: Record<GuaranteeClaimForAdmin["status"], [string, Tone]> = {
 
 const MONTHS = `${monthsInWords(GUARANTEE.highStartProMonths)} of Pro`;
 
-const nameOf = (c: GuaranteeClaimForAdmin) => c.studentName ?? c.email ?? "A student";
-
 export default function ProgramClaims({ claims }: { claims: GuaranteeClaimForAdmin[] | null }) {
+  const nameOf = calledIn(claims ?? [], ofProgramClaim);
   return (
     <Pane title="Cohort and Private guarantee claims">
       <p className={ui.note}>

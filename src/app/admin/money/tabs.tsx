@@ -7,7 +7,7 @@ import { isRenewingPlan, paymentFor } from "@/lib/admin/money/economics";
 import { PLAN_LABEL } from "@/lib/admin/plans";
 import { termLabel } from "@/lib/integrations/stripe/prices";
 import { readAllCounted, readByIds } from "@/lib/db/read-all";
-import { adb, DAY, fullName, rows } from "@/lib/admin/portal/db";
+import { adb, DAY, fullName, namesApart, rows } from "@/lib/admin/portal/db";
 import { alertKind } from "@/lib/admin/portal/today";
 import { First } from "../_portal/First";
 import {
@@ -35,14 +35,20 @@ type U = {
   email: string | null;
 };
 
-async function namesByClerk(clerkIds: string[]): Promise<Map<string, U>> {
+/** Each person's page and what they are called there, two of one name told apart. */
+async function namesByClerk(
+  clerkIds: string[]
+): Promise<Map<string, { id: string; name: string }>> {
   const ids = [...new Set(clerkIds)].filter(Boolean);
   const found = await readByIds(ids, (some) =>
     rows<U>(
       adb().from("users").select("id, clerk_id, first_name, last_name, email").in("clerk_id", some)
     )
   );
-  return new Map(found.map((u) => [u.clerk_id, u]));
+  const names = namesApart(found);
+  return new Map(
+    found.map((u) => [u.clerk_id, { id: u.id, name: names.get(u.id) ?? fullName(u) }])
+  );
 }
 
 const planWord = (id: string) => PLAN_LABEL[id as keyof typeof PLAN_LABEL] ?? id;
@@ -114,7 +120,7 @@ export async function Ledger({ now }: { now: number }) {
                 <Row
                   key={i}
                   href={u ? `/admin/people/${u.id}` : undefined}
-                  title={u ? fullName(u) : "Someone"}
+                  title={u?.name ?? "Someone"}
                   detail={`${planWord(c.planId)}, ${KIND[c.kind] ?? c.kind}, ${day(new Date(c.at).toISOString())}`}
                   end={money(c.amount)}
                 />
@@ -240,7 +246,7 @@ export async function Due({ now }: { now: number }) {
                 <Row
                   key={i}
                   href={u ? `/admin/people/${u.id}` : undefined}
-                  title={s.name ?? (u ? fullName(u) : "Someone")}
+                  title={u?.name ?? s.name ?? "Someone"}
                   detail={`${planWord(s.planId)}, card failed`}
                   end={<Chip tone="bad">Late</Chip>}
                 />
@@ -262,7 +268,7 @@ export async function Due({ now }: { now: number }) {
                 <Row
                   key={i}
                   href={u ? `/admin/people/${u.id}` : undefined}
-                  title={u ? fullName(u) : "Someone"}
+                  title={u?.name ?? "Someone"}
                   detail={`${planWord(s.plan_id ?? "")}, ${termLabel(s.billing_term)}`}
                   end={
                     <>
@@ -292,7 +298,7 @@ export async function Due({ now }: { now: number }) {
                 <Row
                   key={i}
                   href={u ? `/admin/people/${u.id}` : undefined}
-                  title={u ? fullName(u) : "Someone"}
+                  title={u?.name ?? "Someone"}
                   detail={day(new Date(it.at).toISOString())}
                   end={money(INSTALLMENT)}
                 />

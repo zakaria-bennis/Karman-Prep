@@ -27,6 +27,7 @@ import { settledAt } from "./activity";
 import { beyondOf } from "./beyond";
 import { listClasses } from "./classes";
 import { doubtedAnswers } from "./ai";
+import { calledIn, ofClaim, ofProClaim, ofReport } from "./apart";
 import { adb, DAY } from "./db";
 import { inboxOf } from "./inbox";
 import { TZ, day, facts, must, readTriage, text } from "./needs-read";
@@ -202,12 +203,14 @@ const VERDICT: Record<string, string> = {
 };
 
 async function scholarship(): Promise<Need[]> {
-  return (await listClaimsForAdmin())
+  const claims = await listClaimsForAdmin();
+  const called = calledIn(claims, ofClaim);
+  return claims
     .filter((c) => c.status === "submitted" || c.status === "approved")
     .map((c) => ({
       kind: "claim",
       id: `claim:${c.id}`,
-      title: c.studentName,
+      title: called(c),
       decided: c.status === "approved",
       detail:
         c.status === "approved"
@@ -229,12 +232,14 @@ async function scholarship(): Promise<Need[]> {
 }
 
 async function pro(): Promise<Need[]> {
-  return (await adminClaims())
+  const claims = await adminClaims();
+  const called = calledIn(claims, ofProClaim);
+  return claims
     .filter((c) => c.status === "submitted")
     .map((c) => ({
       kind: "pro",
       id: `pro:${c.id}`,
-      title: c.studentName ?? c.email ?? "A student",
+      title: called(c),
       detail: `${c.startScore} to ${c.finalScore}, under the target`,
       at: c.sentAt,
       claimId: c.id,
@@ -251,12 +256,14 @@ async function pro(): Promise<Need[]> {
 }
 
 async function scores(): Promise<Need[]> {
-  return (await adminReports())
+  const reports = await adminReports();
+  const called = calledIn(reports, ofReport);
+  return reports
     .filter((r) => !r.reviewVerdict)
     .map((r) => ({
       kind: "score",
       id: `score:${r.id}`,
-      title: r.studentName ?? r.readName ?? "A student",
+      title: called(r),
       detail: `${r.kind === "before" ? "Starting" : "Final"} score${r.total ? `, ${r.total}` : ", not read"}`,
       at: r.uploadedAt,
       reportId: r.id,

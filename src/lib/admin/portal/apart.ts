@@ -15,6 +15,58 @@ export function tellApart<T extends { name: string }>(
   });
 }
 
+type Called = { id: string | null; name: string; email?: unknown };
+
+/** What each of these people is called, by their id, however often one is among them: two of one name by their email. */
+export function toldApart(people: Iterable<Called>): Map<string, string> {
+  const each = new Map([...people].flatMap((p) => (p.id ? [[p.id, { ...p, id: p.id }]] : [])));
+  const told = tellApart([...each.values()], (p) => (typeof p.email === "string" ? p.email : null));
+  return new Map(told.map((p) => [p.id, p.name]));
+}
+
+/** What the person of each row is called among all of them. */
+export function calledIn<T>(rows: readonly T[], who: (row: T) => Called): (row: T) => string {
+  const told = toldApart(rows.map(who));
+  return (row) => {
+    const { id, name } = who(row);
+    return told.get(id ?? "") ?? name;
+  };
+}
+
+const A_STUDENT = "A student";
+type Claimed = { studentName: string | null; email: string | null };
+const claimant = (c: Claimed) => c.studentName ?? c.email ?? A_STUDENT;
+/** Who a row of each list is about, for calledIn. */
+export const ofClaim = (c: {
+  user_id: string;
+  studentName: string;
+  studentEmail: string | null;
+}) => ({
+  id: c.user_id,
+  name: c.studentName,
+  email: c.studentEmail,
+});
+export const ofProClaim = (c: Claimed & { studentClerkId: string }) => ({
+  id: c.studentClerkId,
+  name: claimant(c),
+  email: c.email,
+});
+export const ofProgramClaim = (c: Claimed & { studentId: string | null }) => ({
+  id: c.studentId,
+  name: claimant(c),
+  email: c.email,
+});
+export const ofReport = (r: {
+  studentClerkId: string | null;
+  studentName: string | null;
+  studentEmail: string | null;
+  readName: string | null;
+}) => ({
+  id: r.studentClerkId,
+  name: r.studentName ?? r.readName ?? A_STUDENT,
+  email: r.studentEmail,
+});
+
 type Told = {
   name: string;
   tutor: string | null;

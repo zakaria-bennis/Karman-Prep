@@ -269,6 +269,9 @@ describe("a contact's history", () => {
     const now = Date.parse("2026-12-31T00:00:00Z");
     expect(lastSeen(events, now)).toBe("2026-12-20T10:00:00Z");
     expect(lastSeen(events.slice(0, 1), now)).toBeNull();
+    // a plan he gave, or took away
+    const given = { at: "2026-12-29T10:00:00Z", kind: "school" as const, title: "Given Pro" };
+    expect(lastSeen([...events, { ...given, byOthers: true }], now)).toBe("2026-12-20T10:00:00Z");
   });
 
   it("holds every change of stage, owner and tag", async () => {
@@ -311,17 +314,22 @@ describe("a contact's history", () => {
       line("2026-12-22T10:00:01Z", "plan ended", "Ended the Pro given to Maya", MAYA),
       line("2026-12-23T10:00:00Z", "tutor given", "Gave Maya the tutor Tia", `${MAYA}:${TIA}`),
       line("2026-12-24T10:00:00Z", "role changed", "Changed the role of Tia", TIA),
+      line("2026-12-25T10:00:01Z", "family linked", "Linked Ana to Maya", `${ADMIN}:${MAYA}`),
+      line("2026-12-26T10:00:00Z", "family unlinked", "Unlinked Ana from Maya", `${ADMIN}:${MAYA}`),
     ];
     const was = (time: string, title: string) => ({ at: time, kind: "school" as const, title });
     const all = await historyOf({
       ids: [`u-${MAYA}`],
       events: [
+        { ...was("2026-12-25T10:00:00Z", "Linked to Ana"), kind: "family" as const },
         was("2026-12-22T10:00:00Z", "Pro withdrawn"),
         was("2026-12-21T10:00:00Z", "Given Pro free by an admin"),
         was("2026-11-21T10:00:00Z", "Given Pro free by an admin"),
       ],
     });
     expect(all.map((e) => [e.title, e.detail])).toEqual([
+      ["Unlinked Ana from Maya", "By Zak B"],
+      ["Linked Ana to Maya", "By Zak B"],
       ["Gave Maya the tutor Tia", "By Zak B"],
       ["Ended the Pro given to Maya", "By Zak B"],
       ["Gave Maya Pro.", "Why: A tester · By Zak B"],

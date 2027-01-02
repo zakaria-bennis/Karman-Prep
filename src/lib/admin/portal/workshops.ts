@@ -8,7 +8,7 @@ import { NOT_ERASED } from "@/lib/account/erased";
 import { readAllCounted, readAllOf, readByIds } from "@/lib/db/read-all";
 import { weeklyWorkshops } from "@/lib/workshops/weekly";
 import { tellApart } from "./apart";
-import { adb, DAY, fullName, rows } from "./db";
+import { adb, DAY, fullName, namesApart, rows } from "./db";
 import { schoolStaff } from "./school-staff";
 import type { WorkshopFacts } from "./workshop-rules";
 
@@ -122,10 +122,10 @@ export async function loadWorkshops(
       ...events.flatMap((e) => (e.host_user_id ? [e.host_user_id] : [])),
     ]),
   ].filter((id) => !known.has(id));
-  for (const u of await readByIds(wanted, (some) =>
+  const others = await readByIds(wanted, (some) =>
     rows<Name>(db.from("users").select("id, first_name, last_name, email").in("id", some))
-  ))
-    known.set(u.id, fullName(u));
+  );
+  for (const [id, name] of namesApart(others)) known.set(id, name);
   const drawn = (e: EventRow): AdminWorkshop => ({
     id: e.id,
     key: e.series_key,

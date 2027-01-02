@@ -13,7 +13,7 @@ import { remixReview } from "@/lib/remix/review";
 import { skill72 } from "@/lib/skills/ids72";
 import type { StudentQuizQuestion } from "@/types/quiz";
 import { loadAsStudent, type Shown } from "./as-student";
-import { adb, DAY, fullName } from "./db";
+import { adb, DAY, fullName, namesApart } from "./db";
 
 export type RemixStatus = "making" | "ready" | "failed" | "pulled";
 export interface AdminRemix {
@@ -169,14 +169,15 @@ export async function loadRemixes(now = Date.now()): Promise<RemixList | null> {
       ...tries.filter((t) => t.problem).map((t) => t.student_id),
     ]),
   ];
-  for (const u of await readByIds(ids, async (some) => {
+  const people = await readByIds(ids, async (some) => {
     const { data } = await db
       .from("users")
-      .select("clerk_id, first_name, last_name, email")
+      .select("id, clerk_id, first_name, last_name, email")
       .in("clerk_id", some);
-    return (data ?? []) as Array<{ clerk_id: string } & Parameters<typeof fullName>[0]>;
-  }))
-    who.set(u.clerk_id, fullName(u));
+    return (data ?? []) as Array<{ id: string; clerk_id: string } & Parameters<typeof fullName>[0]>;
+  });
+  const names = namesApart(people);
+  for (const u of people) who.set(u.clerk_id, names.get(u.id) ?? fullName(u));
   return {
     all: newest.count ?? rows.length,
     who: switches?.remix ?? null,
