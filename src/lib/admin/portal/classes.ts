@@ -57,6 +57,7 @@ export interface ClassRow {
   seats: number;
   filled: number;
   tutor: string | null;
+  tutorId: string | null;
   band: string | null;
   startsOn: string | null;
   held: number;
@@ -142,6 +143,7 @@ export async function listClasses(now = Date.now()): Promise<ClassRow[]> {
       ended: cohortEnded(c, centralDay(now)),
       seats: c.max_size ?? MARCH_PROGRAM.paidSeats,
       filled: filled.get(c.id) ?? 0,
+      tutorId: c.tutor_user_id,
       tutor: c.tutor_user_id ? (tutors.get(c.tutor_user_id) ?? null) : null,
       band: bandInName(c.name),
       startsOn: mine.map((s) => s.scheduled_start).sort()[0] ?? null,

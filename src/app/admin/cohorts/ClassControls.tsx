@@ -221,7 +221,9 @@ export function ChangeClass({
       next &&
       !(await sure({
         title: `Give ${was.name} to ${next}?`,
-        say: `It leaves ${tutorName ?? "its tutor"}. The class and both tutors are emailed.`,
+        say: tutors.some((t) => t.id === now.tutorId)
+          ? `It leaves ${tutorName ?? "its tutor"}. The class and both tutors are emailed.`
+          : `It leaves ${tutorName ?? "its tutor"}, who is no longer a tutor. The class and its new tutor are emailed.`,
         yes: "Give it",
       }))
     )

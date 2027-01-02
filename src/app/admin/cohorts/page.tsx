@@ -135,6 +135,9 @@ export default async function ClassesPage({
                     <span>
                       {[
                         c.tutor,
+                        c.tutorId && !tutors.some((x) => x.id === c.tutorId)
+                          ? "no longer a tutor"
+                          : null,
                         c.startsOn
                           ? `${Date.parse(c.startsOn) > now ? "starts" : "started"} ${day(c.startsOn)}`
                           : null,

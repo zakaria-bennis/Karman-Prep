@@ -48,6 +48,7 @@ export function AddDays({ cohortId, left }: { cohortId: string; left: number }) 
     !first && "a first day",
     !weekdays.length && "a weekday",
     !time && "a start time",
+    !(count >= 1) && "the number of classes",
   ].filter((m): m is string => !!m);
   return (
     <>

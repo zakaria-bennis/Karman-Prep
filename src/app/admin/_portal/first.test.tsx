@@ -44,18 +44,16 @@ vi.mock("../schools/NewSchool", () => ({ NewSchool: () => null }));
 vi.mock("@/lib/admin/school-requests", () => ({
   loadSchoolRequests: async () => ({ rows: [] }),
   loadSchoolsOnFile: async () => ({
-    rows: [
-      {
-        id: "small",
-        name: "Small School",
-        until: "2027-06-30",
-        standing: "paid",
-        closedAt: null,
-        createdAt: "2026-12-01T12:00:00Z",
-        admins: [],
-        invited: [],
-      },
-    ],
+    rows: ["Big", "Small"].map((name) => ({
+      id: name.toLowerCase(),
+      name: `${name} School`,
+      until: "2027-06-30",
+      standing: "paid",
+      closedAt: null,
+      createdAt: "2026-12-01T12:00:00Z",
+      admins: [],
+      invited: [],
+    })),
   }),
 }));
 

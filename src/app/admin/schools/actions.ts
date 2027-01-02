@@ -101,7 +101,7 @@ export async function createSchool(input: CreateSchoolInput): Promise<CreateScho
     const elsewhere = person && (await atAnotherSchool(person.id, adminEmail, null));
     if (elsewhere) return { ok: false, error: elsewhere };
     const who = sure ? null : whoTheyAre(person, adminEmail);
-    if (who) return { ok: false, error: who, ask: true };
+    if (who) return { ok: false, error: `${who} Make them an administrator too?`, ask: true };
 
     const school = await db
       .from("schools")

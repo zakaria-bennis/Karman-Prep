@@ -138,8 +138,10 @@ export async function saveClass(input: unknown): Promise<Result> {
     }
     await logAdmin(admin, "class changed", `class:${cohortId}`, `Changed ${name ?? c.name}`);
     if (!newTutor) return { ok: true, message: "Saved." };
-    later(() => tellTutorChanged(cohortId, c.tutor_user_id));
-    return { ok: true, message: "Saved. The class and both tutors are being emailed." };
+    const stays = (await tutorsList()).some((t) => t.id === c.tutor_user_id);
+    later(() => tellTutorChanged(cohortId, c.tutor_user_id, stays));
+    const who = stays ? "both tutors" : "its new tutor";
+    return { ok: true, message: `Saved. The class and ${who} are being emailed.` };
   });
 }
 

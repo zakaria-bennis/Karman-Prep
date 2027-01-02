@@ -110,7 +110,7 @@ export async function renameSchool(input: z.input<typeof renameInput>): Promise<
   });
 }
 
-/** With `ask`, nobody was added: it says who they are, and the next press, with `sure`, adds them. */
+/** Without `sure` nobody is added: it says why they can't be, or `ask`, the one question, with who they are here. */
 export async function addSchoolAdmin(
   input: z.input<typeof addAdminInput>
 ): Promise<Result & { ask?: boolean }> {
@@ -130,8 +130,30 @@ export async function addSchoolAdmin(
       };
     const elsewhere = people[0] && (await atAnotherSchool(people[0].id, email, school.id));
     if (elsewhere) return { ok: false, error: elsewhere };
-    const who = sure ? null : whoTheyAre(people[0], email);
-    if (who) return { ok: false, error: who, ask: true };
+    if (people[0]) {
+      const { data: runs, error: unread } = await adminDb()
+        .from("school_members")
+        .select("school_id, role")
+        .eq("user_id", people[0].id);
+      if (unread) throw new Error(unread.message);
+      const here = (runs ?? []) as { school_id: string; role: string }[];
+      if (here.some((m) => m.school_id === school.id && m.role === "admin"))
+        return { ok: false, error: `${email} is an administrator of ${school.name} already.` };
+    }
+    if (!sure) {
+      const who = whoTheyAre(people[0], email);
+      return {
+        ok: false,
+        ask: true,
+        error: [
+          who,
+          "They see its classes and students, and are told.",
+          !people[0] && "With no account yet, they get an invite by email.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    }
     const said = await addAdmin(school, email, people[0]?.id ?? null, admin);
     if (!said) return { ok: false, error: AGAIN };
     await logAdmin(

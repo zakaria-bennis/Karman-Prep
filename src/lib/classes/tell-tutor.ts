@@ -33,7 +33,12 @@ export async function tellTutorGiven(cohortId: string): Promise<void> {
   }
 }
 
-export async function tellTutorChanged(cohortId: string, wasId: string): Promise<void> {
+/** `stays`: the one it leaves is still a tutor here. One who is not hears nothing of it. */
+export async function tellTutorChanged(
+  cohortId: string,
+  wasId: string,
+  stays: boolean
+): Promise<void> {
   try {
     const now = new Date().toISOString();
     const c = await classOf(cohortId);
@@ -60,7 +65,7 @@ export async function tellTutorChanged(cohortId: string, wasId: string): Promise
             url: calendarOf(r),
           })
     );
-    await tellGone(c, was.get(wasId), false, now);
+    if (stays) await tellGone(c, was.get(wasId), false, now);
   } catch (e) {
     console.error("[classes] a new tutor was not told of", e);
   }

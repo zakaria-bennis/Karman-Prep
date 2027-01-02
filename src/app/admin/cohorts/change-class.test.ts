@@ -93,9 +93,18 @@ describe("changing a class", () => {
   });
 
   it("gives the new tutor the days still to come, never one that was held", async () => {
+    tables.users = [{ id: THEO, role: "tutor", first_name: "Theo", clerk_id: "user_theo" }];
     expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({ ok: true });
     expect(tables.sessions.map((s) => s.tutor_id)).toEqual([THEO, NINA, NINA]);
-    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO);
+    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO, true);
+  });
+
+  it("says, and tells, only the new tutor when the one it leaves is no longer a tutor", async () => {
+    tables.users = [{ id: THEO, role: "student", first_name: "Theo", clerk_id: "user_theo" }];
+    expect(await saveClass({ ...form, tutorId: NINA })).toMatchObject({
+      message: "Saved. The class and its new tutor are being emailed.",
+    });
+    expect(t.changed).toHaveBeenCalledWith(CLASS, THEO, false);
   });
 
   it("is refused when the new tutor teaches then", async () => {

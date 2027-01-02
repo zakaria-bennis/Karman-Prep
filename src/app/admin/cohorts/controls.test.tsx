@@ -89,10 +89,24 @@ it("asks before it gives the class to another tutor, for that emails everyone in
   change();
   fireEvent.change(screen.getByLabelText("Tutor"), { target: { value: "t" } });
   press("Save");
-  await screen.findByText("It leaves Kwame Park. The class and both tutors are emailed.");
+  await screen.findByText(
+    "It leaves Kwame Park, who is no longer a tutor. The class and its new tutor are emailed."
+  );
   expect(m.save).not.toHaveBeenCalled();
   await sayYes("Give Tuesday to Tia?", "Give it");
   await waitFor(() => expect(m.save).toHaveBeenCalledWith({ cohortId: "c", tutorId: "t" }));
+});
+
+it("says that both tutors are emailed while the one it leaves still is one", async () => {
+  change({
+    tutors: [
+      { id: "t", name: "Tia" },
+      { id: "gone", name: "Kwame Park" },
+    ],
+  });
+  fireEvent.change(screen.getByLabelText("Tutor"), { target: { value: "t" } });
+  press("Save");
+  await screen.findByText("It leaves Kwame Park. The class and both tutors are emailed.");
 });
 
 it.each([

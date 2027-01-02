@@ -121,9 +121,11 @@ describe("a school's admins", () => {
     const add = (school_id: string, closed_at: string | null) => {
       world({
         users: [{ id: DANA }],
-        school_members: [{ school_id, school: { name: "Lakeview High School", closed_at } }],
+        school_members: [
+          { school_id, role: "admin", school: { name: "Lakeview High School", closed_at } },
+        ],
       });
-      return a.addSchoolAdmin({ schoolId: SCHOOL, email: "dana@school.test" });
+      return a.addSchoolAdmin({ schoolId: SCHOOL, email: "dana@school.test", sure: true });
     };
     expect(await add(ASKED, null)).toEqual({
       ok: false,
@@ -132,10 +134,15 @@ describe("a school's admins", () => {
     });
     expect(t.add).not.toHaveBeenCalled();
     expect((await add(ASKED, "2026-12-01T00:00:00Z")).ok).toBe(true);
-    expect((await add(SCHOOL, null)).ok).toBe(true);
-    expect(t.add).toHaveBeenCalledTimes(2);
+    expect(t.add).toHaveBeenCalledOnce();
+    // and one who runs this one already is told so, not added a second time
+    expect(await add(SCHOOL, null)).toEqual({
+      ok: false,
+      error: "dana@school.test is an administrator of Lakeside High already.",
+    });
+    expect(t.add).toHaveBeenCalledOnce();
   });
-  it("says who a student or a parent is, and adds them only when told again", async () => {
+  it("asks once, says who a student or a parent is, and adds them when told", async () => {
     world({
       users: [{ id: DANA, role: "student", first_name: "Dana", last_name: "Lee" }],
       school_members: [],
@@ -144,7 +151,8 @@ describe("a school's admins", () => {
     expect(await a.addSchoolAdmin(who)).toEqual({
       ok: false,
       ask: true,
-      error: "dana@school.test is the student account of Dana Lee. Make them an administrator too?",
+      error:
+        "dana@school.test is the student account of Dana Lee. They see its classes and students, and are told.",
     });
     expect(t.add).not.toHaveBeenCalled();
     expect((await a.addSchoolAdmin({ ...who, sure: true })).ok).toBe(true);

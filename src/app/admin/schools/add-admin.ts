@@ -38,7 +38,7 @@ export function whoTheyAre(
 ): string | null {
   if (u?.role !== "student" && u?.role !== "parent") return null;
   const name = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
-  return `${email} is the ${u.role} account of ${name || "someone with no name yet"}. Make them an administrator too?`;
+  return `${email} is the ${u.role} account of ${name || "someone with no name yet"}.`;
 }
 
 /** Whether the account found by this email has it confirmed. */

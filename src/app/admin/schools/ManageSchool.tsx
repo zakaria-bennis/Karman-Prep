@@ -1,18 +1,10 @@
 "use client";
 
 // One school, opened from its row: its last day and whether it is paid, its name, who runs it, and closing it.
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { formatLongDate } from "@/lib/school/terms";
 import type { SchoolOnFile } from "@/lib/admin/school-requests";
-import {
-  Confirm,
-  DOUBLE_MS,
-  Sheet,
-  Toast,
-  useAction,
-  useAsk,
-  type Result,
-} from "../_portal/client";
+import { Confirm, Sheet, Toast, useAction, useAsk, type Result } from "../_portal/client";
 import { useSure } from "../_portal/sure";
 import ui from "../_portal/admin.module.css";
 import st from "./schools.module.css";
@@ -131,9 +123,6 @@ export function ManageSchool({
   const day = formatLongDate(school.until);
   const was = school.until.slice(0, 10) || undefined;
   const lastDay = closed ? undefined : school.until.slice(0, 10);
-  // the administrator he typed is a student or a parent here: it said so, and the next press adds them
-  const [asked, setAsked] = useState(false);
-  const shownAt = useRef(0);
   /** What is said about the administrators is said beside them: the top may be out of sight. */
   const [people, setPeople] = useState(false);
   const act = (fn: () => Promise<Result>, after?: () => void, aboutPeople = false) =>
@@ -241,28 +230,21 @@ export function ManageSchool({
             ))}
           </ul>
           <form
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault();
-              if (asked && Date.now() - shownAt.current < DOUBLE_MS) return;
-              // asked already, in the words of who they are here
-              const yes =
-                asked ||
-                (await sureOf({
-                  title: `Let ${email.trim()} run ${school.name}?`,
-                  say: "They see its classes and students, and are told. With no account yet, they get an invite by email.",
-                  yes: "Add them",
-                }));
-              if (!yes) return;
+              // one question, with who they are here; or why they can't be added
+              const who = { schoolId, email };
               act(
                 async () => {
-                  const r = await addSchoolAdmin({
-                    schoolId,
-                    email,
-                    ...(asked ? { sure: true } : {}),
+                  const r = await addSchoolAdmin(who);
+                  if (r.ok || !r.ask) return r;
+                  const yes = await sureOf({
+                    title: `Let ${email.trim()} run ${school.name}?`,
+                    say: r.error,
+                    yes: "Add them",
                   });
-                  shownAt.current = Date.now();
-                  setAsked(!r.ok && !!r.ask);
-                  return r;
+                  // left: nothing was asked for, and nothing is said
+                  return yes ? addSchoolAdmin({ ...who, sure: true }) : { ok: false, error: "" };
                 },
                 () => setEmail(""),
                 true
@@ -277,13 +259,10 @@ export function ManageSchool({
                   type="email"
                   autoComplete="off"
                   value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setAsked(false);
-                  }}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
                 <button className={ui.btn} disabled={pending || !email.trim()}>
-                  {asked ? "Add them" : "Add"}
+                  Add
                 </button>
               </span>
             </label>
@@ -310,7 +289,7 @@ export function ManageSchool({
         )}
       </Sheet>
       {sheet}
-      {!open && <Toast said={said} />}
+      {!open && <Toast said={said?.text ? said : null} />}
     </>
   );
 }

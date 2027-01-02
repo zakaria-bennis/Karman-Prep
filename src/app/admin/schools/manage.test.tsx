@@ -14,7 +14,6 @@ vi.mock("./school-actions", () => ({
   settleRequest: vi.fn(),
 }));
 import type { SchoolOnFile } from "@/lib/admin/school-requests";
-import { settled } from "@/test/until";
 import { sayYes } from "../_portal/__tests__/say-yes";
 import { DOUBLE_MS } from "../_portal/client";
 import { ManageSchool } from "./ManageSchool";
@@ -92,24 +91,29 @@ it("asks the same when the earlier day is marked paid", () => {
 const admit = (email: string) =>
   fireEvent.change(screen.getByLabelText(/^Add an administrator/), { target: { value: email } });
 
-it("asks who is let in to which school, and again about a student", async () => {
+it("asks once who is let in to which school, with who they are here", async () => {
   m.add.mockResolvedValueOnce({ ok: false, error: "They are a student here.", ask: true });
-  m.add.mockResolvedValueOnce({ ok: true });
+  m.add.mockResolvedValueOnce({ ok: true, message: "Added." });
   render(<ManageSchool school={school} paidDay="2100-06-30" sameDay="2099-06-30" />);
   press("Manage");
   admit("d@example.com");
   press("Add");
-  expect(m.add).not.toHaveBeenCalled();
-  await sayYes("Let d@example.com run Cedar High?", "Add them");
   await screen.findByText("They are a student here.");
   expect(m.add).toHaveBeenLastCalledWith({ schoolId: "s", email: "d@example.com" });
-  await settled();
-  // the question has gone; what is left is the school window's own second step
-  await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
-  aMomentLater();
-  press("Add them");
-  await waitFor(() => expect(m.add).toHaveBeenCalledTimes(2));
+  await sayYes("Let d@example.com run Cedar High?", "Add them");
+  await screen.findByText("Added.");
+  expect(m.add).toHaveBeenCalledTimes(2);
   expect(m.add.mock.lastCall![0].sure).toBe(true);
+});
+
+it("asks nothing about one who runs it already, and says so", async () => {
+  m.add.mockResolvedValueOnce({ ok: false, error: "They run it already." });
+  render(<ManageSchool school={school} paidDay="2100-06-30" sameDay="2099-06-30" />);
+  press("Manage");
+  admit("d@example.com");
+  press("Add");
+  await screen.findByText("They run it already.");
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
 });
 
 it("asks by name before it takes an administrator away, and a no takes nobody", async () => {

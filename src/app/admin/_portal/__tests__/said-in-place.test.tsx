@@ -152,6 +152,11 @@ describe("the class days' windows", () => {
     expect(screen.getByText("Still needs a weekday.")).toBeTruthy();
     press(/^Mon/);
     expect(screen.queryByText(/Still needs/)).toBeNull();
+    for (const none of ["", "0"]) {
+      fireEvent.change(screen.getByLabelText("How many classes"), { target: { value: none } });
+      expect(screen.getByText("Still needs the number of classes.")).toBeTruthy();
+    }
+    fireEvent.change(screen.getByLabelText("How many classes"), { target: { value: "4" } });
     press("Add them");
     expect((await screen.findByRole("alert")).textContent).toBe("That time has passed.");
   });
