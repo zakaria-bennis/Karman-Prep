@@ -1,5 +1,5 @@
 /* How to claim the guarantee, step by step (guarantee/ClaimWalk.tsx, scenes.tsx, people.tsx).
-   On a computer one large picture stands beside the steps and changes with them; on a phone every step has its
+   On a computer and an iPad one large picture stands beside the steps and changes with them; on a phone every step has its
    own picture above its words. Each scene plays when its step has its turn (data-on) and rests finished.
    One rule to a line; never run Prettier on this. */
 
@@ -252,14 +252,14 @@
   font-weight: 600;
   line-height: 1.4;
 }
-@media (min-width: 901px) {
+@media (min-width: 641px) {
   .ks .gw-card[data-here] .gw-say {
     background: var(--glass);
     -webkit-backdrop-filter: blur(22px) saturate(1.6);
     backdrop-filter: blur(22px) saturate(1.6);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 640px) {
   .ks .gw {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -288,13 +288,6 @@
   }
   .ks .gw-say {
     padding: 16px 18px 20px;
-  }
-}
-@media (min-width: 641px) and (max-width: 900px) {
-  .ks .gw-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
   }
 }
 @media (max-width: 480px) {

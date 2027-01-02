@@ -3,7 +3,7 @@
 // How to claim it, step by step (founder, 2026-12-27: "almost in an infographic-style animation"; 2026-12-28: people
 // in place of the fox, one calm pace on every plan, quiet backgrounds). The Cohort, Private and Pro each have their
 // own steps, and each step its own picture of the student, a parent or the tutor doing it.
-//   On a computer one large picture stands beside the steps. It starts by itself as soon as it is in view and goes
+//   On a computer and an iPad one large picture stands beside the steps. It starts by itself as soon as it is in view and goes
 // through the steps once, every step as long as the others; the pointer or a press on a step shows that one and plays it
 // again. On a phone every step has its own picture, played as it comes into view. Scrolled away from and back to, it
 // plays again. With less motion the pictures are drawn finished.
@@ -33,7 +33,7 @@ const TURN_MS = 3400;
 /** How much of a picture is on the screen when it starts. */
 const IN_VIEW = 0.4;
 /** Where every step has a picture of its own (guarantee-walk.css). */
-const STACKED = "(max-width: 900px)";
+const STACKED = "(max-width: 640px)";
 
 export function ClaimWalk({ words: w }: { words: WalkWords }) {
   const { plan } = useChoice();
