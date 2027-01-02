@@ -25,8 +25,11 @@ export async function POST(req: Request) {
   // signed out for a moment: the browser sends it again
   if (!id) return answer(false, 401);
   try {
+    const kept = await savePicks(id, asked.data);
+    // its Start is not here yet: sent again in a moment (425, too early)
+    if (kept === "early") return answer(false, 425);
     // over, set aside or not theirs: refused, and not sent again
-    return (await savePicks(id, asked.data)) ? answer(true, 200) : answer(false, 409);
+    return kept ? answer(true, 200) : answer(false, 409);
   } catch (error) {
     console.error("[picks]", error instanceof Error ? error.message : error);
     return answer(false, 500);

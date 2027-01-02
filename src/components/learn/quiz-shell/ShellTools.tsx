@@ -96,6 +96,7 @@ export function ShellTools({
   math,
   dialog,
   bookmarkHere,
+  checking,
   moreOpen,
   setMoreOpen,
   onShortcuts,
@@ -109,6 +110,8 @@ export function ShellTools({
   dialog: ShellDialog;
   /** The bookmark sits in the bar, beside Highlight (a wide layout); else in the question's header. */
   bookmarkHere: boolean;
+  /** "Check your work" is up: there is nothing on it to mark or draw on. */
+  checking: boolean;
   moreOpen: boolean;
   setMoreOpen(open: boolean): void;
   onShortcuts(): void;
@@ -118,7 +121,7 @@ export function ShellTools({
   return (
     <>
       <span id={CALC_SLOT_ID} className={styles.slot} />
-      {bookmarkHere && mode.canBookmark && (
+      {bookmarkHere && mode.canBookmark && !checking && (
         <BarButton
           icon={<BookmarkIcon state={s.saved[q.id] ? "on" : "off"} />}
           word="Bookmark"
@@ -127,24 +130,28 @@ export function ShellTools({
           onClick={tools.toggleBookmark}
         />
       )}
-      <BarButton
-        icon={<HighlightIcon />}
-        word="Highlight"
-        hover="draw"
-        aria-pressed={s.highlighterOn}
-        active={s.highlighterOn}
-        // Keeps the selection: pressing a button would otherwise clear it first.
-        onPointerDown={(e) => e.preventDefault()}
-        onClick={tools.toggleHighlighter}
-      />
-      <BarButton
-        icon={<PenIcon state={s.pencilOn ? "on" : "off"} tip={`var(--quiz-pen-${s.pen})`} />}
-        word="Pencil"
-        hover="draw"
-        aria-pressed={s.pencilOn}
-        active={s.pencilOn}
-        onClick={tools.togglePencil}
-      />
+      {!checking && (
+        <>
+          <BarButton
+            icon={<HighlightIcon />}
+            word="Highlight"
+            hover="draw"
+            aria-pressed={s.highlighterOn}
+            active={s.highlighterOn}
+            // Keeps the selection: pressing a button would otherwise clear it first.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={tools.toggleHighlighter}
+          />
+          <BarButton
+            icon={<PenIcon state={s.pencilOn ? "on" : "off"} tip={`var(--quiz-pen-${s.pen})`} />}
+            word="Pencil"
+            hover="draw"
+            aria-pressed={s.pencilOn}
+            active={s.pencilOn}
+            onClick={tools.togglePencil}
+          />
+        </>
+      )}
       {math && (
         <BarButton
           icon={<ReferenceIcon />}

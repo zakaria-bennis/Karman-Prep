@@ -5,8 +5,11 @@
 // round. A skill set keeps its Second chance and an answer's feedback across the reload. The quiz
 // screen itself is stood in for, so what the run hands it can be read.
 import type { ReactElement } from "react";
+import type { PortalData } from "@/lib/portal/data";
+import { PortalDataProvider } from "../portalData";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playNet } from "@/test/play-net";
 
 type ShellProps = {
   mode: { grading: string; clock: { kind: string } };
@@ -40,7 +43,6 @@ const runs = vi.hoisted(() => ({
   chance: vi.fn(),
 }));
 vi.mock("@/app/learn/quiz-run-actions", () => ({
-  actionAnswerRunQuestion: runs.answer,
   actionNoteAnswerSignals: vi.fn(),
   actionResumeRun: runs.resume,
 }));
@@ -60,12 +62,7 @@ const { RunPlay } = await import("./RunPlay");
 const { NOT_SENT } = await import("@/components/learn/quiz-shell/QuizAlert");
 const { SEND_AGAIN_MS, SUBMIT_GIVES_UP_MS } = await import("@/lib/quiz/hand-in");
 
-/** The round is handed in over its own address (hand-in.ts); every other request is let through. */
-const net = vi.fn(async (url: string, init: RequestInit) =>
-  url === "/api/play/section"
-    ? new Response(JSON.stringify(await runs.submit(JSON.parse(init.body as string), init.signal)))
-    : new Response("{}")
-);
+const net = playNet({ answer: runs.answer, section: runs.submit });
 
 const runId = "8d7f0c1e-0000-4000-8000-000000000001";
 const q = (id: string) => ({ id, subject: "math" }) as never;
@@ -124,6 +121,7 @@ const handlers = () => ({
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.clearAllMocks();
   runs.submit.mockReset();
   vi.stubGlobal("fetch", net);
@@ -395,7 +393,7 @@ describe("a time trial's answers (reliability A10)", () => {
     expect(net).toHaveBeenCalledOnce();
     const [url, init] = net.mock.calls[0];
     expect(url).toBe("/api/play/answers");
-    expect(JSON.parse(init.body as string)).toMatchObject({
+    expect(JSON.parse(init!.body as string)).toMatchObject({
       runId,
       answers: [{ questionId: "q1", answer: "B" }],
     });
@@ -578,56 +576,6 @@ describe("a skill set after a reload", () => {
   });
 });
 
-describe("an answer that does not get through", () => {
-  const said = () => shell.props.feedback!.props.text;
-  const NOW = Date.parse("2026-12-08T18:00:00Z");
-  const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
-  const through = { ok: true, value: { review: review("q2", true), view: after } };
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-  });
-  afterEach(() => vi.useRealTimers());
-  const later = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
-  const send = () => act(async () => shell.props.onSubmit!("q2", "A"));
-
-  it("leaves the question in sight with the message, and Submit sends it again", async () => {
-    const h = handlers();
-    render(<RunPlay view={set()} seed="s" {...h} />);
-    sessionStorage.setItem(`karman-quiz-start:${runId}`, String(NOW));
-    later(20);
-    runs.answer.mockRejectedValue(new TypeError("Failed to fetch"));
-    await send();
-    expect(h.onError).not.toHaveBeenCalled();
-    expect(shell.props.index).toBe(1);
-    expect(said()).toBe(NOT_SENT);
-    // the clock stands at the first press, however often it is tried
-    later(60);
-    await send();
-    expect(shell.props.clockHeldAt).toBe(NOW + 20_000);
-    later(40);
-    runs.answer.mockResolvedValue(through);
-    await send();
-    expect(said()).toBeNull();
-    expect(shell.props.clockHeldAt).toBeUndefined();
-    expect(shell.props.startedAtMs).toBe(NOW + 100_000);
-    // twenty seconds of work, not two minutes
-    expect(runs.answer.mock.calls.map(([sent]) => sent.seconds)).toEqual([20, 20, 20]);
-  });
-
-  it("says a server's hiccup there too, but hands a refusal on", async () => {
-    const h = handlers();
-    render(<RunPlay view={set()} seed="s" {...h} />);
-    runs.answer.mockResolvedValue({ ok: false, error: "Not saved.", passing: true });
-    await send();
-    expect(said()).toBe("Not saved.");
-    expect(h.onError).not.toHaveBeenCalled();
-    runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
-    await send();
-    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more.", true);
-  });
-});
-
 describe("leaving a set, and the plan's limit", () => {
   it("says how many are answered: those from before, and each one as it is given", async () => {
     const after = set({ reviews: { q1: review("q1", false), q2: review("q2", true) } });
@@ -639,16 +587,63 @@ describe("leaving a set, and the plan's limit", () => {
     expect(onProgress).toHaveBeenLastCalledWith(2, 2);
   });
 
+  it("Endless, on the last free question: it is graded, and no question comes that could not count", async () => {
+    const scope = "endless:section:Math";
+    const more = set({ scope, reviews: { q1: review("q1", true), q2: review("q2", true) } });
+    runs.answer.mockResolvedValue({
+      ok: true,
+      value: { review: review("q2", true), view: more, usedUp: "No more." },
+    });
+    const h = handlers();
+    render(<RunPlay view={set({ scope })} seed="s" {...h} />);
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).not.toHaveBeenCalled();
+    await act(async () => shell.props.onFinish());
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("No more. Your run is saved.", true);
+  });
+
+  it("Endless asks whether it was the last one only on a plan with a limit", async () => {
+    const scope = "endless:section:Math";
+    const value = { review: review("q2", true), view: set({ scope }) };
+    runs.answer.mockResolvedValue({ ok: true, value });
+    for (const [left, asked] of [
+      [3, true],
+      [45, true],
+      [null, undefined],
+    ] as const) {
+      const data = { access: { questionsLeft: left, maxDifficulty: 6 } } as PortalData;
+      render(
+        <PortalDataProvider data={data}>
+          <RunPlay view={set({ scope })} seed="s" {...handlers()} />
+        </PortalDataProvider>
+      );
+      await act(async () => shell.props.onSubmit!("q2", "A"));
+      expect(runs.answer.mock.lastCall![0].limited).toBe(asked);
+      cleanup();
+    }
+  });
+
   it("out of free questions in Endless: says so as the limit, and that the run is saved", async () => {
     runs.answer.mockResolvedValue({ ok: false, error: "No more.", limit: true });
     const h = handlers();
     render(<RunPlay view={set({ scope: "endless:section:Math" })} seed="s" {...h} />);
     await act(async () => shell.props.onSubmit!("q2", "A"));
+    // the last one went to another device while this question stood open: said beside it before the offer
+    expect(h.onError).not.toHaveBeenCalled();
+    expect((shell.props.feedback as unknown as { props: { text: string } }).props.text).toBe(
+      "No more. This answer is not counted. Your run is saved."
+    );
+    await act(async () => shell.props.onSubmit!("q2", "A"));
     expect(h.onError).toHaveBeenLastCalledWith("No more. Your run is saved.", true);
     cleanup();
+    // a skill set too: its answer was dropped without a word (blind test, 2027-01-01)
     render(<RunPlay view={set()} seed="s" {...h} />);
     await act(async () => shell.props.onSubmit!("q2", "A"));
-    expect(h.onError).toHaveBeenLastCalledWith("No more.", true);
+    expect((shell.props.feedback as unknown as { props: { text: string } }).props.text).toBe(
+      "No more. This answer is not counted. Your set is saved."
+    );
+    await act(async () => shell.props.onSubmit!("q2", "A"));
+    expect(h.onError).toHaveBeenLastCalledWith("No more. Your set is saved.", true);
   });
 });
 

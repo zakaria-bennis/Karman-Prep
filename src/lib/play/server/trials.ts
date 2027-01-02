@@ -164,7 +164,7 @@ export async function startTrial(
   let looked: ReadonlySet<string> = new Set();
   if (open) {
     const responses = await loadResponses(open.id);
-    const setAside = await abandonStaleTrial(open, responses);
+    const setAside = await abandonStaleTrial(open, responses, Date.now(), await accessRead);
     if (!setAside) return openView(open, responses);
     looked = setAside;
   }

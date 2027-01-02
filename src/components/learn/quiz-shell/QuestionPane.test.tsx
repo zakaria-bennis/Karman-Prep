@@ -66,7 +66,7 @@ describe("answer choices", () => {
     expect(crossA).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(crossA);
     expect(radios[0]).toHaveAttribute("aria-checked", "false");
-    expect(radios[0]).toBeDisabled();
+    expect(radios[0]).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Restore choice A" })).toHaveAttribute(
       "aria-pressed",
       "true"

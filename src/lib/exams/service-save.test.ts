@@ -8,6 +8,7 @@ const store = vi.hoisted(() => ({
   sittingById: vi.fn(),
   saveOpenAnswers: vi.fn(),
   writeResponses: vi.fn(),
+  writeMarks: vi.fn(),
   readResponses: vi.fn(),
   savePlan: vi.fn(),
   skill72Tags: vi.fn(),
@@ -214,7 +215,8 @@ describe("a submit", () => {
         now: NOW,
       });
     await expect(send("2026-12-12T15:01:00.000Z")).rejects.toThrow("stop after grading");
-    expect(store.writeResponses.mock.calls[0][1][0]).toMatchObject({ answer: "B" });
+    expect(store.writeResponses.mock.calls[0][1]).toEqual([]);
+    expect(store.writeMarks.mock.calls[0][1][0]).toMatchObject({ question_id: Q1, answer: "B" });
     await expect(send("2026-12-12T15:06:00.000Z")).rejects.toThrow("stop after grading");
     expect(store.writeResponses.mock.calls[1][1][0]).toMatchObject({ answer: "A" });
   });

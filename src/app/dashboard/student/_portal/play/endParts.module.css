@@ -97,6 +97,12 @@
   gap: 10px;
 }
 
+/* a long name takes two lines on a phone, set close, in a pane that holds both */
+.top h1 {
+  padding-block: 7px;
+  line-height: 20px;
+}
+
 .corner {
   display: flex;
   align-items: center;

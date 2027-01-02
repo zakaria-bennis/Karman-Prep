@@ -5,6 +5,7 @@ import "server-only";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentSkillId } from "@/lib/skills/ids72";
+import { createAdminClient } from "@/lib/supabase/server";
 import { merged, type LessonProgress } from "./place";
 
 type Row = { lesson_id: string; place: string | null; parts: string[]; done_at: string | null };
@@ -59,4 +60,21 @@ export async function keepLessonProgress(
   );
   if (saved.error) console.error("[lessons] progress could not be saved", saved.error);
   return !saved.error;
+}
+
+/** Whether the student has been in this skill's lesson. One that cannot be read counts as opened: a student
+ *  never loses what they earned to a read that failed. */
+export async function lessonOpened(clerkId: string, skillId: string): Promise<boolean> {
+  const db = createAdminClient() as unknown as SupabaseClient;
+  const me = await db.from("users").select("id").eq("clerk_id", clerkId).maybeSingle();
+  if (me.error) return true;
+  if (!me.data) return false;
+  const { data, error } = await db
+    .from("lesson_progress")
+    .select("lesson_id")
+    .eq("user_id", (me.data as { id: string }).id);
+  if (error) return true;
+  return ((data ?? []) as { lesson_id: string }[]).some(
+    (r) => currentSkillId(r.lesson_id) === skillId
+  );
 }

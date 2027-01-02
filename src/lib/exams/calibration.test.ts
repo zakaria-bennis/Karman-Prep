@@ -99,6 +99,9 @@ function moved(rows: ReturnType<typeof group>) {
   return { most: Math.max(...size), average: size.reduce((a, b) => a + b, 0) / size.length };
 }
 
+// they work through hundreds of sittings: 3 to 5 seconds alone, more on a busy computer
+vi.setConfig({ testTimeout: 30_000 });
+
 describe("which sittings teach an exam its questions", () => {
   it("leaves out one handed in blank and one left after a module", () => {
     const rows = [...group(2, 1), ...group(1, 2, "blank"), ...group(1, 3, "left")];
