@@ -62,6 +62,7 @@ export const welcomePlan = (p: {
 });
 
 export const levelCheckWaiting = (p: { first: string | null; url: string }): Mail => ({
+  offer: true,
   subject: "22 questions, and you'll know your number",
   peek: "It's the fastest way to find out what to study.",
   picture: "river-day",
@@ -229,6 +230,7 @@ export const comeBack = (p: {
   minutes: string;
   url: string;
 }): Mail => ({
+  offer: true,
   subject: `${p.minutes} is enough to start again`,
   peek: "Your plan moved itself around the days you missed.",
   picture: "river-day",
@@ -372,7 +374,7 @@ export const workshopOff = (p: {
   picture: "river-night",
   title: "This workshop is called off",
   body: [
-    `${p.title} won't happen on ${p.day}. Sorry for the change of plans.`,
+    `The workshop "${p.title}" won't happen on ${p.day}. Sorry for the change of plans.`,
     p.next
       ? `The next workshop is ${p.next}. Your spot isn't moved for you, so save one if you can make it.`
       : "When there's a new date, it'll be in your Library.",
@@ -460,7 +462,7 @@ export const parentAsked = (p: { first: string | null; parent: string; url: stri
   picture: "lake-day",
   title: `Let ${p.parent} follow along?`,
   body: [
-    "If you say yes, they see your practice, your exam scores and whether you came to class.",
+    "If you say yes, they see your practice and homework, your scores, whether you came to class and where your guarantee stands. They may get an email about it too.",
     "They can't see your messages with other students. You can turn it off whenever you like.",
     { button: "Answer", href: p.url },
   ],
@@ -489,6 +491,8 @@ export const trialEnding = (p: {
   plan: string;
   day: string;
   amount: string;
+  /** What one payment covers: "month", "3 months". */
+  covers: string;
   url: string;
 }): Mail => ({
   subject: `Your free trial ends ${p.day}`,
@@ -496,7 +500,7 @@ export const trialEnding = (p: {
   picture: "river-day",
   title: `Your free trial ends ${p.day}`,
   body: [
-    `That day your first payment of ${p.amount} is taken, and ${p.plan} stays on.`,
+    `That day ${p.amount} is taken for the first ${p.covers}, and ${p.plan} stays on.`,
     "Not for you? Cancel before then and you pay nothing.",
     { button: "Open my plan", href: p.url },
   ],

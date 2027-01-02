@@ -97,7 +97,7 @@ export async function rejectChatMessage(args: {
   messageId: string;
   adminUuid: string;
   rejectionMessage: string;
-}): Promise<ChatMessageRow> {
+}): Promise<ChatMessageRow | null> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("chat_messages")
@@ -110,16 +110,17 @@ export async function rejectChatMessage(args: {
       human_reviewed_at: new Date().toISOString(),
     })
     .eq("id", args.messageId)
-    .select("*")
-    .single();
+    .eq("moderation_status", "flagged")
+    .select("*");
   if (error) throw error;
-  return data as ChatMessageRow;
+  return (data as ChatMessageRow[] | null)?.[0] ?? null;
 }
 
+/** Null when it is not held any more: of two admins pressing at once, only the first decides. The same above and below. */
 export async function approveDirectMessage(args: {
   messageId: string;
   adminUuid: string;
-}): Promise<DirectMessageRow> {
+}): Promise<DirectMessageRow | null> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("direct_messages")
@@ -131,17 +132,17 @@ export async function approveDirectMessage(args: {
       human_reviewed_at: new Date().toISOString(),
     })
     .eq("id", args.messageId)
-    .select("*")
-    .single();
+    .eq("moderation_status", "flagged")
+    .select("*");
   if (error) throw error;
-  return data as DirectMessageRow;
+  return (data as DirectMessageRow[] | null)?.[0] ?? null;
 }
 
 export async function rejectDirectMessage(args: {
   messageId: string;
   adminUuid: string;
   rejectionMessage: string;
-}): Promise<DirectMessageRow> {
+}): Promise<DirectMessageRow | null> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("direct_messages")
@@ -154,10 +155,10 @@ export async function rejectDirectMessage(args: {
       human_reviewed_at: new Date().toISOString(),
     })
     .eq("id", args.messageId)
-    .select("*")
-    .single();
+    .eq("moderation_status", "flagged")
+    .select("*");
   if (error) throw error;
-  return data as DirectMessageRow;
+  return (data as DirectMessageRow[] | null)?.[0] ?? null;
 }
 
 // ─────────────────────────────────────────────────────────────

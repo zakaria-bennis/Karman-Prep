@@ -7,6 +7,9 @@ import "server-only";
 import { takeAsk } from "@/lib/question-ask/limit";
 import { visitorKey, visitorSecret } from "@/lib/site-ask/limit";
 
+/** Requests in a day from one connection on the forms anyone can send: more than a whole school sends. */
+export const FORM_A_DAY = 300;
+
 /** Whether this key may go on today; this one is counted when it may. */
 export async function roomToday(key: string, most: number): Promise<boolean> {
   const taken = await takeAsk(key, most);
