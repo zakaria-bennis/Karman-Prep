@@ -28,7 +28,6 @@ export const MIXED: Readonly<Record<string, string>> = {
   "tutor/tutor-plan-ended": "Start again whenever you like.",
   "student/seat-ended":
     "Your account is now on the Free plan, with 50 practice questions in total.",
-  "student/scores-out": "If you want to take it again, your plan starts from your real score.",
 };
 
 export const ABOUT: ReadonlySet<string> = new Set([

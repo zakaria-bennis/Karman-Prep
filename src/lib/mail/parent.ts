@@ -386,18 +386,22 @@ export const satWeek = (p: { student: string; day: string; url: string }): Mail 
 export const scoresOut = (p: {
   student: string;
   url: string;
-  /** The last day to send it for the guarantee, "May 5"; null without one. */
+  /** Their portal takes the report, for the guarantee. */
+  report: boolean;
+  /** The last day to send it, "May 5"; null when there is none to say. */
   claimBy: string | null;
 }): Mail => ({
   subject: `${p.student}'s SAT score is out`,
-  peek: "Here's what to do with it.",
+  peek: p.report ? "Here's what to do with it." : "Here's where to find it.",
   picture: "clouds-day",
   title: "The score is out",
   body: [
     `It's in ${p.student}'s College Board account. Let them be the one to tell you.`,
-    p.claimBy
-      ? `Then have them add the score report in their portal, under Settings, Guarantee, by ${p.claimBy}. If the score did not reach the target, ${p.student} sends the claim there, and we email you the decision.`
-      : "Then have them add the score report in their portal, under Settings, My SAT, so the plan starts from the real number.",
+    ...(p.report
+      ? [
+          `Then have them add the score report in their portal, under Settings, Guarantee${p.claimBy ? `, by ${p.claimBy}` : ""}. If the score did not reach the target, ${p.student} sends the claim there, and we email you the decision.`,
+        ]
+      : []),
     { button: `See ${p.student}'s progress`, href: p.url },
   ],
   foot: ASK,

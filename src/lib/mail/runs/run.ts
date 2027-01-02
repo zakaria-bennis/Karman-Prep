@@ -26,6 +26,7 @@ import * as parent from "./parent";
 import * as sessions from "./sessions";
 import * as who from "./people";
 import * as school from "./school";
+import * as scores from "./scores";
 import * as student from "./student";
 import * as tutor from "./tutor";
 
@@ -49,7 +50,7 @@ export const READERS: Readers = {
   "student/sat-week": student.satWeek,
   "student/sat-eve": student.satEve,
   "student/sat-done": student.satDone,
-  "student/scores-out": student.scoresOut,
+  "student/scores-out": scores.studentScoresOut,
   "student/parent-asked": student.parentAsked,
   "student/chat-waiting": chat.studentChat,
   "student/announcement": chat.announced,
@@ -71,7 +72,7 @@ export const READERS: Readers = {
   "parent/own-added": sessions.parentOwnAdded,
   "parent/own-missed": sessions.parentOwnMissed,
   "parent/sat-week": parent.satWeek,
-  "parent/scores-out": parent.scoresOut,
+  "parent/scores-out": scores.parentScoresOut,
   "tutor/welcome-tutor": tutor.welcomeTutor,
   "tutor/student-joined": tutor.studentJoined,
   "tutor/new-student": tutor.newStudent,

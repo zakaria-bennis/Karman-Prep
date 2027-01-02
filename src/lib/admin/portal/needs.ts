@@ -29,6 +29,7 @@ import { inboxOf, type InboxTriage } from "./inbox";
 import { TZ, day, facts, must, text } from "./needs-read";
 import { inOrder, type Need, type Needs } from "./needs-types";
 import { followUps, schoolTimes } from "./needs-dates";
+import { scoreDays } from "./needs-score-days";
 import { newClasses, noTutor, paused, tutorPay } from "./needs-owed";
 import { payments } from "./needs-payments";
 import { paymentsToMove } from "./needs-renewals";
@@ -445,6 +446,7 @@ export async function loadNeeds(now = Date.now()): Promise<Needs> {
     ["Guarantee starts", starts()],
     ["Seats", seats(now)],
     ["SAT dates", dates(now)],
+    ["Score days", scoreDays(now)],
     ["Workshops", workshops(now)],
     ["AI answers", doubtedAnswers()],
     ["Reported questions", questions()],

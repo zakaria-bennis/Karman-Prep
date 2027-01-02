@@ -449,7 +449,7 @@ export const scoresOut = (p: { first: string | null; url: string }): Mail => ({
   title: "What did you get?",
   body: [
     "Your score is in your College Board account. Download the report and add it to Karman.",
-    "You'll see how far you've come. If you want to take it again, your plan starts from your real score instead of our estimate.",
+    "You'll see how far you've come. If it's under your target, your guarantee claim starts with that report.",
     { button: "Add my score", href: p.url },
   ],
 });

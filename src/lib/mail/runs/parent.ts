@@ -1,6 +1,5 @@
 import "server-only";
 /* Who is due each of the parent's emails. A parent hears about a student only once the student said yes. */
-import { addDayKey } from "@/lib/dates/calendar-days";
 import { hoursSalesOpen } from "@/lib/schedule/hours";
 import { loadStudentBookings } from "@/lib/bookings/state";
 import { examName, isPlacement } from "@/lib/exams/placement";
@@ -14,7 +13,6 @@ import {
   scoredExams,
   practicedThisWeek,
   satIn,
-  scoresToday,
   sundayEvening,
   sundaySomewhere,
 } from "./student";
@@ -88,7 +86,10 @@ export const connected: Reader = async ({ db, since }) => {
 };
 
 /** The plan that carries the guarantee, for each student who has one: not a Cohort paid for after its first class. */
-async function guaranteed({ db, now }: Run, clerkIds: string[]): Promise<Map<string, string>> {
+export async function guaranteed(
+  { db, now }: Run,
+  clerkIds: string[]
+): Promise<Map<string, string>> {
   if (!clerkIds.length) return new Map();
   const grants = await rowsOf<{ user_id: string; plan_id: string }>(clerkIds, (part, from, to) =>
     db
@@ -318,35 +319,6 @@ export const satWeek: Reader = async (run) => {
           student: nameOf(student, p.calls),
           day: dayOf(date),
           url: links.parent(student.id),
-        })
-      )
-    )
-  );
-};
-
-export const scoresOut: Reader = async (run) => {
-  const got = await scoresToday(run);
-  const [parents, plans] = await Promise.all([
-    parentsOf(
-      run.db,
-      got.map((g) => g.p.id)
-    ),
-    guaranteed(
-      run,
-      got.map((g) => g.p.clerk_id)
-    ),
-  ]);
-  return got.flatMap(({ p: student, date }) =>
-    (parents.get(student.id) ?? []).map((p) =>
-      to(
-        p,
-        `sat:${date}:${student.id}`,
-        say.scoresOut({
-          student: nameOf(student, p.calls),
-          url: links.parent(student.id, "progress"),
-          claimBy: plans.has(student.clerk_id)
-            ? dayOf(addDayKey(date, GUARANTEE.claimDays)).split(", ")[1]
-            : null,
         })
       )
     )
