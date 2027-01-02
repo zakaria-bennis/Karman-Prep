@@ -45,21 +45,25 @@ export class Trip {
     this.gone = seconds;
   }
 
-  /** Straight to rest. */
-  end() {
-    this.gone = Math.max(this.gone, SECONDS[this.page]);
+  /** Straight to rest, with the birds where they hang while nothing may move. Let go, they fly on from there. True when
+   *  that takes it past the window. */
+  end(): boolean {
+    const rest = SECONDS[this.page] + BIRDS_STILL - BIRDS_FROM;
+    const inside = this.step(Math.max(0, rest - this.gone));
+    this.gone = rest;
+    return inside;
   }
 
-  now(aspect: number, still: boolean): Visit {
+  now(aspect: number): Visit {
     const { page } = this;
     if (aspect !== this.aspect) {
       this.aspect = aspect;
       this.way = null;
     }
     const over = this.gone - SECONDS[page];
-    if (still || over >= 0) {
+    if (over >= 0) {
       const since = over % BIRDS_EVERY;
-      const birds = still ? BIRDS_STILL : since < BIRDS_CROSS ? since + BIRDS_FROM : null;
+      const birds = since < BIRDS_CROSS ? since + BIRDS_FROM : null;
       return { view: resting(page, aspect), lifted: 1, birds };
     }
     this.way ??= wayTo(page, this.from(), aspect);
