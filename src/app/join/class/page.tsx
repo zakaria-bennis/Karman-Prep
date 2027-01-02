@@ -2,9 +2,11 @@
 // class), with the code filled in from ?code=. Signed out, they make an account (or sign in from there) and come back here.
 // A parent or a tutor is told the link is for the student.
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { safeAuth } from "@/lib/auth/dev-auth";
+import { askFirst } from "@/lib/onboarding/link-back";
 import { toSettings } from "@/lib/portal/settings-redirects";
-import { ForStudent, notStudent } from "../ForStudent";
+import { ForStudent, notStudent, unasked } from "../ForStudent";
 
 export const metadata: Metadata = {
   title: "Join your class",
@@ -22,5 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
     return (
       <ForStudent who={other.who} what="It puts them in their class at school." backTo={back} />
     );
+  // the code waits in a student's Settings: a new account says who it is for first, and comes back here with it
+  if (userId && (await unasked(userId))) redirect(askFirst(back));
   return toSettings("people", { class: clean }, back);
 }
