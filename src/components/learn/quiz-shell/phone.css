@@ -70,6 +70,17 @@
     gap: 4px;
     padding: 0 8px 0 7px;
   }
+  /* with larger letters the door's drawing gives way, so the word never slides off the screen */
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] {
+    flex: 0 1 auto;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] > svg {
+    flex: 0 1 18px;
+    min-width: 0;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-quiz-bar="top"] [data-quiz-exit] > span {
+    flex: none;
+  }
 }
 
 /* ---- the foot of a timed test ---- */
