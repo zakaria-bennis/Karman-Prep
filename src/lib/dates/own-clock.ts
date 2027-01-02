@@ -66,3 +66,18 @@ export function clockIn(zone: string): OwnClock {
   made.set(zone, clock);
   return clock;
 }
+
+/** How many minutes the clock on the wall in `zone` is behind UTC at this moment: what a device there answers to
+ *  getTimezoneOffset(). */
+export function behindUtc(zone: string, moment: number): number {
+  const d = clockIn(zone).at(moment);
+  const wall = Date.UTC(
+    d.getFullYear(),
+    d.getMonth(),
+    d.getDate(),
+    d.getHours(),
+    d.getMinutes(),
+    d.getSeconds()
+  );
+  return Math.round((moment - wall) / 60_000);
+}

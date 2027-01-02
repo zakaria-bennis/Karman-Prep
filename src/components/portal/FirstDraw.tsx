@@ -7,7 +7,7 @@
 import { createContext, useContext, useLayoutEffect, type ReactNode } from "react";
 import { useMounted } from "@/app/dashboard/student/_portal/useMounted";
 import { useServerPass } from "@/components/portal-kit/KeptModeScript";
-import { clockIn, DEVICE_CLOCK, type OwnClock } from "@/lib/dates/own-clock";
+import { behindUtc, clockIn, DEVICE_CLOCK, type OwnClock } from "@/lib/dates/own-clock";
 
 type First = { phone: boolean; zone: string | null | undefined };
 const Ctx = createContext<First | null>(null);
@@ -25,9 +25,17 @@ export function FirstDraw({ phone, zone, children }: First & { children: ReactNo
 
 const WAITS = "kp-other-zone";
 /** Runs as the page arrives. The same zone can have two names, and two zones can agree for half a year, so the clocks
- *  are compared, now and in both halves of the year. */
-const otherZoneScript = (kept: string) =>
-  `(()=>{var d=new Date,y=d.getFullYear(),o=true;try{o=[+d,Date.UTC(y,0,15),Date.UTC(y,6,15)].some(function(t){t=new Date(t);return t.toLocaleString("en-US")!==t.toLocaleString("en-US",{timeZone:${JSON.stringify(kept).replace(/</g, "\\u003c")}})})}catch(e){}if(o){var s=document.createElement("style");s.id="${WAITS}";s.textContent="main{visibility:hidden}";document.head.append(s)}})();`;
+ *  are compared, now and in both halves of the year. The server works out the kept zone's: the browser's own date tool
+ *  would hold a slow phone just as the words are drawn. */
+const otherZoneScript = (kept: string) => {
+  const now = Date.now();
+  const year = new Date(now).getUTCFullYear();
+  const clocks = [now, Date.UTC(year, 0, 15), Date.UTC(year, 6, 15)].map((t) => [
+    t,
+    behindUtc(kept, t),
+  ]);
+  return `if(${JSON.stringify(clocks)}.some(function(c){return new Date(c[0]).getTimezoneOffset()!==c[1]})){var s=document.createElement("style");s.id="${WAITS}";s.textContent="main{visibility:hidden}";document.head.append(s)}`;
+};
 
 /** On a device in another time zone than the one kept with the account, the words the server drew would tell the wrong
  *  hour until the page's code is in. There they wait for it, as every page did before. The kept zone follows the
@@ -37,7 +45,11 @@ function OtherZone({ kept }: { kept: string }) {
   useBeforePaint(() => {
     if (!serverPass) document.getElementById(WAITS)?.remove();
   }, [serverPass]);
-  return serverPass ? <script dangerouslySetInnerHTML={{ __html: otherZoneScript(kept) }} /> : null;
+  // it has run by the time the browser takes the page over: what it said is not worked out again there
+  const words = typeof window === "undefined" ? otherZoneScript(kept) : "";
+  return serverPass ? (
+    <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: words }} />
+  ) : null;
 }
 
 /** Whether a page whose words need the owner's clock can be drawn now: always in a browser that has started, and before

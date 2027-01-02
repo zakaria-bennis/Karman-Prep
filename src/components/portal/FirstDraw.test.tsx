@@ -12,12 +12,19 @@ function Page({ anyScreen }: { anyScreen?: boolean }) {
   const clock = useOwnClock();
   return <p>{drawn ? clock.at(AT).toLocaleTimeString("en-US", { hour: "numeric" }) : "waits"}</p>;
 }
-const server = (phone: boolean, zone: string | null, anyScreen?: boolean) =>
-  renderToString(
-    <FirstDraw phone={phone} zone={zone}>
-      <Page anyScreen={anyScreen} />
-    </FirstDraw>
-  );
+const server = (phone: boolean, zone: string | null, anyScreen?: boolean) => {
+  // a server has no window, and the page asks
+  vi.stubGlobal("window", undefined);
+  try {
+    return renderToString(
+      <FirstDraw phone={phone} zone={zone}>
+        <Page anyScreen={anyScreen} />
+      </FirstDraw>
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+};
 
 describe("what the server draws of a page with the owner's times on it", () => {
   it("is the whole page on a phone, on the owner's own clock", () => {
