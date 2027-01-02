@@ -16,7 +16,7 @@
 import { APP_ROUTES } from "./app-routes";
 
 /** What the middleware tells the not-found page ((site)/[...missing]): this address is surely unknown, and the answer
- *  already says 404. Sent by a visitor it only shows them that same page. */
+ *  already says 404. It holds the address, so one a visitor sends with another address changes nothing. */
 export const LOST_HEADER = "x-kp-lost";
 
 type Part = { kind: "word"; word: string } | { kind: "one" } | { kind: "many" } | { kind: "any" };

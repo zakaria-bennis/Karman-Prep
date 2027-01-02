@@ -12,9 +12,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default async function Missing() {
+export default async function Missing({ params }: { params: Promise<{ missing: string[] }> }) {
   // the middleware has given the 404: the words go out with the page. Anywhere else notFound() gives it, and the words
   // wait for the page's code.
-  if ((await headers()).has(LOST_HEADER)) return <NotFound />;
+  const address = "/" + (await params).missing.join("/");
+  if ((await headers()).get(LOST_HEADER) === address) return <NotFound />;
   notFound();
 }

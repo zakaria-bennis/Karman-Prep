@@ -43,7 +43,7 @@ it("after launch, lets a mistyped address past Clerk to the not-found page; real
     // the same address, drawn by the not-found page, with its 404
     expect(r.status, p).toBe(404);
     expect(r.headers.get("x-middleware-rewrite"), p).toBe("https://karmanprep.com" + p);
-    expect(r.headers.get(`x-middleware-request-${LOST_HEADER}`), p).toBe("1");
+    expect(r.headers.get(`x-middleware-request-${LOST_HEADER}`), p).toBe(p);
   }
   for (const p of [
     "/dashboard/nope",

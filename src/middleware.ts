@@ -233,7 +233,7 @@ const withClerk = clerkMiddleware(karmanAuth, {
  *  2027-01-02). */
 function lostPage(request: NextRequest) {
   const headers = new Headers(request.headers);
-  headers.set(LOST_HEADER, "1");
+  headers.set(LOST_HEADER, request.nextUrl.pathname);
   return NextResponse.rewrite(request.nextUrl, { status: 404, request: { headers } });
 }
 
