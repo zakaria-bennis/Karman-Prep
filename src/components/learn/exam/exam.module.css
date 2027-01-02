@@ -550,3 +550,24 @@ a.step:focus-visible {
     align-self: center;
   }
 }
+
+/* ---- a tablet and a computer: the same last screen. Here for the same reason ---- */
+/* what went right stands under the score, beside what cost points, and not under an empty corner */
+@media (min-width: 761px) {
+  .pane[aria-labelledby="score"] > div:first-child {
+    grid-template-rows: auto 1fr;
+  }
+  .pane[aria-labelledby="score"] > div:first-child > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
+  }
+  .pane[aria-labelledby="score"] > div:first-child > :nth-child(3) {
+    grid-area: 2 / 1;
+    margin-top: 12px;
+  }
+}
+/* an upright iPad: the exam's name ends before the column beside it */
+@media (min-width: 761px) and (max-width: 999.98px) {
+  .pane[aria-labelledby="score"] > div:first-child h1 {
+    font-size: 26px;
+  }
+}

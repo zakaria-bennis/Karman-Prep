@@ -54,25 +54,6 @@ section.special {
   gap: 12px;
   align-items: start;
 }
-/* what went right stands under the score, beside what cost points, and not under an empty corner */
-@media (min-width: 761px) {
-  .top {
-    grid-template-rows: auto 1fr;
-  }
-  .top > :nth-child(2) {
-    grid-area: 1 / 2 / span 2;
-  }
-  .top > :nth-child(3) {
-    grid-area: 2 / 1;
-    margin-top: 12px;
-  }
-}
-/* an upright iPad: the exam's name ends before the column beside it */
-@media (min-width: 761px) and (max-width: 999.98px) {
-  .special .mine h1 {
-    font-size: 26px;
-  }
-}
 .mine {
   display: grid;
   gap: 4px;

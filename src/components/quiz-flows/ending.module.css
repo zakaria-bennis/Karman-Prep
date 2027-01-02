@@ -526,6 +526,18 @@
   }
 }
 
+/* and on the small one */
+@media (min-width: 700px) and (max-width: 799px) {
+  .card .dots {
+    gap: 5px;
+  }
+
+  :global([data-flow-stage]) .card .dots button {
+    width: 28px;
+    height: 28px;
+  }
+}
+
 :global([data-flow-stage]) .shown {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
