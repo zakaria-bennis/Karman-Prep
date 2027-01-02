@@ -11,6 +11,8 @@ const SIZES = [
 
 /** A route's first compile under `next dev`. */
 const FIRST = { timeout: 75_000 };
+/** What a person sees: the page's words arrive in a hidden box first, and for a moment both are there. */
+const nobody = (page: Page) => page.getByText("Nobody by that name").filter({ visible: true });
 
 async function openPerson(page: Page) {
   await page.goto("/admin/people?q=dev-seed-mid");
@@ -75,9 +77,9 @@ for (const [size, use] of SIZES) {
 
     test("a search that finds nobody says so, at every stage", async ({ page }) => {
       await page.goto("/admin/leads?q=nobodyhasthisname");
-      await expect(page.getByText("Nobody by that name")).toBeVisible(FIRST);
+      await expect(nobody(page)).toBeVisible(FIRST);
       await page.goto("/admin/people?q=nobodyhasthisname");
-      await expect(page.getByText("Nobody by that name")).toBeVisible(FIRST);
+      await expect(nobody(page)).toBeVisible(FIRST);
     });
   });
 }
