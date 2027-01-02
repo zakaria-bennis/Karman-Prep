@@ -30,6 +30,8 @@ import {
 } from "@/lib/marketing/offer";
 import { monthsInWords } from "@/lib/marketing/number-words";
 import { SCHOLARSHIP_TERMS_SECTION } from "@/lib/scholarship/terms-section";
+import "../styles/more-wide.css";
+import "../styles/legal-wide.css";
 
 const [P10, P20] = PRIVATE_PACKAGES;
 

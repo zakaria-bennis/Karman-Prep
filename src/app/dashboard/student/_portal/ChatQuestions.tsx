@@ -18,6 +18,7 @@ import { usePastQuestions } from "./pastQuestions";
 import { usePortalData, useSittingsSoon } from "./portalData";
 import { dateOf, type Student } from "./progressData";
 import styles from "./chatQuestions.module.css";
+import { SheetPull } from "./SheetPull";
 
 const SORTS = ["All", "Flagged", "Reading and Writing", "Math"] as const;
 
@@ -180,6 +181,7 @@ export function QuestionPicker({
                     : "None here yet"}
             </p>
           )}
+          <SheetPull onClose={onLeave} />
           <ul className={styles.grid}>
             {shown.map((q) => (
               <li key={q.id ?? q.skill}>
@@ -221,6 +223,7 @@ export function QuestionView({ q, onLeave }: { q: Shared; onLeave: () => void })
           <p className={styles.prompt}>
             <MathText text={q.prompt} />
           </p>
+          <SheetPull onClose={onLeave} />
           <ol className={styles.choices}>
             {q.choices.map((choice, n) => (
               <li key={choice}>

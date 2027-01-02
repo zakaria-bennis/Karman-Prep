@@ -10,6 +10,8 @@ import { ROUTES } from "@/components/site/routes";
 import { CONTACT } from "@/lib/marketing/offer";
 import { CONSENT_COOKIE } from "@/lib/consent/server";
 import ConsentChoice from "@/components/consent/ConsentChoice";
+import "../styles/more-wide.css";
+import "../styles/legal-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.cookies,

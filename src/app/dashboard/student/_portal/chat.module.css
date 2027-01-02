@@ -951,3 +951,71 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---- a phone: nothing under 13, 44 to press, and the open chat down to the bottom bar ---- */
+@media (max-width: 699px) {
+  .chat .tag,
+  .chat .who,
+  .chat .note,
+  .chat .stamp,
+  .chat .quote,
+  .chat .receipt,
+  .who em,
+  .end small,
+  .end i,
+  .tally {
+    font-size: 13px;
+  }
+
+  /* 16 and the page's name (34), the page's gap (20), then over the bottom bar (76) the page's 12 */
+  .chat[data-open] .pane,
+  .chat[data-alone] .pane {
+    height: calc(
+      var(--win-h, 100dvh) - 54px - 88px - max(16px, env(safe-area-inset-top, 0px)) -
+        max(12px, env(safe-area-inset-bottom, 0px))
+    );
+  }
+
+  .chat .hours,
+  .chat .closed {
+    text-wrap: balance;
+  }
+
+  .write {
+    gap: 4px;
+  }
+
+  .chat :is(.tool, .send) {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+  }
+
+  .chat .field {
+    margin: 0 4px;
+  }
+
+  /* a question waits to be sent with a few words: the line that asks for them has the tools' room */
+  .holding + .write .tool {
+    display: none;
+  }
+
+  .chat .holding + .write .field {
+    margin-left: 0;
+    padding: 0 12px;
+  }
+
+  /* the keyboard is up (chatKeyboard.ts): the chat ends over it, and the messages have the room of its own
+     heading, whose name stands in the page's way back */
+  .chat[data-typing][data-typing] .pane {
+    height: calc(
+      var(--seen-h) / var(--text-k, 1) - 62px - max(16px, env(safe-area-inset-top, 0px))
+    );
+    min-height: 0;
+  }
+
+  .chat[data-open][data-typing] .thread > header,
+  .chat[data-typing] .hours {
+    display: none;
+  }
+}

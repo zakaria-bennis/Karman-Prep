@@ -755,6 +755,21 @@
   }
 }
 
+/* a low phone: too little room for a list inside the page, so the page itself scrolls */
+@media (max-width: 599px) and (min-height: 500px) and (max-height: 619px) {
+  .log {
+    height: auto;
+    min-height: 0;
+  }
+
+  .log .scroll {
+    padding-bottom: 8px;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @media (max-width: 599px) {
   .choices li {
     grid-template-columns: 28px minmax(0, 1fr);
@@ -775,7 +790,13 @@
 
   /* with the name in the page's title, the date sits level with the bookmark and the arrows */
   .qhead {
+    gap: 4px;
     align-items: center;
+  }
+
+  /* where it was asked, then the day: two even lines beside the buttons */
+  .when {
+    text-wrap: balance;
   }
 
   .tools {
@@ -791,5 +812,16 @@
   .log,
   .chev {
     transition: none;
+  }
+}
+
+/* the narrowest phones: a session's three numbers on one line */
+@media (max-width: 359px) {
+  .fact b {
+    font-size: 22px;
+  }
+
+  .facts {
+    gap: 8px 16px;
   }
 }

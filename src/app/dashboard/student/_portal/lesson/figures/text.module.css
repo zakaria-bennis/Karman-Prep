@@ -638,3 +638,15 @@
 .fill {
   color: inherit;
 }
+
+/* nothing on a phone is smaller than 13 */
+@media (max-width: 699px) {
+  .title,
+  .relWord,
+  .role,
+  .linkLabel,
+  .zone,
+  .why {
+    font-size: 13px;
+  }
+}

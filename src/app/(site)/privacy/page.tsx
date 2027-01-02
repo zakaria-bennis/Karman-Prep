@@ -8,6 +8,8 @@ import LegalFrame from "@/components/site/company/LegalFrame";
 import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
+import "../styles/more-wide.css";
+import "../styles/legal-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.privacy,
@@ -257,7 +259,9 @@ export default function PrivacyPage() {
               <div>
                 {section.subsections.map((sub) => (
                   <div key={sub.subtitle}>
-                    <p>{sub.subtitle}</p>
+                    <p role="heading" aria-level={3}>
+                      {sub.subtitle}
+                    </p>
                     <ul>
                       {sub.items.map((item, i) => (
                         <li key={i}>

@@ -1,0 +1,160 @@
+/* The legal pages on an iPad, a laptop and a large screen. The contents stand beside the text and stay in view while
+   it runs past, with the part being read marked (LegalIndex.tsx); on an upright iPad they stay a card on top.
+   Loaded by those four pages alone, after more-wide.css. */
+.ks .lg-side {
+  display: none;
+}
+@media (min-width: 641px) {
+  .ks.tight.rl-legal .lg-hero.pg-hero {
+    min-height: 0;
+    padding-bottom: 12px;
+  }
+  .ks.tight.rl-legal .lg-hero ~ .lg-sect.pg-sect {
+    padding-top: 12px;
+  }
+  .ks.tight .legal :is(h2, h3) {
+    text-wrap: balance;
+  }
+  /* a part's own small headings stand out from the words under them */
+  .ks.tight .legal :is(h3, [role="heading"]) {
+    margin-top: 24px;
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .ks.tight.lit[data-mode="dark"] .legal :is(h3, [role="heading"]) {
+    color: var(--cream);
+  }
+  .ks.tight .legal section + section {
+    margin-top: 32px;
+    padding-top: 32px;
+  }
+  .ks.tight.lit .lg-hero ~ .lg-sect .legal h2 {
+    margin-top: 0;
+  }
+  .ks.tight .legal .lg-credits,
+  .ks.tight .legal .lg-credits :is(span, a) {
+    font-size: 13px;
+  }
+}
+
+/* ---------- an upright iPad: one column, the text as wide as its lines ---------- */
+@media (min-width: 641px) and (max-width: 999px) {
+  .ks.tight.rl-legal .lg-hero .pg-in.pg-two {
+    gap: 24px;
+  }
+  .ks.tight.rl-legal .lg-index {
+    padding: 24px 32px 16px;
+    scroll-margin-top: 96px;
+  }
+  .ks.tight .co-card.legal {
+    padding: 36px 32px;
+  }
+  .ks.tight .legal :is(p, li) {
+    max-width: 62ch;
+  }
+}
+
+/* ---------- a wide iPad and a laptop: the contents beside the text ---------- */
+@media (min-width: 1000px) {
+  .ks.tight.rl-legal .lg-hero .pg-in.pg-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks.tight.rl-legal .lg-index {
+    display: none;
+  }
+  .ks.tight.rl-legal .lg-sect .pg-in {
+    display: grid;
+    grid-template-columns: minmax(232px, 320px) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: start;
+    justify-items: stretch;
+  }
+  .ks.tight .co-card.legal {
+    width: 100%;
+    padding: clamp(32px, 4vw, 56px) clamp(32px, 5.4vw, 88px);
+  }
+  .ks.tight .legal :is(p, li, td, th, dd) {
+    font-size: clamp(17px, 1.25vw, 18px);
+  }
+  .ks.tight .legal :is(p, li) {
+    max-width: 62ch;
+  }
+  .ks .lg-side {
+    position: sticky;
+    top: 148px;
+    display: grid;
+    gap: 8px;
+    max-height: calc(100svh - 172px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 20px 14px;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--cream) 88%, transparent);
+    color: var(--ink);
+  }
+  .ks.lit[data-mode="dark"] .lg-side {
+    background: color-mix(in srgb, var(--card-night) 88%, transparent);
+    color: var(--cream-night);
+  }
+  .ks .lg-side p {
+    margin: 0;
+    padding-inline: 12px;
+    font-family: var(--font-young-serif), Georgia, serif;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+  .ks .lg-side ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ks .lg-side a {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 12px;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 0.18s var(--out);
+  }
+  .ks .lg-side a::before {
+    content: attr(data-n);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.72;
+  }
+  .ks .lg-side a[aria-current] {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  .ks .lg-side a[aria-current]::before {
+    opacity: 1;
+  }
+  .ks .lg-side a:focus-visible {
+    outline-offset: -2px;
+  }
+}
+@media (min-width: 1000px) and (any-pointer: coarse) {
+  .ks .lg-side a {
+    min-height: 44px;
+  }
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .ks .lg-side a:hover:not([aria-current]) {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ks .lg-side a {
+    transition: none;
+  }
+}

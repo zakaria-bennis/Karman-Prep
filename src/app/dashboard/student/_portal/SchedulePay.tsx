@@ -33,6 +33,7 @@ import { calm } from "./homeworkMotion";
 import { confetti } from "@/components/shared/confetti";
 import { press, useCount } from "./scheduleMotion";
 import styles from "./schedulePay.module.css";
+import { SheetPull } from "./SheetPull";
 
 const QUICK = [1, 5, 10, 20];
 const BRAND: Record<string, string> = {
@@ -477,6 +478,8 @@ export default function Pay({
         aria-label="Add hours"
         data-state={state}
       >
+        {/* while a payment is on its way the sheet is not pulled away by mistake */}
+        <SheetPull onClose={outside} pull={state !== "paying" && !walletOpen} />
         {state === "done" ? (
           <div className={styles.done} role="status" ref={party}>
             <Buddy size={112} cheer={1} />

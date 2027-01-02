@@ -616,3 +616,58 @@
     justify-content: center;
   }
 }
+
+/* ---- a phone: one line and 44 to press on every button, corners as everywhere ---- */
+@media (max-width: 699px) {
+  .sync {
+    padding-bottom: 6px;
+  }
+
+  .sync.sync button {
+    height: 48px;
+    border-radius: 12px;
+  }
+
+  .sync.sync button[data-quiet] {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .schedule .quiet {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  /* under a row of the list: Move and Cancel share its width */
+  .schedule .changes :is(.move, .cancel),
+  .schedule .ask :is(.danger, .quiet) {
+    flex: 1 1 0;
+    justify-content: center;
+    height: 48px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .schedule .ask .quiet {
+    box-shadow: inset 0 0 0 1px var(--lens-edge);
+    color: inherit;
+  }
+
+  .ask p,
+  .changes small {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Join is open, or opens within minutes: its card is the first thing on the page */
+  .schedule.schedule:has(.join:not(:disabled)) {
+    grid-template-areas: "next" "sync" "left" "pane" "list";
+  }
+
+  .schedule.schedule:not(:has(> .sync)):has(.join:not(:disabled)) {
+    grid-template-areas: "next" "left" "pane" "list";
+  }
+}

@@ -19,6 +19,8 @@ import {
   TUTOR_AFFILIATE_PLAN as TA,
   TUTOR_TRIAL,
 } from "@/lib/marketing/offer";
+import "../styles/more-wide.css";
+import "../styles/legal-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.refunds,

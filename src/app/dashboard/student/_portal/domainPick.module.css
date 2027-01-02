@@ -118,3 +118,36 @@
     text-underline-offset: 4px;
   }
 }
+
+/* a phone's words are its three sizes */
+@media (max-width: 699px) {
+  .pick .ring b {
+    font-size: 13px;
+  }
+}
+
+/* the narrowest phones: four names in one row ran over their own edges, so they stand two by two, each beside its
+   ring */
+@media (max-width: 359px) {
+  .pick.pick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+  }
+
+  .pick button {
+    grid-template-rows: none;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 6px 4px 6px 6px;
+    text-align: left;
+  }
+
+  .pick .ring {
+    --thick: 5px;
+    width: 40px;
+    height: 40px;
+  }
+}

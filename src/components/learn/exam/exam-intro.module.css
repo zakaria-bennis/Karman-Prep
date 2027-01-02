@@ -462,8 +462,40 @@
 }
 
 @media (max-width: 560px) {
+  /* taller than a small phone, the card opened at its foot, where the button was, and its title was never seen: its
+     title and its button stay, and the four tiles scroll between them */
+  .intro[open] {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .intro > :not(ul, .peek) {
+    flex: none;
+  }
+  /* what goes on under the title and the button fades away, and both ends of the list come out of the fade whole */
+  .intro > ul {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 10px calc(100% - 24px), transparent);
+    mask-image: linear-gradient(transparent, #000 10px calc(100% - 24px), transparent);
+  }
+  /* it takes the first focus as the card opens; there is nothing in it to press */
+  .intro.intro > ul:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .intro > button {
+    border-radius: 14px;
+  }
+  /* "Full-length" stays in one piece on the narrowest phones */
+  .intro .title {
+    font-size: clamp(26px, 7.6vw, 38px);
+  }
   .intro {
-    padding: 24px 18px 20px;
+    padding: 20px 18px 18px;
   }
   .peek {
     right: 14px;
@@ -474,14 +506,23 @@
     max-width: calc(100% - 96px);
     min-height: 62px;
     padding-top: 0;
+    /* the button's yellow is kept for the button (founder, 2026-12-18) */
+    color: var(--ink);
   }
   .intro .tiles {
     gap: 10px;
-    margin: 14px 0 18px;
+    margin: 0;
+    padding: 10px 0 20px;
   }
+  /* a tile's column is the tile's own width: its picture made it wider, and the words went past its edge */
   .tile {
+    grid-template-columns: minmax(0, 1fr);
     padding: 12px 10px 14px;
     border-radius: 18px;
+  }
+  .step,
+  .step small {
+    white-space: nowrap;
   }
   .intro .tile b {
     font-size: 16px;
@@ -521,6 +562,47 @@
   .press {
     min-height: 22px;
     padding: 0 7px;
+  }
+}
+
+/* the narrowest phones: the card gives its side room to the tiles, so the pictures keep their size and stay inside */
+@media (max-width: 374px) {
+  .intro {
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding-inline: 14px;
+  }
+  .intro .tile p {
+    text-wrap: wrap;
+  }
+  /* the score line and the week are lower than the two pictures above them */
+  .intro .tile:nth-child(n + 3) {
+    grid-template-rows: 60px auto 1fr;
+  }
+  .intro .tiles {
+    gap: 8px;
+  }
+  .intro .tile {
+    padding-inline: 8px;
+  }
+  .intro .route {
+    grid-template-columns: auto 14px auto;
+    gap: 5px 1px;
+    font-size: 10.5px;
+  }
+  .intro .route svg {
+    width: 14px;
+  }
+  .intro .answers {
+    gap: 3px;
+    padding: 7px 5px;
+  }
+  .intro .answers i {
+    width: 6px;
+    height: 6px;
+  }
+  .intro .chip {
+    padding: 0 6px;
   }
 }
 

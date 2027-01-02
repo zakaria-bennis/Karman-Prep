@@ -268,7 +268,7 @@ export default function Lanterns({ schools }: { schools: School[] }) {
     host.addEventListener("pointerup", up);
     host.addEventListener("pointercancel", up);
 
-    const io = new IntersectionObserver(([e]) => (seen = e.isIntersecting), {
+    const io = new IntersectionObserver((all) => (seen = all[all.length - 1].isIntersecting), {
       rootMargin: "120px",
     });
     io.observe(host);

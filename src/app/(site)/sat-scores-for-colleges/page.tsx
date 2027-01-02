@@ -4,6 +4,7 @@ import { litFonts } from "@/components/site/home/fonts";
 import { pageMeta } from "@/components/site/meta";
 import { ROUTES } from "@/components/site/routes";
 import { COLLEGE_SCORES } from "@/lib/marketing/search/college-scores";
+import "../styles/more-wide.css";
 
 export const metadata = pageMeta(
   ROUTES.collegeScores,

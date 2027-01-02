@@ -9,6 +9,7 @@ import { CALL_MINUTES, PRIVATE_PACKAGES } from "@/lib/marketing/offer";
 import { section } from "@/lib/marketing/site-copy";
 import { reserveProfile } from "@/lib/reserve/buyer";
 import { centralDay } from "@/lib/dates/test-day";
+import "../styles/more-wide.css";
 
 export const metadata: Metadata = {
   ...pageMeta(
