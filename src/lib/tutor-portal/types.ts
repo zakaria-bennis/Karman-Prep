@@ -338,7 +338,7 @@ export interface StudentView {
     asked?: { skills: string[]; note: string | null };
   } | null;
   /** Finished sessions still waiting for their parent note. */
-  notesDue: { id: string; end: string }[];
+  notesDue: { id: string; start: string }[];
   /** An outside tutor's student: the parents' address the tutor saved, whether Karman can email it from
    *  here, whether statuses are written from the tutor's Zoom transcripts, and the sessions of the last two
    *  weeks, the newest first, each with its status once Zoom's transcript wrote it. `next`: the first session that

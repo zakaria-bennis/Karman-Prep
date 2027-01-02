@@ -106,7 +106,7 @@ function Statuses({ v, onGo }: { v: StudentView; onGo: Go }) {
               >
                 <span className={t.rowText}>
                   <b>Write the status for {v.first}&apos;s parents</b>
-                  <span>Session {dayIn(n.end)}</span>
+                  <span>Session {dayIn(n.start)}</span>
                 </span>
                 <Chev />
               </button>

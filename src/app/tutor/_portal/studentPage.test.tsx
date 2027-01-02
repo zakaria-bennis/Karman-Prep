@@ -105,3 +105,27 @@ it.each(Object.entries(away))("keeps what was changed after %s", async (_, look)
   expect(screen.getByRole("button", { name: "Plan Transitions" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "SAT 2027-06-05" })).toBeInTheDocument();
 });
+
+/** The page of a Private student, opened on Statuses or Skills. */
+const openOn = async (view: string, more: object) => {
+  cleanup();
+  h.view.mockResolvedValue({ ok: true, value: { ...v, track: "private", ...more } });
+  await act(async () => void render(<StudentPage clerkId={v.clerkId} onGo={() => {}} />));
+  await press(view, "radio");
+};
+
+it("a status still owed has the day its session began, also when it ended past midnight", async () => {
+  const start = new Date();
+  start.setDate(start.getDate() - 9);
+  start.setHours(23, 0, 0, 0);
+  const notesDue = [
+    {
+      id: "b1",
+      start: start.toISOString(),
+      end: new Date(start.getTime() + 3_600_000).toISOString(),
+    },
+  ];
+  await openOn("Statuses", { notesDue });
+  const day = start.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  expect(screen.getByText(`Session ${day}`)).toBeInTheDocument();
+});
