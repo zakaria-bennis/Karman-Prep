@@ -49,6 +49,32 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* once something is typed the name stands small at the top of the pill, over the words, and stays there */
+  .ks
+    .cb
+    .cl-formField:has(.cl-formFieldInput:not(:placeholder-shown, [type="checkbox"]))
+    .cl-formFieldLabel {
+    position: absolute;
+    z-index: 1;
+    top: 7px;
+    left: 50%;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    translate: -50%;
+    font-size: 13px;
+    line-height: 16px;
+    pointer-events: none;
+  }
+  .ks
+    .cb
+    .cl-formField:has(.cl-formFieldAction):has(.cl-formFieldInput:not(:placeholder-shown))
+    .cl-formFieldLabel {
+    top: 37px;
+  }
+  .ks .cb .cl-formFieldInput:not(:placeholder-shown, [type="checkbox"]) {
+    padding-block: 20px 3px;
+  }
 
   /* the other ways in, one under the other, the same distance apart and in the same letters */
   .ks .cb .cl-alternativeMethods {

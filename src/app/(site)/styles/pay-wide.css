@@ -1,6 +1,5 @@
 /* Reserving a seat, the payment page and what follows on an iPad, a laptop and a large screen: sizes and room
-   only. The look is reserve.css, pay.css, pay-trial.css and pick.css; a phone has pay-phone.css.
-   One rule to a line; never run Prettier on this. */
+   only. The look is reserve.css, pay.css, pay-trial.css and pick.css; a phone has pay-phone.css. */
 @media (min-width: 641px) {
   /* a question with one field: the card is as wide as what is typed, not as the screen allows */
   .ks .rs {
@@ -12,36 +11,16 @@
     height: 56px;
   }
   /* the card is cut at its round corners without becoming a box of its own that scrolls, so the bill and the
-     button can stay in view: the button waits at the foot of the window until its own place comes up, so it is never out of sight */
+     button can stay in view */
   .ks .co {
     overflow: clip;
-  }
-  .ks .co .co-go {
-    position: sticky;
-    z-index: 2;
-    bottom: 16px;
-  }
-  .ks .co .co-pay > :is(.co-under, .co-legal, .rs-form-msg, .co-again) {
-    position: relative;
-    z-index: 2;
   }
   .ks .co-under {
     text-wrap: balance;
   }
-  html[data-keys] .ks .co .co-go {
-    position: relative;
-    bottom: auto;
-  }
-  /* letters at twice their size leave a window too low to give a strip of it away */
-  @media (max-height: 520px) {
-    .ks .co .co-go {
-      position: relative;
-      bottom: auto;
-    }
-  }
-  /* a field reached with Tab stops above the waiting button, not under it */
-  .ks .co-pay :is(input, iframe, a) {
-    scroll-margin-bottom: 88px;
+  /* what went wrong reads clear of the button's shadow */
+  .ks .co-pay > .rs-form-msg {
+    margin-top: 10px;
   }
   .ks .co .co-tag {
     min-height: 44px;
@@ -63,47 +42,42 @@
   }
 }
 
-/* what runs under the waiting button melts away there, until the last line of the payment comes up. A browser
-   without timelines, or Reduce motion, shows the button alone */
-@supports (animation-timeline: view()) {
-  @media (min-width: 641px) and (prefers-reduced-motion: no-preference) {
-    .ks .co-pay {
-      timeline-scope: --co-end;
+/* the button waits at the foot of the window until its own place comes up, and what stands above it ends before it: each
+   part fades out on its last line over the button, so no word is ever seen behind it. The fade follows the scroll and is
+   no movement, so Reduce motion keeps it. A browser without timelines has the button in its own place only.
+   Not with a keyboard on the screen, nor in a window too low to give a strip of it away (letters at twice their size) */
+@property --co-cut {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: calc(100% + 20px);
+}
+@supports (animation-timeline: view()) and (animation-range: entry-crossing) {
+  @media (min-width: 641px) and (min-height: 521px) {
+    html:has(.co) {
+      scroll-padding-bottom: 96px;
     }
-    .ks .co-legal {
-      view-timeline: --co-end;
-    }
-    .ks .co > .co-pay {
-      margin-bottom: -14px;
-    }
-    .ks .co-pay::after {
-      content: "";
+    html:not([data-keys]) .ks .co .co-go {
       position: sticky;
-      z-index: 1;
-      bottom: 0;
-      height: 112px;
-      margin-top: -112px;
-      opacity: 0;
-      pointer-events: none;
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
-      -webkit-mask: linear-gradient(transparent, #000 36px);
-      mask: linear-gradient(transparent, #000 36px);
-      animation: co-melt linear both;
-      animation-timeline: --co-end;
-      animation-range: entry 0% entry 100%;
+      z-index: 2;
+      bottom: 16px;
     }
-    html[data-keys] .ks .co-pay::after {
-      display: none;
+    html:not([data-keys]) .ks .co-pay > :is(.co-info, .co-fast, .co-part) {
+      -webkit-mask: linear-gradient(#000 calc(var(--co-cut) - 20px), transparent var(--co-cut));
+      mask: linear-gradient(#000 calc(var(--co-cut) - 20px), transparent var(--co-cut));
+      mask-clip: no-clip;
+      /* said with weight: the site stops every animation for Reduce motion, and this one is no motion */
+      animation: co-cut linear both !important;
+      animation-timeline: view(block 0px) !important;
+      animation-range: entry-crossing 0% entry-crossing calc(100% + 104px) !important;
     }
   }
 }
-@keyframes co-melt {
+@keyframes co-cut {
   from {
-    opacity: 1;
+    --co-cut: -84px;
   }
   to {
-    opacity: 0;
+    --co-cut: calc(100% + 20px);
   }
 }
 
