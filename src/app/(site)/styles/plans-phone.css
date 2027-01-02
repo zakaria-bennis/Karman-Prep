@@ -46,10 +46,10 @@
   .ks.lit .pv-hero .pg-say h1 {
     font-size: min(9.2vw, 34px);
   }
-  /* the calendar's card keeps nearly its height while it loads and ends right under Confirm, with the same room there
+  /* the calendar's card keeps its height while it loads and ends right under Confirm, with the same room there
      as at its sides: it ended in an empty stretch */
   .ks .pv-cal {
-    min-height: min(655px + 18vw, 730px);
+    min-height: clamp(721px, 455px + 71.4vw, 733px);
   }
   /* the times come to rest on whole rows, and the next row fades out softly under them, as the site's other lists do.
      Once a session is booked its line takes the place of one row, so the card never grows or shrinks */
