@@ -1,0 +1,138 @@
+/* The quiz on a phone: the last turn of the screw on its room. Every rule here is inside data-layout="compact"
+   (under 700 px wide), so a tablet and a computer never read it. It is plain CSS on the shell's own data
+   attributes, in one file, so the shell's module files stay as they are. */
+
+/* ---- the question and its four answers in one look ---- */
+/* A question of two or three lines stood under 100 px of header and left its last answer under the bar: the glass
+   starts nearer the bar, and the header, the question and the answers draw together. */
+[data-quiz-shell][data-layout="compact"] {
+  --pane-pad-top: 10px;
+  --pane-pad-bottom: 20px;
+}
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"] {
+    --pane-pad-x: 12px;
+  }
+}
+/* the passage and the question keep their distance from the line between them */
+[data-layout="compact"] [data-quiz-page="one"] > [data-quiz-pane="passage"]:not(:last-child) {
+  padding-bottom: 16px;
+}
+[data-layout="compact"] [data-quiz-page="one"] > [data-quiz-pane] + [data-quiz-pane] {
+  padding-top: 8px;
+}
+[data-quiz-shell][data-layout="compact"]:not(:has([data-answer-keys]))
+  [data-quiz-pane]
+  div:has(> [aria-label^="Question"]) {
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+}
+[data-layout="compact"] [data-quiz-column] > [data-ink-block="stem"] {
+  margin-bottom: 24px;
+}
+[data-layout="compact"] [data-quiz-column] > [role="radiogroup"] {
+  gap: 8px;
+}
+[data-layout="compact"] [data-ink-choice] > [role="radio"] {
+  min-height: 52px;
+  padding-block: 10px;
+}
+
+/* ---- the top bar ---- */
+/* The calculator's button is as wide as its drawing needs, lit or not: open, its light filled half the bar. And
+   nothing on the bar moves as it opens: it keeps its height, and Exit keeps its word and its place. */
+[data-quiz-shell][data-layout="compact"] [role="toolbar"] [data-calculator-trigger] {
+  flex: none;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] {
+  min-height: 56px;
+}
+[data-quiz-shell][data-layout="compact"][data-calc]
+  [data-quiz-bar="top"]
+  [role="toolbar"]
+  > :is(button, div) {
+  min-width: clamp(33px, (100vw - 240px) / 4, 40px);
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [role="toolbar"] > div > button {
+  min-width: 100%;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] {
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 10px;
+}
+[data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] > span {
+  font-size: 0.9rem;
+  opacity: 1;
+}
+@media (max-width: 374px) {
+  [data-quiz-shell][data-layout="compact"][data-calc] [data-quiz-bar="top"] [data-quiz-exit] {
+    gap: 4px;
+    padding: 0 8px 0 7px;
+  }
+}
+
+/* ---- sheets ---- */
+/* The questions' list and the formulas come up over the question and the bar: solid glass, so nothing behind is
+   read through them. */
+[data-quiz-shell][data-layout="compact"]
+  [role="dialog"]:not([data-calculator-window], [data-calculator-window] *) {
+  background: linear-gradient(var(--quiz-sheet), var(--quiz-sheet)) var(--quiz-bg);
+}
+
+/* ---- a typed answer ---- */
+@media (max-width: 374px) {
+  /* what may be typed is read whole */
+  [data-layout="compact"] [data-answer-box] input {
+    padding-inline: 12px;
+  }
+  [data-layout="compact"] [data-answer-box] input::placeholder {
+    font-size: 1rem;
+  }
+  [data-layout="compact"] [data-answer-box] > label {
+    left: 12px;
+  }
+}
+/* brought up over the keys with its ring, not cut by them */
+[data-layout="compact"] [data-answer-box] input {
+  scroll-margin-bottom: 12px;
+}
+/* A short phone held upright: the keys are still three across like a dial, each a fingertip tall, and leave the
+   question and the answer box in sight over them. */
+@media (max-height: 620px) and (orientation: portrait) {
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-child(n) {
+    height: 44px;
+    margin-block: 0;
+    border-radius: 12px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-child(-n + 3) {
+    margin-top: 6px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > :nth-last-child(-n + 2) {
+    margin-bottom: 6px;
+  }
+  [data-quiz-shell][data-layout="compact"] [data-answer-keys] > [data-wide] {
+    grid-column: span 2;
+  }
+  /* the question's words have what is left */
+  [data-quiz-shell][data-layout="compact"]:has([data-answer-keys])
+    [data-quiz-column]
+    > [data-ink-block="stem"] {
+    margin-bottom: 12px;
+  }
+  [data-quiz-shell][data-layout="compact"]:has([data-answer-keys])
+    [data-quiz-page]
+    > [data-quiz-pane] {
+    padding-block: 14px;
+  }
+}
+
+/* ---- the explanation under the question ---- */
+/* its pane is as wide as the question's, and starts just under the grip */
+[data-layout="compact"] aside[data-quiz-scroll]:has([data-explanation-panel]) {
+  padding: 22px 0 12px;
+}
