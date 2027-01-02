@@ -25,6 +25,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ redirect: h.redirect, notFound: () => undefined }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/parent/server", () => ({
   requireParentContext: async () => h.ctx,
   requireChild: h.requireChild,
@@ -93,9 +94,9 @@ describe("the parent portal's open child", () => {
     const gone = async (child?: string) =>
       (
         (await Page({ searchParams: Promise.resolve({ child }) })) as {
-          props: { children: { props: { gone?: boolean } }[] };
+          props: { children: { props: { children: { props: { gone?: boolean } } } }[] };
         }
-      ).props.children[1].props.gone;
+      ).props.children[1].props.children.props.gone;
     expect(await gone(B.id)).toBe(true);
     expect(await gone(A.id)).toBe(false);
     expect(await gone()).toBe(false);
