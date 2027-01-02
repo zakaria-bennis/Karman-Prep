@@ -32,6 +32,8 @@ export function CardPic({
         width={310}
         height={434}
         loading={eager ? "eager" : "lazy"}
+        // among the first things seen: on a slow phone it came last otherwise, after all the page's code
+        fetchPriority={eager ? "high" : undefined}
         decoding="async"
         draggable={false}
       />
