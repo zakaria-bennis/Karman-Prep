@@ -1,0 +1,342 @@
+/* The company's own pages on a phone (For tutors, Schools, About, Research, FAQ, the guarantee, college scores, Contact,
+   the call and the legal pages), tightened and not redesigned, as the SAT Program page and Pricing were
+   (program-phone.css, plans-phone.css; founder, 2027-01-01). Words, pictures and their order stay: empty space goes, a
+   main button is as wide as the screen with its words on one line, and nothing is smaller than a finger or than 13px.
+   Phones only, and only the pages that say "tight" (their page.tsx). */
+@media (max-width: 640px) {
+  /* ---------- all of them ---------- */
+  /* the bar's soft fade ends just under it, so a title at the top of the screen is read, not washed out */
+  .ks.lit.tight .hd::before {
+    inset: 0 0 -34px;
+    background: linear-gradient(
+      var(--wash, var(--mist)) calc(100% - 32px),
+      color-mix(in srgb, var(--wash, var(--mist)) 70%, transparent) calc(100% - 20px),
+      color-mix(in srgb, var(--wash, var(--mist)) 25%, transparent) calc(100% - 8px),
+      transparent
+    );
+  }
+  .ks.tight .pg-hero.pg-hero {
+    padding-top: 84px;
+    padding-bottom: 20px;
+  }
+  .ks.tight .pg-sect.pg-sect {
+    padding-top: 44px;
+    padding-bottom: 20px;
+    scroll-margin-top: 48px;
+  }
+  .ks.tight .pg-sect.pg-sect > .mist {
+    -webkit-mask-image: linear-gradient(
+      transparent,
+      #000 56px,
+      #000 calc(100% - 56px),
+      transparent
+    );
+    mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  }
+  .ks.tight .nx {
+    padding-block: 8px 28px;
+  }
+  .ks.tight .nx a {
+    gap: 4px;
+    padding-block: 16px;
+  }
+
+  /* the main button is as wide as what it stands under, so its words have one line on every phone */
+  .ks.lit.tight main > :not(.gl) .btn.btn {
+    justify-content: center;
+    width: 100%;
+    padding-inline: 16px;
+  }
+  .ks.tight .pg-close,
+  .ks.tight .pg-close .go-row,
+  .ks.tight .co-go {
+    width: 100%;
+  }
+  .ks.tight .pg-close {
+    gap: 8px;
+  }
+  .ks.tight .pg-close .go-row {
+    gap: 8px 24px;
+  }
+  /* a section's title, a little smaller, so most of them stand in one line */
+  .ks.tight.lit .pg-hero:not(.sp) ~ .pg-sect h2 {
+    font-size: min(8.2vw, 32px);
+  }
+
+  .ks.tight.lit .au-hero ~ .pg-end h2 {
+    font-size: min(7.2vw, 28px);
+  }
+  .ks.tight .pg-hero .lede {
+    text-wrap: pretty;
+  }
+
+  /* ---------- For tutors ---------- */
+  .ks.tight .au-hero ~ #portal.pg-sect {
+    padding-top: 44px;
+    padding-bottom: 20px;
+    scroll-margin-top: 48px;
+  }
+  .ks.tight .pg-in.au-tour {
+    gap: 16px;
+  }
+  /* the room under the six symbols is what the longest of their lines takes */
+  .ks.tight .pt-list {
+    padding-bottom: 84px;
+  }
+  .ks.tight .pt-say {
+    top: 66px;
+  }
+  .ks.tight .pt {
+    gap: 14px;
+  }
+  /* the panels are of six heights: a tall one fades out, so they all fit one screen and leave no hole under a short one */
+  .ks.tight .pt-screen {
+    height: 560px;
+    overflow: hidden;
+  }
+  .ks.tight .pt-shot:not(:nth-child(2), :nth-child(5)) {
+    height: 560px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 72px), transparent);
+  }
+  .ks.ks.tight .pt-shot:not([data-phone]) img {
+    filter: none;
+  }
+  /* until the tour is a screen away only the first panel is fetched, so the opening comes sooner */
+  .ks.ks.tight .pt:not([data-near]) .pt-shot:not([data-on]) img {
+    display: none;
+  }
+
+  /* ---------- Schools ---------- */
+  .ks.tight .pm-states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ks.tight .pm-back {
+    min-height: 44px;
+  }
+
+  /* ---------- FAQ ---------- */
+  .ks.tight.lit .fa-hero h1 {
+    font-size: min(8.7vw, 34px);
+  }
+  .ks.tight .fa {
+    min-height: 0;
+  }
+  .ks.tight .fa-topics button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  /* ---------- the guarantee ---------- */
+  /* the three plans in one row over the table, each on one line, and under them the chosen plan's points alone */
+  .ks.tight .gq-table,
+  .ks.tight .gq-table :is(thead, tbody) {
+    display: block;
+  }
+  .ks.tight .gq-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ks.tight .gq-table thead th:not(:first-child) {
+    display: block;
+    flex: 1 1 auto;
+    padding: 0;
+  }
+  .ks.tight .gq-table thead th:first-child {
+    order: 1;
+    flex: 1 0 100%;
+    width: auto;
+    padding: 8px 4px 6px;
+  }
+  .ks.tight .gq-table thead button {
+    min-height: 48px;
+    padding: 0 9px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .ks.tight .gq-table tbody tr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-top: 1px solid var(--rule);
+  }
+  .ks.tight .gq-table tbody :is(th, td) {
+    padding: 9px 4px;
+    border: 0;
+    font-size: 16px;
+  }
+  .ks.tight .gq-table tbody th {
+    flex: none;
+  }
+  .ks.tight .gq-table tbody td:not([data-on]) {
+    display: none;
+  }
+  .ks.tight.lit .gq-table tbody td[data-on][data-on] {
+    background: none;
+    border-radius: 0;
+    text-align: right;
+  }
+  .ks.tight.lit .pg-sect#seen h2 {
+    font-size: min(6.7vw, 28px);
+  }
+  /* a step's picture, without the empty wall over the heads and with less desk */
+  .ks.tight .gw-pic {
+    aspect-ratio: 320 / 196;
+  }
+  .ks.tight .gw-pic svg {
+    inset: -10.5% 0 auto;
+    height: 122.5%;
+  }
+  .ks.tight .gw-say {
+    padding: 12px 18px 16px;
+  }
+  .ks.tight .gw {
+    gap: 12px;
+  }
+  .ks.tight .gq-proof summary {
+    padding-inline: 18px;
+    font-size: 17px;
+  }
+
+  /* ---------- college scores ---------- */
+  .ks.tight .spc-rows thead th:nth-child(2) {
+    white-space: normal;
+  }
+  /* a long name breaks into even lines, with its state never alone on one */
+  .ks.tight .spc-rows tbody button {
+    text-wrap: balance;
+  }
+  /* the chosen college: its numbers stand by its name, and the way on runs under them on one line */
+  .ks.tight .spc-rows tr[data-on] td {
+    padding-top: 11px;
+    vertical-align: top;
+  }
+  .ks.tight .spc-rows .spa-row.spa-row {
+    width: max-content;
+    margin-right: -120px;
+    white-space: nowrap;
+  }
+  .ks.tight .spc-find {
+    padding-inline: 4px;
+  }
+  .ks.tight .sp-open h1 {
+    font-size: min(8.7vw, 34px);
+  }
+
+  /* ---------- the call ---------- */
+  .ks.tight .pv-alone.pv-alone {
+    padding-top: 84px;
+    padding-bottom: 20px;
+  }
+  .ks.tight .pv-alone .sp-days span {
+    font-size: 13px;
+  }
+
+  /* ---------- Contact ---------- */
+  .ks.tight .ct :is(.ct-today, .ct-note, .ct-state),
+  .ks.tight .ct-detail span {
+    font-size: 13px;
+  }
+  .ks.tight .ct-ways li a,
+  .ks.tight .ct .ct-again {
+    min-height: 44px;
+  }
+  /* the arrow keeps its size in the field; a finger has the field's whole height */
+  .ks.tight .ct-box button {
+    position: relative;
+  }
+  .ks.tight .ct-box button::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  /* ---------- the legal pages: the same words, a little closer together ---------- */
+  .ks.tight.rl-legal .lg-hero .pg-in.pg-two {
+    gap: 20px;
+  }
+  .ks.tight.rl-legal .lg-index {
+    padding: 18px 16px 10px;
+    border-radius: 24px;
+  }
+  .ks.tight.rl-legal .lg-index ol {
+    gap: 0;
+  }
+  .ks.tight.rl-legal .lg-index a {
+    font-size: 16px;
+  }
+  .ks.tight.rl-legal .lg-hero ~ .lg-sect.pg-sect {
+    padding-top: 8px;
+  }
+  .ks.tight .co-card.legal {
+    padding: 20px 16px;
+    border-radius: 24px;
+  }
+  .ks.tight .legal :is(p, li, td, th, dd) {
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .ks.tight.rl-legal .consent-choice {
+    margin-bottom: 14px;
+  }
+  .ks.tight .legal .lg-credits,
+  .ks.tight .legal .lg-credits :is(span, a) {
+    font-size: 13px;
+  }
+  /* a short name in a table is as wide to a thumb as it is tall */
+  .ks.tight .legal td a {
+    position: relative;
+  }
+  .ks.tight .legal td a::after {
+    content: "";
+    position: absolute;
+    inset: 0 -6px;
+  }
+  .ks.tight.lit .lg-hero ~ .lg-sect .legal h2 {
+    margin-top: 24px;
+    font-size: 22px;
+    text-wrap: balance;
+  }
+  .ks.tight.lit .lg-hero ~ .lg-sect .legal section:first-child h2 {
+    margin-top: 0;
+  }
+  .ks.tight .legal section {
+    scroll-margin-top: 84px;
+  }
+}
+
+/* a small phone (320), and a wider one whose words the reader made larger */
+@media (max-width: 374px) {
+  .ks.tight .fa .askbar-box {
+    gap: 4px;
+    padding-left: 14px;
+  }
+  .ks.tight .fa .askbar-box input {
+    font-size: 16px;
+  }
+  /* the first plan has the row to itself, the other two share the next */
+  .ks.tight .gq-table thead th:nth-child(2) {
+    flex-basis: 100%;
+  }
+  .ks.tight .gq-table thead th:nth-child(n + 3) {
+    flex: 1 1 0;
+  }
+  .ks.tight .pm-states {
+    column-gap: 6px;
+  }
+  .ks.tight .pm-row {
+    gap: 4px;
+    padding-inline: 5px;
+    font-size: 15px;
+  }
+  .ks.tight .pg-start.au-start {
+    padding-inline: 16px;
+  }
+  .ks.tight.lit .au-hero ~ .pg-sect .au-start .btn.btn {
+    padding-inline: 10px;
+  }
+}
