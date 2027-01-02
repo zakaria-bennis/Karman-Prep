@@ -30,6 +30,7 @@ import { LABEL, labelOf, type Menu, type Page, type Plan } from "./plans";
 import { Chat, MistakeLog, Progress, Rewards, Schedule, Settings, SkillPage } from "./lazyTabs";
 import { useRailNow } from "./useShellEffects";
 import { useMounted } from "./useMounted";
+import { useDrawable } from "@/components/portal/FirstDraw";
 import { useCameForClass } from "./play/quizUp";
 import { TabSkeleton } from "./TabSkeleton";
 import { TabWait } from "./LazyWait";
@@ -129,6 +130,9 @@ export const ShellPage = memo(function ShellPage({
   const real = usePortalData();
   const realOrStandIn = useStudent(student);
   const mounted = useMounted();
+  /* drawn by the server too: Today on every screen, the others where the browser says it is a phone (FirstDraw.tsx) */
+  const today = useDrawable(true);
+  const drawn = useDrawable();
   // the boxes of a first visit wait for the class they came for, and the page does not wait for the boxes
   const forClass = useCameForClass();
   /* The skill the server drew, when the address names one (skillLink.ts). It stands without the panels below: they
@@ -323,11 +327,11 @@ export const ShellPage = memo(function ShellPage({
       <Suspense fallback={<TabWait tab={page} />}>
         {unread && <DidntLoad />}
         {!unread &&
-          !mounted &&
+          !(page === "homework" ? today : page === "chat" ? mounted : drawn) &&
           ["progress", "chat", "homework", "mistakes"].includes(page) &&
           (forClass || !welcome) && <TabSkeleton tab={page} />}
         {/* Progress: choosing a number slides its own page in, the same way a skill does */}
-        {page === "progress" && mounted && !unread && (
+        {page === "progress" && drawn && !unread && (
           <AnimatePresence mode="wait" initial={false} custom={dir.current}>
             <motion.div
               key={stat ?? "progress"}
@@ -356,7 +360,7 @@ export const ShellPage = memo(function ShellPage({
         {page === "chat" &&
           (menu.rail.includes("chat") || real?.refundedChat === "closed") &&
           mounted && <Chat key={plan} rail={rail} alone={plan === "private"} onTrail={setTrail} />}
-        {page === "homework" && (forClass || (!welcome && !entering)) && mounted && (
+        {page === "homework" && (forClass || (!welcome && !entering)) && today && (
           <Homework
             // yesterday's ticks are not today's, nor is the last Challenge's, which has a day of its own
             key={`${real?.student.today} ${real?.today.shared}`}
@@ -381,7 +385,7 @@ export const ShellPage = memo(function ShellPage({
             onTrail={setTrail}
           />
         )}
-        {page === "mistakes" && mounted && !unread && (
+        {page === "mistakes" && drawn && !unread && (
           <MistakeLog
             key={student}
             rail={rail}

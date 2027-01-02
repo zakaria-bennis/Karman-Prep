@@ -78,6 +78,7 @@ import lib from "./library.module.css";
 import type { Trail } from "./MistakeLog";
 import { addDays, dayStart } from "@/lib/dates/calendar-days";
 import { useStill } from "@/lib/painting/useStill";
+import { useOwnClock } from "@/components/portal/FirstDraw";
 import { useFreshPage } from "./useFreshPage";
 
 // the cards are a lot of words: they load when a pack is started
@@ -103,6 +104,7 @@ export default function Homework({
 }) {
   const freshPage = useFreshPage();
   const now = useClock(10_000);
+  const clock = useOwnClock();
   const today = useToday();
   /** The last day that can be stepped to: next week's Saturday. */
   const LAST = 13 - today.getDay();
@@ -115,7 +117,7 @@ export default function Homework({
   const matching = data?.placementPending ?? false;
   const madeUp = planned ? planWeekOf : weekOf;
   const weekFor = (w: number) =>
-    real ? realWeek(w, real, today, data?.workshops) : madeUp(w, today);
+    real ? realWeek(w, real, today, data?.workshops, clock) : madeUp(w, today);
   const weekNow = real?.weekNow ?? WEEK_NOW;
   const weeks = real ? real.weeks : WEEKS;
   /** The weeks gone by that can be stepped back to; none before week 1 has come. */
@@ -327,13 +329,13 @@ export default function Homework({
   // the week's exam: any day of its week, but not the day of a class or session. A real student's
   // held day is the server's word (classes earlier today count too); the design page reads its own
   // made-up classes.
-  const weekStart = days[0].date.getTime();
+  const weekStart = clock.moment(days[0].date);
   const heldToday = real ? real.examOpensOn !== null : Boolean(weekFor(0)[today.getDay()].class);
   const freeDay = real?.examOpensOn
     ? dayStart(real.examOpensOn)
     : ([...weekFor(0), ...weekFor(1)].find((d) => d.from > 0 && !d.class)?.date ??
       addDays(today, 1));
-  const examOpens = week === 0 && heldToday ? freeDay.getTime() : weekStart;
+  const examOpens = week === 0 && heldToday ? clock.moment(freeDay) : weekStart;
   // on a study plan the Daily 10 and the Challenge are two of the day's things
   const dailyLeft = !dailyDone && (!out || dailyBegun);
   const things = planned && day.from === 0 ? (dailyDone || dailyLeft ? 2 : 1) : 0;
@@ -431,7 +433,7 @@ export default function Homework({
             ...classLine,
           ];
   // on a study plan the exam waits under the day's tasks until it is due: its Start opens two hours of testing
-  const examLast = planned && !!due && now < due.getTime();
+  const examLast = planned && !!due && now < clock.moment(due);
   // a real week's exam is done once they finished one in it; a past week without one has no banner
   const took = tookOne(data?.student, days[0].from, days[6].from);
   // Free holds one full-length exam: once it is taken, with no plan to put the next in, Start led to "See Pro"
@@ -444,7 +446,7 @@ export default function Homework({
     <ExamBanner
       running={runs !== null}
       opens={planned && !real?.examOpensOn ? 0 : examOpens}
-      closes={planned ? Infinity : took ? 0 : addDays(days[6].date, 1).getTime()}
+      closes={planned ? Infinity : took ? 0 : clock.moment(addDays(days[6].date, 1))}
       name={examNames(planned || real ? shownExam : weekNow + week, !planned && !real)}
       open={examOpen}
       due={due ?? undefined}

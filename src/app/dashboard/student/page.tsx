@@ -4,12 +4,15 @@
 //   ?page=library|progress|mistakes|rewards|homework|schedule|chat|settings opens that tab, so the
 //   quiz screens can send a student back to where they came from.
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { after } from "next/server";
+import { FirstDraw } from "@/components/portal/FirstDraw";
 import { endKeptPlans } from "@/lib/checkout/package-rules";
 import { syncProWithCohort } from "@/lib/checkout/pro-until-cohort";
 import { claimsToAnswer } from "@/lib/parent/invites";
 import { keepMet } from "@/lib/portal/characters-kept";
 import { loadPortalData, startPortalReads, within, type PortalReads } from "@/lib/portal/load";
+import { firstLayoutOf } from "@/lib/quiz/first-layout";
 import { accountRow } from "@/lib/student/account";
 import { loadStudentContext } from "@/lib/student/context";
 import { nextSatDateOnLoad } from "@/lib/student/sat-dates";
@@ -70,5 +73,10 @@ export default async function StudentPortalPage() {
   ]);
   // a character whose challenge is met is theirs for good from this moment on
   if (!ctx.isImpersonating) after(() => keepMet(ctx.clerkId, data));
-  return <Portal data={data} viewingAs={ctx.isImpersonating} claims={claims} />;
+  const phone = firstLayoutOf(await headers()) === "compact";
+  return (
+    <FirstDraw phone={phone} zone={data.today.own?.zone}>
+      <Portal data={data} viewingAs={ctx.isImpersonating} claims={claims} />
+    </FirstDraw>
+  );
 }
