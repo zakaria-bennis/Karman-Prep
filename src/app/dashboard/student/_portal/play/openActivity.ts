@@ -161,7 +161,7 @@ export async function reopenRun(
 
 /** Reopens the activity this tab had open before a reload (resume.ts), straight onto its question:
  *  a run as the server has it (a finished one shows its ending, once), today's challenge as it
- *  stands, a local play from its kept answers. Only a run that is not this student's (or not there)
+ *  stands, a strategy quiz where the account has it. Only a run that is not this student's (or not there)
  *  and a challenge already answered are `gone`. Anything else (no connection, a refusal from a
  *  database hiccup) is asked once more and then `keep`: the student lands on the portal and the next
  *  load tries again. Never throws. */
@@ -169,10 +169,19 @@ export async function reopenActivity(kept: Kept): Opening {
   const gone = { error: "", gone: true } as const;
   const keep = { error: "", keep: true } as const;
   const { reopen, request } = kept;
-  if (reopen.kind === "local")
-    return request.kind === "strategy"
-      ? { kind: "local", questions: request.questions, title: request.skill, key: reopen.key }
-      : gone;
+  if (reopen.kind === "local") {
+    if (request.kind !== "strategy") return gone;
+    const { key } = reopen;
+    const { questions } = request;
+    // there already when a tab is reopened; asked for here, it stays out of the portal's first code
+    const { loadLocal, saveLocal } = await import("./resume");
+    // it may have gone on on another device since: what the account has stands, not what this tab last showed
+    const left = await readLeft(request.skillId, questions);
+    if (left) saveLocal(key, { answers: {}, index: 0 });
+    // finished there: this tab's old answers do not come back
+    else if (Object.keys(loadLocal(key).answers).length) return gone;
+    return { kind: "local", questions, title: request.skill, key, left };
+  }
   for (let tries = 0; tries < 2; tries++) {
     try {
       if (reopen.kind === "run") {
