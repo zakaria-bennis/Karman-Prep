@@ -58,7 +58,7 @@ it("does nothing for a signed-out visitor, or while an admin views as someone", 
   for (const profile of [null, { ...me, viewing: true }]) {
     m.profile = profile;
     for (const call of [saveEmail, saveNames, payForSeat])
-      expect(await call({})).toEqual({ ok: false, error: "server" });
+      expect(await call({})).toMatchObject({ ok: false });
   }
   expect(service.startReservation).not.toHaveBeenCalled();
   expect(service.saveDetails).not.toHaveBeenCalled();

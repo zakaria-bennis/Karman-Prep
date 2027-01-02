@@ -78,6 +78,7 @@ export default async function ReservePage({
             firstName: me.firstName,
             fullName: me.fullName,
             satDate: me.satDate,
+            account: me.clerkId,
           }}
           open={
             seat

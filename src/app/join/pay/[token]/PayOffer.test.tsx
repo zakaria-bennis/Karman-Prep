@@ -62,3 +62,10 @@ it("keeps the length that was picked after an answer that said no", async () => 
     expect((screen.getByLabelText("12 months") as HTMLInputElement).checked).toBe(true);
   }
 });
+
+it("keeps the length in the address, which Back from the payment page opens again", () => {
+  window.history.replaceState(null, "", "/join/pay/t?term=quarter");
+  show({});
+  fireEvent.click(screen.getByLabelText("12 months"));
+  expect(window.location.search).toBe("?term=year");
+});

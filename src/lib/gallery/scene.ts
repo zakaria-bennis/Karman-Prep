@@ -52,13 +52,14 @@ import {
   smooth,
   type Pose,
   type WorkKey,
+  SKY,
+  type Hour,
 } from "./plan";
 import { OFF, canvasShape, still } from "./still";
-import { Warmer } from "./warm";
+import { Warmer, oneByOne } from "./warm";
 import { MAKERS } from "./works";
 import { SEEN, Stage, dark, type Exhibit } from "./works/stage";
 
-export type Hour = "day" | "dusk";
 type Uniforms = Record<string, IUniform>;
 
 const HALL = ["wall", "ceiling", "floor", "far", "plain"] as const;
@@ -73,12 +74,6 @@ const BACK = 0.9;
 const UP = new Vector3(0, 1, 0);
 /** An exhibit with all that flies about it, and the same in the floor. */
 const ROOM = [1.7, -1.7].map((y) => new Sphere(new Vector3(0, y, 0.9), 2.5));
-
-/** What is seen through the open roof, by the hour. */
-const SKY: Record<Hour, [number, number, number]> = {
-  day: [1.6, 1.75, 1.9],
-  dusk: [0.05, 0.08, 0.17],
-};
 
 /** One moment of the walk. */
 export interface Moment {
@@ -144,11 +139,15 @@ export class Museum {
   /** Every sheet of light on show, so a change of hour can fetch the other. */
   private lights = new Map<string, { file: string; into: Uniforms }>();
   private gone = new AbortController();
+  private turn: () => Promise<void> | void;
 
   private constructor(
     private renderer: WebGLRenderer,
-    readonly small: boolean
+    readonly small: boolean,
+    /** Another page is on the screen: its pictures go to the graphics card one at a time. */
+    gently: boolean
   ) {
+    this.turn = gently ? oneByOne() : () => {};
     this.warmer = new Warmer(renderer);
     /* asking after errors makes the page wait for the graphics card */
     renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
@@ -184,9 +183,10 @@ export class Museum {
     canvas: HTMLCanvasElement,
     small: boolean,
     soft: boolean,
-    hour: Hour
+    hour: Hour,
+    gently: boolean
   ): Promise<Museum> {
-    const it = new Museum(makeRenderer(canvas, small, soft, true, true), small);
+    const it = new Museum(makeRenderer(canvas, small, soft, true, true), small, gently);
     try {
       await it.build(hour);
     } catch (e) {
@@ -279,6 +279,7 @@ export class Museum {
   private async light(id: string, file: string, into: Uniforms, hour: Hour) {
     this.lights.set(id, { file, into });
     const t = await sheet(file.includes("%") ? file.replace("%", hour) : `${file}-${hour}`);
+    await this.turn();
     if (this.gone.signal.aborted) return t.dispose();
     this.renderer.initTexture(t);
     into[hour === "day" ? "uLitDay" : "uLitDusk"].value = t;

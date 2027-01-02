@@ -14,6 +14,7 @@ import {
 import { Fox } from "@/components/portal/Fox";
 import { ROUTES } from "@/components/site/routes";
 import { CONTACT_RULES, type ContactField } from "@/lib/marketing/contact-rules";
+import { keptForm } from "@/components/site/live/kept";
 import { NEEDS_CODE } from "@/lib/perf/early-forms";
 import { POSTED } from "./ContactRoom";
 import { pairs, type CopySection } from "@/lib/marketing/site-copy-format";
@@ -29,6 +30,9 @@ interface Message {
   state: "sending" | "sent" | "failed";
   why?: string;
 }
+
+/** Name, email and the message not sent yet, kept in this tab so a reload does not empty them. */
+const typedHere = keptForm<Record<ContactField, string> & { unsent: Message[] }>("karman-contact");
 
 /** In the order they are asked. */
 const FIELDS = ["name", "email", "message"] as const;
@@ -63,15 +67,34 @@ export default function ContactChat({ words }: { words: CopySection }) {
   useEffect(() => {
     setTime(new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
   }, []);
+  useEffect(() => {
+    const was = typedHere.read();
+    for (const k of ["name", "email"] as const) {
+      const el = form.current?.elements.namedItem(k) as HTMLInputElement | null;
+      if (el && was[k]) el.value = was[k];
+    }
+    if (was.message) setText(was.message);
+    // what did not go is still here after a reload, with its "Try again"
+    if (was.unsent?.length)
+      setSent(
+        was.unsent.map((m) => ({ ...m, state: "failed", why: m.why ?? words["error server"] }))
+      );
+  }, [words]);
   const [errors, setErrors] = useState<ContactProblems>({});
   const [sent, setSent] = useState<Message[]>([]);
+  /** A message was just sent and is not on the screen yet: a second press in that moment is the same one. */
+  const held = useRef(false);
 
   const value = (k: "name" | "email" | "company") =>
     String(new FormData(form.current!).get(k) ?? "");
   const show = (found: ContactProblems) => {
     setErrors(found);
     const first = FIELDS.find((k) => found[k]);
-    if (first) document.getElementById(`ct-${first}`)?.focus();
+    if (!first) return;
+    // in the middle of the screen: the message's own bar stands over the bottom of it and would hide the field
+    const el = document.getElementById(`ct-${first}`);
+    el?.focus({ preventScroll: true });
+    if (first !== "message") el?.scrollIntoView?.({ block: "center", behavior: "instant" });
   };
 
   // the field grows with the message, up to the height contact.css allows. The conversation keeps to its latest
@@ -88,6 +111,8 @@ export default function ContactChat({ words }: { words: CopySection }) {
 
   // what was just said comes into view
   useEffect(() => {
+    held.current = false;
+    if (sent.length) typedHere.keep({ unsent: sent.filter((m) => m.state !== "sent") });
     if (sent.length)
       log.current?.lastElementChild?.lastElementChild?.scrollIntoView?.({ block: "nearest" });
   }, [sent]);
@@ -107,6 +132,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
     if (result && "fields" in result) {
       // the server wants something changed: the words go back where they can be edited
       setSent((all) => all.filter((x) => x.id !== m.id));
+      typedHere.keep({ unsent: typedHere.read().unsent?.filter((x) => x.id !== m.id) });
       setText((now) => now || message);
       return show(result.fields);
     }
@@ -124,10 +150,12 @@ export default function ContactChat({ words }: { words: CopySection }) {
     // one thing at a time, as in a conversation: the first that needs fixing
     const k = FIELDS.find((x) => CONTACT_RULES[x](now[x]));
     show(k ? { [k]: CONTACT_RULES[k](now[k]) } : {});
-    if (k) return;
+    if (k || held.current) return;
+    held.current = true;
     const m: Message = { id: newId(), ...now, state: "sending" };
     setSent((all) => [...all, m]);
     setText("");
+    typedHere.keep({ message: "" });
     void deliver(m);
   }
 
@@ -165,7 +193,10 @@ export default function ContactChat({ words }: { words: CopySection }) {
           spellCheck={false}
           maxLength={k === "email" ? 254 : 60}
           placeholder={words[`${k} hint`]}
-          onChange={(e) => recheck(k, e.target.value)}
+          onChange={(e) => {
+            typedHere.keep({ [k]: e.target.value });
+            recheck(k, e.target.value);
+          }}
           onBlur={(e) => {
             const v = e.target.value;
             if (v.trim()) setErrors((all) => ({ ...all, [k]: CONTACT_RULES[k](v) }));
@@ -273,6 +304,7 @@ export default function ContactChat({ words }: { words: CopySection }) {
             onKeyDown={onKey}
             onChange={(e) => {
               setText(e.target.value);
+              typedHere.keep({ message: e.target.value });
               recheck("message", e.target.value);
             }}
           />

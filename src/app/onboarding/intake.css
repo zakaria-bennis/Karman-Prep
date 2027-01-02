@@ -133,6 +133,15 @@
     gap: 4px;
   }
 }
+/* a phone on its side: the bars start where the logo ends, whatever the gutter */
+@media (min-width: 500px) and (max-width: 760px) {
+  .ks .ob-seg {
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+    width: calc(100% - 2 * var(--gutter) - 164px);
+  }
+}
 .ks .ob-seg button {
   flex: none;
   width: 44px;
@@ -225,6 +234,9 @@
   font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
+  /* a long email address in it breaks, and never pushes the card off a phone */
+  min-width: 0;
+  overflow-wrap: anywhere;
   animation: guide-say var(--t-enter) var(--out);
 }
 .ks .ob-moment {
@@ -322,7 +334,6 @@
 }
 .ks .ob-wait i {
   display: block;
-  max-width: 100%;
   height: 0.9em;
   border-radius: 10px;
   background: rgb(var(--k-ivory) / 0.12);
@@ -439,7 +450,7 @@
     background-color var(--t-ui) var(--out),
     scale var(--t-press) var(--out);
 }
-/* dates: one row of small tiles, the month over its year; a phone shows as many as fit comfortably */
+/* dates: one row of small tiles, the month over its year. A phone has every date too, three over two */
 .ks .ob-opts.ob-row {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
@@ -479,22 +490,16 @@
 }
 @media (max-width: 640px) {
   .ks .ob-opts.ob-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 6px;
   }
-  .ks .ob-row button:nth-child(n + 5):not([data-wide]) {
-    display: none;
-  }
   .ks .ob-row button {
-    font-size: 14px;
+    grid-column: span 2;
+    font-size: 15px;
   }
-}
-@media (max-width: 379px) {
-  .ks .ob-opts.ob-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .ks .ob-row button:nth-child(n + 4):not([data-wide]) {
-    display: none;
+  /* five dates: the last two stand centered under the first three */
+  .ks .ob-row button:nth-child(4):nth-last-child(3) {
+    grid-column: 2 / span 2;
   }
 }
 .ks .ob-opts button:active {
@@ -592,9 +597,14 @@
 .ks .ob-wheel > div::-webkit-scrollbar {
   display: none;
 }
-.ks .ob-wheel > div:focus-visible {
+/* the ring is the whole wheel's: the part that scrolls fades out at its edges, and its ring with it */
+.ks .ob-wheel:has(> div:focus-visible) {
+  border-radius: 18px;
   outline: var(--ring-w) solid rgb(var(--k-info));
   outline-offset: var(--ring-gap);
+}
+.ks.ks.ks .ob-wheel > div:focus-visible {
+  outline: 0;
 }
 .ks .ob-wheel > div > button {
   display: grid;

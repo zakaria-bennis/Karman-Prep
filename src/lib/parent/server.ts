@@ -45,15 +45,39 @@ export interface ParentContext {
 
 type Admin = UntypedAdmin;
 
-function childFrom(u: {
+type ChildRow = {
   id: string;
   clerk_id: string;
   first_name: string | null;
   last_name: string | null;
   email: string | null;
-}): Child {
-  const name = [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email || "Your student";
+};
+
+/** `typed`: what this parent called them on the invite, for a student who gave no name of their own yet. */
+function childFrom(u: ChildRow, typed?: string): Child {
+  const own = [u.first_name, u.last_name].filter(Boolean).join(" ");
+  const name = own || typed || u.email || "Your student";
   return { id: u.id, clerkId: u.clerk_id, firstName: u.first_name || name.split(" ")[0], name };
+}
+
+/** The names a parent typed on the invites these students accepted. Only for their own eyes. */
+async function typedNames(
+  db: Admin,
+  parentId: string,
+  students: readonly string[]
+): Promise<Map<string, string>> {
+  if (!students.length) return new Map();
+  const { data, error } = await db
+    .from("student_invites")
+    .select("accepted_by_user_id, student_label")
+    .eq("parent_user_id", parentId)
+    .in("accepted_by_user_id", students)
+    .not("student_label", "is", null)
+    .order("created_at");
+  // without it the email is shown, as before
+  if (error) console.error("[parent] the typed names could not be read", error.message);
+  const rows = (data ?? []) as { accepted_by_user_id: string; student_label: string }[];
+  return new Map(rows.map((r) => [r.accepted_by_user_id, r.student_label]));
 }
 
 export async function requireParentContext(): Promise<ParentContext> {
@@ -85,17 +109,15 @@ export async function requireParentContext(): Promise<ParentContext> {
     .eq("parent_user_id", me.id)
     .order("created_at", { ascending: true });
   if (error) throw error;
-  type U = {
-    id: string;
-    clerk_id: string;
-    first_name: string | null;
-    last_name: string | null;
-    email: string | null;
-  };
-  const children = ((links ?? []) as { student: U | U[] | null }[]).flatMap((l) => {
-    const s = Array.isArray(l.student) ? l.student[0] : l.student;
-    return s ? [childFrom(s)] : [];
-  });
+  const students = ((links ?? []) as { student: ChildRow | ChildRow[] | null }[]).flatMap(
+    (l) => l.student ?? []
+  );
+  const typed = await typedNames(
+    supabase,
+    me.id,
+    students.filter((s) => !s.first_name?.trim()).map((s) => s.id)
+  );
+  const children = students.map((s) => childFrom(s, typed.get(s.id)));
   return {
     viewer: {
       userId: me.id as string,
@@ -122,7 +144,7 @@ export async function requireChild(ctx: ParentContext, studentId: string): Promi
     .eq("role", "student")
     .maybeSingle();
   if (!data) notFound();
-  return childFrom(data as Parameters<typeof childFrom>[0]);
+  return childFrom(data as ChildRow);
 }
 
 export interface HomeworkGlance {

@@ -19,9 +19,9 @@ export const packageNext = (student: string | null, tutored: boolean) =>
 
 /** Read at the pay button. */
 export const ONE_PAYMENT = "It's one payment. It doesn't renew.";
-/** With it: how long everything in Pro stays open, and what the hours hold up (terms, the founder's rules). */
+/** With it: how long everything in Pro stays open (terms, the founder's rules). */
 export const packageTerms = (student: string | null) =>
-  `${ONE_PAYMENT} Everything in Pro is open until ${student ? `${student}'s` : "your"} SAT, and for longer while hours are left. ${student ?? "You"} can't take a Cohort seat until the hours are used.`;
+  `${ONE_PAYMENT} Everything in Pro is open until ${student ? `${student}'s` : "your"} SAT, and for longer while hours are left.`;
 
 /** On the paid page; {amount} is what was paid, less any code. */
 export const packagePaid = (hours: number, student: string | null) =>

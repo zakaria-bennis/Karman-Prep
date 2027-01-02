@@ -64,6 +64,18 @@ export function okName(v: string): boolean {
   return /^'?\p{L}[\p{L}\p{M}' .-]*$/u.test(plainName(v).trim());
 }
 
+/** Whether a name holds a web address, which letters and full stops alone can spell: "freya.com", "www.freya". An
+ *  initial or a saint's name is none ("J.R.", "St.John"). */
+export function namesLink(v: string): boolean {
+  return (
+    /(^|[^\p{L}])www\./iu.test(v) ||
+    /\p{L}{2}\.\p{Ll}{2}/u.test(v) ||
+    /\p{L}{2}\.(com|net|org|info|co|io|me|app|ai|gg|tv|ly|xyz|site|link|edu|gov|us|uk)(?!\p{L})/iu.test(
+      v
+    )
+  );
+}
+
 /** A name as it is typed: anything a name cannot hold is dropped at once. */
 export function cleanName(v: string): string {
   return plainName(v)

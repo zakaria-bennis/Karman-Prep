@@ -13,6 +13,9 @@ export const FORM_NETWORK =
 export const FORM_YOUR_NAME = "Add your name, so we know who to ask for.";
 export const FORM_EMAIL =
   "That email looks incomplete. It needs an @ and a domain, like name@gmail.com.";
+/** One connection sent all a day takes (a school shares one): `email` is where to write instead. */
+export const formMany = (email: string) =>
+  `We can't take more requests from your connection today. Your answers are still here. Try again tomorrow, or write to ${email}.`;
 /** Our side failed: `email` is where to write instead (offer.ts, CONTACT). */
 export const formServer = (email: string) =>
   `That didn't go through on our side. Your answers are still here. Try again in a minute, or write to ${email}.`;

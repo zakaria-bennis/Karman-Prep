@@ -100,7 +100,9 @@ it("says before paying what comes back if they cancel, with the seat's own day",
     const stage = JSON.stringify(await open(), (k, v) => (k === "_owner" ? undefined : v));
     return stage;
   };
-  expect(await said("full")).toContain("Free to cancel before February 1, when Pro opens.");
+  expect(await said("full")).toContain(
+    "Free to cancel before February 1, when Pro opens. From that day until the first class, $95 is kept and you get the rest back."
+  );
   expect(await said("installments")).toContain("Free to cancel before February 15,");
   vi.setSystemTime(new Date("2027-02-20T18:00:00Z"));
   const late = await said("installments");

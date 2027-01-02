@@ -59,7 +59,7 @@ describe("the free trial's reminder", () => {
     expect(facts).toMatchObject({ first: "Maya", day: "December 24", amount: "$199" });
     const { subject, text } = drawMail(forStudent(facts));
     expect(subject).toBe("Your free trial ends December 24");
-    expect(text).toContain("first payment of $199");
+    expect(text).toContain("$199 is taken for the first 3 months");
   });
 
   it("waits while the first payment is more than a day away, and stops once it has passed", () => {
@@ -123,12 +123,12 @@ describe("the hourly run", () => {
   it("names what will really be taken, less a promotion code", async () => {
     m.preview.mockResolvedValueOnce({ amount_due: 17910 });
     await sendTrialReminders(NOW);
-    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("first payment of $179.10");
+    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("That day $179.10");
   });
 
   it("names the plan's price when Stripe does not answer", async () => {
     m.preview.mockRejectedValueOnce(new Error("down"));
     expect(await sendTrialReminders(NOW)).toBe(1);
-    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("first payment of $199");
+    expect(drawMail(m.send.mock.calls[0]![1] as never).text).toContain("That day $199");
   });
 });

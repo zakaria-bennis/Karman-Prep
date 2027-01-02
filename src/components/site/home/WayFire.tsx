@@ -11,8 +11,10 @@ import { prefersStill } from "@/lib/painting/motion";
 const CELL = 2;
 const ACROSS = (376 / CELL) * FINE;
 const HIGH = H * FINE;
-/** Steps before the first picture: the flames are already up. */
+/** Steps before the first picture: the flames are already up. They are taken a few milliseconds at a time while the card
+ *  is still off the screen: all at once they stopped a quick scroll for a tenth of a second or more (2026-12-31). */
 const LIT = 150;
+const SLICE_MS = 4;
 /** Two steps of a sixtieth of a second make one picture: 30 a second are plenty for a small flame. */
 const EVERY_MS = 1000 / 30;
 
@@ -23,33 +25,54 @@ export default function WayFire() {
     const pen = canvas?.getContext("2d");
     if (!canvas || !pen) return;
     const picture = pen.createImageData(ACROSS, HIGH);
-    let fire: Fire | null = null;
+    const fire = new Fire({ x: WATCH.x / CELL, y: WATCH.y / CELL, r: WATCH.r / CELL });
+    let lit = 0;
+    let lighting: ReturnType<typeof setTimeout> | undefined;
     let raf = 0;
     let last = 0;
-    const draw = (steps: number) => {
-      fire ??= new Fire({ x: WATCH.x / CELL, y: WATCH.y / CELL, r: WATCH.r / CELL });
-      for (let i = 0; i < steps; i++) fire.step();
+    const paint = () => {
       fire.paint(picture.data, ACROSS);
       pen.putImageData(picture, 0, 0);
     };
+    const light = () => {
+      const from = performance.now();
+      while (lit < LIT && performance.now() - from < SLICE_MS) {
+        fire.step();
+        lit++;
+      }
+      if (lit < LIT) lighting = setTimeout(light, 12);
+      else paint();
+    };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (now - last < EVERY_MS - 2 || prefersStill() || document.hidden) return;
+      if (now - last < EVERY_MS - 2 || lit < LIT || prefersStill() || document.hidden) return;
       last = now;
-      draw(2);
+      fire.step();
+      fire.step();
+      paint();
     };
     const seen = new IntersectionObserver(
       ([e]) => {
         cancelAnimationFrame(raf);
         if (!e.isIntersecting) return;
-        if (!fire) draw(LIT);
         raf = requestAnimationFrame(frame);
       },
       { rootMargin: "80px" }
     );
     seen.observe(canvas);
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        near.disconnect();
+        light();
+      },
+      { rootMargin: "250%" }
+    );
+    near.observe(canvas);
     return () => {
       seen.disconnect();
+      near.disconnect();
+      clearTimeout(lighting);
       cancelAnimationFrame(raf);
     };
   }, []);
