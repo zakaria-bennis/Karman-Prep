@@ -51,7 +51,9 @@ export function whyNot(
   return MOVES_USED;
 }
 
-const at = (start: number) => `${dateLong(start)}, ${clock(start)}`;
+// a title over two lines breaks between the day, the date and the hour, never inside one
+const at = (start: number) =>
+  `${dateLong(start).replace(/ (?=\d)/, "\u00a0")}, ${clock(start).replace(" ", "\u00a0")}`;
 
 function Stopped({
   title,
@@ -188,7 +190,7 @@ function Body({ ask: asked, onClose }: { ask: BookingAsk; onClose: () => void })
       return <Cancel session={session} late={late} onSending={onSending} onClose={onClose} />;
   }
   return (
-    <div className={sky.schedule}>
+    <div className={`${sky.schedule} ${styles.bookRoom}`}>
       <Book
         account={account}
         now={now}

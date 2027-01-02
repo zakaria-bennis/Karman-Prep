@@ -384,3 +384,78 @@
     min-height: 200px;
   }
 }
+
+/* ---- a phone: words 16 and 13, the big numbers on the scale, and no tall empty glass ---- */
+@media (max-width: 699px) {
+  .attention > p {
+    font-size: 16px;
+  }
+
+  .toSat {
+    font-size: 13px;
+  }
+
+  .big[data-size="score"] {
+    font-size: 56px;
+  }
+
+  .big[data-size="score"] small {
+    font-size: 16px;
+  }
+
+  /* before there is a score the glass is as tall as its words, so the week is in sight */
+  .scoreNow:has(.noScore) {
+    min-height: 0;
+    gap: 16px;
+    padding-bottom: 24px;
+  }
+
+  .noScore {
+    gap: 12px;
+  }
+
+  .noScore h2 {
+    font-size: 30px;
+  }
+
+  .week {
+    gap: 16px;
+  }
+
+  .homework {
+    padding-top: 16px;
+  }
+
+  /* a week with no practice has no bar to make room for */
+  .practiced ul:not(:has(li[data-top])) {
+    height: 48px;
+  }
+
+  .promise b {
+    font-size: 16px;
+  }
+
+  .progressPage .study [data-way] {
+    font-size: 16px;
+  }
+}
+
+/* the narrowest phones: how much there is goes under the task's name, so the name has the room */
+@media (max-width: 359px) {
+  .tasks li {
+    grid-template-columns: 24px minmax(0, 1fr) 24px;
+    row-gap: 2px;
+  }
+
+  .tasks li > :not(b, small) {
+    grid-row: 1 / span 2;
+  }
+
+  .tasks small {
+    grid-area: 2 / 2;
+  }
+
+  .tasks .taskState {
+    grid-column: 3;
+  }
+}

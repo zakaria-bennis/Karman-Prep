@@ -53,6 +53,7 @@ import { Sheet } from "./Sheet";
 import { BookSheet } from "./BookSheet";
 import { WatchSheet } from "./WatchSheet";
 import { ChildSwitch } from "./ChildSwitch";
+import { Opening } from "./Opening";
 
 const NONE: [] = [];
 
@@ -284,6 +285,7 @@ export default function Portal({
     (m) => m.from !== "parent" && !m.readAt
   ).length;
   const several = !!child && data.children.length > 1;
+  const offBar = page === "guarantee" && !barOf(child).includes(page);
   const who = data.parent.firstName || data.parent.email || "You";
 
   const next = pending && opening !== child?.id && data.children.find((c) => c.id === opening);
@@ -414,7 +416,7 @@ export default function Portal({
           <div
             className={`${shell.crumbs} ${styles.crumbs}`}
             data-names={several || undefined}
-            data-back={page === "day" || undefined}
+            data-back={page === "day" || offBar || undefined}
           >
             {child && page === "home" ? (
               <h1 className={several ? styles.hidden : shell.title} key={child.id}>
@@ -423,9 +425,15 @@ export default function Portal({
             ) : child && page === "day" ? (
               <PageBar from={LABEL.progress} onBack={() => go("progress")} name={LABEL.day} />
             ) : (
-              <h1 className={shell.title} key={page}>
-                {child || page === "account" ? LABEL[page] : "Welcome"}
-              </h1>
+              <>
+                <h1 className={shell.title} key={page}>
+                  {child || page === "account" ? LABEL[page] : "Welcome"}
+                </h1>
+                {/* a taught family's Guarantee is not on the phone's bar: the way back is where it was opened from */}
+                {offBar && (
+                  <PageBar from={LABEL.progress} onBack={() => go("progress")} only="phone" />
+                )}
+              </>
             )}
             <ChildSwitch onPick={pickChild} pending={pending} />
           </div>
@@ -434,9 +442,7 @@ export default function Portal({
               <LinkFirst />
             </div>
           ) : next ? (
-            <p className={shell.title} role="status">
-              Opening {next.firstName}
-            </p>
+            <Opening name={next.firstName} page={page} />
           ) : (
             <AnimatePresence mode="wait" initial={false} custom={dir.current}>
               <motion.div

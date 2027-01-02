@@ -147,3 +147,31 @@
     font-size: 18px;
   }
 }
+
+/* ---- a phone: what happened and what to do about it is read, so it is 16 ---- */
+@media (max-width: 699px) {
+  .startLead {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .alerts {
+    gap: 12px;
+  }
+
+  .alerts li {
+    align-items: flex-start;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .alerts .stateMark {
+    margin-top: 3px;
+  }
+
+  /* one sentence alone keeps no room for a road under it */
+  .startFrame:has(> :only-child) {
+    grid-template-rows: none;
+  }
+}
