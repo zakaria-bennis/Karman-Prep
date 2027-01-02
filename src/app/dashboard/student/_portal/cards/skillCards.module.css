@@ -446,9 +446,16 @@
   }
 }
 
-@media (min-width: 1280px) {
+/* eight to a row, as most domains have: seven left one card alone under them, and on a large screen the row stopped
+   short of the line over it */
+@media (min-width: 1100px) {
+  .set {
+    max-width: 1800px;
+    margin-inline: auto;
+  }
+
   .set ul {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
 

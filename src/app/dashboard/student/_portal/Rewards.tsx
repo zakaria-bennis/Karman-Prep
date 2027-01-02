@@ -80,6 +80,7 @@ import { useStill } from "@/lib/painting/useStill";
 import { giveBack, heldNow, keepHeld, type Held } from "./rewardsHeld";
 import { NOT_SAVED } from "./saveMark";
 import { say } from "./say";
+import { MORE_PANES, useRoom } from "./useRoom";
 
 const sendOutfit = (outfit: Outfit) =>
   actionWear({ outfit: outfit as Record<string, string> })
@@ -102,7 +103,7 @@ const times = (n: number) => `${n}x`;
 const cheapest = PASSES.reduce((a, b) => (b.price < a.price ? b : a));
 
 export default function Rewards({
-  rail,
+  rail: computer,
   onTrail,
   onSkill,
 }: {
@@ -113,6 +114,9 @@ export default function Rewards({
   /** Opens a skill's own page in the Library. */
   onSkill: (found: Found) => void;
 }) {
+  const room = useRoom(MORE_PANES);
+  /** Every piece on one page; null until the screen is known. A wide iPad has the room a computer has. */
+  const rail = computer === null ? null : computer || room === true;
   const still = useStill();
   const [page, setPage] = useKeptPart("rewards", PAGES);
   /* every skill card on the whole screen (""), or one of them brought close (its skill) */
