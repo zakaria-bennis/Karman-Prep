@@ -10,6 +10,8 @@
 //   blocked   how long the page could not answer (200 ms)    whole     everything on the first screen stands, and stays
 //   frame     the first thing on the screen                  works     a press is answered
 //   words     the page's own words can be read: most of what the first screen will say is there
+//   emptied   how long the page lost its words again after they could be read (0 ms, in the worst of the runs: a page
+//             taken off the screen while its code arrives does so in some visits only, and a median never shows it)
 //   KB, and of them script, pictures, fonts
 // `whole` is the one a person feels: until then the page is half there. It is the last moment a word in sight appeared,
 // changed or moved. Clocks and typed greetings are left out (data-live, role=timer, aria-live).
@@ -187,6 +189,10 @@ async function open(context, url, film) {
   const list = [...files.values()].filter((f) => !f.kept);
   const most = Math.max(0, ...seen.said.map(([, n]) => n));
   seen.words = seen.said.find(([, n]) => n >= most * 0.6)?.[0] ?? 0;
+  seen.emptied = 0;
+  seen.said.forEach(([at, n], i) => {
+    if (at > seen.words && n < most / 2) seen.emptied += (seen.said[i + 1]?.[0] ?? at) - at;
+  });
   const start = Math.min(...[...files.values()].map((f) => f.at));
   const kb = (of) => list.filter(of).reduce((sum, f) => sum + (f.bytes ?? 0), 0) / 1024;
   const out = {
@@ -258,9 +264,9 @@ const launch = () =>
     ],
   });
 
-const NUMBERS = ["frame", "words", "main", "whole", "works", "blocked", "jump"];
+const NUMBERS = ["frame", "words", "main", "whole", "works", "blocked", "jump", "emptied"];
 const WEIGHTS = ["kb", "script", "styles", "pictures", "fonts"];
-const LIMITS = { main: 2500, blocked: 200, jump: 0.1 };
+const LIMITS = { main: 2500, blocked: 200, jump: 0.1, emptied: 0 };
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const rows = [];
 const nameOf = (s) => `${s.area}-${s.name}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
@@ -303,7 +309,8 @@ async function lane() {
         const list = runs[side].map((r) => r[visit]);
         row[visit] = { ...[...list].sort((a, b) => a.whole - b.whole)[list.length >> 1] };
         for (const n of [...NUMBERS, ...WEIGHTS]) {
-          const v = median(list.map((r) => r[n]));
+          const all = list.map((r) => r[n]);
+          const v = n === "emptied" ? Math.max(...all) : median(all);
           row[visit][n] = n === "jump" ? +v.toFixed(3) : Math.round(v);
         }
       }
