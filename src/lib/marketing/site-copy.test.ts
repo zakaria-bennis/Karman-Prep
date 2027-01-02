@@ -71,4 +71,10 @@ describe("site copy", () => {
     expect(pairs(section(8).outcomes)).toHaveLength(3);
     expect(section(999)).toEqual({});
   });
+
+  it("offers messages to the tutor in the portal, and never texting (founder, 2026-12-30)", () => {
+    for (const points of [section(35).points, section(33)["small bullets"]])
+      expect(points).toContain("Directly message your tutor anytime");
+    expect(SITE_COPY).not.toMatch(/iMessage|WhatsApp|text (your|the|their|a) tutor|texting/i);
+  });
 });

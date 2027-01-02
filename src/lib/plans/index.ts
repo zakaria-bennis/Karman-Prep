@@ -97,8 +97,10 @@ export {
   getClaimPlan,
   getClaimState,
   claimPlanOf,
+  getClaimPurchases,
+  taughtPurchases,
   heldCohortPurchase,
-  isClaimOpen,
   CLAIM_PLANS,
   type ClaimPlan,
 } from "./claim-window";
+export { isClaimOpen } from "./purchase-access";

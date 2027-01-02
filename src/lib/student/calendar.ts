@@ -63,6 +63,11 @@ export function joinOpen(startIso: string, endIso: string, nowMs: number): boole
   return nowMs >= start - JOIN_EARLY_MINUTES * 60_000 && nowMs < end;
 }
 
+/** The way into a workshop: always through the portal, which notes the press (api/workshops/[id]/join). Null
+ *  when it has no secure link. */
+export const workshopJoin = (id: string, joinUrl: string | null): string | null =>
+  joinUrl?.startsWith("https://") ? `/api/workshops/${id}/join` : null;
+
 /** A valid IANA zone, or the default. */
 export function safeTimeZone(tz: string | null | undefined): string {
   if (!tz) return DEFAULT_TIME_ZONE;

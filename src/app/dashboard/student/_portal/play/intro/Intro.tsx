@@ -15,6 +15,7 @@ import type { Run } from "./introKit";
 import { shatter } from "./introShatter";
 import { singularity } from "./introSingularity";
 import q from "./intro.module.css";
+import { onStill } from "@/lib/painting/motion";
 
 export const INTROS = { singularity, shatter } as const;
 export type IntroKind = keyof typeof INTROS;
@@ -90,6 +91,8 @@ export function Intro({
     const left = () => document.hidden && end();
     within(document.hidden ? 0 : LONGEST.taken);
     document.addEventListener("visibilitychange", left);
+    // less motion on the way: the ending is simply there
+    const off = onStill(end);
     // its canvas is put in the layer by the transition; this event does not rise, so it is caught on its way down
     host.addEventListener("webglcontextlost", end, true);
     const run: Run = INTROS[kind];
@@ -105,6 +108,7 @@ export function Intro({
       onFail: end,
     });
     return () => {
+      off();
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", left);
       host.removeEventListener("webglcontextlost", end, true);

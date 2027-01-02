@@ -139,7 +139,7 @@ describe("the home page's question bar", () => {
         "Starting at 1150, we guarantee +160 points. If she falls short, you choose: money back or 5 free sessions.",
         "Under half the target, the full price comes back. Half the target or more, half the price back.",
         "Private 20 guarantees +200 points from 1200. Or take five free sessions instead of money.",
-        "From 1460 the guarantee is that the score rises, or 3 months of Pro free.",
+        "From 1460 the guarantee is that the score rises, or one month of Pro free.",
         "On Pro, a missed target gives one free month to try again for the next SAT.",
         "Your student needs to do 90% of the weekly practice.",
         "We don't offer discounts, but the free plan costs nothing.",

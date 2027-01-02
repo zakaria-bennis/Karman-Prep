@@ -1,5 +1,6 @@
 /* ---------- 5. how: ten ways, each with a detailed picture that moves (Ways.tsx, WayArt.tsx). Ink and
-   cream with one accent colour per method. Three on top, four in the middle and three below (founder, 2026-12-28). Each card is one plain sheet of frosted glass, light by day and dark by night, and its picture
+   cream with one accent: a calm brown, and a color of its own on four of them. Blue and green are not used
+   here, so the yellow button stands alone (founder, 2026-12-31). Three on top, four in the middle and three below (founder, 2026-12-28). Each card is one plain sheet of frosted glass, light by day and dark by night, and its picture
    is drawn straight on it, with nothing behind (founder, 2026-12-28). A card is not a button: it doesn't lift under
    the pointer (founder, 2026-12-27). ---------- */
 /* the title is one line everywhere (founder, 2026-12-27) */
@@ -12,13 +13,14 @@
   --i: #1d1a22;
   --p: #fffaf3;
   --pane: rgb(232 240 250 / 0.66);
+  --calm-brown: #8a7a68;
   width: 100%;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 14px;
 }
 .ks .ways li {
-  --a: #4f9a6c;
+  --a: var(--calm-brown);
   position: relative;
   grid-column: span 3;
   min-width: 0;
@@ -36,7 +38,7 @@
   --a: #9b62b8;
 }
 .ks .ways li[data-way="explain"] {
-  --a: #4a7fc0;
+  --a: var(--calm-brown);
 }
 .ks .ways li[data-way="daily"] {
   --a: #d2932b;
@@ -45,19 +47,19 @@
   --a: #d8664a;
 }
 .ks .ways li[data-way="trial"] {
-  --a: #7b67bd;
+  --a: var(--calm-brown);
 }
 .ks .ways li[data-way="exam"] {
-  --a: #2f9aa0;
+  --a: var(--calm-brown);
 }
 .ks .ways li[data-way="live"] {
   --a: #c5628b;
 }
 .ks .ways li[data-way="night"] {
-  --a: #5f78cf;
+  --a: var(--calm-brown);
 }
 .ks .ways li[data-way="parents"] {
-  --a: #6f9440;
+  --a: var(--calm-brown);
 }
 /* three, four, three; three on another page stay in one row */
 .ks .ways li:nth-child(-n + 3),
@@ -356,4 +358,5 @@
   --i: var(--cream-night);
   --p: #1d1a22;
   --pane: rgb(24 21 44 / 0.68);
+  --calm-brown: #a8947b;
 }

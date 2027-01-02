@@ -10,6 +10,7 @@
  * either is for a person to look at. The Claude call is check.ts; the database and storage are store.ts.
  */
 import { z } from "zod";
+import { centralDay } from "@/lib/dates/test-day";
 import { GUARANTEE } from "@/lib/marketing/offer";
 import {
   checkMetadata,
@@ -183,7 +184,9 @@ export const correctionSchema = z
   .refine((c) => c.readingWriting + c.math === c.total, {
     message: "The two sections add up to the total.",
     path: ["total"],
-  });
+  })
+  // a test that has not happened has no scores
+  .refine((c) => c.testDate <= centralDay(), { path: ["testDate"] });
 export type Correction = z.infer<typeof correctionSchema>;
 
 /** What the student is shown: never the verdict, the flags or the model's note. */

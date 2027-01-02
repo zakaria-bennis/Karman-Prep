@@ -9,6 +9,7 @@ import { untypedAdmin } from "@/lib/school/db";
 import type { MailId } from "../switches";
 import { DAY, ago, later, type Reader } from "./kit";
 import * as chat from "./chat";
+import { guaranteeBehind } from "./guarantee-behind";
 import * as parent from "./parent";
 import * as sessions from "./sessions";
 import * as who from "./people";
@@ -48,6 +49,7 @@ export const READERS: Partial<Record<MailId, Reader>> = {
   "parent/request-declined": who.declined,
   "parent/connected": parent.connected,
   "parent/guarantee-on": parent.guaranteeOn,
+  "parent/guarantee-behind": guaranteeBehind,
   "parent/week": parent.week,
   "parent/exam-done": parent.examDone,
   "parent/hours-low": parent.hoursLow,

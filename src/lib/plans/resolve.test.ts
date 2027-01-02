@@ -1,3 +1,4 @@
+import { proFromTutor } from "./plan-data";
 import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import { canAccess } from "./access";
@@ -110,6 +111,17 @@ describe("getPlan", () => {
     });
     expect(plan.planId).toBe("practice");
     expect(plan.sources[0]).toMatchObject({ kind: "tutor-affiliate", sponsorUserId: TUTOR });
+  });
+
+  it("puts the student's own Pro above the tutor's, and gives the tutor's back once it ends", async () => {
+    const grants = [grant(STUDENT, "practice", "tutor-affiliate")];
+    const tutor = sub(TUTOR, "tutor-affiliate");
+    const both = await planOf({ subscriptions: [tutor, sub(STUDENT, "pro")], grants });
+    expect(both.planId).toBe("pro");
+    expect(proFromTutor(both)).toBe(false);
+    const after = await planOf({ subscriptions: [tutor, sub(STUDENT, "pro", "canceled")], grants });
+    expect(after.planId).toBe("practice");
+    expect(proFromTutor(after)).toBe(true);
   });
 
   it.each([

@@ -5,6 +5,7 @@
 import { SUPPORT } from "@/lib/tutor-parent/model";
 import { startMissingLine } from "@/lib/guarantee/start-words";
 import { LOW_HOURS, hoursWords } from "@/lib/parent/low-hours";
+import { monthDay } from "@/lib/parent/promise";
 import type { ChildView } from "@/lib/parent/view";
 import type { Tone } from "@/components/portal-kit/kit";
 import type { Page } from "./nav";
@@ -67,12 +68,19 @@ export function attentionOf(child: Facts): Attention | null {
     };
   }
   const guarantee = { act: "Open", to: "guarantee" } as const;
-  if (child.start === "none")
+  if (child.guaranteed && child.start === "none")
     return { say: startMissingLine(child.firstName), tone: "calm", ...guarantee };
+  if (child.guaranteed && child.promise?.state === "lost")
+    return { say: "The score guarantee has ended.", tone: "bad", ...guarantee };
   if (child.guaranteed && child.promise)
-    for (const state of ["missed", "warn"] as const)
-      for (const r of child.promise.requirements)
-        if (r.state === state && r.say)
-          return { say: r.say, tone: state === "missed" ? "bad" : "warn", ...guarantee };
+    for (const r of child.promise.requirements)
+      if (r.state === "warn" && r.say)
+        return {
+          say: r.makeUp
+            ? `A missed weekly test must be made up by ${monthDay(r.makeUp.by)}.`
+            : r.say,
+          tone: "warn",
+          ...guarantee,
+        };
   return null;
 }

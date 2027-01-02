@@ -21,7 +21,8 @@ const TITLE: Record<PlanEndWord["planId"], (day: string) => string> = {
 };
 
 export function PlanEnded() {
-  const end = usePortalData()?.planEnd;
+  const data = usePortalData();
+  const end = data?.planEnd;
   const [away, setAway] = useState<string | null>(null);
   if (!end || away === end.key) return null;
   const cohort = end.planId === "cohort";
@@ -56,10 +57,12 @@ export function PlanEnded() {
               Official score out? <Link href={settingsHref("scholarship")}>Send your report</Link>{" "}
               for the scholarship.
             </li>
-            <li>
-              Didn&rsquo;t gain what we guarantee?{" "}
-              <Link href={ROUTES.guarantee}>See what you get back</Link>.
-            </li>
+            {!data?.noGuarantee && (
+              <li>
+                Didn&rsquo;t gain what we guarantee?{" "}
+                <Link href={ROUTES.guarantee}>See what you get back</Link>.
+              </li>
+            )}
           </ul>
         )}
       </div>

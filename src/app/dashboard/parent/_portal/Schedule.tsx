@@ -129,6 +129,7 @@ function After({ session }: { session: SessionView }) {
     );
   if (session.status === "not_held") return <Pill tone="good">Time kept</Pill>;
   if (session.status === "unclear") return <Pill tone="good">Checking</Pill>;
+  if (session.madeUp) return <Pill tone="good">Made up</Pill>;
   const missed = session.status === "no_show";
   return <Pill tone={missed ? "bad" : "good"}>{missed ? "Missed" : "Done"}</Pill>;
 }

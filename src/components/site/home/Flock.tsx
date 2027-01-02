@@ -4,11 +4,12 @@
 // and gone. They are background and nothing else. They spell nothing and they take no notice of the pointer
 // (founder, 2026-11-10). Drawn on one canvas, as dark shapes against the light; the bird and its flight are
 // lib/valley/birds.ts. Under reduced motion, or when the painting is held still, those in the sky glide on and
-// fade, and one chosen flock glides to its place and hangs there; let go, it flies on from that place. They keep clear of the headline and the
-// button (lanes.ts).
+// fade, and one chosen flock glides to its place and hangs there; let go, it flies on from that
+// place. They keep clear of the headline and the button (lanes.ts).
 import { useEffect, useRef } from "react";
 import { crowd, pose, trace, type Bird } from "@/lib/valley/birds";
 import { clear, lanes, type Box, type Lane } from "./lanes";
+import { prefersStill as still } from "@/lib/painting/motion";
 
 interface Flyer extends Bird {
   /** Its place in the flock, in px behind and beside the middle. */
@@ -36,9 +37,6 @@ interface FlockOf {
   birds: Flyer[];
 }
 
-const still = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches ||
-  !!document.getElementById("ks")?.classList.contains("still-motion");
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const ease = (v: number) => v * v * (3 - 2 * v);
 

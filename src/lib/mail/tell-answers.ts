@@ -2,7 +2,8 @@ import "server-only";
 /* Sends the two answers in answers.ts, once the decision is saved. They have no switch: the portal says we email the
  * decision. One the provider refuses is tried again (again.ts). None throws: a decision stands whatever its email. */
 import { claimLine, settingsHref } from "@/lib/portal/settings-rules";
-import { getPlan } from "@/lib/plans";
+import { isPromisePlan } from "@/lib/parent/promise";
+import { getClaimPlan, getPlan } from "@/lib/plans";
 import { appUrl } from "@/lib/reserve/notify";
 import type { ClaimRow } from "@/lib/scholarship/schemas";
 import { untypedAdmin } from "@/lib/school/db";
@@ -54,10 +55,13 @@ export async function tellScholarship(claim: ClaimRow): Promise<void> {
   }
 }
 
-/** Where it is sent again: Pro's Guarantee folder, the SAT folder for a final report, else Today, whose first step
+/** Where it is sent again: the Guarantee folder, the SAT folder for a final report, else Today, whose first step
  *  takes a starting one. */
 async function uploadPage(clerkId: string, kind: "before" | "after"): Promise<string> {
-  if ((await getPlan(clerkId)).planId === "pro") return settingsHref("guarantee");
+  const { planId } = await getPlan(clerkId);
+  if (planId === "pro") return settingsHref("guarantee");
+  if (kind === "after" && (isPromisePlan(planId) || (await getClaimPlan(clerkId))))
+    return settingsHref("guarantee");
   return kind === "after" ? settingsHref("sat") : "/dashboard/student";
 }
 

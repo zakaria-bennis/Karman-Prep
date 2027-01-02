@@ -329,8 +329,8 @@ export function workshopOf(
     saved: e.saved,
     start: e.start,
     end: e.end,
-    // only a secure link is ever offered to join
-    joinUrl: e.joinUrl && e.joinUrl.startsWith("https://") ? e.joinUrl : null,
+    // the portal's own way in, and only for a secure meeting (workshopJoin, student/calendar.ts)
+    joinUrl: e.joinUrl,
   };
 }
 
