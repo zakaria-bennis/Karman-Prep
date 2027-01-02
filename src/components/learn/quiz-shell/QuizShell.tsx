@@ -1,7 +1,6 @@
 "use client";
 // The one question screen every quiz uses (spec: docs/superpowers/specs/2026-10-27-quiz-engine-design.md).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { figureLeadsText } from "@/lib/figures/figure-order";
 import { showsDots } from "@/lib/quiz/rewards";
 import { toOriginal } from "@/lib/quiz/shuffle";
 import { track } from "@/lib/analytics/client";
@@ -10,12 +9,10 @@ import styles from "./quiz-shell.module.css";
 import { AnnotationContext } from "./annotation-context";
 import { BottomBar } from "./BottomBar";
 import { CalculatorFrame } from "./CalculatorSlot";
-import { FigureSlot } from "./FigureSlot";
 import { ExitIcon } from "./icons";
 import { TEXT_SIZES } from "./MoreMenu";
 import { squaresFor } from "./Navigator";
-import { PassageBlock } from "./PassageBlock";
-import { LeadPane } from "./LeadPane";
+import { PassageSide } from "./PassageSide";
 import { panePlan } from "./pane-plan";
 import { PencilContext } from "./pencil-context";
 import { PencilStrip } from "./PencilStrip";
@@ -47,6 +44,8 @@ import { RunProgress } from "./RunProgress";
 import { SecondChance } from "./SecondChance";
 import { LevelUpCard } from "./LevelUpCard";
 import { useQuizLayout, useUnmeasured } from "./use-quiz-layout";
+import { usePanes } from "./use-panes";
+import { useCalculatorUnder } from "./use-calculator-under";
 import { useShellMotion } from "./motion";
 import { useShellState } from "./use-shell-state";
 import { useShortcuts, type ShortcutHandlers } from "./use-shortcuts";
@@ -183,6 +182,8 @@ export function QuizShell(props: QuizShellProps) {
     reduced,
     closeCalculator: () => setCalcOpen(false),
   });
+  const { ref: body, panes } = usePanes(layout, asideTurn);
+  useCalculatorUnder(layout === "medium" && calcOpen, () => setCalcOpen(false));
 
   /** A pick comes in as the letter shown; it is kept and handed on as the question's own. */
   const answerWith = (value: string | null) => {
@@ -328,7 +329,8 @@ export function QuizShell(props: QuizShellProps) {
 
   if (props.loading || !q) return <ShellSkeleton layout={layout} />;
   const ws = s.ws;
-  const plan = panePlan(q, layout);
+  const plan = panePlan(q, panes);
+  const stacked = panes !== "wide";
   const answer = ws?.answer ?? null;
   const squares = squaresFor(
     total,
@@ -484,30 +486,29 @@ export function QuizShell(props: QuizShellProps) {
                     )
                   }
                   tools={
-                    <>
-                      <ShellTools
-                        s={s}
-                        q={q}
-                        mode={mode}
-                        math={math}
-                        dialog={dialog}
-                        bookmarkHere={layout === "wide"}
-                        checking={checking}
-                        moreOpen={moreOpen}
-                        setMoreOpen={setMoreOpen}
-                        onShortcuts={() => setDialog("shortcuts")}
-                        tools={tools}
-                        onReportProblem={props.onReportProblem}
-                      />
-                    </>
+                    <ShellTools
+                      s={s}
+                      q={q}
+                      mode={mode}
+                      math={math}
+                      dialog={dialog}
+                      bookmarkHere={layout === "wide"}
+                      checking={checking}
+                      moreOpen={moreOpen}
+                      setMoreOpen={setMoreOpen}
+                      onShortcuts={() => setDialog("shortcuts")}
+                      tools={tools}
+                      onReportProblem={props.onReportProblem}
+                    />
                   }
                 />
                 {s.pencilOn && layout !== "compact" && strip}
               </div>
-              <div className={styles.body}>
+              <div ref={body} className={styles.body}>
                 {content ?? (
                   <QuestionArea
                     layout={layout}
+                    twoPanes={!stacked}
                     questionKey={q.id}
                     direction={direction}
                     aside={
@@ -559,27 +560,25 @@ export function QuizShell(props: QuizShellProps) {
                       </CalculatorFrame>
                     )}
                     passage={
-                      plan.kind === "passage" ? (
-                        <>
-                          {/* stacked on one page (a phone, an iPad upright): the number heads the
-                              page, above the passage (founder, 2026-12-20) */}
-                          {layout !== "wide" && (
-                            <QuestionHeader
-                              number={props.number ?? index + 1}
-                              generated={props.generated?.[q.id] === true ? q.id : undefined}
-                              mode={mode}
-                              bookmarked={!!s.saved[q.id]}
-                              bookmarkInBar={false}
-                              onToggleBookmark={toggleBookmark}
-                            />
-                          )}
-                          {figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
-                          <PassageBlock q={q} />
-                          {!figureLeadsText(q.subject) && <FigureSlot q={q} calculator={false} />}
-                        </>
-                      ) : plan.kind === "lead" ? (
-                        <LeadPane q={q} plan={plan} calculator={!!props.hasCalculator} />
-                      ) : null
+                      plan.kind === "single" ? null : (
+                        <PassageSide
+                          q={q}
+                          plan={plan}
+                          calculator={!!props.hasCalculator}
+                          header={
+                            stacked && (
+                              <QuestionHeader
+                                number={props.number ?? index + 1}
+                                generated={props.generated?.[q.id] === true ? q.id : undefined}
+                                mode={mode}
+                                bookmarked={!!s.saved[q.id]}
+                                bookmarkInBar={layout === "wide"}
+                                onToggleBookmark={toggleBookmark}
+                              />
+                            )
+                          }
+                        />
+                      )
                     }
                     question={
                       <>
@@ -593,7 +592,7 @@ export function QuizShell(props: QuizShellProps) {
                           generated={props.generated?.[q.id] === true}
                           bookmarked={!!s.saved[q.id]}
                           bookmarkInBar={layout === "wide"}
-                          headerAbove={plan.kind === "passage" && layout !== "wide"}
+                          headerAbove={plan.kind === "passage" && stacked}
                           figureHere={plan.kind === "single"}
                           stemPart={plan.kind === "lead" && plan.text ? "ask" : "all"}
                           hasCalculator={!!props.hasCalculator}

@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import styles from "./quiz-shell.module.css";
 import { Divider, clampSplit } from "./Divider";
 import { useLeadDrop } from "./use-lead-drop";
+import { useAnswerInView } from "./use-answer-in-view";
 import { InkLayer } from "./InkLayer";
 import { AnnotationLayer } from "./AnnotationLayer";
 import { MarkLayer } from "./explain/MarkLayer";
@@ -27,6 +28,7 @@ function storedSplit(): number {
 /** Passage and question panes for one question, in the layout for this device. */
 export function QuestionArea({
   layout,
+  twoPanes = layout === "wide",
   questionKey,
   direction,
   passage,
@@ -36,6 +38,8 @@ export function QuestionArea({
   asideTop = null,
 }: {
   layout: QuizLayout;
+  /** The passage and the question stand side by side: on a wide screen, while both have room (use-panes.ts). */
+  twoPanes?: boolean;
   questionKey: string;
   direction: 1 | -1;
   passage: ReactNode | null;
@@ -101,8 +105,9 @@ export function QuestionArea({
   const { reduced } = useShellMotion();
   // Two panes side by side only on a wide screen (a computer, or a tablet held sideways); a phone
   // and a tablet held upright show one pane, the passage above the question (founder, 2026-12-03).
-  const split2 = !!passage && layout === "wide";
+  const split2 = !!passage && twoPanes;
   useLeadDrop(area, split2, [questionKey, split, !!aside]);
+  useAnswerInView(area, questionKey, !split2 && layout === "wide" && !!aside, reduced);
 
   const passagePane = passage && (
     <div data-quiz-pane="passage" className={styles.pane}>

@@ -166,6 +166,7 @@ export function Choices({
       role="radiogroup"
       aria-label="Answer choices"
       onKeyDown={onArrow}
+      data-table-choices={tables ? "" : undefined}
       className={tables ? styles.tableChoices : styles.choices}
     >
       {choices.map((c) => {
