@@ -89,6 +89,21 @@
   margin: 0;
 }
 
+/* a phone: the card covers the middle of a page of words, so its glass is thick enough to read nothing through */
+@media (max-width: 699.98px) {
+  .wait {
+    padding: 24px 16px;
+    background: rgb(250 248 244 / 0.94);
+  }
+  :global(html[data-kp-mode="dark"]) .wait {
+    background: rgb(22 30 48 / 0.95);
+  }
+  .go,
+  .back {
+    border-radius: 12px;
+  }
+}
+
 /* over the start card's blur (placard.module.css, 2), which stays up behind it */
 .said {
   z-index: 3;
