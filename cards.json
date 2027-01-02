@@ -1,0 +1,56 @@
+[
+  {
+    "id": "wide-admin-person-beside",
+    "title": "Open a person without losing the list",
+    "text": [
+      "To see the next person you had to leave the page and find your place in the list again.",
+      "The list stays at the left with the open person marked, and going back returns you to the same spot; leads, classes, messages, claims and applications work the same way."
+    ],
+    "picture": "wide-admin-person-beside.jpg"
+  },
+  {
+    "id": "wide-admin-application",
+    "title": "Decide on a tutor while you watch the video",
+    "text": [
+      "The buttons to call, accept or decline stood under the video, half off the screen.",
+      "They stand beside the video, and everything about the person fits on one screen."
+    ],
+    "picture": "wide-admin-application.jpg"
+  },
+  {
+    "id": "wide-admin-filters-stay",
+    "title": "The filters stay in view",
+    "text": [
+      "Once you scrolled down a list, its filters and its search were gone.",
+      "They stay at the top while the list goes by, on people, leads and applications."
+    ],
+    "picture": "wide-admin-filters-stay.jpg"
+  },
+  {
+    "id": "wide-admin-people",
+    "title": "One calm line for each person",
+    "text": [
+      "The search and the filters took a fifth of the screen, and the plan and date stood in ragged steps.",
+      "Filters and search share one line, and names, emails, plans and dates each stand in their own column."
+    ],
+    "picture": "wide-admin-people.jpg"
+  },
+  {
+    "id": "wide-admin-ends-red",
+    "title": "What takes something away is red",
+    "text": [
+      "Taking a student out of a class had the same yellow button as saving, in a question high up on the screen.",
+      "It is red on the page and in the question, and the question stands in the middle; ending a plan, removing a tutor and deleting look the same."
+    ],
+    "picture": "wide-admin-ends-red.jpg"
+  },
+  {
+    "id": "wide-admin-tutor-pay",
+    "title": "Tutor pay stands on one line",
+    "text": [
+      "The rate, its button, the link and Approve all stood at four different heights.",
+      "They share one line, and Approve and Hold stand in a column of their own, a step away from the amounts."
+    ],
+    "picture": "wide-admin-tutor-pay.jpg"
+  }
+]
