@@ -141,21 +141,35 @@ export async function payAfter(
   return `${before} ${pay} has already gone out, so it could not be held. Settle it with the tutor.`;
 }
 
-/** Right after a status made the pay: the session may have been decided, canceled or moved while it went out. Never
- *  throws: the status has gone. */
+/** As long as the hourly look goes back for sessions nobody has decided (lib/attendance/decide.ts). */
+const LOOKED_FOR_MS = 7 * 24 * 60 * 60_000;
+
+/** Right after a status made the pay: it waits until Zoom's record shows the session was held (releaseHold), and the
+ *  session may have been canceled or moved while it went out. Never throws: the status has gone. */
 export async function holdUnheld(
   d: SupabaseClient,
   bookingId: string,
   sessionId: string | null
 ): Promise<void> {
   try {
-    const outcome = (await outcomesOf(d, [bookingId])).get(bookingId);
+    const decided = async () => (await outcomesOf(d, [bookingId], true)).get(bookingId);
+    const outcome = await decided();
     const b = must(
-      await d.from("bookings").select("status, scheduled_start").eq("id", bookingId).maybeSingle()
-    ) as { status: string; scheduled_start: string } | null;
+      await d
+        .from("bookings")
+        .select("status, scheduled_start, scheduled_end")
+        .eq("id", bookingId)
+        .maybeSingle()
+    ) as { status: string; scheduled_start: string; scheduled_end: string } | null;
     if (b?.status === "cancelled") await holdPay(d, sessionId, "canceled");
     else if (b && Date.parse(b.scheduled_start) > Date.now()) await holdPay(d, sessionId, "moved");
     else if (outcome === "unclear") await holdPay(d, sessionId, "attendance");
+    else if (b && !outcome && Date.now() - Date.parse(b.scheduled_end) < LOOKED_FOR_MS) {
+      await holdPay(d, sessionId, "attendance");
+      // the hourly look may have found it held in between, before there was a hold to take off
+      const now = await decided();
+      if (now === "held" || now === "missed") await releaseHold(d, sessionId);
+    }
   } catch (e) {
     console.error("[tutor-pay] the pay of a session was not held:", e);
   }

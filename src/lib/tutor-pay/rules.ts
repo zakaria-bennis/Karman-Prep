@@ -31,7 +31,7 @@ export type HeldFor = "attendance" | "canceled" | "moved";
 
 /** The same, as the admin reads it on a row. */
 export const HELD_WORDS: Record<HeldFor, string> = {
-  attendance: "Zoom doesn't show it was held",
+  attendance: "Zoom hasn't shown it was held",
   canceled: "canceled after its pay was made",
   moved: "moved after its pay was made",
 };

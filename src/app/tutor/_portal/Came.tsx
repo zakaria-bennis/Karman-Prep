@@ -3,6 +3,7 @@
 // A Private session that is over: who was there and when, by Zoom, and what that means for its status and pay
 // (src/lib/attendance/rules.ts). There is nothing to press: Zoom's record decides, and an admin what it leaves unclear.
 import { cameWords } from "@/lib/attendance/rules";
+import { STAND_WORDS, waits } from "@/lib/tutor-portal/stand";
 import type { TutorSession } from "@/lib/tutor-portal/types";
 import s from "./schedule.module.css";
 
@@ -13,8 +14,15 @@ const MEANS: Record<string, (first: string) => string> = {
   unclear: () => "An admin is checking this. Its pay waits until then.",
 };
 
-export function Came({ of, first }: { of: Pick<TutorSession, "came" | "status">; first: string }) {
+export function Came({
+  of,
+  first,
+}: {
+  of: Pick<TutorSession, "came" | "status" | "end">;
+  first: string;
+}) {
   const { came, status } = of;
+  const none = !came && !MEANS[status] && status !== "cancelled";
   return (
     <>
       {came && (
@@ -30,6 +38,9 @@ export function Came({ of, first }: { of: Pick<TutorSession, "came" | "status">;
         </dl>
       )}
       {MEANS[status] && <p className={s.when}>{MEANS[status](first)}</p>}
+      {none && (
+        <p className={s.when}>{STAND_WORDS[waits(of.end, Date.now()) ? "waiting" : "unknown"]}.</p>
+      )}
     </>
   );
 }

@@ -150,7 +150,7 @@ describe("a session canceled on Cal after its status went out", () => {
     ["nobody Cal names", ""],
   ])("by %s: its pay waits, and the founder is told", async (_, by) => {
     expect((await send()).ok).toBe(true);
-    expect(pay()).toEqual(["approved", null]);
+    expect(pay()).toEqual(["held", "attendance"]);
     await cancelOnCal(by);
     expect(pay()).toEqual(["held", "canceled"]);
     expect(told()).toEqual([
@@ -238,6 +238,25 @@ describe("canceled before or while its status goes out", () => {
     expect(pay()).toEqual(["held", "canceled"]);
     expect(told()).toEqual([["pay-held", expect.stringMatching(/is on hold/)]]);
   });
+});
+
+it("a status sent before Zoom's record is in: its pay waits, and goes on by itself once it was held", async () => {
+  const visit = (who: string, what: string, m: number) => ({
+    ...{ booking_id: BOOKING, who, what, at: at(m) },
+  });
+  h.tables.session_visits.push(visit("tutor", "in", -2), visit("student", "in", -1));
+  await send();
+  expect(pay()).toEqual(["held", "attendance"]);
+  await decideSessions(Date.now() + 80 * MIN);
+  expect(h.tables.session_attendance).toMatchObject([{ outcome: "held" }]);
+  expect(pay()).toEqual(["approved", null]);
+});
+
+it("nothing will decide a session of long ago, so its pay doesn't wait for that", async () => {
+  const week = -8 * 24 * 60;
+  Object.assign(h.tables.bookings[0], { scheduled_start: at(week), scheduled_end: at(week + 60) });
+  await send();
+  expect(pay()).toEqual(["approved", null]);
 });
 
 it("a status sent once Zoom left the session unclear: its pay waits, and once held it does not", async () => {

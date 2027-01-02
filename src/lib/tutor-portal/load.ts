@@ -358,7 +358,7 @@ async function loadStaff(caller: TutorCaller, nowMs: number): Promise<TutorData>
         d
           .from("sessions")
           .select(
-            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at, cohort:cohorts (name), workshop:live_events (title)"
+            "id, status, scheduled_start, duration_minutes, tutor_hours, payout_amount, recap_email_sent, payout_status, payout_request_id, pay_approved_at, pay_held_at, pay_held_for, cohort:cohorts (name), workshop:live_events (title)"
           )
           .eq("tutor_id", caller.userId)
           .neq("payout_status", "not_eligible")

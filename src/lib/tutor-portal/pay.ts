@@ -64,6 +64,8 @@ export interface PaidSession extends PayRecord {
   /** The payout it went into (./payouts.ts). */
   payout_request_id?: string | null;
   recap_email_sent: boolean | null;
+  /** Why the site holds it by itself (lib/tutor-pay/hold.ts). */
+  pay_held_for?: string | null;
   /** The class it was, for one. */
   cohort?: { name: string } | null;
   /** The workshop it was, for one. */
@@ -170,6 +172,17 @@ function whyNone(t: Taught, now: number): string | undefined {
   return "No pay record, ask an admin";
 }
 
+/** Pay that waits for what Zoom shows: on its way to the admin like any other, until an admin has to look. */
+const heldBy = (
+  r: PaidSession,
+  t: Taught | undefined
+): { step: PayStep; why?: string } | undefined => {
+  if (r.pay_held_for !== "attendance") return undefined;
+  if (t?.status === "unclear") return { step: "held", why: STAND_WORDS.checking };
+  if (t && notTaught(t.status)) return { step: "held", why: STAND_WORDS.not_held };
+  return { step: "waiting", why: STAND_WORDS.waiting };
+};
+
 const STEP = { ready: "waiting", approved: "ready", held: "held", sending: "sending" } as const;
 
 export function payRows(
@@ -193,6 +206,7 @@ export function payRows(
     if (t.kind === "private" && t.sessionId)
       names.set(t.sessionId, [...(names.get(t.sessionId) ?? []), t.who]);
 
+  const bySession = new Map(taught.map((t) => [t.sessionId, t]));
   const made = new Set<string>();
   for (const r of records) {
     const state = payStateOf(r, needsApproval);
@@ -213,6 +227,7 @@ export function payRows(
           : Number(r.tutor_hours),
       amount: r.payout_amount === null ? null : Number(r.payout_amount),
       step: state === "paid" ? "paid" : stopped(r) ? "stopped" : STEP[state],
+      ...(state === "held" && heldBy(r, bySession.get(r.id))),
       missed,
     });
   }
