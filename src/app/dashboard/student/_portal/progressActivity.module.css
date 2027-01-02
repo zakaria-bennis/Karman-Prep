@@ -584,6 +584,7 @@
 /* a large tablet on its side has the height for days a finger hits, 44 and more */
 @media (min-width: 1200px) and (min-height: 940px) and (any-pointer: coarse) {
   .calendar[data-own] .grid {
+    column-gap: 2px;
     height: clamp(300px, calc(var(--win-h, 100dvh) - 525px - var(--bar, 0px)), 100cqi);
   }
 }

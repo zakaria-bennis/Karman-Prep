@@ -617,6 +617,13 @@
   margin: 0;
 }
 
+/* a finger on a tablet has the 44 it needs */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .modesHead > button {
+    min-height: 44px;
+  }
+}
+
 /* ---- Free's questions at the top of Today: how many of the 100 are left, and the way up ---- */
 .today .freeLeft {
   display: grid;

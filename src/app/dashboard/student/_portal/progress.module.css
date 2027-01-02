@@ -205,6 +205,13 @@
   height: 44px;
 }
 
+/* a finger on a tablet has the 44 it needs */
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .spans button {
+    min-width: 44px;
+  }
+}
+
 /* the countdown: only for a student who has entered a test date. A badge inside the top right corner
    of the score, the same distance from the top edge as from the right one (the pane's own inset). The
    days and the date take a color for how near the test is, and a shine passes over them. */
