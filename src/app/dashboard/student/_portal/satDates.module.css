@@ -72,3 +72,13 @@
   font-size: 15px;
   line-height: 1.4;
 }
+
+@media (max-width: 699px) {
+  .ask p {
+    font-size: 16px;
+  }
+
+  .ask > button {
+    flex: 1 1 auto;
+  }
+}

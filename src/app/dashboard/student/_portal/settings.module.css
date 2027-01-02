@@ -967,3 +967,73 @@
     inset: min(0px, calc(50% - 22px));
   }
 }
+
+/* ---- a phone: a row that opens a folder says so, and every button is one line, 44 tall ---- */
+@media (max-width: 699px) {
+  .settings .folders button {
+    grid-template-columns: 24px minmax(0, 1fr) 8px;
+  }
+
+  .settings .folders button::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-top: 2px solid var(--soft);
+    border-right: 2px solid var(--soft);
+    border-radius: 1px;
+    rotate: 45deg;
+  }
+
+  .settings .seg button {
+    height: 44px;
+  }
+
+  .file b {
+    flex: none;
+    border-radius: 12px;
+  }
+
+  /* as wide as the screen leaves, however wide the phone draws a date's own field */
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin {
+    grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+  }
+
+  .field input {
+    min-width: 0;
+  }
+
+  .file span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* side by side while both fit whole; otherwise one under the other */
+  .sure {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .sure > :is(p, .wide) {
+    flex: 1 0 100%;
+  }
+
+  .settings :is(.sure, .pair) :is(button, a) {
+    flex: 1 1 auto;
+    max-width: 100%;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .onward {
+    justify-self: stretch;
+  }
+
+  .scoreNote {
+    font-size: 16px;
+  }
+}

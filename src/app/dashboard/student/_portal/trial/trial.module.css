@@ -325,3 +325,84 @@
 :global(html[data-quiz-up]) .bar {
   visibility: hidden;
 }
+
+/* ---- a phone: the sheet is pulled down (SheetPull.tsx), what it costs is not under its way out, and every
+   button is as wide as the sheet ---- */
+@media (max-width: 640px) {
+  .sheet {
+    position: relative;
+    max-height: calc(var(--win-h, 100dvh) - 12px);
+    padding-top: 20px;
+  }
+
+  .note {
+    padding: 28px 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+
+  .card :global(.pz-go) {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .card :global(.pz-list li:nth-child(n + 4)) {
+    display: none;
+  }
+
+  .parent[type] {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+  }
+
+  .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .say {
+    font-size: 16px;
+  }
+
+  .later[type] {
+    /* down to the sheet's edge, under its own padding: the next line showed below it */
+    bottom: calc(-8px - env(safe-area-inset-bottom));
+    min-height: calc(64px + env(safe-area-inset-bottom));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    font-size: 16px;
+    background: linear-gradient(transparent, rgb(20 20 42 / 0.96) 34%);
+  }
+
+  /* as tall as its button needs: 44 to press, and the corners of a panel */
+  .bar {
+    min-height: 50px;
+    padding: 3px 3px 3px 14px;
+    border-radius: 15px;
+  }
+
+  .bar :is(button[type], a[href]) {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+}
+
+@media (max-width: 359px) {
+  .bar p {
+    font-size: 13px;
+  }
+
+  /* four lines of the longer sentence, and six where the phone's text is set larger */
+  :global(.kp-shell):has(> .bar[data-long]) > main {
+    --under-bar: calc(96px + (var(--text-k, 1) - 1) * 150px);
+    --win-h: calc(100dvh / var(--text-k, 1) - var(--under-bar));
+    padding-top: var(--under-bar);
+  }
+
+  /* three terms in one line: smaller sides, whole words */
+  .card :global(.pz-term) button {
+    padding: 0 1px;
+    font-size: 13px;
+  }
+}
