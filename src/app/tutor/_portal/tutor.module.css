@@ -482,6 +482,7 @@ a.row:active {
     min-height: 34px;
     padding-left: 0;
     line-height: 20px;
+    text-align: left;
     white-space: normal;
   }
 
