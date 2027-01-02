@@ -35,6 +35,11 @@
     --tone-bad: #a82e22;
   }
 
+  /* a card's right edge is drawn whole, not on the paper's last half pixel */
+  .portal .page.page {
+    padding-inline: 1px;
+  }
+
   .portal > :not(.main),
   .portal .main > .crumbs,
   .portal .main button,
