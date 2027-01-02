@@ -4,16 +4,39 @@
 // finger and closes it, Back (or a swipe from an iPhone's edge), and a page behind that stays where it is. Put anywhere
 // inside the box (a dialog, or the piece with role="dialog"), which is position: relative; the box keeps its own way out beside these. On a
 // computer it draws nothing and only Back closes it.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { useStill } from "@/lib/painting/useStill";
 import { BackCloses } from "./play/backCloses";
-import styles from "./sheetPull.module.css";
 
 const PHONE = "(max-width: 699px)";
 /** Let go past this share of its height, or faster than this (px a ms), it closes. */
 const FAR = 0.3;
 const FAST = 0.5;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+/** The small bar: it takes no room in the box's own layout, so nothing in it moves. Its styles stand here because a
+ *  stylesheet this many boxes share makes the build cut the others differently, and pages without a box then load 10 KB
+ *  more (scripts/build/check-page-weight.mjs). */
+const BAR: CSSProperties = {
+  position: "absolute",
+  zIndex: 2,
+  top: 8,
+  left: "50%",
+  width: 36,
+  height: 4,
+  marginLeft: -18,
+  borderRadius: 2,
+  background: "color-mix(in srgb, currentColor 34%, transparent)",
+  pointerEvents: "none",
+};
+
+// an older phone's browser does not tell when the width changes: it is read once there
+const isPhone = () => window.matchMedia?.(PHONE).matches ?? false;
+const onPhone = (changed: () => void) => {
+  const m = window.matchMedia?.(PHONE);
+  m?.addEventListener?.("change", changed);
+  return () => m?.removeEventListener?.("change", changed);
+};
 
 /** What scrolls under the finger, up to the box itself: pulled down only once that is at its top. */
 const scrolled = (from: Element, box: Element) => {
@@ -27,6 +50,7 @@ const scrolled = (from: Element, box: Element) => {
 export function SheetPull({ onClose, pull = true }: { onClose: () => void; pull?: boolean }) {
   const bar = useRef<HTMLElement>(null);
   const still = useStill();
+  const phone = useSyncExternalStore(onPhone, isPhone, () => false);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -104,7 +128,7 @@ export function SheetPull({ onClose, pull = true }: { onClose: () => void; pull?
   return (
     <>
       <BackCloses onBack={() => close.current()} />
-      <i ref={bar} className={styles.bar} data-off={!pull || undefined} aria-hidden="true" />
+      <i ref={bar} style={phone && pull ? BAR : { display: "none" }} aria-hidden="true" />
     </>
   );
 }
