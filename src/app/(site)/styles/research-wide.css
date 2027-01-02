@@ -18,6 +18,9 @@
   .ks.tight .gl:not([data-walk]) li .gl-say {
     max-width: 640px;
   }
+  .ks.tight .gl:not([data-walk]) li .gl-say p {
+    max-width: 33em;
+  }
   .ks.tight .gl-week dd .gl-behind a {
     min-height: 32px;
   }

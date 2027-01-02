@@ -345,7 +345,7 @@
 /* ---------- small print and short lists: a line stops where a reader's eye would lose it, and none ends in one word ---------- */
 @media (min-width: 641px) {
   .ks.tight .gq-instead {
-    max-width: 32em;
+    max-width: 27em;
     text-wrap: pretty;
   }
   .ks.tight .spc-from {
