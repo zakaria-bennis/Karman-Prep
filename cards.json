@@ -117,12 +117,12 @@
     "picture": "narrow.jpg"
   },
   {
-    "id": "phone-tutor-join-yellow",
-    "title": "Tutor: Join Meeting, white or yellow?",
+    "id": "phone-tutor-join-chosen",
+    "title": "Tutor: Join Meeting is yellow before a session",
     "text": [
-      "Ten minutes before a session, Join Meeting is a white outline, as it is all day.",
-      "On the right it turns yellow for those ten minutes, as the start button in the tutor's Schedule already does. Then two buttons on the screen are yellow. Nothing is built yet."
+      "Ten minutes before a session, Join Meeting was a white outline and the yellow was on Review.",
+      "From ten minutes before until the session ends, Join Meeting is yellow and Review is an outline. Everything else stays."
     ],
-    "picture": "join-yellow.jpg"
+    "picture": "join-chosen.jpg"
   }
 ]
